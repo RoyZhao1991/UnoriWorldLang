@@ -33,7 +33,7 @@ export async function patchCache(dev, module, meta, counts) {
     }
     return indices.get(id);
   }
-  function prepare(encoder,timing,shadows,reflection) {
+  function prepare(encoder,track,shadows,reflection) {
     frame++;
     let pass;
     stats.triangles=0;
@@ -47,7 +47,7 @@ export async function patchCache(dev, module, meta, counts) {
       let item=resident.get(key);
       if (!item) {
         if (!pass) {
-          pass=encoder.beginComputePass(timing);
+          pass=encoder.beginComputePass(track({}));
           pass.setPipeline(pipeline);
         }
         const size=(u+m.spans[0])*(v+m.spans[1]);
@@ -77,7 +77,6 @@ export async function patchCache(dev, module, meta, counts) {
         item.vb.destroy(); item.args.destroy(); resident.delete(key);
       }
     }
-    return !!pass;
   }
   return {prepare,slots,stats};
 }

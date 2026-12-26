@@ -41,3 +41,108 @@ test('an even floor shades smoothly at 1080p: occlusion draws no bands on slante
   const fs = await serve(mem, src(flat));
   try { const q = await (await b.page(fs.url + '?manual=1&size=1920x1080')).ready(); await q.settle(); const px = await q.pixels(), row = y => { let t = 0; for (let x = 800; x < 1120; x++) t += px[(y * 1920 + x) * 4 + 1]; return t / 320; }; let worst = 0; for (let y = 700; y < 1000; y++) worst = Math.max(worst, Math.abs(row(y) - (row(y - 6) + row(y + 6)) / 2)); assert.ok(row(850) > 20); assert.ok(worst < 0.8, `rows differ by ${worst.toFixed(2)} levels`); await q.close(); } finally { fs.stop(); }
 });
+
+test('only inputs to displacement invalidate the shadow and depth caches', async () => {
+  for (const animated of [false,true]) {
+    const fs=await serve(mem,src(`use form from "std/form"
+      uniform pigment: f32 = 0.0
+      uniform height: f32 = 0.0
+      fn offset(n:vec3)->vec3 { return n * height }
+      mesh Q { form.box(vec3(0.0),vec3(1.0),NO_ROTATION); displaced(0.3,0.1) }
+      material Paint {
+        displace(v){return offset(v.normal)${animated?' + v.normal * (0.05 * sin(v.time))':''}}
+        surface(f){return Surface{normal:f.normal,albedo:vec3(pigment + 0.1 * sin(f.time))}}
+      }
+      world { place Q with Paint at translate(vec3(0.0)) }
+      on view(a) {
+        pigment = a
+        height = max(0.0,a - 0.5)
+        camera {eye:vec3(0.0,0.0,5.0),look:vec3(0.0)}
+      }`));
+    try {
+      const q=await (await b.page(fs.url+'?manual=1&size=320x240')).ready();
+      await q.settle();
+      await q.ev(PROBE);
+      assert.deepEqual(await q.ev('wl.prog.meta.motion'),{slots:[1],clock:animated});
+      const measure=async alpha=>(await q.ev(`probe.frame({alpha:${alpha},timed:false})`)).work;
+      await measure(0);
+      const tint=await measure(.25), shape=await measure(.65);
+      assert.ok(tint.passes>0);
+      assert.equal(tint.depthOnly??0,animated?3:0);
+      assert.equal(shape.depthOnly??0,3);
+      if (!animated) assert.ok(shape.passes>=tint.passes+6);
+      await q.ev('wl.step(1)');
+      const next=await measure(.65);
+      assert.ok(next.passes>0);
+      assert.equal(next.depthOnly??0,animated?3:0);
+      assert.deepEqual([...await q.ev('wl.renderer.errors'),...q.errors()],[]);
+      await q.close();
+    } finally { fs.stop(); }
+  }
+});
+
+test('per-instance colour keeps depth unless a transform or tint-driven position moves',async()=>{
+  for(const driven of [false,true]){
+    const fs=await serve(mem,src(`use form from "std/form"
+      mesh Block {form.box(vec3(0.0),vec3(0.3,0.24,0.17),NO_ROTATION);displaced(0.3,0.2)}
+      fn pulse(v:Vertex)->vec3{return v.normal*v.tint.x*0.14}
+      material Signal {
+        ${driven?'displace(v){return pulse(v)}':''}
+        surface(f){return Surface{albedo:f.tint.xyz,normal:f.normal,glow:f.tint.xyz*0.1}}
+      }
+      on view(a){
+        camera {eye:vec3(0.0,1.5,3.0),look:vec3(0.0)}
+        sun {dir:vec3(0.4,1.0,-0.4),color:vec3(2.0)}
+        for i in 0..3 {
+          let pos=vec3(f32(i)-1.0,0.0,0.0)
+          // The first and last edits affect only colour. A rotation
+          // between them preserves the bounding sphere but changes depth.
+          let angle=if i==1&&a>0.5 {0.6} else {0.0}
+          draw Block with Signal at transform(pos,yaw(angle),vec3(1.0)) tint vec4(a,1.0-a,0.3,1.0)
+        }
+      }`));
+    try{
+      const q=await(await b.page(fs.url+'?manual=1&size=320x240')).ready();
+      await q.settle();await q.ev(PROBE);
+      assert.equal(!!await q.ev('wl.prog.meta.motion.tint'),driven);
+      const first=await q.pixels(.1);
+      for(const [a,expected] of [[.25,0],[.6,3],[.7,0],[.2,3]]){
+        const {work}=await q.ev(`probe.frame({alpha:${a},timed:false})`);
+        assert.ok(work.passes>0);
+        assert.equal(work.depthOnly??0,driven?3:expected);
+      }
+      assert.ok(diff(first,await q.pixels(.2)).max>8);
+      assert.deepEqual([...await q.ev('wl.renderer.errors'),...q.errors()],[]);
+      await q.close();
+    }finally{fs.stop();}
+  }
+});
+
+test('animated fog only rebuilds the camera depth passes when it drives shafts', async () => {
+  for (const shafts of ['0.0','a']) {
+    const fs=await serve(mem,src(`use stock from "std/stock"
+      world { place stock.Block with stock.Brushed at translate(vec3(0.0)) }
+      on view(a) {
+        camera {eye:vec3(1.0,2.0,5.0),look:vec3(0.0)}
+        sun {dir:vec3(0.2,0.9,0.4),color:vec3(1.0)}
+        fog {color:vec3(0.9),density:0.2,falloff:a,base:a,shafts:${shafts}}
+      }`));
+    try {
+      const q=await (await b.page(fs.url+'?manual=1&size=320x240')).ready();
+      await q.settle();
+      await q.ev(PROBE);
+      const sample=async alpha=>(await q.ev(`probe.frame({alpha:${alpha},timed:false})`)).work;
+      await sample(.1);
+      const fog=await sample(.7);
+      assert.equal(fog.depthOnly??0,0);
+      assert.equal(fog.passes,shafts==='0.0'?9:12);
+      const warm=await q.pixels(.7);
+      await q.ev('wl.restart()');
+      await q.settle();
+      const cold=await q.pixels(.7);
+      assert.equal(diff(warm,cold).max,0);
+      assert.deepEqual([...await q.ev('wl.renderer.errors'),...q.errors()],[]);
+      await q.close();
+    } finally { fs.stop(); }
+  }
+});

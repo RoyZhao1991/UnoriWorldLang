@@ -75,3 +75,50 @@ test('offline patches on WebGPU, cached levels, folds, reflection, input and dev
   assert.equal(await q.ev('wl.state("main.guides")'),0);
   assert.deepEqual([...q.errors(),...await q.ev('wl.renderer.errors')],[]);
 });
+
+test('crossing each parametric level keeps normals and UV detail continuous on screen',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'wl-crossing-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const b=await launch({developer:false});
+  t.after(()=>b.close());
+  const file=join(dir,'crossing.html');
+  writeFileSync(file,webPage(build(`
+    patch Sheet(u,v){return vec3(2.0*u-1.0,1.64*v-0.82,0.2*sin(5.0*u)*cos(8.0*v)+0.045*sin(9.0*u+5.0*v))}
+    material Dye display {
+      surface(f){return Surface{albedo:vec3(0.48)+0.4*f.normal+vec3(0.11*cos(f.uv.x*49.0),0.08*sin(f.uv.y*20.0),0.0),normal:f.normal}}
+    }
+    world{place Sheet with Dye at translate(vec3(0.0))}
+    on view(_t){camera{eye:vec3(0.21,0.04,3.15),look:vec3(0.0)}}
+  `)));
+  const page=await b.page(pathToFileURL(file).href+'?manual=1&size=1024x720');
+  await page.ready(30000);
+  const errors=await page.ev(`(async()=>{
+    const {meta,i32,X}=wl.prog, grids=meta.meshes[0].grids;
+    function select(px){
+      wl.opts({lod:1,px,cull:0});
+      X.view(0,1024,720);
+      return grids.findIndex((_,i)=>i32[(meta.layout.count.addr>>2)+i]>0);
+    }
+    const results=[];
+    for(let k=1;k<grids.length;k++){
+      let lo=0,hi=1e4;
+      for(let step=0;step<48;step++){
+        const mid=(lo+hi)/2;
+        if(select(mid)<k)lo=mid;else hi=mid;
+      }
+      const prev=select(lo),a=await wl.renderer.readback(0);
+      const next=select(hi),b=await wl.renderer.readback(0);
+      let sum=0;
+      for(let j=0;j<a.length;j++)sum+=Math.abs(a[j]-b[j]);
+      results.push({prev,next,mae:sum/a.length});
+    }
+    return results;
+  })()`,30000);
+  assert.ok(errors.length>=3);
+  for(const [i,row] of errors.entries()){
+    assert.equal(row.prev,i);
+    assert.equal(row.next,i+1);
+    assert.ok(row.mae<0.01,JSON.stringify(row));
+  }
+  assert.deepEqual([...page.errors(),...await page.ev('wl.renderer.errors')],[]);
+});

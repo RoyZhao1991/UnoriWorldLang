@@ -125,3 +125,20 @@ test('environment projection stays within 0.001 texel over the reduced octant',(
   }
   assert.ok(peak*256/(2*Math.PI)<0.001,peak);
 });
+
+test('constant zero fog effects can be removed, even through named constants',()=>{
+  const flags=body=>{
+    const {meta}=compile(mem,src(`const K:f32=0.25
+      fn weather(f:f32) {fog {color:vec3(0.2),${body}}}
+      on view(a) {
+        camera {eye:vec3(0.0,0.0,5.0),look:vec3(0.0)}
+        if a>0.5 {weather(a)}
+        else {fog {color:vec3(0.1)}}
+      }`));
+    return [!!meta.shafts,!!meta.rain];
+  };
+  assert.deepEqual(flags('shafts:K-K,rain:0.0'),[false,false]);
+  assert.deepEqual(flags('shafts:K,rain:K-K'),[true,false]);
+  assert.deepEqual(flags('rain:f,shafts:-0.0'),[false,true]);
+  assert.deepEqual(flags('rain:K,shafts:f'),[true,true]);
+});

@@ -30,13 +30,17 @@ async function sample(name){
       watch.observe(document,{childList:true,subtree:true});`});
     await p.cdp('Page.navigate',{url:pathToFileURL(versions[name]).href+'?manual=1&size='+report.size});
     await p.ready(45000);
-    const x=await p.ev(`({navigation:window.endTime,runtime:wl.firstFrameMs,...wl.load,geometry:wl.renderer.geometry,info:wl.renderer.info,trap:wl.trap,errors:wl.renderer.errors})`);
+    // Separate response and HTML parsing outliers from work in the runtime.
+    const x=await p.ev(`(()=>{
+      const {responseStart,responseEnd,domInteractive}=performance.getEntriesByType('navigation')[0];
+      return {responseStart,responseEnd,domInteractive,navigation:window.endTime,runtime:wl.firstFrameMs,...wl.load,geometry:wl.renderer.geometry,info:wl.renderer.info,trap:wl.trap,errors:wl.renderer.errors};
+    })()`);
     assert.ok(x.navigation>=x.runtime && !x.trap && !x.info.fallback);
     assert.deepEqual(p.errors(),[]);assert.deepEqual(x.errors,[]);
     report.gpu??=x.info;
     assert.deepEqual(x.info,report.gpu);
-    const {navigation,runtime,fetchCompile,boot,gpu,geometry}=x;
-    report.runs.push({name,navigation,runtime,fetchCompile,boot,gpu,geometry});
+    const {responseStart,responseEnd,domInteractive,navigation,runtime,fetchCompile,boot,gpu,geometry}=x;
+    report.runs.push({name,responseStart,responseEnd,domInteractive,navigation,runtime,fetchCompile,boot,gpu,geometry});
     console.error(name,navigation.toFixed(1));
   }finally{await browser.close();}
 }

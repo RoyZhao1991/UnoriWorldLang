@@ -13,7 +13,7 @@ import { encode } from './wasm.mjs';
 import { emitWgsl } from './wgsl.mjs';
 import { bakeLight } from './light.mjs';
 import { planPatch } from './patch.mjs';
-import { parseObj, finish, regions, buildLods, sphere, buildBvh, LODS } from './mesh.mjs';
+import { parseObj, finish, surfaceSpan, regions, buildLods, meshBounds, buildBvh, LODS } from './mesh.mjs';
 
 const BAKE = { BAKE_V: 262144, BAKE_T: 1572864, BAKE_P: 65536, FIELD_BOXES: 1025 };
 export const defaultRead = p => readFileSync(p, 'utf8');
@@ -21,12 +21,12 @@ export const defaultRead = p => readFileSync(p, 'utf8');
 // Unchanged meshes keep their LODs while this process lives, so `wl run` recompiles logic edits quickly.
 const cache = new Map();
 function processed(r, noLod, spatial) {
-  const h = createHash('sha1'); for (const a of [r.pos, r.nrm, r.uv, r.idx, [r.crease, r.seal, +noLod, +spatial]]) h.update(Float32Array.from(a)); const key = h.digest('hex');
+  const h = createHash('sha1'); for (const a of [r.pos, r.nrm, r.uv, r.idx, [r.crease, r.seal, r.loss, +noLod, +spatial]]) h.update(Float32Array.from(a)); const key = h.digest('hex');
   if (cache.size > 4096) cache.clear();
   if (!cache.has(key)) {
     const source=finish(r,r.crease);
     const parts=spatial ? regions(source) : [source];
-    cache.set(key,parts.map(m=>({m,lods:noLod ? [{idx:Uint32Array.from(m.idx),err:0}] : buildLods(m,r.seal>0)})));
+    cache.set(key,parts.map(m=>({m,lods:noLod ? [{idx:Uint32Array.from(m.idx),err:0}] : buildLods(m,r.seal>0,r.loss)})));
   }
   return cache.get(key);
 }
@@ -145,6 +145,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
   for (const [id,plan] of plans.entries()) {
     const {r}=plan;
     if (r.grids) {
+      plan.half=r.half;
       info.sphere.set(r.bounds,id*4);
       info.lods[id]=r.grids.length;
       const lods=r.grids.map(({u,v,err},l)=>{
@@ -155,7 +156,8 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
       table.push({base:0, patch:r.patch, variant:r.variant, spans:r.spans, grids:r.grids, lods});
       continue;
     }
-    const { m, lods } = plan, s = sphere(m.pos), rad = s[3] + r.pad;
+    const { m, lods } = plan, {sphere:s,half}=meshBounds(m.pos,r.pad), rad=s[3];
+    plan.half=half;
     info.sphere.set([s[0], s[1], s[2], rad], id * 4); info.lods[id] = lods.length; const row = { base: nv, lods: [] };
     lods.forEach((l, k) => { info.err[id * LODS + k] = k ? (l.err + r.loss) / rad : 0; info.tris[id * LODS + k] = l.idx.length / 3; row.lods.push([ni, l.idx.length]); index.push(l.idx); ni += l.idx.length; });
     const n = m.pos.length / 3, b = new Float32Array(n * 8); for (let i = 0; i < n; i++) b.set([m.pos[i * 3], m.pos[i * 3 + 1], m.pos[i * 3 + 2], m.nrm[i * 3], m.nrm[i * 3 + 1], m.nrm[i * 3 + 2], m.uv[i * 2], m.uv[i * 2 + 1]], i * 8);
@@ -174,8 +176,25 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
     return shadowGroups.get(key);
   });
   const rotate = (q, v) => { const c = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], t = c(q, v).map(x => 2 * x), u = c(q, t); return v.map((x, i) => x + q[3] * t[i] + u[i]); };
-  const spheres = baked.placed.map(({ i, f }) => { const m = batchMesh[i[3]].mesh, s = info.sphere.subarray(m * 4, m * 4 + 4), p = rotate(f.subarray(4, 8), [0, 1, 2].map(k => s[k] * f[8 + k])); return [f[0] + p[0], f[1] + p[1], f[2] + p[2], s[3] * Math.max(Math.abs(f[8]), Math.abs(f[9]), Math.abs(f[10]))]; });
-  const { order, nodes } = buildBvh(spheres);
+  // Transform the centre and the three support vectors once at bake time.
+  // A world axis extent is the sum of their absolute projections, bounded
+  // above by the original sphere. Keep that sphere for error units.
+  const extents=[];
+  const spheres=baked.placed.map(({i,f})=>{
+    const id=batchMesh[i[3]].mesh, c=info.sphere.subarray(4*id,4*id+4);
+    const q=f.subarray(4,8),half=plans[id].half;
+    const p=rotate(q,[c[0]*f[8],c[1]*f[9],c[2]*f[10]]);
+    const radius=c[3]*Math.max(Math.abs(f[8]),Math.abs(f[9]),Math.abs(f[10]));
+    const h=[0,0,0];
+    for(let k=0;k<3;k++){
+      const axis=[0,0,0];axis[k]=half[k]*f[8+k];
+      const v=rotate(q,axis);
+      for(let j=0;j<3;j++)h[j]+=Math.abs(v[j]);
+    }
+    extents.push(h.map(x=>Math.min(x,radius)+1e-5*(1+radius)));
+    return [f[0]+p[0],f[1]+p[1],f[2]+p[2],radius];
+  });
+  const { order, nodes } = buildBvh(spheres,16,extents);
   lap('assets', t);
 
   // ---- stage 3: final module
@@ -195,13 +214,13 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
     const inst = new Float32Array(order.length * 16), ii = new Int32Array(inst.buffer), bnd = new Float32Array(order.length * 4), nd = new Float32Array(nodes.length * 9), ndi = new Int32Array(nd.buffer);
     order.forEach((o, k) => { inst.set(baked.placed[o].f, k * 16); ii[k * 16 + 3] = baked.placed[o].i[3]; bnd.set(spheres[o], k * 4); });
     nodes.forEach((n, k) => { nd.set(n.lo, k * 9); ndi[k * 9 + 3] = n.skip; nd.set(n.hi, k * 9 + 4); ndi[k * 9 + 7] = n.first; ndi[k * 9 + 8] = n.count; });
-    put('insts', inst); put('bounds', bnd); put('nodes', nd);
+    put('insts', inst); put('bounds', bnd); put('half_box',Float32Array.from(order.flatMap(o=>extents[o]))); put('nodes', nd);
   }
   put('mesh_sphere', info.sphere); put('mesh_lods', info.lods); put('lod_err', info.err); put('lod_tris', info.tris); if (batchMesh.length) put('batch_mesh', Int32Array.from(batchMesh, b => b.mesh));
   if (batchMesh.length) put('shadow_batch', shadowBatch);
-  const pick = Object.fromEntries(['insts', 'frame', 'lights', 'uniforms', 'visible', 'morph', 'n_visible', 'first', 'count', 'stats', 'opts', 'cmd', 'cmd_n', 'n_dyn', 'bounds', 'planes', 'cam', 'batch_mesh', 'lod_err', 'mesh_lods', 'lod_tris'].map(k => [k, L[k]]));
+  const pick = Object.fromEntries(['insts', 'frame', 'lights', 'uniforms', 'visible', 'morph', 'n_visible', 'first', 'count', 'stats', 'opts', 'cmd', 'cmd_n', 'n_dyn', 'bounds', 'half_box', 'planes', 'cam', 'batch_mesh', 'lod_err', 'mesh_lods', 'lod_tris'].map(k => [k, L[k]]));
   const cat = (C, list, len) => { const o = new C(len); let p = 0; for (const x of list) { o.set(x, p); p += x.length; } return new Uint8Array(o.buffer); };
-  const meta = { title: prog.program.title, aspect: prog.program.aspect, tick: ir.tickSeconds, budget: { frame_ms: prog.program.frame_ms, triangles: prog.program.triangles, draws: prog.program.draws }, lodPx: prog.program.lod_px, keys: Object.fromEntries(prog.keys), strings: prog.strings, materials: wgsl.mats, sky: wgsl.sky, skySlots: wgsl.skySlots, clock: wgsl.clock,
+  const meta = { title: prog.program.title, aspect: prog.program.aspect, tick: ir.tickSeconds, budget: { frame_ms: prog.program.frame_ms, triangles: prog.program.triangles, draws: prog.program.draws }, lodPx: prog.program.lod_px, keys: Object.fromEntries(prog.keys), strings: prog.strings, materials: wgsl.mats, sky: wgsl.sky, skySlots: wgsl.skySlots, motion: wgsl.motion, clock: wgsl.clock,
     sourceInstances, clusters, nStatic: order.length, nodes: nodes.length, lodLevels: LODS, batches: batchMesh, meshes: table, vertices: nv, layout: pick, state: Object.fromEntries(Object.entries(L).filter(([k]) => k.startsWith('state:')).map(([k, v]) => [k.slice(6), v])), stateRange: ir.stateRange, sites: siteInfo(ir, d3) };
   if (baked.light) meta.lightGrid = baked.light.size;
   if (baked.light?.transport) meta.transport = baked.light.transport;
@@ -209,15 +228,24 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
   if(prog.program.transparent)meta.transparent=true;
   const ports=prog.states.filter(s=>s.decl.port);
   if(ports.length)meta.ports=ports.map(s=>({name:s.name,key:s.mod.name+'.'+s.name,mode:s.decl.port}));
+  for(const {mesh,mat} of batchMesh){
+    const refs=wgsl.mats[mat].textures;
+    if(plans[mesh].m && refs?.some(i=>first.textures[i].paint && first.textures[i].decl.filter!=='nearest'))
+      table[mesh].uvSpan??=surfaceSpan(plans[mesh].m);
+  }
   if(first.textures.length)meta.textures=first.textures.map(t=>{
     const {id,name,width,height}=t;
     const {filter,space,address}=t.decl;
     const kind=t.paint?'paint':t.file?'image':'external';
-    return {id,name,kind,width,height,filter,space,address};
+    const row={id,name,kind,width,height,filter,space,address};
+    if(t.paint&&!t.paint.dynamicPaint)row.constant=true;
+    return row;
   });
   if (wgsl.labels.length) meta.labels = wgsl.labels;
   if (wgsl.patches.length) meta.patches = wgsl.patches;
   if (prog.reflection) meta.reflection = true;
+  if (prog.shafts) meta.shafts = true;
+  if (prog.rain) meta.rain = true;
   if (portable) for (const site of meta.sites) site.path = basename(site.path);
   // Indices are local to a mesh. The union of the scene may have many
   // more than 65536 vertices and still fit. Queue writes need 4-byte alignment.
@@ -303,7 +331,7 @@ function detailPages(meta,vertices,indices,parents,mask,wire) {
       while(!keep[v]) {
         keep[v]=1;
         if(!parent[v])break;
-        v=m.base+(parent[v]>>>3);
+        v=m.base+((parent[v]&0x7fffffff)>>>3);
       }
     }
     const ids=[];

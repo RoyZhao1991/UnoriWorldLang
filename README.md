@@ -4,9 +4,17 @@
 
 **A programming language for building interactive 3D worlds with AI.** Write the scene, materials, motion and controls in `.wl`. The compiler turns them into a single interactive HTML file using WebAssembly and WebGPU. Open it offline without a model, account, server or Unori installation.
 
-[Download Binary Stars · 77 KiB](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/binary/index.html) · [Read the program](examples/binary/main.wl) · [See how the compiler works](docs/LANGUAGE.md#compiler-pipeline)
+[Download Binary Stars · 79 KiB](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/binary/index.html) · [Read the program](examples/binary/main.wl) · [See how the compiler works](docs/LANGUAGE.md#compiler-pipeline)
 
 Save the demo as an HTML file and open it in a browser. Drag the mass slider to see both stars change their orbits. This vector example runs without WebGPU. The 3D worlds below require WebGPU.
+
+### Close-ups and moving cameras · 0.11
+
+[Download Nightport](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/nightport/index.html) · [Download Signal House](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/tides/index.html) · [Before and after](docs/motion.html) · [Report in Chinese](docs/MOTION.md) · [Data](evidence/motion-11.json)
+
+Move up to the lettering in the shop window or walk along the street. Both programs use their original 0.10 scene source. The compiler estimates which details matter at each distance and which parts of a surface can change. The runtime adjusts vector density, reuses glyphs and transitions between local mesh resolutions.
+
+At 1080p on an M4, Nightport's mean frame-to-frame change in rendering error fell by 46% across 720 frame pairs. The live walk used 27% less CPU time per frame at about 60 fps. GPU time on that walk rose by 1.8%. In the Signal House close-up, mean pixel error fell by 55% against a supersampled reference and median GPU time dropped 14%. Open `docs/motion.html` from a local checkout to drag a divider across the same camera views.
 
 ### 2D animation on 3D objects · 0.10
 

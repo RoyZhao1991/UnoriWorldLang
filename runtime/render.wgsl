@@ -80,6 +80,7 @@ fn env_uv(d: vec3f) -> vec2f {
 }
 fn env(uv: vec2f, lod: f32) -> vec3f { return textureSampleLevel(envMap, envSmp, uv, lod).rgb; }
 fn fog(col: vec3f, dir: vec3f, dist: f32) -> vec3f {
+  if (F[10].w == 0.0) { return col; }
   let k = F[11].x * dir.y; let h = exp(-F[11].x * max(F[4].y - F[11].y, -20.0)); let t = k * dist;
   let path = select((1.0 - exp(-clamp(t, -60.0, 60.0))) / k, dist, abs(t) < 1e-4);
   let a = 1.0 - exp(-F[10].w * h * path); let sun = max(dot(dir,F[8].xyz),0.0); let glow = pow5(sun*sun);
@@ -101,8 +102,8 @@ fn brdf(n: vec3f, v: vec3f, l: vec3f, nv:f32, nl:f32, diffuse: vec3f, f0: vec3f,
   let varnish=coat*(0.04+0.96*grazing);
   return mix(base,vec3f(lobe(nv,nl,nh,r*r)),varnish)*nl;
 }
-fn shade(o: VOut, s: S_core_Surface, v: vec3f, eye: vec3f) -> vec4f {
-  if (s.unlit_) { return vec4f(fog(s.glow_, -v, distance(eye, o.world)), 1.0); }
+fn shade(o: VOut, s: S_core_Surface, v: vec3f, distanceToEye: f32) -> vec4f {
+  if (s.unlit_) { return vec4f(fog(s.glow_, -v, distanceToEye), 1.0); }
   let n = normalize(s.normal_); let rough = clamp(s.rough_, 0.06, 1.0); let n1 = max(1.0,s.ior_);
   let r0 = (n1-1.0)/(n1+1.0);
   let finish=clamp(s.coat_rough_,0.06,1.0);
@@ -131,7 +132,7 @@ fn shade(o: VOut, s: S_core_Surface, v: vec3f, eye: vec3f) -> vec4f {
     indirect = mix(indirect, env(ur, max(0.0, finish*6.0 - 0.39)) * (F[8].w * horizon), fresnel);
   }
   c += indirect * (s.ao_ * ambientField.a);
-  return vec4f(fog(c, -v, distance(eye,o.world)), 1.0);
+  return vec4f(fog(c, -v, distanceToEye), 1.0);
 }
 
 // A second, half-size view of the scene. Transparent texels retain the

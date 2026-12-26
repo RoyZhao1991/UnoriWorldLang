@@ -1,4 +1,5 @@
 // WebGPU backend: copies the module's frame buffers to the GPU and issues the draws it selected. No per-program knowledge.
+import {WordSpan} from './vector.js';
 import {textureBank} from './textures.js';
 import { patchCache } from './patches.js';
 const SHADOW = 2048, HDR = 'rgba16float';
@@ -19,7 +20,10 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
   // ---- program shaders
   onCompile?.();
   const code = sections.wgsl;
-  const postCode=direct?null:files.post.replace('/*display*/',mixed?'@group(0) @binding(8) var displayTex:texture_2d<f32>;':'')
+  // AO and bilateral depth use two half-floats. A third channel is
+  // needed only by scenes with volumetric shafts.
+  const aoFormat=meta.shafts ? HDR : 'rg16float';
+  const postCode=direct?null:`const SHAFTS=${!!meta.shafts}; const RAIN=${!!meta.rain};\n`+files.post.replace('/*display*/',mixed?'@group(0) @binding(8) var displayTex:texture_2d<f32>;':'')
     .replace('/*coverage*/',mixed?'let display=textureSampleLevel(displayTex,smp,i.uv,0.0);':'let display=vec4f(0.0);');
   const mod = dev.createShaderModule({ code }), post = postCode && dev.createShaderModule({ code:postCode });
   // Validation and pipeline compilation may overlap. Await both before
@@ -34,12 +38,21 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
   const G = GPUBufferUsage, buf = (size, usage) => dev.createBuffer({ size: Math.max(16, size), usage: usage | G.COPY_DST }), bytes = n => L[n].words * 4;
   const B = { frame: buf(bytes('frame'), G.UNIFORM), lights: buf(direct?16:bytes('lights') + 70*16, G.UNIFORM), uniforms: buf(bytes('uniforms'), G.UNIFORM), insts: buf(bytes('insts'), G.STORAGE), visible: buf(bytes('visible'), G.STORAGE), morph: buf(bytes('morph'), G.STORAGE) };
   // What the GPU was last given, by name: unchanged data is not sent again, and a frame whose inputs are all unchanged is not drawn again.
-  const sent = {};
-  function changed(n, words = L[n].words, skip = 0) {
-    const a = at(n) + skip, old = sent[n] ??= { words: -1, data: new Int32Array(L[n].words - skip) }; let i = 0; if (old.words === words) { while (i < words && old.data[i] === i32[a + i]) i++; if (i === words) return false; }
-    old.words = words; old.data.set(i32.subarray(a + i, a + words), i); return true;
+  // Each dynamic instance ends in a tint. Inspect the old draw records
+  // only when colours changed and displacement cannot read those colours.
+  function moved(old,src,start,lo,hi){
+    if((lo&15)<12)return true;
+    for(let i=(lo|15)+1;i<hi;i+=16)
+      for(let k=i;k<i+12;k++)if(old[k]!==src[start+k])return true;
+    return false;
   }
-  const up = (b, n, words, skip = 0) => { const c = changed(n, words, skip); if (c && sent[n].words) dev.queue.writeBuffer(b, skip * 4, mem.buffer, L[n].addr + skip * 4, sent[n].words * 4); return c; };
+  const sent = {insts:new WordSpan(direct||meta.motion.tint?null:moved)};
+  function up(buffer,name,words=L[name].words,skip=0,source) {
+    const span=sent[name]??=new WordSpan();
+    if(!span.update(source??i32,source?0:at(name)+skip,words))return false;
+    if(buffer&&span.length)dev.queue.writeBuffer(buffer,(skip+span.first)*4,span.data,span.first,span.length);
+    return true;
+  }
   if (meta.nStatic) dev.queue.writeBuffer(B.insts, 0, mem.buffer, L.insts.addr, meta.nStatic * 64);
 
   // ---- layouts and pipelines
@@ -100,7 +113,7 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
   const envJob = !direct && P({ layout: lay(g0), vertex: full, fragment: { module: mod, entryPoint: 'env_fs', targets: [{ format: HDR }] } });
   const pl = !direct && bgl([{ visibility: V, buffer: {} }, { visibility: S.FRAGMENT, sampler: {} }, { visibility: S.FRAGMENT, texture: {} }, { visibility: S.FRAGMENT, texture: {} }, { visibility: S.FRAGMENT, texture: {} }, { visibility: S.FRAGMENT, texture: { sampleType: 'unfilterable-float' } }, { visibility: S.FRAGMENT, texture: { sampleType: 'depth', viewDimension: '2d-array' } }, { visibility: S.FRAGMENT, sampler: { type: 'comparison' } },...(mixed?[{visibility:S.FRAGMENT,texture:{}}]:[])]), zl = !direct && bgl([{ visibility: S.FRAGMENT, texture: { sampleType: 'depth', multisampled: true } }]);
   const fx = (entryPoint, format, blend, ...more) => P({ layout: lay(pl, ...more), vertex: { module: post, entryPoint: 'fullscreen' }, fragment: { module: post, entryPoint, targets: [{ format, blend }] } }), add = { color: { srcFactor: 'one', dstFactor: 'one' }, alpha: { srcFactor: 'one', dstFactor: 'one' } };
-  const postJob = direct?[]:Promise.all([fx('z_fs', 'r32float', undefined, zl), fx('half_fs', HDR), fx('blur_fs', HDR), fx('down_fs', rgb), fx('up_fs', rgb, add), fx('copy_fs', HDR), fx('grade_fs', fmt)]);
+  const postJob = direct?[]:Promise.all([fx('z_fs', 'r32float', undefined, zl), fx('half_fs', aoFormat), fx('blur_fs', aoFormat), fx('down_fs', rgb), fx('up_fs', rgb, add), fx('copy_fs', HDR), fx('grade_fs', fmt)]);
 
   // Issue every independent compilation before waiting for any one pipeline.
   const [pipes,skyPipe,envPipe,patches,[zP,halfP,blurP,downP,upP,copyP,gradeP]] =
@@ -120,7 +133,10 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
     ...[shadowArr,cmp,env.createView(),envSmp,...mirror].map((resource,binding)=>({binding,resource})),
     ...indirect.map((resource,i)=>({binding:6+i,resource}))]});
   bank=meta.textures && textureBank(dev,prog,canvas,mod);
-  const data = bg(g0, b(B.frame), b(B.lights), b(B.uniforms), b(B.insts), b(B.visible), b(B.morph), ...(meta.labels ? labelAtlas(dev, meta.labels) : []),...(bank?.resources??[])), lit = !direct && lighting(g1), none = bg(empty);
+  const common=[b(B.frame),b(B.lights),b(B.uniforms),b(B.insts),b(B.visible),b(B.morph),...(meta.labels?labelAtlas(dev,meta.labels):[])];
+  const bind=()=>bg(g0,...common,...(bank?.resources??[]));
+  let data;
+  const lit = !direct && lighting(g1), none = bg(empty);
   const casc = (direct?[]:[0, 1, 2]).map(i => { const u = buf(16, G.UNIFORM); dev.queue.writeBuffer(u, 0, new Uint32Array([i, 0, 0, 0])); return bg(g2, b(u)); }), black = !direct && tex(1, 1, HDR).createView(), z1 = !direct && tex(1, 1, 'r32float').createView();
   const pg = (src, aux = black, bloom = black, z = z1, display=black) => bg(pl, b(B.frame), smp, src, aux, bloom, z, shadowArr, cmp,...(mixed?[display]:[]));
   // Every pass that does not depend on the frame is described once, here or per size in `targets`: [descriptor, pipeline, bind group, second group].
@@ -135,7 +151,7 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
       return;
     }
     // the multisampled colour is resolved inside the pass, so it needs no memory outside the tiles where the browser can say so
-    const color = tex(w, h, rgb, { ms: 4, usage: X.TRANSIENT_ATTACHMENT ?? X.TEXTURE_BINDING }), depth = tex(w, h, 'depth32float', { ms: 4 }), z = tex(w, h, 'r32float'), hdr = tex(w, h, rgb), hw = Math.max(1, w >> 1), hh = Math.max(1, h >> 1), half = tex(hw, hh, HDR), blur = tex(hw, hh, HDR), mips = Math.max(2, Math.min(6, Math.floor(Math.log2(hh)))), bloom = tex(hw, hh, rgb, { mips });
+    const color = tex(w, h, rgb, { ms: 4, usage: X.TRANSIENT_ATTACHMENT ?? X.TEXTURE_BINDING }), depth = tex(w, h, 'depth32float', { ms: 4 }), z = tex(w, h, 'r32float'), hdr = tex(w, h, rgb), hw = Math.max(1, w >> 1), hh = Math.max(1, h >> 1), half = tex(hw, hh, aoFormat), blur = tex(hw, hh, aoFormat), mips = Math.max(2, Math.min(6, Math.floor(Math.log2(hh)))), bloom = tex(hw, hh, rgb, { mips });
     const bv = Array.from({ length: mips }, (_, i) => bloom.createView({ baseMipLevel: i, mipLevelCount: 1 })), v = Object.fromEntries(Object.entries({ color, depth, z, hdr, half, blur }).map(([k, t]) => [k, t.createView()])), down = [v.hdr, ...bv].map(x => pg(x));
     const all = [color, depth, z, hdr, half, blur, bloom];
     let display;
@@ -194,33 +210,51 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
       pass.drawIndexed(page?.length ?? drawList[d+2],n,page ? page.first : 0,page ? page.mesh.base : 0,i32[f+slot]);
     }
   }
-  // The environment map depends only on the uniforms the sky can read, which the compiler lists; it is redrawn when one of them changes.
-  const skyNow = new Int32Array(meta.skySlots.length * 4 + 1); // the extra word is 0 until the first draw
-  function skyChanged() { let changed = !skyNow[skyNow.length - 1]; meta.skySlots.forEach((s, i) => { for (let k = 0; k < 4; k++) { const w = i32[at('uniforms') + s * 4 + k]; if (skyNow[i * 4 + k] !== w) { skyNow[i * 4 + k] = w; changed = true; } } }); skyNow[skyNow.length - 1] = 1; return changed; }
+  // Stage dependencies are resolved by the compiler. Compare the raw bits
+  // (including the optional shader time) at the same precision the GPU sees.
+  function watch(slots,clock=false) {
+    const words = slots.flatMap(slot => {
+      const i=at('uniforms') + 4*slot;
+      return [i,i+1,i+2,i+3];
+    });
+    if (clock) words.push(at('frame')+19);
+    const previous=new Int32Array(words.length);
+    let first=true;
+    return () => {
+      let dirty=first;
+      first=false;
+      for(let i=0;i<words.length;i++){
+        const w=i32[words[i]];
+        if(previous[i]!==w){previous[i]=w; dirty=true;}
+      }
+      return dirty;
+    };
+  }
+  const skyChanged=watch(meta.skySlots);
+  const verticesChanged=watch(meta.motion.slots,meta.motion.clock);
   // Shadow depth depends on the projection, caster list and vertex positions.
   // A moving light colour, a rippling surface normal or a UI change alone
   // cannot displace a vertex. Compare the projection bits, not rounded poses.
   const casts = new Int32Array(36);
-  const displaces = meta.materials.some(m => m.displace);
-  let shadowsReady = false;
-  function dirtyShadows(geometry, uniforms) {
+  function dirtyShadows(geometry) {
     const off = at('frame') + 56;
-    if (shadowsReady && !geometry && !(displaces && (uniforms || meta.clock))) {
+    if (!geometry) {
       let i = 0;
       while (i < casts.length && casts[i] === i32[off+i]) i++;
       if (i === casts.length) return false;
     }
     casts.set(i32.subarray(off, off + casts.length));
-    shadowsReady = true;
     return true;
   }
   // No tolerance. A one-bit change can move a silhouette by a pixel.
   // T owns both this key and the three textures, including on resize.
-  function depthChanged(shadows) {
-    let dirty = shadows || !T.depthKey;
-    const key = T.depthKey ??= new Int32Array(96), off = at('frame');
+  function depthChanged(geometry) {
+    let dirty = geometry || !T.depthKey;
+    // AO alone reads the camera. Shafts additionally use the sun,
+    // cascade projections, fog falloff, base and intensity.
+    const key = T.depthKey ??= new Int32Array(meta.shafts ? 96 : 32), off = at('frame');
     for (let i=0; i<key.length; i++) {
-      // Skip clock (displacement invalidates shadows), ambient, colours,
+      // Skip clock (displacement invalidates geometry), ambient, colours,
       // light count, density, rain, and tone mapping. Include cascade splits.
       if (i===19 || (i>=35 && i<44) || (i>=47 && i<56)) continue;
       if (key[i]!==i32[off+i]) { dirty=true; key[i]=i32[off+i]; }
@@ -248,7 +282,7 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
     output:meta.output??'scene',
     textures:bank && {update:bank.update,clear:bank.clear,stats:bank.stats},
     geometry:pool.stats, patches: patches?.stats, errors, gpuTimes: [], device: dev, info: { vendor: adapter.info.vendor, architecture: adapter.info.architecture, description: adapter.info.description, fallback: !!adapter.info.isFallbackAdapter }, get alive() { return alive; }, redraw() { shown = null; }, destroy() { alive = false; bank?.destroy(); dev.destroy(); },
-    frame(time, target) {
+    frame(time, target, morph) {
       if (!alive) return; const w = canvas.width, h = canvas.height; if (!T || T.w !== w || T.h !== h) targets(w, h);
       f32[at('frame') + 19] = meta.clock || f32[at('frame')+47] > 0 ? time : 0;
       const pose = up(B.frame, 'frame');
@@ -261,25 +295,38 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
       const uniforms = up(B.uniforms, 'uniforms');
       const instances = up(B.insts, 'insts', i32[at('n_dyn')] * 16, meta.nStatic * 16);
       const visible = up(B.visible, 'visible', i32[at('n_visible')]);
-      const shape = up(B.morph, 'morph', i32[at('n_visible')]);
+      const shape = up(B.morph, 'morph', i32[at('n_visible')], 0, morph);
       const version=sections.detail?.stats.ready??0;
-      const counts = changed('count') || version!==detailVersion;
+      const counts = up(null,'count') || version!==detailVersion;
       detailVersion=version;
-      if(counts || pool.trim) B.ib=B.vb=pool.prepare();
-      const geometry = instances || visible || counts || shape;
+      B.ib=B.vb=pool.prepare(counts);
+      const geometry = visible || counts || shape || (instances && (meta.motion.tint || sent.insts.significant));
       const painted=bank?.flush();
-      if (!(pose || lights || uniforms || geometry || painted) && shown === T && !target) return;
+      if(!data || bank?.resized){
+        data=bind();
+        if(envPasses.length)envPasses[0][2]=data;
+      }
+      if (!(pose || lights || uniforms || instances || geometry || painted) && shown === T && !target) return;
       shown = target ? null : T;
-      const shadows = !direct && dirtyShadows(geometry, uniforms);
+      const displaced = !direct && verticesChanged();
+      const shadows = !direct && dirtyShadows(geometry || displaced);
       const e = dev.createCommandEncoder(), slot = ring.find(x => !x.busy), sky = !direct && skyChanged();
       const reflect = T.reflected && f32[at('frame') + 97];
-      const firstPass = sky ? envPasses[0][0] : shadows ? shadowPasses[0] : reflect ? T.reflected.scene : T.main;
-      const timed = (d, w) => slot ? { ...d, timestampWrites: { querySet: qs, ...w } } : d;
-      const computed = patches?.prepare(e,timed({}, {beginningOfPassWriteIndex:0}),shadows,reflect);
-      const begin = d => {
-        if(direct && slot)return e.beginRenderPass(timed(d,{...(computed?{}:{beginningOfPassWriteIndex:0}),endOfPassWriteIndex:1}));
-        return e.beginRenderPass(!computed && d===firstPass ? timed(d,{beginningOfPassWriteIndex:0}):d);
-      };
+      // The first work may be a paint, mip, geometry, sky or scene pass.
+      // Bracket the actual span, including a single-pass direct output.
+      const output=direct?T.main:T.grade[0];
+      let started=false;
+      function track(d){
+        if(!slot||(started&&d!==output))return d;
+        const timestampWrites={querySet:qs};
+        if(!started)timestampWrites.beginningOfPassWriteIndex=0;
+        if(d===output)timestampWrites.endOfPassWriteIndex=1;
+        started=true;
+        return {...d,timestampWrites};
+      }
+      const begin=d=>e.beginRenderPass(track(d));
+      if(painted)bank.encode(begin,()=>e.beginComputePass(track({})));
+      patches?.prepare(e,track,shadows,reflect);
       const run = ([d, pipe, g, more]) => { const p = begin(d); p.setPipeline(pipe); p.setBindGroup(0, g); if (more) p.setBindGroup(1, more); p.draw(3); p.end(); };
       if (sky) envPasses.forEach(run);
       if (shadows) for (let k = 0; k < 3; k++) { const p = begin(shadowPasses[k]); p.setBindGroup(0, data); p.setBindGroup(1, none); p.setBindGroup(2, casc[k]); p.setVertexBuffer(0, B.vb); p.setIndexBuffer(B.ib, indexFormat); drawView(p, 1 + k, 'shadow'); p.end(); }
@@ -292,7 +339,7 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
         mirror.end();
         T.reflected.mips.forEach(run);
       }
-      const updateDepth = !direct && depthChanged(shadows);
+      const updateDepth = !direct && depthChanged(geometry || displaced);
       // Keep the multisample attachment tile-local when the resolved
       // depth texture already matches the frame.
       T.main.depthStencilAttachment.depthStoreOp = updateDepth ? 'store' : 'discard';
@@ -305,7 +352,7 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
       p.end();
       if(!direct){
         for(let i=updateDepth?0:3;i<T.post.length;i++) run(T.post[i]);
-        T.grade[0].colorAttachments[0].view = target ?? ctx.getCurrentTexture().createView(); run([timed(T.grade[0], { endOfPassWriteIndex: 1 }), T.grade[1], T.grade[2]]);
+        T.grade[0].colorAttachments[0].view = target ?? ctx.getCurrentTexture().createView(); run(T.grade);
       }
       if (slot) { e.resolveQuerySet(qs, 0, 2, resolve, 0); e.copyBufferToBuffer(resolve, 0, slot.b, 0, 16); }
       dev.queue.submit([e.finish()]);
@@ -387,13 +434,14 @@ export function geometryPages(dev,meta,sections,counts) {
   // Individual uint16 ranges may start and end on odd indices.
   // A final 3-index range still needs a 4-byte-aligned queue write.
   const local=new Index(indices.length+(width===2?1:0));
-  function endpoint(dst,i,level) {
+  function endpoint(dst,i,level,position=i) {
     const k=i*8;
     const x=normals[k+3],y=normals[k+4],z=normals[k+5];
     const r=32767/(Math.abs(x)+Math.abs(y)+Math.abs(z)||1);
     const u=Math.round(z>=0?x*r:(x<0?-1:1)*(32767-Math.abs(y)*r));
     const v=Math.round(z>=0?y*r:(y<0?-1:1)*(32767-Math.abs(x)*r));
-    packed[dst]=vertices[k]; packed[dst+1]=vertices[k+1]; packed[dst+2]=vertices[k+2];
+    const j=position*8;
+    packed[dst]=vertices[j]; packed[dst+1]=vertices[j+1]; packed[dst+2]=vertices[j+2];
     packed[dst+3]=(v<<16)|(level<0?u&65535:(u&65528)|level);
     packed[dst+4]=vertices[k+6]; packed[dst+5]=vertices[k+7];
   }
@@ -407,9 +455,9 @@ export function geometryPages(dev,meta,sections,counts) {
         if(!lookup[i]){
           const dst=off+m.used;
           lookup[i]=++m.used;
-          const code=parents[i]||0, to=code?off+(code>>>3):i, d=dst*12;
+          const code=parents[i]||0, to=code?off+((code&0x7fffffff)>>>3):i, d=dst*12;
           endpoint(d,i,-1);
-          endpoint(d+6,to,code&7);
+          endpoint(d+6,code&0x80000000?i:to,code&7,to);
         }
         local[j]=lookup[i]-1;
       }
@@ -432,8 +480,12 @@ export function geometryPages(dev,meta,sections,counts) {
     for(let j=slot;j<counts.length;j+=stride)p.refs.push(j);
   });
   const stats={backing:sections.vertices.byteLength+sections.indices.byteLength+(sections.parents?.byteLength??0),active:0,capacity:0,uploaded:0,rebuilds:0};
-  let arena,end=0,trim=false;
-  function prepare(){
+  let arena,end=0,idle=0;
+  function prepare(changed=true){
+    // A camera cut can briefly hide most pages. Reclaim the reserve
+    // after sustained low demand, even if visibility is then constant.
+    const expired=idle && ++idle>=120;
+    if(!changed&&!expired&&arena)return arena;
     let live=0,extra=0;
     for(const m of meshes)if(m)m.need=0;
     for(const p of pages)p.show=false;
@@ -453,10 +505,12 @@ export function geometryPages(dev,meta,sections,counts) {
       if(m.need>m.bytes)extra+=m.need;
     }
     stats.active=live;
-    // Grow on a miss and compact only when needed. A small reserve avoids
-    // reallocating for adjacent levels during continuous camera motion.
-    if(!arena || end+extra>arena.size || (trim && live*3<arena.size)) {
-      const reserve=Math.min(live*1.25,live+4*1024*1024,stats.backing,Math.floor(dev.limits.maxBufferSize/48)*48);
+    // Grow from the previous capacity on a miss. Growing from the
+    // instantaneous working set alone can re-upload it at every LOD.
+    const shrink=expired && live*3<arena.size;
+    if(!arena || end+extra>arena.size || shrink) {
+      const goal=Math.max(live,shrink?0:stats.capacity)*1.25;
+      const reserve=Math.min(goal,live+4*1024*1024,stats.backing,Math.floor(dev.limits.maxBufferSize/48)*48);
       const size=Math.max(48,live,align(reserve));
       if(size>dev.limits.maxBufferSize)throw Error('Visible geometry exceeds the GPU buffer limit');
       const G=GPUBufferUsage, next=dev.createBuffer({size,usage:G.VERTEX|G.INDEX|G.COPY_DST,mappedAtCreation:true});
@@ -486,10 +540,10 @@ export function geometryPages(dev,meta,sections,counts) {
       }
       stats.uploaded+=extra;
     }
-    trim=arena.size>Math.max(262144,live*3);
+    idle=arena.size>Math.max(262144,live*3)?idle||1:0;
     return arena;
   }
-  return {slots,stats,prepare,get trim(){return trim;}};
+  return {slots,stats,prepare};
 }
 
 // Reuse disk-to-cell visibility in reverse. Only changes to the local

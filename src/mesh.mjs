@@ -25,14 +25,17 @@ export function finish({ pos, nrm, uv, idx }, crease) {
   const weld = new Map(), wid = []; for (let i = 0; i < pos.length / 3; i++) { const k = key(P(i)); if (!weld.has(k)) weld.set(k, weld.size); wid.push(weld.get(k)); }
   const tris = []; for (let i = 0; i < idx.length; i += 3) { const t = [idx[i], idx[i + 1], idx[i + 2]], w = t.map(x => wid[x]); if (w[0] === w[1] || w[1] === w[2] || w[0] === w[2]) continue; const n = cross(sub(P(t[1]), P(t[0])), sub(P(t[2]), P(t[0]))); if (Math.hypot(...n) < 1e-12) continue; tris.push({ t, w, n, u: norm(n) }); }
   const around = new Map(); tris.forEach((x, i) => x.w.forEach(v => (around.get(v) ?? around.set(v, []).get(v)).push(i)));
-  const cosC = Math.cos(crease), out = { pos: [], nrm: [], uv: [], idx: [], weld: [] }, made = new Map();
+  const cosC = Math.cos(crease), out = { pos: [], nrm: [], uv: [], idx: [], weld: [] }, made = new Map(), point=[];
   for (const x of tris) for (let c = 0; c < 3; c++) {
     const v = x.t[c]; let n = [nrm[v * 3], nrm[v * 3 + 1], nrm[v * 3 + 2]];
     if (!n[0] && !n[1] && !n[2]) { n = [0, 0, 0]; for (const j of around.get(x.w[c])) if (dot(tris[j].u, x.u) >= cosC) for (let a = 0; a < 3; a++) n[a] += tris[j].n[a]; }
-    n = norm(n); const p = P(v), t = [uv[v * 2], uv[v * 2 + 1]], k = x.w[c] + ':' + n.map(a => Math.round(a * 512)).join() + ':' + t.map(a => Math.round(a * 4096)).join();
-    if (!made.has(k)) { made.set(k, out.pos.length / 3); out.pos.push(...p); out.nrm.push(...n); out.uv.push(...t); out.weld.push(x.w[c]); }
+    n = norm(n); const t = [uv[v * 2], uv[v * 2 + 1]], k = x.w[c] + ':' + n.map(a => Math.round(a * 512)).join() + ':' + t.map(a => Math.round(a * 4096)).join();
+    if (!made.has(k)) { made.set(k, out.weld.length); point[x.w[c]]=v; out.nrm.push(...n); out.uv.push(...t); out.weld.push(x.w[c]); }
     out.idx.push(made.get(k));
   }
+  // One source position per weld. Split normals and chart coordinates
+  // must meet at exactly the same point after a parent transition.
+  for(const w of out.weld)out.pos.push(...P(point[w]));
   return out;
 }
 
@@ -84,7 +87,7 @@ export function regions(mesh, limit=3584) {
 }
 
 // Half-edge collapses ordered by quadric error. LODs reuse the original vertices, so only index lists are added.
-export function buildLods(m, sealed) {
+export function buildLods(m, sealed, loss=0) {
   let nv = 0; for (const w of m.weld) if (w >= nv) nv = w + 1;
   const nt = m.idx.length / 3, pos = new Float64Array(nv * 3), wedges = Array.from({ length: nv }, () => []), nrm = Float64Array.from(m.nrm);
   m.weld.forEach((w, i) => { wedges[w].push(i); for (let a = 0; a < 3; a++) pos[w * 3 + a] = m.pos[i * 3 + a]; });
@@ -110,9 +113,19 @@ export function buildLods(m, sealed) {
   let cap = 1024, size = 0, hE = new Float64Array(cap), hI = new Int32Array(cap * 4); const stamp = new Int32Array(nv), swap = (i, j) => { const e = hE[i]; hE[i] = hE[j]; hE[j] = e; for (let k = 0; k < 4; k++) { const x = hI[i * 4 + k]; hI[i * 4 + k] = hI[j * 4 + k]; hI[j * 4 + k] = x; } };
   // The plane fit alone can be nearly zero on a shallow glossy surface.
   // For a smooth arc of chord l, sagitta ~= l * |delta normal| / 8.
-  // A split corner has no unique normal, so keep its boundary quadric.
+  // At a crease, a thin face carries very little quadric weight. Measure
+  // motion out of each source tangent plane before removing that corner.
   function penalty(u,v) {
-    if (wedges[u].length!==1 || wedges[v].length!==1) return 0;
+    if (wedges[u].length>1) {
+      const dx=pos[3*u]-pos[3*v],dy=pos[3*u+1]-pos[3*v+1],dz=pos[3*u+2]-pos[3*v+2];
+      let distance=0;
+      for (const w of wedges[u]) {
+        const offset=nrm[3*w]*dx+nrm[3*w+1]*dy+nrm[3*w+2]*dz;
+        distance=Math.max(distance,Math.abs(offset));
+      }
+      return distance*distance;
+    }
+    if (wedges[v].length!==1) return 0;
     const a=3*wedges[u][0], b=3*wedges[v][0];
     let turn=0, len=0;
     for(let i=0;i<3;i++) {
@@ -121,8 +134,27 @@ export function buildLods(m, sealed) {
     }
     return len*turn/64;
   }
+  // A position may have several texture coordinates with the very
+  // same normal. Only the two ends of an incident edge know their chart.
+  const seam=Uint8Array.from(wedges,ws=>ws.some(i=>
+    m.uv[2*i]!==m.uv[2*ws[0]]||m.uv[2*i+1]!==m.uv[2*ws[0]+1]));
+  function chart(u,v,faces){
+    const match=new Map();
+    for(const t of faces){
+      let from,to;
+      for(let i=3*t;i<3*t+3;i++){
+        if(tri[i]===u)from=wed[i];
+        if(tri[i]===v)to=wed[i];
+      }
+      if(match.has(from)&&match.get(from)!==to)return null;
+      match.set(from,to);
+    }
+    if(match.size!==wedges[u].length)return null;
+    if(seam[u]&&new Set(match.values()).size!==match.size)return null;
+    return match;
+  }
   const consider = (u, v) => {
-    if (m.pins?.has(u)) return;
+    if (m.pins?.has(u) || (seam[u]&&!seam[v])) return;
     if (border[u] && (sealed || !border[v] || edges.get(key(u, v)) === 2)) return;
     if (size === cap) { cap *= 2; const e = new Float64Array(cap), n = new Int32Array(cap * 4); e.set(hE); n.set(hI); hE = e; hI = n; }
     let i = size++; hE[i] = Math.max(cost(u, v),penalty(u,v)); hI[i * 4] = u; hI[i * 4 + 1] = v; hI[i * 4 + 2] = stamp[u]; hI[i * 4 + 3] = stamp[v]; while (i) { const p = (i - 1) >> 1; if (hE[p] <= hE[i]) break; swap(p, i); i = p; }
@@ -139,11 +171,32 @@ export function buildLods(m, sealed) {
     for (let t = 0; t < nt; t++) if (alive[t]) { root[find(tri[t * 3])] = find(tri[t * 3 + 1]); root[find(tri[t * 3 + 1])] = find(tri[t * 3 + 2]); }
     for (let t = 0; t < nt; t++) if (alive[t]) { const r = find(tri[t * 3]), p = pieces.get(r) ?? { tris: [], area: 0 }; p.tris.push(t); p.area += cross3(tri[t * 3], tri[t * 3 + 1], tri[t * 3 + 2]) / 2; pieces.set(r, p); }
     if (sealed || m.pins || pieces.size < 4) return false;
-    for (const p of [...pieces.values()].sort((a, b) => a.area - b.area).slice(0, -1)) { if (live <= target) break; for (const t of p.tris) { alive[t] = 0; for (let c = 0; c < 3; c++) adj[tri[t * 3 + c]] = []; } live -= p.tris.length; gone = p.area; }
+    for (const p of [...pieces.values()].sort((a,b)=>a.area-b.area).slice(0,-1)) {
+      if(live<=target)break;
+      // This component has no surviving triangles in the parent mesh.
+      // Collapse its remaining corners to a single live vertex so the
+      // switch of index lists removes only zero-area triangles.
+      const hub=wed[p.tris[0]*3];
+      for(const t of p.tris){
+        alive[t]=0;
+        for(let k=t*3;k<t*3+3;k++){
+          const u=tri[k];
+          if(!adj[u].length)continue;
+          adj[u]=[];
+          // The high bit contracts only positions, keeping each corner's
+          // own UV and normal across isolated charts and hard edges.
+          for(const w of wedges[u])if(w!==hub)parent[w]=0x80000000|(hub<<3)|lods.length;
+        }
+      }
+      live-=p.tris.length;
+      gone=p.area;
+    }
     worst = Math.max(worst, gone * (nt / live / 2) ** 2); return true;
   };
   while (lods.length < LODS && live > 24) {
-    const target = Math.floor(live * 0.36), before = live;
+    // Keep a finer first parent for close views. Space later reductions
+    // more widely so four steps still reach about 1.6% of the original.
+    const target = Math.floor(live * (lods.length===1?0.5:0.32)), before = live;
     while (live > target && size) {
       const e = hE[0], u = hI[0], v = hI[1], fresh = hI[2] === stamp[u] && hI[3] === stamp[v]; drop(); if (!fresh || !adj[u].length || !adj[v].length) continue;
       const has = (t, x) => tri[t * 3] === x || tri[t * 3 + 1] === x || tri[t * 3 + 2] === x; let shared = 0, common = 0; round += 2;
@@ -153,10 +206,14 @@ export function buildLods(m, sealed) {
       let flips = false;
       for (const t of adj[u]) { if (has(t, v)) continue; const a = tri[t * 3], b = tri[t * 3 + 1], c = tri[t * 3 + 2], l0 = cross3(a, b, c), x = N[0], y = N[1], z = N[2], l1 = cross3(a === u ? v : a, b === u ? v : b, c === u ? v : c); if (x * N[0] + y * N[1] + z * N[2] < 0.25 * l0 * l1 || !l1) { flips = true; break; } }
       if (flips) continue;
-      for (const t of adj[u].filter(t => has(t, v))) { alive[t] = 0; live--; for (let c = 0; c < 3; c++) { const l = adj[tri[t * 3 + c]]; l[l.indexOf(t)] = l[l.length - 1]; l.pop(); } }
+      const faces=adj[u].filter(t=>has(t,v));
+      const pairs=seam[v]?chart(u,v,faces):null;
+      if(seam[v]&&!pairs)continue;
+      for (const t of faces) { alive[t] = 0; live--; for (let c = 0; c < 3; c++) { const l = adj[tri[t * 3 + c]]; l[l.indexOf(t)] = l[l.length - 1]; l.pop(); } }
       // Preserve a single target for every wedge, including corners on
       // triangles disappearing in this collapse. Match hard normals.
       for (const w of wedges[u]) {
+        if(pairs){parent[w]=(pairs.get(w)<<3)|lods.length;continue;}
         let best = -Infinity, to = 0;
         for (const k of wedges[v]) {
           const d = nrm[3*w]*nrm[3*k]+nrm[3*w+1]*nrm[3*k+1]+nrm[3*w+2]*nrm[3*k+2];
@@ -177,33 +234,82 @@ export function buildLods(m, sealed) {
     const idx = new Uint32Array(live * 3); let o = 0; for (let t = 0; t < nt; t++) if (alive[t]) { idx[o++] = wed[t * 3]; idx[o++] = wed[t * 3 + 1]; idx[o++] = wed[t * 3 + 2]; }
     lods.push({ idx, err: Math.sqrt(worst) });
   }
+  // Equal positive switch distances skip the intermediate index list.
+  // Combine its edge map with the next one, keeping the same final mesh.
+  for(let l=lods.length-1;l>=2;l--){
+    const error=Math.fround(lods[l].err+loss);
+    if(error>0 && error===Math.fround(lods[l-1].err+loss)){
+      lods.splice(l-1,1);
+      for(let w=0;w<parent.length;w++)if((parent[w]&7)>=l)parent[w]--;
+    }
+  }
   // Flatten chains within a level. An aborted last reduction has no parent.
   for (let w=0; w<parent.length; w++) {
     const l=parent[w]&7;
     if (!l) continue;
     if (l>=lods.length) { parent[w]=0; continue; }
-    let k=parent[w]>>>3;
-    while ((parent[k]&7)===l) k=parent[k]>>>3;
-    parent[w]=(k<<3)|l;
+    let edge=parent[w];
+    for(;;){
+      const next=parent[(edge&0x7fffffff)>>>3];
+      if((next&7)!==l)break;
+      edge=next;
+    }
+    parent[w]=edge;
   }
   lods[0].parent=parent;
   return lods;
 }
 
-export function sphere(pos) {
-  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity]; for (let i = 0; i < pos.length; i++) { lo[i % 3] = Math.min(lo[i % 3], pos[i]); hi[i % 3] = Math.max(hi[i % 3], pos[i]); }
-  const c = lo.map((x, i) => (x + hi[i]) / 2); let r = 0; for (let i = 0; i < pos.length; i += 3) r = Math.max(r, Math.hypot(pos[i] - c[0], pos[i + 1] - c[1], pos[i + 2] - c[2])); return [...c, r];
+export function meshBounds(pos,pad=0) {
+  const lo=[Infinity,Infinity,Infinity],hi=lo.map(x=>-x);
+  for(let i=0;i<pos.length;i++){
+    const k=i%3;
+    lo[k]=Math.min(lo[k],pos[i]);
+    hi[k]=Math.max(hi[k],pos[i]);
+  }
+  const c=lo.map((x,k)=>(x+hi[k])/2);
+  let r=0;
+  for(let i=0;i<pos.length;i+=3)
+    r=Math.max(r,Math.hypot(pos[i]-c[0],pos[i+1]-c[1],pos[i+2]-c[2]));
+  return {sphere:[...c,r+pad],half:lo.map((x,k)=>(hi[k]-x)/2+pad)};
 }
 
-// Median-split BVH over world spheres. Returns instance order and depth-first nodes with skip links, so traversal needs no stack.
-export function buildBvh(spheres, leaf = 16) {
+// Median split with threaded skip links. Fixed meshes also have a tighter
+// box for thin walls, swept rails, terrain and non-uniformly scaled objects.
+export function buildBvh(spheres, leaf = 16, extents) {
   const order = spheres.map((_, i) => i), nodes = [];
   const go = (a, b) => {
     const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity], cl = [...lo], ch = [...hi];
-    for (let i = a; i < b; i++) { const s = spheres[order[i]]; for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], s[k] - s[3]); hi[k] = Math.max(hi[k], s[k] + s[3]); cl[k] = Math.min(cl[k], s[k]); ch[k] = Math.max(ch[k], s[k]); } }
+    for(let i=a;i<b;i++){
+      const id=order[i],s=spheres[id];
+      for(let k=0;k<3;k++){
+        const e=extents?.[id][k]??s[3];
+        lo[k]=Math.min(lo[k],s[k]-e);hi[k]=Math.max(hi[k],s[k]+e);
+        cl[k]=Math.min(cl[k],s[k]);ch[k]=Math.max(ch[k],s[k]);
+      }
+    }
     const n = { lo, hi, first: a, count: b - a, skip: 0 }; nodes.push(n);
     if (b - a > leaf) { const ext = ch.map((x, i) => x - cl[i]), ax = ext.indexOf(Math.max(...ext)), part = order.slice(a, b).sort((x, y) => spheres[x][ax] - spheres[y][ax] || x - y); for (let i = a; i < b; i++) order[i] = part[i - a]; const m = (a + b) >> 1; go(a, m); go(m, b); }
     n.skip = nodes.length;
   };
   if (order.length) go(0, order.length); return { order, nodes };
+}
+
+// Object-space lengths per unit of UV. Track each axis independently so
+// non-uniform instance scales can be applied without touching triangles.
+export function surfaceSpan({pos,uv,idx}){
+  const span=[0,0,0,0,0,0];
+  for(let i=0;i<idx.length;i+=3){
+    const a=idx[i],b=idx[i+1],c=idx[i+2];
+    const u=uv[b*2]-uv[a*2],v=uv[b*2+1]-uv[a*2+1];
+    const s=uv[c*2]-uv[a*2],t=uv[c*2+1]-uv[a*2+1];
+    const det=u*t-s*v;
+    if(Math.abs(det)<1e-10)continue;
+    for(let j=0;j<3;j++){
+      const p=pos[b*3+j]-pos[a*3+j],q=pos[c*3+j]-pos[a*3+j];
+      span[j]=Math.max(span[j],Math.abs((p*t-q*v)/det));
+      span[3+j]=Math.max(span[3+j],Math.abs((q*u-p*s)/det));
+    }
+  }
+  return span;
 }

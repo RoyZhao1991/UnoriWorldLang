@@ -65,12 +65,39 @@ test('HTTP refinement is demand-driven, tolerant of a missing page and identical
   assert.equal(new Set(requests).size,n);
   t.diagnostic(JSON.stringify({initial:first,refined:await info(),htmlBytes:Buffer.byteLength(html),
     offlineBytes:Buffer.byteLength(offline),detailBytes:[...files.values()].reduce((a,x)=>a+x.length,0)}));
+  // Hold fine pages until the camera has stopped. The live player must
+  // animate to full detail even if Wasm reuses its static visibility list.
+  hold=true;deferred.length=0;
+  const live=await b.page(`http://127.0.0.1:${server.address().port}/?lod=0&size=1280x720`);
+  await live.ready(30000);
+  const start=await live.ev(`(()=>{
+    wl.stop();wl.frame(.5);
+    window.now=1000;performance.now=()=>window.now;
+    return wl.prog.sections.detail.stats;
+  })()`);
+  assert.ok(start.requested>0 && !start.ready);
+  hold=false;deferred.forEach(send=>send());
+  assert.ok(await live.until('wl.prog.sections.detail.stats.ready==='+start.requested,15000));
+  const samples=await live.ev(`[0,40,80,120,160,200].map(t=>{
+    window.now=1000+t;
+    const drawn=wl.frame(.5),{i32,f32,meta:{layout:L}}=wl.prog;
+    const n=i32[L.n_visible.addr>>2],a=L.morph.addr>>2;
+    return {drawn,max:f32.subarray(a,a+n).reduce((a,b)=>Math.max(a,b),0)};
+  })`);
+  await live.settle();
+  const fixed=await live.pixels(.5);
+  await live.ev('wl.opts({lod:1});wl.frame(.5);wl.opts({lod:0})');
+  const settled=diff(fixed,await live.pixels(.5));
+  t.diagnostic(JSON.stringify({samples,settled}));
+  assert.equal(settled.max,0);
+  assert.ok(samples.every(s=>s.max===0));
+  assert.deepEqual(samples.map(s=>s.drawn),[true,true,true,true,true,false]);
   damage=true;
   const bad=await open();
   const fallback=await close(bad);
   assert.ok(stats(fallback).std>6);
   assert.ok(await bad.ev('wl.prog.sections.detail.stats.failed>0'));
-  for(const page of [p,q,bad]){
+  for(const page of [p,q,bad,live]){
     assert.equal(await page.ev('wl.trap'),null);
     assert.deepEqual([...page.errors(),...await page.ev('wl.renderer.errors')],[]);
   }

@@ -48,7 +48,7 @@ fn projection(m:u32, p:vec4f) -> vec3f {
     ao = mix(clamp(1.0 - occ * 0.2, 0.0, 1.0), 1.0, smoothstep(90.0, 150.0, z));
   }
   var shaft = 0.0; let g = F[11].z;
-  if (g > 0.0) {
+  if (SHAFTS && g > 0.0) {
     let len = length(dir); let far = min(z, F[23].z * 0.95); let d = dir / len; let mu = dot(d, F[8].xyz); let hg = 0.36 / pow(1.64 - 1.6 * mu, 1.5) * 0.35 + 0.03; const STEPS = 24;
     // a sample's cascade coordinates are linear in its distance along the ray: origin and slope are found once per pixel instead of per step
     let eye = vec4f(F[4].xyz, 1.0); let ray = dir * far;
@@ -70,19 +70,19 @@ fn projection(m:u32, p:vec4f) -> vec3f {
     }
     shaft *= g * 0.01 * hg * far * len * 2.0 / f32(STEPS);
   }
-  return vec4f(ao, shaft, min(z, 6e4), 1.0);
+  return vec4f(ao, min(z, 6e4), shaft, 1.0);
 }
 @fragment fn blur_fs(i: Full) -> @location(0) vec4f {
   let s = 1.0 / vec2f(textureDimensions(src)); let c = textureSampleLevel(src, smp, i.uv, 0.0); var a = vec2f(0.0); var w = 0.0;
   // Same 5x5 support and flat-depth weights [1,2,2,2,1], grouped
   // into three bilinear footprints per axis. Range weights stay bilateral.
-  let inv=1.0/(c.z*0.04+0.02);
+  let inv=1.0/(c.y*0.04+0.02);
   for (var y=-1; y<=1; y++) { for(var x=-1; x<=1; x++) {
     let t=textureSampleLevel(src,smp,i.uv+vec2f(f32(x),f32(y))*(4.0/3.0)*s,0.0);
-    let k=(exp(-abs(t.z-c.z)*inv)+1e-4)*f32((2+abs(x))*(2+abs(y)));
-    a+=t.xy*k; w+=k;
+    let k=(exp(-abs(t.y-c.y)*inv)+1e-4)*f32((2+abs(x))*(2+abs(y)));
+    a+=t.xz*k; w+=k;
   }}
-  return vec4f(a / w, c.z, 1.0);
+  return vec4f(a.x / w, c.y, a.y / w, 1.0);
 }
 @fragment fn down_fs(i: Full) -> @location(0) vec4f {
   let s = 1.0 / vec2f(textureDimensions(src)); var c = vec3f(0.0); var w = 0.0;
@@ -113,11 +113,13 @@ fn aces(v: vec3f) -> vec3f { // Hill ACES fit
 fn half_at(uv: vec2f, z: f32) -> vec2f {
   // The sampler clamps all four neighbours. Gather order is BL, BR, TR, TL.
   let f=fract(uv*vec2f(textureDimensions(aux))-0.5);
-  let depth=textureGather(2,aux,smp,uv);
+  let depth=textureGather(1,aux,smp,uv);
   let b=vec4f(1.0-f.x,f.x,f.x,1.0-f.x)*vec4f(f.y,f.y,1.0-f.y,1.0-f.y);
   let g=(b+1e-3)*(exp(-abs(depth-z)/(z*0.04+0.02))+1e-4);
   let w=g/dot(g,vec4f(1.0));
-  return vec2f(dot(textureGather(0,aux,smp,uv),w),dot(textureGather(1,aux,smp,uv),w));
+  let ao=dot(textureGather(0,aux,smp,uv),w);
+  if (SHAFTS) {return vec2f(ao,dot(textureGather(2,aux,smp,uv),w));}
+  return vec2f(ao,0.0);
 }
 // Camera-relative layers of short exposure streaks, depth clipped. No
 // meshes, shadow casters or draws per drop. Advection is in world space.
@@ -137,7 +139,7 @@ fn rain(uv:vec2f, z:f32, layer:f32) -> f32 {
   let z = depth_at(i.uv);
   /*coverage*/
   let h = half_at(i.uv, min(z,6e4)); var c = textureSampleLevel(src, smp, i.uv, 0.0).rgb / max(1.0-display.a,1e-4) * h.x + F[9].xyz * h.y;
-  if (F[11].w > 0.0) {
+  if (RAIN && F[11].w > 0.0) {
     c += min(F[11].w,1.0) * (rain(i.uv,z,2.1) + rain(i.uv,z,5.7)*0.46) * (F[10].xyz + 0.09);
   }
   c = mix(c, textureSampleLevel(bloomTex, smp, i.uv, 0.0).rgb / 5.0, F[12].y) * F[12].x * F[13].xyz; c = mix(vec3f(dot(c, vec3f(0.2126, 0.7152, 0.0722))), c, F[12].w);

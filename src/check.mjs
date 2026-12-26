@@ -18,12 +18,12 @@ const HANDLERS = { start: [], tick: ['f32'], view: ['f32'], key: [], 'pointer mo
 const CTX = {
   pure: { what: 'a constant or initial value', ok: ['cpu'] },
   sim: { what: 'simulation code', ok: ['cpu', 'state.read', 'state.write', 'print'] },
-  view: { what: '`on view`', ok: ['cpu', 'state.read', 'uniform.read', 'uniform.write', 'draw', 'assemble', 'print'] },
+  view: { what: '`on view`', ok: ['cpu', 'state.read', 'uniform.read', 'uniform.write', 'draw', 'ink', 'assemble', 'print'] },
   world: { what: 'a `world` block', ok: ['cpu', 'place', 'assemble', 'require', 'print'] },
   part: { what: 'a part', ok: ['cpu','assemble','require'] },
   patch: { what: 'a parametric surface', ok: [] },
   mesh: { what: 'a `mesh` block', ok: ['cpu', 'geom', 'require', 'print'] },
-  paint: {what:'texture drawing',ok:['cpu','state.read','uniform.read','draw']},
+  paint: {what:'texture drawing',ok:['cpu','state.read','uniform.read','draw','ink']},
   surface: { what: 'GPU code', ok: ['uniform.read', 'label_mask','sample2d'] },
   gpu: { what: 'GPU code', ok: ['uniform.read'] },
 };
@@ -33,6 +33,7 @@ const WHY = {
   'state.write': '`on view` is read-only so rendering can never change the simulation; move the write to `on tick` or an input handler',
   'state.read': 'compile-time and GPU code cannot see simulation state; pass values through a `uniform` or a per-draw `tint`',
   'uniform.write': 'uniforms are set once per frame inside `on view`', 'uniform.read': 'uniforms only exist while rendering',
+  ink: 'draw 2D shapes and text in `on view` or a texture',
   draw: 'drawing, cameras, lights and HUD calls belong in `on view`', place: '`place` belongs in the `world` block, which runs at compile time; use `draw` in `on view` for moving objects',
   geom: 'mesh-building calls belong in a `mesh` block', cpu: 'surface, displace and sky code runs on the GPU', print: 'move the `print` to CPU code',
 };
@@ -40,7 +41,7 @@ const WHY = {
 export function check(entry, readFile, diags, overrides = {}) {
   const modules = new Map(), order = [], fns = [], meshes = [], materials = [], textures=[], states = [], consts = [], uniforms = [], events = [], handlers = [], batches = new Map(), keys = new Map(), strings = [];
   const err = (code, sp, msg, help, notes) => { diags.error(code, sp, msg, help, notes); return T.err; };
-  let core = null, rt = null, reflection = false;
+  let core = null, rt = null, reflection = false, shafts = false, rain = false;
 
   // ---- modules
   function load(path, sp, chain) {
@@ -335,7 +336,7 @@ export function check(entry, readFile, diags, overrides = {}) {
     if (nm === 'len') { if (!arity(1)) return T.i32; const t = ex(A[0]).ty; if (t !== T.err && t.k !== 'array') err('E0215', A[0].sp, `\`len\` needs an array, found ${t.name}`); e.cv = t.n; cur.direct = cur.direct.filter(d => d.sp !== A[0].sp); return T.i32; }
     if (nm === 'print') { effect('print', e.sp, 'prints'); if (arity(1)) format(A[0]); useRt('cmd_print', 'cmd_lit', 'cmd_i32', 'cmd_f32', 'cmd_end'); return T.void; }
     if (nm === 'text') {
-      effect('draw', e.sp, 'draws HUD text'); if (!arity(5, 'text(position, size, colour, align, "...")')) return T.void;
+      effect('ink', e.sp, 'draws text'); if (!arity(5, 'text(position, size, colour, align, "...")')) return T.void;
       [T.vec2, T.f32, T.vec4, T.f32].forEach((t, i) => expect(ex(A[i]), t)); format(A[4]); useRt('cmd_text', 'cmd_lit', 'cmd_i32', 'cmd_f32', 'cmd_end'); return T.void;
     }
     const need = { clamp: 3, mix: 3, smoothstep: 3, dot: 2, length: 1, distance: 2, normalize: 1, cross: 2, reflect: 2 }[nm] ?? (GEN1.has(nm) ? 1 : 2);
@@ -390,7 +391,14 @@ export function check(entry, readFile, diags, overrides = {}) {
         cur.scene=true;
         if (s.name === 'reflection') reflection = true;
         const sn = SCENE[s.name]; if (!sn) { s.fields.forEach(f => ex(f.value)); err('E0228', s.nsp, `unknown scene statement \`${s.name}\``, suggest(s.name, Object.keys(SCENE)) ?? `use one of ${Object.keys(SCENE).join(', ')}`); return false; }
-        effect('draw', s.sp, `sets the ${s.name}`); s.ty = fieldsOf(s, struct(core.syms.get(sn)), s.nsp); s.fn = rt.syms.get('set_' + s.name); callee(s.fn, s.sp); return false;
+        effect('draw', s.sp, `sets the ${s.name}`); s.ty = fieldsOf(s, struct(core.syms.get(sn)), s.nsp);
+        // A scene helper or a later branch can enable a channel. Only
+        // remove it when every assignment is provably zero.
+        if (s.name === 'fog') for (const {name,value} of s.fields) {
+          if (name === 'shafts' && ceval(value) !== 0) shafts = true;
+          if (name === 'rain' && ceval(value) !== 0) rain = true;
+        }
+        s.fn = rt.syms.get('set_' + s.name); callee(s.fn, s.sp); return false;
       }
       case 'draw': {
         s.part=!!cur.decl?.part;
@@ -452,7 +460,11 @@ export function check(entry, readFile, diags, overrides = {}) {
         err('E0240',path.at(-1).sp,'a helper mounting child parts must itself be a part');
         return;
       }
-      for (const d of f.fixed ?? f.direct) if (!ok.includes(d.eff)) {
+      const effects=f.fixed ?? f.direct;
+      // The same walk visits imported helpers. Pure arithmetic and 2D
+      // commands have no frame inputs. Camera queries are view-dependent.
+      if(ctx==='paint'&&effects.some(d=>d.eff!=='ink'&&d.eff!=='cpu'))fn.dynamicPaint=true;
+      for (const d of effects) if (!ok.includes(d.eff)) {
         const top = path[0], notes = path.slice(1).map(p => ({ msg: 'through this call', sp: p.sp })).concat(top ? [{ msg: `${d.what} here`, sp: d.sp }] : []);
         err('E0240', top?.sp ?? d.sp, top ? `${what} cannot call \`${top.fn.name}\`, which ${d.what}` : `${what} cannot do this: it ${d.what}`, WHY[d.eff], notes);
       }
@@ -562,5 +574,5 @@ export function check(entry, readFile, diags, overrides = {}) {
   for (const [f, c] of entries) checkContext(f, c);
   if (!handlers.some(h => h.on === 'view') && !diags.errors.length) err('E0239', [main.file, 0, 1], 'this program never draws anything', 'add an `on view(alpha) { camera { ... } }` block');
   if (diags.errors.length) throw new CompileError(diags);
-  return { main, modules: order, core, rt, fns, parts, meshes, meshCount: meshId, materials, textures,states, consts, uniforms, events, handlers, batches: [...batches.values()], keys, strings, program: { title: main.name, tick_rate: 60, frame_ms: 16.6, lod_px: 1, triangles: 2000000, draws: 1000, ...program }, sky, world, reflection };
+  return { main, modules: order, core, rt, fns, parts, meshes, meshCount: meshId, materials, textures,states, consts, uniforms, events, handlers, batches: [...batches.values()], keys, strings, program: { title: main.name, tick_rate: 60, frame_ms: 16.6, lod_px: 1, triangles: 2000000, draws: 1000, ...program }, sky, world, reflection, shafts, rain };
 }

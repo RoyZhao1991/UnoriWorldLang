@@ -18,6 +18,15 @@ fn sample_patch(uv: vec2f) -> vec3f {
     default: {return vec3f(0.0);}
   }
 }
+fn gridNormal(uv:vec2f,lo:vec2f,hi:vec2f) -> u32 {
+  let h = vec2f(0.0005,0.0);
+  let du = sample_patch(min(uv+h.xy,hi)) - sample_patch(max(uv-h.xy,lo));
+  let dv = sample_patch(min(uv+h.yx,hi)) - sample_patch(max(uv-h.yx,lo));
+  let n = safe_normalize3(cross(du,dv));
+  let a = n.xy/max(dot(abs(n),vec3f(1.0)),1e-10);
+  let folded = (1.0-abs(a.yx))*select(vec2f(-1.0),vec2f(1.0),a>=vec2f(0.0));
+  return pack2x16snorm(select(folded,a,n.z>=0.0));
+}
 @compute @workgroup_size(64) fn grid_vertices(@builtin(global_invocation_id) id: vec3u) {
   // Adjacent spans share exact positions but have separate edge normals.
   let dims = grid.resolution + grid.spans;
@@ -27,32 +36,24 @@ fn sample_patch(uv: vec2f) -> vec3f {
   let uv = vec2f(xy-span) / vec2f(grid.resolution);
   let lo = vec2f(span)/vec2f(grid.spans);
   let hi = vec2f(span+vec2u(1))/vec2f(grid.spans);
-  let h = vec2f(0.0005,0.0);
-  let du = sample_patch(min(uv+h.xy,hi)) - sample_patch(max(uv-h.xy,lo));
-  let dv = sample_patch(min(uv+h.yx,hi)) - sample_patch(max(uv-h.yx,lo));
-  let n = safe_normalize3(cross(du,dv));
   let pos = sample_patch(uv);
-  var targetPos = pos;
-  if (grid.level!=0u) {
-    // Evaluate the triangle of the next coarser lattice, using the
-    // same diagonal as the shared index buffer. Keep span rims fixed.
-    let res = vec2f(grid.coarse);
-    let cell = min(floor(uv*res), res-1.0);
-    let frac = uv*res-cell;
-    let upper = frac.x+frac.y>1.0;
-    let base = select(cell,cell+1.0,upper);
-    let d = select(1.0,-1.0,upper);
-    let w = select(frac,1.0-frac,upper);
-    let p = sample_patch(base/res);
-    targetPos = p + w.x*(sample_patch((base+vec2f(d,0.0))/res)-p)
-                  + w.y*(sample_patch((base+vec2f(0.0,d))/res)-p);
+  let code=gridNormal(uv,lo,hi);
+  var targetPos=pos;
+  var parentUV=uv;
+  var parentNormal=code;
+  if(grid.level!=0u){
+    // Monotone, onto maps of the two axes collapse entire rows and
+    // columns. Every surviving cell keeps the parent's exact diagonal.
+    let xy2=((xy-span)*grid.coarse+grid.resolution/2u)/grid.resolution;
+    parentUV=vec2f(xy2)/vec2f(grid.coarse);
+    if(any(parentUV!=uv)){
+      targetPos=sample_patch(parentUV);
+      parentNormal=gridNormal(parentUV,lo,hi);
+    }
   }
-  let a = n.xy/max(dot(abs(n),vec3f(1.0)),1e-10);
-  let folded = (1.0-abs(a.yx))*select(vec2f(-1.0),vec2f(1.0),a>=vec2f(0.0));
-  let code=pack2x16snorm(select(folded,a,n.z>=0.0));
   vertices[3u*id.x]=vec4u(bitcast<vec3u>(pos),code);
   vertices[3u*id.x+1u]=bitcast<vec4u>(vec4f(uv,targetPos.xy));
-  vertices[3u*id.x+2u]=vec4u(bitcast<u32>(targetPos.z),(code&0xfffffff8u)|grid.level,bitcast<vec2u>(uv));
+  vertices[3u*id.x+2u]=vec4u(bitcast<u32>(targetPos.z),(parentNormal&0xfffffff8u)|grid.level,bitcast<vec2u>(parentUV));
 }`;
 }
 
@@ -99,7 +100,7 @@ ${prog.reflection ? emit('mv','mirrored(o.world)') : ''}`;
   let eye = mirrored(F[4].xyz); let ray = eye - o.world;
   let d = length(ray); let v = ray / d;
   let s = ${surface(m)};
-  return vec4f(${m.display?'s.albedo_':'shade(o, s, v, eye).rgb'}, saturate(s.opacity_));
+  return vec4f(${m.display?'s.albedo_':'shade(o, s, v, d).rgb'}, saturate(s.opacity_));
 }` : '';
   const labels = meta.labels.length ? `
 @group(0) @binding(6) var labels: texture_2d_array<f32>;
@@ -123,7 +124,7 @@ fn label_mask(p:vec2f, i:i32, lod:f32) -> f32 {
   return vec4f(rgb,${opacity});`;
       return `return Layers(vec4f(vec3f(0.0),${opacity}),vec4f(saturate(s.albedo_),${opacity}));`;
     }
-    const body=`let base = shade(o, s, v, F[4].xyz);
+    const body=`let base = shade(o, s, v, d);
   let result = ${prog.reflection ? 'coat(o, s, v, base)' : 'base'};`;
     return body+(mixed?`return Layers(vec4f(result.rgb,${opacity}), vec4f(vec3f(0.0),${m.blend?opacity:'0.0'}));`:'return vec4f(result.rgb, saturate(s.opacity_));');
   }

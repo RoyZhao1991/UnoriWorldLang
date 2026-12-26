@@ -1,6 +1,6 @@
 // Thin host: loads one compiled .wasm, feeds input and time, copies buffers out. All behaviour lives in the module.
 import { createRenderer } from './render.js';
-import { drainCommands, vectorLayer } from './vector.js';
+import { drainCommands, vectorLayer, WordSpan } from './vector.js';
 import {ports} from './ports.js';
 import { qualityControl } from './quality.js';
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search), canvas = $('gpu'), hud = $('hud'), layer = vectorLayer(hud);
@@ -71,7 +71,7 @@ function detailCache(rows,p) {
     }
     new Uint8Array(sections.indices).set(unplane(raw.subarray(split),width),start*width);
     loaded.add(id);stats.ready++;stats.bytes+=length;
-    if(!manual && wl.ready)fading.set(id,performance.now());
+    if(!manual && R)fading.set(id,null);
   }
   function get(page) {
     if(!incoming.has(page.id))incoming.set(page.id,read(page).catch(e=>{
@@ -84,27 +84,32 @@ function detailCache(rows,p) {
     request(wait=false) {
       if(stats.ready+stats.failed===stats.total && !fading.size)return;
       const pending=wait?[]:null, now=performance.now();
+      let blend;
       for(const page of pages.values()){
-        if(loaded.has(page.id) && !fading.has(page.id))continue;
-        const begin=fading.get(page.id);
-        const t=Math.min(1,(now-begin)/160);
-        if(t===1 || wait)fading.delete(page.id);
+        if(!loaded.has(page.id)){
+          if((wait || !incoming.has(page.id)) && page.slots.some(j=>p.i32[(L.count.addr>>2)+j])){
+            const job=get(page); if(wait)pending.push(job);
+          }
+          continue;
+        }
+        if(wait || !fading.has(page.id))continue;
+        const start=fading.get(page.id);
+        if(start===null)fading.set(page.id,now);
+        const t=(now-(start??now))/160;
+        if(t>=1){fading.delete(page.id);continue;}
+        // Blend from the parent to the current projected shape. A static
+        // camera reuses Wasm's result, so never write the fade back to it.
+        const weight=1-t*t*(3-2*t);
         for(const j of page.slots) {
           const n=p.i32[(L.count.addr>>2)+j];
           if(!n)continue;
-          if(begin===undefined) {
-            if(!wait && incoming.has(page.id))break;
-            const job=get(page); if(wait)pending.push(job);
-            break;
-          }
-          // Late page: start at exactly the current coarse surface.
-          if(t<1 && !wait) {
-            const a=(L.morph.addr>>2)+p.i32[(L.first.addr>>2)+j];
-            for(let k=a;k<a+n;k++)p.f32[k]=Math.max(p.f32[k],1-t*t*(3-2*t));
-          }
+          const a=p.i32[(L.first.addr>>2)+j], base=L.morph.addr>>2;
+          blend??=p.f32.slice(base,base+p.i32[L.n_visible.addr>>2]);
+          for(let k=a;k<a+n;k++)blend[k]+=(1-blend[k])*weight;
         }
       }
       if(wait)return Promise.all(pending);
+      if(blend)return new Int32Array(blend.buffer);
     }};
 }
 async function load() {
@@ -151,7 +156,8 @@ async function load() {
 }
 async function boot() { // fresh memory; also the recovery path after a trap
   const inst = await WebAssembly.instantiate(prog.mod); prog.X = inst.exports; prog.mem = inst.exports.memory; prog.i32 = new Int32Array(prog.mem.buffer); prog.f32 = new Float32Array(prog.mem.buffer);
-  if (q.has('lod')) prog.f32[(prog.meta.layout.opts.addr >> 2) + 2] = +q.get('lod'); stopped = null; $('trap').hidden = true; queue = []; acc = 0; clock = 0; guard(() => prog.X.init());
+  stopped = null; $('trap').hidden = true; queue = []; acc = 0; clock = 0; guard(() => prog.X.init());
+  if (q.has('lod')) prog.f32[(prog.meta.layout.opts.addr >> 2) + 2] = +q.get('lod');
   if(prog.meta.ports){prog.inputs=ports(prog);wl.io=prog.inputs.api;}
 }
 async function gpu(warm) {
@@ -177,30 +183,19 @@ const tick = () => { prog.inputs?.advance(prog.meta.tick);deliver(); if (guard((
 function frame(alpha,prepared=false) {
   if (stopped) return false;
   if (!prepared && !guard(() => prog.X.view(alpha, canvas.width, canvas.height))) return false;
-  prog.sections.detail?.request();
+  const morph=prog.sections.detail?.request();
   drain(true);
   let drawn;
-  if(prog.meta.textures)guard(()=>{drawn=R?.frame(clock + alpha * prog.meta.tick);});
-  else drawn=R?.frame(clock + alpha * prog.meta.tick);
+  if(prog.meta.textures)guard(()=>{drawn=R?.frame(clock + alpha * prog.meta.tick,undefined,morph);});
+  else drawn=R?.frame(clock + alpha * prog.meta.tick,undefined,morph);
   return !!drawn;
 }
 
-// Equal streams leave the DOM untouched. Compare as integers to preserve
-// bit-encoded i32 values, including values that would be NaNs as floats.
-let lastHud = new Int32Array(0), lastCount = -1;
+const lastHud=new WordSpan();
 function drain(draw) {
   const L = prog.meta.layout, { i32, f32 } = prog, a = L.cmd.addr >> 2, count = L.cmd_n.addr >> 2, n = i32[count];
   if (!draw && !n) return;
-  if (draw) {
-    let i = 0;
-    if (n === lastCount) {
-      while (i < n && lastHud[i] === i32[a+i]) i++;
-      if (i === n) { i32[count] = 0; return; }
-    }
-    if (lastHud.length < n) lastHud = new Int32Array(n);
-    lastHud.set(i32.subarray(a+i, a+n), i);
-    lastCount = n;
-  }
+  if(draw&&!lastHud.update(i32,a,n)){i32[count]=0;return;}
   for (const line of drainCommands(i32, f32, L, prog.meta.strings, draw ? layer : null).prints) console.log(line);
 }
 

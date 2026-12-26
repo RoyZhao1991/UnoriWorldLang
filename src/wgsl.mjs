@@ -6,7 +6,7 @@ const TY = { f32: 'f32', i32: 'i32', bool: 'bool', vec2: 'vec2f', vec3: 'vec3f',
 
 export function emitWgsl(prog, diags, light) {
   const labels = [], runs = new Map();
-  const structs = new Map(), fns = new Map(), consts = new Map(), out = [], uses = new Map(); let now = null, clock = false; // uses: function -> uniform slots and callees
+  const structs = new Map(), fns = new Map(), consts = new Map(), out = [], uses = new Map(); let now = null;
   const bad = (sp, msg, help) => { diags.error('E0242', sp, msg, help); return '0'; };
   const ty = t => { if (TY[t.name] && t.k !== 'struct') return TY[t.name]; if (t.k === 'array') return `array<${ty(t.el)}, ${t.n}>`; const n = `S_${t.mod===prog.core?'core':t.mod.id}_${t.name}`; if (!structs.has(n)) { structs.set(n, null); structs.set(n, `struct ${n} { ${t.fields.map(f => `${f.name}_: ${ty(f.ty)}`).join(', ')} }`); } return n; };
   const ids = new Map(prog.fns.map((f,i)=>[f,i]));
@@ -20,7 +20,9 @@ export function emitWgsl(prog, diags, light) {
         if (s?.k === 'local') return V(s.name);
         if (s?.k === 'const') { if (s.ty.k !== 'array') return `(${ex(s.decl.e)})`; const n = `c_${s.mod.id}_${s.name}`; if (!consts.has(n)) { consts.set(n, null); consts.set(n, `var<private> ${n}: ${ty(s.ty)} = ${arr(s.decl.e, s.ty)};`); } return n; }
         if (s?.k === 'uniform') { now?.slots.add(s.slot); const w = s.ty.words, b = `U[${s.slot}]${['', '.x', '.xy', '.xyz', ''][w]}`; return s.ty === T.i32 ? `bitcast<i32>(${b})` : s.ty === T.bool ? `(bitcast<i32>(${b}) != 0)` : b; }
-        if (e.name === 'time' && e.a.ty.mod === prog.core) clock = true; return e.swz ? `${ex(e.a)}.${e.name}` : `${ex(e.a)}.${e.name}_`;
+        if (e.name === 'time' && e.a.ty.mod === prog.core) now.clock = true;
+        if (e.name === 'tint' && e.a.ty.mod === prog.core) now.tint = true;
+        return e.swz ? `${ex(e.a)}.${e.name}` : `${ex(e.a)}.${e.name}_`;
       }
       case 'index': return `${ex(e.a)}[${ex(e.i)}]`;
       case 'un': return `(${e.op}${ex(e.a)})`;
@@ -72,7 +74,16 @@ export function emitWgsl(prog, diags, light) {
   const patches = prog.meshes.filter(m=>m.patch).map(m=>({id:m.id, fn:fname(m.patch), indexed:!!m.decl.count}));
   const sky = prog.sky ? fname(prog.sky) : null;
   out.push(...structs.values(), ...consts.values(), ...fns.values());
-  const reach = (f, seen = new Set()) => { if (!seen.has(f)) { seen.add(f); uses.get(f).calls.forEach(g => reach(g, seen)); } return seen; }, skySlots = prog.sky ? [...new Set([...reach(prog.sky)].flatMap(f => [...uses.get(f).slots]))].sort((a, b) => a - b) : [];
+  const reach = (f, seen = new Set()) => { if (!seen.has(f)) { seen.add(f); uses.get(f).calls.forEach(g => reach(g, seen)); } return seen; };
+  // Collect dependencies by shader stage. A material can animate its colour
+  // every tick while leaving the displacement, shadows and depth unchanged.
+  const slots = deps => [...new Set([...deps].flatMap(f => [...uses.get(f).slots]))].sort((a, b) => a - b);
+  const skySlots = prog.sky ? slots(reach(prog.sky)) : [];
+  const clock = [...uses.values()].some(u => u.clock);
+  const movement = new Set();
+  for (const m of prog.materials) if (m.fns.displace) reach(m.fns.displace, movement);
+  const motion = {slots: slots(movement), clock: [...movement].some(f => uses.get(f).clock)};
+  if ([...movement].some(f => uses.get(f).tint)) motion.tint = true;
   mats.forEach((m,i)=>{
     const refs=[...new Set([...reach(prog.materials[i].fns.surface)].flatMap(f=>[...uses.get(f).textures]))];
     if(refs.length)m.textures=refs;
@@ -81,7 +92,7 @@ export function emitWgsl(prog, diags, light) {
   const output=shown.some(Boolean) ? (!prog.sky&&!prog.reflection&&shown.every(Boolean)?'direct':'mixed') : 'scene';
   if(prog.program.transparent && output!=='direct' && (shown.length||prog.sky))
     diags.error('E0242',[prog.main.file,0,1],'transparent output requires display materials without sky or reflection');
-  const module = { output, code: out.join('\n'), patches, mats, sky, skySlots, clock, labels };
+  const module = { output, code: out.join('\n'), patches, mats, sky, skySlots, motion, clock, labels };
   module.code = link(prog,module,diags,light);
   return module;
 }

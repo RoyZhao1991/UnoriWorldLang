@@ -21,6 +21,7 @@ struct LightRec { pos: vec3, radius: f32, color: vec3, pad: f32 }
 
 @rt @baked state insts: [Inst; N_STATIC + MAX_DYN] = [0; 1]
 @rt @baked state bounds: [vec4; N_STATIC + MAX_DYN] = [0; 1]   // world-space bounding spheres
+@rt @baked state half_box: [vec3; N_STATIC+1] = [0; 1]          // static world half-extents
 @rt @baked state nodes: [Node; N_NODES] = [0; 1]
 @rt @baked state mesh_sphere: [vec4; N_MESH] = [0; 1]
 @rt @baked state mesh_lods: [i32; N_MESH] = [0; 1]
@@ -78,8 +79,11 @@ fn sphere_of(mesh: i32, x: Transform) -> vec4 {
 }
 @eff(draw) pub fn draw_inst(batch: i32, x: Transform, tint: vec4) {
   let i = N_STATIC + n_dyn
+  let b = sphere_of(batch_mesh[batch], x)
+  // Visibility reads only these two fields of a dynamic placement.
+  if valid_list && (batch != insts[i].batch || !same_bits4(bounds[i],b)) { valid_list=false }
   insts[i] = Inst { pos: x.pos, batch: batch, rot: x.rot, scale: x.scale, pad: 0.0, tint: tint }
-  bounds[i] = sphere_of(batch_mesh[batch], x)
+  bounds[i] = b
   n_dyn += 1
 }
 
@@ -121,24 +125,24 @@ const TRACE_SIZE:i32=1
 
 // ---- HUD and print stream
 fn put(v: f32) { cmd[cmd_n] = v; cmd_n += 1 }
-@eff(draw) pub fn rect(pos: vec2, size: vec2, color: vec4, radius: f32) { put(1.0); put(pos.x); put(pos.y); put(size.x); put(size.y); put(color.x); put(color.y); put(color.z); put(color.w); put(radius) }
-@eff(draw) pub fn line(a: vec2, b: vec2, width: f32, color: vec4) {
+@eff(ink) pub fn rect(pos: vec2, size: vec2, color: vec4, radius: f32) { put(1.0); put(pos.x); put(pos.y); put(size.x); put(size.y); put(color.x); put(color.y); put(color.z); put(color.w); put(radius) }
+@eff(ink) pub fn line(a: vec2, b: vec2, width: f32, color: vec4) {
   put(8.0); put(a.x); put(a.y); put(b.x); put(b.y); put(width)
   put(color.x); put(color.y); put(color.z); put(color.w)
 }
-@eff(draw) pub fn curve(a: vec2, b: vec2, c: vec2, d: vec2, width: f32, color: vec4) {
+@eff(ink) pub fn curve(a: vec2, b: vec2, c: vec2, d: vec2, width: f32, color: vec4) {
   put(9.0); put(a.x); put(a.y); put(b.x); put(b.y); put(c.x); put(c.y); put(d.x); put(d.y); put(width)
   put(color.x); put(color.y); put(color.z); put(color.w)
 }
-@eff(draw) pub fn radial(center: vec2, radius: f32, inner: vec4, outer: vec4) {
+@eff(ink) pub fn radial(center: vec2, radius: f32, inner: vec4, outer: vec4) {
   put(10.0); put(center.x); put(center.y); put(radius)
   put(inner.x); put(inner.y); put(inner.z); put(inner.w)
   put(outer.x); put(outer.y); put(outer.z); put(outer.w)
 }
-@eff(draw) pub fn circle(center: vec2, radius: f32, color: vec4) {
+@eff(ink) pub fn circle(center: vec2, radius: f32, color: vec4) {
   rect(center - vec2(radius), vec2(2.0 * radius), color, radius)
 }
-@eff(draw) pub fn cmd_text(pos: vec2, size: f32, color: vec4, align: f32) { put(2.0); put(pos.x); put(pos.y); put(size); put(color.x); put(color.y); put(color.z); put(color.w); put(align) }
+@eff(ink) pub fn cmd_text(pos: vec2, size: f32, color: vec4, align: f32) { put(2.0); put(pos.x); put(pos.y); put(size); put(color.x); put(color.y); put(color.z); put(color.w); put(align) }
 @eff(print) pub fn cmd_lit(id: i32) { put(3.0); put(f32(id)) }
 @eff(print) pub fn cmd_i32(v: i32) { put(4.0); put(from_bits(v)) }
 @eff(print) pub fn cmd_f32(v: f32, digits: i32) { put(5.0); put(v); put(f32(digits)) }
@@ -149,9 +153,17 @@ fn put(v: f32) { cmd[cmd_n] = v; cmd_n += 1 }
 fn plane(k: i32, a: vec3, w: f32) { let l = 1.0 / max(length(a), 1.0e-9); planes[k] = vec4(a * l, w * l) }
 
 // `blur` is the world size the shadow filter smears over, two map texels (0 for the camera view): finer casters would not show
-fn add_hit(i: i32, lod_px: f32, k: f32, blur: f32) {
+fn add_hit(i: i32, lod_px: f32, k: f32, blur: f32, mirror: bool) {
   let b = bounds[i]
-  let dist = max(distance(b.xyz, cam.eye) - b.w, cam.near)
+  // A mirror clips the world below its plane. Reject fully submerged
+  // placements before spending triangles or paging in their details.
+  if mirror {
+    let h = if i < N_STATIC { half_box[i].y } else { b.w }
+    if b.y + h <= frame[24].x { return }
+  }
+  let delta = b.xyz - cam.eye
+  let radius = length(delta)
+  let dist = max(radius - b.w, cam.near)
   var batch = insts[i].batch
   if blur > 0.0 {
     batch = shadow_batch[batch]
@@ -163,8 +175,16 @@ fn add_hit(i: i32, lod_px: f32, k: f32, blur: f32) {
   let allowed = max(lod_px * dist / k, blur)   // world-space error this view cannot show
   if opts[1] > 0.0 && b.w < allowed * (if blur > 0.0 { 0.6 } else { 0.5 }) { return }
   if opts[2] > 0.0 {
-    // Reserve room for the blend before the error becomes visible.
-    let limit = allowed / b.w * (if blur > 0.0 { 1.0 } else { 0.82 })
+    // Use the diameter of the filter in shadow_at for caster detail.
+    // Visibility still uses the original cutoff so thin casters survive.
+    var limit = max(allowed, max(blur * 1.3, 0.07)) / b.w
+    if blur == 0.0 {
+      // Perspective stretch at the centre is proportional to |p| / z².
+      // Use the near side for depth and the centre for obliqueness.
+      let z = max(dot(planes[4].xyz,delta), cam.near)
+      let depth = max(z - b.w, cam.near) * z / max(radius,cam.near)
+      limit = lod_px * depth * 0.70710678 / (k * b.w)
+    }
     for l in 1..mesh_lods[mesh] { if lod_err[mesh * LODS + l] <= limit { lod = l } }
     // Morph the outgoing surface onto its parent before changing indices.
     // The same distance gives the same shape on the return journey.
@@ -180,6 +200,15 @@ fn add_hit(i: i32, lod_px: f32, k: f32, blur: f32) {
   hit_mix[h] = f32(lod) + blend
   hit_bucket[h] = batch * LODS + lod
   n_hit = h + 1
+}
+fn fixed_visible(i:i32)->bool {
+  let b=bounds[i]
+  let h=half_box[i]
+  for p in 0..6 {
+    let q=planes[p]
+    if dot(q.xyz,b.xyz)+q.w < -min(b.w,dot(abs(q.xyz),h)) {return false}
+  }
+  return true
 }
 fn sphere_visible(b: vec4) -> bool {
   for p in 0..6 { let q = planes[p]; if dot(q.xyz, b.xyz) + q.w < -b.w { return false } }
@@ -212,13 +241,13 @@ fn cull(view: i32, lod_px: f32, k: f32, blur: f32) {
       tested += 1
       if c == 0 { n = nodes[n].skip } else if c == 1 && !leaf { n += 1 } else {
         let f = nodes[n].first
-        for j in 0..nodes[n].count { if c == 2 || sphere_visible(bounds[f + j]) { add_hit(f + j, lod_px, k, blur) } }
+        for j in 0..nodes[n].count { if c == 2 || fixed_visible(f+j) { add_hit(f + j, lod_px, k, blur, view == 4) } }
         n = nodes[n].skip
       }
     }
-    for i in N_STATIC..N_STATIC + n_dyn { if sphere_visible(bounds[i]) { add_hit(i, lod_px, k, blur) } }
+    for i in N_STATIC..N_STATIC + n_dyn { if sphere_visible(bounds[i]) { add_hit(i, lod_px, k, blur, view == 4) } }
   } else {
-    for i in 0..N_STATIC + n_dyn { add_hit(i, lod_px, k, blur) }
+    for i in 0..N_STATIC + n_dyn { add_hit(i, lod_px, k, blur, false) }
   }
   for h in 0..n_hit { count[base + hit_bucket[h]] += 1 }
   var tris = 0
@@ -243,25 +272,29 @@ fn cull(view: i32, lod_px: f32, k: f32, blur: f32) {
   stats[view * 4 + 3] = tested
 }
 
-// Only static placements can reuse earlier visibility lists. Dynamic draws
-// always invalidate them, including transitions back to a static frame.
-// Key the camera inputs directly so no rounded projection can mask a change.
+// Key the placement count and camera inputs directly. A draw with a
+// different colour still updates its instance without changing visibility.
+@rt state seen_draws:i32=0
 @rt state seen: [vec4; 6] = [vec4(0.0); 6]
 @rt state valid_list: bool = false
-fn matches(i:i32,x:vec4)->bool {
-  let y=seen[i]
-  seen[i]=x
+fn same_bits4(x:vec4,y:vec4)->bool {
   return bits(x.x)==bits(y.x) && bits(x.y)==bits(y.y) && bits(x.z)==bits(y.z) && bits(x.w)==bits(y.w)
 }
-fn static_view()->bool {
-  if n_dyn!=0 { valid_list=false; return false }
+fn matches(i:i32,x:vec4)->bool {
+  let same=same_bits4(x,seen[i])
+  seen[i]=x
+  return same
+}
+fn reuse_visibility()->bool {
+  let same_count=seen_draws==n_dyn
+  seen_draws=n_dyn
   let a=matches(0,vec4(cam.eye,cam.near))
   let b=matches(1,vec4(cam.look,cam.fov))
   let c=matches(2,vec4(cam.up,cam.range))
   let d=matches(3,vec4(sun.dir,sun.shadow_range))
   let e=matches(4,vec4(screen,frame[24].xy))
   let f=matches(5,vec4(opts[0],opts[1],opts[2],if dot(sun.color,sun.color)>0.0 {1.0} else {0.0}))
-  let reuse=valid_list && a && b && c && d && e && f
+  let reuse=valid_list && same_count && a && b && c && d && e && f
   valid_list=true
   return reuse
 }
@@ -304,7 +337,7 @@ fn camera_planes(e: vec3, right: vec3, up: vec3, fwd: vec3) {
   frame[8] = vec4(s, sun.ambient)
   frame[9] = vec4(sun.color, f32(n_lights))
   if e.y<=frame[24].x { frame[24]=vec4(0.0) }
-  if static_view() { return }
+  if reuse_visibility() { return }
   // cascades: spheres around frustum slices, snapped to shadow texels so edges stay still
   let sr = normalize(cross(if abs(s.y) > 0.99 { vec3(1.0, 0.0, 0.0) } else { vec3(0.0, 1.0, 0.0) }, s))
   let su = cross(s, sr)

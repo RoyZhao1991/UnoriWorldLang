@@ -1,3 +1,29 @@
+// Shared by the HUD, paint commands and resident GPU buffers. Compare
+// integer words so even packed flags, NaN payloads and -0 survive. A shorter
+// stream changes the draw count but its surviving prefix can stay in place.
+export class WordSpan {
+  constructor(affects){this.affects=affects;}
+  words=-1;
+  data=new Int32Array(0);
+  update(src,start,n) {
+    const old=this.words, common=Math.min(n,Math.max(0,old));
+    this.words=n;
+    let lo=0,hi=n;
+    while(lo<common&&this.data[lo]===src[start+lo])lo++;
+    if(lo===n&&old===n){this.length=0;return false;}
+    if(hi<=common)while(hi>lo&&this.data[hi-1]===src[start+hi-1])hi--;
+    // Inspect only a changed span, before overwriting the old words.
+    if(this.affects)this.significant=n!==old||this.affects(this.data,src,start,lo,hi);
+    if(n>this.data.length){
+      const data=new Int32Array(Math.max(n,2*this.data.length));
+      data.set(this.data.subarray(0,lo));this.data=data;
+    }
+    if(hi>lo)this.data.set(src.subarray(start+lo,start+hi),lo);
+    this.first=lo;this.length=hi-lo;
+    return true;
+  }
+}
+
 // One command decoder for the compiler, CLI and browser. The browser retains SVG
 // elements by drawing order, so a changed counter need not rebuild the diagram.
 export function drainCommands(i32, f32, L, strings, layer) {

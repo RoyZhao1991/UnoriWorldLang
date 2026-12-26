@@ -50,24 +50,69 @@ test('reflector declarations reject ambiguous, unbounded and physically invalid 
   }
 });
 
+function memoryDevice(t){
+  const old=globalThis.GPUBufferUsage;
+  globalThis.GPUBufferUsage={VERTEX:1,INDEX:2,COPY_DST:4};
+  t.after(()=>{if(old)globalThis.GPUBufferUsage=old;else delete globalThis.GPUBufferUsage;});
+  return {limits:{maxBufferSize:2**20},createBuffer({size}){
+    const data=new ArrayBuffer(size);
+    return {size,data,getMappedRange:()=>data,unmap(){},destroy(){this.destroyed=true;}};
+  },queue:{writeBuffer:(target,k,src,i,n)=>new Uint8Array(target.data).set(new Uint8Array(src,i,n),k)}};
+}
+
+test('camera cuts reuse a bounded geometry reserve and an idle view eventually releases it',t=>{
+  const dev=memoryDevice(t),n=1200,size=8*n;
+  const meshes=Array.from({length:8},(_,i)=>({base:i*n,lods:[[i*n,n]]}));
+  const batches=meshes.map((_,mesh)=>({mesh})),counts=new Int32Array(8);
+  const vertices=new Uint32Array(size*8);
+  for(let i=0;i<size;i++)vertices[i*8]=i+1;
+  const sections={vertices:vertices.buffer,parents:new ArrayBuffer(size*4),
+    indices:Uint16Array.from({length:size},(_,i)=>i%n).buffer};
+  const pool=geometryPages(dev,{vertices:size,indexFormat:'uint16',batches,lodLevels:1,meshes},sections,counts);
+  function pan(start,length=4){
+    counts.fill(0);counts.fill(1,start,start+length);
+    const arena=pool.prepare(),v=new Uint32Array(arena.data),idx=new Uint16Array(arena.data);
+    for(let i=start;i<start+length;i++){
+      const {mesh,first}=pool.slots[i];
+      for(const j of [0,n-1])assert.equal(v[12*(mesh.base+idx[first+j])],i*n+j+1);
+    }
+    assert.ok(arena.size>=pool.stats.active && arena.size<=dev.limits.maxBufferSize);
+    return arena;
+  }
+  const initial=pan(0);
+  pan(1);const last=pan(2);
+  assert.ok(last.size>initial.size && initial.destroyed);
+  for(let j=0;j<20;j++)assert.equal(pan(j%3),last);
+  const uploaded=pool.stats.uploaded;
+  pan(0,1);
+  for(let j=0;j<30;j++)assert.equal(pool.prepare(false),last);
+  assert.equal(pan(2),last);
+  assert.equal(pool.stats.uploaded,uploaded);
+  pan(1,1);
+  for(let j=0;j<120;j++)pool.prepare(false);
+  assert.ok(last.destroyed && pool.stats.capacity<last.size/2);
+  pan(2);
+});
+
 for(const Index of [Uint16Array,Uint32Array]){
   test('virtual pages share vertices across finishes and pin the mirror and all shadow views '+Index.name,t=>{
-    const old=globalThis.GPUBufferUsage;
-    globalThis.GPUBufferUsage={VERTEX:1,INDEX:2,COPY_DST:4};
-    t.after(()=>{if(old)globalThis.GPUBufferUsage=old;else delete globalThis.GPUBufferUsage;});
-    const dev={limits:{maxBufferSize:2**20},createBuffer({size}){
-      const data=new ArrayBuffer(size);
-      return {size,data,getMappedRange:()=>data,unmap(){},destroy(){this.destroyed=true;}};
-    },queue:{writeBuffer:(target,k,src,i,n)=>new Uint8Array(target.data).set(new Uint8Array(src,i,n),k)}};
+    const dev=memoryDevice(t);
     const vertices=new Uint32Array(2048*8);
-    for(let i=0;i<2048;i++)vertices[i*8]=i+100;
+    const parents=new Uint32Array(2048);
+    for(let i=0;i<2048;i++){
+      vertices[i*8]=i+100;
+      vertices[i*8+6]=i+1;
+      // Both contract to corner 0. Only the disappearing island keeps its UV.
+      if(i%1024===883)parents[i]=0x80000001;
+      if(i%1024===6)parents[i]=1;
+    }
     const high=Array.from({length:1023},(_,i)=>1023-i),low=[0,6,883];
     const row=high.concat(low);
     const indices=new Index(row.concat(row));
     const meshes=[0,1].map(i=>({base:i*1024,lods:[[i*row.length,high.length],[i*row.length+high.length,3]]}));
     const batches=[{mesh:0},{mesh:0},{mesh:1}],counts=new Int32Array(6*5);
     const pool=geometryPages(dev,{vertices:2048,indexFormat:Index===Uint16Array?'uint16':'uint32',batches,lodLevels:2,meshes},
-      {vertices:vertices.buffer,indices:indices.buffer},counts);
+      {vertices:vertices.buffer,indices:indices.buffer,parents:parents.buffer},counts);
     function see(...slots){
       counts.fill(0);
       for(const i of slots)counts[i]=1;
@@ -76,6 +121,11 @@ for(const Index of [Uint16Array,Uint32Array]){
         const p=pool.slots[slot%6],base=slot%6>=4?1024:0;
         const expected=(slot%2?low:high).map(i=>base+i+100);
         assert.deepEqual(Array.from(a.subarray(p.first,p.first+expected.length),i=>v[(p.mesh.base+i)*12]),expected);
+        if(slot%2)for(const [n,i] of low.entries()){
+          const k=(p.mesh.base+a[p.first+n])*12;
+          assert.equal(v[k+6],base+100);
+          assert.equal(v[k+10],base+(i===883?i:0)+1);
+        }
       }
     }
     see(1,3);assert.equal(pool.slots[1],pool.slots[3]);

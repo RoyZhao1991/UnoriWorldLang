@@ -4,9 +4,17 @@
 
 **UnoriWorldLang 是一门为 AI 创作三维交互世界而设计的编程语言。** 用 `.wl` 描述场景、材质、运动和交互，编译器将它们打包成一个使用 WebAssembly 和 WebGPU 的 HTML 文件。接收者用浏览器就能离线演示和交互，无需安装沧循、登录账号、连接服务器或调用模型。
 
-[下载《双星之舞》· 77 KiB](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/binary/index.html) · [阅读示例源码](examples/binary/main.wl) · [了解编译流程](docs/LANGUAGE.md#compiler-pipeline)
+[下载《双星之舞》· 79 KiB](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/binary/index.html) · [阅读示例源码](examples/binary/main.wl) · [了解编译流程](docs/LANGUAGE.md#compiler-pipeline)
 
 将示例保存为 HTML 文件，用浏览器打开。拖动质量比滑块，观察两颗星的轨道如何变化。这个矢量示例无需 WebGPU，下面的三维作品需要 WebGPU。
+
+### 推近、行走与细节过渡 · 0.11
+
+[下载《夜港》](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/nightport/index.html) · [下载《潮汐放映社》](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/tides/index.html) · [同机位画面对比](docs/motion.html) · [实测报告](docs/MOTION.md) · [数据](evidence/motion-11.json)
+
+走近橱窗看斜面上的小字，再沿街观察车身和店铺的轮廓。两部作品沿用 0.10 的场景源码。编译器估算不同距离下能看见哪些细节，分析画布里哪些内容会改变。运行时调整矢量绘制密度，复用字形，让局部网格逐渐过渡。
+
+在 M4 上以 1080p 测《夜港》，720 组相邻帧的渲染误差变化均值下降 46%。实时行走时每帧 CPU 平均耗时下降 27%，帧率保持约 60 帧，沿街路线 GPU 耗时中位数增加 1.8%。《潮汐放映社》正面近景平均像素误差下降 55%，同机位 GPU 耗时中位数下降 14%。下载仓库后打开 `docs/motion.html`，可拖动分隔线逐处对比。
 
 ### 把二维动画放进三维场景 · 0.10
 

@@ -1,9 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {WordSpan} from '../runtime/vector.js';
 import {ports} from '../runtime/ports.js';
 import {instantiate} from '../wl.mjs';
 import {build,VIEW,diagnose} from './util.mjs';
 import {webPage} from '../src/web.mjs';
+import {strokeSteps} from '../runtime/ink.js';
+import {surfaceSpan} from '../src/mesh.mjs';
 
 test('typed host batches are atomic, outputs are copied and tracks follow simulation time',()=>{
   const p=instantiate(build(`
@@ -83,4 +86,84 @@ material Color display {surface(f){return Surface{normal:f.normal,albedo:vec3(0.
 world {place s.Panel with Color at translate(vec3(0.0))}`);
   assert.equal(direct.meta.output,'direct');
   assert.doesNotMatch(webPage(direct),/fn grade_fs|function textureBank/);
+});
+
+test('subdivision bounds the cubic chord error, including magnification, and rejects cusps',()=>{
+  assert.equal(strokeSteps([0,0,10,0,-10,0,0,0,2],0),0);
+  assert.equal(strokeSteps([0,0,0,0,0,0,0,0,2],0),0);
+  const cubic=(a,t,k)=>a[k]*(1-t)**3+3*a[k+2]*t*(1-t)**2+3*a[k+4]*t*t*(1-t)+a[k+6]*t**3;
+  let accepted=0;
+  for(let i=0;i<150;i++){
+    const a=[0,0,44,Math.sin(i)*73,106,Math.cos(i)*78,156,7,4];
+    for(const scale of [0.5,1,2,4]){
+      const n=strokeSteps(a,0,scale);
+      if(!n)continue;
+      accepted++;
+      for(let j=0;j<n;j++){
+        for(const t of [.25,.5,.75]){
+          const e=k=>cubic(a,(j+t)/n,k)-(1-t)*cubic(a,j/n,k)-t*cubic(a,(j+1)/n,k);
+          assert.ok(Math.hypot(e(0),e(1))*scale<=.1250001);
+        }
+      }
+    }
+  }
+  assert.ok(accepted>480);
+});
+
+test('UV spans handle reversed winding, tiling and singular charts without inflating the footprint',()=>{
+  const pos=[0,0,0,4,0,1,0,6,0];
+  const uv=[0,0,2,0,0,3];
+  for(const idx of [[0,1,2],[2,1,0],[1,2,0]])assert.deepEqual(surfaceSpan({pos,uv,idx}),[2,0,.5,0,2,0]);
+  assert.deepEqual(surfaceSpan({pos,uv:uv.map(()=>0),idx:[0,1,2]}),Array(6).fill(0));
+});
+
+test('retained word ranges reproduce every bit, including shrink, append, packed NaNs and signed zero',()=>{
+  const source=new Int32Array(270),offset=13,resident=new Int32Array(257),span=new WordSpan();
+  let previous;
+  function check(n){
+    const next=source.slice(offset,offset+n);
+    const changed=span.update(source,offset,n);
+    assert.equal(changed,!previous||previous.length!==n||next.some((x,i)=>x!==previous[i]));
+    if(span.length){
+      assert.ok(span.first+span.length<=n);
+      resident.set(span.data.subarray(span.first,span.first+span.length),span.first);
+    }
+    assert.deepEqual(resident.slice(0,n),next);
+    previous=next;
+    return [span.first,span.length];
+  }
+  check(0);check(0);
+  source.set([1,2,3,4,5,6,7],offset);check(7);
+  source[offset+4]=0x7fc00001;assert.deepEqual(check(7),[4,1]);
+  source[offset+4]=0x7fc00002;assert.deepEqual(check(7),[4,1]);
+  source[offset+1]=0x80000000;source[offset+4]=0;assert.deepEqual(check(7),[1,4]);
+  assert.deepEqual(check(4),[4,0]);assert.deepEqual(check(6),[4,2]);
+  for(let i=1;i<=900;i++){
+    source[offset+(47*i)%257]=Math.imul(i,0x94372107);
+    check((97*(i>>2))%258);
+  }
+});
+
+test('constant texture inference follows helpers and excludes view or simulation inputs',()=>{
+  const code=`use f from "./ink.wl"
+input k:f32=0.0
+uniform tint:f32=0.1
+fn nested(){f.label(k)}
+texture Single[64,64]{f.label(10.0)}
+texture Host[64,64]{nested()}
+texture Film[64,64]{f.label(now())}
+texture Lens[64,64]{f.label(hud_size().x)}
+texture State[64,64]{f.from_state()}
+texture Keys[64,64]{if key("KeyQ"){f.label(2.0)}}
+texture Uniform[64,64]{f.label(tint)}
+texture External[64,64]
+`;
+  const lib=`state q:f32=0.0
+pub fn label(x:f32){
+ rect(vec2(0.0),vec2(64.0),vec4(1.0),3.0)
+ text(vec2(x,3.0),8.0,vec4(0.0),LEFT,"Time {x:.2}")
+}
+pub fn from_state(){label(q)}`;
+  const {meta}=build(code,{}, {'ink.wl':lib});
+  assert.deepEqual(meta.textures.filter(t=>t.constant).map(t=>t.name),['Single']);
 });

@@ -32,7 +32,9 @@ export function webPage({ wasm, meta, streaming }, store) {
     scripts[scripts.length-1] = scripts.at(-1).replace(line, () => runtime('patches.js'));
     const imp="import {textureBank} from './textures.js';";
     if(!scripts.at(-1).includes(imp))throw Error('Missing texture module');
-    scripts[scripts.length-1]=scripts.at(-1).replace(imp,()=>meta.textures ? runtime('textures.js').replace("import {drainCommands} from './vector.js';",'') : '');
+    scripts[scripts.length-1]=scripts.at(-1).replace(imp,()=>meta.textures ? runtime('textures.js')
+      .replace("import {createInk} from './ink.js';",()=>meta.textures.some(x=>x.kind==='paint')?runtime('ink.js'):'') : '')
+      .replace(/^import .* from '\.\/vector\.js';$/gm,'');
   }
   const shaders = vectorOnly || meta.output==='direct' ? [] : ['post.wgsl'].map(runtime);
   const code = scripts.concat(src).join('\n');

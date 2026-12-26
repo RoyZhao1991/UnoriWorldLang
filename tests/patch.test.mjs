@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {build, diagnose, VIEW, ROOT} from './util.mjs';
+import {planPatch} from '../src/patch.mjs';
 import {compile} from '../src/compile.mjs';
 import {instantiate} from '../wl.mjs';
 import {validate} from '../verify/index.mjs';
@@ -78,6 +79,28 @@ test('overlay axes use the real GPU view projection across drags and window size
       const [,,x,y]=axes[axis].line;
       assert.ok(Math.abs(x-360*width/height*(1+dot(0,v)/dot(3,v)))<0.005);
       assert.ok(Math.abs(y-360*(1-dot(1,v)/dot(3,v)))<0.005);
+    }
+  }
+});
+
+test('parametric transitions preserve every fold and cover the parent grid once',()=>{
+  for (const spans of [[1,1],[3,2],[7,8],[11,5],[64,1]]) {
+    const {grids}=planPatch((u,v)=>[u,v,0.1*Math.sin(u*4+v*7)+0.25*u*u],false,spans);
+    assert.ok(grids.length>1);
+    for(let j=1;j<grids.length;j++){
+      const fine=grids[j-1],coarse=grids[j];
+      assert.ok(fine.err<=coarse.err);
+      for(const [axis,n] of [['u',spans[0]],['v',spans[1]]]){
+        const a=fine[axis],b=coarse[axis];
+        assert.ok(a>=b && a%n===0 && b%n===0);
+        const parent=x=>Math.floor((x*b+(a>>1))/a);
+        let alive=0;
+        for(let x=0;x<=a;x++){
+          if((x*n)%a===0)assert.equal(parent(x)*a,x*b);
+          if(x>0 && parent(x)!==parent(x-1))assert.equal(parent(x),++alive);
+        }
+        assert.equal(alive,b);
+      }
     }
   }
 });

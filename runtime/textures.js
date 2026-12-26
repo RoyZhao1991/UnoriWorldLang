@@ -1,9 +1,10 @@
-import {drainCommands} from './vector.js';
+import {drainCommands,WordSpan} from './vector.js';
+import {createInk} from './ink.js';
 
 // Same immediate-mode stream as the screen SVG. Coordinates are target pixels.
-function paintLayer(canvas) {
+function paintLayer(canvas,scale) {
   const c=canvas.getContext('2d');
-  c.textBaseline='top';
+  c.textBaseline='top';c.scale(scale,scale);
   const color=(v,i)=>`rgba(${255*v[i]},${255*v[i+1]},${255*v[i+2]},${v[i+3]})`;
   return {
     clear(){c.clearRect(0,0,canvas.width,canvas.height);},
@@ -57,9 +58,28 @@ function pyramid(dev,module,texture,cache) {
     from=view(i);
     passes.push([group,{colorAttachments:[{view:from,loadOp:'clear',storeOp:'store'}]}]);
   }
-  return encoder=>{
+  return (begin,_compute,box)=>{
+    let w,h,l,t,r,b;
+    if(box){
+      w=texture.width;h=texture.height;
+      l=box.x;t=box.y;r=l+box.width;b=t+box.height;
+    }
     for(const [group,desc] of passes){
-      const pass=encoder.beginRenderPass(desc);
+      // Bilinear downsampling only touches source texels in the output
+      // pixel footprint. Round out at each level, including odd sizes.
+      // Loading the previous attachment is worthwhile only when the
+      // skipped area dominates and the output is at least a MiB.
+      if(box){
+        const x=Math.max(1,w>>1),y=Math.max(1,h>>1);
+        if(x*y>=262144&&(r-l)*(b-t)*2<w*h){
+          l=Math.floor(l*x/w);t=Math.floor(t*y/h);
+          r=Math.ceil(r*x/w);b=Math.ceil(b*y/h);
+          w=x;h=y;
+        }else box=null;
+      }
+      desc.colorAttachments[0].loadOp=box?'load':'clear';
+      const pass=begin(desc);
+      if(box)pass.setScissorRect(l,t,r-l,b-t);
       pass.setPipeline(pipeline);pass.setBindGroup(0,group);pass.draw(3);pass.end();
     }
   };
@@ -67,47 +87,137 @@ function pyramid(dev,module,texture,cache) {
 
 export function textureBank(dev,prog,screen,module) {
   const {meta,i32,f32}=prog,L=meta.layout,G=GPUTextureUsage;
-  const pyramids=new Map(),resources=[],entries=new Map(),samplers=new Map(),stats=Object.create(null);
+  const ink=meta.textures.some(t=>t.kind==='paint')&&createInk(dev),pyramids=new Map(),resources=[],entries=new Map(),samplers=new Map(),stats=Object.create(null);
   let closed=false;
+  // Bind one transparent texel until first use. A visible external
+  // sampler can remain empty indefinitely while its producer is offline.
+  let blank,empty;
+  // Count additional texels, excluding the always-available logical image.
+  const budget=8*1024*1024;
+  const delta=(t,s)=>t.width*t.height*(s*s-t.scale*t.scale);
+  let extra=0,resized=false;
+  function allocate(t,scale){
+    const width=t.width*scale,height=t.height*scale;
+    const mip=t.filter==='mipmap';
+    const mipLevelCount=mip?Math.floor(Math.log2(Math.max(width,height)))+1:1;
+    const paint=t.kind==='paint',compute=paint&&!t.constant&&mipLevelCount>1;
+    const format=t.space==='linear'?'rgba8unorm':'rgba8unorm-srgb';
+    const texture=dev.createTexture({size:[width,height],mipLevelCount,format:compute?'rgba8unorm':format,
+      viewFormats:compute?[format]:paint?['rgba8unorm']:[],
+      usage:G.COPY_DST|G.TEXTURE_BINDING|(compute?G.STORAGE_BINDING:0)|(t.kind==='image'&&!mip?0:G.RENDER_ATTACHMENT)});
+    resized=true;
+    extra+=delta(t,scale);
+    if(t.texture){
+      t.texture.destroy();
+      if(t.metrics.visible)t.ink?.retarget(texture,scale);
+      else{t.ink?.destroy();t.ink=null;}
+      t.scaledInk=t.layer=t.canvas=t.last=null;
+    }
+    t.texture=texture;
+    t.scale=t.metrics.scale=scale;
+    resources[t.slot]=compute?texture.createView({format,usage:G.TEXTURE_BINDING}):texture.createView();
+    t.metrics.bytes=width*height*4;
+    for(let i=1;i<mipLevelCount;i++)t.metrics.bytes+=Math.max(1,width>>i)*Math.max(1,height>>i)*4;
+    t.mips=compute?ink.pyramid(texture):mip&&pyramid(dev,module,texture,pyramids);
+  }
   for(const row of meta.textures){
     const {id,width,height,kind,name}=row;
     const mip=row.filter==='mipmap';
-    const mipLevelCount=mip?Math.floor(Math.log2(Math.max(width,height)))+1:1;
-    const texture=dev.createTexture({size:[width,height],mipLevelCount,format:row.space==='linear'?'rgba8unorm':'rgba8unorm-srgb',
-      usage:G.COPY_DST|G.TEXTURE_BINDING|(kind==='image'&&!mip?0:G.RENDER_ATTACHMENT)});
     const filter=row.filter==='nearest'?'nearest':'linear',mode=row.address==='repeat'?'repeat':'clamp-to-edge';
-    const key=filter+mode+mip;
-    if(!samplers.has(key))samplers.set(key,dev.createSampler({magFilter:filter,minFilter:filter,mipmapFilter:mip?'linear':'nearest',addressModeU:mode,addressModeV:mode}));
-    resources.push(texture.createView(),samplers.get(key));
+    const key=filter+mode+mip,slot=resources.length;
+    if(!samplers.has(key))samplers.set(key,dev.createSampler({maxAnisotropy:mip?2:1,magFilter:filter,minFilter:filter,mipmapFilter:mip?'linear':'nearest',addressModeU:mode,addressModeV:mode}));
+    resources.push(null,samplers.get(key));
     const slots=[];
     for(const [b,batch] of meta.batches.entries()){
       if(!meta.materials[batch.mat].textures?.includes(id))continue;
-      for(const view of meta.reflection?[0,4]:[0])slots.push((L.count.addr>>2)+(view*meta.batches.length+b)*meta.lodLevels);
+      const uv=kind==='paint'&&filter!=='nearest'&&meta.meshes[batch.mesh].uvSpan;
+      // Store squared world units per texel once. Only the largest
+      // projected footprint needs a length conversion each frame.
+      const span=uv&&uv.map((s,j)=>(s/(j<3?width:height))**2);
+      for(const view of meta.reflection?[0,4]:[0])slots.push({index:(view*meta.batches.length+b)*meta.lodLevels,span:!view&&span});
     }
-    const metrics=stats[name]={uploads:0,visible:false,bytes:width*height*4};
-    for(let i=1;i<mipLevelCount;i++)metrics.bytes+=Math.max(1,width>>i)*Math.max(1,height>>i)*4;
-    const t={...row,texture,slots,metrics,mips:mip&&pyramid(dev,module,texture,pyramids)};
+    const metrics=stats[name]={uploads:0,uploadedBytes:0,devicePaints:0,visible:false,bytes:0,scale:1};
+    const t={...row,slot,slots,metrics,scale:1,maxScale:Math.min(4,Math.floor(4096/Math.max(width,height)))};
     entries.set(name,t);
   }
-  const active=t=>t.slots.some(a=>{
-    for(let i=0;i<meta.lodLevels;i++)if(i32[a+i])return true;
-    return false;
-  });
+  // Screen pixels per logical pixel, estimated from visible instance scale,
+  // projected centre depth and the UV Jacobian measured at compile time.
+  const off=n=>L[n].addr>>2;
+  const F=off('frame'),first=off('first'),count=off('count'),visible=off('visible'),bounds=off('bounds'),insts=off('insts');
+  function active(t,focal){
+    let present=false,peak=0;
+    const cap=(t.maxScale/focal)**2;
+    slots: for(const {index,span} of t.slots)for(let l=0;l<meta.lodLevels;l++){
+      const n=i32[count+index+l];if(!n)continue;
+      present=true;
+      if(!span||t.maxScale<=1)continue;
+      const a=visible+i32[first+index+l];
+      for(let j=a;j<a+n;j++){
+        const id=i32[j],k=insts+16*id+8,b=bounds+4*id;
+        const depth=f32[F+12]*f32[b]+f32[F+13]*f32[b+1]+f32[F+14]*f32[b+2]+f32[F+15];
+        const x=f32[k],y=f32[k+1],z=f32[k+2];
+        const xx=x*x,yy=y*y,zz=z*z;
+        const d=Math.max(f32[F+31],depth);
+        const squared=Math.max(xx*span[0]+yy*span[1]+zz*span[2],xx*span[3]+yy*span[4]+zz*span[5])/(d*d);
+        peak=Math.max(peak,squared);
+        if(peak>=cap)break slots;
+      }
+    }
+    t.metrics.visible=present;
+    if(!present)return 0;
+    const density=Math.sqrt(peak)*focal;
+    let scale=t.scale;
+    while(scale<t.maxScale&&density>scale*1.1)scale++;
+    while(scale>1&&density<(scale-1)*.8)scale--;
+    t.wanted=scale;
+    if(scale<t.scale)allocate(t,scale);
+    return delta(t,scale);
+  }
+  function layer(target,s){
+    if(s===1)return target;
+    const values=new Float32Array(13);
+    return {
+      shape(kind,v,i,n){
+        values.set(v.subarray(i,i+n));
+        const coords=kind==='rect'?4:kind==='radial'?3:kind==='curve'?9:5;
+        for(let j=0;j<coords;j++)values[j]*=s;
+        if(kind==='rect')values[8]*=s;
+        target.shape(kind,values,0,n);
+      },
+      text(str,v,i){
+        values.set(v.subarray(i,i+8));
+        values[0]*=s;values[1]*=s;values[2]*=s;
+        target.text(str,values,0);
+      },
+      finish(){}
+    };
+  }
   function paint(t){
+    if(t.constant&&t.last)return;
     const count=L.cmd_n.addr>>2,base=L.cmd.addr>>2;
     prog.X['paint_'+t.id]();
     const n=i32[count];
-    let i=0;
-    if(n===t.last?.length) {
-      while(i<n && i32[base+i]===t.last[i])i++;
-      if(i===n){i32[count]=0;return;}
+    if(t.constant)t.last=true;
+    else{
+      t.last??=new WordSpan();
+      if(!t.last.update(i32,base,n)){i32[count]=0;return;}
+    }
+    if(n>0&&f32[base]===1&&f32[base+8]===1){
+      t.ink??=ink.stream(t.texture,t.metrics,t.scale);
+      t.ink.reset();
+      drainCommands(i32,f32,L,meta.strings,t.scaledInk??=layer(t.ink,t.scale));
+      const sent=t.ink.send();
+      if(sent!==null){
+        t.metrics.uploadedBytes+=sent;
+        t.metrics.devicePaints++;
+        return t.ink.draw;
+      }
+      i32[count]=n;
     }
     if(!t.layer){
-      t.canvas=new OffscreenCanvas(t.width,t.height);
-      t.layer=paintLayer(t.canvas);
+      t.canvas=new OffscreenCanvas(t.texture.width,t.texture.height);
+      t.layer=paintLayer(t.canvas,t.scale);
     }
-    if(n!==t.last?.length)t.last=new Int32Array(n);
-    t.last.set(i32.subarray(base+i,base+n),i);
     t.layer.clear();
     drainCommands(i32,f32,L,meta.strings,t.layer);
     t.pending=t.canvas;
@@ -117,9 +227,84 @@ export function textureBank(dev,prog,screen,module) {
     if(closed||t?.kind!=='external')throw Error('Expected an open external texture: '+name);
     return t;
   }
-  function release(t){t.frame?.close();t.pending=t.frame=null;}
-  return {resources,stats,
-    update(name,source){
+  function release(t){t.frame?.close();t.pending=t.frame=t.dirty=null;}
+  const area=b=>b.width*b.height;
+  function cover(a,b){
+    const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y);
+    return {x,y,width:Math.max(a.x+a.width,b.x+b.width)-x,height:Math.max(a.y+a.height,b.y+b.height)-y};
+  }
+  // New streams start with a full refresh. Hide/reveal may accumulate
+  // arbitrarily many updates, but keeps one snapshot and at most four
+  // subregions. Budget 64 KiB of bandwidth for each extra queue call.
+  const cost=16384; // RGBA texels
+  function region(t,box,stream){
+    const {x,y,width,height}=box;
+    if(![x,y,width,height].every(Number.isInteger)||x<0||y<0||width<1||height<1||x+width>t.width||y+height>t.height)
+      throw RangeError('Invalid dirty rectangle for '+t.name);
+    const prev=t.dirty,next={x,y,width,height};
+    if(t.stream!==stream||t.pending&&!prev)return null;
+    if(!prev)return next;
+    const all=cover(prev,next);
+    if(stream!==Uint8Array||area(all)<=cost)return all;
+    const parts=prev.parts??[prev];
+    let best=Infinity,k=0,joined;
+    for(let i=0;i<parts.length;i++){
+      const both=cover(parts[i],next),extra=area(both)-area(parts[i]);
+      if(extra<best){best=extra;k=i;joined=both}
+    }
+    if(parts.length<4&&best>area(next)+cost)parts.push(next);
+    else parts[k]=joined;
+    if(parts.length>1){
+      const pixels=parts.reduce((n,p)=>n+area(p),0);
+      if(pixels+(parts.length-1)*cost<area(all)){all.parts=parts;all.pixels=pixels}
+    }
+    return all;
+  }
+  const jobs=[];
+  // A narrow dirty column can span almost the entire frame in memory.
+  // Keep the CPU mirror in place for coalescing, pack only once on flush.
+  // Share at most one MiB of scratch across all streams in this bank.
+  let scratch;
+  // Byte pitches. Copy contiguous bands once. In skinny columns the
+  // per-line typed array views can cost more than the data itself.
+  // The destination is always an owned, zero-offset scratch or mirror.
+  function rows(src,dst,start,offset,pitch,step,width,height){
+    if(pitch===width&&step===width){
+      dst.set(src.subarray(start,start+width*height),offset);
+    }else if(height>=8&&width<=256&&!(src.byteOffset&3)){
+      const a=new Uint32Array(src.buffer,src.byteOffset,src.byteLength/4);
+      const b=new Uint32Array(dst.buffer);
+      let i=start/4,j=offset/4;
+      for(let y=0;y<height;y++,i+=pitch/4,j+=step/4)
+        for(let x=0;x<width/4;x++)b[j+x]=a[i+x];
+    }else{
+      for(let y=0;y<height;y++,start+=pitch,offset+=step)dst.set(src.subarray(start,start+width),offset);
+    }
+  }
+  function rgba(t,box,size){
+    let data=t.pending,pitch=t.width*4,offset=0;
+    if(box){
+      offset=pitch*box.y+4*box.x;
+      const stride=box.width*4,n=stride*box.height;
+      if(stride*2<=pitch && box.height>1 && n<=1048576){
+        if(!scratch || scratch.length<n)scratch=new Uint8Array(2**Math.ceil(Math.log2(n)));
+        rows(data,scratch,offset,0,pitch,stride,stride,box.height);
+        data=scratch.subarray(0,n);pitch=stride;offset=0;
+      }
+    }
+    dev.queue.writeTexture({texture:t.texture,origin:box?[box.x,box.y]:[0,0]},
+      data,{bytesPerRow:pitch,offset},size);
+  }
+  return {stats,
+    get resources(){
+      for(const t of entries.values())if(!resources[t.slot]){
+        blank??=dev.createTexture({size:[1,1],format:'rgba8unorm',usage:G.TEXTURE_BINDING});
+        empty??=blank.createView();
+        resources[t.slot]=empty;
+      }
+      return resources;
+    },
+    update(name,source,dirty){
       const t=external(name);
       if(source===screen)throw Error('Rendering feedback is not supported');
       const raw=source instanceof Uint8Array || source instanceof Uint8ClampedArray;
@@ -128,33 +313,87 @@ export function textureBank(dev,prog,screen,module) {
       if(raw?source.byteLength!==4*t.width*t.height:(source.displayWidth??source.videoWidth??source.width)!==t.width || (source.displayHeight??source.videoHeight??source.height)!==t.height)
         throw RangeError('Wrong frame dimensions for '+name);
       if(!raw && t.space==='linear')throw TypeError('Linear external frames require RGBA8 bytes');
+      if(dirty!==undefined&&(video||source instanceof HTMLVideoElement))throw TypeError('Video frames require a full refresh');
+      const stream=raw?Uint8Array:source.constructor;
+      const box=dirty===undefined?null:region(t,dirty,stream);
       const frame=video?source.clone():null;
-      release(t);t.frame=frame;t.pending=frame??(raw?new Uint8Array(source):source);
+      release(t);
+      t.stream=stream;t.dirty=box;
+      if(raw){
+        // Snapshot synchronously. writeTexture copies its input, so the
+        // same storage may be filled again even with work in flight.
+        if(dirty&&t.staging){
+          const pitch=t.width*4,start=pitch*dirty.y+dirty.x*4;
+          rows(source,t.staging,start,start,pitch,pitch,dirty.width*4,dirty.height);
+        }else{
+          t.staging??=new Uint8Array(source.byteLength);
+          t.staging.set(source);
+        }
+        t.pending=t.staging;
+      }else{
+        t.staging=null;t.frame=frame;t.pending=frame??source;
+      }
     },
-    clear(name){const t=external(name);release(t);t.pending=new Uint8Array(4*t.width*t.height);},
+    clear(name){
+      const t=external(name);release(t);t.stream=t.staging=null;
+    },
+    get resized(){return resized;},
     flush(){
-      let encoder,changed=false;
+      let changed=false;
+      resized=false;
+      const focal=f32[F+27]/(2*Math.hypot(f32[F+24],f32[F+25],f32[F+26]));
+      let growth=0;
+      for(const t of entries.values())growth+=active(t,focal);
+      // Keep hidden high-resolution copies warm until they block a visible
+      // request. Do not let material/instance order decide when to evict.
+      if(extra+growth>budget)for(const t of entries.values()){
+        if(!t.metrics.visible&&t.scale>1)allocate(t,1);
+        if(extra+growth<=budget)break;
+      }
       for(const t of entries.values()){
-        if(!(t.metrics.visible=active(t)))continue;
+        if(t.kind==='external' && !t.stream){
+          if(t.texture){
+            t.texture.destroy();
+            resources[t.slot]=t.texture=t.mips=null;
+            t.metrics.bytes=0;
+            t.metrics.uploads++;
+            resized=changed=true;
+          }
+          continue;
+        }
+        if(!t.metrics.visible)continue;
+        let s=t.wanted;
+        while(s>t.scale&&extra+delta(t,s)>budget)s--;
+        if(!t.texture || s!==t.scale)allocate(t,s);
         if(t.kind==='image'&&!t.metrics.uploads)t.pending=WebAssembly.Module.customSections(prog.mod,'world.image'+t.id)[0];
-        if(t.kind==='paint')paint(t);
-        if(!t.pending)continue;
-        const size=[t.width,t.height],texture=t.texture;
+        const draw=t.kind==='paint'&&paint(t);
+        if(!draw&&!t.pending)continue;
+        const texture=t.texture,box=t.dirty,size=box?[box.width,box.height]:[texture.width,texture.height];
         try{
-          if(ArrayBuffer.isView(t.pending)||t.pending instanceof ArrayBuffer)
-            dev.queue.writeTexture({texture},t.pending,{bytesPerRow:4*t.width},size);
-          else dev.queue.copyExternalImageToTexture({source:t.pending},{texture,premultipliedAlpha:false},size);
-          if(t.mips)t.mips(encoder??=dev.createCommandEncoder());
+          if(draw)jobs.push(draw);
+          else if(box?.parts){
+            for(const p of box.parts)rgba(t,p,[p.width,p.height]);
+          }else if(ArrayBuffer.isView(t.pending)||t.pending instanceof ArrayBuffer)
+            rgba(t,box,size);
+          else{
+            const origin=box?[box.x,box.y]:undefined;
+            dev.queue.copyExternalImageToTexture({source:t.pending,origin},{texture,origin,premultipliedAlpha:false},size);
+          }
+          if(t.mips)jobs.push(box?(begin,compute)=>t.mips(begin,compute,box):t.mips);
+          if(!draw)t.metrics.uploadedBytes+=4*(box?.pixels??size[0]*size[1]);
           t.metrics.uploads++;changed=true;
         }finally{release(t);}
       }
-      if(encoder)dev.queue.submit([encoder.finish()]);
       return changed;
+    },
+    encode(begin,compute){
+      for(const submit of jobs)submit(begin,compute);
+      jobs.length=0;
     },
     destroy(){
       closed=true;
-      for(const t of entries.values()){release(t);t.texture.destroy();t.metrics.bytes=0;}
-      entries.clear();pyramids.clear();resources.length=0;
+      for(const t of entries.values()){release(t);t.ink?.destroy();t.texture?.destroy();t.metrics.bytes=0;}
+      scratch=null;blank?.destroy();entries.clear();pyramids.clear();resources.length=0;
     }
   };
 }

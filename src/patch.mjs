@@ -1,6 +1,6 @@
 // Estimate p(u,v) in a build-time Wasm instance. Keep only the function,
 // its bounds and the resolutions, never the sampled vertex payload.
-import { sphere, LODS } from './mesh.mjs';
+import { meshBounds, LODS } from './mesh.mjs';
 
 export function planPatch(sample, noLod = false, spans = [1,1]) {
   const [su,sv] = spans;
@@ -30,7 +30,7 @@ export function planPatch(sample, noLod = false, spans = [1,1]) {
       }
     }
   }
-  const bounds=sphere(p), radius=bounds[3];
+  const {sphere:bounds,half}=meshBounds(p), radius=bounds[3];
   if (!hasArea || !(radius>0 && Number.isFinite(radius))) throw Error('empty or invalid surface');
   // Independent probes catch undersampling such as a wave that aliases to
   // a plane on a power-of-two lattice. Estimates are not formal bounds.
@@ -79,6 +79,15 @@ export function planPatch(sample, noLod = false, spans = [1,1]) {
     }
     if (!grids.length || u*v < grids.at(-1).u*grids.at(-1).v) grids.push({u,v,err:err(u,v)});
   }
-  bounds[3]+=Math.max(err(nx,ny),residual,radius*1e-5);
-  return {bounds,grids,spans};
+  // A coarser axis never has more cells than its source, including
+  // highly anisotropic patches where two equal-cost grids can tie.
+  for(let i=grids.length-1;i>0;i--){
+    const fine=grids[i-1],coarse=grids[i];
+    fine.u=Math.max(fine.u,coarse.u);
+    fine.v=Math.max(fine.v,coarse.v);
+    fine.err=err(fine.u,fine.v);
+  }
+  const margin=Math.max(err(nx,ny),residual,radius*1e-5);
+  bounds[3]+=margin;
+  return {bounds,half:half.map(x=>x+margin),grids,spans};
 }
