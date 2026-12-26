@@ -27,7 +27,7 @@ export function emitWgsl(prog, diags) {
       case 'struct': return `${ty(e.ty)}(${e.vals.map(ex).join(', ')})`;
       case 'call': {
         const c = e.call, A = e.args.map(a => a.k === 'str' ? '' : ex(a)); if (c.k === 'fn') return `${fname(c.fn)}(${A.join(', ')})`; if (c.k === 'conv' || c.k === 'ctor') return `${ty(e.ty)}(${A.join(', ')})`;
-        if (c.name === 'glyph') {
+        if (c.name === 'label_mask') {
           const literal = e.args[0].v, parts = literal.split('|');
           if (!runs.has(literal)) { runs.set(literal, labels.length); labels.push(...parts); }
           if (labels.length > 128) return bad(e.sp, 'more than 128 label layers');

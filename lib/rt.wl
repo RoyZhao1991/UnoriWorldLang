@@ -209,6 +209,29 @@ fn cull(view: i32, lod_px: f32, k: f32, blur: f32) {
   stats[view * 4 + 3] = tested
 }
 
+// Only static placements can reuse earlier visibility lists. Dynamic draws
+// always invalidate them, including transitions back to a static frame.
+// Key the camera inputs directly so no rounded projection can mask a change.
+@rt state seen: [vec4; 6] = [vec4(0.0); 6]
+@rt state valid_list: bool = false
+fn matches(i:i32,x:vec4)->bool {
+  let y=seen[i]
+  seen[i]=x
+  return bits(x.x)==bits(y.x) && bits(x.y)==bits(y.y) && bits(x.z)==bits(y.z) && bits(x.w)==bits(y.w)
+}
+fn static_view()->bool {
+  if n_dyn!=0 { valid_list=false; return false }
+  let a=matches(0,vec4(cam.eye,cam.near))
+  let b=matches(1,vec4(cam.look,cam.fov))
+  let c=matches(2,vec4(cam.up,cam.range))
+  let d=matches(3,vec4(sun.dir,sun.shadow_range))
+  let e=matches(4,vec4(screen,frame[24].xy))
+  let f=matches(5,vec4(opts[0],opts[1],opts[2],if dot(sun.color,sun.color)>0.0 {1.0} else {0.0}))
+  let reuse=valid_list && a && b && c && d && e && f
+  valid_list=true
+  return reuse
+}
+
 // ---- frame
 @eff(draw) pub fn view_begin(w: f32, h: f32) {
   if VIEWS == 5 { frame[24] = vec4(0.0) }
@@ -246,6 +269,8 @@ fn camera_planes(e: vec3, right: vec3, up: vec3, fwd: vec3) {
   let s = normalize(sun.dir)
   frame[8] = vec4(s, sun.ambient)
   frame[9] = vec4(sun.color, f32(n_lights))
+  if e.y<=frame[24].x { frame[24]=vec4(0.0) }
+  if static_view() { return }
   // cascades: spheres around frustum slices, snapped to shadow texels so edges stay still
   let sr = normalize(cross(if abs(s.y) > 0.99 { vec3(1.0, 0.0, 0.0) } else { vec3(0.0, 1.0, 0.0) }, s))
   let su = cross(s, sr)

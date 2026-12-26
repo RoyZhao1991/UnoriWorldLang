@@ -44,7 +44,7 @@ fn label_mask(p:vec2f, i:i32, lod:f32) -> f32 {
   const patches = meta.patches && await patchCache(dev,mod,meta,new Int32Array(mem.buffer,L.count.addr,L.count.words));
   // ---- buffers
   const G = GPUBufferUsage, buf = (size, usage) => dev.createBuffer({ size: Math.max(16, size), usage: usage | G.COPY_DST }), bytes = n => L[n].words * 4;
-  const B = { frame: buf(bytes('frame'), G.UNIFORM), lights: buf(bytes('lights'), G.UNIFORM), uniforms: buf(bytes('uniforms'), G.UNIFORM), insts: buf(bytes('insts'), G.STORAGE), visible: buf(bytes('visible'), G.STORAGE), vb: buf(sections.vertices.byteLength, G.VERTEX), ib: buf(sections.indices.byteLength, G.INDEX) };
+  const B = { frame: buf(bytes('frame'), G.UNIFORM), lights: buf(bytes('lights') + 66*16, G.UNIFORM), uniforms: buf(bytes('uniforms'), G.UNIFORM), insts: buf(bytes('insts'), G.STORAGE), visible: buf(bytes('visible'), G.STORAGE), vb: buf(sections.vertices.byteLength, G.VERTEX), ib: buf(sections.indices.byteLength, G.INDEX) };
   // What the GPU was last given, by name: unchanged data is not sent again, and a frame whose inputs are all unchanged is not drawn again.
   const sent = {};
   function changed(n, words = L[n].words, skip = 0) {
@@ -157,6 +157,34 @@ fn label_mask(p:vec2f, i:i32, lod:f32) -> f32 {
     shadowsReady = true;
     return true;
   }
+  // No tolerance. A one-bit change can move a silhouette by a pixel.
+  // T owns both this key and the three textures, including on resize.
+  function depthChanged(shadows) {
+    let dirty = shadows || !T.depthKey;
+    const key = T.depthKey ??= new Int32Array(96), off = at('frame');
+    for (let i=0; i<key.length; i++) {
+      // Skip clock (displacement invalidates shadows), ambient, colours,
+      // light count, density, rain, and tone mapping. Include cascade splits.
+      if (i===19 || (i>=35 && i<44) || (i>=47 && i<56)) continue;
+      if (key[i]!==i32[off+i]) { dirty=true; key[i]=i32[off+i]; }
+    }
+    return dirty;
+  }
+  const bins = new Float32Array(66*4), bits = new Uint32Array(bins.buffer);
+  const spheres = new Int32Array(4*32);
+  let nSpheres = -1;
+  function updateBins(n) {
+    const a = at('lights');
+    let dirty = nSpheres!==n;
+    for(let i=0; i<n; i++) for(let k=0;k<4;k++) {
+      const v=i32[a+8*i+k];
+      if(spheres[4*i+k]!==v) { dirty=true; spheres[4*i+k]=v; }
+    }
+    if (!dirty) return;
+    nSpheres=n;
+    lightSlabs(bins, bits, f32, a, n);
+    dev.queue.writeBuffer(B.lights,bytes('lights'),bins);
+  }
   const r = {
     patches: patches?.stats, errors: [], gpuTimes: [], device: dev, info: { vendor: adapter.info.vendor, architecture: adapter.info.architecture, description: adapter.info.description, fallback: !!adapter.info.isFallbackAdapter }, get alive() { return alive; }, redraw() { shown = null; }, destroy() { alive = false; dev.destroy(); },
     frame(time, target) {
@@ -164,6 +192,7 @@ fn label_mask(p:vec2f, i:i32, lod:f32) -> f32 {
       f32[at('frame') + 19] = meta.clock || f32[at('frame')+47] > 0 ? time : 0;
       const pose = up(B.frame, 'frame');
       const lights = up(B.lights, 'lights', f32[at('frame') + 39] * 8);
+      if (lights && sent.lights.words > 32) updateBins(sent.lights.words / 8);
       const uniforms = up(B.uniforms, 'uniforms');
       const instances = up(B.insts, 'insts', i32[at('n_dyn')] * 16, meta.nStatic * 16);
       const visible = up(B.visible, 'visible', i32[at('n_visible')]);
@@ -188,8 +217,14 @@ fn label_mask(p:vec2f, i:i32, lod:f32) -> f32 {
         drawView(mirror,4,'mirror'); mirror.end();
         T.reflected.mips.forEach(run);
       }
+      const updateDepth = depthChanged(shadows);
+      // Keep the multisample attachment tile-local when the resolved
+      // depth texture already matches the frame.
+      T.main.depthStencilAttachment.depthStoreOp = updateDepth ? 'store' : 'discard';
       const p = begin(T.main); p.setBindGroup(0, data); p.setBindGroup(1, T.primary); p.setVertexBuffer(0, B.vb); p.setIndexBuffer(B.ib, 'uint32'); drawView(p, 0, 'main'); p.setPipeline(skyPipe); p.draw(3); p.end();
-      T.post.forEach(run); T.grade[0].colorAttachments[0].view = target ?? ctx.getCurrentTexture().createView(); run([timed(T.grade[0], { endOfPassWriteIndex: 1 }), T.grade[1], T.grade[2]]);
+      const start = updateDepth ? 0 : 3;
+      for(let i=start;i<T.post.length;i++) run(T.post[i]);
+      T.grade[0].colorAttachments[0].view = target ?? ctx.getCurrentTexture().createView(); run([timed(T.grade[0], { endOfPassWriteIndex: 1 }), T.grade[1], T.grade[2]]);
       if (slot) { e.resolveQuerySet(qs, 0, 2, resolve, 0); e.copyBufferToBuffer(resolve, 0, slot.b, 0, 16); }
       dev.queue.submit([e.finish()]);
       if (slot) { slot.busy = true; slot.b.mapAsync(GPUMapMode.READ).then(() => { const t = new BigInt64Array(slot.b.getMappedRange()); r.gpuTimes.push(Number(t[1] - t[0]) / 1e6); if (r.gpuTimes.length > 2000) r.gpuTimes.shift(); slot.b.unmap(); slot.busy = false; }, () => {}); }
@@ -232,4 +267,25 @@ function labelAtlas(dev, entries) {
     }
   });
   return [tex.createView({dimension:'2d-array'}),dev.createSampler({magFilter:'linear', minFilter:'linear', mipmapFilter:'linear'})];
+}
+
+// Conservative separable bins. A bit must survive on all three axes.
+// Visit lights in index order and keep the exact radial test in the shader.
+export function lightSlabs(bins, bits, values, offset, n) {
+  bits.fill(0);
+  for (let axis=0; axis<3; axis++) {
+    let lo=Infinity, hi=-Infinity;
+    for (let i=0; i<n; i++) {
+      const k=offset+8*i, p=values[k+axis], r=Math.abs(values[k+3]);
+      lo=Math.min(lo,p-r); hi=Math.max(hi,p+r);
+    }
+    bins[axis]=lo;
+    bins[4+axis]=64/Math.max(0.001,hi-lo);
+    for (let i=0; i<n; i++) {
+      const k=offset+8*i, p=values[k+axis]-bins[axis], r=Math.abs(values[k+3]);
+      const first=Math.max(0,Math.floor((p-r)*bins[4+axis])-1);
+      const last=Math.min(63,Math.floor((p+r)*bins[4+axis])+1);
+      for(let j=first;j<=last;j++) bits[8+4*j+axis]|=1<<i;
+    }
+  }
 }

@@ -22,6 +22,12 @@ fn snap(uv: vec2f) -> vec2f { let s = vec2f(textureDimensions(zTex)); return (fl
 // Golden-angle disc: a point's angle is k * 2.3999632 plus a per-pixel turn, so one rotation of this table replaces a sine and cosine per tap.
 const DISC = array<vec2f, 10>(vec2f(0.223606798, 0.000000000), vec2f(-0.285581731, 0.261616275), vec2f(0.043712833, -0.498085523), vec2f(0.359957326, 0.469500504), vec2f(-0.660565901, -0.116844726), vec2f(0.625745615, -0.398048270), vec2f(-0.209299543, 0.778584421), vec2f(-0.399157352, -0.768552801), vec2f(0.866011520, 0.316265785), vec2f(-0.900940504, 0.371895425));
 
+fn in_cascade(c:vec3f) -> bool {
+  return max(abs(c.x),abs(c.y))<0.99 && c.z<1.0;
+}
+fn projection(m:u32, p:vec4f) -> vec3f {
+  return vec3f(dot(F[m],p),dot(F[m+1u],p),dot(F[m+2u],p));
+}
 @fragment fn half_fs(i: Full) -> @location(0) vec4f {
   let at = snap(i.uv); let z = depth_at(at); let dir = ray_dir(at); let px = 1.0 / vec2f(F[5].w, F[6].w); let j = ign(i.pos.xy); var ao = 1.0;
   if (z < 150.0) {
@@ -40,11 +46,21 @@ const DISC = array<vec2f, 10>(vec2f(0.223606798, 0.000000000), vec2f(-0.28558173
   if (g > 0.0) {
     let len = length(dir); let far = min(z, F[23].z * 0.95); let d = dir / len; let mu = dot(d, F[8].xyz); let hg = 0.36 / pow(1.64 - 1.6 * mu, 1.5) * 0.35 + 0.03; const STEPS = 24;
     // a sample's cascade coordinates are linear in its distance along the ray: origin and slope are found once per pixel instead of per step
-    let eye = vec4f(F[4].xyz, 1.0); let ray = dir * far; var a: array<vec3f, 3>; var b: array<vec3f, 3>;
-    for (var k = 0u; k < 3u; k++) { let m = 14u + k * 3u; a[k] = vec3f(dot(F[m], eye), dot(F[m + 1u], eye), dot(F[m + 2u], eye)); b[k] = vec3f(dot(F[m].xyz, ray), dot(F[m + 1u].xyz, ray), dot(F[m + 2u].xyz, ray)); }
+    let eye = vec4f(F[4].xyz, 1.0); let ray = dir * far;
+    // Scalarize the three projections. No dynamically indexed arrays
+    // inside the march and only one comparison sample per covered step.
+    let slope = vec4f(ray,0.0);
+    let a = projection(14u,eye); let da = projection(14u,slope);
+    let b = projection(17u,eye); let db = projection(17u,slope);
+    let c = projection(20u,eye); let dc = projection(20u,slope);
     for (var s = 0; s < STEPS; s++) {
-      let t = (f32(s) + j) / f32(STEPS); let u = t * t; var vis = 1.0;
-      for (var k = 0u; k < 3u; k++) { let c = a[k] + b[k] * u; if (max(abs(c.x), abs(c.y)) < 0.99 && c.z < 1.0) { vis = textureSampleCompareLevel(shadowMap, shadowCmp, c.xy * vec2f(0.5, -0.5) + 0.5, k, c.z - 0.001); break; } }
+      let t = (f32(s) + j) / f32(STEPS); let u = t * t;
+      let near = a+da*u; let mid = b+db*u; let farPoint = c+dc*u;
+      let useNear = in_cascade(near); let useMid = in_cascade(mid);
+      let pos = select(select(farPoint,mid,useMid),near,useNear);
+      let level = select(select(2,1,useMid),0,useNear);
+      let sample = textureSampleCompareLevel(shadowMap, shadowCmp, pos.xy * vec2f(0.5,-0.5)+0.5, level, pos.z-0.001);
+      let vis = select(1.0,sample,useNear || useMid || in_cascade(farPoint));
       shaft += vis * exp(-max(eye.y + ray.y * u - F[11].y, 0.0) * F[11].x) * t;
     }
     shaft *= g * 0.01 * hg * far * len * 2.0 / f32(STEPS);

@@ -2,7 +2,15 @@
 struct Inst { p: vec4f, rot: vec4f, s: vec4f, tint: vec4f }
 struct Light { p: vec4f, c: vec4f }
 @group(0) @binding(0) var<uniform> F: array<vec4f, 25>;
-@group(0) @binding(1) var<uniform> lights: array<Light, 32>;
+@group(0) @binding(1) var<uniform> lamps: LightBlock;
+struct LightBlock {
+  items: array<Light,32>, origin: vec4f, scale: vec4f, slabs: array<vec4u,64>
+}
+fn local_lights(pos:vec3f, count:u32)->u32 {
+  if (count<=4u) { return (1u<<count)-1u; }
+  let cell=vec3u(clamp((pos-lamps.origin.xyz)*lamps.scale.xyz,vec3f(0.0),vec3f(63.0)));
+  return lamps.slabs[cell.x].x & lamps.slabs[cell.y].y & lamps.slabs[cell.z].z;
+}
 @group(0) @binding(2) var<uniform> U: array<vec4f, U_COUNT>;
 @group(0) @binding(3) var<storage, read> insts: array<Inst>;
 @group(0) @binding(4) var<storage, read> visible: array<u32>;
@@ -65,12 +73,13 @@ fn shade(o: VOut, s: S_core_Surface, v: vec3f, eye: vec3f) -> vec4f {
   var c = s.glow_; let sun = F[8].xyz; let nl = dot(n, sun);
   if (nl > 0.0 && dot(F[9].xyz, vec3f(1.0)) > 0.0) { c += brdf(n, v, sun, s.albedo_, f0, rough, s.metal_) * F[9].xyz * 3.14159265 * shadow_at(o.world, ng, ign(o.pos.xy)); }
   let nLights = u32(F[9].w);
-  for (var i = 0u; i < nLights; i++) {
-    let d = lights[i].p.xyz - o.world; let d2 = dot(d, d); let r = lights[i].p.w; if (d2 > r * r) { continue; }
+  for (var m=local_lights(o.world,nLights); m!=0u; m=m&(m-1u)) {
+    let i=firstTrailingBit(m);
+    let d = lamps.items[i].p.xyz - o.world; let d2 = dot(d, d); let r = lamps.items[i].p.w; if (d2 > r * r) { continue; }
     // Finite source radius broadens the specular lobe. Size zero is a point.
-    let size = max(0.0, lights[i].c.w);
+    let size = max(0.0, lamps.items[i].c.w);
     let width = min(1.0, rough + 0.5 * size * inverseSqrt(d2 + size * size + 1e-6));
-    let q = d2 / (r * r); let w = (1.0 - q * q); c += brdf(n, v, d / sqrt(d2 + 1e-6), s.albedo_, f0, width, s.metal_) * lights[i].c.xyz * (w * w * 3.14159265 / (d2 + 0.35));
+    let q = d2 / (r * r); let w = (1.0 - q * q); c += brdf(n, v, d / sqrt(d2 + 1e-6), s.albedo_, f0, width, s.metal_) * lamps.items[i].c.xyz * (w * w * 3.14159265 / (d2 + 0.35));
   }
   let nv = max(dot(n, v), 0.0); let r = reflect(-v, n); let un = env_uv(n); let amb = (env(un, 5.0) + env(un, 6.0)) * 0.5 * F[8].w;
   let fr = f0 + (max(vec3f(1.0 - rough), f0) - f0) * pow(1.0 - nv, 5.0); let horizon = clamp(1.0 + dot(r, ng) * 1.2, 0.0, 1.0);

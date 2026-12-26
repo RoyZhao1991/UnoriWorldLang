@@ -6,7 +6,17 @@
 
 [Download Binary Stars · 66 KiB](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/binary/index.html) · [Read the program](examples/binary/main.wl) · [See how the compiler works](docs/LANGUAGE.md#compiler-pipeline)
 
-Save the demo as an HTML file and open it in a browser. Drag the mass slider to see both stars change their orbits. This vector example runs without WebGPU. The two 3D worlds below require WebGPU.
+Save the demo as an HTML file and open it in a browser. Drag the mass slider to see both stars change their orbits. This vector example runs without WebGPU. The 3D worlds below require WebGPU.
+
+### Nightport · Tidal Courier · 0.4
+
+[![A luminous jellyfish above a rain-slicked neon street](evidence/nightport.png)](examples/nightport/main.wl)
+
+[Download the offline game](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/nightport/index.html) · [Read the scene and controls](examples/nightport/main.wl) · [Matched GPU and CPU measurements](docs/NIGHTPORT.md)
+
+Reconnect three beacons in sequence. Use **WASD** to walk, drag to look, hold **Shift** to sprint and press **E** near a terminal. **H** hides the HUD, **G** shows the first terminal’s axes, **R** restarts. Use `npm run nightport` for local development.
+
+The renderer handles text on geometry, light selection, depth and occlusion reuse. The game describes bodywork, pendant lamps and cables with parametric surfaces. Gameplay and art direction live in `.wl`.
 
 ### Listening to Rain · 0.3
 

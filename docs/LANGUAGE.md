@@ -188,12 +188,19 @@ After setting the camera in `on view`, `hud_project(world)` returns the projecte
 |---|---|
 | `camera` | `eye`, `look`, `up`, `fov`, `near`, `range` |
 | `sun` | `dir`, `color`, `ambient`, `shadow_range` |
-| `light` | `at`, `color`, `radius` (point light, no shadow) |
-| `fog` | `color`, `density`, `falloff`, `base`, `shafts` |
+| `light` | `at`, `color`, `radius`, `size` (finite highlight width, no shadow) |
+| `fog` | `color`, `density`, `falloff`, `base`, `shafts`, `rain` |
 | `reflection` | `height` of one horizontal plane, enabled for this frame |
 | `grade` | `exposure`, `bloom`, `vignette`, `saturation`, `tint`, `fade` |
 
-`surface(f)` receives a `Fragment` (`world`, `local`, `normal`, `view`, `tint`, `uv`, `time`, `dist`) and returns a `Surface` (`albedo`, `normal`, `rough`, `metal`, `glow`, `ao`, `mirror`). `mirror` defaults to zero. A positive value samples the reflected scene when the camera is above the plane. The half-resolution view clips geometry below the plane and has no nested reflection. `displace(v)` receives a `Vertex` and returns a world-space offset. `sky(d)` returns the colour in direction `d`, and also lights the scene.
+`surface(f)` receives a `Fragment` (`world`, `local`, `normal`, `view`, `tint`, `uv`, `time`, `dist`) and returns a `Surface` (`albedo`, `normal`, `rough`, `metal`, `glow`, `ao`, `mirror`, `unlit`). `mirror` defaults to zero. A positive value samples the reflected scene when the camera is above the plane. The half-resolution view clips geometry below the plane and has no nested reflection. `displace(v)` receives a `Vertex` and returns a world-space offset. `sky(d)` returns the colour in direction `d`, and also lights the scene.
+
+Use `unlit:true` for luminous surfaces with `glow`. They skip direct and environment lighting but still participate in fog, depth, bloom and planar reflection. `light.size` is a nonnegative source radius in world units. It broadens nearby highlights with a roughness approximation. `light.radius` controls the outer cutoff. `fog.rain` in [0,1] adds two depth-tested layers of falling streaks. The defaults for these options are off or zero.
+
+`label_mask("岸|港|TIDE", index, uv, lod)` returns coverage in [0,1] inside a material surface. Only the index, UV coordinates and mip level may be expressions. The label list is a literal with up to 64 UTF-16 code units per label. Indexing starts at zero and clamps to the list. UV (0,0) is top left and (1,1) bottom right. Level 0 samples a 256 × 128 coverage layer. Level 7 samples its last mip. A module can contain up to 128 layers with identical lists shared. System fonts are rasterized once per device, so glyph shapes and fallback coverage vary by OS. Use SVG `text` for sharp, accessible HUD labels that stay at screen resolution.
+
+`std/profile.rounded(t, halfSize, radius)` traverses four circular arcs and four straight segments. Use `spans(8,1)` along t. `std/profile.conduit(u, v, a, b, c, radius)` sweeps a circle along an XY quadratic Bézier with monotone control points. `std/finish` includes grain, wet normals and edge tint functions. [Nightport](../examples/nightport/main.wl) uses these functions on lit signs, lacquered bodywork, power lines and wet pavement.
+
 
 ## Drawing vector content
 

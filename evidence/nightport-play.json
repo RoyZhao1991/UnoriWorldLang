@@ -1,0 +1,44 @@
+{
+  "offline": true,
+  "external": 0,
+  "firstFrameMs": 145.69999998807907,
+  "adapter": {
+    "vendor": "apple",
+    "architecture": "metal-3",
+    "description": "",
+    "fallback": false
+  },
+  "size": "1920x1080",
+  "loop": {
+    "fixed": {
+      "frames": 359,
+      "ms": 5983.100000000013,
+      "fps": 60.002339924119475,
+      "medianMs": 16.699999999999818,
+      "p95Ms": 16.799999999999272,
+      "over25ms": 0,
+      "eye": [
+        0.1899999976158142,
+        0,
+        9.880000114440918
+      ],
+      "trap": null,
+      "scale": 1
+    },
+    "walking": {
+      "frames": 359,
+      "ms": 5983.1,
+      "fps": 60.0023399241196,
+      "medianMs": 16.69999999999891,
+      "p95Ms": 16.799999999999272,
+      "over25ms": 0,
+      "eye": [
+        0.1899999976158142,
+        0,
+        -10.999984741210938
+      ],
+      "trap": null,
+      "scale": 1
+    }
+  }
+}

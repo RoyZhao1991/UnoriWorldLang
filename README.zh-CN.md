@@ -6,7 +6,17 @@
 
 [下载《双星之舞》· 66 KiB](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/binary/index.html) · [阅读示例源码](examples/binary/main.wl) · [了解编译流程](docs/LANGUAGE.md#compiler-pipeline)
 
-将示例保存为 HTML 文件，用浏览器打开。拖动质量比滑块，观察两颗星的轨道如何变化。这个矢量示例无需 WebGPU，下面的两款三维作品需要 WebGPU。
+将示例保存为 HTML 文件，用浏览器打开。拖动质量比滑块，观察两颗星的轨道如何变化。这个矢量示例无需 WebGPU，下面的三维作品需要 WebGPU。
+
+### 夜港 · 潮汐信使 · 0.4
+
+[![水母光影、霓虹灯牌与雨后街道的实时三维画面](evidence/nightport.png)](examples/nightport/main.wl)
+
+[下载单文件离线游戏](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/nightport/index.html) · [查看场景与控制代码](examples/nightport/main.wl) · [同画面性能对照](docs/NIGHTPORT.md)
+
+沿街依次接入三座信标。**WASD** 移动，拖动鼠标观察，**Shift** 冲刺，靠近后按 **E** 接入。**H** 隐藏界面，**G** 显示首座信标的局部坐标轴，**R** 重新开始。可用 `npm run nightport` 本地开发。
+
+三维文字、灯光范围筛选、深度与遮蔽复用都在通用渲染器里。场景以参数曲面表达车身、曲面灯罩和悬线。游戏逻辑和场景美术写在 `.wl` 中。
 
 ### 听雨 · 0.3
 

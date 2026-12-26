@@ -82,3 +82,27 @@ test('the packaged game runs locally, takes input and resets', async t=>{
   assert.deepEqual(await p.ev('wl.renderer.errors'),[]);
   assert.deepEqual(p.errors(),[]);
 });
+
+test('Nightport works offline, requires proximity, connects three beacons and restarts',async t=>{
+  const {p}=await offline(t,join(ROOT,'examples/nightport/main.wl'));
+  await p.ev('wl.stop();wl.restart()');
+  async function move(code,ticks=1){
+    await p.key(code,true);
+    await p.ev(`wl.step(${ticks})`);
+    await p.key(code,false);
+    return p.ev('wl.step(1);wl.frame(0);wl.state("main.stage")');
+  }
+  assert.equal(await move('KeyE'),0);
+  await move('KeyW',170); await move('KeyD',42);
+  assert.equal(await move('KeyE'),1);
+  assert.equal(await move('KeyE'),1);
+  await move('KeyA',43);await move('KeyW',216);await move('KeyA',48);
+  assert.equal(await move('KeyE'),2);
+  await move('KeyD',45);await move('KeyW',293);await move('KeyD',40);
+  assert.equal(await move('KeyE'),3);
+  assert.match(await p.ev('hud.textContent'),/港区已重新联网/);
+  assert.equal(await move('KeyR'),0);
+  assert.ok(await p.ev('wl.prog.meta.labels.includes("NIGHTPORT")'));
+  assert.deepEqual(await p.ev('wl.renderer.errors'),[]);
+  assert.deepEqual(p.errors(),[]);
+});

@@ -21,9 +21,14 @@ mesh Pipe { s.cylinder(vec3(0.0,-1.0,0.0),1.0,1.0,2.0,14) }
 mesh Street { vert(vec3(-9.0,0.0,14.0));vert(vec3(9.0,0.0,14.0));vert(vec3(9.0,0.0,-78.0));vert(vec3(-9.0,0.0,-78.0));quad(0,1,2,3) }
 patch Cable(u,v) { return p.conduit(u,v,vec2(-7.0,0.0),vec2(0.0,-3.9),vec2(7.0,0.42),0.028) }
 patch Shade(u,v) { return p.lathe(u,v*0.84-0.42,0.19+0.119*sin(PI*v)+0.009*cos(v*TAU*16.0)) }
-patch Header(u,v) spans(8,1) {
-  let xy=p.rounded(u,vec2(1.0,0.36),0.12)
-  return vec3(xy,-v)
+patch Trim(u,v) spans(8,1) {
+  let x=p.rounded(u,vec2(0.327,0.38),0.086)
+  return vec3(x,-0.34*v)
+}
+patch Fender(u,v) spans(8,1) {
+  let xy=p.rounded(u,vec2(1.04,2.2),0.44)
+  let j=0.105+0.033*v
+  return vec3(xy.x*(0.86+j),0.45+v*0.07-0.08*xy.y,xy.y*(0.89+0.79*j))
 }
 patch Tire(u,v) { return p.lathe(u,(v-0.5)*0.29,0.36+0.025*sin(PI*v)) }
 patch Hub(u,v) { return p.lathe(u,v*0.026,0.23+0.019*sin(PI*v)) }
@@ -43,8 +48,8 @@ patch Crown(u,v) spans(12,1) {
 patch Filament[3](k,u,v) {
   let w=f32(k)
   let th=v*TAU
-  let r=(0.009+0.024*v)
-  let q=vec3(0.37*sin(th+w)+0.17*sin(th*2.0), (v-1.0)*(2.38+0.45*w),0.22*cos(th*1.6))
+  let r=0.012+0.019*v
+  let q=vec3(0.24*sin(th+w)+0.15*sin(th*2.0), (v-1.0)*(2.38+0.45*w),0.22*cos(th*1.6))
   return q+p.lathe(u,0.0,r)
 }
 patch Hoop(u,v) { return p.lathe(u,sin(TAU*v)*0.018,1.0+cos(TAU*v)*0.012) }
@@ -52,6 +57,28 @@ material Lacquer {
   surface(f) {
     let grime=n.value2((f.world.xy+f.world.zz*0.3)*3.3)
     return Surface{albedo:f.tint.xyz*(0.67+0.46*grime),metal:0.71,rough:0.22+0.22*grime,normal:f.normal}
+  }
+}
+material Enamel {
+  surface(f) {
+    let d=reflect(-f.view,f.normal)
+    let l=abs(d.y-0.49)
+    let c=mix(#52baff,#ff2463,0.5+0.5*d.x)
+    let rim=pow(1.0-saturate(dot(f.normal,f.view)),3.0)
+    let shine=0.21*(1.0-smoothstep(0.0,0.33,l))+0.49*(1.0-smoothstep(0.0,0.042,l))+rim*0.38
+    return Surface{albedo:f.tint.xyz,metal:0.36,rough:0.14,normal:f.normal,glow:c*shine+f.tint.xyz*0.095}
+  }
+}
+material Glass {
+  surface(f) {
+    let v=vec2(f.world.z,f.world.y)
+    let pane=fract(v*vec2(1.62,0.52))
+    let grunge=n.value2(v*vec2(81.0,4.73))
+    let blinds=smoothstep(0.69,0.73,fract(v.y*10.0+0.4))
+    let clutter=n.value2(floor(v*vec2(5.0,4.0)))
+    let bands=step(0.65,clutter)*step(0.55,fract(v.y*2.0))
+    let lit=(0.34+clutter*0.46+grunge*0.16-bands*0.39)*(1.0-blinds*0.4)*pane.y
+    return Surface{albedo:#183045,glow:f.tint.xyz*lit,normal:f.normal,metal:0.71,rough:0.13}
   }
 }
 material Lamp {
@@ -65,26 +92,30 @@ material Paper {
 }
 material Sign {
   surface(f) {
-    let uv=vec2(f.local.x,-f.local.y)*0.59+vec2(0.5)
-    let ink=glyph("潮|汐|港|夜|電|機|修|理|麺|酒|場|水|母|局|開|店|波|光|海|NIGHTPORT|KAI  /  09|24H|NOODLES|PULSE|DRIFT|07|02|03|01|生|鮮|超|市|SUSHI|MOTEL|薬|浴|湯|金|星|TIDE|南|北|岸|区|雲|LIFT",i32(f.tint.w),uv,log2(max(1.0,f.dist*0.19)))
+    let uv=vec2(f.local.x,-f.local.y)*0.64+vec2(0.5)
+    let ink=label_mask("潮|汐|港|夜|電|機|修|理|麺|酒|場|水|母|局|開|店|波|光|海|NIGHTPORT|KAI  /  09|24H|NOODLES|PULSE|DRIFT|07|02|03|01|生|鮮|超|市|SUSHI|MOTEL|薬|浴|湯|金|星|TIDE|南|北|岸|区|雲|LIFT",i32(f.tint.w),uv,log2(max(1.0,f.dist*0.19)))
     let edge=max(abs(f.local.x),abs(f.local.y))
     let rim=smoothstep(0.947,0.956,edge)*(1.0-smoothstep(0.964,0.982,edge))
-    let c=f.tint.xyz*(ink*(2.18+0.38*cos(f.world.y*124.0))+0.017+0.7*rim)
+    let base=finish.panelTint(f.local.xy,vec3(0.012),vec3(0.075),0.042)
+    let c=f.tint.xyz*(vec3(ink*(3.82+0.32*cos(f.world.y*124.0))+0.92*rim)+base)
     return Surface{albedo:INK,normal:f.normal,unlit:true,glow:c}
   }
 }
 material District {
   surface(f) {
     let coord=vec2(f.world.x+f.world.z,f.world.y)
-    let q=coord*vec2(0.75,0.51)
+    let q=coord*vec2(1.37,0.71)
     let k=floor(q)
     let id=n.hash2(i32(k.x),i32(k.y))
     let uv=fract(q)
     let win=step(0.18,uv.x)*step(0.26,uv.y)*step(uv.y,0.74)
     let band=step(0.945,fract(coord.y*0.083))
-    let c=mix(#ffb468,f.tint.xyz,step(0.15,id))*win*step(0.58,id)*id*id
+    let lights=n.hash2(i32(k.y),i32(k.x/4.0))
+    let c=mix(#ffb468,f.tint.xyz,step(0.48,lights))*win*step(0.61,id)*id*id
+    let ribs=step(0.934,fract(coord.y*4.0))
+    let slot=step(0.83,fract(coord.x*0.176))
     let trim=step(0.97,fract(coord.x*0.125))
-    return Surface{albedo:#1d2839,metal:0.56,rough:0.4,normal:f.normal,glow:c*1.21+f.tint.xyz*(0.064*trim+0.19*band)}
+    return Surface{albedo:#28364c*(1.0-0.58*ribs),metal:0.56,rough:0.4,normal:f.normal,glow:c*(1.0-0.76*slot)+f.tint.xyz*(0.056*trim+0.09*band)}
   }
 }
 material Asphalt {
@@ -96,11 +127,12 @@ material Asphalt {
     let q=n.value2(st*vec2(1.8,0.98))
     let pool=smoothstep(0.22,0.75,q+grit*0.31)
     let edge=step(abs(x-3.53),0.055)
-    let paint=step(abs(x-0.12),0.045)*step(0.33,fract(z/2.4))+edge
+    let paint=step(abs(x-0.12),0.065)*step(0.16,fract(z/2.4))+edge
     let crossing=step(abs(fract((z+6.3)*0.044)-0.5),0.064)*step(fract(x*1.38),0.6)*step(x,3.2)
     let color=mix(#10151c,#c08324,paint*(0.51+0.42*q+0.33*grit))
-    let base=mix(color,#98a2a6,crossing*(0.6+grit))
-    return Surface{albedo:base,metal:0.24,rough:0.36-0.23*pool,normal:finish.wet(st,f.dist,tide),mirror:0.55+pool*0.45}
+    let joints=step(0.988,fract(z*0.39))*step(2.8,x)
+    let base=mix(color,#98a2a6,crossing*(0.6+grit))*(1.13+grit*0.41-joints*0.68)
+    return Surface{albedo:base,metal:0.24,rough:0.41-0.32*pool,normal:finish.wet(st,f.dist,tide),mirror:0.46+pool*0.54}
   }
 }
 material Pulse {
@@ -149,15 +181,22 @@ fn blade(x:vec3,side:f32,w:f32,c:vec3,top:i32,mid:i32,low:i32) {
     plate(q+vec3(side*0.85,0.0,-0.17),vec3(0.86,0.05,0.07),STEEL)
   }
 }
+fn shopLight(id:i32)->vec3 {
+  if id==2 { return #ff8b38 }
+  if id==3 { return #43f6ff }
+  if id==5 { return #9964ff }
+  if id==4 { return #ff3254 }
+  return if id%4==0 { AMBER } else { if id%4==1 { PINK } else { if id%4==2 { ICE } else { TEAL } } }
+}
 fn shop(side:f32,j:i32) {
   let z=5.0-f32(j)*6.5
   let id=j*2+i32(side*0.5+0.5)
-  let color=if id%4==0 { AMBER } else { if id%4==1 { PINK } else { if id%4==2 { ICE } else { TEAL } } }
+  let color=shopLight(id)
   let wall=vec3(6.2*side,0.0,z)
   let face=yaw(-side*PI*0.5)
   let door=wall+vec3(0.0,1.42,0.0)
   plate(door+vec3(0.6*side,1.0,0.0),vec3(0.45,2.44,3.25),ALLOY)
-  neon(door+vec3(0.12*side,0.0,0.0),vec3(0.05,1.04,2.87),color*0.39)
+  place Block with Glass at transform(door+vec3(0.12*side,0.0,0.0),NO_ROTATION,vec3(0.05,1.04,2.87)) tint vec4(color,1.0)
   for i in 0..10 {
     let u=f32(i)*0.61-2.75
     plate(door+vec3(0.0,0.0,u),vec3(0.12,1.25,0.026),INK)
@@ -173,11 +212,19 @@ fn shop(side:f32,j:i32) {
     plate(canopy+vec3(-side*0.09,0.12,0.30*f32(i)-3.0),vec3(0.75,0.042,0.024),STEEL)
   }
   let k=if id%4==0 {22} else {if id%4==1 {24} else {if id%4==2 {20} else {23}}}
-  word(wall+vec3(-side*0.2,3.87,0.0),k,2.52,0.49,face,color)
-  if id%4==0 || id%4==3 {
+  word(wall+vec3(-side*0.2,3.87,0.0),if id>4 {33+id%2} else {k},2.21,0.41,face,color)
+  if id==2 || id==5 || id==7 {
+    for i in 0..7 {
+      let a=wall+vec3(-side*0.42,1.04,f32(i)*0.71-1.86)
+      post(a,0.242,0.096,ALLOY)
+      post(a+vec3(0.0,0.26,0.0),0.139,0.043,STEEL)
+      neon(a+vec3(-side*0.09,0.0,0.0),vec3(0.026,0.108,0.066),color*0.71)
+    }
+  }
+  if id%4==0 || id%4==3 || id==2 {
     for i in 0..5 {
       let a=canopy+vec3(-side*0.31,-0.64,f32(i)*1.18-2.36)
-      place Shade with Paper at translate(a) tint vec4(if id%4==0 { #ff4e13 } else { #fc4684 },1.0)
+      place Shade with Paper at translate(a) tint vec4(if id%4==3 { #fc1b6b } else { #ff5b17 },1.0)
       post(a+vec3(0.0,0.44,0.0),0.08,0.177,INK)
       post(a-vec3(0.0,0.42,0.0),0.048,0.143,INK)
       post(a-vec3(0.0,0.56,0.0),0.091,0.018,AMBER)
@@ -209,11 +256,14 @@ fn shop(side:f32,j:i32) {
   let vent=wall+vec3(-side*0.27,5.81,-1.38)
   plate(vent,vec3(0.44,0.66,1.21),STEEL)
   for i in 0..9 { plate(vent+vec3(-side*0.44,0.117*f32(i)-0.49,0.0),vec3(0.081,0.039,1.082),INK) }
-  let at_=wall+vec3(-side*1.49,5.48+1.74*n.hash(id),1.17)
-  if id%4==0 { blade(at_,side,0.56,#ff4228,8,9,10) }
-  if id%4==1 { blade(at_,side,0.63,PINK,3,4,0) }
-  if id%4==2 { blade(at_,side,0.69,TEAL,18,11,12) }
-  if id%4==3 { blade(at_,side,0.49,AMBER,5,6,7) }
+  let at_=wall+vec3(-side*(1.33+n.hash(id)*0.79),5.12+2.13*n.hash(id),1.17)
+  if id==2 { blade(at_+vec3(0.0,-0.33,0.0),side,0.64,#ff3116,3,9,10) }
+  if id==3 { blade(at_,side,0.62,#00fcff,0,1,2) }
+  if id==4 { blade(at_,side,0.43,#ffc969,18,30,32) }
+  if id==5 { blade(at_,side,0.72,#ff1385,4,36,37) }
+  if id==6 { blade(at_,side,0.65,TEAL,5,6,7) }
+  if id==7 { blade(at_,side,0.46,AMBER,38,39,13) }
+  if id>8 && id%3!=0 { blade(at_,side,0.51,color,if side>0.0 {41} else {42},43,44) }
   let step_=vec3(4.08*side,0.08,z)
   plate(step_+vec3(1.31*side,0.0,0.0),vec3(1.438,0.081,3.25),ALLOY)
   for i in 0..11 {
@@ -223,8 +273,9 @@ fn shop(side:f32,j:i32) {
   }
 }
 fn coupe(x:vec3,c:vec3) {
-  place Shell with Lacquer at translate(x) tint vec4(c,1.0)
-  place Canopy with Lacquer at translate(x) tint vec4(#09141c,1.0)
+  place Shell with Enamel at translate(x) tint vec4(c,1.0)
+  place Canopy with Enamel at translate(x) tint vec4(#09141c,1.0)
+  place Fender with Enamel at translate(x) tint vec4(STEEL,1.0)
   plate(x+vec3(0.0,1.284,-0.16),vec3(0.612,0.035,0.562),INK)
   plate(x+vec3(0.0,0.625,0.04),vec3(0.846,0.1,1.88),c)
   for i in 0..2 {
@@ -236,10 +287,23 @@ fn coupe(x:vec3,c:vec3) {
       place Pipe with Lacquer at transform(w,ax,vec3(0.365,0.12,0.365)) tint vec4(#202230,1.0)
       place Hub with Lamp at transform(w+vec3(side*0.129,0.0,0.0),ax,vec3(1.0)) tint vec4(ICE,1.0)
     }
-    plate(x+vec3(side*0.88,0.91,0.52),vec3(0.19,0.054,0.085),c)
+    plate(x+vec3(side*0.88,0.91,0.52),vec3(0.19,0.036,0.071),c)
     neon(x+vec3(side*1.02,0.35,0.0),vec3(0.01,0.017,0.86),TEAL*1.6)
     neon(x+vec3(side*0.57,0.55,-2.175),vec3(0.29,0.045,0.029),ICE*5.5)
     plate(x+vec3(side*0.7,0.8,1.79),vec3(0.024,0.13,0.059),INK)
+  }
+  for j in 0..11 {
+    let q=x+vec3(0.14*f32(j-5),0.283,2.126)
+    plate(q,vec3(0.032,0.079,0.048),INK)
+  }
+  for j in 0..2 {
+    let side=f32(2*j-1)
+    for k in 0..7 {
+      let q=x+vec3(0.804*side,0.73+0.048*f32(k),1.4-0.098*f32(k))
+      plate(q,vec3(0.034,0.013,0.121),STEEL)
+    }
+    neon(x+vec3(side*0.91,0.59,2.22),vec3(0.02,0.066,0.017),AMBER*3.4)
+    strut(x+vec3(side*0.908,0.69,1.45),x+vec3(side*0.651,1.31,0.43),0.034,STEEL)
   }
   plate(x+vec3(0.0,0.925,1.8),vec3(1.032,0.031,0.143),c)
   for i in 0..6 {
@@ -267,6 +331,20 @@ world {
       place Cable with Lacquer at transform(vec3(0.0,7.69+f32(j)*0.21,z-0.21*f32(j)),yaw(f32(j)*0.066),vec3(1.0,0.84+1.1*n.hash(j),1.0)) tint vec4(INK,1.0)
     }
   }
+  let axis=axis_angle(vec3(1.0,0.0,0.0),PI*0.5)
+  for i in 0..7 {
+    let q=vec3(0.0,0.3,-40.7-f32(i)*1.05)
+    place Hoop with Lamp at transform(q,axis,vec3(5.78,2.66,5.78)) tint vec4(if i==0 {AMBER*5.6} else {ICE*1.9},1.0)
+  }
+  for i in 0..2 {
+    let side=f32(2*i-1)
+    for k in 0..6 {
+      let q=vec3(side*5.06,8.5,-f32(k)*7.53)
+      post(q,3.1,0.126,ALLOY)
+      neon(q+vec3(-side*0.129,1.03,0.0),vec3(0.04,1.82,0.046),if k%3==2 {PINK} else {ICE})
+      strut(q+vec3(0.0,2.0,0.0),q+vec3(side*1.13,3.62,0.0),0.11,ALLOY)
+    }
+  }
   let bridge=vec3(0.0,4.82,-19.0)
   plate(bridge,vec3(7.0,0.24,1.56),ALLOY)
   for i in 0..17 {
@@ -277,7 +355,7 @@ world {
   plate(bridge+vec3(0.0,1.15,1.54),vec3(6.27,0.046,0.051),INK)
   neon(bridge+vec3(0.0,-0.19,1.57),vec3(6.16,0.028,0.025),PINK*2.0)
   word(bridge+vec3(0.0,0.59,1.66),19,2.37,0.61,NO_ROTATION,AMBER)
-  let jelly=vec3(0.26,5.61,-4.3)
+  let jelly=vec3(-0.22,5.5,-4.3)
   place Crown with Pulse at translate(jelly)
   for i in 0..33 {
     let a=f32(i)*TAU/33.0
@@ -287,19 +365,20 @@ world {
   for i in 0..3 {
     place Hoop with Fiber at transform(jelly+vec3(0.0,0.08-f32(i)*0.057,0.0),NO_ROTATION,vec3(1.995+0.028*f32(i))) tint vec4(ICE,1.0)
     let pos=terminal(i)
+    place Trim with Lacquer at translate(pos+vec3(0.0,1.23,0.18)) tint vec4(STEEL,1.0)
     post(pos+vec3(0.0,0.61,0.0),0.61,0.164,INK)
-    plate(pos+vec3(0.0,1.23,0.0),vec3(0.31,0.38,0.186),STEEL)
+    plate(pos+vec3(0.0,1.23,0.0),vec3(0.287,0.363,0.186),STEEL)
     word(pos+vec3(0.0,1.24,0.19),if i==0 {28} else {25+i},0.274,0.18,NO_ROTATION,ICE)
     place Block with Scanner at transform(pos+vec3(0.0,1.65,0.0),NO_ROTATION,vec3(0.31,0.046,0.179)) tint vec4(TEAL,f32(i))
     place Hoop with Scanner at transform(pos+vec3(0.0,0.017,0.0),NO_ROTATION,vec3(0.59,1.2,0.59)) tint vec4(TEAL,f32(i))
   }
-  coupe(vec3(-2.44,0.0,3.12),#bc2a29)
+  coupe(vec3(-2.29,0.0,2.24),#bc2a29)
   coupe(vec3(2.58,0.0,-9.0),#29638a)
   coupe(vec3(-2.51,0.0,-26.7),AMBER)
 }
-state here:vec3=vec3(0.65,0.0,9.5)
-state heading:f32=-0.026
-state pitch:f32=0.125
+state here:vec3=vec3(0.19,0.0,9.88)
+state heading:f32=0.0
+state pitch:f32=0.096
 state stage:i32=0
 state elapsed:f32=0.0
 state started:bool=false
@@ -311,7 +390,7 @@ fn deliver() {
 }
 fn clear(q:vec3)->bool {
   if abs(q.x)>3.64 || q.z>10.2 || q.z< -39.0 { return false }
-  if q.x< -1.09 && (abs(q.z-3.12)<2.4 || abs(q.z+26.7)<2.4) { return false }
+  if q.x< -1.09 && (abs(q.z-2.24)<2.4 || abs(q.z+26.7)<2.4) { return false }
   if q.x>1.2 && abs(q.z+9.0)<2.4 { return false }
   for i in 0..3 { if distance(q,terminal(i))<0.48 { return false } }
   return true
@@ -347,21 +426,21 @@ on view(a) {
   let eye=here+vec3(0.0,1.59,0.0)
   let front=vec3(sin(heading)*cos(pitch),sin(pitch),-cos(heading)*cos(pitch))
   camera {eye:eye,look:eye+front,fov:54deg,near:0.075,range:112.0}
-  sun {dir:normalize(vec3(-0.13,0.66,-0.74)),color:#72caff*0.31,ambient:0.45,shadow_range:38.0}
-  fog {color:#427496,density:0.026,falloff:0.03,base:0.5,shafts:0.0,rain:0.59}
-  grade {exposure:1.03,bloom:0.21,vignette:0.68,saturation:1.12}
+  sun {dir:normalize(vec3(-0.13,0.66,-0.74)),color:#72caff*0.57,ambient:0.53,shadow_range:38.0}
+  fog {color:#3f5886,density:0.0195,falloff:0.03,base:0.5,shafts:0.0,rain:0.287}
+  grade {exposure:1.14,bloom:0.36,vignette:0.78,saturation:1.06}
   reflection {height:0.0}
   for i in 0..16 {
     let side=f32((i%2)*2-1)
     let z=5.0-f32(i/2)*6.5
-    let c=if i%4==0 { #ff521c } else { if i%4==1 { PINK } else { if i%4==2 { ICE } else { TEAL } } }
-    light {at:vec3(side*4.41,2.3,z),color:c*6.9,radius:6.52,size:1.0}
+    let c=shopLight(i)
+    light {at:vec3(side*4.41,2.3,z),color:c*11.0,radius:6.52,size:1.0}
   }
   for i in 0..8 {
     let side=f32(i%2*2-1)
     light {at:vec3(side*3.65,5.43,6.07-f32(i)*4.32),color:(if i%2==1 {PINK} else {ICE})*6.0,radius:5.4,size:0.61}
   }
-  light {at:vec3(-2.44,0.62,5.67),color:#ff0b26*2.8,radius:3.37,size:0.36}
+  light {at:vec3(-2.29,0.62,4.81),color:#ff0b26*2.8,radius:3.37,size:0.36}
   light {at:vec3(2.58,0.62,-6.24),color:#ff0b26*2.3,radius:3.1,size:0.36}
   light {at:vec3(-2.51,0.62,-23.86),color:#ff0b26*2.3,radius:3.1,size:0.36}
   light {at:vec3(0.26,4.49,-4.3),color:TEAL*(10.0+sin(tide*2.0)),radius:8.0,size:1.5}
