@@ -15,7 +15,7 @@ test('offline assemblies retain exact geometry, respond to input and reassemble 
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
   const b=await launch({width:1024,height:640,developer:false});
   t.after(()=>b.close());
-  for(const name of ['atelier','impeller','nightport']){
+  for(const name of ['atelier','impeller','nightport','fixture']){
     const path=join(ROOT,'examples',name,'main.wl');
     const raw=compile(path,{inspectParts:true}), plain=new WebAssembly.Module(raw.wasm);
     const file=join(dir,name+'.html');
@@ -35,7 +35,7 @@ test('offline assemblies retain exact geometry, respond to input and reassemble 
     }
     const press=(key,ticks)=>p.ev(`wl.push('key',wl.prog.meta.keys.${key},1);wl.step(1);wl.push('key',wl.prog.meta.keys.${key},0);wl.step(${ticks});wl.frame(0.3)`);
     if(name==='impeller')await press('Space',2);
-    await press('KeyH',1);
+    if(name!=='fixture')await press('KeyH',1);
     const original=await p.pixels();
     assert.ok(stats(original).std>6,name);
     if(name==='nightport'){
@@ -45,6 +45,23 @@ test('offline assemblies retain exact geometry, respond to input and reassemble 
       assert.equal(shop.length,16);
       assert.equal(raw.parts.filter(e=>e.part==='gt.Coupe').length,3);
       assert.equal(new Set(raw.meta.materials.map(m=>m.entry.fs)).size,raw.meta.materials.length);
+      // Walk the full playable route through the input queue. No writes to
+      // the camera, the trigger positions or the objective state.
+      const travel=(key,n)=>p.ev(`wl.push('key',wl.prog.meta.keys.${key},1);wl.step(${n});wl.push('key',wl.prog.meta.keys.${key},0);wl.step(1);wl.frame(.5)`);
+      for(const [i,steps,sign] of [[1,176,28],[2,216,-32],[3,290,25]]){
+        await travel('KeyW',steps);
+        const side=sign>0?'KeyD':'KeyA';
+        await travel(side,Math.abs(sign));
+        await press('KeyE',1);
+        assert.equal(await p.ev('wl.state("main.stage")'),i);
+        assert.ok(stats(await p.pixels()).std>6);
+        await travel(sign>0?'KeyA':'KeyD',Math.abs(sign));
+      }
+      await press('KeyR',1);
+      assert.equal(await p.ev('wl.state("main.stage")'),0);
+    } else if(name==='fixture'){
+      await p.ev("wl.push('pointer',0,0,0,0.23,0,0);wl.step(1);wl.frame(.5)");
+      assert.ok(diff(original,await p.pixels()).pctOver16>5);
     } else {
       await press('KeyE',85);
       assert.equal(await p.ev('wl.state("main.travel")'),1);

@@ -8,11 +8,11 @@ import {pathToFileURL} from 'node:url';
 import {launch,diff} from './browser.mjs';
 import {PROBE} from './probe.mjs';
 
-const [base,current,pairs='10',size='1920x1080']=process.argv.slice(2);
+const [base,current,pairs='10',size='1920x1080',suite='classic']=process.argv.slice(2);
 const [width,height]=size.split('x').map(Number);
 const groups=+pairs, batch=12;
-assert.ok(base && current && groups>0 && groups<=120,'node tests/compare-atelier.mjs old.html new.html [groups] [size]');
-const report={date:new Date().toISOString(),cpu:cpus()[0].model,size,groups,batch,builds:{},tests:{}};
+assert.ok(base && current && groups>0 && groups<=120,'node tests/compare-atelier.mjs old.html new.html [groups] [size] [classic|street|quick]');
+const report={date:new Date().toISOString(),cpu:cpus()[0].model,suite,size,groups,batch,builds:{},tests:{}};
 const b=await launch({width,height,flags:['--disable-dawn-features=timestamp_quantization']});
 const pages={};
 function quant(a) {
@@ -22,14 +22,23 @@ function quant(a) {
 function at(i,view) {
   const a=view==='city' ? 0 : -1.128, d=view==='orbit' ? Math.sin(i*0.023) : 0;
   const s=wl.prog.meta.state, set=(k,v)=>wl.prog.f32.set(v,s['main.'+k].addr>>2);
-  set('here',view==='city'?[0.19,0,9.88]:[1.61,0,4.09+d*0.32]);
-  set('heading',[a+0.18*d]);
-  set('pitch',[view==='city'?-0.041:-0.224+0.062*d]);
+  const u=Math.max(i,0)/Math.max(1,window.routeFrames-1);
+  const [x,z,yaw,pitch]=({
+    city:[0.19,9.88,0,-0.041],
+    stall:[1.9,-1.7,-1.59,-0.053],
+    canopy:[0,4,0,0.55],
+    bridge:[0,-8.8,0,0.19],
+    gate:[0,-33,0,0.1],
+    route:[Math.sin(u*10)*0.8,9.88-45*u,Math.sin(15*u)*0.88,0.125+0.23*Math.sin(u*20)]
+  })[view]??[1.61,4.09+d*0.32,a+0.18*d,-0.224+0.062*d];
+  set('here',[x,0,z]);
+  set('heading',[yaw]);
+  set('pitch',[pitch]);
   wl.prog.i32[s['main.hud'].addr>>2]=0;
   wl.step(1);
 }
 async function run(start,n,view) {
-  const gpu=[],cpu=[],r=wl.renderer;
+  const gpu=[],cpu=[],triangles=[],r=wl.renderer;
   for(let i=0;i<n;i++){
     r.gpuTimes.length=0;
     const t=performance.now();
@@ -41,9 +50,10 @@ async function run(start,n,view) {
       if(performance.now()-t>3000)throw Error('missing timestamps');
       await new Promise(r=>setTimeout(r,0));
     }
+    triangles.push(wl.stats().views[0].triangles);
     gpu.push(+r.gpuTimes.at(-1).toFixed(5));
   }
-  return {gpu,cpu,trap:wl.trap,errors:r.errors,hash:wl.hash()};
+  return {gpu,cpu,triangles,trap:wl.trap,errors:r.errors,hash:wl.hash()};
 }
 try {
   for(const [name,path] of Object.entries({base,current})) {
@@ -55,10 +65,12 @@ try {
     report.gpu??=info;
     assert.deepEqual(info,report.gpu);assert.equal(info.fallback,false);
     report.builds[name]={sha:createHash('sha256').update(raw).digest('hex'),bytes:raw.length,readyWithSettleMs:+ready.toFixed(1)};
-    await p.ev('window.at='+at+';window.run='+run+';true');
+    await p.ev('window.routeFrames='+batch*groups+';window.at='+at+';window.run='+run+';true');
     await p.ev("run(0,12,'city')");
   }
-  for(const view of ['city','close','orbit']){
+  assert.ok(['classic','street','quick'].includes(suite));
+  const street=['city','stall','canopy','bridge','gate','route','close','orbit'];
+  for(const view of suite==='street'?street:suite==='quick'?['city','route']:['city','close','orbit']){
     const result=report.tests[view]={base:{runs:[]},current:{runs:[]}};
     for(const p of Object.values(pages))await p.ev(`run(-12,12,'${view}')`);
     for(let i=0;i<groups;i++){
@@ -67,16 +79,17 @@ try {
         const s=await pages[name].ev(`run(${i*batch},${batch},'${view}')`);
         assert.ok(!s.trap);assert.deepEqual(s.errors,[]);
         hash??=s.hash;assert.equal(s.hash,hash);
-        result[name].runs.push({cpu:s.cpu,gpu:s.gpu});
+        result[name].runs.push({cpu:s.cpu,gpu:s.gpu,triangles:s.triangles});
       }
     }
     for(const name of ['base','current']){
       const d=result[name];
       d.cpu=quant(d.runs.flatMap(r=>r.cpu));d.gpu=quant(d.runs.flatMap(r=>r.gpu));
+      d.triangles=quant(d.runs.flatMap(r=>r.triangles));
       d.work=await pages[name].ev('wl.stats()');
     }
     result.diff=diff(...await Promise.all(Object.values(pages).map(p=>p.pixels(.42))));
-    console.error(view,...['base','current'].map(n=>[result[n].gpu,result[n].work.views[0].triangles]));
+    console.error(view,...['base','current'].map(n=>[result[n].gpu,result[n].triangles.median]));
   }
   for(const [name,p] of Object.entries(pages)){
     await p.ev(PROBE);

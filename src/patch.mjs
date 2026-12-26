@@ -58,10 +58,21 @@ export function planPatch(sample, noLod = false, spans = [1,1]) {
   for (let l=0;l<(noLod?1:LODS);l++) {
     const U=Math.max(su,nx>>l), V=Math.max(sv,ny>>l);
     const tolerance=Math.max(radius*2/(128>>l)**2,err(U,V)*1.125);
-    let u=su, v=sv;
-    while (err(u,v)>tolerance && (u<U || v<V)) {
-      if (v===V || (u<U && err(2*u,v)<=err(u,2*v))) u*=2;
-      else v*=2;
+    // Search the monotone error frontier at bake time. Each span has a
+    // whole number of cells. Curved axes keep the original 1-D resolution
+    // when the other axis is straight. No search during rendering.
+    let u=U,v=V;
+    if (!du && !dv && !cross) { u=su; v=sv; }
+    else if (cross || (du && dv)) {
+      let y=V;
+      for (let x=su;x<=U;x+=su) {
+        if (err(x,y)>tolerance) continue;
+        while (y>sv && err(x,y-sv)<=tolerance) y-=sv;
+        if (x*y<u*v || (x*y===u*v && err(x,y)<err(u,v))) {u=x; v=y;}
+      }
+    } else {
+      u=su; v=sv;
+      while (err(u,v)>tolerance) { if (du) u*=2; else v*=2; }
     }
     if (!grids.length || u*v < grids.at(-1).u*grids.at(-1).v) grids.push({u,v,err:err(u,v)});
   }

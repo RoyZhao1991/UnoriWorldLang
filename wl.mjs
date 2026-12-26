@@ -9,6 +9,7 @@ import { dumpIr } from './src/dump.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const USAGE = `UnoriWorldLang (wl)
+  wl catalog [module or term] [--json]                find standard modules, signatures and source examples
   wl check   <file.wl> [--json]                       type, effect and shader link checks
   wl web     <file.wl> [-o page.html] [--verify] [--gpu-check] interactive standalone page, works offline
   wl build   <file.wl> [-o out.wasm] [-O0] [--verify] one self-contained .wasm (code, shaders, meshes, spatial index)
@@ -38,6 +39,10 @@ export function instantiate(c) {
 
 async function main([cmd, file, ...rest]) {
   const flag = n => rest.includes(n), arg = (n, d) => { const i = rest.indexOf(n); return i < 0 ? d : rest[i + 1]; }, opt = !flag('-O0');
+  if (cmd === 'catalog') {
+    const {showCatalog} = await import('./src/catalog.mjs');
+    return showCatalog(file ? [file, ...rest] : []);
+  }
   if (!cmd || !file) { console.log(USAGE); process.exit(cmd && cmd !== 'help' ? 2 : 0); }
   if (cmd === 'check') { const d = checkOnly(file); if (flag('--json')) console.log(JSON.stringify(d.json(), null, 2)); else console.log(d.list.length ? d.render() + `\n\n${d.errors.length} error(s), ${d.list.length - d.errors.length} warning(s)` : 'ok'); process.exit(d.errors.length ? 1 : 0); }
   if (cmd === 'run') { const s = await serve(file, { port: +arg('--port', 8420), opt }); console.log(`${file} at ${s.url}  (edit the source and reload; Ctrl+C stops)`); return; }

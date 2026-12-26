@@ -1,6 +1,6 @@
 {
   "name": "unoriworldlang",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": true,
   "type": "module",
   "bin": {
@@ -20,7 +20,7 @@
     "test": "npm run test:headless && npm run test:browser",
     "test:headless": "node --test \"tests/!(*.browser).test.mjs\"",
     "test:browser": "node --test --test-concurrency=3 \"tests/*.browser.test.mjs\"",
-    "verify": "node wl.mjs verify examples/binary/main.wl && node wl.mjs verify examples/orrery/main.wl && node wl.mjs verify examples/skerry/main.wl && node wl.mjs verify examples/courtyard/main.wl && node wl.mjs verify examples/nightport/main.wl && node wl.mjs verify examples/atelier/main.wl && node wl.mjs verify examples/impeller/main.wl",
+    "verify": "node wl.mjs verify examples/binary/main.wl && node wl.mjs verify examples/orrery/main.wl && node wl.mjs verify examples/skerry/main.wl && node wl.mjs verify examples/courtyard/main.wl && node wl.mjs verify examples/nightport/main.wl && node wl.mjs verify examples/atelier/main.wl && node wl.mjs verify examples/impeller/main.wl && node wl.mjs verify examples/fixture/main.wl",
     "bench": "node tests/bench.mjs verify && node tests/bench.mjs cpu && node tests/bench.mjs gpu && node tests/bench.mjs compare && node tests/bench.mjs software"
   },
   "description": "Unori’s experimental language for real-time 3D animation and interactive worlds, targeting WebAssembly and WebGPU.",

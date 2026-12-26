@@ -8,6 +8,14 @@
 
 将示例保存为 HTML 文件，用浏览器打开。拖动质量比滑块，观察两颗星的轨道如何变化。这个矢量示例无需 WebGPU，下面的三维作品需要 WebGPU。
 
+### 按用途找零件 · 0.6
+
+[![夜港的桥梁、商铺与港区](evidence/bridge-06.png)](docs/STREET.md)
+
+[AI 使用手册](docs/AI-GUIDE.md) · [五个机位与实测性能](docs/STREET.md) · [查看独立仪表示例](examples/fixture/main.wl) · [下载新版夜港](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/nightport/index.html)
+
+在项目根目录运行 `node wl.mjs catalog` 查看模块。用 `node wl.mjs catalog 装配约束 --json` 获取真实签名和示例。店铺雨棚、过街桥和仪表提手复用同一个弧梁生成器，挂点沿同一条曲线定位。刚性接口的孔轴间隙、双端安装偏差和阵列净距在构建时检查。
+
 ### 用部件装配世界 · 0.5
 
 [![夜港的街道、招牌、灯笼和跑车](evidence/nightport-gt.png)](docs/ASSEMBLY.md)
@@ -20,9 +28,9 @@
 
 [![拆解状态的两级叶轮](evidence/impeller.png)](examples/impeller/main.wl)
 
-### 夜港 · 潮汐信使 · 0.5
+### 夜港 · 潮汐信使 · 0.6
 
-[![水母光影、霓虹灯牌与雨后街道的实时三维画面](evidence/nightport-v5.png)](examples/nightport/main.wl)
+[![水母光影、霓虹灯牌与雨后街道的实时三维画面](evidence/street-06.png)](examples/nightport/main.wl)
 
 [下载单文件离线游戏](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/nightport/index.html) · [查看场景与控制代码](examples/nightport/main.wl) · [0.4 版历史数据](docs/NIGHTPORT.md)
 

@@ -120,3 +120,18 @@ pub fn turn(prev:i32,section:vec2,n:i32)->i32 {
   if prev>=0 { bridge(prev,k,n,true,false) }
   return k
 }
+
+// Solid centered at c. h gives the three half-extents.
+pub fn box(c: vec3, h: vec3, turn: quat) {
+  var first = 0
+  for i in 0..8 {
+    let v = vert(c + turn * (h * vec3(f32(i & 1) * 2.0 - 1.0, f32((i >> 1) & 1) * 2.0 - 1.0, f32((i >> 2) & 1) * 2.0 - 1.0)))
+    if i == 0 { first = v }
+  }
+  quad(first + 4, first + 5, first + 7, first + 6)
+  quad(first + 1, first, first + 2, first + 3)
+  quad(first, first + 4, first + 6, first + 2)
+  quad(first + 5, first + 1, first + 3, first + 7)
+  quad(first + 6, first + 7, first + 3, first + 2)
+  quad(first, first + 1, first + 5, first + 4)
+}

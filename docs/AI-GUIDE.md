@@ -1,0 +1,67 @@
+# UnoriWorldLang 使用手册 · 从任务找到零件
+
+适合让编程智能体在已有仓库里新建或修改一个交互场景。开发机需要 Node.js 22 或更高版本。接收者只需要用支持 WebGPU 的浏览器打开 HTML。
+
+**最短路径**　先查用途，再读取命中的声明。找到零件后，只加载相关示例。下面的命令在仓库根目录运行。
+
+```sh
+node wl.mjs catalog
+node wl.mjs catalog 装配约束 --json
+node wl.mjs catalog kit.frame
+node wl.mjs catalog stock.Post --json
+```
+
+无搜索词时只返回模块清单。每项都有 `id`、`description`、`stage`、`use` 和 `example`。查模块或关键词时增加 `exports`，内含公开声明的名字、种类、参数签名和源码行号。目录从本地解析器读取声明，禁止猜测参数顺序。查无结果时 JSON 为 `[]`，退出码为 1。仅列创作库，核心数学与语言内建项见[语言参考](LANGUAGE.md)。
+
+## 按工作选入口
+
+| 工作 | 模块 | 调用范围和约定 |
+|---|---|---|
+| 直接架设支撑、灯条、面板 | [std/stock](../lib/stock.wl) | `mount` 安装 Plate、Post、Neon、Strut。Block 与 Pipe 可单独指定材质。Post 沿 Y，Strut 用两端点 |
+| 定制开口框、轴套、弧梁、弯管 | [std/parts](../lib/parts.wl) | 在 `mesh` 中生成一次。frame 面朝 +Z，hub 从局部 Z=0 向 +Z，bow 沿 X 起拱，pipe 的引导轴不能平行于切向 |
+| 切面、倒角、封盖、旋转体 | [std/form](../lib/form.wl) | 按相同顶点数连接截面，凸口才用 cap。封闭面从外侧看是逆时针 |
+| 对齐、局部坐标与辅助轴 | [std/space](../lib/space.wl) | `mate(socket,plug)` 解出安装变换。`axes`、`grid` 仅在绘制阶段调用 |
+| 约束、间隙、阵列排布 | [std/joint](../lib/joint.wl) | 仅在构建阶段。先用 fit 解一个基准，再用 check 核对独立基准。slot 计算中心位置 |
+| 平滑过渡、波浪、折线、星形 | [std/profile](../lib/profile.wl) | `fair` 匹配两端的位置、一阶和二阶导数。尖角用 `spans` 保留分界 |
+| 拉丝、接缝、潮湿、橱窗纵深 | [std/finish](../lib/finish.wl) | 材质输入按局部坐标系给出。recess 是平面视差近似，侧面可见时应另做真实几何 |
+| 可复现的材质和实例差异 | [std/noise](../lib/noise.wl) | 位置或稳定编号作为输入。相同输入可重建相同细节 |
+| 随机事件序列 | [std/random](../lib/random.wl) | 在模拟阶段设种子并推进状态。绘制阶段读取结果 |
+
+## 五分钟做一件可检查的物体
+
+[仪表源文件](../examples/fixture/main.wl)仅使用标准库，包含可移动视角、外框、弧形提手、两颗旋钮和 13 根发光刻度。先复现原件，再改尺寸。
+
+```sh
+node wl.mjs check examples/fixture/main.wl --json
+node wl.mjs inspect examples/fixture/main.wl --parts
+node wl.mjs web examples/fixture/main.wl --verify --gpu-check -o instrument.html
+```
+
+下面这一段可以单独保存为 `stand.wl`。两个端点和支座使用同一坐标系。改变跨度后，面板和支柱自动跟随。
+
+```wl
+use stock from "std/stock"
+use joint from "std/joint"
+part Stand(half:f32) {
+  mount stock.Plate(vec3(0.0,0.54,0.0),vec3(half,0.04,0.23),#7895aa)
+  for i in 0..2 {
+    let x=joint.slot(i,2,2.0*half,0.1,0.2)
+    mount stock.Post(vec3(x,0.25,0.0),0.25,0.05,#ae8450)
+  }
+}
+world { mount Stand(0.6) }
+on view(_a) { camera { eye:vec3(1.1,1.2,2.1),look:vec3(0.0,0.29,0.0) } }
+```
+
+将 `Stand(0.6)` 改为 `Stand(0.15)`，两个直径 0.1、净距至少 0.2 的支柱无法装入 0.3 宽的面板。`wl check` 只检查类型、阶段与着色器链接。`wl build`、`wl inspect` 或 `wl web` 执行装配，报告 `array does not fit the usable span`。保留失败条件，修正模型尺寸。
+
+## 交给 AI 的建模约定
+
+1. **先定尺度和接口。** 约定一单位一米，Y 朝上，局部 +Z 朝向观察者。标明原点、接触面和留空区。半尺寸参数填完整尺寸的一半。一个参数驱动外形、配件和约束。
+2. **区分骨架和表面。** 会改变轮廓、遮住后物、投影或独立移动的部件做成立体几何。拉丝、纸纹、小污渍等交给材质。大面积重复面按物体编号改变颜色和布局。
+3. **先装配再细化。** `joint.fit` 用孔径减销径，两端公差包含边界。刚性基准要求单位缩放和单位四元数。`joint.check` 角度填弧度或带 `deg` 的字面量。它只核对指定基准。任意网格碰撞需要另行检查。可动件先在构建期验尺寸，再用 `on view` 更新位姿。
+4. **保持曲率。** 对齐相邻 `fair` 端点、导数方向和大小。若共享参数的两个区间长度分别为 h₁ 和 h₂，传给各段的一阶导数要乘各自 h，二阶导数要乘 h²。曲面接缝需要沿整条边满足条件。独立网格的公共边还要统一采样位置。弧梁挂点可以直接调用 `kit.bowHeight`。
+5. **用误差预算决定细分。** 重复件用同一 mesh，优先把固定实例放进 world。画面变慢时，先对比移动和静止视角，再定位阴影、反射、主绘制及后处理。网格误差来自采样估计。保留锐边和细小结构需要近看、侧看并做移动检查。
+6. **分层验证。** `--verify` 检查[受支持的编译优化](IR.md)。`--gpu-check` 用实际浏览器检查首帧。另做断网、交互、重启、近景和低性能设备复核。不得用剔除交互和降低分辨率来证明同画质提速。
+
+[夜港多视角对照](STREET.md) · [更细的装配示例](ASSEMBLY.md) · [完整语言参考](LANGUAGE.md)

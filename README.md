@@ -8,6 +8,14 @@
 
 Save the demo as an HTML file and open it in a browser. Drag the mass slider to see both stars change their orbits. This vector example runs without WebGPU. The 3D worlds below require WebGPU.
 
+### Build by function · 0.6
+
+[![Nightport bridge, market and port](evidence/bridge-06.png)](docs/STREET.md)
+
+[Compare five views](docs/STREET.md) · [AI authoring guide in Chinese](docs/AI-GUIDE.md) · [Build a meter](examples/fixture/main.wl) · [Try Nightport offline](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/nightport/index.html)
+
+Start with `node wl.mjs catalog`. Query `node wl.mjs catalog joint --json` to load just the rigid-fit operators, their source signatures and a working example. Mount stock parts directly, design a custom frame with `std/parts` or match position, slope and curvature across two profiles. The same beam generator builds the shop canopies, footbridge and instrument handle.
+
 ### Build a world from parts · 0.5
 
 [![A coupe beside an assembled row of lanterns and shop counters in Nightport](evidence/nightport-gt.png)](docs/ASSEMBLY.md)
@@ -20,9 +28,9 @@ Open either HTML file in a WebGPU browser. Press **E** to separate or rejoin the
 
 [![Two stages of the turbine separated on the same shaft](evidence/impeller.png)](examples/impeller/main.wl)
 
-### Nightport · Tidal Courier · 0.5
+### Nightport · Tidal Courier · 0.6
 
-[![A luminous jellyfish above a rain-slicked neon street](evidence/nightport-v5.png)](examples/nightport/main.wl)
+[![A luminous jellyfish above a rain-slicked neon street](evidence/street-06.png)](examples/nightport/main.wl)
 
 [Download the offline game](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/nightport/index.html) · [Read the scene and controls](examples/nightport/main.wl) · [0.4 performance archive](docs/NIGHTPORT.md)
 
@@ -134,6 +142,7 @@ Try changing `GRAVITY` in [the game](examples/skerry/main.wl). Reload the browse
 ## Command line
 
 ```text
+node wl.mjs catalog [module or term] [--json]
 node wl.mjs check   file.wl [--json]     errors and warnings only
 node wl.mjs web     file.wl [-o page.html] [--verify] [--gpu-check]    offline interactive page
 node wl.mjs build   file.wl [-o out.wasm] [-O0] [--verify]

@@ -75,7 +75,7 @@ fn shade(o: VOut, s: S_core_Surface, v: vec3f, eye: vec3f) -> vec4f {
   let nLights = u32(F[9].w);
   for (var m=local_lights(o.world,nLights); m!=0u; m=m&(m-1u)) {
     let i=firstTrailingBit(m);
-    let d = lamps.items[i].p.xyz - o.world; let d2 = dot(d, d); let r = lamps.items[i].p.w; if (d2 > r * r) { continue; }
+    let d = lamps.items[i].p.xyz - o.world; let d2 = dot(d, d); let r = lamps.items[i].p.w; if (d2 > r * r || dot(n,d) <= 0.0) { continue; }
     // Finite source radius broadens the specular lobe. Size zero is a point.
     let size = max(0.0, lamps.items[i].c.w);
     let width = min(1.0, rough + 0.5 * size * inverseSqrt(d2 + size * size + 1e-6));

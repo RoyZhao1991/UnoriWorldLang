@@ -41,3 +41,20 @@ pub fn conduit(u:f32,v:f32,a:vec2,b:vec2,c:vec2,r:f32)->vec3 {
   let ring=point(u)*r
   return vec3(mix(p,q,v)+vec2(-d.y,d.x)*ring.x,ring.y)
 }
+
+// Quintic Hermite segment. Derivatives use the unit interval, in the same
+// direction at both ends. Evaluate from the nearer of the two endpoints.
+pub fn fair(t:f32,a:vec3,b:vec3,da:vec3,db:vec3,dda:vec3,ddb:vec3)->vec3 {
+  let back=t>0.5
+  let s=if back { 1.0-t } else { t }
+  let x=if back { b } else { a }
+  let h=if back { a-b } else { b-a }
+  let d=if back { -db } else { da }
+  let e=if back { -da } else { db }
+  let q=if back { ddb } else { dda }
+  let r=if back { dda } else { ddb }
+  let c3=10.0*h-6.0*d-4.0*e-1.5*q+0.5*r
+  let c4= -15.0*h+8.0*d+7.0*e+1.5*q-r
+  let c5=6.0*h-3.0*(d+e)+0.5*(r-q)
+  return x+s*(d+s*(0.5*q+s*(c3+s*(c4+s*c5))))
+}

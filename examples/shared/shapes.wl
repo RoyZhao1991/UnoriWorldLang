@@ -1,19 +1,8 @@
 // Mesh-building helpers shared by both programs. Faces wind counter-clockwise seen from outside.
 use noise from "std/noise"
 
-pub fn box(c: vec3, h: vec3, turn: quat) {
-  var first = 0
-  for i in 0..8 {
-    let v = vert(c + turn * (h * vec3(f32(i & 1) * 2.0 - 1.0, f32((i >> 1) & 1) * 2.0 - 1.0, f32((i >> 2) & 1) * 2.0 - 1.0)))
-    if i == 0 { first = v }
-  }
-  quad(first + 4, first + 5, first + 7, first + 6)
-  quad(first + 1, first, first + 2, first + 3)
-  quad(first, first + 4, first + 6, first + 2)
-  quad(first + 5, first + 1, first + 3, first + 7)
-  quad(first + 6, first + 7, first + 3, first + 2)
-  quad(first, first + 1, first + 5, first + 4)
-}
+use form from "std/form"
+pub fn box(c: vec3, h: vec3, turn: quat) { form.box(c,h,turn) }
 // a closed ring of n vertices around +y; returns the first index
 pub fn ring(c: vec3, r: f32, n: i32) -> i32 {
   var first = 0
