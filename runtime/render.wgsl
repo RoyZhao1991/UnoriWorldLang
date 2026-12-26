@@ -14,6 +14,7 @@ fn local_lights(pos:vec3f, count:u32)->u32 {
 @group(0) @binding(2) var<uniform> U: array<vec4f, U_COUNT>;
 @group(0) @binding(3) var<storage, read> insts: array<Inst>;
 @group(0) @binding(4) var<storage, read> visible: array<u32>;
+@group(0) @binding(5) var<storage, read> morph: array<f32>;
 @group(1) @binding(0) var shadowMap: texture_depth_2d_array;
 @group(1) @binding(1) var shadowCmp: sampler_comparison;
 @group(1) @binding(2) var envMap: texture_2d<f32>;
@@ -28,10 +29,22 @@ fn rot(q: vec4f, v: vec3f) -> vec3f { let t = 2.0 * cross(q.xyz, v); return v + 
 fn ign(p: vec2f) -> f32 { return fract(52.9829189 * fract(dot(p, vec2f(0.06711056, 0.00583715)))); }
 
 struct VOut { @builtin(position) pos: vec4f, @location(0) world: vec3f, @location(1) normal: vec3f, @location(2) local: vec3f, @location(3) uv: vec2f, @location(4) @interpolate(flat) tint: vec4f }
-struct VIn { @builtin(instance_index) ii: u32, @location(0) pos: vec3f, @location(1) nrm: vec3f, @location(2) uv: vec2f }
+struct VIn {
+  @builtin(instance_index) ii:u32, @location(0) pos:vec3f,
+  @location(1) nrm:vec2f, @location(2) uv:vec2f, @location(3) parent:vec3f,
+  @location(4) collapse:u32, @location(5) parentUV:vec2f
+}
+fn oct_dir(a:vec2f) -> vec3f {
+  let z=1.0-abs(a.x)-abs(a.y);
+  return normalize(vec3f(a+select(vec2f(-min(0.0,z)),vec2f(min(0.0,z)),a>=vec2f(0.0)),z));
+}
 fn vertex_base(v: VIn) -> VOut {
   let i = insts[visible[v.ii]]; var o: VOut;
-  o.local = v.pos; o.world = i.p.xyz + rot(i.rot, v.pos * i.s.xyz); o.normal = normalize(rot(i.rot, v.nrm / max(abs(i.s.xyz), vec3f(1e-5)) * sign(i.s.xyz))); o.uv = v.uv; o.tint = i.tint; return o;
+  let level=v.collapse&7u;
+  let t = select(0.0, saturate(morph[v.ii]+1.0-f32(level)),level!=0u);
+  var normal = oct_dir(v.nrm);
+  if(t>0.0) {normal=mix(normal,oct_dir(unpack2x16snorm(v.collapse & 0xfffffff8u)),t);}
+  o.local = mix(v.pos,v.parent,t); o.world = i.p.xyz + rot(i.rot, o.local * i.s.xyz); o.normal = normalize(rot(i.rot, normal / max(abs(i.s.xyz), vec3f(1e-5)) * sign(i.s.xyz))); o.uv = mix(v.uv,v.parentUV,t); o.tint = i.tint; return o;
 }
 fn project(p: vec3f) -> vec4f { let q = vec4f(p, 1.0); return vec4f(dot(F[0], q), dot(F[1], q), dot(F[2], q), dot(F[3], q)); }
 fn project_shadow(p: vec3f) -> vec4f { let q = vec4f(p, 1.0); let k = 14u + cascade.x * 3u; return vec4f(dot(F[k], q), dot(F[k + 1u], q), max(dot(F[k + 2u], q), 0.0), 1.0); }

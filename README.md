@@ -4,9 +4,17 @@
 
 **A programming language for building interactive 3D worlds with AI.** Write the scene, materials, motion and controls in `.wl`. The compiler turns them into a single interactive HTML file using WebAssembly and WebGPU. Open it offline without a model, account, server or Unori installation.
 
-[Download Binary Stars · 71 KiB](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/binary/index.html) · [Read the program](examples/binary/main.wl) · [See how the compiler works](docs/LANGUAGE.md#compiler-pipeline)
+[Download Binary Stars · 76 KiB](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/binary/index.html) · [Read the program](examples/binary/main.wl) · [See how the compiler works](docs/LANGUAGE.md#compiler-pipeline)
 
 Save the demo as an HTML file and open it in a browser. Drag the mass slider to see both stars change their orbits. This vector example runs without WebGPU. The 3D worlds below require WebGPU.
+
+### Regional geometry and gradual transitions · 0.9
+
+[Six views](docs/regions.html) · [Tests, data and limits](docs/REGIONS.md) · [Offline and streamed builds](docs/WEB.md)
+
+Large static opaque meshes can refine in separate regions. Vertices move toward their parent surface as the camera retreats. `wl web` still works offline. Use `--stream` for a server build that loads finer pages as needed.
+
+Nightport on one M4 requested 1 of 44 fine pages at startup. The fixed-camera detail sweep reduced the largest change from 6,287 pixels to 314. Moving-camera residual P95 rose 4.8%. Median GPU time rose 2.1% and P95 fell 0.8%.
 
 ### On-demand geometry and moving lights · 0.8
 
@@ -48,9 +56,9 @@ Open either HTML file in a WebGPU browser. Press **E** to separate or rejoin the
 
 [![Two stages of the turbine separated on the same shaft](evidence/impeller.png)](examples/impeller/main.wl)
 
-### Nightport · Tidal Courier · 0.8
+### Nightport · Tidal Courier · 0.9
 
-[![A luminous jellyfish above a rain-slicked neon street](evidence/bridge-08.png)](examples/nightport/main.wl)
+[![A luminous jellyfish above a rain-slicked neon street](evidence/bridge-09.png)](examples/nightport/main.wl)
 
 [Download the offline game](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/nightport/index.html) · [Read the scene and controls](examples/nightport/main.wl) · [0.4 performance archive](docs/NIGHTPORT.md)
 

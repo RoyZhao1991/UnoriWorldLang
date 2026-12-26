@@ -9,13 +9,26 @@ const forced = dims?.every(n => n >= 4 && n <= 4096) && dims[0]*dims[1] <= 82944
 let quality, density, vectorOnly, needsSize, request;
 let prog, R, queue = [], acc = 0, last = 0, stopped = null, clock = 0, running = false;
 
+function inline(node) {
+  const bytes=Uint8Array.fromBase64 ? Uint8Array.fromBase64(node.textContent)
+    : Uint8Array.from(atob(node.textContent), c => c.charCodeAt(0));
+  node.remove();
+  return bytes;
+}
+const unzip=bytes=>new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+function unplane(a,stride) {
+  const out = new Uint8Array(a.length);
+  let k=0;
+  for (let i=0;i<stride;i++) {
+    let value=0;
+    for (let j=i;j<a.length;j+=stride) out[j]=value+=a[k++];
+  }
+  return out;
+}
 async function assets() {
   if (typeof embedded !== 'undefined') {
-    const node = $('program'), [compressed, post] = embedded;
-    const bytes = Uint8Array.fromBase64 ? Uint8Array.fromBase64(node.textContent)
-      : Uint8Array.from(atob(node.textContent), c => c.charCodeAt(0));
-    node.remove();
-    const bin = compressed ? await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : bytes;
+    const [compressed,post]=embedded, bytes=inline($('program'));
+    const bin=compressed?await unzip(bytes):bytes;
     return [bin, post];
   }
   return Promise.all(['program.wasm', 'post.wgsl'].map(async f => { const r = await fetch(f, { cache: 'no-store' }); if (!r.ok) throw new Error(`${f}: ${await r.text()}`); return f.endsWith('wasm') ? r.arrayBuffer() : r.text(); }));
@@ -24,30 +37,109 @@ function progress(zh,en) {
   const status=$('boot');
   if(status) status.textContent=navigator.language.startsWith('zh') ? zh : en;
 }
+// Only the finest level is optional. Coarser levels are always present,
+// even on a failed HTTP request or while decompressing an offline page.
+function detailCache(rows,p) {
+  const {meta,sections}=p, L=meta.layout, width=meta.indexFormat==='uint16'?2:4;
+  const loaded=new Set(), incoming=new Map(), fading=new Map();
+  const v=new Uint32Array(sections.vertices), parents=new Uint32Array(sections.parents);
+  const stats={total:rows.length,requested:0,ready:0,bytes:0,failed:0};
+  const pages=new Map(rows.map(([id,split,length,url])=>[id,{id,split,length,url,slots:[]}]));
+  const stride=meta.batches.length*meta.lodLevels;
+  meta.batches.forEach(({mesh},i)=>{
+    const page=pages.get(mesh);
+    if(page) for(let j=i*meta.lodLevels;j<L.count.words;j+=stride)page.slots.push(j);
+  });
+  async function read({id,split,length,url}) {
+    stats.requested++;
+    let bytes;
+    if(url) {
+      const rsp=await fetch(url);
+      if(!rsp.ok)throw Error('HTTP '+rsp.status);
+      bytes=new Uint8Array(await rsp.arrayBuffer());
+      const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+      if(Array.from(digest,x=>x.toString(16).padStart(2,'0')).join('')+'.wlp'!==url)throw Error('geometry hash mismatch');
+    } else bytes=inline($('detail-'+id));
+    if(bytes.length!==length)throw Error('truncated geometry');
+    const raw=new Uint8Array(await unzip(bytes)), [start,n]=meta.meshes[id].lods[0];
+    if(raw.length!==split+n*width)throw Error('invalid geometry length');
+    const words=new Uint32Array(unplane(raw.subarray(0,split),40).buffer);
+    for(let j=0;j<words.length;j+=10){
+      const k=words[j]; parents[k]=words[j+1];
+      for(let h=0;h<8;h++)v[k*8+h]=words[j+2+h];
+    }
+    new Uint8Array(sections.indices).set(unplane(raw.subarray(split),width),start*width);
+    loaded.add(id);stats.ready++;stats.bytes+=length;
+    if(!manual && wl.ready)fading.set(id,performance.now());
+  }
+  function get(page) {
+    if(!incoming.has(page.id))incoming.set(page.id,read(page).catch(e=>{
+      stats.failed++; console.warn('Keeping coarse geometry',page.id,e.message);
+    }));
+    return incoming.get(page.id);
+  }
+  return {stats, available:id=>!pages.has(id)||loaded.has(id),
+    all:()=>Promise.all([...pages.values()].map(get)),
+    request(wait=false) {
+      if(stats.ready+stats.failed===stats.total && !fading.size)return;
+      const pending=wait?[]:null, now=performance.now();
+      for(const page of pages.values()){
+        if(loaded.has(page.id) && !fading.has(page.id))continue;
+        const begin=fading.get(page.id);
+        const t=Math.min(1,(now-begin)/160);
+        if(t===1 || wait)fading.delete(page.id);
+        for(const j of page.slots) {
+          const n=p.i32[(L.count.addr>>2)+j];
+          if(!n)continue;
+          if(begin===undefined) {
+            if(!wait && incoming.has(page.id))break;
+            const job=get(page); if(wait)pending.push(job);
+            break;
+          }
+          // Late page: start at exactly the current coarse surface.
+          if(t<1 && !wait) {
+            const a=(L.morph.addr>>2)+p.i32[(L.first.addr>>2)+j];
+            for(let k=a;k<a+n;k++)p.f32[k]=Math.max(p.f32[k],1-t*t*(3-2*t));
+          }
+        }
+      }
+      if(wait)return Promise.all(pending);
+    }};
+}
 async function load() {
   progress('正在读取场景','Reading scene');
   const [bin, post] = await assets();
   const mod = await WebAssembly.compile(bin), sec = n => WebAssembly.Module.customSections(mod, 'world.' + n)[0];
   const meta = JSON.parse(dec.decode(sec('meta')));
+  const cold=sec('cold');
   function mesh(name,stride) {
     const bytes = sec(name);
     if (!meta.deltaPlanes) return bytes;
-    const a = new Uint8Array(bytes), out = new Uint8Array(a.length);
+    const packed=unplane(new Uint8Array(bytes),stride);
+    if(!cold || (name!=='vertices' && name!=='parents'))return packed.buffer;
+    const mask=new Uint8Array(cold),out=new Uint32Array(meta.vertices*stride/4);
+    const source=new Uint32Array(packed.buffer);
     let k=0;
-    for (let i=0;i<stride;i++) {
-      let value=0;
-      for (let j=i;j<a.length;j+=stride) out[j] = value += a[k++];
+    for(let i=0;i<mask.length;i++)if(!mask[i]){
+      for(let j=i*stride/4;j<(i+1)*stride/4;j++)out[j]=source[k++];
     }
     return out.buffer;
   }
-  prog = { mod, meta, sections: { wgsl: dec.decode(sec('wgsl')), light: meta.lightGrid && sec('light'), transfer:meta.transport && mesh('transfer',4), vertices: mesh('vertices',32), indices: mesh('indices',meta.indexFormat==='uint16'?2:4) }, files: { post } };
+  prog = { mod, meta, sections: { wgsl: dec.decode(sec('wgsl')), light: meta.lightGrid && sec('light'), transfer:meta.transport && mesh('transfer',4), parents:mesh('parents',4), vertices: mesh('vertices',32), indices: mesh('indices',meta.indexFormat==='uint16'?2:4) }, files: { post } };
+  if(typeof detail!=='undefined' && detail.length) prog.sections.detail=detailCache(detail,prog);
   vectorOnly = !prog.meta.batches.length && !prog.meta.sky;
   if (!manual && !forced && !vectorOnly && q.get('quality') !== 'native') quality = qualityControl(prog.meta.budget.frame_ms);
   progress('正在初始化图形设备','Starting graphics');
-  document.title = prog.meta.title; const t1 = performance.now(); await boot(); size(); const t2 = performance.now(); await gpu(); wl.load = { fetchCompile: t1 - t0, boot: t2 - t1, gpu: performance.now() - t2 };
+  document.title = prog.meta.title; const t1 = performance.now(); await boot(); size(); const t2 = performance.now(); const rendering=gpu(typeof prewarm!=='undefined'?prewarm:null);
+  if(prog.sections.detail) {
+    guard(()=>prog.X.view(0,canvas.width,canvas.height));
+    // Start only the first camera's requests in parallel with compilation.
+    prog.sections.detail.request();
+  }
+  await rendering; wl.load = { fetchCompile: t1 - t0, boot: t2 - t1, gpu: performance.now() - t2 };
   wl.coldLoadMs = performance.now() - t0;
   progress('正在绘制第一帧','Drawing first frame');
-  frame(0);
+  frame(0,!!prog.sections.detail);
   if (R) await R.device.queue.onSubmittedWorkDone();
   wl.navigationMs = performance.now();
   wl.firstFrameMs = wl.navigationMs - t0;
@@ -59,14 +151,14 @@ async function boot() { // fresh memory; also the recovery path after a trap
   const inst = await WebAssembly.instantiate(prog.mod); prog.X = inst.exports; prog.mem = inst.exports.memory; prog.i32 = new Int32Array(prog.mem.buffer); prog.f32 = new Float32Array(prog.mem.buffer);
   if (q.has('lod')) prog.f32[(prog.meta.layout.opts.addr >> 2) + 2] = +q.get('lod'); stopped = null; $('trap').hidden = true; queue = []; acc = 0; clock = 0; guard(() => prog.X.init());
 }
-async function gpu() {
+async function gpu(warm) {
   if (vectorOnly) return;
   R = await createRenderer(canvas, prog, prog.files, async info => {
     console.warn('GPU device lost, rebuilding:', info.message);
     wl.lost++;
     await gpu();
     wl.recovered++;
-  }, () => progress('正在编译材质与光照','Preparing materials and lighting'));
+  }, () => progress('正在编译材质与光照','Preparing materials and lighting'),warm);
   wl.renderer = R;
 }
 function guard(f) {
@@ -78,8 +170,10 @@ function guard(f) {
 }
 const deliver = () => { for (const [f, ...a] of queue) guard(() => prog.X[f](...a)); queue = []; };
 const tick = () => { deliver(); if (guard(() => prog.X.tick())) clock += prog.meta.tick; drain(); };
-function frame(alpha) {
-  if (!guard(() => prog.X.view(alpha, canvas.width, canvas.height))) return false;
+function frame(alpha,prepared=false) {
+  if (stopped) return false;
+  if (!prepared && !guard(() => prog.X.view(alpha, canvas.width, canvas.height))) return false;
+  prog.sections.detail?.request();
   const drawn = R?.frame(clock + alpha * prog.meta.tick);
   drain(true);
   return !!drawn;
@@ -149,7 +243,7 @@ function loop(now) {
 const wl = window.wl = {
   ready: false, lost: 0, recovered: 0, cpu: [], intervals: [], get prog() { return prog; }, get renderScale() { return quality?.scale ?? 1; }, get trap() { return stopped; }, start, stop() { running = false; cancelAnimationFrame(request); }, step(n) { for (let i = 0; i < n; i++) tick(); }, frame, push: (...e) => queue.push(e), restart,
   opts(o) { const p = prog.meta.layout.opts.addr >> 2; if ('px' in o) prog.f32[p] = o.px; if ('cull' in o) prog.f32[p + 1] = o.cull; if ('lod' in o) prog.f32[p + 2] = o.lod; R?.redraw(); },
-  async pixels(alpha = 0) { if (!R) throw new Error('Vector scenes have no 3D pixels'); guard(() => prog.X.view(alpha, canvas.width, canvas.height)); drain(true); return R.readback(clock + alpha * prog.meta.tick); },
+  async pixels(alpha = 0) { if (!R) throw new Error('Vector scenes have no 3D pixels'); guard(() => prog.X.view(alpha, canvas.width, canvas.height)); drain(true); await prog.sections.detail?.request(true); return R.readback(clock + alpha * prog.meta.tick); },
   state(n) { const s = prog.meta.state[n], A = /i32|bool/.test(s.type) ? prog.i32 : prog.f32, v = Array.from(A.subarray(s.addr >> 2, (s.addr >> 2) + s.words)); return v.length === 1 ? v[0] : v; },
   hash() { const [a, b] = prog.meta.stateRange; let h = 2166136261; for (let i = a >> 2; i < b >> 2; i++) h = Math.imul(h ^ prog.i32[i], 16777619); return (h >>> 0).toString(16); },
   stats() { const p = prog.meta.layout.stats.addr >> 2, s = Array.from(prog.i32.subarray(p, p + 20)), v = k => ({ instances: s[k * 4], triangles: s[k * 4 + 1], draws: s[k * 4 + 2], nodes: s[k * 4 + 3] }); const views = [0, 1, 2, 3].map(v); if (prog.meta.reflection) views.push(v(4)); return { views, triangles: views.reduce((a,x)=>a+x.triangles,0), draws: views.reduce((a,x)=>a+x.draws,0), dynamic: prog.i32[prog.meta.layout.n_dyn.addr >> 2], lodPx: prog.f32[(prog.meta.layout.opts.addr >> 2) + 3] }; },

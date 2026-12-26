@@ -71,20 +71,32 @@ export async function launch({ width = 1280, height = 720, software = false, dev
 
 // Compile and draw with a real default adapter before replacing a web output.
 // Keep this opt-in so the command-line compiler itself only requires Node.
-export async function checkPage(html) {
+export async function checkPage(html,chunks) {
   const dir = mkdtempSync(join(tmpdir(),'wl-check-'));
   const file = join(dir,'index.html');
-  let browser;
+  let browser,server;
   try {
-    writeFileSync(file,html);
+    let url=pathToFileURL(file).href;
+    if(chunks?.size) {
+      const {createServer}=await import('node:http');
+      server=createServer((req,res)=>{
+        const path=req.url.split('?')[0];
+        if(path==='/'){res.setHeader('Content-Type','text/html'); res.end(html);}
+        else if(chunks.has(path.slice(1)))res.end(chunks.get(path.slice(1)));
+        else {res.writeHead(204);res.end();}
+      });
+      await new Promise((ok,fail)=>server.once('error',fail).listen(0,'127.0.0.1',ok));
+      url='http://127.0.0.1:'+server.address().port+'/';
+    }else writeFileSync(file,html);
     browser = await launch({developer:false,width:960,height:540});
-    const p = await browser.page(pathToFileURL(file).href+'?manual=1&size=960x540');
+    const p = await browser.page(url+'?manual=1&size=960x540');
     await p.ready(45000);
+    if(await p.ev('wl.prog.sections.detail?.all().then(()=>wl.prog.sections.detail.stats.failed)'))throw Error('Invalid detail pages');
     await p.ev('wl.step(1);wl.frame(0.5);wl.renderer?.device.queue.onSubmittedWorkDone()');
     const errors = [...p.errors(), ...await p.ev('wl.renderer?.errors ?? []')];
     const trap = await p.ev('wl.trap');
     if (trap || errors.length) throw Error('Web validation failed: '+JSON.stringify(trap || errors));
   } finally {
-    try {await browser?.close()} finally {rmSync(dir,{recursive:true,force:true})}
+    try {await browser?.close()} finally {server?.close();rmSync(dir,{recursive:true,force:true})}
   }
 }

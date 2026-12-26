@@ -2,6 +2,16 @@
 // run of vertices. The caller can vary the spine, twist or section at will.
 use p from "std/profile"
 
+// Maximum radial difference between a circle and an inscribed polygon.
+// ceil(pi * sqrt(r/(2e))) follows from 1-cos(x) <= x*x/2.
+// Round up to complete quadrants so an axial contact stays exact.
+pub fn circleSteps(radius:f32,error:f32)->i32 {
+  require(radius>0.0 && error>0.0,"circle requires positive radius and tolerance")
+  let groups=ceil(0.25*PI*sqrt(radius/(2.0*error)))
+  require(groups<=16383.0,"circle tolerance exceeds the section budget")
+  return 4*max(1,i32(groups))
+}
+
 pub fn bridge(a:i32,b:i32,n:i32,closed:bool,reverse:bool) {
   require(n>=2 && (!closed || n>=3),"bridge needs at least two points, three for a loop")
   let edges=if closed { n } else { n-1 }

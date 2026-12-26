@@ -2,8 +2,8 @@
 import { patchCache } from './patches.js';
 const SHADOW = 2048, HDR = 'rgba16float';
 
-export async function createRenderer(canvas, prog, files, onLost, onCompile) {
-  const adapter = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' });
+export async function createRenderer(canvas, prog, files, onLost, onCompile, warm) {
+  const adapter = await (warm ?? navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' }));
   if (!adapter) throw new Error('WebGPU is not available in this browser');
   const features = ['timestamp-query','rg11b10ufloat-renderable'].filter(name=>adapter.features.has(name));
   const timing=features.includes('timestamp-query'), dev=await adapter.requestDevice({requiredFeatures:features});
@@ -27,7 +27,7 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile) {
   const patchJob = meta.patches && patchCache(dev,mod,meta,new Int32Array(mem.buffer,L.count.addr,L.count.words));
   // ---- buffers
   const G = GPUBufferUsage, buf = (size, usage) => dev.createBuffer({ size: Math.max(16, size), usage: usage | G.COPY_DST }), bytes = n => L[n].words * 4;
-  const B = { frame: buf(bytes('frame'), G.UNIFORM), lights: buf(bytes('lights') + 70*16, G.UNIFORM), uniforms: buf(bytes('uniforms'), G.UNIFORM), insts: buf(bytes('insts'), G.STORAGE), visible: buf(bytes('visible'), G.STORAGE) };
+  const B = { frame: buf(bytes('frame'), G.UNIFORM), lights: buf(bytes('lights') + 70*16, G.UNIFORM), uniforms: buf(bytes('uniforms'), G.UNIFORM), insts: buf(bytes('insts'), G.STORAGE), visible: buf(bytes('visible'), G.STORAGE), morph: buf(bytes('morph'), G.STORAGE) };
   // What the GPU was last given, by name: unchanged data is not sent again, and a frame whose inputs are all unchanged is not drawn again.
   const sent = {};
   function changed(n, words = L[n].words, skip = 0) {
@@ -40,6 +40,7 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile) {
   // ---- layouts and pipelines
   const S = GPUShaderStage, V = S.VERTEX | S.FRAGMENT, bgl = e => dev.createBindGroupLayout({ entries: e.map((x, binding) => ({ binding, ...x })) });
   const g0 = bgl([{ visibility: V, buffer: {} }, { visibility: S.FRAGMENT, buffer: {} }, { visibility: V, buffer: {} }, { visibility: S.VERTEX, buffer: { type: 'read-only-storage' } }, { visibility: S.VERTEX, buffer: { type: 'read-only-storage' } },
+    { visibility: S.VERTEX, buffer: { type: 'read-only-storage' } },
     ...(meta.labels ? [{ visibility:S.FRAGMENT, texture:{viewDimension:'2d-array'} }, { visibility:S.FRAGMENT, sampler:{} }] : [])]);
   const litBindings = [{ visibility: S.FRAGMENT, texture: { sampleType: 'depth', viewDimension: '2d-array' } }, { visibility: S.FRAGMENT, sampler: { type: 'comparison' } }, { visibility: S.FRAGMENT, texture: {} }, { visibility: S.FRAGMENT, sampler: {} }];
   const indirect = [];
@@ -54,7 +55,13 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile) {
   const g1 = bgl(litBindings);
   const gMain = meta.reflection ? bgl([...litBindings, {binding:4,visibility:S.FRAGMENT, texture:{}}, {binding:5,visibility:S.FRAGMENT, sampler:{}}]) : g1;
   const g2 = bgl([{ visibility: S.VERTEX, buffer: {} }]), empty = bgl([]), lay = (...l) => dev.createPipelineLayout({ bindGroupLayouts: l }), full = { module: mod, entryPoint: 'fullscreen' };
-  const vbl = [{ arrayStride: 32, attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x3' }, { shaderLocation: 1, offset: 12, format: 'float32x3' }, { shaderLocation: 2, offset: 24, format: 'float32x2' }] }], ms = { count: 4 };
+  // Two matching endpoints. Keep positions and UVs at full precision;
+  // an octahedral unit normal fits in the fourth word of each endpoint.
+  const vbl = [{ arrayStride: 48, attributes: [
+    {shaderLocation:0,offset:0,format:'float32x3'}, {shaderLocation:1,offset:12,format:'snorm16x2'},
+    {shaderLocation:2,offset:16,format:'float32x2'}, {shaderLocation:3,offset:24,format:'float32x3'},
+    {shaderLocation:4,offset:36,format:'uint32'}, {shaderLocation:5,offset:40,format:'float32x2'}
+  ] }], ms = { count: 4 };
   const target = (m,format) => m.blend ? {format, blend:{
     color:{srcFactor:'src-alpha',dstFactor:'one-minus-src-alpha'},
     alpha:{srcFactor:'one',dstFactor:'one-minus-src-alpha'}
@@ -83,7 +90,11 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile) {
 
   // Issue every independent compilation before waiting for any one pipeline.
   const [pipes,skyPipe,envPipe,patches,[zP,halfP,blurP,downP,upP,copyP,gradeP]] =
-    await Promise.all([surfaces, skyJob, envJob, patchJob, postJob, validation]);
+    await Promise.all([surfaces, skyJob, envJob, patchJob, postJob, validation]).catch(async e=>{
+      // Prefer the source diagnostic over a downstream invalid-module error.
+      await validation;
+      throw e;
+    });
 
   // ---- targets
   const X = GPUTextureUsage, tex = (w, h, format, o = {}) => dev.createTexture({ size: [w, h, o.layers ?? 1], format, usage: X.RENDER_ATTACHMENT | (o.usage ?? X.TEXTURE_BINDING), sampleCount: o.ms ?? 1, mipLevelCount: o.mips ?? 1 });
@@ -94,7 +105,7 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile) {
   const lighting = (layout, ...mirror) => dev.createBindGroup({layout,entries:[
     ...[shadowArr,cmp,env.createView(),envSmp,...mirror].map((resource,binding)=>({binding,resource})),
     ...indirect.map((resource,i)=>({binding:6+i,resource}))]});
-  const data = bg(g0, b(B.frame), b(B.lights), b(B.uniforms), b(B.insts), b(B.visible), ...(meta.labels ? labelAtlas(dev, meta.labels) : [])), lit = lighting(g1), none = bg(empty);
+  const data = bg(g0, b(B.frame), b(B.lights), b(B.uniforms), b(B.insts), b(B.visible), b(B.morph), ...(meta.labels ? labelAtlas(dev, meta.labels) : [])), lit = lighting(g1), none = bg(empty);
   const casc = [0, 1, 2].map(i => { const u = buf(16, G.UNIFORM); dev.queue.writeBuffer(u, 0, new Uint32Array([i, 0, 0, 0])); return bg(g2, b(u)); }), black = tex(1, 1, HDR).createView(), z1 = tex(1, 1, 'r32float').createView();
   const pg = (src, aux = black, bloom = black, z = z1) => bg(pl, b(B.frame), smp, src, aux, bloom, z, shadowArr, cmp);
   // Every pass that does not depend on the frame is described once, here or per size in `targets`: [descriptor, pipeline, bind group, second group].
@@ -150,8 +161,8 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile) {
         pass.setIndexBuffer(grid?.ib ?? B.ib, grid ? 'uint16' : indexFormat);
       }
       if (grid) patches.stats.draws++;
-      const page = pool.slots[slot];
-      pass.drawIndexed(drawList[d+2],n,page ? page.first : 0,page ? page.mesh.base : 0,i32[f+slot]);
+      const page = pool.slots[slot]?.resident;
+      pass.drawIndexed(page?.length ?? drawList[d+2],n,page ? page.first : 0,page ? page.mesh.base : 0,i32[f+slot]);
     }
   }
   // The environment map depends only on the uniforms the sky can read, which the compiler lists; it is redrawn when one of them changes.
@@ -203,6 +214,7 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile) {
     lightSlabs(bins, bits, f32, a, n);
     dev.queue.writeBuffer(B.lights,bytes('lights'),bins);
   }
+  let detailVersion=-1;
   const r = {
     geometry:pool.stats, patches: patches?.stats, errors, gpuTimes: [], device: dev, info: { vendor: adapter.info.vendor, architecture: adapter.info.architecture, description: adapter.info.description, fallback: !!adapter.info.isFallbackAdapter }, get alive() { return alive; }, redraw() { shown = null; }, destroy() { alive = false; dev.destroy(); },
     frame(time, target) {
@@ -218,9 +230,12 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile) {
       const uniforms = up(B.uniforms, 'uniforms');
       const instances = up(B.insts, 'insts', i32[at('n_dyn')] * 16, meta.nStatic * 16);
       const visible = up(B.visible, 'visible', i32[at('n_visible')]);
-      const counts = changed('count');
+      const shape = up(B.morph, 'morph', i32[at('n_visible')]);
+      const version=sections.detail?.stats.ready??0;
+      const counts = changed('count') || version!==detailVersion;
+      detailVersion=version;
       if(counts || pool.trim) B.ib=B.vb=pool.prepare();
-      const geometry = instances || visible || counts;
+      const geometry = instances || visible || counts || shape;
       if (!(pose || lights || uniforms || geometry) && shown === T && !target) return;
       shown = target ? null : T;
       const shadows = dirtyShadows(geometry, uniforms);
@@ -326,14 +341,25 @@ export function geometryPages(dev,meta,sections,counts) {
   // Remap a level once, on first demand, into the mesh's shared prefix.
   const slots=[], pages=[], meshes=[];
   const Index=width===2?Uint16Array:Uint32Array;
-  const lookup=new Uint32Array(meta.vertices), packed=new Uint32Array(meta.vertices*8);
+  const lookup=new Uint32Array(meta.vertices), packed=new Uint32Array(meta.vertices*12);
+  const parents=new Uint32Array(sections.parents), normals=new Float32Array(sections.vertices);
   const vertices=new Uint32Array(sections.vertices), indices=new Index(sections.indices);
   // Individual uint16 ranges may start and end on odd indices.
   // A final 3-index range still needs a 4-byte-aligned queue write.
   const local=new Index(indices.length+(width===2?1:0));
+  function endpoint(dst,i,level) {
+    const k=i*8;
+    const x=normals[k+3],y=normals[k+4],z=normals[k+5];
+    const r=32767/(Math.abs(x)+Math.abs(y)+Math.abs(z)||1);
+    const u=Math.round(z>=0?x*r:(x<0?-1:1)*(32767-Math.abs(y)*r));
+    const v=Math.round(z>=0?y*r:(y<0?-1:1)*(32767-Math.abs(x)*r));
+    packed[dst]=vertices[k]; packed[dst+1]=vertices[k+1]; packed[dst+2]=vertices[k+2];
+    packed[dst+3]=(v<<16)|(level<0?u&65535:(u&65528)|level);
+    packed[dst+4]=vertices[k+6]; packed[dst+5]=vertices[k+7];
+  }
   function resolve(p){
     const m=p.mesh;
-    const off=m.src/32;
+    const off=m.src/48;
     for(let l=m.finest-1;l>=p.level;l--){
       const row=m.levels[l];
       for(let j=row.start;j<row.start+row.length;j++){
@@ -341,18 +367,20 @@ export function geometryPages(dev,meta,sections,counts) {
         if(!lookup[i]){
           const dst=off+m.used;
           lookup[i]=++m.used;
-          for(let k=0;k<8;k++)packed[dst*8+k]=vertices[i*8+k];
+          const code=parents[i]||0, to=code?off+(code>>>3):i, d=dst*12;
+          endpoint(d,i,-1);
+          endpoint(d+6,to,code&7);
         }
         local[j]=lookup[i]-1;
       }
-      row.vertices=m.used*32;
+      row.vertices=m.used*48;
     }
     m.finest=p.level;
   }
-  const align=n=>Math.ceil(n/32)*32;
+  const align=n=>Math.ceil(n/48)*48;
   for(const [id,m] of meta.meshes.entries()) {
     if(m.grids)continue;
-    const mesh=meshes[id]={src:m.base*32,bytes:0,need:0,levels:[],used:0,finest:m.lods.length};
+    const mesh=meshes[id]={id,src:m.base*48,bytes:0,need:0,levels:[],used:0,finest:m.lods.length};
     for(const [first,n] of m.lods){
       const entry={src:first*width,bytes:Math.ceil(n*width/4)*4,start:first,length:n,level:mesh.levels.length,mesh,first:-1,refs:[]};
       pages.push(entry);mesh.levels.push(entry);
@@ -363,13 +391,17 @@ export function geometryPages(dev,meta,sections,counts) {
     slots[slot]=p;
     for(let j=slot;j<counts.length;j+=stride)p.refs.push(j);
   });
-  const stats={backing:sections.vertices.byteLength+sections.indices.byteLength,active:0,capacity:0,uploaded:0,rebuilds:0};
+  const stats={backing:sections.vertices.byteLength+sections.indices.byteLength+(sections.parents?.byteLength??0),active:0,capacity:0,uploaded:0,rebuilds:0};
   let arena,end=0,trim=false;
   function prepare(){
     let live=0,extra=0;
     for(const m of meshes)if(m)m.need=0;
+    for(const p of pages)p.show=false;
     for(const p of pages) {
-      p.show=p.refs.some(j=>counts[j]>0);
+      p.resident=p.level===0 && sections.detail && !sections.detail.available(p.mesh.id) ? p.mesh.levels[1] : p;
+      if(p.refs.some(j=>counts[j]>0))p.resident.show=true;
+    }
+    for(const p of pages) {
       if(!p.show)continue;
       if(p.level<p.mesh.finest)resolve(p);
       p.mesh.need=Math.max(p.mesh.need,p.vertices);
@@ -384,14 +416,14 @@ export function geometryPages(dev,meta,sections,counts) {
     // Grow on a miss and compact only when needed. A small reserve avoids
     // reallocating for adjacent levels during continuous camera motion.
     if(!arena || end+extra>arena.size || (trim && live*3<arena.size)) {
-      const reserve=Math.min(live*1.25,live+4*1024*1024,stats.backing,Math.floor(dev.limits.maxBufferSize/32)*32);
-      const size=Math.max(32,live,align(reserve));
+      const reserve=Math.min(live*1.25,live+4*1024*1024,stats.backing,Math.floor(dev.limits.maxBufferSize/48)*48);
+      const size=Math.max(48,live,align(reserve));
       if(size>dev.limits.maxBufferSize)throw Error('Visible geometry exceeds the GPU buffer limit');
       const G=GPUBufferUsage, next=dev.createBuffer({size,usage:G.VERTEX|G.INDEX|G.COPY_DST,mappedAtCreation:true});
       const dest=new Uint8Array(next.getMappedRange());
       end=0;
       for(const m of meshes)if(m) {
-        m.bytes=m.need; m.base=end/32;
+        m.bytes=m.need; m.base=end/48;
         if(m.bytes)dest.set(new Uint8Array(packed.buffer,m.src,m.bytes),end);
         end+=m.bytes;
       }
@@ -405,7 +437,7 @@ export function geometryPages(dev,meta,sections,counts) {
       stats.rebuilds++;stats.capacity=size;stats.uploaded+=live;
     } else if(extra) {
       for(const m of meshes)if(m && m.need>m.bytes) {
-        m.base=end/32;m.bytes=m.need;
+        m.base=end/48;m.bytes=m.need;
         dev.queue.writeBuffer(arena,end,packed.buffer,m.src,m.need);end+=m.need;
       }
       for(const p of pages)if(p.show && p.first<0){

@@ -4,9 +4,17 @@
 
 **UnoriWorldLang 是一门为 AI 创作三维交互世界而设计的编程语言。** 用 `.wl` 描述场景、材质、运动和交互，编译器将它们打包成一个使用 WebAssembly 和 WebGPU 的 HTML 文件。接收者用浏览器就能离线演示和交互，无需安装沧循、登录账号、连接服务器或调用模型。
 
-[下载《双星之舞》· 71 KiB](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/binary/index.html) · [阅读示例源码](examples/binary/main.wl) · [了解编译流程](docs/LANGUAGE.md#compiler-pipeline)
+[下载《双星之舞》· 76 KiB](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/binary/index.html) · [阅读示例源码](examples/binary/main.wl) · [了解编译流程](docs/LANGUAGE.md#compiler-pipeline)
 
 将示例保存为 HTML 文件，用浏览器打开。拖动质量比滑块，观察两颗星的轨道如何变化。这个矢量示例无需 WebGPU，下面的三维作品需要 WebGPU。
+
+### 局部精度和渐进过渡 · 0.9
+
+[六机位对照](docs/regions.html) · [实测与局限](docs/REGIONS.md) · [离线和分包用法](docs/WEB.md)
+
+静态不透明大网格可分区细化，退远时顶点逐渐贴合下一层表面。`wl web` 默认仍是单文件离线页，部署到服务器时可加 `--stream` 按需加载。
+
+夜港首屏实测只请求了 44 个细节包中的 1 个。固定镜头跨档时，最大突变从 6,287 像素降到 314。移动镜头下，残差变化的 P95 上升 4.8%。M4 上 GPU 中位耗时增加 2.1%，P95 下降 0.8%。
 
 ### 按需几何与动态反射光 · 0.8
 
@@ -48,9 +56,9 @@ Apple M4 实测 1080p，每版 4,608 帧。主视图几何量保持一致，GPU 
 
 [![拆解状态的两级叶轮](evidence/impeller.png)](examples/impeller/main.wl)
 
-### 夜港 · 潮汐信使 · 0.8
+### 夜港 · 潮汐信使 · 0.9
 
-[![水母光影、霓虹灯牌与雨后街道的实时三维画面](evidence/bridge-08.png)](examples/nightport/main.wl)
+[![水母光影、霓虹灯牌与雨后街道的实时三维画面](evidence/bridge-09.png)](examples/nightport/main.wl)
 
 [下载单文件离线游戏](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/nightport/index.html) · [查看场景与控制代码](examples/nightport/main.wl) · [0.4 版历史数据](docs/NIGHTPORT.md)
 

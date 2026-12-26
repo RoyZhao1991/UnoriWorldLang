@@ -9,9 +9,9 @@ const renderer = readFileSync(new URL('../runtime/render.wgsl',import.meta.url),
 function patchKernel(patches) {
   if (!patches.length) return '';
   return `
-struct PatchGrid { resolution: vec2u, kind: u32, variant: u32, spans: vec2u }
-@group(0) @binding(7) var<uniform> grid: PatchGrid;
-@group(0) @binding(8) var<storage, read_write> vertices: array<vec4f>;
+struct PatchGrid { resolution: vec2u, kind: u32, variant: u32, spans: vec2u, coarse: vec2u, level:u32 }
+@group(0) @binding(9) var<uniform> grid: PatchGrid;
+@group(0) @binding(8) var<storage, read_write> vertices: array<vec4u>;
 fn sample_patch(uv: vec2f) -> vec3f {
   switch grid.kind {
     ${patches.map(p=>`case ${p.id}u: { return ${p.fn}(${p.indexed?'i32(grid.variant), ':''}uv.x, uv.y); }`).join('\n')}
@@ -31,8 +31,28 @@ fn sample_patch(uv: vec2f) -> vec3f {
   let du = sample_patch(min(uv+h.xy,hi)) - sample_patch(max(uv-h.xy,lo));
   let dv = sample_patch(min(uv+h.yx,hi)) - sample_patch(max(uv-h.yx,lo));
   let n = safe_normalize3(cross(du,dv));
-  vertices[2u*id.x] = vec4f(sample_patch(uv),n.x);
-  vertices[2u*id.x+1u] = vec4f(n.yz,uv);
+  let pos = sample_patch(uv);
+  var targetPos = pos;
+  if (grid.level!=0u) {
+    // Evaluate the triangle of the next coarser lattice, using the
+    // same diagonal as the shared index buffer. Keep span rims fixed.
+    let res = vec2f(grid.coarse);
+    let cell = min(floor(uv*res), res-1.0);
+    let frac = uv*res-cell;
+    let upper = frac.x+frac.y>1.0;
+    let base = select(cell,cell+1.0,upper);
+    let d = select(1.0,-1.0,upper);
+    let w = select(frac,1.0-frac,upper);
+    let p = sample_patch(base/res);
+    targetPos = p + w.x*(sample_patch((base+vec2f(d,0.0))/res)-p)
+                  + w.y*(sample_patch((base+vec2f(0.0,d))/res)-p);
+  }
+  let a = n.xy/max(dot(abs(n),vec3f(1.0)),1e-10);
+  let folded = (1.0-abs(a.yx))*select(vec2f(-1.0),vec2f(1.0),a>=vec2f(0.0));
+  let code=pack2x16snorm(select(folded,a,n.z>=0.0));
+  vertices[3u*id.x]=vec4u(bitcast<vec3u>(pos),code);
+  vertices[3u*id.x+1u]=bitcast<vec4u>(vec4f(uv,targetPos.xy));
+  vertices[3u*id.x+2u]=vec4u(bitcast<u32>(targetPos.z),(code&0xfffffff8u)|grid.level,bitcast<vec2u>(uv));
 }`;
 }
 
@@ -58,7 +78,7 @@ export function link(prog,meta,diags,light) {
     m.entry = Object.fromEntries(stages.map(k=>[k,v && k!=='fs' && k!=='mf' ? v[k] : k+'_'+i]));
   }
   const frag = 'S_core_Fragment', vtx = 'S_core_Vertex';
-  const moved = m => m.displace ? `o.world += ${m.displace}(${vtx}(o.world, v.pos, o.normal, o.tint, F[4].w));` : '';
+  const moved = m => m.displace ? `o.world += ${m.displace}(${vtx}(o.world, o.local, o.normal, o.tint, F[4].w));` : '';
   const surface = m => `${m.surface}(${frag}(o.world, o.local, normalize(o.normal), v, o.tint, o.uv, F[4].w, d))`;
   const vertexCode = [...vertices.values()].map(m => {
     const emit = (k,expr) => `@vertex fn ${m.entry[k]}(v: VIn) -> VOut {
@@ -79,8 +99,8 @@ ${prog.reflection ? emit('mv','mirrored(o.world)') : ''}`;
   return vec4f(shade(o, s, v, eye).rgb, saturate(s.opacity_));
 }` : '';
   const labels = meta.labels.length ? `
-@group(0) @binding(5) var labels: texture_2d_array<f32>;
-@group(0) @binding(6) var labelSampler: sampler;
+@group(0) @binding(6) var labels: texture_2d_array<f32>;
+@group(0) @binding(7) var labelSampler: sampler;
 fn label_mask(p:vec2f, i:i32, lod:f32) -> f32 {
   return textureSampleLevel(labels, labelSampler, p, i, lod).r;
 }

@@ -28,7 +28,10 @@ test('offline assemblies retain exact geometry, respond to input and reassemble 
     await p.settle();
     assert.equal(await p.ev('navigator.onLine'),false);
     assert.deepEqual(await p.ev('performance.getEntriesByType("resource").map(e=>e.name)'),[]);
-    for(const key of ['vertices','indices',...(raw.meta.lightGrid?['light']:[]),...(raw.meta.transport?['transfer']:[])]){
+    const streaming=await p.ev('wl.prog.sections.detail?.stats ?? null');
+    if(name==='nightport')assert.ok(streaming.ready<streaming.total && streaming.total>0);
+    if(streaming)assert.equal(await p.ev('wl.prog.sections.detail.all().then(()=>wl.prog.sections.detail.stats.ready)'),streaming.total);
+    for(const key of ['vertices','indices','parents',...(raw.meta.lightGrid?['light']:[]),...(raw.meta.transport?['transfer']:[])]){
       const bytes=WebAssembly.Module.customSections(plain,'world.'+key)[0];
       const sha=createHash('sha256').update(new Uint8Array(bytes)).digest('hex');
       assert.equal(await p.ev(`crypto.subtle.digest('SHA-256',wl.prog.sections.${key}).then(x=>Array.from(new Uint8Array(x),n=>n.toString(16).padStart(2,'0')).join(''))`),sha);
@@ -40,7 +43,7 @@ test('offline assemblies retain exact geometry, respond to input and reassemble 
     assert.ok(stats(original).std>6,name);
     if(name==='nightport'){
       const count=raw.parts.reduce((n,r)=>n+r.instances,0);
-      assert.equal(count,raw.meta.nStatic);
+      assert.equal(count,raw.meta.sourceInstances);
       const shop=raw.parts.find(e=>e.part==='main.Market').children;
       assert.equal(shop.length,16);
       assert.equal(raw.parts.filter(e=>e.part==='gt.Coupe').length,3);

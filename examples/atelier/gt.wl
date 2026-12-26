@@ -184,17 +184,18 @@ material Paint {
 const profile:[vec2;12]=[vec2(-0.112,0.256),vec2(-0.133,0.29),vec2(-0.125,0.336),vec2(-0.105,0.35),vec2(-0.082,0.355),vec2(0.0,R),vec2(0.082,0.355),vec2(0.105,0.349),vec2(0.123,0.337),vec2(0.131,0.319),vec2(0.134,0.29),vec2(0.123,0.257)]
 mesh Tyre {
   crease(49deg)
+  let steps=form.circleSteps(R,0.00017)
   var prev=0
   for i in 0..len(profile) {
     let q=profile[i]
     require(q.y<=R && q.y<ARC,"tyre sinks through the road or strikes opening")
     require(TRACK+q.x<1.018,"tyre projects past fender")
-    let k=form.ring(q.x,q.y,68)
-    if i>0 { form.bridge(prev,k,68,true,false) } else { form.cap(k,68,true) }
+    let k=form.ring(q.x,q.y,steps)
+    if i>0 { form.bridge(prev,k,steps,true,false) } else { form.cap(k,steps,true) }
     prev=k
   }
   require(abs(profile[5].y-R)<0.00001,"tyre does not touch the ground")
-  form.bridge(prev,form.ring(-0.109,0.25,68),68,true,false)
+  form.bridge(prev,form.ring(-0.109,0.25,steps),steps,true,false)
 }
 fn spoke(theta:f32,hand:f32) {
   // Three tapered sections of a forged split spoke.
@@ -215,8 +216,9 @@ fn spoke(theta:f32,hand:f32) {
 }
 mesh Forging {
   crease(38deg)
-  form.band(0.132,0.266,0.012,0.007,64)
-  form.band(0.125,0.253,0.032,0.007,64)
+  let steps=form.circleSteps(0.266,0.00017)
+  form.band(0.132,0.266,0.012,0.007,steps)
+  form.band(0.125,0.253,0.032,0.007,steps)
   form.band(0.122,0.07,0.05,0.014,36)
   for i in 0..7 {
     let a=f32(i)*TAU/7.0
@@ -229,7 +231,7 @@ mesh Forging {
   }
 }
 mesh Barrel {
-  form.band(0.127,0.262,0.199,0.012,60)
+  form.band(0.127,0.262,0.199,0.012,form.circleSteps(0.262,0.00017))
   form.rod(vec3(0.0,0.0,-0.072),vec3(0.0,0.0,0.114),0.074,0.05,32)
   form.rod(vec3(0.0,0.0,0.110),vec3(0.0,0.0,0.123),0.025,0.022,20)
 }
@@ -288,12 +290,12 @@ fn glassPanel(lo:f32,hi:f32,steps:i32) {
   for i in 0..steps+1 {
     let z=mix(lo,hi,f32(i)/f32(steps))
     var first=0
-    for j in 0..27 {
-      let u=1.0-f32(j)/13.0
+    for j in 0..41 {
+      let u=1.0-f32(j)/20.0
       let k=vert(crown(1.0,z,u))
       if j==0 { first=k }
     }
-    if i>0 { form.bridge(prev,first,27,false,false) }
+    if i>0 { form.bridge(prev,first,41,false,false) }
     prev=first
   }
 }
@@ -302,12 +304,12 @@ fn panel(s:f32,lo:f32,hi:f32,steps:i32,low:f32,high:f32) {
   for i in 0..steps+1 {
     let z=mix(lo,hi,f32(i)/f32(steps))
     var first=0
-    for j in 0..7 {
-      let t=mix(low,high,f32(j)/6.0)
+    for j in 0..11 {
+      let t=mix(low,high,f32(j)/10.0)
       let k=vert(window(s,z,t))
       if j==0 { first=k }
     }
-    if i>0 { form.bridge(prev,first,7,false,s<0.0) }
+    if i>0 { form.bridge(prev,first,11,false,s<0.0) }
     prev=first
   }
 }

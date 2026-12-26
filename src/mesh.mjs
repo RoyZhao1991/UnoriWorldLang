@@ -36,6 +36,53 @@ export function finish({ pos, nrm, uv, idx }, crease) {
   return out;
 }
 
+// A cut may pass through a smooth surface or a UV seam. Derive normals
+// before subdivision and lock every welded position shared by two leaves.
+// Each leaf can then choose its own index level without stitching draws.
+export function regions(mesh, limit=3584) {
+  const {pos, nrm, uv, weld, idx}=mesh, nt=idx.length/3;
+  if (nt<=limit) return [mesh];
+  const center=new Float64Array(nt*3), leaves=[];
+  for (let t=0;t<idx.length;t+=3) for(let k=0;k<3;k++)
+    center[t+k]=pos[3*idx[t]+k]+pos[3*idx[t+1]+k]+pos[3*idx[t+2]+k];
+  function split(ts) {
+    if (ts.length<=limit) { leaves.push(ts); return; }
+    const lo=[Infinity,Infinity,Infinity], hi=lo.map(x=>-x);
+    for (const t of ts) for(let k=0;k<3;k++) {
+      const x=center[3*t+k];
+      lo[k]=Math.min(lo[k],x); hi[k]=Math.max(hi[k],x);
+    }
+    const span=hi.map((x,k)=>x-lo[k]), axis=span.indexOf(Math.max(...span));
+    ts.sort((a,b)=>center[3*a+axis]-center[3*b+axis] || a-b);
+    const mid=ts.length>>1;
+    split(ts.slice(0,mid)); split(ts.slice(mid));
+  }
+  split(Array.from({length:nt},(_,i)=>i));
+  const owner=new Map();
+  return leaves.map(ts=>{
+    const out={pos:[],nrm:[],uv:[],weld:[],idx:[],pins:new Set()};
+    const local=new Map(), ids=new Map();
+    for(const t of ts) for(let j=3*t;j<3*t+3;j++) {
+      const v=idx[j], w=weld[v];
+      if(!local.has(v)) {
+        local.set(v,local.size);
+        if(!ids.has(w)) {
+          const id=ids.size, other=owner.get(w);
+          ids.set(w,id);
+          if (other) { other.set.add(other.id); out.pins.add(id); }
+          else owner.set(w,{set:out.pins,id});
+        }
+        out.weld.push(ids.get(w));
+        out.pos.push(pos[v*3],pos[v*3+1],pos[v*3+2]);
+        out.nrm.push(nrm[v*3],nrm[v*3+1],nrm[v*3+2]);
+        out.uv.push(uv[v*2],uv[v*2+1]);
+      }
+      out.idx.push(local.get(v));
+    }
+    return out;
+  });
+}
+
 // Half-edge collapses ordered by quadric error. LODs reuse the original vertices, so only index lists are added.
 export function buildLods(m, sealed) {
   let nv = 0; for (const w of m.weld) if (w >= nv) nv = w + 1;
@@ -75,6 +122,7 @@ export function buildLods(m, sealed) {
     return len*turn/64;
   }
   const consider = (u, v) => {
+    if (m.pins?.has(u)) return;
     if (border[u] && (sealed || !border[v] || edges.get(key(u, v)) === 2)) return;
     if (size === cap) { cap *= 2; const e = new Float64Array(cap), n = new Int32Array(cap * 4); e.set(hE); n.set(hI); hE = e; hI = n; }
     let i = size++; hE[i] = Math.max(cost(u, v),penalty(u,v)); hI[i * 4] = u; hI[i * 4 + 1] = v; hI[i * 4 + 2] = stamp[u]; hI[i * 4 + 3] = stamp[v]; while (i) { const p = (i - 1) >> 1; if (hE[p] <= hE[i]) break; swap(p, i); i = p; }
@@ -82,6 +130,7 @@ export function buildLods(m, sealed) {
   const drop = () => { swap(0, --size); for (let i = 0; ;) { let c = 2 * i + 1; if (c >= size) break; if (c + 1 < size && hE[c + 1] < hE[c]) c++; if (hE[i] <= hE[c]) break; swap(i, c); i = c; } };
   for (const k of edges.keys()) { const a = Math.floor(k / nv), b = k % nv; consider(a, b); consider(b, a); }
   const mark = new Int32Array(nv); let round = 0; // neighbour sets without allocation
+  const parent = new Uint32Array(m.weld.length);
   const lods = [{ idx: Uint32Array.from(m.idx), err: 0 }]; let live = nt, worst = 0;
   // Foliage is many small separate pieces that no collapse can merge. Once collapsing stalls, drop the smallest pieces; the error is the
   // width of the largest one dropped, scaled by how much of the mesh is gone, so a piece only disappears when it covers about a pixel.
@@ -89,7 +138,7 @@ export function buildLods(m, sealed) {
     const root = Int32Array.from({ length: nv }, (_, i) => i), find = i => { while (root[i] !== i) i = root[i] = root[root[i]]; return i; }, pieces = new Map(); let gone = 0;
     for (let t = 0; t < nt; t++) if (alive[t]) { root[find(tri[t * 3])] = find(tri[t * 3 + 1]); root[find(tri[t * 3 + 1])] = find(tri[t * 3 + 2]); }
     for (let t = 0; t < nt; t++) if (alive[t]) { const r = find(tri[t * 3]), p = pieces.get(r) ?? { tris: [], area: 0 }; p.tris.push(t); p.area += cross3(tri[t * 3], tri[t * 3 + 1], tri[t * 3 + 2]) / 2; pieces.set(r, p); }
-    if (sealed || pieces.size < 4) return false;
+    if (sealed || m.pins || pieces.size < 4) return false;
     for (const p of [...pieces.values()].sort((a, b) => a.area - b.area).slice(0, -1)) { if (live <= target) break; for (const t of p.tris) { alive[t] = 0; for (let c = 0; c < 3; c++) adj[tri[t * 3 + c]] = []; } live -= p.tris.length; gone = p.area; }
     worst = Math.max(worst, gone * (nt / live / 2) ** 2); return true;
   };
@@ -105,7 +154,22 @@ export function buildLods(m, sealed) {
       for (const t of adj[u]) { if (has(t, v)) continue; const a = tri[t * 3], b = tri[t * 3 + 1], c = tri[t * 3 + 2], l0 = cross3(a, b, c), x = N[0], y = N[1], z = N[2], l1 = cross3(a === u ? v : a, b === u ? v : b, c === u ? v : c); if (x * N[0] + y * N[1] + z * N[2] < 0.25 * l0 * l1 || !l1) { flips = true; break; } }
       if (flips) continue;
       for (const t of adj[u].filter(t => has(t, v))) { alive[t] = 0; live--; for (let c = 0; c < 3; c++) { const l = adj[tri[t * 3 + c]]; l[l.indexOf(t)] = l[l.length - 1]; l.pop(); } }
-      for (const t of adj[u]) { for (let c = 0; c < 3; c++) if (tri[t * 3 + c] === u) { tri[t * 3 + c] = v; const n = wed[t * 3 + c] * 3; let best = -2, bi = 0; for (const w of wedges[v]) { const d = nrm[n] * nrm[w * 3] + nrm[n + 1] * nrm[w * 3 + 1] + nrm[n + 2] * nrm[w * 3 + 2]; if (d > best) { best = d; bi = w; } } wed[t * 3 + c] = bi; } adj[v].push(t); }
+      // Preserve a single target for every wedge, including corners on
+      // triangles disappearing in this collapse. Match hard normals.
+      for (const w of wedges[u]) {
+        let best = -Infinity, to = 0;
+        for (const k of wedges[v]) {
+          const d = nrm[3*w]*nrm[3*k]+nrm[3*w+1]*nrm[3*k+1]+nrm[3*w+2]*nrm[3*k+2];
+          if (d>best) {best=d; to=k;}
+        }
+        parent[w]=(to<<3)|lods.length;
+      }
+      for (const t of adj[u]) {
+        for (let j=t*3;j<t*3+3;j++) if (tri[j]===u) {
+          tri[j]=v; wed[j]=parent[wed[j]]>>>3;
+        }
+        adj[v].push(t);
+      }
       adj[u] = []; for (let i = 0; i < 11; i++) Q[v * 11 + i] += Q[u * 11 + i]; stamp[v]++; if (e > worst) worst = e; round += 2; mark[v] = round;
       for (const t of adj[v]) for (let c = 0; c < 3; c++) { const x = tri[t * 3 + c]; if (mark[x] !== round) { mark[x] = round; consider(v, x); consider(x, v); } }
     }
@@ -113,6 +177,16 @@ export function buildLods(m, sealed) {
     const idx = new Uint32Array(live * 3); let o = 0; for (let t = 0; t < nt; t++) if (alive[t]) { idx[o++] = wed[t * 3]; idx[o++] = wed[t * 3 + 1]; idx[o++] = wed[t * 3 + 2]; }
     lods.push({ idx, err: Math.sqrt(worst) });
   }
+  // Flatten chains within a level. An aborted last reduction has no parent.
+  for (let w=0; w<parent.length; w++) {
+    const l=parent[w]&7;
+    if (!l) continue;
+    if (l>=lods.length) { parent[w]=0; continue; }
+    let k=parent[w]>>>3;
+    while ((parent[k]&7)===l) k=parent[k]>>>3;
+    parent[w]=(k<<3)|l;
+  }
+  lods[0].parent=parent;
   return lods;
 }
 

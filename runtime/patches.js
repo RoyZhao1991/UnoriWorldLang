@@ -51,10 +51,12 @@ export async function patchCache(dev, module, meta, counts) {
           pass.setPipeline(pipeline);
         }
         const size=(u+m.spans[0])*(v+m.spans[1]);
-        const vb=dev.createBuffer({size:size*32,usage:G.VERTEX|G.STORAGE});
-        const args=init(new Uint32Array([u,v,m.patch,m.variant,...m.spans,0,0]),G.UNIFORM);
+        const vb=dev.createBuffer({size:size*48,usage:G.VERTEX|G.STORAGE});
+        const l=slot%meta.lodLevels, next=m.grids[l+1];
+        const args=init(new Uint32Array([u,v,m.patch,m.variant,...m.spans,
+          next?.u??u,next?.v??v,next?l+1:0,0,0,0]),G.UNIFORM);
         const group=dev.createBindGroup({layout,entries:[
-          {binding:7,resource:{buffer:args}}, {binding:8,resource:{buffer:vb}}
+          {binding:9,resource:{buffer:args}}, {binding:8,resource:{buffer:vb}}
         ]});
         pass.setBindGroup(0,group);
         pass.dispatchWorkgroups(Math.ceil(size/64));

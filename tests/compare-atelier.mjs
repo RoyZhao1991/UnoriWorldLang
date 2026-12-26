@@ -6,6 +6,7 @@ import {createHash} from 'node:crypto';
 import {cpus} from 'node:os';
 import {pathToFileURL} from 'node:url';
 import {launch,diff} from './browser.mjs';
+import {at} from './nightport-view.mjs';
 import {PROBE} from './probe.mjs';
 
 const [base,current,pairs='10',size='1920x1080',suite='classic']=process.argv.slice(2);
@@ -18,24 +19,6 @@ const pages={};
 function quant(a) {
   const x=a.slice().sort((a,b)=>a-b);
   return {n:x.length,median:+((x[(x.length-1)>>1]+x[x.length>>1])/2).toFixed(4),p95:+x[Math.ceil(0.95*x.length)-1].toFixed(4)};
-}
-function at(i,view) {
-  const a=view==='city' ? 0 : -1.128, d=view==='orbit' ? Math.sin(i*0.023) : 0;
-  const s=wl.prog.meta.state, set=(k,v)=>wl.prog.f32.set(v,s['main.'+k].addr>>2);
-  const u=Math.max(i,0)/Math.max(1,window.routeFrames-1);
-  const [x,z,yaw,pitch]=({
-    city:[0.19,9.88,0,-0.041],
-    stall:[1.9,-1.7,-1.59,-0.053],
-    canopy:[0,4,0,0.55],
-    bridge:[0,-8.8,0,0.19],
-    gate:[0,-33,0,0.1],
-    route:[Math.sin(u*10)*0.8,9.88-45*u,Math.sin(15*u)*0.88,0.125+0.23*Math.sin(u*20)]
-  })[view]??[1.61,4.09+d*0.32,a+0.18*d,-0.224+0.062*d];
-  set('here',[x,0,z]);
-  set('heading',[yaw]);
-  set('pitch',[pitch]);
-  wl.prog.i32[s['main.hud'].addr>>2]=0;
-  wl.step(1);
 }
 async function run(start,n,view) {
   const gpu=[],cpu=[],triangles=[],r=wl.renderer;
@@ -66,6 +49,8 @@ try {
     assert.deepEqual(info,report.gpu);assert.equal(info.fallback,false);
     report.builds[name]={sha:createHash('sha256').update(raw).digest('hex'),bytes:raw.length,readyWithSettleMs:+ready.toFixed(1)};
     await p.ev('window.routeFrames='+batch*groups+';window.at='+at+';window.run='+run+';true');
+    // Full-resident comparison. Startup and on-demand I/O have their own tests.
+    await p.ev('wl.prog.sections.detail?.all().then(()=>true)');
     await p.ev("run(0,12,'city')");
   }
   const street=['city','stall','canopy','bridge','gate','route','close','orbit'];

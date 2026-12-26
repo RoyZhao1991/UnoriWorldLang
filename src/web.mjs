@@ -7,7 +7,19 @@ const runtime = name => readFileSync(new URL('../runtime/' + name, import.meta.u
 const modules = ['vector.js','quality.js','render.js'];
 const entry = '<script type="module" src="host.js"></script>';
 
-export function webPage({ wasm, meta }) {
+export function webPage({ wasm, meta, streaming }, store) {
+  const pages=streaming?.();
+  const manifest=[], blocks=[];
+  if(pages) {
+    wasm=pages.wasm;
+    for (const {id,split,page} of pages.parts) {
+      const bytes=gzipSync(page,{level:9});
+      const key='detail-'+id;
+      const url=store?.(bytes);
+      manifest.push([id,split,bytes.length,url]);
+      if(!url)blocks.push(`<script type="application/octet-stream" id="${key}">${bytes.toString('base64')}</script>`);
+    }
+  }
   const vectorOnly = !meta.batches.length && !meta.sky;
   const src = runtime('host.js').replace(/^import .* from '\.\/([^']+)';$/gm, (_, name) => {
     if (!modules.includes(name)) throw new Error('Unknown runtime import ' + name);
@@ -24,11 +36,14 @@ export function webPage({ wasm, meta }) {
   const html = runtime('index.html');
   if (!html.includes(entry) || /<\/script/i.test(code)) throw new Error('Invalid web runtime template');
   const compressed = wasm.length > 65536;
-  const bin = (compressed ? gzipSync(wasm) : Buffer.from(wasm)).toString('base64');
+  const bin = (compressed ? gzipSync(wasm,{level:9}) : Buffer.from(wasm)).toString('base64');
   const data = JSON.stringify([compressed, ...shaders]).replaceAll('<', '\\u003c');
-  return html.replace(entry, () => `<script type="application/octet-stream" id="program">${bin}</script>
+  // Ask for an adapter while the browser is still parsing binary data.
+  // Pure vector documents must never touch WebGPU.
+  const warm=vectorOnly?'':`<script>const prewarm=navigator.gpu?.requestAdapter({powerPreference:'high-performance'}).catch(()=>null)</script>`;
+  return html.replace(entry, () => `${warm}<script type="application/octet-stream" id="program">${bin}</script>${blocks.join('')}
 <script type="module">
-const embedded = ${data};
+const embedded = ${data}, detail = ${JSON.stringify(manifest).replaceAll('<', '\\u003c')};
 ${code}
 </script>`);
 }

@@ -2,10 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { compile } from '../src/compile.mjs';
-import { buildLods, finish, parseObj, buildBvh } from '../src/mesh.mjs';
+import { buildLods, finish, regions, parseObj, buildBvh } from '../src/mesh.mjs';
 import { fieldOffset } from '../src/types.mjs';
 import { instantiate } from '../wl.mjs';
-import { FILM, GAME, rng, build } from './util.mjs';
+import { FILM, GAME, rng, build, mem, src } from './util.mjs';
 
 const grid = n => { const pos = [], idx = []; for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) pos.push(i, Math.sin(i * 0.4) * Math.cos(j * 0.3), j); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i; idx.push(a, a + n + 1, a + n + 2, a, a + n + 2, a + 1); } return { pos, idx, nrm: pos.map(() => 0), uv: new Array(pos.length / 3 * 2).fill(0) }; };
 test('LODs shrink, errors grow, triangles stay valid, sealed borders stay exact', () => {
@@ -42,4 +42,50 @@ for (const [name, file] of [['film', FILM], ['game', GAME]]) test(`${name}: visi
 test('a frame that would exceed the triangle budget is coarsened until it fits', () => {
   const code = cap => `program "b" { triangles: ${cap} }\nuse s from "../examples/shared/shapes.wl"\nmesh B { s.ball(vec3(0.0), 1.0, 40, 0.0, 0.0) }\nmaterial M { surface(f) { return Surface { albedo: vec3(1.0), normal: f.normal } } }\nworld { for i in 0..400 { place B with M at translate(vec3(f32(i % 20) * 3.0 - 30.0, 0.0, f32(i / 20) * -3.0)) } }\nstate _u: i32 = 0`;
   const tris = cap => { const c = build(code(cap)), p = instantiate(c); p.init(); p.view(0); const s = c.meta.layout.stats.addr >> 2; return p.i32[s + 1]; }, free = tris(100000000); assert.ok(free > 30000, `uncapped ${free}`); assert.ok(tris(30000) <= 30000);
+});
+
+test('spatial regions retain every triangle, weld boundary and exact parent endpoint',()=>{
+  const m=finish(grid(72),0.7);
+  const parts=regions(m);
+  assert.ok(parts.length>=3);
+  assert.equal(parts.reduce((n,r)=>n+r.idx.length,0),m.idx.length);
+  let transitions=0;
+  for (const p of parts) {
+    const levels=buildLods(p,true), parent=levels[0].parent;
+    assert.ok(p.pins.size>0);
+    for(const [i,id] of p.weld.entries())if(p.pins.has(id))assert.equal(parent[i],0);
+    for(let l=1;l<levels.length;l++){
+      const prev=levels[l-1].idx, next=levels[l].idx, remapped=[];
+      const target=i=>(parent[i]&7)===l?parent[i]>>>3:i;
+      for(let j=0;j<prev.length;j+=3) {
+        const a=target(prev[j]), b=target(prev[j+1]), c=target(prev[j+2]);
+        if(p.weld[a]!==p.weld[b] && p.weld[a]!==p.weld[c] && p.weld[b]!==p.weld[c])remapped.push(a,b,c);
+      }
+      assert.deepEqual(remapped,[...next]);
+      transitions++;
+    }
+  }
+  assert.ok(transitions>=parts.length);
+});
+
+test('the same lens distance yields the same morph in either direction',()=>{
+  const c=compile(mem,src(`use s from "../examples/shared/shapes.wl"
+    mesh Orb {s.ball(vec3(0.0),1.0,28,0.0,0.0)}
+    material M {surface(f){return Surface{albedo:vec3(1.0),normal:f.normal}}}
+    world {place Orb with M at translate(vec3(0.0))}
+    state z:f32=3.0
+    on view(_a){camera {eye:vec3(0.0,0.0,z),look:vec3(0.0)}}`));
+  const p=instantiate(c),off=k=>c.meta.layout[k].addr>>2;
+  p.init();
+  const sample=z=>{
+    p.f32[c.meta.state['main.z'].addr>>2]=z;
+    p.view(0);p.drain();
+    return p.f32[off('morph')];
+  };
+  const a=Array.from({length:900},(_,i)=>sample(2+i*0.05));
+  assert.ok(a.some(x=>x>0.1&&x<0.9));
+  for(let i=a.length-1;i>=0;i--) {
+    assert.equal(a[i],sample(2+i*0.05));
+    if(i)assert.ok(a[i]>=a[i-1] && a[i]-a[i-1]<0.15);
+  }
 });

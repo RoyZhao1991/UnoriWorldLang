@@ -39,9 +39,11 @@ struct LightRec { pos: vec3, radius: f32, color: vec3, pad: f32 }
 @rt state opts: [f32; 4] = [LOD_PX, 1.0, 1.0, 0.0]              // lod threshold px, culling on, detail selection on
 @rt state planes: [vec4; 6] = [vec4(0.0); 6]
 @rt state hit_inst: [i32; N_STATIC + MAX_DYN] = [0; N_STATIC + MAX_DYN]
+@rt state hit_mix: [f32; N_STATIC + MAX_DYN] = [0.0; N_STATIC + MAX_DYN]
 @rt state hit_bucket: [i32; N_STATIC + MAX_DYN] = [0; N_STATIC + MAX_DYN]
 @rt state n_hit: i32 = 0
 @rt state visible: [i32; (N_STATIC + MAX_DYN) * VIEWS] = [0; (N_STATIC + MAX_DYN) * VIEWS]
+@rt state morph: [f32; (N_STATIC + MAX_DYN) * VIEWS] = [0.0; (N_STATIC + MAX_DYN) * VIEWS]
 @rt state n_visible: i32 = 0
 @rt state first: [i32; N_BATCH * LODS * VIEWS] = [0; N_BATCH * LODS * VIEWS]
 @rt state count: [i32; N_BATCH * LODS * VIEWS] = [0; N_BATCH * LODS * VIEWS]
@@ -157,14 +159,25 @@ fn add_hit(i: i32, lod_px: f32, k: f32, blur: f32) {
   }
   let mesh = batch_mesh[batch]
   var lod = 0
+  var blend = 0.0
   let allowed = max(lod_px * dist / k, blur)   // world-space error this view cannot show
   if opts[1] > 0.0 && b.w < allowed * (if blur > 0.0 { 0.6 } else { 0.5 }) { return }
   if opts[2] > 0.0 {
-    let limit = allowed / b.w
+    // Reserve room for the blend before the error becomes visible.
+    let limit = allowed / b.w * (if blur > 0.0 { 1.0 } else { 0.82 })
     for l in 1..mesh_lods[mesh] { if lod_err[mesh * LODS + l] <= limit { lod = l } }
+    // Morph the outgoing surface onto its parent before changing indices.
+    // The same distance gives the same shape on the return journey.
+    if lod + 1 < mesh_lods[mesh] {
+      let entry = mesh * LODS + lod
+      let stop = lod_err[entry + 1]
+      let start = max(lod_err[entry], stop * 0.73)
+      if stop > start { blend = smoothstep(start, stop, limit) }
+    }
   }
   let h = n_hit
   hit_inst[h] = i
+  hit_mix[h] = f32(lod) + blend
   hit_bucket[h] = batch * LODS + lod
   n_hit = h + 1
 }
@@ -221,6 +234,7 @@ fn cull(view: i32, lod_px: f32, k: f32, blur: f32) {
   for h in 0..n_hit {
     let b = base + hit_bucket[h]
     visible[first[b] + count[b]] = hit_inst[h]
+    morph[first[b] + count[b]] = hit_mix[h]
     count[b] += 1
   }
   stats[view * 4] = n_visible - start

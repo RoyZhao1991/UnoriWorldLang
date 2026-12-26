@@ -261,32 +261,35 @@ const UP:vec3=vec3(0.0,1.0,0.0)
 const BAR:f32=1.094
 const PEDESTAL_PROFILE:[vec2;11]=[vec2(0.0,0.177),vec2(0.018,0.186),vec2(0.033,0.171),vec2(0.05,0.088),vec2(0.086,0.056),vec2(0.11,0.042),vec2(0.48,0.037),vec2(0.52,0.052),vec2(0.571,0.175),vec2(0.59,0.214),vec2(0.612,0.214)]
 mesh Pedestal {
+  let steps=form.circleSteps(0.214,0.00095)
   crease(32deg)
   var prev=-1
-  for i in 0..11 { prev=form.turn(prev,PEDESTAL_PROFILE[i],16) }
+  for i in 0..11 { prev=form.turn(prev,PEDESTAL_PROFILE[i],steps) }
   for i in 0..3 {
     let a=TAU*f32(i)/3.0
     form.rod(UP*0.157,vec3(0.159*sin(a),0.192,0.159*cos(a)),0.009,0.01,5)
   }
-  prev=form.turn(-1,vec2(0.177,0.154),18)
-  prev=form.turn(prev,vec2(0.19,0.166),18)
-  prev=form.turn(prev,vec2(0.201,0.154),18)
-  prev=form.turn(prev,vec2(0.191,0.142),18)
-  prev=form.turn(prev,vec2(0.177,0.154),18)
+  prev=form.turn(-1,vec2(0.177,0.154),steps)
+  prev=form.turn(prev,vec2(0.19,0.166),steps)
+  prev=form.turn(prev,vec2(0.201,0.154),steps)
+  prev=form.turn(prev,vec2(0.191,0.142),steps)
+  prev=form.turn(prev,vec2(0.177,0.154),steps)
 }
 const CUSHION_PROFILE:[vec2;7]=[vec2(0.611,0.212),vec2(0.626,0.232),vec2(0.67,0.232),vec2(0.692,0.22),vec2(0.698,0.198),vec2(0.69,0.188),vec2(0.68,0.106)]
 mesh Cushion {
+  let steps=form.circleSteps(0.232,0.0008)
   var prev=-1
-  for i in 0..7 { prev=form.turn(prev,CUSHION_PROFILE[i],20) }
-  form.cap(prev,20,false)
+  for i in 0..7 { prev=form.turn(prev,CUSHION_PROFILE[i],steps) }
+  form.cap(prev,steps,false)
 }
 const FLACON_PROFILE:[vec2;8]=[vec2(0.0,0.063),vec2(0.016,0.073),vec2(0.201,0.073),vec2(0.237,0.053),vec2(0.261,0.028),vec2(0.337,0.024),vec2(0.34,0.031),vec2(0.361,0.031)]
 mesh Flacon {
+  let steps=form.circleSteps(0.073,0.00055)
   var prev=-1
-  for i in 0..8 { prev=form.turn(prev,FLACON_PROFILE[i],12) }
-  form.cap(prev,12,false)
+  for i in 0..8 { prev=form.turn(prev,FLACON_PROFILE[i],steps) }
+  form.cap(prev,steps,false)
 }
-mesh Worktop { form.bezel(translate(vec3(0.0)),vec3(0.51,0.054,2.52),0.039,0.013,3) }
+mesh Worktop { form.bezel(translate(vec3(0.0)),vec3(0.51,0.054,2.52),0.039,0.013,7) }
 part Bottle(c:vec3) {
   place Flacon with stock.Brushed tint vec4(#152b30,1.0)
   mount stock.Post(UP*0.125,0.054,0.074,c)
@@ -325,13 +328,13 @@ const PIN:f32=0.366
 const BORE:f32=0.368
 mesh Socket { form.band(0.0,0.217,0.061,0.217-BORE*0.5,16) }
 mesh Hood {
-  kit.bow(translate(vec3(0.0)),HOOD_HALF,HOOD_RISE,vec2(0.07,0.716),8)
+  kit.bow(translate(vec3(0.0)),HOOD_HALF,HOOD_RISE,vec2(0.07,0.716),20)
 }
 mesh Valance {
-  kit.bow(translate(vec3(0.0)),HOOD_HALF,HOOD_RISE,vec2(0.018,0.035),8)
+  kit.bow(translate(vec3(0.0)),HOOD_HALF,HOOD_RISE,vec2(0.018,0.035),20)
 }
 mesh HoodRib {
-  kit.pipe(vec3(0.0,-0.58,0.0),vec3(0.0,-0.12,0.0),vec3(0.0,-0.21,1.1),vec3(0.0,-0.045,1.22),vec3(1.0,0.0,0.0),0.033,9,7)
+  kit.pipe(vec3(0.0,-0.58,0.0),vec3(0.0,-0.12,0.0),vec3(0.0,-0.21,1.1),vec3(0.0,-0.045,1.22),vec3(1.0,0.0,0.0),0.033,18,12)
 }
 mesh Flange {
   kit.hub(translate(vec3(0.0)),PIN*0.5,0.16,0.022,16)
@@ -343,16 +346,17 @@ mesh Housing {
   kit.frame(translate(vec3(0.0)),vec3(1.103,0.575,0.145),0.14,0.092,3)
 }
 mesh Lever {
-  kit.pipe(vec3(0.0,-0.29,0.0),vec3(0.0,-0.29,0.213),vec3(0.0,0.29,0.213),vec3(0.0,0.29,0.0),vec3(1.0,0.0,0.0),0.019,10,8)
+  kit.pipe(vec3(0.0,-0.29,0.0),vec3(0.0,-0.29,0.213),vec3(0.0,0.29,0.213),vec3(0.0,0.29,0.0),vec3(1.0,0.0,0.0),0.019,18,12)
 }
 mesh Serving {
-  var a=form.turn(-1,vec2(0.0,0.054),12)
-  a=form.turn(a,vec2(0.017,0.056),12)
-  a=form.turn(a,vec2(0.055,0.108),12)
-  a=form.turn(a,vec2(0.106,0.123),12)
-  a=form.turn(a,vec2(0.113,0.118),12)
-  a=form.turn(a,vec2(0.09,0.105),12)
-  form.cap(a,12,false)
+  let steps=form.circleSteps(0.123,0.0006)
+  var a=form.turn(-1,vec2(0.0,0.054),steps)
+  a=form.turn(a,vec2(0.017,0.056),steps)
+  a=form.turn(a,vec2(0.055,0.108),steps)
+  a=form.turn(a,vec2(0.106,0.123),steps)
+  a=form.turn(a,vec2(0.113,0.118),steps)
+  a=form.turn(a,vec2(0.09,0.105),steps)
+  form.cap(a,steps,false)
   for i in 0..2 {
     let x=f32(i)*0.021
     form.rod(vec3(x-0.077,0.093,-0.015),vec3(x+0.165,0.184,0.039),0.003,0.005,5)
@@ -558,10 +562,10 @@ part Overhead() {
     }
   }
 }
-mesh Span { kit.bow(translate(vec3(0.0)),SPAN_HALF,0.98,vec2(0.158,0.13),15) }
-mesh Edge { kit.bow(translate(vec3(0.0)),SPAN_HALF,0.98,vec2(0.022,0.042),15) }
+mesh Span { kit.bow(translate(vec3(0.0)),SPAN_HALF,0.98,vec2(0.158,0.13),36) }
+mesh Edge { kit.bow(translate(vec3(0.0)),SPAN_HALF,0.98,vec2(0.022,0.042),36) }
 mesh Parapet {
-  kit.frame(translate(vec3(0.0)),vec3(2.536,0.618,0.129),0.231,0.092,5)
+  kit.frame(translate(vec3(0.0)),vec3(2.536,0.618,0.129),0.231,0.092,10)
 }
 mesh CrossBrace {
   for i in 0..11 {
@@ -803,7 +807,7 @@ fn overlay() {
   let acid=vec4(0.88,1.0,0.36,1.0)
   let dim=vec4(0.02,0.046,0.087,0.68)
   rect(vec2(34.0,34.0),vec2(3.0,48.0),acid,0.0)
-  text(vec2(51.0,32.0),12.0,acid,LEFT,"N I G H T P O R T     /     0 8")
+  text(vec2(51.0,32.0),12.0,acid,LEFT,"N I G H T P O R T     /     0 9")
   text(vec2(51.0,54.0),21.0,ink,LEFT,"夜港    潮汐信使")
   text(vec2(size.x-36.0,31.0),21.0,ink,RIGHT,"{elapsed:.1} s")
   text(vec2(size.x-36.0,59.0),13.0,acid,RIGHT,"信标接入    {stage} / 3")

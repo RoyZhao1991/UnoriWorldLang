@@ -75,7 +75,7 @@ for(const Index of [Uint16Array,Uint32Array]){
       for(const slot of slots){
         const p=pool.slots[slot%6],base=slot%6>=4?1024:0;
         const expected=(slot%2?low:high).map(i=>base+i+100);
-        assert.deepEqual(Array.from(a.subarray(p.first,p.first+expected.length),i=>v[(p.mesh.base+i)*8]),expected);
+        assert.deepEqual(Array.from(a.subarray(p.first,p.first+expected.length),i=>v[(p.mesh.base+i)*12]),expected);
       }
     }
     see(1,3);assert.equal(pool.slots[1],pool.slots[3]);

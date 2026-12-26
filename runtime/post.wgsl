@@ -73,7 +73,14 @@ fn projection(m:u32, p:vec4f) -> vec3f {
 }
 @fragment fn blur_fs(i: Full) -> @location(0) vec4f {
   let s = 1.0 / vec2f(textureDimensions(src)); let c = textureSampleLevel(src, smp, i.uv, 0.0); var a = vec2f(0.0); var w = 0.0;
-  for (var y = -2; y < 2; y++) { for (var x = -2; x < 2; x++) { let t = textureSampleLevel(src, smp, i.uv + (vec2f(f32(x), f32(y)) + 0.5) * s, 0.0); let k = exp(-abs(t.z - c.z) / (c.z * 0.04 + 0.02)) + 1e-4; a += t.xy * k; w += k; } }
+  // Same 5x5 support and flat-depth weights [1,2,2,2,1], grouped
+  // into three bilinear footprints per axis. Range weights stay bilateral.
+  let inv=1.0/(c.z*0.04+0.02);
+  for (var y=-1; y<=1; y++) { for(var x=-1; x<=1; x++) {
+    let t=textureSampleLevel(src,smp,i.uv+vec2f(f32(x),f32(y))*(4.0/3.0)*s,0.0);
+    let k=(exp(-abs(t.z-c.z)*inv)+1e-4)*f32((2+abs(x))*(2+abs(y)));
+    a+=t.xy*k; w+=k;
+  }}
   return vec4f(a / w, c.z, 1.0);
 }
 @fragment fn down_fs(i: Full) -> @location(0) vec4f {

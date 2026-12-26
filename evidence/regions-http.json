@@ -1,0 +1,65 @@
+[
+  {
+    "view": "initial",
+    "total": 44,
+    "requested": 1,
+    "ready": 1,
+    "bytes": 6521,
+    "failed": 0,
+    "totalBytes": 1007375
+  },
+  {
+    "view": "city",
+    "total": 44,
+    "requested": 1,
+    "ready": 1,
+    "bytes": 6521,
+    "failed": 0,
+    "totalBytes": 1007375
+  },
+  {
+    "view": "stall",
+    "total": 44,
+    "requested": 2,
+    "ready": 2,
+    "bytes": 27037,
+    "failed": 0,
+    "totalBytes": 1027891
+  },
+  {
+    "view": "close",
+    "total": 44,
+    "requested": 4,
+    "ready": 4,
+    "bytes": 39525,
+    "failed": 0,
+    "totalBytes": 1040379
+  },
+  {
+    "view": "bridge",
+    "total": 44,
+    "requested": 10,
+    "ready": 10,
+    "bytes": 90172,
+    "failed": 0,
+    "totalBytes": 1091026
+  },
+  {
+    "view": "gate",
+    "total": 44,
+    "requested": 12,
+    "ready": 12,
+    "bytes": 98068,
+    "failed": 0,
+    "totalBytes": 1098922
+  },
+  {
+    "view": "city",
+    "total": 44,
+    "requested": 12,
+    "ready": 12,
+    "bytes": 98068,
+    "failed": 0,
+    "totalBytes": 1098922
+  }
+]

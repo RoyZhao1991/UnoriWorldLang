@@ -45,3 +45,17 @@ Binary Stars was tested at 1280 × 720 with GPU acceleration disabled. At both n
 | Binary Stars | Slider drag, mass ratio, chapter navigation, orbital period, pause, restart and pointer mapping after aspect changes |
 | Orrery | Hardware WebGPU startup, SVG text, scale changes, pause and seek |
 | Skerry | Hardware WebGPU startup, movement and reset |
+
+## Optional fine geometry pages · 0.9
+
+The default command still produces a self-contained page. Its base geometry can draw before the browser decodes the embedded details. To postpone the actual network transfer as well, use the second command and publish the HTML with all sibling `.wlp` files.
+
+```sh
+node wl.mjs web examples/nightport/main.wl --verify --gpu-check -o standalone.html
+mkdir -p site
+node wl.mjs web examples/nightport/main.wl --verify --gpu-check --stream -o site/index.html
+```
+
+Use HTTPS or localhost for WebGPU and SHA-256. Serve each hashed page as raw `application/octet-stream`. Do not label the existing compressed bytes as HTTP `Content-Encoding: gzip`. The viewer verifies the file before decompressing it. A missing, corrupted or unreachable page keeps the lower level for this run. Reload after repairing the server. Only the single-file build supports opening the entire scene offline without a prior visit.
+
+`wl.prog.sections.detail?.stats` reports `total`, `requested`, `ready`, `bytes` (compressed pages accepted) and `failed`. For an audit, `await wl.prog.sections.detail?.all()` and check `failed`. Do not force the whole set on the startup path. Loaded pages remain available on the CPU, GPU residency is managed separately. The development server and raw Wasm builds keep their original single program. See [the measurements](REGIONS.md).

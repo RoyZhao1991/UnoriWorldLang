@@ -390,7 +390,7 @@ export function check(entry, readFile, diags, overrides = {}) {
         const mesh = assetSym(me, 'mesh'), mat = assetSym(s.mat, 'material');
         if (mesh && !!mesh.decl.count !== !!idx) err('E0229', s.mesh.sp, mesh.decl.count ? `\`${mesh.name}\` is a mesh array; pick one with \`${mesh.name}[i]\`` : `\`${mesh.name}\` is a single mesh, not an array`);
         expect(ex(s.at), struct(core.syms.get('Transform'))); if (s.tint) expect(ex(s.tint), T.vec4);
-        if (mesh && mat) { const key = mesh.id + ':' + mat.id; if (!batches.has(key)) batches.set(key, { mesh, mat }); s.batch = batches.get(key); }
+        if (mesh && mat) { const key = mesh.id + ':' + mat.id; if (!batches.has(key)) batches.set(key, { mesh, mat }); s.batch = batches.get(key); (cur.draws ??= new Set()).add(s.batch); }
         s.idx = idx;
         if (!s.part) {s.fn=rt.syms.get(s.bake ? 'place_inst' : 'draw_inst'); callee(s.fn,s.sp);}
         return false;
@@ -427,6 +427,8 @@ export function check(entry, readFile, diags, overrides = {}) {
       }
       if (shader && path.slice(0, -1).some(p => p.fn === f)) { err('E0241', path.find(p => p.fn === f).sp, `\`${f.name}\` is recursive, which GPU code does not support`); return; }
       if (seen.has(f)) return; if (f !== fn) seen.add(f);
+      // A part can be mounted both statically and by a per-frame caller.
+      if (ctx==='view') for(const b of f.draws??[])b.dynamic=true;
       // Ordinary functions have no implicit parent. A mount in such a
       // helper would silently put the child in global coordinates.
       if (ctx === 'part' && !f.decl?.part && f.direct.some(d=>d.eff==='assemble')) {

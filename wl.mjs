@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,7 +12,7 @@ const ROOT = dirname(fileURLToPath(import.meta.url));
 const USAGE = `UnoriWorldLang (wl)
   wl catalog [module or term] [--json]                find standard modules, signatures and source examples
   wl check   <file.wl> [--json]                       type, effect and shader link checks
-  wl web     <file.wl> [-o page.html] [--verify] [--gpu-check] interactive standalone page, works offline
+  wl web     <file.wl> [-o page.html] [--verify] [--gpu-check] [--stream] offline HTML or HTTP detail pages
   wl build   <file.wl> [-o out.wasm] [-O0] [--verify] one self-contained .wasm (code, shaders, meshes, spatial index)
   wl run     <file.wl> [--port 8420] [-O0]            serve locally; rebuild on input changes
   wl exec    <file.wl> [--ticks 600] [-O0]            run the simulation headless and print its state
@@ -74,14 +75,20 @@ async function main([cmd, file, ...rest]) {
     const out = resolve(arg('-o', file.replace(/\.wl$/, '') + '.html'));
     if (!/\.html?$/i.test(out) || out === resolve(file)) throw new Error('Choose a separate .html file');
     const { webPage } = await import('./src/web.mjs');
-    const page = webPage(c);
+    const chunks=new Map();
+    const page=webPage(c,flag('--stream') ? bytes=>{
+      const name=createHash('sha256').update(bytes).digest('hex')+'.wlp';
+      chunks.set(name,bytes);
+      return name;
+    } : undefined);
     if (flag('--gpu-check')) {
       const { checkPage } = await import('./src/chrome.mjs');
-      await checkPage(page);
+      await checkPage(page,chunks);
       console.error('WebGPU preflight passed');
     }
+    for(const [name,bytes] of chunks) writeFileSync(join(dirname(out),name),bytes);
     writeFileSync(out, page);
-    console.log(`${out}  ${(Buffer.byteLength(page) / 1024).toFixed(0)} KiB offline HTML`);
+    console.log(`${out}  ${(Buffer.byteLength(page) / 1024).toFixed(0)} KiB ${chunks.size ? `HTTP HTML + ${chunks.size} detail pages` : 'offline HTML'}`);
   }
   if (cmd === 'build') { const out = resolve(arg('-o', file.replace(/\.wl$/, '') + '.wasm')); writeFileSync(out, c.wasm); console.log(`${out}  ${(c.wasm.length / 1024).toFixed(0)} KiB in ${c.ms.total} ms`); }
   if (proof && c.proof) { // stderr keeps `verify --json` clean

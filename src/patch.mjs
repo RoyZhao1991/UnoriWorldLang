@@ -53,11 +53,14 @@ export function planPatch(sample, noLod = false, spans = [1,1]) {
   du=(du<noise?0:du)*nx*nx;
   dv=(dv<noise?0:dv)*ny*ny;
   cross=(cross<noise?0:cross)*nx*ny;
-  const err=(u,v)=>1.25*(du/(8*u*u)+dv/(8*v*v)+cross/(4*u*v));
+  // The selector now reserves the leading edge of the morph band.
+  // Report the interpolation estimate once, without a second 25% pad.
+  // Allow for finite sampling of curvature between lattice points.
+  const err=(u,v)=>1.02*(du/(8*u*u)+dv/(8*v*v)+cross/(4*u*v));
   const grids=[];
   for (let l=0;l<(noLod?1:LODS);l++) {
     const U=Math.max(su,nx>>l), V=Math.max(sv,ny>>l);
-    const tolerance=Math.max(radius*2/(128>>l)**2,err(U,V)*1.125);
+    const tolerance=Math.max(radius*1.632/(128>>l)**2,err(U,V)*1.125);
     // Search the monotone error frontier at bake time. Each span has a
     // whole number of cells. Curved axes keep the original 1-D resolution
     // when the other axis is straight. No search during rendering.

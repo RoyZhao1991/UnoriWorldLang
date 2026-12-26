@@ -21,6 +21,25 @@ node wl.mjs inspect examples/nightport/main.wl
 
 `inspect` 返回 JSON。先读 `geometry.backingBytes`、`indexPages`、`formulaLevels` 和 `lighting` 下的 `cells`、`staticBytes`、`transferBytes`、`reflectors`。这些是编译产物的规模。核对屏幕上真正使用的几何量，再读运行时的 `wl.renderer.geometry`。只在需要逐零件坐标时使用 `--parts`。
 
+## 近看轮廓，远看性能
+
+先定半径和可接受的最大弦高误差，二者使用同一长度单位。用 `node wl.mjs catalog form.circleSteps` 查签名，`node wl.mjs inspect examples/nightport/main.wl --parts` 看装配开销。下例若以米计，半径 24 cm，外轮廓误差不超过 0.4 mm。这个约束针对原始圆周，远景的屏幕误差由运行时另行控制。
+
+```wl
+use form from "std/form"
+mesh Rim {
+  let n=form.circleSteps(0.24,0.0004)
+  form.band(0.0,0.24,0.055,0.024,n)
+}
+material Metal {
+  surface(f) { return Surface { albedo:#6386a0, normal:f.normal, metal:0.78, rough:0.26 } }
+}
+world { place Rim with Metal at translate(vec3(0.0)) }
+on view(_a) { camera { eye:vec3(0.0,0.24,0.84), look:vec3(0.0) } }
+```
+
+静态不透明大网格可自动按局部区域选精度。使用共享索引连接相邻截面，保留必要的锐边，别给整栋建筑统一套最小误差。玻璃与可动件独立装配。细节层只会简化已有形状，门缝、孔洞和倒角仍需建模。检查近景、斜视、远景和往返移动。网页可加 `--stream`，离线分享保留默认单文件。[切换实验和复现步骤](REGIONS.md)
+
 ## 按工作选入口
 
 | 工作 | 模块 | 调用范围和约定 |

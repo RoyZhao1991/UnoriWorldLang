@@ -1,0 +1,233 @@
+{
+  "date": "2026-12-26T15:28:50.625Z",
+  "cpu": "Apple M4",
+  "size": "1920x1080",
+  "builds": {
+    "base": {
+      "bytes": 1179447,
+      "sha": "2c9578ae235c5f0fa55c18de37a2bbbea044907c9ab2b97a1b7d4ffa98d3c9e3"
+    },
+    "current": {
+      "bytes": 1651541,
+      "sha": "c0ba4330196dfd80d9abadb0f973a5a281f7adca506a43a73ae6fffbf7c3d6ff"
+    }
+  },
+  "runs": [
+    {
+      "name": "base",
+      "navigation": 272.30000001192093,
+      "runtime": 255,
+      "fetchCompile": 18.69999998807907,
+      "boot": 0.30000001192092896,
+      "gpu": 194.60000002384186,
+      "geometry": {
+        "backing": 2196276,
+        "active": 780576,
+        "capacity": 975744,
+        "uploaded": 780576,
+        "rebuilds": 1
+      }
+    },
+    {
+      "name": "current",
+      "navigation": 430.5999999642372,
+      "runtime": 244.5,
+      "fetchCompile": 12.800000011920929,
+      "boot": 0.40000003576278687,
+      "gpu": 193.0999999642372,
+      "geometry": {
+        "backing": 2705400,
+        "active": 1246944,
+        "capacity": 1558704,
+        "uploaded": 1246944,
+        "rebuilds": 1
+      }
+    },
+    {
+      "name": "current",
+      "navigation": 2928.900000035763,
+      "runtime": 249.5,
+      "fetchCompile": 12.899999976158142,
+      "boot": 0.40000003576278687,
+      "gpu": 198.5,
+      "geometry": {
+        "backing": 2705400,
+        "active": 1246944,
+        "capacity": 1558704,
+        "uploaded": 1246944,
+        "rebuilds": 1
+      }
+    },
+    {
+      "name": "base",
+      "navigation": 1011.2999999523163,
+      "runtime": 736.3000000119209,
+      "fetchCompile": 15.600000023841858,
+      "boot": 0.19999998807907104,
+      "gpu": 667.0999999642372,
+      "geometry": {
+        "backing": 2196276,
+        "active": 780576,
+        "capacity": 975744,
+        "uploaded": 780576,
+        "rebuilds": 1
+      }
+    },
+    {
+      "name": "base",
+      "navigation": 269.5999999642372,
+      "runtime": 249,
+      "fetchCompile": 18.80000001192093,
+      "boot": 0.3999999761581421,
+      "gpu": 189.60000002384186,
+      "geometry": {
+        "backing": 2196276,
+        "active": 780576,
+        "capacity": 975744,
+        "uploaded": 780576,
+        "rebuilds": 1
+      }
+    },
+    {
+      "name": "current",
+      "navigation": 263.89999997615814,
+      "runtime": 243.0999999642372,
+      "fetchCompile": 18.69999998807907,
+      "boot": 0.30000001192092896,
+      "gpu": 187,
+      "geometry": {
+        "backing": 2705400,
+        "active": 1246944,
+        "capacity": 1558704,
+        "uploaded": 1246944,
+        "rebuilds": 1
+      }
+    },
+    {
+      "name": "current",
+      "navigation": 263,
+      "runtime": 237.60000002384186,
+      "fetchCompile": 13,
+      "boot": 0.19999998807907104,
+      "gpu": 187.20000004768372,
+      "geometry": {
+        "backing": 2705400,
+        "active": 1246944,
+        "capacity": 1558704,
+        "uploaded": 1246944,
+        "rebuilds": 1
+      }
+    },
+    {
+      "name": "base",
+      "navigation": 274,
+      "runtime": 252.70000004768372,
+      "fetchCompile": 19.700000047683716,
+      "boot": 0.3999999761581421,
+      "gpu": 190.60000002384186,
+      "geometry": {
+        "backing": 2196276,
+        "active": 780576,
+        "capacity": 975744,
+        "uploaded": 780576,
+        "rebuilds": 1
+      }
+    },
+    {
+      "name": "base",
+      "navigation": 267.19999998807907,
+      "runtime": 249.19999998807907,
+      "fetchCompile": 19.5,
+      "boot": 0.30000001192092896,
+      "gpu": 189.10000002384186,
+      "geometry": {
+        "backing": 2196276,
+        "active": 780576,
+        "capacity": 975744,
+        "uploaded": 780576,
+        "rebuilds": 1
+      }
+    },
+    {
+      "name": "current",
+      "navigation": 269.9000000357628,
+      "runtime": 238.20000004768372,
+      "fetchCompile": 22,
+      "boot": 0.30000001192092896,
+      "gpu": 178.60000002384186,
+      "geometry": {
+        "backing": 2705400,
+        "active": 1246944,
+        "capacity": 1558704,
+        "uploaded": 1246944,
+        "rebuilds": 1
+      }
+    },
+    {
+      "name": "current",
+      "navigation": 270.5999999642372,
+      "runtime": 248.29999995231628,
+      "fetchCompile": 12.699999988079071,
+      "boot": 0.30000001192092896,
+      "gpu": 196.0999999642372,
+      "geometry": {
+        "backing": 2705400,
+        "active": 1246944,
+        "capacity": 1558704,
+        "uploaded": 1246944,
+        "rebuilds": 1
+      }
+    },
+    {
+      "name": "base",
+      "navigation": 280.60000002384186,
+      "runtime": 261.60000002384186,
+      "fetchCompile": 18.5,
+      "boot": 0.30000001192092896,
+      "gpu": 203.60000002384186,
+      "geometry": {
+        "backing": 2196276,
+        "active": 780576,
+        "capacity": 975744,
+        "uploaded": 780576,
+        "rebuilds": 1
+      }
+    },
+    {
+      "name": "base",
+      "navigation": 272.10000002384186,
+      "runtime": 249.39999997615814,
+      "fetchCompile": 19.299999952316284,
+      "boot": 0.20000004768371582,
+      "gpu": 189.29999995231628,
+      "geometry": {
+        "backing": 2196276,
+        "active": 780576,
+        "capacity": 975744,
+        "uploaded": 780576,
+        "rebuilds": 1
+      }
+    },
+    {
+      "name": "current",
+      "navigation": 280.69999998807907,
+      "runtime": 253.5999999642372,
+      "fetchCompile": 21.299999952316284,
+      "boot": 0.30000001192092896,
+      "gpu": 193.69999998807907,
+      "geometry": {
+        "backing": 2705400,
+        "active": 1246944,
+        "capacity": 1558704,
+        "uploaded": 1246944,
+        "rebuilds": 1
+      }
+    }
+  ],
+  "gpu": {
+    "vendor": "apple",
+    "architecture": "metal-3",
+    "description": "",
+    "fallback": false
+  }
+}

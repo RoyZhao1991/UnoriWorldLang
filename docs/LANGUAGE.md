@@ -311,3 +311,9 @@ In `world`, `field.reflector(center,normal,radius,albedo)` describes a fixed dif
 | `optic.transmission(a,s)` | Linear RGB Beer–Lambert attenuation `exp(-a*s)` using reciprocal distance units for `a` |
 
 An opaque coloured clear layer can use twice the path length for a return trip. A blended shell still uses a scalar opacity. The functions do not trace a refracted background. See [the authoring guide](AI-GUIDE.md) for a complete program.
+
+### Geometric tolerance and regional detail (0.9)
+
+`std/form.circleSteps(radius:f32,error:f32) -> i32` takes two positive lengths in the same units and returns a multiple of four. The inscribed circle's sagitta is `r(1−cos(π/n)) ≤ rπ²/(2n²)`. The helper rounds the sufficient segment count up to whole quadrants. A request over 16,383 quadrants fails the precondition. This controls the authored cross-section. Distance-dependent simplification is a separate, screen-space decision.
+
+The compiler can split a large, static, opaque indexed mesh into regions. Shared welded boundaries stay pinned. Instancing, transforms and material selection use the original placements. Dynamic or alpha-blended uses keep the mesh intact. Analytic patches retain their own parametric grids. At runtime each visible region can select a different detail level, and its vertices move toward the next surface before switching indices. No camera-specific mesh variants are required in source. [Authoring example](AI-GUIDE.md) · [Web delivery](WEB.md)
