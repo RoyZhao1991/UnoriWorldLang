@@ -2,17 +2,56 @@
 
 [English](README.md) · [语言参考](docs/LANGUAGE.md) · [实测报告](REPORT.md) · [Apache-2.0](LICENSE)
 
-UnoriWorldLang 是沧循（Unori）的开源编程语言组件，用于编写可交互的三维场景和动画。可以单独运行，无需安装沧循客户端或登录账号。
+**UnoriWorldLang 是一门为 AI 创作三维交互世界而设计的编程语言。** 用 `.wl` 描述场景、材质、运动和交互，编译器将它们打包成一个使用 WebAssembly 和 WebGPU 的 HTML 文件。接收者用浏览器就能离线演示和交互，无需安装沧循、登录账号、连接服务器或调用模型。
 
-在 `.wl` 文件里定义场景、运动、镜头和交互。编译器会生成包含模拟逻辑、着色器、网格与空间索引的 WebAssembly 文件。浏览器通过配套的 WebGPU 运行时绘制画面。
+[下载《双星之舞》· 66 KiB](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/binary/index.html) · [阅读示例源码](examples/binary/main.wl) · [了解编译流程](docs/LANGUAGE.md#compiler-pipeline)
+
+将示例保存为 HTML 文件，用浏览器打开。拖动质量比滑块，观察两颗星的轨道如何变化。这个矢量示例无需 WebGPU，下面的两款三维作品需要 WebGPU。
 
 | 动画短片 · First Light at the Orrery | 可玩示例 · Skerry |
 | --- | --- |
 | [![天文仪与晨光](evidence/film-3.jpg)](examples/orrery/main.wl) | [![小岛上的滚动游戏](evidence/game-1.jpg)](examples/skerry/main.wl) |
 
-## 用浏览器打开
+## 为什么做成一门语言？
 
-[下载《双星之舞》，用浏览器离线打开](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/binary/index.html)
+**有些错误，编译时就能发现。** 比如把运动逻辑写进绘制代码，屏幕刷新越快，物体就可能跑得越快。下面是一个完整程序。圆点按固定时间步长绕行，按空格回到起点。多画一帧不会改变它的位置。
+
+```wl
+program "Orbit" { tick_rate: 60hz, aspect: 1.7777778 }
+state angle: f32 = 0.0
+
+on tick(dt) { angle += dt }
+on key "Space" down { angle = 0.0 }
+on view(_alpha) {
+  let p = vec2(640.0, 360.0) + vec2(cos(angle), sin(angle)) * 180.0
+  circle(p, 24.0, vec4(#58c7ff, 1.0))
+}
+```
+
+将这段代码保存为 `orbit.wl`，在仓库根目录运行 `node wl.mjs web orbit.wl --verify -o Orbit.html`，然后用浏览器打开 `Orbit.html`。
+
+试着把 `angle += 0.1` 写进 `on view`。即使写入操作藏在另一个模块的函数里，编译器也会报 `E0240`，指出哪一行改了状态。AI 编程工具可以通过 `node wl.mjs check orbit.wl --json` 读取出错位置和修改建议。[查看各阶段允许的操作](docs/LANGUAGE.md#phases-and-effects)
+
+- **提前算好静态部分。** 编译器为每个网格生成最多五档细节，并为静态物体建立空间索引。运行时，WebAssembly 负责模拟，并根据实际镜头选择要画的几何体。JavaScript 宿主把绘制指令提交给 WebGPU。[几何与可见性](docs/LANGUAGE.md#geometry-detail-and-visibility)
+- **逐个程序验证优化。** 启用 `--verify` 后，独立校验器会比较优化前后的中间代码，验证模拟、可见性裁剪和绘制列表生成的行为是否一致。无法证明某项安全检查可以删除时，编译器会保留它。验证在构建时完成，范围不含着色器、浏览器宿主和最终机器码。[验证范围](docs/IR.md#what-verify-checks)
+- **让文字和图形保持清晰。** 文字、线条和曲线由独立的 SVG 图层绘制。设备负载高时，渲染器可以单独降低运动画面的三维分辨率，画面静止后再恢复。[缩放与播放实测](docs/WEB.md)
+
+## 性能提升了多少？
+
+[0.1 版原始测试](REPORT.md#speed-this-version-against-the-first-one)在同一台 Apple M4 上用 Chrome 对比了引擎的初版和优化版。两版均以 1920 × 1080 回放相同输入，场景状态、三角形数量和画质设置一致。每组 GPU 计时采集 192 帧，每个场景抽取四个状态比对，像素值最大差异为 1/255。
+
+| 指标 | 初版 | 优化版 | 降幅 |
+| --- | ---: | ---: | ---: |
+| 天文仪短片 · GPU 单帧耗时中位数 | 10.416 ms | 9.312 ms | 10.6% |
+| 小岛游戏 · GPU 单帧耗时中位数 | 10.463 ms | 8.411 ms | 19.6% |
+| 小岛游戏 · GPU 单帧耗时 P95 | 16.038 ms | 11.913 ms | 25.7% |
+| 小岛游戏 · GPU 纹理内存 | 180.6 MB | 122.6 MB | 32.1% |
+
+[查看原始数据](evidence/results.json)。另一次 [0.2 版自适应分辨率测试](docs/WEB.md)在模拟 4K 屏幕上短时播放天文仪短片，平均帧率从 29.74 提升到 57.90 FPS。此时运动画面的三维缓冲区降至 2227 × 1253，这部分流畅度提升有分辨率代价。
+
+UnoriWorldLang 是沧循（Unori）的实验性开源组件。当前点光源还不能投射阴影，模型切换细节档位时也可能出现跳变。以上数据来自一台机器上的两个场景，尚未做跨引擎对照，入门级办公电脑仍待实机验证。
+
+## 构建交互网页
 
 制作端使用 Node.js 22 或更高版本，无需安装依赖。只需要把生成的 HTML 文件发给接收者。用现代浏览器直接打开，首次播放也可以离线。
 
@@ -27,8 +66,6 @@ node wl.mjs web examples/skerry/main.wl --verify -o Skerry.html
 [双星之舞](examples/binary/main.wl) 使用 WebAssembly 和矢量图形，关闭 GPU 加速也能运行。拖动滑块改变质量比、间距和轨道倾角，拖动星图调整视角。左右方向键切换章节，上下方向键调整参数，空格暂停，R 重置。
 
 ![双星之舞](evidence/binary.png)
-
-三维短片和游戏需要浏览器支持 WebGPU。三维层按实际负载调整内部渲染分辨率，矢量层独立绘制文字、线条和曲线。[查看浏览器实测及限制](docs/WEB.md)。
 
 ## 本地开发预览
 
@@ -55,7 +92,7 @@ node wl.mjs verify examples/skerry/main.wl
 
 `npm test` 运行自动化测试。浏览器测试需要 Chrome 和可用的硬件 WebGPU 适配器。若程序找不到 Chrome，可将环境变量 `CHROME` 指向浏览器可执行文件。
 
-当前版本为实验性 MVP。校验器检查特定程序的中间表示变换。详见[验证范围](docs/IR.md)和[实测限制](REPORT.md)。运行时请使用可信源码。性能数据来自特定设备，帧耗时会受场景、分辨率和机器负载影响。
+请仅运行可信源码和网页。详见[验证范围](docs/IR.md)和[实测限制](REPORT.md)。
 
 `npm run verify` 校验三个示例。运行 `npm run bench` 可复测性能并与 `baseline/` 对照，结果会覆盖 `evidence/` 中的测量文件。
 

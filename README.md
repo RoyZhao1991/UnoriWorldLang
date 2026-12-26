@@ -2,17 +2,56 @@
 
 [简体中文](README.zh-CN.md) · [Language reference](docs/LANGUAGE.md) · [Verification scope](docs/IR.md) · [Measurements](REPORT.md) · [Apache-2.0](LICENSE)
 
-**UnoriWorldLang** is an experimental programming language for real-time 3D animation and interactive worlds. It is an open-source component of **Unori**, published by [Roy Zhao](https://github.com/RoyZhao1991). It runs on its own without an account or the Unori client.
+**A programming language for building interactive 3D worlds with AI.** Write the scene, materials, motion and controls in `.wl`. The compiler turns them into a single interactive HTML file using WebAssembly and WebGPU. Open it offline without a model, account, server or Unori installation.
 
-Write the scene, camera, simulation and controls in `.wl`. The compiler emits a WebAssembly module containing the program, WGSL shaders, meshes at several detail levels and a spatial index. The browser host handles input and submits drawing commands directly to WebGPU.
+[Download Binary Stars · 66 KiB](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/binary/index.html) · [Read the program](examples/binary/main.wl) · [See how the compiler works](docs/LANGUAGE.md#compiler-pipeline)
+
+Save the demo as an HTML file and open it in a browser. Drag the mass slider to see both stars change their orbits. This vector example runs without WebGPU. The two 3D worlds below require WebGPU.
 
 | [First Light at the Orrery](examples/orrery/main.wl) · 50-second film | [Skerry](examples/skerry/main.wl) · playable game |
 | --- | --- |
 | ![A mechanical solar system glows in a circle of standing stones](evidence/film-3.jpg) | ![A blue and gold ball on a grassy island](evidence/game-1.jpg) |
 
-## Open an interactive page
+## Why a language?
 
-[Download Binary Stars and open it offline](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/binary/index.html)
+**The compiler can catch a mistake that changes how a world behaves on a faster display.** In this complete program, the dot moves in fixed simulation steps. Space resets it. Drawing extra frames cannot speed it up.
+
+```wl
+program "Orbit" { tick_rate: 60hz, aspect: 1.7777778 }
+state angle: f32 = 0.0
+
+on tick(dt) { angle += dt }
+on key "Space" down { angle = 0.0 }
+on view(_alpha) {
+  let p = vec2(640.0, 360.0) + vec2(cos(angle), sin(angle)) * 180.0
+  circle(p, 24.0, vec4(#58c7ff, 1.0))
+}
+```
+
+Save this as `orbit.wl` and run `node wl.mjs web orbit.wl --verify -o Orbit.html` from the repository root. Open `Orbit.html` in a browser.
+
+Try adding `angle += 0.1` inside `on view`. The compiler returns `E0240` and points to the state write, even if the write is hidden behind a function call in another module. An AI authoring tool can read the exact location and repair hint through `node wl.mjs check orbit.wl --json`. [Phases and effects](docs/LANGUAGE.md#phases-and-effects)
+
+- **Compute once where possible.** The compiler builds up to five levels of detail per mesh and a spatial index for static objects. At runtime, WebAssembly handles simulation and selects geometry for the actual camera. The JavaScript host submits draws to WebGPU. [Geometry and visibility](docs/LANGUAGE.md#geometry-detail-and-visibility)
+- **Check each optimized program.** With `--verify`, an independent validator compares the intermediate code before and after optimization for simulation, culling and draw lists. A safety check stays if its removal cannot be proved. The checker runs at build time. Shaders, the browser host and the final machine code are outside the proof. [Verification scope](docs/IR.md#what-verify-checks)
+- **Keep text and diagrams sharp.** Text, lines and curves use a separate SVG layer. When a device struggles, the renderer can lower the moving 3D resolution independently and restore it on a still frame. [Zoom and playback tests](docs/WEB.md)
+
+## What got faster?
+
+The [original 0.1 benchmark](REPORT.md#speed-this-version-against-the-first-one) compared two versions of this engine on one Apple M4 in Chrome at 1920 × 1080. Both replayed the same input with matching state, triangle counts and quality settings. Each GPU timing series contains 192 frames. Across four sampled states per scene, the largest pixel difference was one level out of 255.
+
+| Metric | Frozen first build | Optimized build | Reduction |
+| --- | ---: | ---: | ---: |
+| Orrery · median GPU frame time | 10.416 ms | 9.312 ms | 10.6% |
+| Skerry · median GPU frame time | 10.463 ms | 8.411 ms | 19.6% |
+| Skerry · P95 GPU frame time | 16.038 ms | 11.913 ms | 25.7% |
+| Skerry · GPU texture memory | 180.6 MB | 122.6 MB | 32.1% |
+
+[Raw data](evidence/results.json) · [Separate 0.2 adaptive resolution test](docs/WEB.md). In the latter, the film went from 29.74 to 57.90 FPS in a short trial on an emulated 4K display. Its moving 3D buffer ended at 2227 × 1253. That gain came with a resolution trade-off.
+
+UnoriWorldLang is an experimental open-source component of **Unori**, published by [Roy Zhao](https://github.com/RoyZhao1991). Point lights currently cast no shadows, and detail levels can switch visibly. The results above cover two scenes on one machine. Comparisons with other engines and tests on entry-level PCs remain open.
+
+## Build an interactive page
 
 Use Node.js 22 or later on the **authoring** machine. There are no package dependencies.
 
@@ -22,11 +61,11 @@ cd UnoriWorldLang
 node wl.mjs web examples/binary/main.wl --verify -o Binary.html
 ```
 
-Open `Binary.html` in a modern browser, even offline. Share that one file. The viewer only needs a browser. [Binary Stars](examples/binary/main.wl) is a Chinese-language interactive orbital diagram. It works without WebGPU. Drag the slider to vary the mass ratio, distance or viewing angle. Drag the sky to rotate the view. Use the arrow keys to change chapters or adjust the slider, Space to pause and R to reset.
+Open `Binary.html` in a modern browser. In this Chinese-language demo, drag the slider to vary the mass ratio, distance or viewing angle. Drag the sky to rotate the view. Use the arrow keys to change chapters or adjust the slider, Space to pause and R to reset.
 
 ![Interactive orbital diagram with a mass slider and two stars](evidence/binary.png)
 
-The two 3D examples require WebGPU. Build them the same way.
+Build the film and game with the same command.
 
 ```sh
 node wl.mjs web examples/orrery/main.wl --verify -o Orrery.html
@@ -56,7 +95,7 @@ Try changing `GRAVITY` in [the game](examples/skerry/main.wl). Reload the browse
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | Runs the language tests and opens both examples in a disposable Chrome profile. The browser tests require hardware WebGPU. Set `CHROME` to your executable if needed. |
+| `npm test` | Runs the language tests and runs the examples in disposable Chrome profiles. The browser tests require hardware WebGPU. Set `CHROME` to your executable if needed. |
 | `npm run verify` | Checks transformations of the typed intermediate representation for all three examples. See the [verification scope](docs/IR.md) for assumptions and exclusions. |
 | `npm run bench` | Compares the current version with the frozen compiler and runtime in `baseline/`. This overwrites results in `evidence/`. Run it on an idle machine. |
 
@@ -81,11 +120,11 @@ node wl.mjs inspect file.wl [--ir | --wgsl | --proofs | --meta]
 | [docs/LANGUAGE.md](docs/LANGUAGE.md) | grammar, types, scope, events, time, effects, errors |
 | [docs/IR.md](docs/IR.md) | typed IR semantics, what is verified and what is trusted |
 | [REPORT.md](REPORT.md) | measurements, evidence and limits |
-| `examples/binary`, `examples/orrery`, `examples/skerry` | the diagram, film and game; `examples/shared` is a mesh module both import |
+| `examples/binary`, `examples/orrery`, `examples/skerry` | the diagram, film and game. The two 3D programs share meshes in `examples/shared` |
 | `src/` | lexer, parser, checker, IR, optimizer, WebAssembly and WGSL output, mesh detail and BVH |
-| `verify/` | independent checker for the optimizer: exact semantics, solver, certificate checker, validator; not used by `src/` or `runtime/` |
+| `verify/` | independent build-time validator, solver and certificate checker |
 | `lib/` | standard library and the visibility code, written in UnoriWorldLang |
-| `runtime/` | browser host and WebGPU renderer; knows nothing about either program |
+| `runtime/` | browser host and WebGPU renderer shared by the examples |
 | `tests/` | test suites, Chrome driver, benchmark |
 | `baseline/` | the first version, frozen, only for the speed comparison |
 
