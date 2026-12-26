@@ -14,6 +14,11 @@ export function webPage({ wasm, meta }) {
     return '';
   });
   const scripts = modules.filter(n => !vectorOnly || n !== 'render.js').map(runtime);
+  if (!vectorOnly) {
+    const line = "import { patchKernel, patchCache } from './patches.js';";
+    if (!scripts.at(-1).includes(line)) throw new Error('Missing patch runtime import');
+    scripts[scripts.length-1] = scripts.at(-1).replace(line, () => runtime('patches.js'));
+  }
   const shaders = vectorOnly ? [] : ['render.wgsl','post.wgsl'].map(runtime);
   const code = scripts.concat(src).join('\n');
   const html = runtime('index.html');

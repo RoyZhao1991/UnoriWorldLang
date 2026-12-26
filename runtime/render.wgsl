@@ -1,7 +1,7 @@
 // Generic renderer. Program-specific surface, displace and sky functions are appended by the host from the compiled module.
 struct Inst { p: vec4f, rot: vec4f, s: vec4f, tint: vec4f }
 struct Light { p: vec4f, c: vec4f }
-@group(0) @binding(0) var<uniform> F: array<vec4f, 24>;
+@group(0) @binding(0) var<uniform> F: array<vec4f, 25>;
 @group(0) @binding(1) var<uniform> lights: array<Light, 32>;
 @group(0) @binding(2) var<uniform> U: array<vec4f, U_COUNT>;
 @group(0) @binding(3) var<storage, read> insts: array<Inst>;
@@ -10,6 +10,7 @@ struct Light { p: vec4f, c: vec4f }
 @group(1) @binding(1) var shadowCmp: sampler_comparison;
 @group(1) @binding(2) var envMap: texture_2d<f32>;
 @group(1) @binding(3) var envSmp: sampler;
+@group(1) @binding(4) var mirrorMap: texture_2d<f32>;
 @group(2) @binding(0) var<uniform> cascade: vec4u;
 
 fn safe_normalize2(v: vec2f) -> vec2f { let l = length(v); return select(vec2f(0.0), v / l, l > 0.0); }
@@ -58,7 +59,7 @@ fn brdf(n: vec3f, v: vec3f, l: vec3f, albedo: vec3f, f0: vec3f, rough: f32, meta
   let k = a * 0.5; let G = 1.0 / ((nv * (1.0 - k) + k) * (nl * (1.0 - k) + k) * 4.0); let f = f0 + (1.0 - f0) * pow(1.0 - vh, 5.0);
   return (albedo * (1.0 - metal) * (1.0 - f) / 3.14159265 + f * D * G) * nl;
 }
-fn shade(o: VOut, s: S_core_Surface, v: vec3f) -> vec4f {
+fn shade(o: VOut, s: S_core_Surface, v: vec3f, eye: vec3f) -> vec4f {
   let n = normalize(s.normal_); let rough = clamp(s.rough_, 0.06, 1.0); let f0 = mix(vec3f(0.04), s.albedo_, s.metal_); let ng = normalize(o.normal);
   var c = s.glow_; let sun = F[8].xyz; let nl = dot(n, sun);
   if (nl > 0.0 && dot(F[9].xyz, vec3f(1.0)) > 0.0) { c += brdf(n, v, sun, s.albedo_, f0, rough, s.metal_) * F[9].xyz * 3.14159265 * shadow_at(o.world, ng, ign(o.pos.xy)); }
@@ -70,8 +71,24 @@ fn shade(o: VOut, s: S_core_Surface, v: vec3f) -> vec4f {
   let nv = max(dot(n, v), 0.0); let r = reflect(-v, n); let un = env_uv(n); let amb = (env(un, 5.0) + env(un, 6.0)) * 0.5 * F[8].w;
   let fr = f0 + (max(vec3f(1.0 - rough), f0) - f0) * pow(1.0 - nv, 5.0); let horizon = clamp(1.0 + dot(r, ng) * 1.2, 0.0, 1.0);
   c += (s.albedo_ * (1.0 - s.metal_) * (1.0 - fr) * amb + fr * env(env_uv(r), rough * 6.0) * F[8].w * horizon * mix(1.0, 0.65, rough)) * s.ao_;
-  let ray = o.world - F[4].xyz; let dist = length(ray); return vec4f(fog(c, ray / dist, dist), 1.0);
+  let ray = o.world - eye; let dist = length(ray); return vec4f(fog(c, ray / dist, dist), 1.0);
 }
+
+// A second, half-size view of the scene. Transparent texels retain the
+// existing atmosphere. Reflection is evaluated only in the primary pass.
+fn mirrored(p: vec3f) -> vec3f { return vec3f(p.x, 2.0 * F[24].x - p.y, p.z); }
+fn coat(o: VOut, s: S_core_Surface, v: vec3f, base: vec4f) -> vec4f {
+  if (s.mirror_ <= 0.0 || F[24].y == 0.0) { return base; }
+  let n = safe_normalize3(s.normal_);
+  let uv = o.pos.xy / vec2f(F[5].w, F[6].w);
+  let delta = n - vec3f(0.0, 1.0, 0.0);
+  let bend = vec2f(dot(delta, F[0].xyz), -dot(delta, F[1].xyz)) * 0.12;
+  let hit = textureSampleLevel(mirrorMap, mirrorSmp, clamp(uv + bend, vec2f(0.0), vec2f(1.0)), clamp(s.rough_ * 5.0, 0.0, 3.0));
+  let grazing = 1.0 - clamp(dot(n, v), 0.0, 1.0);
+  let k = saturate(s.mirror_) * (0.25 + 0.75 * pow(grazing, 5.0));
+  return vec4f(base.rgb * (1.0 - k * hit.a) + hit.rgb * k, 1.0);
+}
+@group(1) @binding(5) var mirrorSmp: sampler;
 
 // ---- full-screen passes
 struct Full { @builtin(position) pos: vec4f, @location(0) uv: vec2f }

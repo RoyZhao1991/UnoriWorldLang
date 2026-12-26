@@ -8,6 +8,16 @@
 
 将示例保存为 HTML 文件，用浏览器打开。拖动质量比滑块，观察两颗星的轨道如何变化。这个矢量示例无需 WebGPU，下面的两款三维作品需要 WebGPU。
 
+### 听雨 · 0.3
+
+[![月下水榭、花窗和拱桥](evidence/courtyard.png)](examples/courtyard/main.wl)
+
+[下载离线三维场景](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/courtyard/index.html) · [画面对照与实测](docs/RENDERING.md) · [查看曲面公式](examples/courtyard/main.wl)
+
+用支持 WebGPU 的浏览器打开。拖动改变视角，按 **G** 显示坐标轴和网格，**L** 控灯，**M** 切换水面倒影，**空格** 暂停，**H** 切换标题，**R** 复位。开发时可用 `npm run rain` 预览。
+
+`patch` 让模型直接用公式描述曲面。GPU 按视角生成需要的网格，已生成的网格可以重用。在一台 M4 上以 1080p 实测，新造型的 GPU 帧耗时中位数为 **5.55 毫秒**。同造型固定最高精度为 8.11 毫秒，按每种形状的实际最高需求固定精度为 5.81 毫秒，原简化场景为 5.38 毫秒。这组数字不含启动和显示等待。
+
 | 动画短片 · First Light at the Orrery | 可玩示例 · Skerry |
 | --- | --- |
 | [![天文仪与晨光](evidence/film-3.jpg)](examples/orrery/main.wl) | [![小岛上的滚动游戏](evidence/game-1.jpg)](examples/skerry/main.wl) |

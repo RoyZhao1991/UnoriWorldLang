@@ -1,0 +1,154 @@
+{
+  "size": "1920x1080",
+  "states": 48,
+  "reference": "00efcb9",
+  "measured": "2026-12-26T11:25:58.436Z",
+  "adapter": {
+    "vendor": "apple",
+    "architecture": "metal-3",
+    "description": "Apple M4",
+    "fallback": false
+  },
+  "film": {
+    "base": {
+      "n": 192,
+      "median": 6.762439,
+      "p95": 8.355998
+    },
+    "candidate": {
+      "n": 192,
+      "median": 6.857707,
+      "p95": 8.16775
+    },
+    "deltaPct": 1.41,
+    "images": [
+      {
+        "tick": 200,
+        "meanAbs": 0,
+        "pctOver16": 0,
+        "max": 0,
+        "psnr": null
+      },
+      {
+        "tick": 500,
+        "meanAbs": 0,
+        "pctOver16": 0,
+        "max": 0,
+        "psnr": null
+      },
+      {
+        "tick": 800,
+        "meanAbs": 0,
+        "pctOver16": 0,
+        "max": 0,
+        "psnr": null
+      },
+      {
+        "tick": 1100,
+        "meanAbs": 0,
+        "pctOver16": 0,
+        "max": 0,
+        "psnr": null
+      },
+      {
+        "tick": 1400,
+        "meanAbs": 0,
+        "pctOver16": 0,
+        "max": 0,
+        "psnr": null
+      },
+      {
+        "tick": 1700,
+        "meanAbs": 0,
+        "pctOver16": 0,
+        "max": 0,
+        "psnr": null
+      },
+      {
+        "tick": 2000,
+        "meanAbs": 0,
+        "pctOver16": 0,
+        "max": 0,
+        "psnr": null
+      },
+      {
+        "tick": 2300,
+        "meanAbs": 0,
+        "pctOver16": 0,
+        "max": 0,
+        "psnr": null
+      }
+    ]
+  },
+  "game": {
+    "base": {
+      "n": 192,
+      "median": 6.78723,
+      "p95": 8.39533
+    },
+    "candidate": {
+      "n": 192,
+      "median": 6.862937,
+      "p95": 8.290207
+    },
+    "deltaPct": 1.12,
+    "images": [
+      {
+        "tick": 200,
+        "meanAbs": 0,
+        "pctOver16": 0,
+        "max": 0,
+        "psnr": null
+      },
+      {
+        "tick": 500,
+        "meanAbs": 0,
+        "pctOver16": 0,
+        "max": 0,
+        "psnr": null
+      },
+      {
+        "tick": 800,
+        "meanAbs": 0,
+        "pctOver16": 0,
+        "max": 0,
+        "psnr": null
+      },
+      {
+        "tick": 1100,
+        "meanAbs": 0,
+        "pctOver16": 0,
+        "max": 0,
+        "psnr": null
+      },
+      {
+        "tick": 1400,
+        "meanAbs": 0,
+        "pctOver16": 0,
+        "max": 0,
+        "psnr": null
+      },
+      {
+        "tick": 1700,
+        "meanAbs": 0,
+        "pctOver16": 0,
+        "max": 0,
+        "psnr": null
+      },
+      {
+        "tick": 2000,
+        "meanAbs": 0,
+        "pctOver16": 0,
+        "max": 0,
+        "psnr": null
+      },
+      {
+        "tick": 2300,
+        "meanAbs": 0,
+        "pctOver16": 0,
+        "max": 0,
+        "psnr": null
+      }
+    ]
+  }
+}

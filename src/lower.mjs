@@ -265,6 +265,14 @@ export function lower(prog, { bake = false } = {}) {
   exp('init', [], () => { for (const s of prog.states) if (isRt(s)) initStorage(s); for (const s of prog.consts) if (s.ty.k === 'array') initStorage(s); for (const u of prog.uniforms) store({ a: I(0), off: u.addr }, val(u.decl.e)); if (!bake) invoke(reset); });
   if (bake) {
     exp('bake_mesh', ['i32'], ([id]) => { callFn(rtFn('mesh_begin'), []); for (const m of prog.meshes) if (m.fn) emit({ o: 'if', c: B('i32.and', 'i32', cmp('i32.ge_s', id, I(m.id)), cmp('i32.lt_s', id, I(m.id + m.count))), th: into(() => callFn(m.fn, m.fn.params.length ? [B('i32.sub', 'i32', id, I(m.id))] : [])), el: [] }); });
+    // The first 64 bytes are reserved. Return three scalars in scratch
+    // words 1..3, leaving the failure-site word untouched.
+    for (const m of prog.meshes) if (m.patch) {
+      exp('sample_'+m.id, ['i32','f32','f32'], ([id,u,v]) => {
+        const args = m.decl.count ? [id,u,v] : [u,v];
+        store({a:I(0),off:4},callFn(m.patch,args));
+      });
+    }
     exp('bake_world', [], () => prog.world.forEach(w => callFn(w, [])));
   } else {
     const drain = internal('drain_events', [], () => { // FIFO; handlers may emit further events

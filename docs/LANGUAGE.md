@@ -1,7 +1,7 @@
 # UnoriWorldLang reference
 
 UnoriWorldLang (`.wl`) describes a real-time 3D world: its geometry, materials, simulation, input, camera work and time.
-One source compiles to one self-contained WebAssembly file holding the logic, the generated WGSL shaders, the baked meshes with their detail levels, and the spatial index.
+One source compiles to one self-contained WebAssembly file holding the logic, the generated WGSL shaders, mesh data, parametric surface functions, detail levels, and the spatial index.
 
 ## A complete program
 
@@ -64,6 +64,7 @@ Every block runs in one phase, and the compiler rejects anything a phase may not
 
 | Phase | Blocks | Runs | May do |
 |---|---|---|---|
+| compile time and GPU | `patch` | compiler sampling and on-demand GPU grids | pure map from a pair of coordinates to a position |
 | compile time | `mesh` | in the compiler | build geometry |
 | compile time | `world` | in the compiler | `place` static objects |
 | simulation | `on start`, `on tick`, `on key`, `on pointer …`, `on <event>` | fixed steps, WebAssembly | read and write state, `emit`, `restart`, `print` |
@@ -83,7 +84,7 @@ Comments start with `//`. A newline or `;` ends a statement. A line continues in
 
 ```ebnf
 module    = { decl } ;
-decl      = [ "pub" ] ( use | const | state | uniform | struct | fn | event | on | mesh | material | sky | timeline | world | program ) ;
+decl      = [ "pub" ] ( use | const | state | uniform | struct | fn | event | on | mesh | patch | material | sky | timeline | world | program ) ;
 use       = "use" NAME "from" STRING ;
 const     = "const" NAME ":" type "=" expr ;            state = "state" … ;   uniform = "uniform" … ;   (* same shape *)
 struct    = "struct" NAME "{" { NAME ":" type [ "=" expr ] sep } "}" ;
@@ -93,6 +94,7 @@ on        = "on" ( "start" | "tick" "(" NAME ")" | "view" "(" NAME ")" | "key" S
           | "pointer" ( "move" | "down" | "up" | "wheel" ) names | [ NAME "." ] NAME names ) block ;
 names     = "(" [ NAME { "," NAME } ] ")" ;
 mesh      = "mesh" NAME ( block | "[" expr "]" "(" NAME ")" block | "from" STRING ) ;
+patch     = "patch" NAME [ "[" expr "]" ] names [ "spans" "(" expr "," expr ")" ] block ;
 material  = "material" NAME "{" "surface" "(" NAME ")" block [ "displace" "(" NAME ")" block ] "}" ;
 sky       = "sky" "(" NAME ")" block ;
 world     = "world" block ;
@@ -155,6 +157,31 @@ The compiler builds up to five detail levels per mesh with quadric-error edge co
 
 `program` settings: `tick_rate` (default 60hz), `frame_ms`, `triangles`, `draws` and `lod_px`. `triangles` is enforced at run time as above. `frame_ms` and `draws` are targets that the benchmark checks.
 
+### Parametric patches
+
+A `patch` is a pure function on the unit square returning a position in object space. `u` and `v` have type `f32`. A family such as `patch Roof[4](side,u,v)` takes a leading `i32` variant index. Instances use the same `place` and `draw` syntax as meshes. The front normal points along ∂p/∂u × ∂p/∂v. Reverse one coordinate to flip the surface. A patch has no end caps unless the program builds them.
+
+```wl
+use profile from "std/profile"
+patch Shaft(u,v) {
+  return profile.lathe(u,3.6*v,0.158-0.021*v)
+}
+patch Star(u,v) spans(10,1) {
+  let q=profile.star(u,5,0.48)
+  return vec3(q.x,2.0*v-1.0,q.y)
+}
+```
+
+`spans(a,b)` partitions each axis into equal intervals. Both counts must be constant integers in 1…64 and default to 1. Every grid retains the partition boundaries. Both sides have their own normal at a crease. A flat-sided star prism uses ten strips even at its coarsest setting. `std/profile` also provides `polygon(turn,sides)`, `point(turn)`, `wave(turn)` and `zigzag(turn)`. Declare twice as many spans as cycles for sharp triangular waves. Use ordinary arithmetic and pure helper functions to combine profiles into a surface.
+
+The compiler evaluates the same typed body in temporary Wasm and emits WGSL for the device. State, uniforms, drawing and other effects are forbidden in patch bodies. Move instances in `on view`. Use a regular `mesh` with `displaced` bounds for vertex displacement. Up to five grids use at most 128 intervals per axis. Curvature, bounds and projected errors are sample estimates. Very narrow features may be missed. Split high-frequency shapes into smaller domains. Separate patches do not automatically stitch their borders. The verifier checks CPU optimization, with no proof of the WGSL geometry or visual fidelity.
+
+### Coordinate frames
+
+The default up direction is +Y. `transform_point(t,p)` places a local point in world space. `std/space.anchor(t,p)` returns an offset frame preserving the parent orientation and scale. Give that result a name and reuse it for geometry, light and annotations. `std/space.local(t,p)` converts a world point back to local coordinates for a unit rotation and nonzero scales. Transform composition cannot represent shear.
+
+After setting the camera in `on view`, `hud_project(world)` returns the projected HUD coordinates in `xy` and positive camera depth in `z`, or `z = -1` outside the depth range. `space.grid(frame,pitch,radius)` draws an XZ reference grid. `space.axes(frame,length)` draws local RGB directions. Both are SVG guides drawn over the scene. See [Listening to Rain](../examples/courtyard/main.wl) and press G.
+
 ## Scene statements
 
 | Statement | Fields (defaults in `lib/core.wl`) |
@@ -163,9 +190,10 @@ The compiler builds up to five detail levels per mesh with quadric-error edge co
 | `sun` | `dir`, `color`, `ambient`, `shadow_range` |
 | `light` | `at`, `color`, `radius` (point light, no shadow) |
 | `fog` | `color`, `density`, `falloff`, `base`, `shafts` |
+| `reflection` | `height` of one horizontal plane, enabled for this frame |
 | `grade` | `exposure`, `bloom`, `vignette`, `saturation`, `tint`, `fade` |
 
-`surface(f)` receives a `Fragment` (`world`, `local`, `normal`, `view`, `tint`, `uv`, `time`, `dist`) and returns a `Surface` (`albedo`, `normal`, `rough`, `metal`, `glow`, `ao`). `displace(v)` receives a `Vertex` and returns a world-space offset. `sky(d)` returns the colour in direction `d`, and also lights the scene.
+`surface(f)` receives a `Fragment` (`world`, `local`, `normal`, `view`, `tint`, `uv`, `time`, `dist`) and returns a `Surface` (`albedo`, `normal`, `rough`, `metal`, `glow`, `ao`, `mirror`). `mirror` defaults to zero. A positive value samples the reflected scene when the camera is above the plane. The half-resolution view clips geometry below the plane and has no nested reflection. `displace(v)` receives a `Vertex` and returns a world-space offset. `sky(d)` returns the colour in direction `d`, and also lights the scene.
 
 ## Drawing vector content
 

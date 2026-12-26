@@ -53,8 +53,9 @@ export function emitWgsl(prog, diags) {
   const fnText = (f, n) => `fn ${n}(${f.params.map(p => `${V(p.name)}: ${ty(p.ty)}`).join(', ')}) -> ${ty(f.ret)} ${block(f.body, 0)}`;
   const core = n => ty(prog.core.syms.get(n).ty); core('Fragment'); core('Surface'); core('Vertex');
   const mats = prog.materials.map(m => ({ name: m.name, surface: fname(m.fns.surface), displace: m.fns.displace ? fname(m.fns.displace) : null }));
+  const patches = prog.meshes.filter(m=>m.patch).map(m=>({id:m.id, fn:fname(m.patch), indexed:!!m.decl.count}));
   const sky = prog.sky ? fname(prog.sky) : null;
   out.push(...structs.values(), ...consts.values(), ...fns.values());
   const reach = (f, seen = new Set()) => { if (!seen.has(f)) { seen.add(f); uses.get(f).calls.forEach(g => reach(g, seen)); } return seen; }, skySlots = prog.sky ? [...new Set([...reach(prog.sky)].flatMap(f => [...uses.get(f).slots]))].sort((a, b) => a - b) : [];
-  return { code: out.join('\n'), mats, sky, skySlots, clock };
+  return { code: out.join('\n'), patches, mats, sky, skySlots, clock };
 }

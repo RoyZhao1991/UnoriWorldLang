@@ -1,6 +1,6 @@
 {
   "name": "unoriworldlang",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "bin": {
@@ -10,13 +10,14 @@
     "node": ">=22"
   },
   "scripts": {
+    "rain": "node wl.mjs run examples/courtyard/main.wl",
     "binary": "node wl.mjs run examples/binary/main.wl",
     "film": "node wl.mjs run examples/orrery/main.wl",
     "game": "node wl.mjs run examples/skerry/main.wl --port 8421",
     "test": "npm run test:headless && npm run test:browser",
     "test:headless": "node --test \"tests/!(*.browser).test.mjs\"",
     "test:browser": "node --test --test-concurrency=3 \"tests/*.browser.test.mjs\"",
-    "verify": "node wl.mjs verify examples/binary/main.wl && node wl.mjs verify examples/orrery/main.wl && node wl.mjs verify examples/skerry/main.wl",
+    "verify": "node wl.mjs verify examples/binary/main.wl && node wl.mjs verify examples/orrery/main.wl && node wl.mjs verify examples/skerry/main.wl && node wl.mjs verify examples/courtyard/main.wl",
     "bench": "node tests/bench.mjs verify && node tests/bench.mjs cpu && node tests/bench.mjs gpu && node tests/bench.mjs compare && node tests/bench.mjs software"
   },
   "description": "Unori’s experimental language for real-time 3D animation and interactive worlds, targeting WebAssembly and WebGPU.",

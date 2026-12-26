@@ -8,6 +8,16 @@
 
 Save the demo as an HTML file and open it in a browser. Drag the mass slider to see both stars change their orbits. This vector example runs without WebGPU. The two 3D worlds below require WebGPU.
 
+### Listening to Rain · 0.3
+
+[![A moonlit garden with a carved screen, curved roof and footbridge](evidence/courtyard.png)](examples/courtyard/main.wl)
+
+[Download the offline 3D scene](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/courtyard/index.html) · [Compare images and timings](docs/RENDERING.md) · [Read the surface equations](examples/courtyard/main.wl)
+
+Drag to move the camera. Press **G** for axes and a grid, **L** for lanterns, **M** for reflections, **Space** to pause, **H** for the caption and **R** to reset. Requires WebGPU. Run `npm run rain` to preview the source.
+
+A `patch` defines a surface with two parameters. The GPU generates only the grids requested by the views and reuses them. On one M4 at 1080p, median GPU time was **5.55 ms** versus 8.11 ms for maximum detail and 5.81 ms for a fixed level chosen per shape. The simpler original scene used 5.38 ms. These figures exclude startup and presentation.
+
 | [First Light at the Orrery](examples/orrery/main.wl) · 50-second film | [Skerry](examples/skerry/main.wl) · playable game |
 | --- | --- |
 | ![A mechanical solar system glows in a circle of standing stones](evidence/film-3.jpg) | ![A blue and gold ball on a grassy island](evidence/game-1.jpg) |

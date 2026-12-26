@@ -25,7 +25,7 @@ test('live playback, Space, arrows and the scrub bar work with real input', asyn
 test('a frame whose inputs did not change costs no GPU work and stays on screen; any change draws again', async () => {
   await p.ev('wl.restart()'); await p.ev(PROBE); await seek(20); await p.ev(`wl.push('key', wl.prog.meta.keys.Space, 1); wl.step(200)`); const work = async () => (await p.ev('probe.frame({timed:false})')).work, shot = async () => (await p.cdp('Page.captureScreenshot', { format: 'png' })).data;
   assert.equal((await work()).passes, 26); const a = await shot(); for (let i = 0; i < 3; i++) { await p.ev('wl.step(1)'); assert.deepEqual(await work(), {}); } assert.equal(await shot(), a, 'the picture stays');
-  await p.pixels(); assert.equal((await work()).passes, 19, 'a readback draws elsewhere, so the canvas is drawn again; the sky map is still good'); assert.equal(await shot(), a); await p.ev('wl.opts({})'); assert.equal((await work()).passes, 19);
+  await p.pixels(); assert.equal((await work()).passes, 16, 'redraw the canvas while reusing the sky and all three cached shadow maps'); assert.equal(await shot(), a); await p.ev('wl.opts({})'); assert.equal((await work()).passes, 16);
   await seek(23); const w = await work(); assert.ok(w.passes >= 20 && w.uploads >= 2, JSON.stringify(w)); assert.notEqual(await shot(), a);
 });
 test('a trap shows the source position; restarting recovers', async () => {

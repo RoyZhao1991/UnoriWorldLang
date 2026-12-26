@@ -1,7 +1,7 @@
 import { lex } from './lexer.mjs';
 
 export const RESERVED = new Set(['use', 'pub', 'const', 'state', 'uniform', 'struct', 'fn', 'on', 'let', 'var', 'if', 'else', 'while', 'for', 'in', 'return', 'break', 'continue', 'true', 'false', 'draw', 'place', 'emit', 'with']);
-const DECLS = new Set(['use', 'pub', 'const', 'state', 'uniform', 'struct', 'fn', 'event', 'on', 'mesh', 'material', 'sky', 'timeline', 'world', 'program', '@']);
+const DECLS = new Set(['use', 'pub', 'const', 'state', 'uniform', 'struct', 'fn', 'event', 'on', 'mesh', 'patch', 'material', 'sky', 'timeline', 'world', 'program', '@']);
 const PREC = { '||': 1, '&&': 2, '==': 3, '!=': 3, '<': 4, '<=': 4, '>': 4, '>=': 4, '|': 5, '^': 6, '&': 7, '<<': 8, '>>': 8, '+': 9, '-': 9, '*': 10, '/': 10, '%': 10 };
 const join = (a, b) => [a[0], a[1], b[2]];
 class Bail extends Error {}
@@ -163,7 +163,7 @@ export function parse(text, file, diags) {
     const attrs = {}; const s = peek().sp;
     while (eatOp('@')) { const n = ident('an attribute'); attrs[n.v] = eatOp('(') ? [next().v, op(')')][0] : true; nls(); }
     const pub = !!eatId('pub'), t = peek(), D = o => ({ pub, attrs, sp: join(s, toks[p - 1].sp), ...o });
-    if (t.k !== 'id' || !DECLS.has(t.v)) fail(`expected a declaration, found ${show(t)}`, t, 'top level allows use, const, state, uniform, struct, fn, event, on, mesh, material, sky, timeline, world and program');
+    if (t.k !== 'id' || !DECLS.has(t.v)) fail(`expected a declaration, found ${show(t)}`, t, 'top level allows use, const, state, uniform, struct, fn, event, on, mesh, patch, material, sky, timeline, world and program');
     next();
     switch (t.v) {
       case 'use': { const n = ident('a module alias'); kw('from'); const f = str('a module path'); return D({ k: 'use', name: n.v, path: f.v, nsp: n.sp, psp: f.sp }); }
@@ -181,6 +181,14 @@ export function parse(text, file, diags) {
         if (name === 'pointer') sub = next().v;
         let mod = null; if (eatOp('.')) { mod = name; name = ident('an event name').v; }
         const ps = isOp('(') ? params(false) : []; const d = D({ k: 'on', name, mod, arg, sub, params: ps, nsp: n.sp }); d.body = block(); return d;
+      }
+      case 'patch': {
+        const n = ident('a parametric surface name');
+        let count = null;
+        if (eatOp('[')) { count = expr(); op(']'); }
+        const d = D({ k:'mesh', patch:true, name:n.v, nsp:n.sp, count, params:params(false) });
+        if (eatId('spans')) { op('('); const u=expr(); op(','); d.spans=[u,expr()]; op(')'); }
+        d.body = block(); return d;
       }
       case 'mesh': {
         const n = ident('a mesh name'); if (eatId('from')) { const f = str('an .obj path'); return D({ k: 'mesh', name: n.v, nsp: n.sp, file: f.v, psp: f.sp, params: [] }); }

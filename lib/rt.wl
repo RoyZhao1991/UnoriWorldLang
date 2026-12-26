@@ -10,7 +10,7 @@ const BAKE_V: i32 = 1
 const BAKE_T: i32 = 1
 const BAKE_P: i32 = 1
 const LODS: i32 = 5
-const VIEWS: i32 = 4         // camera + 3 shadow cascades
+const VIEWS: i32 = 4         // camera + 3 shadow cascades + optional mirror
 const MAX_DYN: i32 = 4096
 const MAX_LIGHTS: i32 = 32
 
@@ -28,7 +28,7 @@ struct LightRec { pos: vec3, radius: f32, color: vec3, pad: f32 }
 @rt @baked state lod_tris: [i32; N_MESH * LODS] = [0; 1]
 @rt @baked state batch_mesh: [i32; N_BATCH] = [0; 1]
 
-@rt state frame: [vec4; 24] = [vec4(0.0); 24]
+@rt state frame: [vec4; 25] = [vec4(0.0); 25]
 @rt state lights: [LightRec; MAX_LIGHTS] = [LightRec { pos: vec3(0.0), radius: 0.0, color: vec3(0.0), pad: 0.0 }; MAX_LIGHTS]
 @rt state cam: Camera = Camera { eye: vec3(0.0, 2.0, 8.0), look: vec3(0.0) }
 @rt state sun: Sun = Sun { dir: vec3(0.0, 1.0, 0.0) }
@@ -44,17 +44,30 @@ struct LightRec { pos: vec3, radius: f32, color: vec3, pad: f32 }
 @rt state n_visible: i32 = 0
 @rt state first: [i32; N_BATCH * LODS * VIEWS] = [0; N_BATCH * LODS * VIEWS]
 @rt state count: [i32; N_BATCH * LODS * VIEWS] = [0; N_BATCH * LODS * VIEWS]
-@rt state stats: [i32; 16] = [0; 16]                             // per view: instances, triangles, draws, nodes tested
+@rt state stats: [i32; 20] = [0; 20]                             // per view: instances, triangles, draws, nodes tested
 @rt state cmd: [f32; 8192] = [0.0; 8192]
 @rt state cmd_n: i32 = 0
 
 // ---- scene statements
+@eff(draw) pub fn set_reflection(r: Reflection) { frame[24] = vec4(r.height, 1.0, 0.0, 0.0) }
 @eff(draw) pub fn set_camera(c: Camera) { cam = c }
 @eff(draw) pub fn set_sun(s: Sun) { sun = s }
 @eff(draw) pub fn set_light(l: Light) { if n_lights < MAX_LIGHTS { lights[n_lights] = LightRec { pos: l.at, radius: l.radius, color: l.color, pad: 0.0 }; n_lights += 1 } }
 @eff(draw) pub fn set_fog(f: Fog) { frame[10] = vec4(f.color, f.density); frame[11] = vec4(f.falloff, f.base, f.shafts, 0.0) }
 @eff(draw) pub fn set_grade(g: Grade) { frame[12] = vec4(g.exposure, g.bloom, g.vignette, g.saturation); frame[13] = vec4(g.tint, g.fade) }
 @eff(draw) pub fn hud_size() -> vec2 { return vec2(720.0 * screen.x / screen.y, 720.0) }
+
+// xy is measured in the same units as the vector overlay. z is signed
+// view depth. Points inside the near plane and beyond range are invalid.
+@eff(draw) pub fn hud_project(p: vec3) -> vec3 {
+  let fwd = normalize(cam.look - cam.eye)
+  let right = normalize(cross(fwd, cam.up))
+  let rel = p - cam.eye
+  let depth = dot(rel, fwd)
+  if depth < cam.near || depth > cam.range { return vec3(0.0,0.0,-1.0) }
+  let xy = vec2(dot(rel,right),-dot(rel,cross(right,fwd)))
+  return vec3(hud_size()*0.5 + xy*(360.0/(depth*tan(cam.fov*0.5))),depth)
+}
 
 fn sphere_of(mesh: i32, x: Transform) -> vec4 {
   let s = mesh_sphere[mesh]
@@ -198,12 +211,22 @@ fn cull(view: i32, lod_px: f32, k: f32, blur: f32) {
 
 // ---- frame
 @eff(draw) pub fn view_begin(w: f32, h: f32) {
+  if VIEWS == 5 { frame[24] = vec4(0.0) }
   screen = vec2(w, h); n_dyn = 0; n_lights = 0
   sun = Sun { dir: vec3(0.3, 0.9, 0.2), color: vec3(0.0) }
   set_fog(Fog { color: vec3(0.0) })
   set_grade(Grade {})
 }
 fn split(k: i32) -> f32 { return sun.shadow_range * (if k == 0 { 0.12 } else { if k == 1 { 0.36 } else { 1.0 } }) }
+
+fn camera_planes(e: vec3, right: vec3, up: vec3, fwd: vec3) {
+  plane(0, right + fwd, -dot(right + fwd, e))
+  plane(1, fwd - right, -dot(fwd - right, e))
+  plane(2, up + fwd, -dot(up + fwd, e))
+  plane(3, fwd - up, -dot(fwd - up, e))
+  plane(4, fwd, -dot(fwd, e))
+  plane(5, -fwd, dot(fwd, e) + cam.range)
+}
 
 @eff(draw) pub fn view_end() {
   let fwd = normalize(cam.look - cam.eye)
@@ -247,12 +270,7 @@ fn split(k: i32) -> f32 { return sun.shadow_range * (if k == 0 { 0.12 } else { i
   var px = opts[0]
   for pass in 0..6 {   // coarsen until the whole frame fits the triangle budget; depends only on the camera and scene
     n_visible = 0
-    plane(0, right / tx + fwd, -dot(right / tx + fwd, e))
-    plane(1, fwd - right / tx, -dot(fwd - right / tx, e))
-    plane(2, up / ty + fwd, -dot(up / ty + fwd, e))
-    plane(3, fwd - up / ty, -dot(fwd - up / ty, e))
-    plane(4, fwd, -dot(fwd, e))
-    plane(5, -fwd, dot(fwd, e) + cam.range)
+    camera_planes(e, right / tx, up / ty, fwd)
     cull(0, px, scale, 0.0)
     var tris = stats[1]
     for k in 0..3 {
@@ -268,6 +286,23 @@ fn split(k: i32) -> f32 { return sun.shadow_range * (if k == 0 { 0.12 } else { i
       planes[5] = vec4(0.0, 0.0, 0.0, 1.0)
       if dot(sun.color, sun.color) > 0.0 { cull(1 + k, px * 2.0, scale, 4.0 / (length(a.xyz) * 2048.0)) } else { for b2 in 0..N_BATCH * LODS { count[(1 + k) * N_BATCH * LODS + b2] = 0 }; for q in 0..4 { stats[(1 + k) * 4 + q] = 0 } }
       tris += stats[(1 + k) * 4 + 1]
+    }
+    if VIEWS == 5 {
+      if frame[24].y > 0.0 && e.y > frame[24].x {
+        // Reflect the camera and all six frustum planes in world space.
+        // Geometry outside the direct view can be visible in the mirror.
+        let flip = vec3(1.0, -1.0, 1.0)
+        let me = vec3(e.x, 2.0 * frame[24].x - e.y, e.z)
+        cam.eye = me
+        camera_planes(me, right / tx * flip, up / ty * flip, fwd * flip)
+        cull(4, px, scale * 0.5, 0.0)
+        cam.eye = e
+        tris += stats[17]
+      } else {
+        frame[24] = vec4(0.0)
+        for b in 0..N_BATCH * LODS { count[4 * N_BATCH * LODS + b] = 0 }
+        for q in 0..4 { stats[16 + q] = 0 }
+      }
     }
     opts[3] = px
     if opts[2] <= 0.0 || tris <= BUDGET_TRIS { return }

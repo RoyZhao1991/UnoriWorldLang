@@ -11,7 +11,7 @@ const GEN2 = new Set(['min', 'max', 'step', 'pow', 'atan2']);
 export const LIBM = new Set(['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'exp', 'exp2', 'log', 'log2', 'pow', 'atan2']);
 const INT_OK = new Set(['abs', 'sign', 'min', 'max', 'clamp']);
 const INTRINSICS = [...GEN1, ...GEN2, 'clamp', 'mix', 'smoothstep', 'dot', 'length', 'distance', 'normalize', 'cross', 'reflect', 'len', 'key', 'now', 'restart', 'print', 'text', 'bits', 'from_bits'];
-const SCENE = { camera: 'Camera', sun: 'Sun', light: 'Light', fog: 'Fog', grade: 'Grade' };
+const SCENE = { camera: 'Camera', sun: 'Sun', light: 'Light', fog: 'Fog', grade: 'Grade', reflection: 'Reflection' };
 const KEYS = new Set(['Space', 'Enter', 'Escape', 'Tab', 'Backspace', 'ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight', 'AltLeft', 'AltRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End',
   'Minus', 'Equal', 'Comma', 'Period', 'Slash', 'BracketLeft', 'BracketRight', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(c => 'Key' + c), ...'0123456789'.split('').map(c => 'Digit' + c)]);
 const HANDLERS = { start: [], tick: ['f32'], view: ['f32'], key: [], 'pointer move': ['vec2', 'vec2'], 'pointer down': ['vec2', 'i32'], 'pointer up': ['vec2', 'i32'], 'pointer wheel': ['f32'] };
@@ -20,6 +20,7 @@ const CTX = {
   sim: { what: 'simulation code', ok: ['cpu', 'state.read', 'state.write', 'print'] },
   view: { what: '`on view`', ok: ['cpu', 'state.read', 'uniform.read', 'uniform.write', 'draw', 'print'] },
   world: { what: 'a `world` block', ok: ['cpu', 'place', 'print'] },
+  patch: { what: 'a parametric surface', ok: [] },
   mesh: { what: 'a `mesh` block', ok: ['cpu', 'geom', 'print'] },
   gpu: { what: 'GPU code', ok: ['uniform.read'] },
 };
@@ -34,7 +35,7 @@ const WHY = {
 export function check(entry, readFile, diags, overrides = {}) {
   const modules = new Map(), order = [], fns = [], meshes = [], materials = [], states = [], consts = [], uniforms = [], events = [], handlers = [], batches = new Map(), keys = new Map(), strings = [];
   const err = (code, sp, msg, help, notes) => { diags.error(code, sp, msg, help, notes); return T.err; };
-  let core = null, rt = null;
+  let core = null, rt = null, reflection = false;
 
   // ---- modules
   function load(path, sp, chain) {
@@ -351,6 +352,7 @@ export function check(entry, readFile, diags, overrides = {}) {
       case 'break': case 'continue': if (!loops) err('E0227', s.sp, `\`${s.k}\` outside a loop`); return false;
       case 'return': { if (s.e) ex(s.e, cur.ret); const got = s.e ? s.e.ty : T.void; if (!same(got, cur.ret)) s.e ? (cur.ret === T.void ? err('E0203', s.sp, 'this block does not return a value') : expect(s.e, cur.ret)) : err('E0203', s.sp, `expected a ${cur.ret.name} return value`); return true; }
       case 'scene': {
+        if (s.name === 'reflection') reflection = true;
         const sn = SCENE[s.name]; if (!sn) { s.fields.forEach(f => ex(f.value)); err('E0228', s.nsp, `unknown scene statement \`${s.name}\``, suggest(s.name, Object.keys(SCENE)) ?? `use one of ${Object.keys(SCENE).join(', ')}`); return false; }
         effect('draw', s.sp, `sets the ${s.name}`); s.ty = fieldsOf(s, struct(core.syms.get(sn)), s.nsp); s.fn = rt.syms.get('set_' + s.name); callee(s.fn, s.sp); return false;
       }
@@ -421,8 +423,20 @@ export function check(entry, readFile, diags, overrides = {}) {
   let meshId = 0;
   for (const m of order) for (const s of m.syms.values()) {
     const d = s.decl;
-    if (s.k === 'mesh') { s.id = meshId; s.count = 1; meshes.push(s); if (d.count) { const n = ceval(expr0(d.count, m)); if (!Number.isInteger(n) || n < 1 || n > 4096) err('E0211', d.count.sp, 'mesh array length must be an i32 constant from 1 to 4096'); else s.count = n; if (d.params.length !== 1) err('E0221', s.sp, `mesh array \`${s.name}\` needs one index parameter: \`mesh ${s.name}[N](i)\``); }
-      meshId += s.count; if (d.body) { s.fn = mkFn(m, 'mesh_' + s.name, s.sp, d.params.map(p => ({ ...p, ty: T.i32 })), T.void, d.body); entries.push([s.fn, 'mesh']); } else s.file = resolve(dirname(m.path), d.file); }
+    if (s.k === 'mesh') { s.id = meshId; s.count = 1; meshes.push(s); if (d.count) { const n = ceval(expr0(d.count, m)); if (!Number.isInteger(n) || n < 1 || n > 4096) err('E0211', d.count.sp, 'mesh array length must be an i32 constant from 1 to 4096'); else s.count = n; if (!d.patch && d.params.length !== 1) err('E0221', s.sp, `mesh array \`${s.name}\` needs one index parameter: \`mesh ${s.name}[N](i)\``); }
+      meshId += s.count;
+      if (d.patch) {
+        if (d.spans) s.spans = d.spans.map(e => {
+          const n = ceval(expect(expr0(e, m), T.i32));
+          if (!Number.isInteger(n) || n < 1 || n > 64) err('E0221', e.sp, 'patch spans must be constant integers between 1 and 64');
+          return n;
+        });
+        const arity = d.count ? 3 : 2;
+        if (d.params.length !== arity) err('E0221', s.sp, d.count ? 'a patch family takes (index, u, v)' : 'a patch takes (u, v)');
+        const args = d.params.map((p,i)=>({...p,ty:d.count && !i ? T.i32 : T.f32}));
+        s.patch = mkFn(m, 'patch_'+s.name, s.sp, args, T.vec3, d.body);
+        entries.push([s.patch, 'patch']);
+      } else if (d.body) { s.fn = mkFn(m, 'mesh_' + s.name, s.sp, d.params.map(p => ({ ...p, ty: T.i32 })), T.void, d.body); entries.push([s.fn, 'mesh']); } else s.file = resolve(dirname(m.path), d.file); }
     if (s.k === 'material') { s.id = materials.push(s) - 1; s.fns = {}; const S = n => struct(core.syms.get(n));
       for (const [st, x] of Object.entries(d.stages)) { if (x.params.length !== 1) err('E0221', x.sp, `\`${st}\` takes one parameter`); s.fns[st] = mkFn(m, `${st}_${s.name}`, x.sp, x.params.slice(0, 1).map(p => ({ ...p, ty: S(st === 'surface' ? 'Fragment' : 'Vertex') })), st === 'surface' ? S('Surface') : T.vec3, x.body); entries.push([s.fns[st], 'gpu']); } }
     if (s.k === 'timeline') timeline(s, m);
@@ -461,5 +475,5 @@ export function check(entry, readFile, diags, overrides = {}) {
   for (const [f, c] of entries) checkContext(f, c);
   if (!handlers.some(h => h.on === 'view') && !diags.errors.length) err('E0239', [main.file, 0, 1], 'this program never draws anything', 'add an `on view(alpha) { camera { ... } }` block');
   if (diags.errors.length) throw new CompileError(diags);
-  return { main, modules: order, core, rt, fns, meshes, meshCount: meshId, materials, states, consts, uniforms, events, handlers, batches: [...batches.values()], keys, strings, program: { title: main.name, tick_rate: 60, frame_ms: 16.6, lod_px: 1, triangles: 2000000, draws: 1000, ...program }, sky, world };
+  return { main, modules: order, core, rt, fns, meshes, meshCount: meshId, materials, states, consts, uniforms, events, handlers, batches: [...batches.values()], keys, strings, program: { title: main.name, tick_rate: 60, frame_ms: 16.6, lod_px: 1, triangles: 2000000, draws: 1000, ...program }, sky, world, reflection };
 }

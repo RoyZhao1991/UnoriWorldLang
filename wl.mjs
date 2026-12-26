@@ -18,7 +18,7 @@ const USAGE = `UnoriWorldLang (wl)
   wl inspect <file.wl> [--ir|--wgsl|--proofs|--meta] [-O0]   compiler output (default: build report)`;
 
 export function serve(entry, { port = 0, ...options } = {}) {
-  const types = { html: 'text/html', js: 'text/javascript', wgsl: 'text/plain' }, files = { '/': 'index.html', '/host.js': 'host.js', '/quality.js': 'quality.js', '/vector.js': 'vector.js', '/render.js': 'render.js', '/render.wgsl': 'render.wgsl', '/post.wgsl': 'post.wgsl' };
+  const types = { html: 'text/html', js: 'text/javascript', wgsl: 'text/plain' }, files = { '/': 'index.html', '/host.js': 'host.js', '/quality.js': 'quality.js', '/vector.js': 'vector.js', '/render.js': 'render.js', '/patches.js':'patches.js', '/render.wgsl': 'render.wgsl', '/post.wgsl': 'post.wgsl' };
   const srv = createServer((req, res) => {
     const p = new URL(req.url, 'http://x').pathname, send = (code, type, body) => { res.writeHead(code, { 'content-type': type, 'cache-control': 'no-store' }); res.end(body); };
     if (p === '/program.wasm') { try { const c = compile(entry, { ...options, ...srv.options }); srv.last = c; if (c.diags.list.length) console.log(c.diags.render()); return send(200, 'application/wasm', c.wasm); } catch (e) { console.error(e.message); return send(500, 'text/plain; charset=utf-8', e.message); } }

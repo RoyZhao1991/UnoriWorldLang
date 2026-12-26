@@ -10,6 +10,7 @@ import { lower } from './lower.mjs';
 import { optimize, classify, irSize } from './opt.mjs';
 import { encode } from './wasm.mjs';
 import { emitWgsl } from './wgsl.mjs';
+import { planPatch } from './patch.mjs';
 import { parseObj, finish, buildLods, sphere, buildBvh, LODS } from './mesh.mjs';
 
 const BAKE = { BAKE_V: 262144, BAKE_T: 1572864, BAKE_P: 65536 };
@@ -36,7 +37,7 @@ export function compile(entry, { readFile = defaultRead, opt = true, passes, noL
 
   // ---- stage 1: run `mesh` and `world` blocks at compile time
   t = performance.now();
-  const needBake = first.meshes.some(m => m.fn) || first.world.length; let baked = { placed: [] }; const raw = new Map();
+  const needBake = first.meshes.some(m => m.fn || m.patch) || first.world.length; let baked = { placed: [] }; const raw = new Map();
   for (const m of first.meshes) if (m.file) { let txt; try { txt = readFile(m.file); } catch { diags.error('E0250', m.decl.psp, `cannot read mesh file \`${relative(process.cwd(), m.file)}\``, 'the path is relative to this source file'); throw new CompileError(diags); } try { raw.set(m.id, { ...parseObj(txt), crease: 0.6981317, seal: 0, pad: 0, loss: 0 }); } catch (e) { diags.error('E0251', m.decl.psp, `cannot import mesh: ${e.message}`); throw new CompileError(diags); } }
   if (needBake) {
     const d2 = new Diags(), p2 = check(entry, readFile, d2, { ...BAKE, N_MESH: Math.max(1, first.meshCount), N_BATCH: 1 }), ir = lower(p2, { bake: true }); optimize(ir);
@@ -50,6 +51,13 @@ export function compile(entry, { readFile = defaultRead, opt = true, passes, noL
       if (!ni || bad !== undefined) { diags.error('E0253', m.sp, ni ? `mesh \`${m.name}\` uses vertex ${bad}, but only ${nv} exist` : `mesh \`${m.name}\` has no triangles`, 'build it with `vert`, `tri` and `quad`'); throw new CompileError(diags); }
       const grab = (n, c) => Array.from(f32.subarray(at(n), at(n) + c)); raw.set(m.id + k, { pos: grab('mv', nv * 3), nrm: grab('mn', nv * 3), uv: grab('mu', nv * 2), idx: Array.from(i32.subarray(at('mt'), at('mt') + ni)), crease: f32[o], seal: f32[o + 1], pad: f32[o + 2], loss: f32[o + 3] });
     }
+    for (const m of first.meshes) if (m.patch) {
+      const sample = X['sample_'+m.id], xyz = f32.subarray(1,4);
+      for (let k=0;k<m.count;k++) guard(m.sp, `patch ${m.name}`, () => {
+        const plan = planPatch((u,v)=>{ sample(k,u,v); return xyz; }, noLod, m.spans);
+        raw.set(m.id+k,{...plan, patch:m.id, variant:k, pad:0});
+      });
+    }
     guard(first.world[0]?.sp ?? [0, 0, 1], '`world`', () => X.bake_world());
     const n = i32[at('n_placed')], a = at('placed'); for (let k = 0; k < n; k++) baked.placed.push({ i: i32.slice(a + k * 16, a + k * 16 + 16), f: f32.slice(a + k * 16, a + k * 16 + 16) });
     baked.log = drainCommands(i32, f32, L, p2.strings).prints;
@@ -60,7 +68,19 @@ export function compile(entry, { readFile = defaultRead, opt = true, passes, noL
   t = performance.now();
   const N = Math.max(1, first.meshCount), info = { sphere: new Float32Array(N * 4), lods: new Int32Array(N), err: new Float32Array(N * LODS), tris: new Int32Array(N * LODS) }, verts = [], index = [], table = []; let nv = 0, ni = 0;
   for (let id = 0; id < first.meshCount; id++) {
-    const r = raw.get(id), { m, lods } = processed(r, noLod), s = sphere(m.pos), rad = s[3] + r.pad;
+    const r = raw.get(id);
+    if (r.grids) {
+      info.sphere.set(r.bounds,id*4);
+      info.lods[id]=r.grids.length;
+      const lods=r.grids.map(({u,v,err},l)=>{
+        info.err[id*LODS+l]=err/r.bounds[3];
+        info.tris[id*LODS+l]=2*u*v;
+        return [0,6*u*v];
+      });
+      table.push({base:0, patch:r.patch, variant:r.variant, spans:r.spans, grids:r.grids, lods});
+      continue;
+    }
+    const { m, lods } = processed(r, noLod), s = sphere(m.pos), rad = s[3] + r.pad;
     info.sphere.set([s[0], s[1], s[2], rad], id * 4); info.lods[id] = lods.length; const row = { base: nv, lods: [] };
     lods.forEach((l, k) => { info.err[id * LODS + k] = k ? (l.err + r.loss) / rad : 0; info.tris[id * LODS + k] = l.idx.length / 3; row.lods.push([ni, l.idx.length]); index.push(l.idx); ni += l.idx.length; });
     const n = m.pos.length / 3, b = new Float32Array(n * 8); for (let i = 0; i < n; i++) b.set([m.pos[i * 3], m.pos[i * 3 + 1], m.pos[i * 3 + 2], m.nrm[i * 3], m.nrm[i * 3 + 1], m.nrm[i * 3 + 2], m.uv[i * 2], m.uv[i * 2 + 1]], i * 8);
@@ -76,7 +96,7 @@ export function compile(entry, { readFile = defaultRead, opt = true, passes, noL
 
   // ---- stage 3: final module
   t = performance.now();
-  const over = { N_STATIC: order.length, N_NODES: Math.max(1, nodes.length), N_MESH: N, N_BATCH: Math.max(1, batchMesh.length), BUDGET_TRIS: first.program.triangles, LOD_PX: first.program.lod_px };
+  const over = { VIEWS: first.reflection ? 5 : 4, N_STATIC: order.length, N_NODES: Math.max(1, nodes.length), N_MESH: N, N_BATCH: Math.max(1, batchMesh.length), BUDGET_TRIS: first.program.triangles, LOD_PX: first.program.lod_px };
   const d3 = new Diags(), prog = check(entry, readFile, d3, over), fresh = () => lower(prog); let ir = fresh(), proof;
   lap('lower', t); t = performance.now(); if (opt) optimize(ir, passes); else { ir.stats = { irAfter: irSize(ir) }; classify(ir); } lap('optimize', t); t = performance.now();
   if (opt && verify) { // `verify` is supplied by verify/index.mjs; a check it cannot justify is kept, and any other refusal ships the unoptimized code
@@ -98,6 +118,8 @@ export function compile(entry, { readFile = defaultRead, opt = true, passes, noL
   const cat = (C, list, len) => { const o = new C(len); let p = 0; for (const x of list) { o.set(x, p); p += x.length; } return new Uint8Array(o.buffer); };
   const meta = { title: prog.program.title, aspect: prog.program.aspect, tick: ir.tickSeconds, budget: { frame_ms: prog.program.frame_ms, triangles: prog.program.triangles, draws: prog.program.draws }, lodPx: prog.program.lod_px, keys: Object.fromEntries(prog.keys), strings: prog.strings, materials: wgsl.mats, sky: wgsl.sky, skySlots: wgsl.skySlots, clock: wgsl.clock,
     nStatic: order.length, nodes: nodes.length, lodLevels: LODS, batches: batchMesh, meshes: table, vertices: nv, layout: pick, state: Object.fromEntries(Object.entries(L).filter(([k]) => k.startsWith('state:')).map(([k, v]) => [k.slice(6), v])), stateRange: ir.stateRange, sites: siteInfo(ir, d3) };
+  if (wgsl.patches.length) meta.patches = wgsl.patches;
+  if (prog.reflection) meta.reflection = true;
   if (portable) for (const site of meta.sites) site.path = basename(site.path);
   const enc = new TextEncoder(), wasm = encode(ir, { memBytes: ir.memBytes, data, custom: { 'world.meta': enc.encode(JSON.stringify(meta)), 'world.wgsl': enc.encode(wgsl.code), 'world.vertices': cat(Float32Array, verts, nv * 8), 'world.indices': cat(Uint32Array, index, ni) } });
   lap('encode', t); ms.total = +(performance.now() - T0).toFixed(1);

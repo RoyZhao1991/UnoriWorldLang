@@ -1,0 +1,70 @@
+// Estimate p(u,v) in a build-time Wasm instance. Keep only the function,
+// its bounds and the resolutions, never the sampled vertex payload.
+import { sphere, LODS } from './mesh.mjs';
+
+export function planPatch(sample, noLod = false, spans = [1,1]) {
+  const [su,sv] = spans;
+  const steps = n => 2 ** Math.floor(Math.log2(128/n));
+  const nx=su*steps(su), ny=sv*steps(sv), stride=(nx+1)*3;
+  const p=new Float32Array(stride*(ny+1));
+  let du=0, dv=0, cross=0, hasArea=false;
+  function diff(k,a,b) {
+    let squared=0;
+    for (let j=k; j<k+3; j++) squared += ((p[j]-p[j-a])-(p[j-b]-p[j-a-b])) ** 2;
+    return Math.sqrt(squared);
+  }
+  for (let y=0; y<=ny; y++) for (let x=0; x<=nx; x++) {
+    const k=y*stride+x*3;
+    p.set(sample(x/nx,y/ny),k);
+    if (!Number.isFinite(p[k]+p[k+1]+p[k+2])) throw Error('non-finite surface position');
+    // One-sided domains. No second difference crosses a declared fold.
+    if (x>1 && (x-1)%(nx/su)) du=Math.max(du,diff(k,3,3));
+    if (y>1 && (y-1)%(ny/sv)) dv=Math.max(dv,diff(k,stride,stride));
+    if (x && y) {
+      cross=Math.max(cross,diff(k,3,stride));
+      if (!hasArea) {
+        const a=k-3,b=k-stride;
+        const x1=p[k]-p[a], y1=p[k+1]-p[a+1], z1=p[k+2]-p[a+2];
+        const x2=p[k]-p[b], y2=p[k+1]-p[b+1], z2=p[k+2]-p[b+2];
+        hasArea=x1*y2!==x2*y1 || z1*y2!==z2*y1 || x1*z2!==x2*z1;
+      }
+    }
+  }
+  const bounds=sphere(p), radius=bounds[3];
+  if (!hasArea || !(radius>0 && Number.isFinite(radius))) throw Error('empty or invalid surface');
+  // Independent probes catch undersampling such as a wave that aliases to
+  // a plane on a power-of-two lattice. Estimates are not formal bounds.
+  const noise=radius*3e-6;
+  let residual=0;
+  for(let i=0;i<257;i++) {
+    const u=(i+0.5)/257, v=((i+1)*0.61803398875)%1;
+    const x=u*nx, y=v*ny, a=x%1, b=y%1;
+    const k=Math.floor(y)*stride+Math.floor(x)*3, point=sample(u,v);
+    let r=0;
+    for(let j=0;j<3;j++) {
+      const z=k+j;
+      r+=(point[j] - ((1-b)*((1-a)*p[z]+a*p[z+3])+b*((1-a)*p[z+stride]+a*p[z+stride+3])))**2;
+    }
+    residual=Math.max(residual,Math.sqrt(r));
+  }
+  if (!Number.isFinite(residual) || residual>Math.max(noise*4,(du+dv)*0.6)) {
+    throw Error('surface varies too quickly for the sample grid; split it or declare spans');
+  }
+  du=(du<noise?0:du)*nx*nx;
+  dv=(dv<noise?0:dv)*ny*ny;
+  cross=(cross<noise?0:cross)*nx*ny;
+  const err=(u,v)=>1.25*(du/(8*u*u)+dv/(8*v*v)+cross/(4*u*v));
+  const grids=[];
+  for (let l=0;l<(noLod?1:LODS);l++) {
+    const U=Math.max(su,nx>>l), V=Math.max(sv,ny>>l);
+    const tolerance=Math.max(radius*2/(128>>l)**2,err(U,V)*1.125);
+    let u=su, v=sv;
+    while (err(u,v)>tolerance && (u<U || v<V)) {
+      if (v===V || (u<U && err(2*u,v)<=err(u,2*v))) u*=2;
+      else v*=2;
+    }
+    if (!grids.length || u*v < grids.at(-1).u*grids.at(-1).v) grids.push({u,v,err:err(u,v)});
+  }
+  bounds[3]+=Math.max(err(nx,ny),residual,radius*1e-5);
+  return {bounds,grids,spans};
+}
