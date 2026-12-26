@@ -317,3 +317,22 @@ An opaque coloured clear layer can use twice the path length for a return trip. 
 `std/form.circleSteps(radius:f32,error:f32) -> i32` takes two positive lengths in the same units and returns a multiple of four. The inscribed circle's sagitta is `r(1−cos(π/n)) ≤ rπ²/(2n²)`. The helper rounds the sufficient segment count up to whole quadrants. A request over 16,383 quadrants fails the precondition. This controls the authored cross-section. Distance-dependent simplification is a separate, screen-space decision.
 
 The compiler can split a large, static, opaque indexed mesh into regions. Shared welded boundaries stay pinned. Instancing, transforms and material selection use the original placements. Dynamic or alpha-blended uses keep the mesh intact. Analytic patches retain their own parametric grids. At runtime each visible region can select a different detail level, and its vertices move toward the next surface before switching indices. No camera-specific mesh variants are required in source. [Authoring example](AI-GUIDE.md) · [Web delivery](WEB.md)
+
+## Images, painted surfaces and data ports · 0.10
+
+`texture` names one of up to eight images in the program. Names must be unique across linked modules. Both dimensions must be in 1…4096. The following are alternative declarations.
+
+```text
+texture Print from "label.png" srgb smooth clamp
+texture Layers[512,256] mipmap { rect(vec2(0.0),vec2(512.0,256.0),vec4(1.0),0.0) }
+texture Live[640,360] linear nearest repeat
+```
+
+- Image files resolve relative to their declaring module. A checked non-interlaced RGB8 or RGBA8 PNG becomes embedded RGBA bytes at compile time. Use an explicit color space. ICC profiles are not converted.
+- A paint block uses the same drawing commands as the HUD, in target pixels from the upper left. It reads state and draws into a transparent sRGB canvas. It cannot change simulation state, control the camera or sample a texture. This also rules out target feedback loops. Screen-space commands still belong in `on view`.
+- A sized declaration without a block accepts external frames. [Web bindings](WEB.md) describe frame ownership. Sampler defaults are `srgb smooth clamp`. Other options include `linear` for byte data, `nearest`, `mipmap` for trilinear sampling and `repeat`. Evaluate mipmapped samples in uniform fragment control flow for valid derivatives.
+- `sample2d(Print,f.uv)` yields linear RGBA, straight alpha, with normalized UV measured from the top left of `std/stock.Panel`. The material can read one or more sources, combine them and apply its own mapping. An optional `varying(v){return vec4(v.uv,0.0,1.0)}` material stage supplies a perspective-interpolated `f.attr` vector to the fragment. It defaults to zero.
+- Pick the material at each placement. Standard surfaces can sample color, roughness and emission. Existing `unlit` content remains in scene grading. `material Name display` sends clamped linear `Surface.albedo` to display output, bypassing scene lighting and grading. Add `blend` for straight `opacity`. A display can be occluded and viewed through glass. To cast light on nearby geometry add an explicit light.
+- The compiler selects `direct` if all reachable placements use display materials and there is no custom sky or reflection. This allows `program "Widget" {transparent:true}`. Mixed views keep the HDR pipeline and one additional color/coverage attachment. World-space displays share the depth buffer. Ordinary scenes retain the existing path. Vector-only pages continue to use the SVG renderer.
+
+In the main module an `input gain:f32=1.0` or `output value:f32=0.0` declaration defines a typed port with a required initial value. Supported types are `f32`, `i32`, `bool`, `vec2`, `vec3` and `vec4`. The host writes inputs. WorldLang may read them and update outputs using the normal state rules. The host can read output snapshots. See [the interactive example](../examples/tides/main.wl) and [the port and timeline tests](../tests/targets.test.mjs).

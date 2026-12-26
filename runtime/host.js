@@ -1,6 +1,7 @@
 // Thin host: loads one compiled .wasm, feeds input and time, copies buffers out. All behaviour lives in the module.
 import { createRenderer } from './render.js';
 import { drainCommands, vectorLayer } from './vector.js';
+import {ports} from './ports.js';
 import { qualityControl } from './quality.js';
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search), canvas = $('gpu'), hud = $('hud'), layer = vectorLayer(hud);
 const t0 = performance.now(), dec = new TextDecoder(), manual = q.has('manual');
@@ -127,6 +128,7 @@ async function load() {
   }
   prog = { mod, meta, sections: { wgsl: dec.decode(sec('wgsl')), light: meta.lightGrid && sec('light'), transfer:meta.transport && mesh('transfer',4), parents:mesh('parents',4), vertices: mesh('vertices',32), indices: mesh('indices',meta.indexFormat==='uint16'?2:4) }, files: { post } };
   if(typeof detail!=='undefined' && detail.length) prog.sections.detail=detailCache(detail,prog);
+  if(meta.transparent)document.documentElement.style.background=document.body.style.background='transparent';
   vectorOnly = !prog.meta.batches.length && !prog.meta.sky;
   if (!manual && !forced && !vectorOnly && q.get('quality') !== 'native') quality = qualityControl(prog.meta.budget.frame_ms);
   progress('正在初始化图形设备','Starting graphics');
@@ -150,6 +152,7 @@ async function load() {
 async function boot() { // fresh memory; also the recovery path after a trap
   const inst = await WebAssembly.instantiate(prog.mod); prog.X = inst.exports; prog.mem = inst.exports.memory; prog.i32 = new Int32Array(prog.mem.buffer); prog.f32 = new Float32Array(prog.mem.buffer);
   if (q.has('lod')) prog.f32[(prog.meta.layout.opts.addr >> 2) + 2] = +q.get('lod'); stopped = null; $('trap').hidden = true; queue = []; acc = 0; clock = 0; guard(() => prog.X.init());
+  if(prog.meta.ports){prog.inputs=ports(prog);wl.io=prog.inputs.api;}
 }
 async function gpu(warm) {
   if (vectorOnly) return;
@@ -160,6 +163,7 @@ async function gpu(warm) {
     wl.recovered++;
   }, () => progress('正在编译材质与光照','Preparing materials and lighting'),warm);
   wl.renderer = R;
+  wl.textures=R.textures;
 }
 function guard(f) {
   if (stopped) return false;
@@ -169,13 +173,15 @@ function guard(f) {
   }
 }
 const deliver = () => { for (const [f, ...a] of queue) guard(() => prog.X[f](...a)); queue = []; };
-const tick = () => { deliver(); if (guard(() => prog.X.tick())) clock += prog.meta.tick; drain(); };
+const tick = () => { prog.inputs?.advance(prog.meta.tick);deliver(); if (guard(() => prog.X.tick())) clock += prog.meta.tick; drain(); };
 function frame(alpha,prepared=false) {
   if (stopped) return false;
   if (!prepared && !guard(() => prog.X.view(alpha, canvas.width, canvas.height))) return false;
   prog.sections.detail?.request();
-  const drawn = R?.frame(clock + alpha * prog.meta.tick);
   drain(true);
+  let drawn;
+  if(prog.meta.textures)guard(()=>{drawn=R?.frame(clock + alpha * prog.meta.tick);});
+  else drawn=R?.frame(clock + alpha * prog.meta.tick);
   return !!drawn;
 }
 
@@ -246,6 +252,6 @@ const wl = window.wl = {
   async pixels(alpha = 0) { if (!R) throw new Error('Vector scenes have no 3D pixels'); guard(() => prog.X.view(alpha, canvas.width, canvas.height)); drain(true); await prog.sections.detail?.request(true); return R.readback(clock + alpha * prog.meta.tick); },
   state(n) { const s = prog.meta.state[n], A = /i32|bool/.test(s.type) ? prog.i32 : prog.f32, v = Array.from(A.subarray(s.addr >> 2, (s.addr >> 2) + s.words)); return v.length === 1 ? v[0] : v; },
   hash() { const [a, b] = prog.meta.stateRange; let h = 2166136261; for (let i = a >> 2; i < b >> 2; i++) h = Math.imul(h ^ prog.i32[i], 16777619); return (h >>> 0).toString(16); },
-  stats() { const p = prog.meta.layout.stats.addr >> 2, s = Array.from(prog.i32.subarray(p, p + 20)), v = k => ({ instances: s[k * 4], triangles: s[k * 4 + 1], draws: s[k * 4 + 2], nodes: s[k * 4 + 3] }); const views = [0, 1, 2, 3].map(v); if (prog.meta.reflection) views.push(v(4)); return { views, triangles: views.reduce((a,x)=>a+x.triangles,0), draws: views.reduce((a,x)=>a+x.draws,0), dynamic: prog.i32[prog.meta.layout.n_dyn.addr >> 2], lodPx: prog.f32[(prog.meta.layout.opts.addr >> 2) + 3] }; },
+  stats() { const p = prog.meta.layout.stats.addr >> 2, s = Array.from(prog.i32.subarray(p, p + 20)), v = k => ({ instances: s[k * 4], triangles: s[k * 4 + 1], draws: s[k * 4 + 2], nodes: s[k * 4 + 3] }); const views = prog.meta.output==='direct'?[v(0)]:[0, 1, 2, 3].map(v); if (prog.meta.reflection) views.push(v(4)); return { views, triangles: views.reduce((a,x)=>a+x.triangles,0), draws: views.reduce((a,x)=>a+x.draws,0), dynamic: prog.i32[prog.meta.layout.n_dyn.addr >> 2], lodPx: prog.f32[(prog.meta.layout.opts.addr >> 2) + 3] }; },
 };
 load().catch(e => { console.error(e); $('boot').textContent = e.message; $('boot').className = 'err'; });

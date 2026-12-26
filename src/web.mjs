@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 
 const runtime = name => readFileSync(new URL('../runtime/' + name, import.meta.url), 'utf8');
-const modules = ['vector.js','quality.js','render.js'];
+const modules = ['vector.js','quality.js','ports.js','render.js'];
 const entry = '<script type="module" src="host.js"></script>';
 
 export function webPage({ wasm, meta, streaming }, store) {
@@ -25,13 +25,16 @@ export function webPage({ wasm, meta, streaming }, store) {
     if (!modules.includes(name)) throw new Error('Unknown runtime import ' + name);
     return '';
   });
-  const scripts = modules.filter(n => !vectorOnly || n !== 'render.js').map(runtime);
+  const scripts = modules.filter(n => (n!=='ports.js'||meta.ports) && (!vectorOnly||n!=='render.js')).map(runtime);
   if (!vectorOnly) {
     const line = "import { patchCache } from './patches.js';";
     if (!scripts.at(-1).includes(line)) throw new Error('Missing patch runtime import');
     scripts[scripts.length-1] = scripts.at(-1).replace(line, () => runtime('patches.js'));
+    const imp="import {textureBank} from './textures.js';";
+    if(!scripts.at(-1).includes(imp))throw Error('Missing texture module');
+    scripts[scripts.length-1]=scripts.at(-1).replace(imp,()=>meta.textures ? runtime('textures.js').replace("import {drainCommands} from './vector.js';",'') : '');
   }
-  const shaders = vectorOnly ? [] : ['post.wgsl'].map(runtime);
+  const shaders = vectorOnly || meta.output==='direct' ? [] : ['post.wgsl'].map(runtime);
   const code = scripts.concat(src).join('\n');
   const html = runtime('index.html');
   if (!html.includes(entry) || /<\/script/i.test(code)) throw new Error('Invalid web runtime template');

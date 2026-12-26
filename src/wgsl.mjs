@@ -10,7 +10,7 @@ export function emitWgsl(prog, diags, light) {
   const bad = (sp, msg, help) => { diags.error('E0242', sp, msg, help); return '0'; };
   const ty = t => { if (TY[t.name] && t.k !== 'struct') return TY[t.name]; if (t.k === 'array') return `array<${ty(t.el)}, ${t.n}>`; const n = `S_${t.mod===prog.core?'core':t.mod.id}_${t.name}`; if (!structs.has(n)) { structs.set(n, null); structs.set(n, `struct ${n} { ${t.fields.map(f => `${f.name}_: ${ty(f.ty)}`).join(', ')} }`); } return n; };
   const ids = new Map(prog.fns.map((f,i)=>[f,i]));
-  const fname = f => { const n = `f_${ids.get(f)}_${f.name}`; now?.calls.add(f); if (!fns.has(f)) { const outer = now; now = { slots: new Set(), calls: new Set() }; uses.set(f, now); fns.set(f, null); fns.set(f, fnText(f, n)); now = outer; } return n; };
+  const fname = f => { const n = `f_${ids.get(f)}_${f.name}`; now?.calls.add(f); if (!fns.has(f)) { const outer = now; now = { slots: new Set(), calls: new Set(), textures:new Set() }; uses.set(f, now); fns.set(f, null); fns.set(f, fnText(f, n)); now = outer; } return n; };
   const V = n => 'v_' + n;
   function ex(e) {
     switch (e.k) {
@@ -28,6 +28,13 @@ export function emitWgsl(prog, diags, light) {
       case 'ifx': return e.ty.k === 'struct' ? bad(e.sp, 'GPU `if` expressions cannot produce structs', 'use an `if` statement') : `select(${ex(e.b)}, ${ex(e.a)}, ${ex(e.c)})`;
       case 'struct': return `${ty(e.ty)}(${e.vals.map(ex).join(', ')})`;
       case 'call': {
+        if(e.image) {
+          const i=e.image.id;
+          now.textures.add(i);
+          // Derivatives must be evaluated in uniform control flow for mipmapping.
+          if(e.image.decl.filter==='mipmap')return `textureSample(image_${i}, smp_${i}, ${ex(e.args[1])})`;
+          return `textureSampleLevel(image_${i}, smp_${i}, ${ex(e.args[1])}, 0.0)`;
+        }
         const c = e.call, A = e.args.map(a => a.k === 'str' ? '' : ex(a)); if (c.k === 'fn') return `${fname(c.fn)}(${A.join(', ')})`; if (c.k === 'conv' || c.k === 'ctor') return `${ty(e.ty)}(${A.join(', ')})`;
         if (c.name === 'label_mask') {
           const literal = e.args[0].v, parts = literal.split('|');
@@ -61,12 +68,20 @@ export function emitWgsl(prog, diags, light) {
   }
   const fnText = (f, n) => `fn ${n}(${f.params.map(p => `${V(p.name)}: ${ty(p.ty)}`).join(', ')}) -> ${ty(f.ret)} ${block(f.body, 0)}`;
   const core = n => ty(prog.core.syms.get(n).ty); core('Fragment'); core('Surface'); core('Vertex');
-  const mats = prog.materials.map(m => ({ name: m.name, ...(m.decl.blend ? {blend:true} : {}), surface: fname(m.fns.surface), displace: m.fns.displace ? fname(m.fns.displace) : null }));
+  const mats = prog.materials.map(m => ({ name: m.name, ...(m.decl.display ? {display:true}:{}), ...(m.fns.varying?{varying:fname(m.fns.varying)}:{}), ...(m.decl.blend ? {blend:true} : {}), surface: fname(m.fns.surface), displace: m.fns.displace ? fname(m.fns.displace) : null }));
   const patches = prog.meshes.filter(m=>m.patch).map(m=>({id:m.id, fn:fname(m.patch), indexed:!!m.decl.count}));
   const sky = prog.sky ? fname(prog.sky) : null;
   out.push(...structs.values(), ...consts.values(), ...fns.values());
   const reach = (f, seen = new Set()) => { if (!seen.has(f)) { seen.add(f); uses.get(f).calls.forEach(g => reach(g, seen)); } return seen; }, skySlots = prog.sky ? [...new Set([...reach(prog.sky)].flatMap(f => [...uses.get(f).slots]))].sort((a, b) => a - b) : [];
-  const module = { code: out.join('\n'), patches, mats, sky, skySlots, clock, labels };
+  mats.forEach((m,i)=>{
+    const refs=[...new Set([...reach(prog.materials[i].fns.surface)].flatMap(f=>[...uses.get(f).textures]))];
+    if(refs.length)m.textures=refs;
+  });
+  const shown=prog.batches.filter(b=>b.reachable).map(b=>b.mat.decl.display);
+  const output=shown.some(Boolean) ? (!prog.sky&&!prog.reflection&&shown.every(Boolean)?'direct':'mixed') : 'scene';
+  if(prog.program.transparent && output!=='direct' && (shown.length||prog.sky))
+    diags.error('E0242',[prog.main.file,0,1],'transparent output requires display materials without sky or reflection');
+  const module = { output, code: out.join('\n'), patches, mats, sky, skySlots, clock, labels };
   module.code = link(prog,module,diags,light);
   return module;
 }

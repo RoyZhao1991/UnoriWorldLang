@@ -2,7 +2,7 @@ import { spline } from './spline.mjs';
 import { lex } from './lexer.mjs';
 
 export const RESERVED = new Set(['use', 'pub', 'const', 'state', 'uniform', 'struct', 'fn', 'on', 'let', 'var', 'if', 'else', 'while', 'for', 'in', 'return', 'break', 'continue', 'true', 'false', 'draw', 'place', 'emit', 'with']);
-const DECLS = new Set(['use', 'pub', 'const', 'state', 'uniform', 'struct', 'fn', 'event', 'on', 'mesh', 'patch', 'spline', 'part', 'material', 'sky', 'timeline', 'world', 'program', '@']);
+const DECLS = new Set(['texture', 'input', 'output', 'use', 'pub', 'const', 'state', 'uniform', 'struct', 'fn', 'event', 'on', 'mesh', 'patch', 'spline', 'part', 'material', 'sky', 'timeline', 'world', 'program', '@']);
 const PREC = { '||': 1, '&&': 2, '==': 3, '!=': 3, '<': 4, '<=': 4, '>': 4, '>=': 4, '|': 5, '^': 6, '&': 7, '<<': 8, '>>': 8, '+': 9, '-': 9, '*': 10, '/': 10, '%': 10 };
 const join = (a, b) => [a[0], a[1], b[2]];
 class Bail extends Error {}
@@ -190,7 +190,24 @@ export function parse(text, file, diags) {
     next();
     switch (t.v) {
       case 'use': { const n = ident('a module alias'); kw('from'); const f = str('a module path'); return D({ k: 'use', name: n.v, path: f.v, nsp: n.sp, psp: f.sp }); }
-      case 'const': case 'state': case 'uniform': { const n = ident(`a ${t.v} name`); op(':', `and a type after \`${n.v}\``); const tyx = type(); op('=', `(every ${t.v} needs an explicit initial value)`); const e = expr(); return D({ k: t.v, name: n.v, nsp: n.sp, tyx, e }); }
+      case 'texture': {
+        const n=ident('a texture name'), d=D({k:'texture', name:n.v,nsp:n.sp});
+        if(eatId('from')) d.file=str('a PNG file').v;
+        else { op('['); d.width=expr(); op(','); d.height=expr(); op(']'); }
+        const options={linear:'space',srgb:'space',nearest:'filter',smooth:'filter',mipmap:'filter',repeat:'address',clamp:'address'};
+        while(peek().k==='id' && Object.hasOwn(options,peek().v)) {
+          const arg=next(), key=options[arg.v];
+          if(d[key])fail('duplicate texture option '+key,arg);
+          d[key]=arg.v;
+        }
+        if(isOp('{')) {
+          if(d.file!==undefined)fail('a texture takes either a file or a paint block');
+          d.body=block();
+        }
+        return d;
+      }
+      case 'input': case 'output':
+      case 'const': case 'state': case 'uniform': { const n = ident(`a ${t.v} name`); op(':', `and a type after \`${n.v}\``); const tyx = type(); op('=', `(every ${t.v} needs an explicit initial value)`); const e = expr(); const port=['input','output'].includes(t.v)?t.v:null; return D({ k: port?'state':t.v, port,name: n.v, nsp: n.sp, tyx, e }); }
       case 'struct': { const n = ident('a struct name'); if (!/^[A-Z]/.test(n.v)) diags.error('E0111', n.sp, 'struct names start with a capital letter'); op('{');
         const [fs] = list('}', () => { const f = ident('a field name'); op(':'); const tyx = type(); return { name: f.v, sp: f.sp, tyx, def: eatOp('=') ? expr() : null }; });
         return D({ k: 'struct', name: n.v, nsp: n.sp, fields: fs }); }
@@ -247,8 +264,8 @@ export function parse(text, file, diags) {
         const d = D({ k: 'mesh', name: n.v, nsp: n.sp, count, params: ps }); d.body = block(); return d;
       }
       case 'material': {
-        const n = ident('a material name'), blend = !!eatId('blend'); op('{'); nls(); const d = D({ k: 'material', blend, name: n.v, nsp: n.sp, stages: {} });
-        while (!isOp('}')) { const st = ident('`surface` or `displace`'); if (st.v !== 'surface' && st.v !== 'displace') fail(`unknown material stage \`${st.v}\``, st, 'stages are `surface(in)` and `displace(v)`'); const ps = params(false); d.stages[st.v] = { params: ps, sp: st.sp, body: block() }; nls(); }
+        const n = ident('a material name'), display=!!eatId('display'), blend = !!eatId('blend'); op('{'); nls(); const d = D({ k: 'material', display, blend, name: n.v, nsp: n.sp, stages: {} });
+        while (!isOp('}')) { const st = ident('`surface` or `displace`'); if (!['surface','displace','varying'].includes(st.v)) fail(`unknown material stage \`${st.v}\``, st, 'stages are `surface(in)`, `varying(v)` and `displace(v)`'); if(d.stages[st.v])fail('duplicate stage '+st.v,st); const ps = params(false); d.stages[st.v] = { params: ps, sp: st.sp, body: block() }; nls(); }
         next(); if (!d.stages.surface) fail(`material \`${n.v}\` needs a \`surface(in)\` stage`, n); return d;
       }
       case 'sky': { const ps = params(false); const d = D({ k: 'sky', params: ps }); d.body = block(); return d; }

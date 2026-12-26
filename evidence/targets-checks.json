@@ -1,0 +1,198 @@
+{
+  "chart": [
+    {
+      "name": "direct",
+      "max": 0,
+      "mae": 0,
+      "alpha": 255,
+      "mode": "direct",
+      "hud": "UI"
+    },
+    {
+      "name": "mixed",
+      "max": 1,
+      "mae": 0.026041666666666668,
+      "alpha": 255,
+      "mode": "mixed",
+      "hud": "UI"
+    },
+    {
+      "name": "alpha",
+      "max": 1,
+      "mae": 0.01953125,
+      "alpha": 128,
+      "mode": "direct",
+      "hud": "UI"
+    }
+  ],
+  "bank": {
+    "out": [
+      [
+        1,
+        1,
+        0
+      ],
+      [
+        2,
+        1,
+        0
+      ],
+      [
+        3,
+        2,
+        0
+      ],
+      [
+        3,
+        2,
+        0
+      ],
+      [
+        3,
+        2,
+        1
+      ],
+      [
+        3,
+        2,
+        2
+      ]
+    ],
+    "total": 5528440,
+    "off": 127415576,
+    "on": 125092713,
+    "frame": 129156669,
+    "restored": 125092713,
+    "rejected": 3,
+    "freed": true
+  },
+  "offline": {
+    "tides": {
+      "before": {
+        "output": "mixed",
+        "paused": 0,
+        "t": 0.03333333507180214,
+        "uploads": [
+          1,
+          1,
+          0
+        ],
+        "errors": [],
+        "trap": null,
+        "io": {
+          "tide": 1.600000023841858
+        }
+      },
+      "frozen": {
+        "output": "mixed",
+        "paused": 1,
+        "t": 0.5000001788139343,
+        "uploads": [
+          13,
+          2,
+          0
+        ],
+        "errors": [],
+        "trap": null,
+        "io": {
+          "tide": 1.753670573234558
+        }
+      },
+      "pos": [
+        -0.2199999988079071,
+        5.599999904632568,
+        1
+      ],
+      "changed": [
+        0.6911110877990723,
+        5.18757438659668,
+        0
+      ],
+      "after": {
+        "output": "mixed",
+        "paused": 0,
+        "t": 0.883333146572113,
+        "uploads": [
+          22,
+          2,
+          0
+        ],
+        "errors": [],
+        "trap": null,
+        "io": {
+          "tide": 1.753670573234558
+        }
+      },
+      "reset": {
+        "output": "mixed",
+        "paused": 0,
+        "t": 0.1666666716337204,
+        "uploads": [
+          27,
+          3,
+          0
+        ],
+        "errors": [],
+        "trap": null,
+        "io": {
+          "tide": 1.600000023841858
+        }
+      }
+    },
+    "gauge": {
+      "before": {
+        "output": "direct",
+        "paused": 0,
+        "t": 0.01666666753590107,
+        "uploads": [
+          1
+        ],
+        "errors": [],
+        "trap": null,
+        "io": {
+          "height": 1.600000023841858
+        }
+      },
+      "frozen": {
+        "output": "direct",
+        "paused": 1,
+        "t": 0.516666829586029,
+        "uploads": [
+          7
+        ],
+        "errors": [],
+        "trap": null,
+        "io": {
+          "height": 1.753670573234558
+        }
+      },
+      "after": {
+        "output": "direct",
+        "paused": 0,
+        "t": 0.8999997973442078,
+        "uploads": [
+          11
+        ],
+        "errors": [],
+        "trap": null,
+        "io": {
+          "height": 1.8493013381958008
+        }
+      }
+    }
+  },
+  "headlessAndBrowser": [
+    150,
+    26
+  ],
+  "failed": [
+    0,
+    0
+  ],
+  "skipped": [
+    0,
+    0
+  ],
+  "programs": 10,
+  "gpuPreflight": 8
+}

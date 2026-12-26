@@ -307,6 +307,7 @@ export function lower(prog, { bake = false, inspectParts = false } = {}) {
     exp('tick', [], () => { for (const h of on('tick')) callFn(h.fn, [F(DT)]); if (prog.events.length) invoke(drain); emit({ o: 'st', t: 'i32', a: I(0), off: TICKS, e: iadd(ld0(TICKS), I(1)) }); emit({ o: 'if', c: ld0(RESTART), th: into(() => invoke(reset)), el: [] }); });
     exp('key', ['i32', 'i32'], ([k, d]) => { emit({ o: 'chk', i: k, n: nk, site: site([0, 0, 1], 'key slot') }); const a = tmp(imul(k, I(4))); emit({ o: 'if', c: eq({ o: 'ld', t: 'i32', a, off: KEYS }, d), th: [{ o: 'ret', es: [] }], el: [] }); emit({ o: 'st', t: 'i32', a, off: KEYS, e: d }); for (const h of on('key')) emit({ o: 'if', c: B('i32.and', 'i32', eq(k, I(h.slot)), eq(d, I(+h.down))), th: into(() => callFn(h.fn, [])), el: [] }); });
     exp('pointer', ['i32', 'f32', 'f32', 'f32', 'f32', 'i32'], ([k, x, y, dx, dy, b]) => ['move', 'down', 'up', 'wheel'].forEach((n, i) => { for (const h of on('pointer ' + n)) emit({ o: 'if', c: eq(k, I(i)), th: into(() => callFn(h.fn, i === 0 ? [x, y, dx, dy] : i === 3 ? [dy] : [x, y, b])), el: [] }); }));
+    for(const t of prog.textures)if(t.paint)exp('paint_'+t.id,[],()=>callFn(t.paint,[]));
     exp('view', ['f32', 'f32', 'f32'], ([alpha, w, h]) => { callFn(rtFn('view_begin'), [w, h]); for (const v of on('view')) callFn(v.fn, [alpha]); callFn(rtFn('view_end'), []); });
   }
   while (queue.length) user(queue.shift());

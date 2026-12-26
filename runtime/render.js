@@ -1,25 +1,30 @@
 // WebGPU backend: copies the module's frame buffers to the GPU and issues the draws it selected. No per-program knowledge.
+import {textureBank} from './textures.js';
 import { patchCache } from './patches.js';
 const SHADOW = 2048, HDR = 'rgba16float';
 
 export async function createRenderer(canvas, prog, files, onLost, onCompile, warm) {
+  let bank;
   const adapter = await (warm ?? navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' }));
   if (!adapter) throw new Error('WebGPU is not available in this browser');
   const features = ['timestamp-query','rg11b10ufloat-renderable'].filter(name=>adapter.features.has(name));
   const timing=features.includes('timestamp-query'), dev=await adapter.requestDevice({requiredFeatures:features});
   const rgb = features.includes('rg11b10ufloat-renderable') ? 'rg11b10ufloat' : HDR;
   const { meta, mem, sections } = prog, L = meta.layout, fmt = navigator.gpu.getPreferredCanvasFormat(), ctx = canvas.getContext('webgpu'); let alive = true;
-  ctx.configure({ device: dev, format: fmt, alphaMode: 'opaque' });
+  const direct=meta.output==='direct', mixed=meta.output==='mixed';
+  ctx.configure({ device: dev, format: fmt, alphaMode: meta.transparent?'premultiplied':'opaque' });
   const errors = [];
-  dev.lost.then(i => { if (alive) { alive = false; onLost(i); } }); dev.onuncapturederror = e => { errors.push(e.error.message); console.error('WebGPU: ' + e.error.message); };
+  dev.lost.then(i => { if (alive) { alive = false; bank?.destroy(); onLost(i); } }); dev.onuncapturederror = e => { errors.push(e.error.message); console.error('WebGPU: ' + e.error.message); };
 
   // ---- program shaders
   onCompile?.();
   const code = sections.wgsl;
-  const mod = dev.createShaderModule({ code }), post = dev.createShaderModule({ code: files.post });
+  const postCode=direct?null:files.post.replace('/*display*/',mixed?'@group(0) @binding(8) var displayTex:texture_2d<f32>;':'')
+    .replace('/*coverage*/',mixed?'let display=textureSampleLevel(displayTex,smp,i.uv,0.0);':'let display=vec4f(0.0);');
+  const mod = dev.createShaderModule({ code }), post = postCode && dev.createShaderModule({ code:postCode });
   // Validation and pipeline compilation may overlap. Await both before
   // publishing a renderer so a broken program can never submit a frame.
-  const validation = Promise.all([[mod,code],[post,files.post]].map(async ([m,src])=>{
+  const validation = Promise.all([[mod,code],[post,postCode]].filter(([m])=>m).map(async ([m,src])=>{
     const e=(await m.getCompilationInfo()).messages.filter(x=>x.type==='error');
     if(e.length)throw new Error('WGSL: '+e.map(x=>`${x.message} @ ${src.split('\n')[x.lineNum-1]?.slice(0,200)}`).join('\n'));
   }));
@@ -27,7 +32,7 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
   const patchJob = meta.patches && patchCache(dev,mod,meta,new Int32Array(mem.buffer,L.count.addr,L.count.words));
   // ---- buffers
   const G = GPUBufferUsage, buf = (size, usage) => dev.createBuffer({ size: Math.max(16, size), usage: usage | G.COPY_DST }), bytes = n => L[n].words * 4;
-  const B = { frame: buf(bytes('frame'), G.UNIFORM), lights: buf(bytes('lights') + 70*16, G.UNIFORM), uniforms: buf(bytes('uniforms'), G.UNIFORM), insts: buf(bytes('insts'), G.STORAGE), visible: buf(bytes('visible'), G.STORAGE), morph: buf(bytes('morph'), G.STORAGE) };
+  const B = { frame: buf(bytes('frame'), G.UNIFORM), lights: buf(direct?16:bytes('lights') + 70*16, G.UNIFORM), uniforms: buf(bytes('uniforms'), G.UNIFORM), insts: buf(bytes('insts'), G.STORAGE), visible: buf(bytes('visible'), G.STORAGE), morph: buf(bytes('morph'), G.STORAGE) };
   // What the GPU was last given, by name: unchanged data is not sent again, and a frame whose inputs are all unchanged is not drawn again.
   const sent = {};
   function changed(n, words = L[n].words, skip = 0) {
@@ -41,10 +46,11 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
   const S = GPUShaderStage, V = S.VERTEX | S.FRAGMENT, bgl = e => dev.createBindGroupLayout({ entries: e.map((x, binding) => ({ binding, ...x })) });
   const g0 = bgl([{ visibility: V, buffer: {} }, { visibility: S.FRAGMENT, buffer: {} }, { visibility: V, buffer: {} }, { visibility: S.VERTEX, buffer: { type: 'read-only-storage' } }, { visibility: S.VERTEX, buffer: { type: 'read-only-storage' } },
     { visibility: S.VERTEX, buffer: { type: 'read-only-storage' } },
-    ...(meta.labels ? [{ visibility:S.FRAGMENT, texture:{viewDimension:'2d-array'} }, { visibility:S.FRAGMENT, sampler:{} }] : [])]);
+    ...(meta.labels ? [{ visibility:S.FRAGMENT, texture:{viewDimension:'2d-array'} }, { visibility:S.FRAGMENT, sampler:{} }] : []),
+    ...(meta.textures??[]).flatMap(()=>[{visibility:S.FRAGMENT,texture:{}},{visibility:S.FRAGMENT,sampler:{}}])]);
   const litBindings = [{ visibility: S.FRAGMENT, texture: { sampleType: 'depth', viewDimension: '2d-array' } }, { visibility: S.FRAGMENT, sampler: { type: 'comparison' } }, { visibility: S.FRAGMENT, texture: {} }, { visibility: S.FRAGMENT, sampler: {} }];
   const indirect = [];
-  for(const data of [sections.light,sections.transfer])if(data){
+  for(const data of direct?[]:[sections.light,sections.transfer])if(data){
     const [w,h,d] = meta.lightGrid;
     const grid = dev.createTexture({dimension:'3d', size:[w,h,d], format:'rgba8unorm',
       usage:GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST});
@@ -52,9 +58,9 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
     indirect.push(grid.createView());
     litBindings.push({binding:5+indirect.length,visibility:S.FRAGMENT,texture:{viewDimension:'3d'}});
   }
-  const g1 = bgl(litBindings);
+  const g1 = !direct && bgl(litBindings);
   const gMain = meta.reflection ? bgl([...litBindings, {binding:4,visibility:S.FRAGMENT, texture:{}}, {binding:5,visibility:S.FRAGMENT, sampler:{}}]) : g1;
-  const g2 = bgl([{ visibility: S.VERTEX, buffer: {} }]), empty = bgl([]), lay = (...l) => dev.createPipelineLayout({ bindGroupLayouts: l }), full = { module: mod, entryPoint: 'fullscreen' };
+  const g2 = !direct && bgl([{ visibility: S.VERTEX, buffer: {} }]), empty = bgl([]), lay = (...l) => dev.createPipelineLayout({ bindGroupLayouts: l }), full = { module: mod, entryPoint: 'fullscreen' };
   // Two matching endpoints. Keep positions and UVs at full precision;
   // an octahedral unit normal fits in the fourth word of each endpoint.
   const vbl = [{ arrayStride: 48, attributes: [
@@ -66,10 +72,18 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
     color:{srcFactor:'src-alpha',dstFactor:'one-minus-src-alpha'},
     alpha:{srcFactor:'one',dstFactor:'one-minus-src-alpha'}
   }} : {format};
+  const outputs=m=>{
+    if(direct)return [target(m,fmt)];
+    if(!mixed)return [target(m,rgb)];
+    const overlay=target(m,'rgba8unorm-srgb');
+    // A translucent scene surface attenuates display light behind it.
+    if(m.blend&&!m.display)overlay.blend.alpha.srcFactor='zero';
+    return [target(m,rgb),overlay];
+  };
   const P = d => dev.createRenderPipelineAsync(d);
-  const depth = new Map(), shadowLayout = lay(g0, empty, g2), mainLayout = lay(g0,gMain), reflectLayout = lay(g0,g1);
-  const needed = new Set(meta.batches.map(b=>b.mat));
-  for (const [i,m] of meta.materials.entries()) if (needed.has(i) && !m.blend && !depth.has(m.entry.sh)) {
+  const depth = new Map(), shadowLayout = !direct && lay(g0, empty, g2), mainLayout = direct?lay(g0):lay(g0,gMain), reflectLayout = meta.reflection && lay(g0,g1);
+  const needed = new Set(meta.batches.filter(b=>!direct||meta.materials[b.mat].display).map(b=>b.mat));
+  for (const [i,m] of meta.materials.entries()) if (!direct && needed.has(i) && !m.blend && !depth.has(m.entry.sh)) {
     depth.set(m.entry.sh, P({ layout: shadowLayout, vertex: { module: mod, entryPoint: m.entry.sh, buffers: vbl }, primitive: { cullMode: 'none' }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'less', depthBias: 1, depthBiasSlopeScale: 1.5 } }));
   }
   const surfaces = Promise.all(meta.materials.map((m,i) => !needed.has(i) ? null : Promise.all([
@@ -78,15 +92,15 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
       fragment: {module:mod, entryPoint:m.entry.mf, targets:[target(m,HDR)]},
       primitive: {cullMode:'front'}, depthStencil: {format:'depth32float', depthWriteEnabled:!m.blend, depthCompare:'greater'}
     }),
-    P({ layout: mainLayout, vertex: { module: mod, entryPoint: m.entry.vs, buffers: vbl }, fragment: { module: mod, entryPoint: m.entry.fs, targets: [target(m,rgb)] }, primitive: { cullMode: 'back' }, depthStencil: { format: 'depth32float', depthWriteEnabled: !m.blend, depthCompare: 'greater' }, multisample: ms }),
+    P({ layout: mainLayout, vertex: { module: mod, entryPoint: m.entry.vs, buffers: vbl }, fragment: { module: mod, entryPoint: m.entry.fs, targets: outputs(m) }, primitive: { cullMode: 'back' }, depthStencil: { format: 'depth32float', depthWriteEnabled: !m.blend, depthCompare: 'greater' }, multisample: direct?undefined:ms }),
     depth.get(m.entry.sh)
   ]).then(([mirror,main,shadow])=>({mirror,main,shadow}))));
 
-  const skyJob = P({ layout: mainLayout, vertex: full, fragment: { module: mod, entryPoint: 'sky_fs', targets: [{ format: rgb }] }, depthStencil: { format: 'depth32float', depthWriteEnabled: false, depthCompare: 'greater-equal' }, multisample: ms });
-  const envJob = P({ layout: lay(g0), vertex: full, fragment: { module: mod, entryPoint: 'env_fs', targets: [{ format: HDR }] } });
-  const pl = bgl([{ visibility: V, buffer: {} }, { visibility: S.FRAGMENT, sampler: {} }, { visibility: S.FRAGMENT, texture: {} }, { visibility: S.FRAGMENT, texture: {} }, { visibility: S.FRAGMENT, texture: {} }, { visibility: S.FRAGMENT, texture: { sampleType: 'unfilterable-float' } }, { visibility: S.FRAGMENT, texture: { sampleType: 'depth', viewDimension: '2d-array' } }, { visibility: S.FRAGMENT, sampler: { type: 'comparison' } }]), zl = bgl([{ visibility: S.FRAGMENT, texture: { sampleType: 'depth', multisampled: true } }]);
+  const skyJob = !direct && P({ layout: mainLayout, vertex: full, fragment: { module: mod, entryPoint: 'sky_fs', targets: [{ format: rgb },...(mixed?[{format:'rgba8unorm-srgb',writeMask:0}]:[])] }, depthStencil: { format: 'depth32float', depthWriteEnabled: false, depthCompare: 'greater-equal' }, multisample: ms });
+  const envJob = !direct && P({ layout: lay(g0), vertex: full, fragment: { module: mod, entryPoint: 'env_fs', targets: [{ format: HDR }] } });
+  const pl = !direct && bgl([{ visibility: V, buffer: {} }, { visibility: S.FRAGMENT, sampler: {} }, { visibility: S.FRAGMENT, texture: {} }, { visibility: S.FRAGMENT, texture: {} }, { visibility: S.FRAGMENT, texture: {} }, { visibility: S.FRAGMENT, texture: { sampleType: 'unfilterable-float' } }, { visibility: S.FRAGMENT, texture: { sampleType: 'depth', viewDimension: '2d-array' } }, { visibility: S.FRAGMENT, sampler: { type: 'comparison' } },...(mixed?[{visibility:S.FRAGMENT,texture:{}}]:[])]), zl = !direct && bgl([{ visibility: S.FRAGMENT, texture: { sampleType: 'depth', multisampled: true } }]);
   const fx = (entryPoint, format, blend, ...more) => P({ layout: lay(pl, ...more), vertex: { module: post, entryPoint: 'fullscreen' }, fragment: { module: post, entryPoint, targets: [{ format, blend }] } }), add = { color: { srcFactor: 'one', dstFactor: 'one' }, alpha: { srcFactor: 'one', dstFactor: 'one' } };
-  const postJob = Promise.all([fx('z_fs', 'r32float', undefined, zl), fx('half_fs', HDR), fx('blur_fs', HDR), fx('down_fs', rgb), fx('up_fs', rgb, add), fx('copy_fs', HDR), fx('grade_fs', fmt)]);
+  const postJob = direct?[]:Promise.all([fx('z_fs', 'r32float', undefined, zl), fx('half_fs', HDR), fx('blur_fs', HDR), fx('down_fs', rgb), fx('up_fs', rgb, add), fx('copy_fs', HDR), fx('grade_fs', fmt)]);
 
   // Issue every independent compilation before waiting for any one pipeline.
   const [pipes,skyPipe,envPipe,patches,[zP,halfP,blurP,downP,upP,copyP,gradeP]] =
@@ -98,25 +112,39 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
 
   // ---- targets
   const X = GPUTextureUsage, tex = (w, h, format, o = {}) => dev.createTexture({ size: [w, h, o.layers ?? 1], format, usage: X.RENDER_ATTACHMENT | (o.usage ?? X.TEXTURE_BINDING), sampleCount: o.ms ?? 1, mipLevelCount: o.mips ?? 1 });
-  const shadow = tex(SHADOW, SHADOW, 'depth32float', { layers: 3 }), shadowArr = shadow.createView({ dimension: '2d-array' }), layers = [0, 1, 2].map(i => shadow.createView({ dimension: '2d', baseArrayLayer: i, arrayLayerCount: 1 })), ENV_MIPS = 7, env = tex(256, 128, HDR, { mips: ENV_MIPS }), envViews = Array.from({ length: ENV_MIPS }, (_, i) => env.createView({ baseMipLevel: i, mipLevelCount: 1 }));
-  const cmp = dev.createSampler({ compare: 'less', magFilter: 'linear', minFilter: 'linear' }), smp = dev.createSampler({ magFilter: 'linear', minFilter: 'linear' }), envSmp = dev.createSampler({ addressModeU: 'repeat', magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' });
+  const shadow = !direct && tex(SHADOW, SHADOW, 'depth32float', { layers: 3 }), shadowArr = !direct && shadow.createView({ dimension: '2d-array' }), layers = (direct?[]:[0, 1, 2]).map(i => shadow.createView({ dimension: '2d', baseArrayLayer: i, arrayLayerCount: 1 })), ENV_MIPS = 7, env = !direct && tex(256, 128, HDR, { mips: ENV_MIPS }), envViews = direct?[]:Array.from({ length: ENV_MIPS }, (_, i) => env.createView({ baseMipLevel: i, mipLevelCount: 1 }));
+  const cmp = !direct && dev.createSampler({ compare: 'less', magFilter: 'linear', minFilter: 'linear' }), smp = !direct && dev.createSampler({ magFilter: 'linear', minFilter: 'linear' }), envSmp = !direct && dev.createSampler({ addressModeU: 'repeat', magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' });
   const bg = (layout, ...r) => dev.createBindGroup({ layout, entries: r.map((resource, binding) => ({ binding, resource })) }), b = x => ({ buffer: x });
   const mirrorSmp = meta.reflection && dev.createSampler({magFilter:'linear',minFilter:'linear',mipmapFilter:'linear'});
   const lighting = (layout, ...mirror) => dev.createBindGroup({layout,entries:[
     ...[shadowArr,cmp,env.createView(),envSmp,...mirror].map((resource,binding)=>({binding,resource})),
     ...indirect.map((resource,i)=>({binding:6+i,resource}))]});
-  const data = bg(g0, b(B.frame), b(B.lights), b(B.uniforms), b(B.insts), b(B.visible), b(B.morph), ...(meta.labels ? labelAtlas(dev, meta.labels) : [])), lit = lighting(g1), none = bg(empty);
-  const casc = [0, 1, 2].map(i => { const u = buf(16, G.UNIFORM); dev.queue.writeBuffer(u, 0, new Uint32Array([i, 0, 0, 0])); return bg(g2, b(u)); }), black = tex(1, 1, HDR).createView(), z1 = tex(1, 1, 'r32float').createView();
-  const pg = (src, aux = black, bloom = black, z = z1) => bg(pl, b(B.frame), smp, src, aux, bloom, z, shadowArr, cmp);
+  bank=meta.textures && textureBank(dev,prog,canvas,mod);
+  const data = bg(g0, b(B.frame), b(B.lights), b(B.uniforms), b(B.insts), b(B.visible), b(B.morph), ...(meta.labels ? labelAtlas(dev, meta.labels) : []),...(bank?.resources??[])), lit = !direct && lighting(g1), none = bg(empty);
+  const casc = (direct?[]:[0, 1, 2]).map(i => { const u = buf(16, G.UNIFORM); dev.queue.writeBuffer(u, 0, new Uint32Array([i, 0, 0, 0])); return bg(g2, b(u)); }), black = !direct && tex(1, 1, HDR).createView(), z1 = !direct && tex(1, 1, 'r32float').createView();
+  const pg = (src, aux = black, bloom = black, z = z1, display=black) => bg(pl, b(B.frame), smp, src, aux, bloom, z, shadowArr, cmp,...(mixed?[display]:[]));
   // Every pass that does not depend on the frame is described once, here or per size in `targets`: [descriptor, pipeline, bind group, second group].
   const onto = (view, o) => ({ colorAttachments: [{ view, loadOp: 'clear', storeOp: 'store', clearValue: [0, 0, 0, 1], ...o }] });
   const envPasses = envViews.map((v, i) => i ? [onto(v), copyP, pg(envViews[i - 1])] : [onto(v), envPipe, data]), shadowPasses = layers.map(view => ({ colorAttachments: [], depthStencilAttachment: { view, depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'store' } })); let T = null, shown = null;
   function targets(w, h) {
     if (T) for (const t of T.all) t.destroy();
+    if(direct){
+      const depth=tex(w,h,'depth32float');
+      T={w,h,all:[depth],main:{...onto(null,{clearValue:[0,0,0,meta.transparent?0:1]}),
+        depthStencilAttachment:{view:depth.createView(),depthClearValue:0,depthLoadOp:'clear',depthStoreOp:'discard'}}};
+      return;
+    }
     // the multisampled colour is resolved inside the pass, so it needs no memory outside the tiles where the browser can say so
     const color = tex(w, h, rgb, { ms: 4, usage: X.TRANSIENT_ATTACHMENT ?? X.TEXTURE_BINDING }), depth = tex(w, h, 'depth32float', { ms: 4 }), z = tex(w, h, 'r32float'), hdr = tex(w, h, rgb), hw = Math.max(1, w >> 1), hh = Math.max(1, h >> 1), half = tex(hw, hh, HDR), blur = tex(hw, hh, HDR), mips = Math.max(2, Math.min(6, Math.floor(Math.log2(hh)))), bloom = tex(hw, hh, rgb, { mips });
     const bv = Array.from({ length: mips }, (_, i) => bloom.createView({ baseMipLevel: i, mipLevelCount: 1 })), v = Object.fromEntries(Object.entries({ color, depth, z, hdr, half, blur }).map(([k, t]) => [k, t.createView()])), down = [v.hdr, ...bv].map(x => pg(x));
     const all = [color, depth, z, hdr, half, blur, bloom];
+    let display;
+    if(mixed){
+      const msaa=tex(w,h,'rgba8unorm-srgb',{ms:4,usage:X.TRANSIENT_ATTACHMENT??X.TEXTURE_BINDING});
+      const layer=tex(w,h,'rgba8unorm-srgb');
+      all.push(msaa,layer);
+      display={view:msaa.createView(),resolveTarget:layer.createView(),loadOp:'clear',storeOp:'discard',clearValue:[0,0,0,0]};
+    }
     let primary = lit, reflected = null;
     if (meta.reflection) {
       const levels = Math.min(4, 1 + Math.floor(Math.log2(Math.max(hw, hh))));
@@ -133,7 +161,8 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
       };
     }
     T = { w, h, all, primary, reflected, main: { ...onto(v.color, { resolveTarget: v.hdr, storeOp: 'discard' }), depthStencilAttachment: { view: v.depth, depthClearValue: 0, depthLoadOp: 'clear', depthStoreOp: 'store' } },
-      post: [[onto(v.z), zP, pg(black), bg(zl, v.depth)], [onto(v.half), halfP, pg(black, black, black, v.z)], [onto(v.blur), blurP, pg(v.half)], ...bv.map((x, i) => [onto(x), downP, down[i]]), [onto(bv[0],{loadOp:'load'}), upP, pg(bloom.createView({baseMipLevel:1}))]], grade: [onto(null), gradeP, pg(v.hdr, v.blur, bv[0], v.z)] };
+      post: [[onto(v.z), zP, pg(black), bg(zl, v.depth)], [onto(v.half), halfP, pg(black, black, black, v.z)], [onto(v.blur), blurP, pg(v.half)], ...bv.map((x, i) => [onto(x), downP, down[i]]), [onto(bv[0],{loadOp:'load'}), upP, pg(bloom.createView({baseMipLevel:1}))]], grade: [onto(null), gradeP, pg(v.hdr, v.blur, bv[0], v.z,display?.resolveTarget)] };
+    if(display)T.main.colorAttachments.push(display);
   }
 
   // ---- GPU timing (a small ring of readback buffers)
@@ -199,7 +228,7 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
     return dirty;
   }
   const bounce=meta.transport && new Float32Array(16);
-  const bins = new Float32Array(66*4), bits = new Uint32Array(bins.buffer);
+  const bins = new Float32Array(direct?0:66*4), bits = new Uint32Array(bins.buffer);
   const spheres = new Int32Array(4*32);
   let nSpheres = -1;
   function updateBins(n) {
@@ -216,12 +245,14 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
   }
   let detailVersion=-1;
   const r = {
-    geometry:pool.stats, patches: patches?.stats, errors, gpuTimes: [], device: dev, info: { vendor: adapter.info.vendor, architecture: adapter.info.architecture, description: adapter.info.description, fallback: !!adapter.info.isFallbackAdapter }, get alive() { return alive; }, redraw() { shown = null; }, destroy() { alive = false; dev.destroy(); },
+    output:meta.output??'scene',
+    textures:bank && {update:bank.update,clear:bank.clear,stats:bank.stats},
+    geometry:pool.stats, patches: patches?.stats, errors, gpuTimes: [], device: dev, info: { vendor: adapter.info.vendor, architecture: adapter.info.architecture, description: adapter.info.description, fallback: !!adapter.info.isFallbackAdapter }, get alive() { return alive; }, redraw() { shown = null; }, destroy() { alive = false; bank?.destroy(); dev.destroy(); },
     frame(time, target) {
       if (!alive) return; const w = canvas.width, h = canvas.height; if (!T || T.w !== w || T.h !== h) targets(w, h);
       f32[at('frame') + 19] = meta.clock || f32[at('frame')+47] > 0 ? time : 0;
       const pose = up(B.frame, 'frame');
-      const lights = up(B.lights, 'lights', f32[at('frame') + 39] * 8);
+      const lights = !direct && up(B.lights, 'lights', f32[at('frame') + 39] * 8);
       if (lights && sent.lights.words > 32) updateBins(sent.lights.words / 8);
       if(lights && bounce){
         diffuseBounce(bounce,meta,sections.transfer,f32,at('lights'),sent.lights.words/8);
@@ -236,15 +267,19 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
       detailVersion=version;
       if(counts || pool.trim) B.ib=B.vb=pool.prepare();
       const geometry = instances || visible || counts || shape;
-      if (!(pose || lights || uniforms || geometry) && shown === T && !target) return;
+      const painted=bank?.flush();
+      if (!(pose || lights || uniforms || geometry || painted) && shown === T && !target) return;
       shown = target ? null : T;
-      const shadows = dirtyShadows(geometry, uniforms);
-      const e = dev.createCommandEncoder(), slot = ring.find(x => !x.busy), sky = skyChanged();
+      const shadows = !direct && dirtyShadows(geometry, uniforms);
+      const e = dev.createCommandEncoder(), slot = ring.find(x => !x.busy), sky = !direct && skyChanged();
       const reflect = T.reflected && f32[at('frame') + 97];
       const firstPass = sky ? envPasses[0][0] : shadows ? shadowPasses[0] : reflect ? T.reflected.scene : T.main;
       const timed = (d, w) => slot ? { ...d, timestampWrites: { querySet: qs, ...w } } : d;
       const computed = patches?.prepare(e,timed({}, {beginningOfPassWriteIndex:0}),shadows,reflect);
-      const begin = d => e.beginRenderPass(!computed && d === firstPass ? timed(d, { beginningOfPassWriteIndex: 0 }) : d);
+      const begin = d => {
+        if(direct && slot)return e.beginRenderPass(timed(d,{...(computed?{}:{beginningOfPassWriteIndex:0}),endOfPassWriteIndex:1}));
+        return e.beginRenderPass(!computed && d===firstPass ? timed(d,{beginningOfPassWriteIndex:0}):d);
+      };
       const run = ([d, pipe, g, more]) => { const p = begin(d); p.setPipeline(pipe); p.setBindGroup(0, g); if (more) p.setBindGroup(1, more); p.draw(3); p.end(); };
       if (sky) envPasses.forEach(run);
       if (shadows) for (let k = 0; k < 3; k++) { const p = begin(shadowPasses[k]); p.setBindGroup(0, data); p.setBindGroup(1, none); p.setBindGroup(2, casc[k]); p.setVertexBuffer(0, B.vb); p.setIndexBuffer(B.ib, indexFormat); drawView(p, 1 + k, 'shadow'); p.end(); }
@@ -257,16 +292,21 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
         mirror.end();
         T.reflected.mips.forEach(run);
       }
-      const updateDepth = depthChanged(shadows);
+      const updateDepth = !direct && depthChanged(shadows);
       // Keep the multisample attachment tile-local when the resolved
       // depth texture already matches the frame.
       T.main.depthStencilAttachment.depthStoreOp = updateDepth ? 'store' : 'discard';
-      const p = begin(T.main); p.setBindGroup(0, data); p.setBindGroup(1, T.primary); p.setVertexBuffer(0, B.vb); p.setIndexBuffer(B.ib, indexFormat); drawView(p, 0, 'main'); p.setPipeline(skyPipe); p.draw(3);
+      if(direct)T.main.colorAttachments[0].view=target??ctx.getCurrentTexture().createView();
+      const p = begin(T.main);
+      p.setBindGroup(0, data);
+      if(!direct)p.setBindGroup(1, T.primary);
+      p.setVertexBuffer(0, B.vb); p.setIndexBuffer(B.ib, indexFormat); drawView(p, 0, 'main'); if(!direct){p.setPipeline(skyPipe); p.draw(3);}
       if (glazed.length) { p.setVertexBuffer(0,B.vb); p.setIndexBuffer(B.ib,indexFormat); drawView(p,0,'main',glazed); }
       p.end();
-      const start = updateDepth ? 0 : 3;
-      for(let i=start;i<T.post.length;i++) run(T.post[i]);
-      T.grade[0].colorAttachments[0].view = target ?? ctx.getCurrentTexture().createView(); run([timed(T.grade[0], { endOfPassWriteIndex: 1 }), T.grade[1], T.grade[2]]);
+      if(!direct){
+        for(let i=updateDepth?0:3;i<T.post.length;i++) run(T.post[i]);
+        T.grade[0].colorAttachments[0].view = target ?? ctx.getCurrentTexture().createView(); run([timed(T.grade[0], { endOfPassWriteIndex: 1 }), T.grade[1], T.grade[2]]);
+      }
       if (slot) { e.resolveQuerySet(qs, 0, 2, resolve, 0); e.copyBufferToBuffer(resolve, 0, slot.b, 0, 16); }
       dev.queue.submit([e.finish()]);
       if (slot) { slot.busy = true; slot.b.mapAsync(GPUMapMode.READ).then(() => { const t = new BigInt64Array(slot.b.getMappedRange()); r.gpuTimes.push(Number(t[1] - t[0]) / 1e6); if (r.gpuTimes.length > 2000) r.gpuTimes.shift(); slot.b.unmap(); slot.busy = false; }, () => {}); }

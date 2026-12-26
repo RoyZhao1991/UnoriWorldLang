@@ -4,9 +4,19 @@
 
 **A programming language for building interactive 3D worlds with AI.** Write the scene, materials, motion and controls in `.wl`. The compiler turns them into a single interactive HTML file using WebAssembly and WebGPU. Open it offline without a model, account, server or Unori installation.
 
-[Download Binary Stars · 76 KiB](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/binary/index.html) · [Read the program](examples/binary/main.wl) · [See how the compiler works](docs/LANGUAGE.md#compiler-pipeline)
+[Download Binary Stars · 77 KiB](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/binary/index.html) · [Read the program](examples/binary/main.wl) · [See how the compiler works](docs/LANGUAGE.md#compiler-pipeline)
 
 Save the demo as an HTML file and open it in a browser. Drag the mass slider to see both stars change their orbits. This vector example runs without WebGPU. The 3D worlds below require WebGPU.
+
+### 2D animation on 3D objects · 0.10
+
+[Download Signal House](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/tides/index.html) · [Transparent gauge](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/gauge/index.html) · [Source](examples/tides/main.wl) · [Measurements](docs/TARGETS.md)
+
+![2D animation on 3D objects · 0.10](evidence/tides-10.png)
+
+Two screens share an animated seascape behind glass. The instrument above the smaller screen has its own clock. Drag to orbit, scroll to zoom, press Space to pause, G to toggle the glass, H to hide controls and R to reset. The same dial runs as a transparent standalone widget. Both demos work offline with WebGPU.
+
+On an M4, a moving card at 1024 × 1024 took 0.089 ms of median GPU time in the direct path versus 0.558 ms in the full scene path. Including uploads and the queue wait, median time was essentially flat. The full 3D storefront took 1.178 ms of median main GPU time at 1280 × 720.
 
 ### Regional geometry and gradual transitions · 0.9
 

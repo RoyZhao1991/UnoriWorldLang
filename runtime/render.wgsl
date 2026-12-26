@@ -28,7 +28,7 @@ fn safe_normalize4(v: vec4f) -> vec4f { let l = length(v); return select(vec4f(0
 fn rot(q: vec4f, v: vec3f) -> vec3f { let t = 2.0 * cross(q.xyz, v); return v + q.w * t + cross(q.xyz, t); }
 fn ign(p: vec2f) -> f32 { return fract(52.9829189 * fract(dot(p, vec2f(0.06711056, 0.00583715)))); }
 
-struct VOut { @builtin(position) pos: vec4f, @location(0) world: vec3f, @location(1) normal: vec3f, @location(2) local: vec3f, @location(3) uv: vec2f, @location(4) @interpolate(flat) tint: vec4f }
+struct VOut { @builtin(position) pos: vec4f, @location(0) world: vec3f, @location(1) normal: vec3f, @location(2) local: vec3f, @location(3) uv: vec2f, @location(4) @interpolate(flat) tint: vec4f /*attr*/ }
 struct VIn {
   @builtin(instance_index) ii:u32, @location(0) pos:vec3f,
   @location(1) nrm:vec2f, @location(2) uv:vec2f, @location(3) parent:vec3f,

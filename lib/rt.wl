@@ -10,7 +10,7 @@ const BAKE_V: i32 = 1
 const BAKE_T: i32 = 1
 const BAKE_P: i32 = 1
 const LODS: i32 = 5
-const VIEWS: i32 = 4         // camera + 3 shadow cascades + optional mirror
+const VIEWS: i32 = 4         // camera + optional shadow cascades and mirror
 const MAX_DYN: i32 = 4096
 const MAX_LIGHTS: i32 = 32
 
@@ -310,7 +310,7 @@ fn camera_planes(e: vec3, right: vec3, up: vec3, fwd: vec3) {
   let su = cross(s, sr)
   let t2 = tx * tx + ty * ty
   var near = cam.near
-  for k in 0..3 {
+  for k in 0..(if VIEWS==1 {0} else {3}) {
     let far = split(k)
     let c = min((near + far) * 0.5 * (1.0 + t2), far)
     let r = ceil(sqrt((far - c) * (far - c) + far * far * t2) * 8.0) / 8.0
@@ -332,7 +332,7 @@ fn camera_planes(e: vec3, right: vec3, up: vec3, fwd: vec3) {
     camera_planes(e, right / tx, up / ty, fwd)
     cull(0, px, scale, 0.0)
     var tris = stats[1]
-    for k in 0..3 {
+    for k in 0..(if VIEWS==1 {0} else {3}) {
       if opts[2] > 0.0 && tris > BUDGET_TRIS && pass < 5 { break }   // already too many: the next pass starts over
       let a = frame[14 + k * 3]
       let b = frame[15 + k * 3]

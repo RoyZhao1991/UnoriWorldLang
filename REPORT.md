@@ -1,6 +1,6 @@
 # UnoriWorldLang 0.1 · Original MVP measurements
 
-This is the original two-program baseline. See [web verification](docs/WEB.md) for the newer browser build and tests.
+This is the original two-program baseline. See [web verification](docs/WEB.md) for the browser build, [Nightport](docs/REGIONS.md) for regional detail, and [Signal House](docs/TARGETS.md) for the mixed rendering and regression measurements.
 
 Measured on 2026-12-26. Raw numbers: [evidence/results.json](evidence/results.json). To reproduce: `npm test`, `npm run verify` and `npm run bench`.
 

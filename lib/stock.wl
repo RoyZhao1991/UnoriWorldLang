@@ -19,3 +19,13 @@ pub part Post(x:vec3,h:f32,r:f32,c:vec3) { place Pipe with Brushed at transform(
 pub part Strut(a:vec3,b:vec3,r:f32,col:vec3) {
   place Pipe with Brushed at transform((a+b)*0.5,rotation_between(vec3(0.0,1.0,0.0),normalize(b-a)),vec3(r,distance(a,b)*0.5,r)) tint vec4(col,1.0)
 }
+
+// Front faces +Z. Scale by full width and height. UV origin at top left.
+pub mesh Panel {
+  let n=vec3(0.0,0.0,1.0)
+  let a=vert_full(vec3(-0.5,-0.5,0.0),n,vec2(0.0,1.0))
+  let b=vert_full(vec3( 0.5,-0.5,0.0),n,vec2(1.0))
+  let c=vert_full(vec3( 0.5, 0.5,0.0),n,vec2(1.0,0.0))
+  let d=vert_full(vec3(-0.5, 0.5,0.0),n,vec2(0.0))
+  quad(a,b,c,d)
+}

@@ -7,7 +7,7 @@ import {Diags} from './diag.mjs';
 const modules = {
   optics: ['optic','Compute conductor reflectance, dielectric Fresnel and absorption. 折射率、金属、透射、吸收、清漆','pure / surface','examples/atelier/gt.wl'],
   light: ['field','Bake a diffuse light volume from static sources, walls and moving lights. 动态漫反射、间接光、色溢、体素、遮挡','world','examples/nightport/main.wl'],
-  stock: ['stock','Mount ready parts or supply a custom finish. 现成零件、板材、灯条、立柱、支杆','part / mesh / material','examples/nightport/main.wl'],
+  stock: ['stock','Mount ready parts or supply a custom finish. 现成零件、板材、灯条、立柱、支杆、屏幕、贴图 Panel texture','part / mesh / material','examples/nightport/main.wl'],
   parts: ['kit','Make open frames, shouldered hubs, curved beams and bent tubes. 边框、轮毂、弧梁、弯管','mesh','examples/fixture/main.wl'],
   joint: ['joint','Check rigid fits, secondary datums and repeated spacing. 装配约束、公差、孔轴、间距','build only','examples/fixture/main.wl'],
   profile: ['p','Shape a profile or match endpoint derivatives. 轮廓、波形、曲率、曲面连续性','pure','examples/nightport/main.wl'],

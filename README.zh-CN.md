@@ -4,9 +4,19 @@
 
 **UnoriWorldLang 是一门为 AI 创作三维交互世界而设计的编程语言。** 用 `.wl` 描述场景、材质、运动和交互，编译器将它们打包成一个使用 WebAssembly 和 WebGPU 的 HTML 文件。接收者用浏览器就能离线演示和交互，无需安装沧循、登录账号、连接服务器或调用模型。
 
-[下载《双星之舞》· 76 KiB](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/binary/index.html) · [阅读示例源码](examples/binary/main.wl) · [了解编译流程](docs/LANGUAGE.md#compiler-pipeline)
+[下载《双星之舞》· 77 KiB](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/binary/index.html) · [阅读示例源码](examples/binary/main.wl) · [了解编译流程](docs/LANGUAGE.md#compiler-pipeline)
 
 将示例保存为 HTML 文件，用浏览器打开。拖动质量比滑块，观察两颗星的轨道如何变化。这个矢量示例无需 WebGPU，下面的三维作品需要 WebGPU。
+
+### 把二维动画放进三维场景 · 0.10
+
+[下载《潮汐放映社》](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/tides/index.html) · [下载透明潮位仪](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/gauge/index.html) · [示例源码](examples/tides/main.wl) · [实测与局限](docs/TARGETS.md)
+
+![把二维动画放进三维场景 · 0.10](evidence/tides-10.png)
+
+橱窗里两台屏幕共享一幅动态海景。右上角的潮位仪独立刷新，同一份绘图代码还能单独做成透明组件。拖动环视，滚轮缩放，空格暂停，G 切换玻璃，H 隐藏提示，R 复位。两个示例都可以在支持 WebGPU 的浏览器中离线打开。
+
+在 M4 上，1024 × 1024 动态卡片的 GPU 主命令耗时中位数由 0.558 ms 降到 0.089 ms，计入上传和队列等待后总体耗时基本持平。包含玻璃、灯光和三块屏幕的完整橱窗在 1280 × 720 下，GPU 主命令耗时中位数为 1.178 ms。
 
 ### 局部精度和渐进过渡 · 0.9
 

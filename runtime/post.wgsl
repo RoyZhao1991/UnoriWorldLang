@@ -7,6 +7,7 @@
 @group(0) @binding(5) var zTex: texture_2d<f32>; // view distance of each pixel's first sample, copied by z_fs
 @group(0) @binding(6) var shadowMap: texture_depth_2d_array;
 @group(0) @binding(7) var shadowCmp: sampler_comparison;
+/*display*/
 struct Full { @builtin(position) pos: vec4f, @location(0) uv: vec2f }
 @vertex fn fullscreen(@builtin(vertex_index) i: u32) -> Full { let p = vec2f(f32((i << 1u) & 2u), f32(i & 2u)); return Full(vec4f(p * 2.0 - 1.0, 0.0, 1.0), vec2f(p.x, 1.0 - p.y)); }
 fn ign(p: vec2f) -> f32 { return fract(52.9829189 * fract(dot(p, vec2f(0.06711056, 0.00583715)))); }
@@ -134,11 +135,13 @@ fn rain(uv:vec2f, z:f32, layer:f32) -> f32 {
 }
 @fragment fn grade_fs(i: Full) -> @location(0) vec4f {
   let z = depth_at(i.uv);
-  let h = half_at(i.uv, min(z,6e4)); var c = textureSampleLevel(src, smp, i.uv, 0.0).rgb * h.x + F[9].xyz * h.y;
+  /*coverage*/
+  let h = half_at(i.uv, min(z,6e4)); var c = textureSampleLevel(src, smp, i.uv, 0.0).rgb / max(1.0-display.a,1e-4) * h.x + F[9].xyz * h.y;
   if (F[11].w > 0.0) {
     c += min(F[11].w,1.0) * (rain(i.uv,z,2.1) + rain(i.uv,z,5.7)*0.46) * (F[10].xyz + 0.09);
   }
   c = mix(c, textureSampleLevel(bloomTex, smp, i.uv, 0.0).rgb / 5.0, F[12].y) * F[12].x * F[13].xyz; c = mix(vec3f(dot(c, vec3f(0.2126, 0.7152, 0.0722))), c, F[12].w);
   c = aces(max(c, vec3f(0.0)) * 1.4); let q = i.uv - 0.5; c *= 1.0 - F[12].z * smoothstep(0.15, 0.95, dot(q, q) * 2.4); c *= 1.0 - F[13].w;
+  c=display.rgb+(1.0-display.a)*c;
   let s = select(1.055 * pow(c, vec3f(1.0 / 2.4)) - 0.055, c * 12.92, c < vec3f(0.0031308)); return vec4f(s + (ign(i.pos.xy) - 0.5) / 255.0, 1.0);
 }

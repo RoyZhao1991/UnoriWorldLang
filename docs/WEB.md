@@ -59,3 +59,42 @@ node wl.mjs web examples/nightport/main.wl --verify --gpu-check --stream -o site
 Use HTTPS or localhost for WebGPU and SHA-256. Serve each hashed page as raw `application/octet-stream`. Do not label the existing compressed bytes as HTTP `Content-Encoding: gzip`. The viewer verifies the file before decompressing it. A missing, corrupted or unreachable page keeps the lower level for this run. Reload after repairing the server. Only the single-file build supports opening the entire scene offline without a prior visit.
 
 `wl.prog.sections.detail?.stats` reports `total`, `requested`, `ready`, `bytes` (compressed pages accepted) and `failed`. For an audit, `await wl.prog.sections.detail?.all()` and check `failed`. Do not force the whole set on the startup path. Loaded pages remain available on the CPU, GPU residency is managed separately. The development server and raw Wasm builds keep their original single program. See [the measurements](REGIONS.md).
+
+## Embedded screens and external frames · 0.10
+
+Build the normal offline page. `examples/tides/main.wl` combines a pair of displays, a gauge, glass, physical surfaces and a screen-space HUD. `examples/gauge/main.wl` shares its dial code and can be embedded on a transparent page. Both need a WebGPU-capable browser.
+
+```sh
+node wl.mjs web examples/tides/main.wl --verify --gpu-check -o tides.html
+node wl.mjs web examples/gauge/main.wl --verify --gpu-check -o gauge.html
+```
+
+The following browser calls target the loaded Tides page. The standalone example works without a host.
+
+```js
+wl.io.write({swell: 0.7})
+const amplitude = wl.io.track("swell", {mode: "smooth", limit: 128})
+amplitude.append([[0,0.7], [1.25,1.4], [2,0.5]])
+amplitude.pause()
+amplitude.seek(0.8)
+amplitude.resume()
+const {tide} = wl.io.read("tide")
+```
+
+`wl.io.schema` describes the declared ports. A write validates the whole batch before changing any input. A read without arguments copies all outputs. Samples use increasing, finite, nonnegative seconds relative to the start of the track. A track advances on simulation ticks while playing and populated. It clamps to endpoint values and supports `step`, `linear` (default) and `smooth`. Integers and booleans require `step`. Each append fits in the ring (default 256, allowed 2…65536). The oldest samples roll off. `clear()` drops samples, resets time and restores the initial input value. `close()` drops the track, retaining the last value and allowing writes or a new track. `pause()`, `resume()` and `seek(seconds)` control the track independently. Feed an input to an existing timeline in the program when needed. Audio and decoding remain host responsibilities.
+
+```js
+const layer = new OffscreenCanvas(960,540)
+const pen = layer.getContext("2d")
+pen.fillStyle = "#153346"
+pen.fillRect(0,0,layer.width,layer.height)
+pen.font = "64px sans-serif"
+pen.fillStyle = "#ffdc99"
+pen.fillText("Harbor  ·  19:02",80,280)
+wl.textures.update("Feed",layer)
+// Later, return to the built-in animation with wl.textures.clear("Feed").
+```
+
+One external target keeps its newest pending frame. Dimensions must match. `Uint8Array` and `Uint8ClampedArray` RGBA data are copied immediately. For a `linear` target these bytes are the only accepted source. For sRGB, `VideoFrame` is cloned and the internal clone closes on upload, replacement or teardown. Keep a supplied canvas, `OffscreenCanvas`, `ImageBitmap` or video alive until consumed. The host owns those objects and must push each new frame. Use origin-clean sources. The active render canvas cannot be used as its own input.
+
+`wl.textures.stats` reports visible batch references, upload counts and image bytes including mip levels. Visibility is a draw-list test, not per-pixel occlusion. Image allocation persists while off-camera. A visible painted target still evaluates its commands each frame. Equal commands skip rasterization, upload and mip generation. A restart creates a fresh bank and ports. Reacquire the API handles after restart and resubmit external frames after device recovery. See the [measurements](TARGETS.md).

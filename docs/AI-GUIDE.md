@@ -21,6 +21,31 @@ node wl.mjs inspect examples/nightport/main.wl
 
 `inspect` 返回 JSON。先读 `geometry.backingBytes`、`indexPages`、`formulaLevels` 和 `lighting` 下的 `cells`、`staticBytes`、`transferBytes`、`reflectors`。这些是编译产物的规模。核对屏幕上真正使用的几何量，再读运行时的 `wl.renderer.geometry`。只在需要逐零件坐标时使用 `--parts`。
 
+## 一份内容，放在屏幕上或场景里
+
+先判断它是否要被场景挡住。跟随视口的提示直接在 `on view` 中画，纯矢量页面无需 GPU。店内屏幕、仪表、包装图案等随物体移动，用具名 `texture` 和 UV。相同内容共用名字，独立内容分开定义。只覆盖需要保色的材质，保留其余对象的光照、后处理和透视。
+
+```wl
+use s from "std/stock"
+texture Badge[256,128] mipmap {
+  rect(vec2(0.0),vec2(256.0,128.0),vec4(0.05,0.21,0.27,1.0),6.0)
+  text(vec2(16.0,38.0),24.0,vec4(1.0),LEFT,"TIDE")
+}
+material Face display blend {
+  surface(f) {
+    let c=sample2d(Badge,f.uv)
+    return Surface{albedo:c.xyz,normal:f.normal,opacity:c.w}
+  }
+}
+world {place s.Panel with Face at Transform{scale:vec3(2.0,1.0,1.0)}}
+on view(_a){camera{eye:vec3(0.0,0.0,2.0),look:vec3(0.0)}}
+```
+
+- `std/stock.Panel` 朝 +Z，UV 左上为原点。把模型的不同面分到不同材质，同一个网格重复放置时可以换材质。受光印花用普通材质的 `albedo`，霓虹光晕用 `glow`，需要保色的图像用 `display`。需要光照附近物体时另设光源。
+- `texture Poster from "poster.png" srgb smooth clamp` 嵌入静态图。`texture Feed[960,540]` 声明外部画面，由宿主推帧。程序绘制的画布可复用函数，例如[潮位仪](../examples/gauge/dial.wl)同时服务于[透明页面](../examples/gauge/main.wl)和[潮汐放映社](../examples/tides/main.wl)。
+- 先按最近镜头确定画布像素尺寸。斜看、缩小时选 `mipmap`，频繁更新且接近原尺寸时先用默认双线性。只要整数帧号变化时才更新的动画，可用 `floor(t*24.0)/24.0` 量化局部时钟，其他输入也必须稳定才能命中绘制缓存。
+- 看 `wl.renderer.output` 和 `wl.textures.stats` 判断路径及上传次数。暂停、把物体移出视锥、再拖回视野，检查上传和颜色。按[宿主接口](WEB.md)接入批量数据，勿硬编码内存地址。
+
 ## 近看轮廓，远看性能
 
 先定半径和可接受的最大弦高误差，二者使用同一长度单位。用 `node wl.mjs catalog form.circleSteps` 查签名，`node wl.mjs inspect examples/nightport/main.wl --parts` 看装配开销。下例若以米计，半径 24 cm，外轮廓误差不超过 0.4 mm。这个约束针对原始圆周，远景的屏幕误差由运行时另行控制。

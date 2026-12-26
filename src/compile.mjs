@@ -1,3 +1,4 @@
+import {png} from './image.mjs';
 // Driver: check -> bake (compile-time Wasm run of mesh and world blocks) -> assets -> final module with embedded data.
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -30,16 +31,33 @@ function processed(r, noLod, spatial) {
   return cache.get(key);
 }
 
-export function checkOnly(entry, { readFile = defaultRead } = {}) {
-  const diags = new Diags(); try { const prog = check(entry, readFile, diags); emitWgsl(prog, diags); } catch (e) { if (!(e instanceof CompileError)) throw e; } return diags;
+function loadImages(prog,diags,readImage){
+  const images={};
+  for(const t of prog.textures){
+    if(!t.file)continue;
+    try {
+      const {width,height,rgba}=png(readImage(t.file));
+      Object.assign(t,{width,height});
+      images['world.image'+t.id]=rgba;
+    } catch(e){
+      diags.error('E0251',t.sp,'cannot import texture '+t.name+': '+(e.code??e.message));
+    }
+  }
+  if(diags.errors.length)throw new CompileError(diags);
+  return images;
+}
+
+export function checkOnly(entry, { readFile = defaultRead,readImage=readFileSync } = {}) {
+  const diags = new Diags(); try { const prog = check(entry, readFile, diags);loadImages(prog,diags,readImage); emitWgsl(prog, diags); } catch (e) { if (!(e instanceof CompileError)) throw e; } return diags;
 }
 export function trapMessage(sites, id, fallback) { const s = sites[id - 1]; return s ? `${s.msg} at ${s.path}:${s.line}:${s.col}` : fallback; }
 const siteInfo = (ir, diags) => ir.sites.map(s => ({ msg: s.msg, ...diags.pos(s.sp) }));
 
-export function compile(entry, { readFile = defaultRead, opt = true, passes, noLod = false, verify, portable = false, inspectParts = false } = {}) {
+export function compile(entry, { readFile = defaultRead, readImage=readFileSync, opt = true, passes, noLod = false, verify, portable = false, inspectParts = false } = {}) {
   const T0 = performance.now(), ms = {}, lap = (k, t) => { ms[k] = +(performance.now() - t).toFixed(1); };
   let t = performance.now(); const diags = new Diags(), first = check(entry, readFile, diags); if (diags.errors.length) throw new CompileError(diags); lap('check', t);
 
+  const images=loadImages(first,diags,readImage);
   // ---- stage 1: run `mesh` and `world` blocks at compile time
   t = performance.now();
   const needBake = first.meshes.some(m => m.fn || m.patch) || first.world.length; let baked = { placed: [] }; const raw = new Map();
@@ -162,7 +180,7 @@ export function compile(entry, { readFile = defaultRead, opt = true, passes, noL
 
   // ---- stage 3: final module
   t = performance.now();
-  const over = { VIEWS: first.reflection ? 5 : 4, N_STATIC: order.length, N_NODES: Math.max(1, nodes.length), N_MESH: N, N_BATCH: Math.max(1, batchMesh.length), BUDGET_TRIS: first.program.triangles, LOD_PX: first.program.lod_px };
+  const over = { VIEWS: wgsl.output==='direct'?1:first.reflection ? 5 : 4, N_STATIC: order.length, N_NODES: Math.max(1, nodes.length), N_MESH: N, N_BATCH: Math.max(1, batchMesh.length), BUDGET_TRIS: first.program.triangles, LOD_PX: first.program.lod_px };
   const d3 = new Diags(), prog = check(entry, readFile, d3, over), fresh = () => lower(prog); let ir = fresh(), proof;
   lap('lower', t); t = performance.now(); if (opt) optimize(ir, passes); else { ir.stats = { irAfter: irSize(ir) }; classify(ir); } lap('optimize', t); t = performance.now();
   if (opt && verify) { // `verify` is supplied by verify/index.mjs; a check it cannot justify is kept, and any other refusal ships the unoptimized code
@@ -187,6 +205,16 @@ export function compile(entry, { readFile = defaultRead, opt = true, passes, noL
     sourceInstances, clusters, nStatic: order.length, nodes: nodes.length, lodLevels: LODS, batches: batchMesh, meshes: table, vertices: nv, layout: pick, state: Object.fromEntries(Object.entries(L).filter(([k]) => k.startsWith('state:')).map(([k, v]) => [k.slice(6), v])), stateRange: ir.stateRange, sites: siteInfo(ir, d3) };
   if (baked.light) meta.lightGrid = baked.light.size;
   if (baked.light?.transport) meta.transport = baked.light.transport;
+  if(wgsl.output!=='scene')meta.output=wgsl.output;
+  if(prog.program.transparent)meta.transparent=true;
+  const ports=prog.states.filter(s=>s.decl.port);
+  if(ports.length)meta.ports=ports.map(s=>({name:s.name,key:s.mod.name+'.'+s.name,mode:s.decl.port}));
+  if(first.textures.length)meta.textures=first.textures.map(t=>{
+    const {id,name,width,height}=t;
+    const {filter,space,address}=t.decl;
+    const kind=t.paint?'paint':t.file?'image':'external';
+    return {id,name,kind,width,height,filter,space,address};
+  });
   if (wgsl.labels.length) meta.labels = wgsl.labels;
   if (wgsl.patches.length) meta.patches = wgsl.patches;
   if (prog.reflection) meta.reflection = true;
@@ -218,7 +246,7 @@ export function compile(entry, { readFile = defaultRead, opt = true, passes, noL
   function moduleWith(v,i,p,mask) {
     return encode(ir,{memBytes:ir.memBytes,data,custom:{
       ...(mask?{'world.cold':mask}:{}),
-      'world.meta':enc.encode(JSON.stringify(meta)), 'world.wgsl':enc.encode(wgsl.code),
+      ...images,'world.meta':enc.encode(JSON.stringify(meta)), 'world.wgsl':enc.encode(wgsl.code),
       'world.parents':wire(p,4), 'world.vertices':wire(v,32), 'world.indices':wire(i,short?2:4),
       ...(baked.light ? {'world.light':baked.light.pixels} : {}),
       ...(meta.transport ? {'world.transfer':wire(baked.light.transfer,4)} : {})

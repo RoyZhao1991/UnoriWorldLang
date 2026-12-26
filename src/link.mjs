@@ -69,20 +69,23 @@ export function checkSymbols(code, entries) {
 export function link(prog,meta,diags,light) {
   if (!meta.mats.length && !meta.sky && !meta.patches.length) return meta.code;
   const stages=prog.reflection ? ['vs','sh','fs','mv','mf'] : ['vs','sh','fs'];
-  // Only displacement can change a vertex program. Share it across
+  // Displacement and user varyings select the vertex program. Share it across
   // different surface finishes, including the entire depth-only pipeline.
   const vertices = new Map();
   for (const [i,m] of meta.mats.entries()) {
-    if (!vertices.has(m.displace)) vertices.set(m.displace,m);
-    const v = vertices.get(m.displace).entry;
+    const key=[m.displace,m.varying].join('/');
+    if (!vertices.has(key)) vertices.set(key,m);
+    const v = vertices.get(key).entry;
     m.entry = Object.fromEntries(stages.map(k=>[k,v && k!=='fs' && k!=='mf' ? v[k] : k+'_'+i]));
   }
   const frag = 'S_core_Fragment', vtx = 'S_core_Vertex';
-  const moved = m => m.displace ? `o.world += ${m.displace}(${vtx}(o.world, o.local, o.normal, o.tint, F[4].w));` : '';
-  const surface = m => `${m.surface}(${frag}(o.world, o.local, normalize(o.normal), v, o.tint, o.uv, F[4].w, d))`;
+  const vertex=`${vtx}(o.world, o.local, o.normal, o.tint, F[4].w, o.uv)`;
+  const moved = m => m.displace ? `o.world += ${m.displace}(${vertex});` : '';
+  const attrs=meta.mats.some(m=>m.varying);
+  const surface = m => `${m.surface}(${frag}(o.world, o.local, normalize(o.normal), v, o.tint, o.uv, F[4].w, d, ${attrs?`o.attr`:`vec4f(0.0)`}))`;
   const vertexCode = [...vertices.values()].map(m => {
     const emit = (k,expr) => `@vertex fn ${m.entry[k]}(v: VIn) -> VOut {
-  var o = vertex_base(v); ${moved(m)} o.pos = project(${expr}); return o;
+  var o = vertex_base(v); ${moved(m)} ${m.varying?`o.attr=${m.varying}(${vertex});`:''} o.pos = project(${expr}); return o;
 }`;
     return `${emit('vs','o.world')}
 @vertex fn ${m.entry.sh}(v: VIn) -> @builtin(position) vec4f {
@@ -96,7 +99,7 @@ ${prog.reflection ? emit('mv','mirrored(o.world)') : ''}`;
   let eye = mirrored(F[4].xyz); let ray = eye - o.world;
   let d = length(ray); let v = ray / d;
   let s = ${surface(m)};
-  return vec4f(shade(o, s, v, eye).rgb, saturate(s.opacity_));
+  return vec4f(${m.display?'s.albedo_':'shade(o, s, v, eye).rgb'}, saturate(s.opacity_));
 }` : '';
   const labels = meta.labels.length ? `
 @group(0) @binding(6) var labels: texture_2d_array<f32>;
@@ -105,11 +108,28 @@ fn label_mask(p:vec2f, i:i32, lod:f32) -> f32 {
   return textureSampleLevel(labels, labelSampler, p, i, lod).r;
 }
 ` : '';
-  const code = labels + lightShader(light) + '\n' + renderer.replace('U_COUNT', String(Math.max(1,prog.uniforms.length))) + '\n' + meta.code + patchKernel(meta.patches) + `\nfn user_sky(d: vec3f, lighting: bool) -> vec3f { return ${meta.sky ? meta.sky + (prog.sky.params.length === 2 ? '(d,lighting)' : '(d)') : 'mix(vec3f(0.02), vec3f(0.08, 0.1, 0.14), clamp(d.y * 0.5 + 0.5, 0.0, 1.0))'}; }\n` + vertexCode + meta.mats.map(m => `
-@fragment fn ${m.entry.fs}(o: VOut) -> @location(0) vec4f { let ray = F[4].xyz - o.world; let d = length(ray); let v = ray / d; let s = ${surface(m)};
-  let base = shade(o, s, v, F[4].xyz);
-  let result = ${prog.reflection ? 'coat(o, s, v, base)' : 'base'};
-  return vec4f(result.rgb, saturate(s.opacity_));
+  const mixed=meta.output==='mixed';
+  const images=prog.textures.map(({id})=>{
+    const slot=(labels?8:6)+2*id;
+    return `@group(0) @binding(${slot}) var image_${id}: texture_2d<f32>;
+@group(0) @binding(${slot+1}) var smp_${id}: sampler;`;
+  }).join('\n');
+  const pair=mixed?'struct Layers { @location(0) scene:vec4f, @location(1) display:vec4f }':'';
+  function finish(m){
+    const opacity=m.blend?'saturate(s.opacity_)':'1.0';
+    if(m.display) {
+      if(!mixed)return `let c=saturate(s.albedo_);
+  let rgb=select(1.055*pow(c,vec3f(1.0/2.4))-0.055,c*12.92,c<vec3f(0.0031308));
+  return vec4f(rgb,${opacity});`;
+      return `return Layers(vec4f(vec3f(0.0),${opacity}),vec4f(saturate(s.albedo_),${opacity}));`;
+    }
+    const body=`let base = shade(o, s, v, F[4].xyz);
+  let result = ${prog.reflection ? 'coat(o, s, v, base)' : 'base'};`;
+    return body+(mixed?`return Layers(vec4f(result.rgb,${opacity}), vec4f(vec3f(0.0),${m.blend?opacity:'0.0'}));`:'return vec4f(result.rgb, saturate(s.opacity_));');
+  }
+  const code = images + pair + labels + lightShader(light) + '\n' + renderer.replace('/*attr*/',attrs?', @location(5) attr: vec4f':'').replace('U_COUNT', String(Math.max(1,prog.uniforms.length))) + '\n' + meta.code + patchKernel(meta.patches) + `\nfn user_sky(d: vec3f, lighting: bool) -> vec3f { return ${meta.sky ? meta.sky + (prog.sky.params.length === 2 ? '(d,lighting)' : '(d)') : 'mix(vec3f(0.02), vec3f(0.08, 0.1, 0.14), clamp(d.y * 0.5 + 0.5, 0.0, 1.0))'}; }\n` + vertexCode + meta.mats.map(m => `
+@fragment fn ${m.entry.fs}(o: VOut) -> ${mixed?'Layers':'@location(0) vec4f'} { let ray = F[4].xyz - o.world; let d = length(ray); let v = ray / d; let s = ${surface(m)};
+  ${finish(m)}
 }${mirrorStages(m)}`).join('');
 
   const error = checkSymbols(code,meta.mats.flatMap(m=>Object.values(m.entry)));
