@@ -4,9 +4,19 @@
 
 **UnoriWorldLang 是一门为 AI 创作三维交互世界而设计的编程语言。** 用 `.wl` 描述场景、材质、运动和交互，编译器将它们打包成一个使用 WebAssembly 和 WebGPU 的 HTML 文件。接收者用浏览器就能离线演示和交互，无需安装沧循、登录账号、连接服务器或调用模型。
 
-[下载《双星之舞》· 69 KiB](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/binary/index.html) · [阅读示例源码](examples/binary/main.wl) · [了解编译流程](docs/LANGUAGE.md#compiler-pipeline)
+[下载《双星之舞》· 70 KiB](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/binary/index.html) · [阅读示例源码](examples/binary/main.wl) · [了解编译流程](docs/LANGUAGE.md#compiler-pipeline)
 
 将示例保存为 HTML 文件，用浏览器打开。拖动质量比滑块，观察两颗星的轨道如何变化。这个矢量示例无需 WebGPU，下面的三维作品需要 WebGPU。
+
+### 光照与材质 · 0.7
+
+[![夜港主街的光照、材质和路面积水](evidence/street-07.png)](docs/LIGHT.md)
+
+[下载交互夜港](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/nightport/index.html) · [五组画面对照与性能报告](docs/LIGHT.md) · [AI 使用手册](docs/AI-GUIDE.md)
+
+编译器把固定光源和墙体的影响存入三维光场。移动物体也能在经过街角时接收到橱窗的颜色。清漆、拉丝、水膜和接触暗部可以分别使用。输入 `node wl.mjs catalog 间接光 --json` 查看声明和用例。
+
+Apple M4 实测 1080p，每版 4,608 帧。主视图几何量保持一致，GPU 中位耗时从 2.639 降至 2.473 ms，P95 从 6.338 降至 6.286 ms。车旁近景 P95 上升 11.7%。离线页增加 158.6 KiB。仅换引擎、保留旧场景时中位耗时降低 3.1%。
 
 ### 按用途找零件 · 0.6
 
@@ -28,9 +38,9 @@
 
 [![拆解状态的两级叶轮](evidence/impeller.png)](examples/impeller/main.wl)
 
-### 夜港 · 潮汐信使 · 0.6
+### 夜港 · 潮汐信使 · 0.7
 
-[![水母光影、霓虹灯牌与雨后街道的实时三维画面](evidence/street-06.png)](examples/nightport/main.wl)
+[![水母光影、霓虹灯牌与雨后街道的实时三维画面](evidence/bridge-07.png)](examples/nightport/main.wl)
 
 [下载单文件离线游戏](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/nightport/index.html) · [查看场景与控制代码](examples/nightport/main.wl) · [0.4 版历史数据](docs/NIGHTPORT.md)
 

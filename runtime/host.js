@@ -35,7 +35,7 @@ async function load() {
     }
     return out.buffer;
   }
-  prog = { mod, meta, sections: { wgsl: dec.decode(sec('wgsl')), vertices: mesh('vertices',32), indices: mesh('indices',meta.indexFormat==='uint16'?2:4) }, files: { post } };
+  prog = { mod, meta, sections: { wgsl: dec.decode(sec('wgsl')), light: meta.lightGrid && sec('light'), vertices: mesh('vertices',32), indices: mesh('indices',meta.indexFormat==='uint16'?2:4) }, files: { post } };
   vectorOnly = !prog.meta.batches.length && !prog.meta.sky;
   if (!manual && !forced && !vectorOnly && q.get('quality') !== 'native') quality = qualityControl(prog.meta.budget.frame_ms);
   document.title = prog.meta.title; const t1 = performance.now(); await boot(); size(); const t2 = performance.now(); await gpu(); wl.load = { fetchCompile: t1 - t0, boot: t2 - t1, gpu: performance.now() - t2 };

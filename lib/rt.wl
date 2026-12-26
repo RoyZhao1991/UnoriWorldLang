@@ -26,6 +26,7 @@ struct LightRec { pos: vec3, radius: f32, color: vec3, pad: f32 }
 @rt @baked state mesh_lods: [i32; N_MESH] = [0; 1]
 @rt @baked state lod_err: [f32; N_MESH * LODS] = [0; 1]          // geometric error divided by mesh radius
 @rt @baked state lod_tris: [i32; N_MESH * LODS] = [0; 1]
+@rt @baked state shadow_batch: [i32; N_BATCH] = [0; 1]
 @rt @baked state batch_mesh: [i32; N_BATCH] = [0; 1]
 
 @rt state frame: [vec4; 25] = [vec4(0.0); 25]
@@ -149,7 +150,11 @@ fn plane(k: i32, a: vec3, w: f32) { let l = 1.0 / max(length(a), 1.0e-9); planes
 fn add_hit(i: i32, lod_px: f32, k: f32, blur: f32) {
   let b = bounds[i]
   let dist = max(distance(b.xyz, cam.eye) - b.w, cam.near)
-  let batch = insts[i].batch
+  var batch = insts[i].batch
+  if blur > 0.0 {
+    batch = shadow_batch[batch]
+    if batch < 0 { return }
+  }
   let mesh = batch_mesh[batch]
   var lod = 0
   let allowed = max(lod_px * dist / k, blur)   // world-space error this view cannot show

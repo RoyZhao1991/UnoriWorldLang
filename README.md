@@ -4,9 +4,19 @@
 
 **A programming language for building interactive 3D worlds with AI.** Write the scene, materials, motion and controls in `.wl`. The compiler turns them into a single interactive HTML file using WebAssembly and WebGPU. Open it offline without a model, account, server or Unori installation.
 
-[Download Binary Stars · 69 KiB](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/binary/index.html) · [Read the program](examples/binary/main.wl) · [See how the compiler works](docs/LANGUAGE.md#compiler-pipeline)
+[Download Binary Stars · 70 KiB](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/binary/index.html) · [Read the program](examples/binary/main.wl) · [See how the compiler works](docs/LANGUAGE.md#compiler-pipeline)
 
 Save the demo as an HTML file and open it in a browser. Drag the mass slider to see both stars change their orbits. This vector example runs without WebGPU. The 3D worlds below require WebGPU.
+
+### Lighting and materials · 0.7
+
+[![Rain film, reflected lights and metalwork in Nightport](evidence/street-07.png)](docs/LIGHT.md)
+
+[Download Nightport](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/nightport/index.html) · [Five views and measurement data](docs/LIGHT.md) · [Authoring guide](docs/AI-GUIDE.md)
+
+The compiler bakes stationary emitters and blockers into a bounded 3D field. Moving objects pick up the colour of nearby windows. Clearcoat, brushed finishes, rain film and soft contact shading are available separately. Run `node wl.mjs catalog field --json` for signatures and an example.
+
+On an Apple M4 at 1080p, 4,608 frames per version, median GPU time fell from 2.639 to 2.473 ms at the same main-view triangle count. P95 moved from 6.338 to 6.286 ms overall and rose 11.7% in the car close-up. The offline file grew by 158.6 KiB. Keeping the old scene and changing just the engine reduced median GPU time by 3.1%.
 
 ### Build by function · 0.6
 
@@ -28,9 +38,9 @@ Open either HTML file in a WebGPU browser. Press **E** to separate or rejoin the
 
 [![Two stages of the turbine separated on the same shaft](evidence/impeller.png)](examples/impeller/main.wl)
 
-### Nightport · Tidal Courier · 0.6
+### Nightport · Tidal Courier · 0.7
 
-[![A luminous jellyfish above a rain-slicked neon street](evidence/street-06.png)](examples/nightport/main.wl)
+[![A luminous jellyfish above a rain-slicked neon street](evidence/bridge-07.png)](examples/nightport/main.wl)
 
 [Download the offline game](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/nightport/index.html) · [Read the scene and controls](examples/nightport/main.wl) · [0.4 performance archive](docs/NIGHTPORT.md)
 

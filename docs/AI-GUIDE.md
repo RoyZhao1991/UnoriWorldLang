@@ -9,6 +9,8 @@ node wl.mjs catalog
 node wl.mjs catalog 装配约束 --json
 node wl.mjs catalog kit.frame
 node wl.mjs catalog stock.Post --json
+node wl.mjs catalog 间接光 --json
+node wl.mjs catalog field.source
 ```
 
 无搜索词时只返回模块清单。每项都有 `id`、`description`、`stage`、`use` 和 `example`。查模块或关键词时增加 `exports`，内含公开声明的名字、种类、参数签名和源码行号。目录从本地解析器读取声明，禁止猜测参数顺序。查无结果时 JSON 为 `[]`，退出码为 1。仅列创作库，核心数学与语言内建项见[语言参考](LANGUAGE.md)。
@@ -23,9 +25,40 @@ node wl.mjs catalog stock.Post --json
 | 对齐、局部坐标与辅助轴 | [std/space](../lib/space.wl) | `mate(socket,plug)` 解出安装变换。`axes`、`grid` 仅在绘制阶段调用 |
 | 约束、间隙、阵列排布 | [std/joint](../lib/joint.wl) | 仅在构建阶段。先用 fit 解一个基准，再用 check 核对独立基准。slot 计算中心位置 |
 | 平滑过渡、波浪、折线、星形 | [std/profile](../lib/profile.wl) | `fair` 匹配两端的位置、一阶和二阶导数。尖角用 `spans` 保留分界 |
+| 泛光、遮挡与邻近表面染色 | [std/light](../lib/light.wl) | 在 `world` 中声明一个体积，然后放光源盒和吸光墙。盒子使用中心和半尺寸 |
 | 拉丝、接缝、潮湿、橱窗纵深 | [std/finish](../lib/finish.wl) | 材质输入按局部坐标系给出。recess 是平面视差近似，侧面可见时应另做真实几何 |
 | 可复现的材质和实例差异 | [std/noise](../lib/noise.wl) | 位置或稳定编号作为输入。相同输入可重建相同细节 |
 | 随机事件序列 | [std/random](../lib/random.wl) | 在模拟阶段设种子并推进状态。绘制阶段读取结果 |
+
+## 让光照跟随装配
+
+先分清哪盏灯会动。会动的车灯、手电和需要精确高光的灯保留在 `on view`。灯箱、橱窗和吊顶的柔光可交给 `std/light`。发光表面负责让物体看起来亮，光源盒负责把颜色传给周围的物体。相同光能只放一次。把两个中心都从同一安装点推导，改尺寸时才不会错位。
+
+下面的程序把红色光源放在白色方块前面。`field.wall` 只遮挡烘焙光，不会生成可见几何。去掉这一行可以看到颜色的差异。
+
+```wl
+use field from "std/light"
+use stock from "std/stock"
+material White { surface(f){return Surface{albedo:vec3(1.0),normal:f.normal}} }
+world {
+  field.volume(vec3(-3.0),vec3(3.0),0.25)
+  field.source(vec3(0.0,0.0,1.87),vec3(0.5,0.5,0.09),vec3(4.0,0.0,0.0))
+  field.wall(vec3(0.0,0.0,1.5),vec3(3.0,3.0,0.1))
+  place stock.Block with White at translate(vec3(0.0))
+}
+sky(_d){return vec3(0.0)}
+on view(_a){
+  camera {eye:vec3(0.0,0.0,5.0),look:vec3(0.0)}
+  sun {dir:vec3(0.0,0.0,1.0),color:vec3(0.0),ambient:0.0}
+}
+```
+
+1. 先框住真正需要染色的区域。每轴格数为 `ceil((hi-lo)/cell)+2`，含两侧黑色边界。单轴最多 256，总格数最多 524,288，每格 4 字节。超预算先缩小范围，再调整格距。格距也会影响传播半径。
+2. 在循环里复用安装坐标。最多 1,024 个光源盒与墙，合计覆盖格数计重叠不超过 8,388,608。用非负的线性 RGB。检查盒子是否穿墙，墙和光源同格时墙优先。
+3. 小于格距的接触细节用 `finish.footprint(接收面局部偏移,半径)` 乘到材质遮蔽上。湿地法线用 `finish.waterFilm(平面XZ,观察距离,秒,湿度)`，湿度取 0 到 1。清漆只给有涂层的材料。
+4. 用 `node wl.mjs web main.wl --verify --gpu-check -o index.html` 检查。移动相机看光源离开画面后受光面是否还亮，检查墙后和体积边界是否漏光。动态遮挡仍需实时阴影。
+
+示例与边界检查见[离线渲染测试](../tests/lighting.browser.test.mjs)和[夜港实测](LIGHT.md)。
 
 ## 五分钟做一件可检查的物体
 

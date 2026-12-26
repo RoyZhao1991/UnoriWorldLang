@@ -33,10 +33,41 @@ pub fn brushed(uv:vec2,dist:f32,base:vec3,n:vec3)->Surface {
   var line=0.0
   if fade>0.0 { line=(noise.value2(uv*vec2(4.0,123.0))-0.5)*fade }
   let oxide=smoothstep(0.55,0.93,stain)
-  return Surface{albedo:base*(0.82+0.23*stain+0.27*line),metal:0.81-0.27*oxide,rough:0.235+0.18*oxide+0.115*line,normal:n}
+  let brush=vec3(0.0,1.0,0.28)
+  let scratch=brush-n*dot(n,brush)
+  return Surface{albedo:base*(0.85+0.19*stain+0.22*line),metal:0.84-0.37*oxide,rough:0.193+0.22*oxide+0.163*line,normal:normalize(n+scratch*(line*0.081))}
 }
 // Parallel plane behind a pane. Supply a signed tangent-space view vector,
 // in-plane units per meter and physical depth. Bound grazing parallax.
 pub fn recess(uv:vec2,eye:vec3,density:vec2,depth:f32)->vec2 {
   return uv-eye.xy*density*(depth/max(0.22,abs(eye.z)))
+}
+
+// Soft analytic footprint on the receiving plane. p and radii must be
+// in the same local units. One radius reaches the foot's contact edge.
+pub fn footprint(p:vec2,radii:vec2)->f32 {
+  let x=length(p/max(abs(radii),vec2(0.00001)))
+  let rim=1.0-smoothstep(0.89,1.32,x)
+  let skirt=1.0-smoothstep(0.97,2.7,x)
+  return 1.0-0.58*rim-0.29*skirt
+}
+// Normal of a thin water film on XZ. A ring fades out before it crosses
+// the edge of its cell. Distant highlights use the low frequency flow.
+pub fn waterFilm(p:vec2,dist:f32,t:f32,wetness:f32)->vec3 {
+  let wet_=saturate(wetness)
+  let flow=wet(p,dist,t)
+  var slope=flow.xz*(0.52-0.39*wet_)
+  if dist<13.0 && wet_>0.05 {
+    let q=p*1.34
+    let ix=i32(floor(q.x))
+    let iz=i32(floor(q.y))
+    let k=noise.hash2(ix,iz)
+    let a=fract(t*(0.91+0.44*k)+k*8.0)
+    let d=fract(q)-(vec2(k,noise.hash2(iz+42,ix))*0.29+vec2(0.35))
+    let r=length(d)
+    let w=(r-0.305*a)*22.0
+    let mask=1.0-smoothstep(0.258,0.344,r)
+    slope+=d*(0.028*mask*wet_*falloff(dist,13.0)*a*(1.0-a)*sin(w*3.1)/((0.024+r)*(0.28+w*w)))
+  }
+  return normalize(vec3(slope.x,1.0,slope.y))
 }

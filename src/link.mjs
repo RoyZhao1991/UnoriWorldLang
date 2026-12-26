@@ -1,6 +1,7 @@
 // Link the exact shader sent to the driver at build time. Names are local
 // to the compilation, never derived from untrusted file names.
 import { readFileSync } from 'node:fs';
+import {lightShader} from './light.mjs';
 const renderer = readFileSync(new URL('../runtime/render.wgsl',import.meta.url),'utf8');
 
 // Patch functions are ordinary checked WL functions, lowered to WGSL. A grid
@@ -45,7 +46,7 @@ export function checkSymbols(code, entries) {
   for (const e of entries) if (!symbols.has(e)) return 'missing shader entry '+e;
 }
 
-export function link(prog,meta,diags) {
+export function link(prog,meta,diags,light) {
   if (!meta.mats.length && !meta.sky && !meta.patches.length) return meta.code;
   const stages=prog.reflection ? ['vs','sh','fs','mv','mf'] : ['vs','sh','fs'];
   // Only displacement can change a vertex program. Share it across
@@ -84,7 +85,7 @@ fn label_mask(p:vec2f, i:i32, lod:f32) -> f32 {
   return textureSampleLevel(labels, labelSampler, p, i, lod).r;
 }
 ` : '';
-  const code = labels + renderer.replace('U_COUNT', String(Math.max(1,prog.uniforms.length))) + '\n' + meta.code + patchKernel(meta.patches) + `\nfn user_sky(d: vec3f, lighting: bool) -> vec3f { return ${meta.sky ? meta.sky + (prog.sky.params.length === 2 ? '(d,lighting)' : '(d)') : 'mix(vec3f(0.02), vec3f(0.08, 0.1, 0.14), clamp(d.y * 0.5 + 0.5, 0.0, 1.0))'}; }\n` + vertexCode + meta.mats.map(m => `
+  const code = labels + lightShader(light) + '\n' + renderer.replace('U_COUNT', String(Math.max(1,prog.uniforms.length))) + '\n' + meta.code + patchKernel(meta.patches) + `\nfn user_sky(d: vec3f, lighting: bool) -> vec3f { return ${meta.sky ? meta.sky + (prog.sky.params.length === 2 ? '(d,lighting)' : '(d)') : 'mix(vec3f(0.02), vec3f(0.08, 0.1, 0.14), clamp(d.y * 0.5 + 0.5, 0.0, 1.0))'}; }\n` + vertexCode + meta.mats.map(m => `
 @fragment fn ${m.entry.fs}(o: VOut) -> @location(0) vec4f { let ray = F[4].xyz - o.world; let d = length(ray); let v = ray / d; let s = ${surface(m)};
   let base = shade(o, s, v, F[4].xyz);
   let result = ${prog.reflection ? 'coat(o, s, v, base)' : 'base'};

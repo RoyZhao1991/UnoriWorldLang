@@ -10,10 +10,11 @@ import { lower } from './lower.mjs';
 import { optimize, classify, irSize } from './opt.mjs';
 import { encode } from './wasm.mjs';
 import { emitWgsl } from './wgsl.mjs';
+import { bakeLight } from './light.mjs';
 import { planPatch } from './patch.mjs';
 import { parseObj, finish, buildLods, sphere, buildBvh, LODS } from './mesh.mjs';
 
-const BAKE = { BAKE_V: 262144, BAKE_T: 1572864, BAKE_P: 65536 };
+const BAKE = { BAKE_V: 262144, BAKE_T: 1572864, BAKE_P: 65536, FIELD_BOXES: 1025 };
 export const defaultRead = p => readFileSync(p, 'utf8');
 
 // Unchanged meshes keep their LODs while this process lives, so `wl run` recompiles logic edits quickly.
@@ -33,7 +34,7 @@ const siteInfo = (ir, diags) => ir.sites.map(s => ({ msg: s.msg, ...diags.pos(s.
 
 export function compile(entry, { readFile = defaultRead, opt = true, passes, noLod = false, verify, portable = false, inspectParts = false } = {}) {
   const T0 = performance.now(), ms = {}, lap = (k, t) => { ms[k] = +(performance.now() - t).toFixed(1); };
-  let t = performance.now(); const diags = new Diags(), first = check(entry, readFile, diags); const wgsl = emitWgsl(first, diags); if (diags.errors.length) throw new CompileError(diags); lap('check', t);
+  let t = performance.now(); const diags = new Diags(), first = check(entry, readFile, diags); if (diags.errors.length) throw new CompileError(diags); lap('check', t);
 
   // ---- stage 1: run `mesh` and `world` blocks at compile time
   t = performance.now();
@@ -59,6 +60,15 @@ export function compile(entry, { readFile = defaultRead, opt = true, passes, noL
       });
     }
     guard(first.world[0]?.sp ?? [0, 0, 1], '`world`', () => X.bake_world());
+    if (L.field_n && i32[at('field_n')]) {
+      const base = at('field_boxes');
+      try {
+        baked.light = bakeLight(f32.subarray(base,base+10*i32[at('field_n')]));
+      } catch(e) {
+        diags.error('E0255',first.world[0].sp,e.message);
+        throw new CompileError(diags);
+      }
+    }
     const n = i32[at('n_placed')], a = at('placed'); for (let k = 0; k < n; k++) baked.placed.push({ i: i32.slice(a + k * 16, a + k * 16 + 16), f: f32.slice(a + k * 16, a + k * 16 + 16) });
     if (inspectParts) {
       baked.parts = [];
@@ -74,6 +84,8 @@ export function compile(entry, { readFile = defaultRead, opt = true, passes, noL
     }
     baked.log = drainCommands(i32, f32, L, p2.strings).prints;
   }
+  const wgsl = emitWgsl(first, diags, baked.light);
+  if (diags.errors.length) throw new CompileError(diags);
   lap('bake', t);
 
   // ---- stage 2: LODs, bounds, spatial index
@@ -101,6 +113,16 @@ export function compile(entry, { readFile = defaultRead, opt = true, passes, noL
   for (const b of first.batches) if (b.mat.fns.displace && Array.from({ length: b.mesh.count }, (_, k) => raw.get(b.mesh.id + k)).some(r => !(r.pad > 0))) diags.error('E0254', b.mesh.decl.psp ?? b.mesh.sp, `mesh \`${b.mesh.name}\` is displaced by material \`${b.mat.name}\` but gives no bound`, b.mesh.file ? 'imported meshes cannot be displaced yet; build this one in a `mesh` block' : 'call `displaced(bound, lod_error)` in the mesh so culling and detail selection stay correct');
   if (diags.errors.length) throw new CompileError(diags);
   const batchMesh = []; for (const b of first.batches) for (let k = 0; k < b.mesh.count; k++) batchMesh.push({ mesh: b.mesh.id + k, mat: b.mat.id });
+  // The depth-only shader is insensitive to the surface finish. Share
+  // one visible range per mesh and vertex entry across opaque finishes.
+  const shadowGroups = new Map();
+  const shadowBatch = Int32Array.from(batchMesh, ({mesh,mat},i) => {
+    const m = wgsl.mats[mat];
+    if (m.blend) return -1;
+    const key = mesh + '/' + m.entry.sh;
+    if (!shadowGroups.has(key)) shadowGroups.set(key, i);
+    return shadowGroups.get(key);
+  });
   const rotate = (q, v) => { const c = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], t = c(q, v).map(x => 2 * x), u = c(q, t); return v.map((x, i) => x + q[3] * t[i] + u[i]); };
   const spheres = baked.placed.map(({ i, f }) => { const m = batchMesh[i[3]].mesh, s = info.sphere.subarray(m * 4, m * 4 + 4), p = rotate(f.subarray(4, 8), [0, 1, 2].map(k => s[k] * f[8 + k])); return [f[0] + p[0], f[1] + p[1], f[2] + p[2], s[3] * Math.max(Math.abs(f[8]), Math.abs(f[9]), Math.abs(f[10]))]; });
   const { order, nodes } = buildBvh(spheres);
@@ -126,10 +148,12 @@ export function compile(entry, { readFile = defaultRead, opt = true, passes, noL
     put('insts', inst); put('bounds', bnd); put('nodes', nd);
   }
   put('mesh_sphere', info.sphere); put('mesh_lods', info.lods); put('lod_err', info.err); put('lod_tris', info.tris); if (batchMesh.length) put('batch_mesh', Int32Array.from(batchMesh, b => b.mesh));
+  if (batchMesh.length) put('shadow_batch', shadowBatch);
   const pick = Object.fromEntries(['insts', 'frame', 'lights', 'uniforms', 'visible', 'n_visible', 'first', 'count', 'stats', 'opts', 'cmd', 'cmd_n', 'n_dyn', 'bounds', 'planes', 'cam', 'batch_mesh', 'lod_err', 'mesh_lods', 'lod_tris'].map(k => [k, L[k]]));
   const cat = (C, list, len) => { const o = new C(len); let p = 0; for (const x of list) { o.set(x, p); p += x.length; } return new Uint8Array(o.buffer); };
   const meta = { title: prog.program.title, aspect: prog.program.aspect, tick: ir.tickSeconds, budget: { frame_ms: prog.program.frame_ms, triangles: prog.program.triangles, draws: prog.program.draws }, lodPx: prog.program.lod_px, keys: Object.fromEntries(prog.keys), strings: prog.strings, materials: wgsl.mats, sky: wgsl.sky, skySlots: wgsl.skySlots, clock: wgsl.clock,
     nStatic: order.length, nodes: nodes.length, lodLevels: LODS, batches: batchMesh, meshes: table, vertices: nv, layout: pick, state: Object.fromEntries(Object.entries(L).filter(([k]) => k.startsWith('state:')).map(([k, v]) => [k.slice(6), v])), stateRange: ir.stateRange, sites: siteInfo(ir, d3) };
+  if (baked.light) meta.lightGrid = baked.light.size;
   if (wgsl.labels.length) meta.labels = wgsl.labels;
   if (wgsl.patches.length) meta.patches = wgsl.patches;
   if (prog.reflection) meta.reflection = true;
@@ -156,7 +180,7 @@ export function compile(entry, { readFile = defaultRead, opt = true, passes, noL
     }
     return out;
   }
-  const enc = new TextEncoder(), wasm = encode(ir, { memBytes: ir.memBytes, data, custom: { 'world.meta': enc.encode(JSON.stringify(meta)), 'world.wgsl': enc.encode(wgsl.code), 'world.vertices': wire(vertices,32), 'world.indices': wire(indices,short?2:4) } });
+  const enc = new TextEncoder(), wasm = encode(ir, { memBytes: ir.memBytes, data, custom: { 'world.meta': enc.encode(JSON.stringify(meta)), 'world.wgsl': enc.encode(wgsl.code), 'world.vertices': wire(vertices,32), 'world.indices': wire(indices,short?2:4), ...(baked.light ? {'world.light': baked.light.pixels} : {}) } });
   lap('encode', t); ms.total = +(performance.now() - T0).toFixed(1);
   const user = ir.sites.map((s, i) => ({ ...s, id: i + 1, status: ir.status.get(i + 1), lib: d3.files[s.sp[0]].path.includes('lib/') }));
   return { wasm, meta, ir, proof, prog, parts:baked.parts ?? [], wgsl: wgsl.code, diags, bakeLog: baked.log ?? [], obligations: user, ms,

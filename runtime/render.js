@@ -34,8 +34,17 @@ export async function createRenderer(canvas, prog, files, onLost) {
   const g0 = bgl([{ visibility: V, buffer: {} }, { visibility: S.FRAGMENT, buffer: {} }, { visibility: V, buffer: {} }, { visibility: S.VERTEX, buffer: { type: 'read-only-storage' } }, { visibility: S.VERTEX, buffer: { type: 'read-only-storage' } },
     ...(meta.labels ? [{ visibility:S.FRAGMENT, texture:{viewDimension:'2d-array'} }, { visibility:S.FRAGMENT, sampler:{} }] : [])]);
   const litBindings = [{ visibility: S.FRAGMENT, texture: { sampleType: 'depth', viewDimension: '2d-array' } }, { visibility: S.FRAGMENT, sampler: { type: 'comparison' } }, { visibility: S.FRAGMENT, texture: {} }, { visibility: S.FRAGMENT, sampler: {} }];
+  const indirect = [];
+  if (meta.lightGrid) {
+    const [w,h,d] = meta.lightGrid;
+    const grid = dev.createTexture({dimension:'3d', size:[w,h,d], format:'rgba8unorm',
+      usage:GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST});
+    dev.queue.writeTexture({texture:grid},sections.light,{bytesPerRow:w*4,rowsPerImage:h},[w,h,d]);
+    indirect.push(grid.createView());
+    litBindings.push({binding:6,visibility:S.FRAGMENT,texture:{viewDimension:'3d'}});
+  }
   const g1 = bgl(litBindings);
-  const gMain = meta.reflection ? bgl([...litBindings, {visibility:S.FRAGMENT, texture:{}}, {visibility:S.FRAGMENT, sampler:{}}]) : g1;
+  const gMain = meta.reflection ? bgl([...litBindings, {binding:4,visibility:S.FRAGMENT, texture:{}}, {binding:5,visibility:S.FRAGMENT, sampler:{}}]) : g1;
   const g2 = bgl([{ visibility: S.VERTEX, buffer: {} }]), empty = bgl([]), lay = (...l) => dev.createPipelineLayout({ bindGroupLayouts: l }), full = { module: mod, entryPoint: 'fullscreen' };
   const vbl = [{ arrayStride: 32, attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x3' }, { shaderLocation: 1, offset: 12, format: 'float32x3' }, { shaderLocation: 2, offset: 24, format: 'float32x2' }] }], ms = { count: 4 };
   const target = m => m.blend ? {format:HDR, blend:{
@@ -68,7 +77,10 @@ export async function createRenderer(canvas, prog, files, onLost) {
   const cmp = dev.createSampler({ compare: 'less', magFilter: 'linear', minFilter: 'linear' }), smp = dev.createSampler({ magFilter: 'linear', minFilter: 'linear' }), envSmp = dev.createSampler({ addressModeU: 'repeat', magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' });
   const bg = (layout, ...r) => dev.createBindGroup({ layout, entries: r.map((resource, binding) => ({ binding, resource })) }), b = x => ({ buffer: x });
   const mirrorSmp = meta.reflection && dev.createSampler({magFilter:'linear',minFilter:'linear',mipmapFilter:'linear'});
-  const data = bg(g0, b(B.frame), b(B.lights), b(B.uniforms), b(B.insts), b(B.visible), ...(meta.labels ? labelAtlas(dev, meta.labels) : [])), lit = bg(g1, shadowArr, cmp, env.createView(), envSmp), none = bg(empty);
+  const lighting = (layout, ...mirror) => dev.createBindGroup({layout,entries:[
+    ...[shadowArr,cmp,env.createView(),envSmp,...mirror].map((resource,binding)=>({binding,resource})),
+    ...indirect.map(resource=>({binding:6,resource}))]});
+  const data = bg(g0, b(B.frame), b(B.lights), b(B.uniforms), b(B.insts), b(B.visible), ...(meta.labels ? labelAtlas(dev, meta.labels) : [])), lit = lighting(g1), none = bg(empty);
   const casc = [0, 1, 2].map(i => { const u = buf(16, G.UNIFORM); dev.queue.writeBuffer(u, 0, new Uint32Array([i, 0, 0, 0])); return bg(g2, b(u)); }), black = tex(1, 1, HDR).createView(), z1 = tex(1, 1, 'r32float').createView();
   const pg = (src, aux = black, bloom = black, z = z1) => bg(pl, b(B.frame), smp, src, aux, bloom, z, shadowArr, cmp);
   // Every pass that does not depend on the frame is described once, here or per size in `targets`: [descriptor, pipeline, bind group, second group].
@@ -87,7 +99,7 @@ export async function createRenderer(canvas, prog, files, onLost) {
       const clip = tex(hw, hh, 'depth32float', {usage:X.TRANSIENT_ATTACHMENT ?? X.TEXTURE_BINDING});
       all.push(image, clip);
       const views = Array.from({length:levels}, (_,i)=>image.createView({baseMipLevel:i,mipLevelCount:1}));
-      primary = bg(gMain, shadowArr, cmp, env.createView(), envSmp, image.createView(), mirrorSmp);
+      primary = lighting(gMain, image.createView(), mirrorSmp);
       reflected = {
         scene: {...onto(views[0], {clearValue:[0,0,0,0]}), depthStencilAttachment: {
           view:clip.createView(), depthClearValue:0, depthLoadOp:'clear', depthStoreOp:'discard'

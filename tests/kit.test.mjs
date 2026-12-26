@@ -22,6 +22,8 @@ test('catalog lists real public declarations and resolves bilingual queries and 
       assert.ok(!d.signature.includes('$parent'));
     }
   }
+  assert.deepEqual(catalog('field'),catalog('std/light'));
+  assert.equal(catalog('field.source')[0].exports[0].name,'source');
   assert.equal(catalog('装配约束')[0].id,'std/joint');
   assert.equal(catalog('kit.frame')[0].exports[0].name,'frame');
   assert.deepEqual(catalog('absent-member'),[]);
@@ -93,9 +95,14 @@ test('two-axis surface grids keep declared folds, stay ordered and shrink elonga
   }
 });
 
-test('the manual builds a standalone assembly and its impossible variation fails during baking',()=>{
-  const example=readFileSync(join(ROOT,'docs/AI-GUIDE.md'),'utf8').split('```wl\n')[1].split('\n```')[0];
+test('manual examples compile, include baked lighting and reject the impossible assembly',()=>{
+  const guide=readFileSync(join(ROOT,'docs/AI-GUIDE.md'),'utf8');
   const render=text=>compile(mem,{...src(text),inspectParts:true});
-  assert.equal(render(example).parts[0].instances,3);
+  const examples=Array.from(guide.matchAll(/```wl\r?\n([\s\S]*?)\r?\n```/g),m=>m[1]);
+  const compiled=examples.map(render);
+  const stand=examples.findIndex(s=>s.includes('part Stand(')),example=examples[stand];
+  assert.ok(stand>=0);
+  assert.equal(compiled[stand].parts[0].instances,3);
+  assert.ok(compiled.some(c=>c.meta.lightGrid?.join(',')==='26,26,26'));
   assert.throws(()=>render(example.replace('Stand(0.6)','Stand(0.15)')),/does not fit/);
 });

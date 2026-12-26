@@ -53,44 +53,69 @@ fn shadow_at(world: vec3f, n: vec3f, jitter: f32) -> f32 {
   }
   return 1.0;
 }
-fn env_uv(d: vec3f) -> vec2f { return vec2f(atan2(d.z, d.x) * 0.15915494 + 0.5, acos(clamp(d.y, -1.0, 1.0)) * 0.31830989); }
+// Reduce to a single octant. The polynomial is odd on [-1,1].
+// Check both angular coordinates against the environment texel size.
+fn env_uv(d: vec3f) -> vec2f {
+  let x = vec2f(d.x, length(d.xz));
+  let y = vec2f(d.z, d.y);
+  let v = min(abs(x),abs(y)) / max(max(abs(x),abs(y)),vec2f(1e-20));
+  let r = v*v;
+  let u = v*(0.999866+r*(-0.3302995+r*(0.180141+r*(-0.085133+r*0.0208351))));
+  let a = select(u,1.570796327-u,abs(y)>abs(x));
+  let b = select(a,3.141592654-a,x<vec2f(0.0));
+  return vec2f(0.5)+select(b,-b,y<vec2f(0.0))*vec2f(0.159154943,-0.318309886);
+}
 fn env(uv: vec2f, lod: f32) -> vec3f { return textureSampleLevel(envMap, envSmp, uv, lod).rgb; }
 fn fog(col: vec3f, dir: vec3f, dist: f32) -> vec3f {
   let k = F[11].x * dir.y; let h = exp(-F[11].x * max(F[4].y - F[11].y, -20.0)); let t = k * dist;
   let path = select((1.0 - exp(-clamp(t, -60.0, 60.0))) / k, dist, abs(t) < 1e-4);
-  let a = 1.0 - exp(-F[10].w * h * path); let glow = pow(max(dot(dir, F[8].xyz), 0.0), 10.0);
+  let a = 1.0 - exp(-F[10].w * h * path); let sun = max(dot(dir,F[8].xyz),0.0); let glow = pow5(sun*sun);
   return mix(col, F[10].xyz + F[9].xyz * glow * 0.08, clamp(a, 0.0, 1.0));
 }
-fn brdf(n: vec3f, v: vec3f, l: vec3f, albedo: vec3f, f0: vec3f, rough: f32, metal: f32) -> vec3f {
-  let h = normalize(v + l); let nl = max(dot(n, l), 0.0); let nv = max(dot(n, v), 1e-3); let nh = max(dot(n, h), 0.0); let vh = max(dot(v, h), 0.0);
-  let a = rough * rough; let a2 = a * a; let d = nh * nh * (a2 - 1.0) + 1.0; let D = a2 / (3.14159265 * d * d);
-  let k = a * 0.5; let G = 1.0 / ((nv * (1.0 - k) + k) * (nl * (1.0 - k) + k) * 4.0); let f = f0 + (1.0 - f0) * pow(1.0 - vh, 5.0);
-  return (albedo * (1.0 - metal) * (1.0 - f) / 3.14159265 + f * D * G) * nl;
+fn pow5(x:f32)->f32 { let s=x*x; return s*s*x; }
+fn lobe(nv:f32,nl:f32,nh:f32,a:f32)->f32 {
+  let a2=a*a; let d=nh*nh*(a2-1.0)+1.0; let k=a*0.5;
+  return a2/(12.5663706*d*d*(nv*(1.0-k)+k)*(nl*(1.0-k)+k));
+}
+fn brdf(n: vec3f, v: vec3f, l: vec3f, nv:f32, nl:f32, diffuse: vec3f, f0: vec3f, rough: f32, coat: f32, spread:f32) -> vec3f {
+  let h = normalize(v+l);
+  let nh = saturate(dot(n,h)); let grazing = pow5(1.0-saturate(dot(v,h)));
+  let f=f0+(1.0-f0)*grazing;
+  let base=diffuse*(1.0-f)+f*lobe(nv,nl,nh,rough*rough);
+  if(coat<=0.0){return base*nl;}
+  // Attenuate the base lobe before adding the dielectric interface.
+  let r=min(1.0,0.145+spread);
+  let varnish=coat*(0.04+0.96*grazing);
+  return mix(base,vec3f(lobe(nv,nl,nh,r*r)),varnish)*nl;
 }
 fn shade(o: VOut, s: S_core_Surface, v: vec3f, eye: vec3f) -> vec4f {
   if (s.unlit_) { return vec4f(fog(s.glow_, -v, distance(eye, o.world)), 1.0); }
   let n = normalize(s.normal_); let rough = clamp(s.rough_, 0.06, 1.0); let f0 = mix(vec3f(0.04), s.albedo_, s.metal_); let ng = normalize(o.normal);
+  let diffuse=s.albedo_*(1.0-s.metal_); let lambert=diffuse*0.318309886;
+  let coatWeight=saturate(s.clearcoat_); let nv=saturate(dot(n,v)); let viewCos=max(nv,1e-3);
   var c = s.glow_; let sun = F[8].xyz; let nl = dot(n, sun);
-  if (nl > 0.0 && dot(F[9].xyz, vec3f(1.0)) > 0.0) { c += brdf(n, v, sun, s.albedo_, f0, rough, s.metal_) * F[9].xyz * 3.14159265 * shadow_at(o.world, ng, ign(o.pos.xy)); }
+  if (nl > 0.0 && dot(F[9].xyz, vec3f(1.0)) > 0.0) { c += brdf(n, v, sun, viewCos, nl, lambert, f0, rough, coatWeight, 0.0) * F[9].xyz * 3.14159265 * shadow_at(o.world, ng, ign(o.pos.xy)); }
   let nLights = u32(F[9].w);
   for (var m=local_lights(o.world,nLights); m!=0u; m=m&(m-1u)) {
     let i=firstTrailingBit(m);
-    let d = lamps.items[i].p.xyz - o.world; let d2 = dot(d, d); let r = lamps.items[i].p.w; if (d2 > r * r || dot(n,d) <= 0.0) { continue; }
+    let d = lamps.items[i].p.xyz - o.world; let d2 = dot(d, d); let r = lamps.items[i].p.w; let cosine = dot(n,d); if (d2 > r * r || cosine <= 0.0) { continue; }
     // Finite source radius broadens the specular lobe. Size zero is a point.
     let size = max(0.0, lamps.items[i].c.w);
-    let width = min(1.0, rough + 0.5 * size * inverseSqrt(d2 + size * size + 1e-6));
-    let q = d2 / (r * r); let w = (1.0 - q * q); c += brdf(n, v, d / sqrt(d2 + 1e-6), s.albedo_, f0, width, s.metal_) * lamps.items[i].c.xyz * (w * w * 3.14159265 / (d2 + 0.35));
+    let spread = 0.5 * size * inverseSqrt(d2 + size * size + 1e-6);
+    let inv = inverseSqrt(d2 + 1e-6); let q = d2 / (r * r); let w = (1.0 - q * q); c += brdf(n, v, d * inv, viewCos, cosine * inv, lambert, f0, min(1.0,rough+spread), coatWeight, spread) * lamps.items[i].c.xyz * (w * w * 3.14159265 / (d2 + 0.35));
   }
-  let nv = max(dot(n, v), 0.0); let r = reflect(-v, n); let un = env_uv(n); let ur = env_uv(r); let amb = env(un, 5.5) * F[8].w;
-  let fr = f0 + (max(vec3f(1.0 - rough), f0) - f0) * pow(1.0 - nv, 5.0); let horizon = clamp(1.0 + dot(r, ng) * 1.2, 0.0, 1.0);
-  c += (s.albedo_ * (1.0 - s.metal_) * (1.0 - fr) * amb + fr * env(ur, rough * 6.0) * F[8].w * horizon * mix(1.0, 0.65, rough)) * s.ao_;
+  let r = reflect(-v, n); let un = env_uv(n); let ur = env_uv(r); let ambientField = irradiance(o.world, n);
+  let amb = env(un, 5.5) * F[8].w + ambientField.rgb;
+  let fr = f0 + (max(vec3f(1.0 - rough), f0) - f0) * pow5(1.0 - nv); let horizon = clamp(1.0 + dot(r, ng) * 1.2, 0.0, 1.0);
+  var indirect = diffuse * (1.0 - fr) * amb + fr * env(ur, rough * 6.0) * F[8].w * horizon * mix(1.0, 0.65, rough);
   // Dielectric varnish over a rough base. Reuse the environment pyramid.
   // A literal zero removes the second lobe in materials without a finish.
   if (s.clearcoat_ > 0.0) {
-    let fresnel = (0.04 + 0.96 * pow(1.0 - nv, 5.0)) * saturate(s.clearcoat_);
-    c = mix(c, env(ur, 0.48) * (F[8].w * horizon * s.ao_), fresnel);
+    let fresnel = (0.04 + 0.96 * pow5(1.0 - nv)) * coatWeight;
+    indirect = mix(indirect, env(ur, 0.48) * (F[8].w * horizon), fresnel);
   }
-  let ray = o.world - eye; let dist = length(ray); return vec4f(fog(c, ray / dist, dist), 1.0);
+  c += indirect * (s.ao_ * ambientField.a);
+  return vec4f(fog(c, -v, distance(eye,o.world)), 1.0);
 }
 
 // A second, half-size view of the scene. Transparent texels retain the
@@ -104,7 +129,7 @@ fn coat(o: VOut, s: S_core_Surface, v: vec3f, base: vec4f) -> vec4f {
   let bend = vec2f(dot(delta, F[0].xyz), -dot(delta, F[1].xyz)) * 0.12;
   let hit = textureSampleLevel(mirrorMap, mirrorSmp, clamp(uv + bend, vec2f(0.0), vec2f(1.0)), clamp(s.rough_ * 5.0, 0.0, 3.0));
   let grazing = 1.0 - clamp(dot(n, v), 0.0, 1.0);
-  let k = saturate(s.mirror_) * (0.25 + 0.75 * pow(grazing, 5.0));
+  let k = saturate(s.mirror_) * (0.25 + 0.75 * pow5(grazing));
   return vec4f(base.rgb * (1.0 - k * hit.a) + hit.rgb * k, 1.0);
 }
 @group(1) @binding(5) var mirrorSmp: sampler;

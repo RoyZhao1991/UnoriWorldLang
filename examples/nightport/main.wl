@@ -1,4 +1,5 @@
 // NIGHTPORT / 潮汐信使 — a courier run through the floating tidal exchange.
+use field from "std/light"
 use kit from "std/parts"
 use joint from "std/joint"
 use gt from "../atelier/gt.wl"
@@ -54,13 +55,26 @@ material Glass {
     let behind=finish.recess(q,eye,vec2(1.0),0.93)
     let panel=fract(behind*vec2(0.78,0.52))
     let strip=step(0.976,panel.x)+step(0.977,panel.y)
-    let warm=mix(f.tint.xyz,#ffb257,0.69)
+    let warm=mix(f.tint.xyz,#ffbb69,0.63)
+    let edge=1.0-abs(eye.z)
+    let edge2=edge*edge
+    let reflection=smoothstep(0.22,0.42,abs(eye.x-0.41))*f.tint.xyz
     let light=warm*(0.26+0.46*panel.y+0.53*strip)*(1.0-0.8*bottle-0.9*shelf)
     let accent=bottle*id*(step(x,0.21)*step(abs(y-0.32),0.092)+step(abs(x-0.193),0.019))
     let dust=n.value2(q*vec2(42.0,3.1))
-    return Surface{albedo:#112435,glow:light*(0.79+0.23*dust)+f.tint.xyz*accent*0.48,normal:f.normal,metal:0.24,rough:0.12+0.09*dust,clearcoat:0.81}
+    let line=step(0.843,y)*step(y,0.884)
+    let foil=step(0.62,id)*step(x,0.176)*step(abs(y-0.36),0.08)
+    let sticker=mix(#bc3522,#d8d7a3,id)*foil
+    let led=warm*(line*0.47+0.34*smoothstep(0.62,0.87,y))
+    let transmission=light*(0.64+0.38*dust)+led*(1.0-bottle)+f.tint.xyz*accent*0.69+sticker*0.48
+    let glare=exp(-19.0*abs(eye.x+0.43))*f.tint.xyz+exp(-14.0*abs(eye.x-0.61))*#ffd281
+    return Surface{albedo:#112435,glow:transmission+reflection*edge2*0.54+glare*(0.04+0.21*edge)+#124857*(0.27*dust),normal:f.normal,unlit:true}
   }
 }
+const STOOL_HALF:f32=1.95
+fn hasCounter(id:i32)->bool {return id%4==0 || id%4==3 || id==2}
+fn seatOffset(id:i32,i:i32)->f32 {return 1.094+0.21*n.hash(id*11+i)}
+fn seatDepth(i:i32)->f32 {return (f32(i)/3.0-0.5)*2.0*STOOL_HALF}
 material Tile {
   surface(f) {
     let q=f.world.xz
@@ -70,8 +84,13 @@ material Tile {
     let fleck=n.value2(q*1.62)
     let edge=abs(f.world.x)-4.23
     let stud=step(abs(edge),0.077)*step(0.45,fract(q.y*14.0))
-    let base=mix(#344256,#db8635,stud)*(1.0-0.82*gap)*(0.68+0.35*speck+0.22*fleck)
-    return Surface{albedo:base,rough:0.36+0.23*gap-0.19*fleck,metal:0.26,normal:f.normal}
+    let z=f.local.z*3.25
+    let i=i32(clamp(round(1.5*(z/STOOL_HALF+1.0)),0.0,3.0))
+    let x=6.2-abs(f.world.x)
+    let foot=finish.footprint(vec2(x-seatOffset(i32(f.tint.w),i),z-seatDepth(i)),vec2(0.184))
+    let ao=if f.tint.w<0.0 {1.0} else {foot*(0.43+0.57*smoothstep(0.57,1.13,x))}
+    let base=mix(#344256,#db8635,stud)*ao*(1.0-0.82*gap)*(0.68+0.35*speck+0.22*fleck)
+    return Surface{albedo:base,rough:0.36+0.23*gap-0.19*fleck,metal:0.26,normal:f.normal,ao:ao}
   }
 }
 material Timber {
@@ -115,7 +134,8 @@ material Sign {
 material District {
   surface(f) {
     let coord=vec2(f.world.x+f.world.z,f.world.y)
-    let q=coord*vec2(0.79,0.345)
+    let density=vec2(0.79,0.345)*f.tint.w
+    let q=coord*density
     let k=floor(q)
     let id=n.hash2(i32(k.x),i32(k.y))
     let room=n.hash2(i32(floor(q.x*0.25)),i32(k.y))
@@ -123,7 +143,7 @@ material District {
     let bars=finish.seam(a,0.05,0.023)
     let lit=step(0.24,a.y)*step(a.y,0.87)*(1.0-bars)
     let v=vec3(f.view.x+f.view.z,f.view.y,dot(f.normal,f.view))
-    let inside=fract(finish.recess(q,v,vec2(0.79,0.345),0.57))
+    let inside=fract(finish.recess(q,v,density,0.57/f.tint.w))
     let mullion=step(0.93,inside.x)+step(0.91,inside.y)
     let warm=mix(#ff9851,f.tint.xyz,step(0.39,room))
     let tint=warm*lit*(0.32+0.68*a.y)*(0.66+0.19*mullion)*(0.045+step(0.45,id)*id)
@@ -158,7 +178,7 @@ material Asphalt {
     let base=mix(lane,#98a2a6,crossing*(0.62+grit)*scuff)*(1.13+grit*0.63-joints*0.68)
     let origin=if z> -3.35 {vec2(-2.29,2.24)} else {if z> -17.85 {vec2(2.58,-9.0)} else {vec2(-2.51,-26.7)}}
     let under=gt.contact(st-origin)
-    return Surface{albedo:base*under,metal:0.24,rough:0.47-0.39*pool,normal:normalize(mix(UP,finish.wet(st,f.dist,tide),0.67-pool*0.48)),mirror:(0.38+pool*0.56)*under,ao:under}
+    return Surface{albedo:base*under,metal:0.24,rough:0.54-0.465*pool,normal:finish.waterFilm(st,f.dist,tide,pool),mirror:(0.28+pool*0.68)*under,ao:under}
   }
 }
 material Pulse {
@@ -281,7 +301,7 @@ part Counter(side:f32,c:vec3,id:i32) {
   }
   mount stock.Neon(vec3(-side*0.734,0.997,0.0),vec3(0.018,0.012,2.47),c*0.85)
   for i in 0..4 {
-    let a=vec3(-side*(1.094+0.21*n.hash(id*11+i)),0.162,joint.slot(i,4,4.364,0.464,0.2))
+    let a=vec3(-side*seatOffset(id,i),0.162,joint.slot(i,4,2.0*STOOL_HALF+0.464,0.464,0.2))
     mount Stool(if id%2==0 {#922d23} else {#14353c}) at translate(a)
   }
   place stock.Block with Timber at Transform{pos:vec3(-side*0.274,0.613,0.0),scale:vec3(0.31,0.449,2.473)} tint vec4(#80432c,1.0)
@@ -418,7 +438,7 @@ part Shop(side:f32,j:i32) {
   mount Awnings(color,id) at Transform{pos:canopy,rot:face}
   let k=if id%4==0 {22} else {if id%4==1 {24} else {if id%4==2 {20} else {23}}}
   mount Word(wall+vec3(-side*0.216,3.92,0.0),if id>4 {if id%3==0 {33+id%2} else {k}} else {k},2.11,0.379,face,color)
-  if id%4==0 || id%4==3 || id==2 {
+  if hasCounter(id) {
     let count=if id%3==1 || id%4==0 { 3 } else { 5 }
     for i in 0..count {
       let x=joint.slot(i,count,if count==3 {3.15} else {5.34},0.62,0.18)
@@ -459,7 +479,7 @@ part Shop(side:f32,j:i32) {
   if id==7 { mount Blade(side,0.46,AMBER,38,39,13) at translate(at_) }
   if id>8 && id%3!=0 { mount Blade(side,0.51,color,if side>0.0 {41} else {42},43,44) at translate(at_) }
   let step_=vec3(4.08*side,0.08,0.0)
-  place stock.Block with Tile at transform(step_+vec3(1.31*side,0.0,0.0),NO_ROTATION,vec3(1.438,0.081,3.25))
+  place stock.Block with Tile at transform(step_+vec3(1.31*side,0.0,0.0),NO_ROTATION,vec3(1.438,0.081,3.25)) tint vec4(1.0,1.0,1.0,if hasCounter(id) {f32(id)} else {-1.0})
   for i in 0..11 {
     let q=step_+vec3(-0.14*side,0.012,f32(i)*0.59-2.96)
     mount stock.Plate(q,vec3(0.08,0.092,0.284),STEEL)
@@ -474,7 +494,7 @@ part Market() {
   place Street with Asphalt
   for i in 0..16 { mount Shop(f32((i%2)*2-1),i/2) at translate(frontage(i)) }
 }
-material Eclipse {
+material Eclipse blend {
   surface(f) {
     let p_=f.world.xy-vec2(-0.22,6.53)
     let r=length(p_)
@@ -482,8 +502,11 @@ material Eclipse {
     let stripe=smoothstep(0.0,0.108,fract(p_.y*2.18)-0.29+0.47*y)
     let haze=exp(-r*0.133)
     let disk=(1.0-smoothstep(5.02,5.08,r))*stripe
-    let glow=mix(#fe215c,#ffd785,y)*(disk*2.1+0.47*haze)
-    return Surface{normal:f.normal,albedo:INK,glow:glow,unlit:true}
+    let bank=n.fbm2(p_*vec2(0.082,0.52)+vec2(12.8,4.1),3)
+    let cloud=smoothstep(0.41,0.73,bank)
+    let glow=mix(#fe215c,#ffd785,y)*(disk*2.1*(1.0-0.48*cloud)+(0.29+0.68*cloud)*haze)+#503765*cloud
+    let fade=1.0-smoothstep(0.42,0.98,max(abs(f.local.x),abs(f.local.y)))
+    return Surface{normal:f.normal,albedo:INK,glow:glow,opacity:fade,unlit:true}
   }
 }
 part Skyline() {
@@ -499,7 +522,7 @@ part Skyline() {
   for i in 0..12 {
     let x=vec3(f32(i%2*2-1)*(6.04+n.hash(i+77)*20.0),0.0,-65.74-n.hash(i+82)*18.0)
     let h=2.1+3.91*n.hash(31+i)
-    place stock.Block with District at transform(x+UP*h*0.5,NO_ROTATION,vec3(1.56,h*0.5,1.26)) tint vec4(AMBER,1.0)
+    place stock.Block with District at transform(x+UP*h*0.5,NO_ROTATION,vec3(1.56,h*0.5,1.26)) tint vec4(AMBER,2.1)
     mount stock.Neon(x+UP*h,vec3(1.61,0.048,1.32),AMBER*1.29)
   }
   mount Crane(9.71,-60.5,-1.0)
@@ -510,7 +533,7 @@ part Skyline() {
     let x=f32(k-11)*1.204
     let h=1.15+3.0*n.hash(34+k)
     let q=vec3(x,0.5*h,-56.16)
-    place stock.Block with District at Transform{pos:q,scale:vec3(0.535,h*0.5,0.596)} tint vec4(ICE,1.0)
+    place stock.Block with District at Transform{pos:q,scale:vec3(0.535,h*0.5,0.596)} tint vec4(mix(ICE,AMBER,n.hash(k)),4.8)
     mount stock.Neon(vec3(x,h,-55.52),vec3(0.33,0.018,0.026),if k%3==0 { TEAL*1.5 } else { PINK*1.6 })
     mount stock.Neon(vec3(x,0.133,-51.8),vec3(0.42,0.032,0.046),AMBER*2.05)
   }
@@ -669,6 +692,21 @@ part Kiosk(i:i32) {
     place Hoop with Scanner at transform(pos+vec3(0.0,0.017,0.0),NO_ROTATION,vec3(0.59,1.2,0.59)) tint vec4(TEAL,f32(i))
 }
 world {
+  field.volume(vec3(-8.0,-1.0,-45.0),vec3(8.0,8.0,11.0),0.375)
+  for i in 0..16 {
+    let side=f32(2*(i%2)-1)
+    let z=frontage(i).z
+    field.source(vec3(5.94*side,1.76,z),vec3(0.08,0.74,2.7),mix(shopLight(i),#ffa056,0.64)*1.67)
+    field.wall(vec3(5.58*side,0.38,z),vec3(0.37,0.5,2.46))
+    field.source(vec3(4.71*side,2.64,z),vec3(0.21,0.04,2.5),shopLight(i)*1.98)
+    field.source(vec3(4.67*side,0.23,z),vec3(0.1,0.1,2.39),shopLight(i)*0.61)
+    field.wall(vec3(5.89*side,2.21,z-3.15),vec3(0.72,2.31,0.096))
+  }
+  for i in 1..8 {
+    let side=f32(i%2*2-1)
+    field.source(vec3(side*3.65,5.43,6.07-f32(i)*4.32),vec3(0.24,1.19,0.27),(if i%2==1 {PINK} else {ICE})*2.77)
+  }
+  field.source(vec3(0.0,4.4,-19.0),vec3(5.63,0.08,0.68),PINK*1.6)
   mount Market()
   mount Skyline()
   mount Overhead()
@@ -739,11 +777,7 @@ on view(a) {
     let c=shopLight(i)
     light {at:vec3(side*4.41,2.3,z),color:mix(c,#ffa561,0.19)*8.94,radius:6.52,size:1.0}
   }
-  // 16 storefronts, 7 overheads, 4 car lights, 2 street lights, 3 beacons.
-  for i in 1..8 {
-    let side=f32(i%2*2-1)
-    light {at:vec3(side*3.65,5.43,6.07-f32(i)*4.32),color:(if i%2==1 {PINK} else {ICE})*6.0,radius:5.4,size:0.61}
-  }
+  // Keep moving and grazing highlights in the direct pass.
   light {at:vec3(1.9,2.0,2.96),color:#eaebff*2.92,radius:5.42,size:1.62}
   light {at:vec3(-2.29,0.62,4.81),color:#ff0b26*0.86,radius:3.37,size:0.36}
   light {at:vec3(2.58,0.62,-6.24),color:#ff0b26*2.3,radius:3.1,size:0.36}

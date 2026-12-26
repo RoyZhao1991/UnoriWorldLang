@@ -11,7 +11,7 @@ import {PROBE} from './probe.mjs';
 const [base,current,pairs='10',size='1920x1080',suite='classic']=process.argv.slice(2);
 const [width,height]=size.split('x').map(Number);
 const groups=+pairs, batch=12;
-assert.ok(base && current && groups>0 && groups<=120,'node tests/compare-atelier.mjs old.html new.html [groups] [size] [classic|street|quick]');
+assert.ok(base && current && groups>0 && groups<=120,'node tests/compare-atelier.mjs old.html new.html [groups] [size] [classic|street|quick|camera]');
 const report={date:new Date().toISOString(),cpu:cpus()[0].model,suite,size,groups,batch,builds:{},tests:{}};
 const b=await launch({width,height,flags:['--disable-dawn-features=timestamp_quantization']});
 const pages={};
@@ -68,9 +68,11 @@ try {
     await p.ev('window.routeFrames='+batch*groups+';window.at='+at+';window.run='+run+';true');
     await p.ev("run(0,12,'city')");
   }
-  assert.ok(['classic','street','quick'].includes(suite));
   const street=['city','stall','canopy','bridge','gate','route','close','orbit'];
-  for(const view of suite==='street'?street:suite==='quick'?['city','route']:['city','close','orbit']){
+  const single=street.includes(suite);
+  assert.ok(single || ['classic','street','quick'].includes(suite));
+  const views=single?[suite]:suite==='street'?street:suite==='quick'?['city','route']:['city','close','orbit'];
+  for(const view of views){
     const result=report.tests[view]={base:{runs:[]},current:{runs:[]}};
     for(const p of Object.values(pages))await p.ev(`run(-12,12,'${view}')`);
     for(let i=0;i<groups;i++){
@@ -93,15 +95,21 @@ try {
   }
   for(const [name,p] of Object.entries(pages)){
     await p.ev(PROBE);
-    const frames=await p.ev(`(async()=>{const a=[];for(let i=0;i<31;i++){at(i,'orbit');const f=await probe.frame({alpha:.42});if(i>=7)a.push({passes:f.passes.map(s=>s.ms),work:f.work})}return a})()`);
+    const frames=await p.ev(`(async()=>{const a=[];for(let i=0;i<${single?295:31};i++){at(i,'${single?suite:'orbit'}');const f=await probe.frame({alpha:.42});if(i>=7)a.push({passes:f.passes.map(s=>s.ms),work:f.work})}return a})()`);
     const counts=frames.map(x=>x.passes.length);
     report.builds[name].passes={count:counts[0],work:frames.at(-1).work};
-    if(counts.every(n=>n===23)){
+    // A stationary camera can reuse all three cascades and the three depth/AO passes.
+    const layout=counts.every(n=>n===23)?{shadow:3,mirror:4,main:1,depthAndAO:3,bloom:11,grade:1}:
+      counts.every(n=>n===17)?{mirror:4,main:1,bloom:11,grade:1}:null;
+    if(layout){
       let start=0;
-      for(const [group,count] of Object.entries({shadow:3,mirror:4,main:1,depthAndAO:3,bloom:11,grade:1})){
-        report.builds[name].passes[group]=quant(frames.map(x=>x.passes.slice(start,start+count).reduce((a,b)=>a+b,0)));
+      const times={};
+      for(const [group,count] of Object.entries(layout)){
+        times[group]=frames.map(x=>x.passes.slice(start,start+count).reduce((a,b)=>a+b,0));
+        report.builds[name].passes[group]=quant(times[group]);
         start+=count;
       }
+      if(single)report.builds[name].passTimes=times;
     }
     assert.deepEqual(p.errors(),[]);
   }

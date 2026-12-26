@@ -61,3 +61,67 @@ test('static visibility reuse observes camera range, shadow activity, resize, re
     obj.tick();
   }
 });
+
+test('opaque shadow draws share geometry across finishes, but not across displacement or glass',()=>{
+  const c=compile(mem,src(`use form from "std/form"
+    mesh Q { form.box(vec3(0.0),vec3(1.0),NO_ROTATION); displaced(0.2,0.1) }
+    material A { surface(f){return Surface{normal:f.normal,albedo:vec3(0.5)}} }
+    material B { surface(f){return Surface{normal:f.normal,albedo:vec3(0.1)}} }
+    material C { displace(v){return v.normal*0.1} surface(f){return Surface{normal:f.normal,albedo:vec3(0.6)}} }
+    material Glass blend {surface(f){return Surface{normal:f.normal,albedo:vec3(1.0),opacity:0.4}}}
+    world {
+      place Q with A at translate(vec3(0.0))
+      place Q with B at translate(vec3(0.1))
+      place Q with C at translate(vec3(0.2))
+      place Q with Glass at translate(vec3(0.3))
+    }
+    on view(_a) { camera {eye:vec3(0.0,1.0,5.0),look:vec3(0.0)};sun {dir:vec3(0.0,1.0,0.0)} }
+  `));
+  const p=instantiate(c);p.init();p.view();
+  const stats=i=>Array.from(p.i32.subarray(c.meta.layout.stats.addr/4+i*4,c.meta.layout.stats.addr/4+i*4+3));
+  assert.deepEqual(stats(0),[4,48,4]);
+  for(let i=1;i<=3;i++)assert.deepEqual(stats(i),[3,36,2]);
+});
+
+const grid='field.volume(vec3(-2.0),vec3(2.0),0.25)';
+const lamp='field.source(vec3(-0.75,0.0,0.0),vec3(0.05),vec3(1.0,0.0,0.0))';
+const field=body=>build(`use field from "std/light"\nworld { ${body} }`);
+test('stationary volume scatters red across a gap, with absorbing walls and black border',()=>{
+  const raw=body=>new Uint8Array(WebAssembly.Module.customSections(new WebAssembly.Module(field(body).wasm),'world.light')[0]);
+  const src=grid+';'+lamp, open=raw(src), wall=raw(src+';field.wall(vec3(0.0),vec3(0.14,2.0,2.0))');
+  assert.equal(open.length,18**3*4);
+  const pixel=(x,y=9,z=9)=>4*(x+18*y+324*z);
+  const x=pixel(11);
+  assert.ok(open[x]>0 && open[x]<open[pixel(6)]);
+  assert.equal(wall[x],0);
+  assert.equal(wall[pixel(9)+3],255);
+  assert.ok(wall[pixel(10)+3]>wall[x+3]);
+  assert.ok(open.every((c,i)=>i%4===0||c===0));
+  for(let i=0;i<18;i++)for(let j=0;j<18;j++)for(const edge of [0,17])
+    for(const k of [pixel(i,j,edge),pixel(i,edge,j),pixel(edge,i,j)])assert.equal(open[k]+wall[k+3],0);
+  assert.deepEqual(raw(src),open);
+  assert.equal(field(grid).meta.lightGrid,undefined);
+});
+
+test('light volume rejects bad stage, order, budget, bounds and negative energy during compilation',()=>{
+  assert.throws(()=>build(`use field from "std/light"\non tick(_dt){ ${lamp} }`),/place|world/);
+  for(const [body,reason] of [[lamp,/first/],[grid+';'+grid,/one light/],[grid.replace('0.25','0.0'),/bounds/],
+    [grid.replace('0.25','0.01'),/256 cells/],[grid.replace('0.25','0.04'),/524288/],
+    [grid+';'+lamp.replace('1.0','-1.0'),/invalid radiant/],
+    [grid.replace('0.25','0.7')+';'+lamp.replace('-0.75','2.1'),/outside/]])
+    assert.throws(()=>field(body),reason);
+});
+
+test('environment projection stays within 0.001 texel over the reduced octant',()=>{
+  // Both axes have 256/(2*pi) texels per radian. Read the shipped polynomial.
+  const shader=build('sky(_d){return vec3(0.0)}').wgsl;
+  const coeff=shader.match(/let u = v\*\((.*);/)[1].match(/-?\d+\.\d+/g).map(Number);
+  assert.equal(coeff.length,5);
+  let peak=0;
+  for(let i=0;i<=65536;i++) {
+    const v=i/65536;
+    const approx=v*coeff.reduceRight((p,c)=>Math.fround(c+Math.fround(v*v*p)));
+    peak=Math.max(peak,Math.abs(approx-Math.atan(v)));
+  }
+  assert.ok(peak*256/(2*Math.PI)<0.001,peak);
+});

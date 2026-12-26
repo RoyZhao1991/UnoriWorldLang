@@ -28,7 +28,7 @@ test('offline assemblies retain exact geometry, respond to input and reassemble 
     await p.settle();
     assert.equal(await p.ev('navigator.onLine'),false);
     assert.deepEqual(await p.ev('performance.getEntriesByType("resource").map(e=>e.name)'),[]);
-    for(const key of ['vertices','indices']){
+    for(const key of ['vertices','indices',...(raw.meta.lightGrid?['light']:[])]){
       const bytes=WebAssembly.Module.customSections(plain,'world.'+key)[0];
       const sha=createHash('sha256').update(new Uint8Array(bytes)).digest('hex');
       assert.equal(await p.ev(`crypto.subtle.digest('SHA-256',wl.prog.sections.${key}).then(x=>Array.from(new Uint8Array(x),n=>n.toString(16).padStart(2,'0')).join(''))`),sha);

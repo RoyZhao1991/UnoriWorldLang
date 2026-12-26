@@ -4,7 +4,7 @@ import { T } from './types.mjs';
 const num = v => { const s = String(Math.fround(v)); return Number.isFinite(v) ? (/[.e]/.test(s) ? s + 'f' : s + '.0f') : '0.0f'; };
 const TY = { f32: 'f32', i32: 'i32', bool: 'bool', vec2: 'vec2f', vec3: 'vec3f', vec4: 'vec4f', quat: 'vec4f' };
 
-export function emitWgsl(prog, diags) {
+export function emitWgsl(prog, diags, light) {
   const labels = [], runs = new Map();
   const structs = new Map(), fns = new Map(), consts = new Map(), out = [], uses = new Map(); let now = null, clock = false; // uses: function -> uniform slots and callees
   const bad = (sp, msg, help) => { diags.error('E0242', sp, msg, help); return '0'; };
@@ -67,6 +67,6 @@ export function emitWgsl(prog, diags) {
   out.push(...structs.values(), ...consts.values(), ...fns.values());
   const reach = (f, seen = new Set()) => { if (!seen.has(f)) { seen.add(f); uses.get(f).calls.forEach(g => reach(g, seen)); } return seen; }, skySlots = prog.sky ? [...new Set([...reach(prog.sky)].flatMap(f => [...uses.get(f).slots]))].sort((a, b) => a - b) : [];
   const module = { code: out.join('\n'), patches, mats, sky, skySlots, clock, labels };
-  module.code = link(prog,module,diags);
+  module.code = link(prog,module,diags,light);
   return module;
 }
