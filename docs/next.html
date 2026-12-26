@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>夜港 · 透光与反射</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0a1019;color:#edf4f6;font:15px/1.55 system-ui,sans-serif}
+main{width:min(calc(100% - 36px),1200px,140vh);margin:4vh auto}
+header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+h1{font-size:clamp(22px,3vw,32px);font-weight:550;margin:0;letter-spacing:.04em}
+small{font-size:11px;font-weight:700;letter-spacing:.24em;color:#a8edcf}
+a{color:#9decd1;text-decoration:none;border-bottom:1px solid #40695c}
+nav{justify-content:flex-start;gap:6px;margin:1em 0}
+button{color:#c1cdd9;background:#17222f;border:1px solid transparent;padding:6px 15px;border-radius:6px;font:inherit;cursor:pointer}
+button:hover{background:#283849}
+button[aria-pressed=true]{color:#b7fbe4;border-color:#46866f;background:#183630}
+figure{position:relative;margin:0;aspect-ratio:5/3;isolation:isolate;overflow:hidden;border-radius:10px;--cut:51%;background:#172530}
+img,input{display:block;position:absolute;width:100%;height:100%;margin:0;inset:0}
+#before{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+input{opacity:0;cursor:ew-resize;z-index:2;touch-action:pan-y}
+figure:focus-within{outline:2px solid #8de5d0}
+i{position:absolute;top:0;left:var(--cut);height:100%;width:2px;background:white;box-shadow:0 0 4px #101822}
+i:after{content:"‹　›";white-space:nowrap;position:absolute;top:50%;transform:translate(-50%,-50%);border:1px solid #eee;background:#0b1728d9;color:#fff;border-radius:40px;padding:2px 9px;font:20px system-ui}
+b{font-size:12px;position:absolute;bottom:12px;padding:4px 11px;background:#071421dc;border-radius:6px}
+#prev{left:12px}#curr{right:12px}
+footer{margin-top:12px;color:#9eadbf;font-size:13px}
+output{color:#dce8ec}
+</style>
+<main>
+<header><div><small>UNORI WORLD LANG　 /　 NIGHTPORT</small><h1>夜港 · 透光与反射</h1></div><a href="../examples/nightport/index.html">进入可交互街区 ↗</a></header>
+<nav aria-label="相机位置"></nav>
+<figure>
+<img id="after" alt="新版实机渲染">
+<img id="before" alt="原版实机渲染">
+<i aria-hidden="true"></i>
+<b id="prev">0.7</b><b id="curr">0.8</b>
+<input type="range" aria-label="拖动分隔线，向左看新版，向右看原版" min="0" max="100" value="51">
+</figure>
+<footer><output aria-live="polite"></output><span>左右拖动或使用方向键 · 1200 × 720 · WebGPU 实拍</span></footer>
+</main>
+<script>
+const views=[
+ ['close','近景','看轮辐上金属反射、侧窗透光和车漆亮带'],
+ ['street','主街','看雨水倒影、车漆高光和沿街染色'],
+ ['stall','店面','看橱窗暖光、凳面反光和地面的漫反射'],
+ ['canopy','上空','看高亮线条周围的光晕和暗部层次'],
+ ['bridge','天桥','看桥底、钢梁和墙面的间接光'],
+ ['gate','码头','看远处灯光与地面反射的变化']
+];
+const el=s=>document.querySelector(s);
+for(const [id,label,hint] of views){
+ const button=document.createElement('button');
+ button.textContent=label;
+ el('nav').append(button);
+ button.onclick=()=>{
+  for(const child of el('nav').children)child.setAttribute('aria-pressed',String(child===button));
+  el('#before').src='../evidence/'+id+'-07.png';
+  el('#after').src='../evidence/'+id+'-08.png';
+  el('output').textContent=hint;
+ };
+}
+el('input').oninput=e=>el('figure').style.setProperty('--cut',e.target.value+'%');
+el('button').click();
+</script>
+</html>

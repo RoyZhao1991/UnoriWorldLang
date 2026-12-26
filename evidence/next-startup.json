@@ -1,0 +1,161 @@
+{
+  "date": "2026-12-26T14:58:00.242Z",
+  "cpu": "Apple M4",
+  "size": "1920x1080",
+  "builds": {
+    "base": {
+      "bytes": 1113271,
+      "sha": "0dee74f97b8a85c87d1713c6ab2cfe63bf4ad44104ed25114f2a05738bbc646e"
+    },
+    "current": {
+      "bytes": 1179447,
+      "sha": "2c9578ae235c5f0fa55c18de37a2bbbea044907c9ab2b97a1b7d4ffa98d3c9e3"
+    }
+  },
+  "runs": [
+    {
+      "name": "base",
+      "navigation": 758.8000000119209,
+      "runtime": 713.5999999642372,
+      "fetchCompile": 50.19999998807907,
+      "boot": 0.699999988079071,
+      "gpu": 540.8999999761581
+    },
+    {
+      "name": "current",
+      "navigation": 503.19999998807907,
+      "runtime": 452.0999999642372,
+      "fetchCompile": 47.09999996423721,
+      "boot": 1.100000023841858,
+      "gpu": 344.69999998807907,
+      "geometry": {
+        "backing": 2196276,
+        "active": 780576,
+        "capacity": 975744,
+        "uploaded": 780576,
+        "rebuilds": 1
+      }
+    },
+    {
+      "name": "current",
+      "navigation": 510.0999999642372,
+      "runtime": 467.9000000357628,
+      "fetchCompile": 26.5,
+      "boot": 0.40000003576278687,
+      "gpu": 370.7999999523163,
+      "geometry": {
+        "backing": 2196276,
+        "active": 780576,
+        "capacity": 975744,
+        "uploaded": 780576,
+        "rebuilds": 1
+      }
+    },
+    {
+      "name": "base",
+      "navigation": 572.1000000238419,
+      "runtime": 541.3999999761581,
+      "fetchCompile": 25.899999976158142,
+      "boot": 0.6000000238418579,
+      "gpu": 462
+    },
+    {
+      "name": "base",
+      "navigation": 502.69999998807907,
+      "runtime": 463.7000000476837,
+      "fetchCompile": 19.600000023841858,
+      "boot": 0.800000011920929,
+      "gpu": 381
+    },
+    {
+      "name": "current",
+      "navigation": 643.7999999523163,
+      "runtime": 614.6999999880791,
+      "fetchCompile": 71.19999998807907,
+      "boot": 1.600000023841858,
+      "gpu": 470.30000001192093,
+      "geometry": {
+        "backing": 2196276,
+        "active": 780576,
+        "capacity": 975744,
+        "uploaded": 780576,
+        "rebuilds": 1
+      }
+    },
+    {
+      "name": "current",
+      "navigation": 459.89999997615814,
+      "runtime": 426.60000002384186,
+      "fetchCompile": 28.899999976158142,
+      "boot": 0.40000003576278687,
+      "gpu": 348,
+      "geometry": {
+        "backing": 2196276,
+        "active": 780576,
+        "capacity": 975744,
+        "uploaded": 780576,
+        "rebuilds": 1
+      }
+    },
+    {
+      "name": "base",
+      "navigation": 455.60000002384186,
+      "runtime": 420.7999999523163,
+      "fetchCompile": 15.5,
+      "boot": 0.5,
+      "gpu": 353.0999999642372
+    },
+    {
+      "name": "base",
+      "navigation": 508.0999999642372,
+      "runtime": 477.89999997615814,
+      "fetchCompile": 33.39999997615814,
+      "boot": 0.40000003576278687,
+      "gpu": 390.7999999523163
+    },
+    {
+      "name": "current",
+      "navigation": 443.89999997615814,
+      "runtime": 424.80000001192093,
+      "fetchCompile": 28.600000023841858,
+      "boot": 0.6000000238418579,
+      "gpu": 329.5999999642372,
+      "geometry": {
+        "backing": 2196276,
+        "active": 780576,
+        "capacity": 975744,
+        "uploaded": 780576,
+        "rebuilds": 1
+      }
+    },
+    {
+      "name": "current",
+      "navigation": 445.60000002384186,
+      "runtime": 413.2999999523163,
+      "fetchCompile": 18.19999998807907,
+      "boot": 0.5999999642372131,
+      "gpu": 334.4000000357628,
+      "geometry": {
+        "backing": 2196276,
+        "active": 780576,
+        "capacity": 975744,
+        "uploaded": 780576,
+        "rebuilds": 1
+      }
+    },
+    {
+      "name": "base",
+      "navigation": 539.6999999880791,
+      "runtime": 492.4000000357628,
+      "fetchCompile": 14.600000023841858,
+      "boot": 0.699999988079071,
+      "gpu": 421
+    }
+  ],
+  "gpu": {
+    "vendor": "apple",
+    "architecture": "metal-3",
+    "description": "",
+    "fallback": false
+  }
+}

@@ -26,3 +26,11 @@ pub fn wall(center:vec3,h:vec3) {
   require(h.x>0.0 && h.y>0.0 && h.z>0.0,"invalid light blocker")
   record(center,h,vec3(0.0),1.0)
 }
+
+// Diffuse disk proxy. Place on the exposed side of the receiving surface.
+pub fn reflector(center:vec3,normal:vec3,radius:f32,albedo:vec3) {
+  require(field_n>0,"declare the light volume first")
+  require(radius>0.0 && length(normal)>0.00001,"invalid reflector radius or normal")
+  require(albedo.x>=0.0 && albedo.y>=0.0 && albedo.z>=0.0 && albedo.x<=1.0 && albedo.y<=1.0 && albedo.z<=1.0,"reflectance must be in [0,1]")
+  record(center,normalize(normal),albedo,-radius)
+}

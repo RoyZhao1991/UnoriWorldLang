@@ -20,7 +20,12 @@ async function assets() {
   }
   return Promise.all(['program.wasm', 'post.wgsl'].map(async f => { const r = await fetch(f, { cache: 'no-store' }); if (!r.ok) throw new Error(`${f}: ${await r.text()}`); return f.endsWith('wasm') ? r.arrayBuffer() : r.text(); }));
 }
+function progress(zh,en) {
+  const status=$('boot');
+  if(status) status.textContent=navigator.language.startsWith('zh') ? zh : en;
+}
 async function load() {
+  progress('正在读取场景','Reading scene');
   const [bin, post] = await assets();
   const mod = await WebAssembly.compile(bin), sec = n => WebAssembly.Module.customSections(mod, 'world.' + n)[0];
   const meta = JSON.parse(dec.decode(sec('meta')));
@@ -35,11 +40,20 @@ async function load() {
     }
     return out.buffer;
   }
-  prog = { mod, meta, sections: { wgsl: dec.decode(sec('wgsl')), light: meta.lightGrid && sec('light'), vertices: mesh('vertices',32), indices: mesh('indices',meta.indexFormat==='uint16'?2:4) }, files: { post } };
+  prog = { mod, meta, sections: { wgsl: dec.decode(sec('wgsl')), light: meta.lightGrid && sec('light'), transfer:meta.transport && mesh('transfer',4), vertices: mesh('vertices',32), indices: mesh('indices',meta.indexFormat==='uint16'?2:4) }, files: { post } };
   vectorOnly = !prog.meta.batches.length && !prog.meta.sky;
   if (!manual && !forced && !vectorOnly && q.get('quality') !== 'native') quality = qualityControl(prog.meta.budget.frame_ms);
+  progress('正在初始化图形设备','Starting graphics');
   document.title = prog.meta.title; const t1 = performance.now(); await boot(); size(); const t2 = performance.now(); await gpu(); wl.load = { fetchCompile: t1 - t0, boot: t2 - t1, gpu: performance.now() - t2 };
-  wl.coldLoadMs = performance.now() - t0; frame(0); if (R) await R.device.queue.onSubmittedWorkDone(); wl.firstFrameMs = performance.now() - t0; wl.ready = true; $('boot').remove(); if (!manual) start();
+  wl.coldLoadMs = performance.now() - t0;
+  progress('正在绘制第一帧','Drawing first frame');
+  frame(0);
+  if (R) await R.device.queue.onSubmittedWorkDone();
+  wl.navigationMs = performance.now();
+  wl.firstFrameMs = wl.navigationMs - t0;
+  wl.ready = true;
+  $('boot').remove();
+  if (!manual) start();
 }
 async function boot() { // fresh memory; also the recovery path after a trap
   const inst = await WebAssembly.instantiate(prog.mod); prog.X = inst.exports; prog.mem = inst.exports.memory; prog.i32 = new Int32Array(prog.mem.buffer); prog.f32 = new Float32Array(prog.mem.buffer);
@@ -52,7 +66,7 @@ async function gpu() {
     wl.lost++;
     await gpu();
     wl.recovered++;
-  });
+  }, () => progress('正在编译材质与光照','Preparing materials and lighting'));
   wl.renderer = R;
 }
 function guard(f) {

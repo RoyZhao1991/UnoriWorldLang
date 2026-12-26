@@ -23,6 +23,8 @@ test('catalog lists real public declarations and resolves bilingual queries and 
     }
   }
   assert.deepEqual(catalog('field'),catalog('std/light'));
+  assert.equal(catalog('折射率')[0].id,'std/optics');
+  assert.equal(catalog('field.reflector')[0].exports[0].name,'reflector');
   assert.equal(catalog('field.source')[0].exports[0].name,'source');
   assert.equal(catalog('装配约束')[0].id,'std/joint');
   assert.equal(catalog('kit.frame')[0].exports[0].name,'frame');
@@ -103,6 +105,12 @@ test('manual examples compile, include baked lighting and reject the impossible 
   const stand=examples.findIndex(s=>s.includes('part Stand(')),example=examples[stand];
   assert.ok(stand>=0);
   assert.equal(compiled[stand].parts[0].instances,3);
+  const lit=compiled.find(c=>c.meta.transport?.disks.length===1);
+  assert.ok(lit.report.geometry.indexPages>0 && lit.report.geometry.backingBytes>0);
+  const stats=lit.report.lighting;
+  assert.equal(stats.transferBytes,stats.cells*4);
+  assert.equal(stats.staticBytes,stats.cells*4);
+  assert.equal(stats.reflectors,1);
   assert.ok(compiled.some(c=>c.meta.lightGrid?.join(',')==='26,26,26'));
   assert.throws(()=>render(example.replace('Stand(0.6)','Stand(0.15)')),/does not fit/);
 });

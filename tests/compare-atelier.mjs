@@ -89,6 +89,7 @@ try {
       d.cpu=quant(d.runs.flatMap(r=>r.cpu));d.gpu=quant(d.runs.flatMap(r=>r.gpu));
       d.triangles=quant(d.runs.flatMap(r=>r.triangles));
       d.work=await pages[name].ev('wl.stats()');
+      d.geometry=await pages[name].ev('wl.renderer.geometry ?? null');
     }
     result.diff=diff(...await Promise.all(Object.values(pages).map(p=>p.pixels(.42))));
     console.error(view,...['base','current'].map(n=>[result[n].gpu,result[n].triangles.median]));
@@ -100,6 +101,8 @@ try {
     report.builds[name].passes={count:counts[0],work:frames.at(-1).work};
     // A stationary camera can reuse all three cascades and the three depth/AO passes.
     const layout=counts.every(n=>n===23)?{shadow:3,mirror:4,main:1,depthAndAO:3,bloom:11,grade:1}:
+      counts.every(n=>n===19)?{shadow:3,mirror:4,main:1,depthAndAO:3,bloom:7,grade:1}:
+      counts.every(n=>n===13)?{mirror:4,main:1,bloom:7,grade:1}:
       counts.every(n=>n===17)?{mirror:4,main:1,bloom:11,grade:1}:null;
     if(layout){
       let start=0;

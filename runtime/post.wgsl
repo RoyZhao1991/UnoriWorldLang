@@ -78,22 +78,23 @@ fn projection(m:u32, p:vec4f) -> vec3f {
 }
 @fragment fn down_fs(i: Full) -> @location(0) vec4f {
   let s = 1.0 / vec2f(textureDimensions(src)); var c = vec3f(0.0); var w = 0.0;
-  for (var y = -1; y <= 1; y++) { for (var x = -1; x <= 1; x++) { let t = min(textureSampleLevel(src, smp, i.uv + vec2f(f32(x), f32(y)) * s, 0.0).rgb, vec3f(200.0)); let k = f32((2 - abs(x)) * (2 - abs(y))) / (1.0 + 0.25 * max(t.r, max(t.g, t.b))); c += t * k; w += k; } }
+  // Four bilinear reads integrate the 3x3 tent. Tame outliers per footprint.
+  for (var y = 0; y < 2; y++) { for (var x = 0; x < 2; x++) {
+    let uv = i.uv + (vec2f(f32(x),f32(y))-0.5) * s;
+    let t = clamp(textureSampleLevel(src,smp,uv,0.0).rgb,vec3f(0.0),vec3f(200.0));
+    let k = 1.0 / (1.0 + 0.25 * max(t.r, max(t.g, t.b)));
+    c += t*k; w += k;
+  }}
   return vec4f(c / w, 1.0);
 }
+// Resolve every remaining frequency band in one additive pass. The
+// texture view starts at mip 1. Level 0 stays in the render target.
 @fragment fn up_fs(i: Full) -> @location(0) vec4f {
-  // Fold the separable [1,2,1] tent and bilinear interpolation into
-  // two linear samples per axis. Weights are exact for odd extents too.
-  let size=vec2f(textureDimensions(src));
-  let p=i.uv*size-0.5;
-  let f=fract(p);
-  let lo=3.0-2.0*f;
-  let hi=1.0+2.0*f;
-  let a=(floor(p)+0.5-(1.0-f)/lo)/size;
-  let b=(floor(p)+1.5+f/hi)/size;
-  let top=mix(textureSampleLevel(src,smp,a,0.0),textureSampleLevel(src,smp,vec2f(b.x,a.y),0.0),hi.x*0.25);
-  let bot=mix(textureSampleLevel(src,smp,vec2f(a.x,b.y),0.0),textureSampleLevel(src,smp,b,0.0),hi.x*0.25);
-  return mix(top,bot,hi.y*0.25);
+  var radiance=vec3f(0.0);
+  for(var n=0u;n<textureNumLevels(src);n++){
+    radiance+=textureSampleLevel(src,smp,i.uv,f32(n)).rgb;
+  }
+  return vec4f(radiance,1.0);
 }
 @fragment fn copy_fs(i: Full) -> @location(0) vec4f { return textureSampleLevel(src, smp, i.uv, 0.0); }
 fn aces(v: vec3f) -> vec3f { // Hill ACES fit

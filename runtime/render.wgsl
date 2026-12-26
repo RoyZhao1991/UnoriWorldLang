@@ -4,7 +4,7 @@ struct Light { p: vec4f, c: vec4f }
 @group(0) @binding(0) var<uniform> F: array<vec4f, 25>;
 @group(0) @binding(1) var<uniform> lamps: LightBlock;
 struct LightBlock {
-  items: array<Light,32>, origin: vec4f, scale: vec4f, slabs: array<vec4u,64>
+  items: array<Light,32>, origin: vec4f, scale: vec4f, slabs: array<vec4u,64>, bounce: array<vec4f,4>
 }
 fn local_lights(pos:vec3f, count:u32)->u32 {
   if (count<=4u) { return (1u<<count)-1u; }
@@ -77,24 +77,27 @@ fn lobe(nv:f32,nl:f32,nh:f32,a:f32)->f32 {
   let a2=a*a; let d=nh*nh*(a2-1.0)+1.0; let k=a*0.5;
   return a2/(12.5663706*d*d*(nv*(1.0-k)+k)*(nl*(1.0-k)+k));
 }
-fn brdf(n: vec3f, v: vec3f, l: vec3f, nv:f32, nl:f32, diffuse: vec3f, f0: vec3f, rough: f32, coat: f32, spread:f32) -> vec3f {
+fn brdf(n: vec3f, v: vec3f, l: vec3f, nv:f32, nl:f32, diffuse: vec3f, f0: vec3f, rough: f32, coat: f32, finish:f32, spread:f32) -> vec3f {
   let h = normalize(v+l);
   let nh = saturate(dot(n,h)); let grazing = pow5(1.0-saturate(dot(v,h)));
   let f=f0+(1.0-f0)*grazing;
   let base=diffuse*(1.0-f)+f*lobe(nv,nl,nh,rough*rough);
   if(coat<=0.0){return base*nl;}
   // Attenuate the base lobe before adding the dielectric interface.
-  let r=min(1.0,0.145+spread);
+  let r=min(1.0,finish+spread);
   let varnish=coat*(0.04+0.96*grazing);
   return mix(base,vec3f(lobe(nv,nl,nh,r*r)),varnish)*nl;
 }
 fn shade(o: VOut, s: S_core_Surface, v: vec3f, eye: vec3f) -> vec4f {
   if (s.unlit_) { return vec4f(fog(s.glow_, -v, distance(eye, o.world)), 1.0); }
-  let n = normalize(s.normal_); let rough = clamp(s.rough_, 0.06, 1.0); let f0 = mix(vec3f(0.04), s.albedo_, s.metal_); let ng = normalize(o.normal);
+  let n = normalize(s.normal_); let rough = clamp(s.rough_, 0.06, 1.0); let n1 = max(1.0,s.ior_);
+  let r0 = (n1-1.0)/(n1+1.0);
+  let finish=clamp(s.coat_rough_,0.06,1.0);
+  let f0 = mix(vec3f(r0*r0), s.albedo_, s.metal_); let ng = normalize(o.normal);
   let diffuse=s.albedo_*(1.0-s.metal_); let lambert=diffuse*0.318309886;
   let coatWeight=saturate(s.clearcoat_); let nv=saturate(dot(n,v)); let viewCos=max(nv,1e-3);
   var c = s.glow_; let sun = F[8].xyz; let nl = dot(n, sun);
-  if (nl > 0.0 && dot(F[9].xyz, vec3f(1.0)) > 0.0) { c += brdf(n, v, sun, viewCos, nl, lambert, f0, rough, coatWeight, 0.0) * F[9].xyz * 3.14159265 * shadow_at(o.world, ng, ign(o.pos.xy)); }
+  if (nl > 0.0 && dot(F[9].xyz, vec3f(1.0)) > 0.0) { c += brdf(n, v, sun, viewCos, nl, lambert, f0, rough, coatWeight, finish, 0.0) * F[9].xyz * 3.14159265 * shadow_at(o.world, ng, ign(o.pos.xy)); }
   let nLights = u32(F[9].w);
   for (var m=local_lights(o.world,nLights); m!=0u; m=m&(m-1u)) {
     let i=firstTrailingBit(m);
@@ -102,7 +105,7 @@ fn shade(o: VOut, s: S_core_Surface, v: vec3f, eye: vec3f) -> vec4f {
     // Finite source radius broadens the specular lobe. Size zero is a point.
     let size = max(0.0, lamps.items[i].c.w);
     let spread = 0.5 * size * inverseSqrt(d2 + size * size + 1e-6);
-    let inv = inverseSqrt(d2 + 1e-6); let q = d2 / (r * r); let w = (1.0 - q * q); c += brdf(n, v, d * inv, viewCos, cosine * inv, lambert, f0, min(1.0,rough+spread), coatWeight, spread) * lamps.items[i].c.xyz * (w * w * 3.14159265 / (d2 + 0.35));
+    let inv = inverseSqrt(d2 + 1e-6); let q = d2 / (r * r); let w = (1.0 - q * q); c += brdf(n, v, d * inv, viewCos, cosine * inv, lambert, f0, min(1.0,rough+spread), coatWeight, finish, spread) * lamps.items[i].c.xyz * (w * w * 3.14159265 / (d2 + 0.35));
   }
   let r = reflect(-v, n); let un = env_uv(n); let ur = env_uv(r); let ambientField = irradiance(o.world, n);
   let amb = env(un, 5.5) * F[8].w + ambientField.rgb;
@@ -112,7 +115,7 @@ fn shade(o: VOut, s: S_core_Surface, v: vec3f, eye: vec3f) -> vec4f {
   // A literal zero removes the second lobe in materials without a finish.
   if (s.clearcoat_ > 0.0) {
     let fresnel = (0.04 + 0.96 * pow5(1.0 - nv)) * coatWeight;
-    indirect = mix(indirect, env(ur, 0.48) * (F[8].w * horizon), fresnel);
+    indirect = mix(indirect, env(ur, max(0.0, finish*6.0 - 0.39)) * (F[8].w * horizon), fresnel);
   }
   c += indirect * (s.ao_ * ambientField.a);
   return vec4f(fog(c, -v, distance(eye,o.world)), 1.0);

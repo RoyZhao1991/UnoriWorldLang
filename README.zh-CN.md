@@ -4,9 +4,19 @@
 
 **UnoriWorldLang 是一门为 AI 创作三维交互世界而设计的编程语言。** 用 `.wl` 描述场景、材质、运动和交互，编译器将它们打包成一个使用 WebAssembly 和 WebGPU 的 HTML 文件。接收者用浏览器就能离线演示和交互，无需安装沧循、登录账号、连接服务器或调用模型。
 
-[下载《双星之舞》· 70 KiB](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/binary/index.html) · [阅读示例源码](examples/binary/main.wl) · [了解编译流程](docs/LANGUAGE.md#compiler-pipeline)
+[下载《双星之舞》· 71 KiB](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/binary/index.html) · [阅读示例源码](examples/binary/main.wl) · [了解编译流程](docs/LANGUAGE.md#compiler-pipeline)
 
 将示例保存为 HTML 文件，用浏览器打开。拖动质量比滑块，观察两颗星的轨道如何变化。这个矢量示例无需 WebGPU，下面的三维作品需要 WebGPU。
+
+### 按需几何与动态反射光 · 0.8
+
+[![夜港的车漆、玻璃和金属轮辐近景](evidence/close-08.png)](docs/NEXT.md)
+
+[下载夜港离线页](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/nightport/index.html) · [六机位对照页](docs/next.html) · [性能和限制](docs/NEXT.md) · [AI 使用手册](docs/AI-GUIDE.md)
+
+主视图、阴影和镜像共享按需上传的几何页。最多四块固定反射面可响应移动光源的一次漫反射。用 `node wl.mjs catalog 折射率 --json` 查找金属、薄片、透明涂层的数学函数，`node wl.mjs inspect examples/nightport/main.wl` 查看几何和光场开销。
+
+Apple M4 上与 0.7 同条件对照，1080p 八机位每版 4,608 帧，GPU 中位耗时下降 9.2%，P95 下降 6.2%。另测近景每版 1,728 帧，P95 下降 13.4%。店面机位中位耗时增加 0.9%。Chrome 离线页首帧中位数从 524 降至 482 毫秒。首帧的索引几何显存分配减少 55.6%，跨机位累计上传量增加。
 
 ### 光照与材质 · 0.7
 
@@ -38,9 +48,9 @@ Apple M4 实测 1080p，每版 4,608 帧。主视图几何量保持一致，GPU 
 
 [![拆解状态的两级叶轮](evidence/impeller.png)](examples/impeller/main.wl)
 
-### 夜港 · 潮汐信使 · 0.7
+### 夜港 · 潮汐信使 · 0.8
 
-[![水母光影、霓虹灯牌与雨后街道的实时三维画面](evidence/bridge-07.png)](examples/nightport/main.wl)
+[![水母光影、霓虹灯牌与雨后街道的实时三维画面](evidence/bridge-08.png)](examples/nightport/main.wl)
 
 [下载单文件离线游戏](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/nightport/index.html) · [查看场景与控制代码](examples/nightport/main.wl) · [0.4 版历史数据](docs/NIGHTPORT.md)
 

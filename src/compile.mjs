@@ -154,6 +154,7 @@ export function compile(entry, { readFile = defaultRead, opt = true, passes, noL
   const meta = { title: prog.program.title, aspect: prog.program.aspect, tick: ir.tickSeconds, budget: { frame_ms: prog.program.frame_ms, triangles: prog.program.triangles, draws: prog.program.draws }, lodPx: prog.program.lod_px, keys: Object.fromEntries(prog.keys), strings: prog.strings, materials: wgsl.mats, sky: wgsl.sky, skySlots: wgsl.skySlots, clock: wgsl.clock,
     nStatic: order.length, nodes: nodes.length, lodLevels: LODS, batches: batchMesh, meshes: table, vertices: nv, layout: pick, state: Object.fromEntries(Object.entries(L).filter(([k]) => k.startsWith('state:')).map(([k, v]) => [k.slice(6), v])), stateRange: ir.stateRange, sites: siteInfo(ir, d3) };
   if (baked.light) meta.lightGrid = baked.light.size;
+  if (baked.light?.transport) meta.transport = baked.light.transport;
   if (wgsl.labels.length) meta.labels = wgsl.labels;
   if (wgsl.patches.length) meta.patches = wgsl.patches;
   if (prog.reflection) meta.reflection = true;
@@ -180,10 +181,22 @@ export function compile(entry, { readFile = defaultRead, opt = true, passes, noL
     }
     return out;
   }
-  const enc = new TextEncoder(), wasm = encode(ir, { memBytes: ir.memBytes, data, custom: { 'world.meta': enc.encode(JSON.stringify(meta)), 'world.wgsl': enc.encode(wgsl.code), 'world.vertices': wire(vertices,32), 'world.indices': wire(indices,short?2:4), ...(baked.light ? {'world.light': baked.light.pixels} : {}) } });
+  const enc = new TextEncoder(), wasm = encode(ir, { memBytes: ir.memBytes, data, custom: { 'world.meta': enc.encode(JSON.stringify(meta)), 'world.wgsl': enc.encode(wgsl.code), 'world.vertices': wire(vertices,32), 'world.indices': wire(indices,short?2:4), ...(baked.light ? {'world.light': baked.light.pixels} : {}), ...(meta.transport ? {'world.transfer': wire(baked.light.transfer,4)} : {}) } });
   lap('encode', t); ms.total = +(performance.now() - T0).toFixed(1);
   const user = ir.sites.map((s, i) => ({ ...s, id: i + 1, status: ir.status.get(i + 1), lib: d3.files[s.sp[0]].path.includes('lib/') }));
   return { wasm, meta, ir, proof, prog, parts:baked.parts ?? [], wgsl: wgsl.code, diags, bakeLog: baked.log ?? [], obligations: user, ms,
-    report: { source: diags.files.filter(f => !/(^|\/)lib\//.test(f.path)).map(f => f.path), ms, wasmBytes: wasm.length, codeBytes: codeSize(wasm), ir: ir.stats, sites: Object.fromEntries(['retained', 'proved', 'eliminated', 'unreachable'].map(k => [k, user.filter(o => o.status === k).length])), meshes: first.meshCount, vertices: nv, trianglesLod0: table.reduce((s, r) => s + r.lods[0][1] / 3, 0), lodTriangles: Array.from({ length: LODS }, (_, k) => table.reduce((s, r) => s + (r.lods[k]?.[1] ?? 0) / 3, 0)), staticInstances: order.length, bvhNodes: nodes.length, memoryBytes: ir.memBytes } };
+    report: { source: diags.files.filter(f => !/(^|\/)lib\//.test(f.path)).map(f => f.path), ms, wasmBytes: wasm.length, codeBytes: codeSize(wasm), ir: ir.stats, sites: Object.fromEntries(['retained', 'proved', 'eliminated', 'unreachable'].map(k => [k, user.filter(o => o.status === k).length])), meshes: first.meshCount, vertices: nv, trianglesLod0: table.reduce((s, r) => s + r.lods[0][1] / 3, 0), lodTriangles: Array.from({ length: LODS }, (_, k) => table.reduce((s, r) => s + (r.lods[k]?.[1] ?? 0) / 3, 0)), staticInstances: order.length, bvhNodes: nodes.length, memoryBytes: ir.memBytes,
+      geometry: {
+        backingBytes: vertices.byteLength+indices.byteLength,
+        indexPages: table.reduce((n,m)=>n+(m.grids?0:m.lods.length),0),
+        formulaLevels: table.reduce((n,m)=>n+(m.grids?.length??0),0)
+      },
+      lighting: {
+        cells: meta.lightGrid?.reduce((n,k)=>n*k,1)??0,
+        staticBytes: baked.light?.pixels.byteLength??0,
+        transferBytes: baked.light?.transfer?.byteLength??0,
+        reflectors: meta.transport?.disks.length??0
+      }
+    } };
 }
 function codeSize(b) { let p = 8; const u = () => { let r = 0, s = 0, x; do { x = b[p++]; r |= (x & 127) << s; s += 7; } while (x & 128); return r >>> 0; }; while (p < b.length) { const id = b[p++], n = u(); if (id === 10) return n; p += n; } return 0; }

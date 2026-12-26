@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { compile, checkOnly, drainCommands, trapMessage } from './src/compile.mjs';
+import { compile, defaultRead, checkOnly, drainCommands, trapMessage } from './src/compile.mjs';
 import { CompileError } from './src/diag.mjs';
 import { dumpIr } from './src/dump.mjs';
 
@@ -13,16 +13,37 @@ const USAGE = `UnoriWorldLang (wl)
   wl check   <file.wl> [--json]                       type, effect and shader link checks
   wl web     <file.wl> [-o page.html] [--verify] [--gpu-check] interactive standalone page, works offline
   wl build   <file.wl> [-o out.wasm] [-O0] [--verify] one self-contained .wasm (code, shaders, meshes, spatial index)
-  wl run     <file.wl> [--port 8420] [-O0]            serve locally; recompiles on every page load
+  wl run     <file.wl> [--port 8420] [-O0]            serve locally; rebuild on input changes
   wl exec    <file.wl> [--ticks 600] [-O0]            run the simulation headless and print its state
   wl verify  <file.wl> [--json]                       prove the optimized code equivalent; list every check site
   wl inspect <file.wl> [--ir|--wgsl|--proofs|--meta|--parts] [-O0]   compiler output (default: build report)`;
 
 export function serve(entry, { port = 0, ...options } = {}) {
   const types = { html: 'text/html', js: 'text/javascript', wgsl: 'text/plain' }, files = { '/': 'index.html', '/host.js': 'host.js', '/quality.js': 'quality.js', '/vector.js': 'vector.js', '/render.js': 'render.js', '/patches.js':'patches.js', '/post.wgsl': 'post.wgsl' };
+  // Keep one successful build. Compare content, including transitive
+  // imports and external meshes, even after a same-size rapid edit.
+  let cached;
+  function program() {
+    const opts={...options,...srv.options};
+    const read=opts.readFile ?? defaultRead;
+    const source=new Map();
+    const readFile=path=>{
+      if(!source.has(path))source.set(path,read(path));
+      return source.get(path);
+    };
+    if(cached && Object.keys(opts).length===Object.keys(cached.opts).length &&
+        Object.keys(opts).every(k=>opts[k]===cached.opts[k])) {
+      try {
+        if([...cached.source].every(([p,s])=>readFile(p)===s))return cached.build;
+      } catch { /* removed input: compile the new import graph for diagnostics */ }
+    }
+    const build=compile(entry,{...opts,readFile});
+    cached={build,opts,source};
+    return build;
+  }
   const srv = createServer((req, res) => {
     const p = new URL(req.url, 'http://x').pathname, send = (code, type, body) => { res.writeHead(code, { 'content-type': type, 'cache-control': 'no-store' }); res.end(body); };
-    if (p === '/program.wasm') { try { const c = compile(entry, { ...options, ...srv.options }); srv.last = c; if (c.diags.list.length) console.log(c.diags.render()); return send(200, 'application/wasm', c.wasm); } catch (e) { console.error(e.message); return send(500, 'text/plain; charset=utf-8', e.message); } }
+    if (p === '/program.wasm') { try { const c = program(); srv.last = c; if (c.diags.list.length) console.log(c.diags.render()); return send(200, 'application/wasm', c.wasm); } catch (e) { console.error(e.message); return send(500, 'text/plain; charset=utf-8', e.message); } }
     if (!files[p]) return send(404, 'text/plain', 'not found'); const f = files[p]; send(200, types[f.split('.').at(-1)] + '; charset=utf-8', readFileSync(join(ROOT, 'runtime', f)));
   });
   srv.stop = () => { srv.close(); srv.closeAllConnections(); };

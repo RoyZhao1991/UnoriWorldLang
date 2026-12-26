@@ -1,6 +1,7 @@
 // SABLE GT. Metres, Y up, nose towards -Z. The same solids, glazing and
 // wheel instances serve the inspection rig and the three street vehicles.
 use form from "std/form"
+use optic from "std/optics"
 use p from "std/profile"
 const WHEELBASE:f32=2.73
 const R:f32=0.356
@@ -168,12 +169,14 @@ mesh Returns {
   }
 }
 material Ink { surface(f){ return Surface{normal:f.normal,albedo:#11151c,rough:0.364,metal:0.31} } }
-material Trim { surface(f){ return Surface{normal:f.normal,albedo:#69757c,rough:0.21,metal:0.91} } }
+material Trim { surface(f){ return Surface{normal:f.normal,albedo:optic.conductor(vec3(3.3,3.1,2.9),vec3(3.36,3.32,3.25)),rough:0.237,metal:1.0} } }
 material Paint {
   surface(f){
     let edge=1.0-saturate(dot(f.normal,f.view))
-    let base=f.tint.xyz*(0.74+0.25*edge)
-    return Surface{normal:f.normal,albedo:base,metal:0.316,rough:0.335,clearcoat:1.0}
+    let path=optic.path(0.062,1.0-edge,1.52)
+    let lacquer=optic.transmission(vec3(0.35,2.9,1.67),2.0*path)
+    let base=f.tint.xyz*(0.84+0.24*edge)*lacquer
+    return Surface{normal:f.normal,albedo:base,metal:0.39,rough:0.292,clearcoat:1.0,coat_rough:0.104}
   }
 }
 // Revolve a profile around local +Z. Circumferential features are instanced
@@ -349,7 +352,9 @@ mesh Surround {
 material Glass blend {
   surface(f) {
     let edge=1.0-saturate(dot(f.normal,f.view))
-    return Surface{albedo:#0b1923,metal:0.09,rough:0.151,normal:f.normal,opacity:0.44+0.27*edge,clearcoat:0.15}
+    let pass=optic.transmission(vec3(181.0,123.0,104.0),optic.path(0.004,1.0-edge,1.52))
+    let opacity=1.0-dot(pass,vec3(0.213,0.715,0.072))*(1.0-0.34*edge)
+    return Surface{albedo:#112738*pass,ior:1.52,rough:0.121,normal:f.normal,opacity:opacity,clearcoat:0.15}
   }
 }
 mesh Cockpit {

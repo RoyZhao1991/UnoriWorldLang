@@ -28,7 +28,7 @@ test('offline assemblies retain exact geometry, respond to input and reassemble 
     await p.settle();
     assert.equal(await p.ev('navigator.onLine'),false);
     assert.deepEqual(await p.ev('performance.getEntriesByType("resource").map(e=>e.name)'),[]);
-    for(const key of ['vertices','indices',...(raw.meta.lightGrid?['light']:[])]){
+    for(const key of ['vertices','indices',...(raw.meta.lightGrid?['light']:[]),...(raw.meta.transport?['transfer']:[])]){
       const bytes=WebAssembly.Module.customSections(plain,'world.'+key)[0];
       const sha=createHash('sha256').update(new Uint8Array(bytes)).digest('hex');
       assert.equal(await p.ev(`crypto.subtle.digest('SHA-256',wl.prog.sections.${key}).then(x=>Array.from(new Uint8Array(x),n=>n.toString(16).padStart(2,'0')).join(''))`),sha);
@@ -68,7 +68,7 @@ test('offline assemblies retain exact geometry, respond to input and reassemble 
       assert.ok(diff(original,await p.pixels()).pctOver16>3,name);
       await press('KeyE',85);
       assert.equal(await p.ev('wl.state("main.travel")'),0);
-      assert.equal(diff(original,await p.pixels()).max,0);
+      assert.equal(diff(original,await p.pixels()).max,0,name+" must return to the same image");
       if(name==='atelier'){
         await press('KeyC',2);
         assert.ok(diff(original,await p.pixels()).pctOver16>3);

@@ -1,0 +1,62 @@
+{
+  "base": [
+    {
+      "ms": 2514.745417,
+      "sha": "9d7a67fc4809ca1de6c0d71f5079b6dc7765c9540abfbbee3747fd9891194b5c"
+    },
+    {
+      "ms": 545.531125,
+      "sha": "9d7a67fc4809ca1de6c0d71f5079b6dc7765c9540abfbbee3747fd9891194b5c"
+    },
+    {
+      "ms": 471.464958,
+      "sha": "9d7a67fc4809ca1de6c0d71f5079b6dc7765c9540abfbbee3747fd9891194b5c"
+    },
+    {
+      "ms": 448.07779200000004,
+      "sha": "9d7a67fc4809ca1de6c0d71f5079b6dc7765c9540abfbbee3747fd9891194b5c"
+    },
+    {
+      "ms": 445.238417,
+      "sha": "9d7a67fc4809ca1de6c0d71f5079b6dc7765c9540abfbbee3747fd9891194b5c"
+    },
+    {
+      "ms": 363.14287499999955,
+      "sha": "9d7a67fc4809ca1de6c0d71f5079b6dc7765c9540abfbbee3747fd9891194b5c"
+    },
+    {
+      "ms": 421.7742080000007,
+      "sha": "9d7a67fc4809ca1de6c0d71f5079b6dc7765c9540abfbbee3747fd9891194b5c"
+    }
+  ],
+  "current": [
+    {
+      "ms": 1473.1278750000001,
+      "sha": "c89bf2405ab6a218c2cd5ad513142210cc1cfeacd15bf97afd56428bcd0c992a"
+    },
+    {
+      "ms": 10.540458999999828,
+      "sha": "c89bf2405ab6a218c2cd5ad513142210cc1cfeacd15bf97afd56428bcd0c992a"
+    },
+    {
+      "ms": 6.97558300000037,
+      "sha": "c89bf2405ab6a218c2cd5ad513142210cc1cfeacd15bf97afd56428bcd0c992a"
+    },
+    {
+      "ms": 8.069292000000132,
+      "sha": "c89bf2405ab6a218c2cd5ad513142210cc1cfeacd15bf97afd56428bcd0c992a"
+    },
+    {
+      "ms": 5.809291999999914,
+      "sha": "c89bf2405ab6a218c2cd5ad513142210cc1cfeacd15bf97afd56428bcd0c992a"
+    },
+    {
+      "ms": 4.837875000000167,
+      "sha": "c89bf2405ab6a218c2cd5ad513142210cc1cfeacd15bf97afd56428bcd0c992a"
+    },
+    {
+      "ms": 5.095707999999831,
+      "sha": "c89bf2405ab6a218c2cd5ad513142210cc1cfeacd15bf97afd56428bcd0c992a"
+    }
+  ]
+}

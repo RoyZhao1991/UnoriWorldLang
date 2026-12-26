@@ -1,4 +1,5 @@
 // NIGHTPORT / 潮汐信使 — a courier run through the floating tidal exchange.
+use optic from "std/optics"
 use field from "std/light"
 use kit from "std/parts"
 use joint from "std/joint"
@@ -66,7 +67,8 @@ material Glass {
     let foil=step(0.62,id)*step(x,0.176)*step(abs(y-0.36),0.08)
     let sticker=mix(#bc3522,#d8d7a3,id)*foil
     let led=warm*(line*0.47+0.34*smoothstep(0.62,0.87,y))
-    let transmission=light*(0.64+0.38*dust)+led*(1.0-bottle)+f.tint.xyz*accent*0.69+sticker*0.48
+    let pane=optic.transmission(vec3(23.0,4.7,11.0),optic.path(0.009,eye.z,1.52))
+    let transmission=pane*light*(0.64+0.38*dust)+led*(1.0-bottle)+f.tint.xyz*accent*0.69+sticker*0.48
     let glare=exp(-19.0*abs(eye.x+0.43))*f.tint.xyz+exp(-14.0*abs(eye.x-0.61))*#ffd281
     return Surface{albedo:#112435,glow:transmission+reflection*edge2*0.54+glare*(0.04+0.21*edge)+#124857*(0.27*dust),normal:f.normal,unlit:true}
   }
@@ -99,7 +101,7 @@ material Timber {
     let grain=n.value2(q*vec2(53.0,2.6))
     let groove=finish.seam(vec2(q.x*9.0,0.5),0.034,0.017+0.003*f.dist)
     let rim=step(0.899,fract(q.y*4.0))
-    return Surface{albedo:f.tint.xyz*(0.62+grain*0.63)*(1.0-0.81*groove),normal:f.normal,rough:0.37+0.24*groove,clearcoat:0.22,glow:f.tint.xyz*0.09*rim}
+    return Surface{albedo:f.tint.xyz*(0.62+grain*0.63)*(1.0-0.81*groove),normal:f.normal,rough:0.37+0.24*groove,clearcoat:0.29,coat_rough:0.28,glow:f.tint.xyz*0.09*rim}
   }
 }
 material Paper {
@@ -178,7 +180,7 @@ material Asphalt {
     let base=mix(lane,#98a2a6,crossing*(0.62+grit)*scuff)*(1.13+grit*0.63-joints*0.68)
     let origin=if z> -3.35 {vec2(-2.29,2.24)} else {if z> -17.85 {vec2(2.58,-9.0)} else {vec2(-2.51,-26.7)}}
     let under=gt.contact(st-origin)
-    return Surface{albedo:base*under,metal:0.24,rough:0.54-0.465*pool,normal:finish.waterFilm(st,f.dist,tide,pool),mirror:(0.28+pool*0.68)*under,ao:under}
+    return Surface{albedo:base*under,ior:mix(1.58,1.333,pool),metal:0.0,rough:0.54-0.465*pool,normal:finish.waterFilm(st,f.dist,tide,pool),mirror:(0.28+pool*0.68)*under,ao:under}
   }
 }
 material Pulse {
@@ -708,6 +710,13 @@ world {
   }
   field.source(vec3(0.0,4.4,-19.0),vec3(5.63,0.08,0.68),PINK*1.6)
   mount Market()
+  // Exposed pavement, the two shop fronts and the underside of the footbridge.
+  field.reflector(vec3(0.0,0.19,-3.3),UP,2.6,#7999b8)
+  for i in 0..2 {
+    let side=f32(2*i-1)
+    field.reflector(vec3(5.03*side,1.59,-1.5),vec3(-side,0.0,0.0),1.36,#fdc19b)
+  }
+  field.reflector(vec3(0.0,5.0,-18.4),-UP,1.94,#eb7360)
   mount Skyline()
   mount Overhead()
   mount Footbridge() at translate(vec3(0.0,4.82,-19.0))
@@ -794,7 +803,7 @@ fn overlay() {
   let acid=vec4(0.88,1.0,0.36,1.0)
   let dim=vec4(0.02,0.046,0.087,0.68)
   rect(vec2(34.0,34.0),vec2(3.0,48.0),acid,0.0)
-  text(vec2(51.0,32.0),12.0,acid,LEFT,"N I G H T P O R T     /     0 7")
+  text(vec2(51.0,32.0),12.0,acid,LEFT,"N I G H T P O R T     /     0 8")
   text(vec2(51.0,54.0),21.0,ink,LEFT,"夜港    潮汐信使")
   text(vec2(size.x-36.0,31.0),21.0,ink,RIGHT,"{elapsed:.1} s")
   text(vec2(size.x-36.0,59.0),13.0,acid,RIGHT,"信标接入    {stage} / 3")

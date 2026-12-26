@@ -4,9 +4,19 @@
 
 **A programming language for building interactive 3D worlds with AI.** Write the scene, materials, motion and controls in `.wl`. The compiler turns them into a single interactive HTML file using WebAssembly and WebGPU. Open it offline without a model, account, server or Unori installation.
 
-[Download Binary Stars · 70 KiB](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/binary/index.html) · [Read the program](examples/binary/main.wl) · [See how the compiler works](docs/LANGUAGE.md#compiler-pipeline)
+[Download Binary Stars · 71 KiB](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/binary/index.html) · [Read the program](examples/binary/main.wl) · [See how the compiler works](docs/LANGUAGE.md#compiler-pipeline)
 
 Save the demo as an HTML file and open it in a browser. Drag the mass slider to see both stars change their orbits. This vector example runs without WebGPU. The 3D worlds below require WebGPU.
+
+### On-demand geometry and moving lights · 0.8
+
+[![Paint, glass and wheel highlights in Nightport](evidence/close-08.png)](docs/NEXT.md)
+
+[Download Nightport](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/nightport/index.html) · [Six-view comparison](docs/next.html) · [Measurements and limits](docs/NEXT.md) · [Language reference](docs/LANGUAGE.md#resident-geometry-and-lighting--08)
+
+The camera, shadows and reflections share on-demand mesh pages. Moving lights can bounce once off up to four fixed diffuse disks. Use `node wl.mjs catalog optic --json` for refraction, absorption and metal reflectance. Run `node wl.mjs inspect examples/nightport/main.wl` to see geometry and light-field costs.
+
+At 1080p on an Apple M4 across 4,608 frames per build, GPU median fell 9.2% and P95 fell 6.2% from 0.7. A separate close-up test with 1,728 frames per build cut P95 by 13.4%. The storefront median rose 0.9%. Median offline navigation to first frame in Chrome fell from 524 to 482 ms. Initial indexed geometry allocation fell 55.6% at the cost of more cumulative uploads during camera changes.
 
 ### Lighting and materials · 0.7
 
@@ -38,9 +48,9 @@ Open either HTML file in a WebGPU browser. Press **E** to separate or rejoin the
 
 [![Two stages of the turbine separated on the same shaft](evidence/impeller.png)](examples/impeller/main.wl)
 
-### Nightport · Tidal Courier · 0.7
+### Nightport · Tidal Courier · 0.8
 
-[![A luminous jellyfish above a rain-slicked neon street](evidence/bridge-07.png)](examples/nightport/main.wl)
+[![A luminous jellyfish above a rain-slicked neon street](evidence/bridge-08.png)](examples/nightport/main.wl)
 
 [Download the offline game](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/nightport/index.html) · [Read the scene and controls](examples/nightport/main.wl) · [0.4 performance archive](docs/NIGHTPORT.md)
 
@@ -139,7 +149,7 @@ Open [localhost:8420](http://localhost:8420/) to play the film. Press Ctrl+C to 
 | Film | Press Space or click to pause and resume. Drag the bar or use the arrow keys to seek. Press R to replay. |
 | Game | Roll with WASD or the arrow keys. Press Space to jump. Drag to turn, scroll to zoom, click to pulse and press R to restart. |
 
-Try changing `GRAVITY` in [the game](examples/skerry/main.wl). Reload the browser and jump again. The server recompiles the program on every page load.
+Try changing `GRAVITY` in [the game](examples/skerry/main.wl). Reload the browser and jump again. The preview rebuilds when compiler inputs change.
 
 ## Test and measure
 

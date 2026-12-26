@@ -11,9 +11,15 @@ node wl.mjs catalog kit.frame
 node wl.mjs catalog stock.Post --json
 node wl.mjs catalog 间接光 --json
 node wl.mjs catalog field.source
+node wl.mjs catalog field.reflector --json
+node wl.mjs catalog 折射率 --json
+node wl.mjs catalog optic.transmission
+node wl.mjs inspect examples/nightport/main.wl
 ```
 
 无搜索词时只返回模块清单。每项都有 `id`、`description`、`stage`、`use` 和 `example`。查模块或关键词时增加 `exports`，内含公开声明的名字、种类、参数签名和源码行号。目录从本地解析器读取声明，禁止猜测参数顺序。查无结果时 JSON 为 `[]`，退出码为 1。仅列创作库，核心数学与语言内建项见[语言参考](LANGUAGE.md)。
+
+`inspect` 返回 JSON。先读 `geometry.backingBytes`、`indexPages`、`formulaLevels` 和 `lighting` 下的 `cells`、`staticBytes`、`transferBytes`、`reflectors`。这些是编译产物的规模。核对屏幕上真正使用的几何量，再读运行时的 `wl.renderer.geometry`。只在需要逐零件坐标时使用 `--parts`。
 
 ## 按工作选入口
 
@@ -25,7 +31,8 @@ node wl.mjs catalog field.source
 | 对齐、局部坐标与辅助轴 | [std/space](../lib/space.wl) | `mate(socket,plug)` 解出安装变换。`axes`、`grid` 仅在绘制阶段调用 |
 | 约束、间隙、阵列排布 | [std/joint](../lib/joint.wl) | 仅在构建阶段。先用 fit 解一个基准，再用 check 核对独立基准。slot 计算中心位置 |
 | 平滑过渡、波浪、折线、星形 | [std/profile](../lib/profile.wl) | `fair` 匹配两端的位置、一阶和二阶导数。尖角用 `spans` 保留分界 |
-| 泛光、遮挡与邻近表面染色 | [std/light](../lib/light.wl) | 在 `world` 中声明一个体积，然后放光源盒和吸光墙。盒子使用中心和半尺寸 |
+| 半透明薄片、清漆、导体 | [std/optics](../lib/optics.wl) | 介质用 ior，金属用 conductor，吸收用 transmission。单位见下文 |
+| 泛光、遮挡与邻近表面染色 | [std/light](../lib/light.wl) | 在 `world` 中声明一个体积，然后放光源盒、吸光墙和反射盘。盒子使用中心和半尺寸，盘使用中心、朝向和半径 |
 | 拉丝、接缝、潮湿、橱窗纵深 | [std/finish](../lib/finish.wl) | 材质输入按局部坐标系给出。recess 是平面视差近似，侧面可见时应另做真实几何 |
 | 可复现的材质和实例差异 | [std/noise](../lib/noise.wl) | 位置或稳定编号作为输入。相同输入可重建相同细节 |
 | 随机事件序列 | [std/random](../lib/random.wl) | 在模拟阶段设种子并推进状态。绘制阶段读取结果 |
@@ -34,7 +41,7 @@ node wl.mjs catalog field.source
 
 先分清哪盏灯会动。会动的车灯、手电和需要精确高光的灯保留在 `on view`。灯箱、橱窗和吊顶的柔光可交给 `std/light`。发光表面负责让物体看起来亮，光源盒负责把颜色传给周围的物体。相同光能只放一次。把两个中心都从同一安装点推导，改尺寸时才不会错位。
 
-下面的程序把红色光源放在白色方块前面。`field.wall` 只遮挡烘焙光，不会生成可见几何。去掉这一行可以看到颜色的差异。
+下面的程序把红色光源放在白色方块前面。`field.wall` 会遮挡静态和反射盘的间接光，不会生成可见几何。去掉这一行可以看到颜色的差异。
 
 ```wl
 use field from "std/light"
@@ -59,6 +66,39 @@ on view(_a){
 4. 用 `node wl.mjs web main.wl --verify --gpu-check -o index.html` 检查。移动相机看光源离开画面后受光面是否还亮，检查墙后和体积边界是否漏光。动态遮挡仍需实时阴影。
 
 示例与边界检查见[离线渲染测试](../tests/lighting.browser.test.mjs)和[夜港实测](LIGHT.md)。
+
+## 把材质和动态光写成可校验的数值
+
+先确定基材和长度单位，再添加涂层。下面的薄片厚 4 毫米，距离用米，三个吸收系数用每米。调厚度、视角和灯光，检查颜色变化。把 `coat_rough` 调高可让清漆高光变宽。`opacity` 是近似的标量混合，无法逐通道折射背景。
+
+```wl
+use optic from "std/optics"
+use field from "std/light"
+use stock from "std/stock"
+material Enamel {
+  surface(f) {
+    let d=optic.path(0.004,dot(f.view,f.normal),1.52)
+    let t=optic.transmission(vec3(210.0,90.0,19.0),2.0*d)
+    return Surface{albedo:t*0.66,normal:f.normal,ior:1.52,rough:0.36,clearcoat:0.82,coat_rough:0.18}
+  }
+}
+state seconds:f32=0.0
+world {
+  field.volume(vec3(-3.0),vec3(3.0),0.2)
+  field.reflector(vec3(0.0,1.9,0.0),vec3(0.0,-1.0,0.0),1.3,vec3(0.82,0.54,0.35))
+  place stock.Block with Enamel at translate(vec3(0.0))
+}
+on tick(dt){seconds=seconds+dt}
+on view(_a) {
+  camera {eye:vec3(1.5,1.0,3.0),look:vec3(0.0)}
+  light {at:vec3(sin(seconds),0.9,1.2),radius:4.0,color:vec3(2.7)}
+}
+```
+
+- **先检查几何。** 主视图、三层阴影和镜像会共同决定索引几何的驻留范围。复用同一网格，按装配边界划分超大部件。屏幕误差参数 `lod_px` 控制细节，分页自动完成。查看 `wl.renderer.geometry` 的 `active`、`capacity`、`uploaded` 和 `rebuilds`，记录正常行走与突然转向后各自的变化。参数曲面另看 `wl.renderer.patches`。
+- **再检查光路。** `field.reflector` 代表一块已有墙面、地板或顶棚。圆盘朝向灯和接收面，颜色为线性反射率，半径与物体同单位。每个体积最多四个，避免重叠重复计光。动态灯变化时更新一次漫反射，固定墙体参与遮挡。检查关灯是否回到原色、转动法线后背面是否漏光。运动物体不能实时改变该遮挡场。
+- **最后检查材质。** 空气到水的 `ior` 可先取 1.333，普通玻璃可先取 1.5。用 `optic.dielectric(1.5)` 应得到约 0.04。导体用 `optic.conductor(eta,k)` 算法向反射率，赋给 `albedo` 并设置 `metal:1.0`。金属常数来自选用材料的 RGB 近似。避免对导体再次套用玻璃公式。
+- **排查启动。** 开发预览改动后刷新。检查 `wl.navigationMs` 和 `wl.load`，分别定位页面、程序解码、图形管线与首帧。分享时直接发送 `wl web` 生成的离线文件，避免让接收者重新编译源码。
 
 ## 五分钟做一件可检查的物体
 
