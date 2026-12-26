@@ -61,10 +61,23 @@ export function buildLods(m, sealed) {
   }
   // binary heap of candidate collapses u -> v in parallel arrays; stale entries are skipped by stamp
   let cap = 1024, size = 0, hE = new Float64Array(cap), hI = new Int32Array(cap * 4); const stamp = new Int32Array(nv), swap = (i, j) => { const e = hE[i]; hE[i] = hE[j]; hE[j] = e; for (let k = 0; k < 4; k++) { const x = hI[i * 4 + k]; hI[i * 4 + k] = hI[j * 4 + k]; hI[j * 4 + k] = x; } };
+  // The plane fit alone can be nearly zero on a shallow glossy surface.
+  // For a smooth arc of chord l, sagitta ~= l * |delta normal| / 8.
+  // A split corner has no unique normal, so keep its boundary quadric.
+  function penalty(u,v) {
+    if (wedges[u].length!==1 || wedges[v].length!==1) return 0;
+    const a=3*wedges[u][0], b=3*wedges[v][0];
+    let turn=0, len=0;
+    for(let i=0;i<3;i++) {
+      turn+=(nrm[a+i]-nrm[b+i])**2;
+      len+=(pos[3*u+i]-pos[3*v+i])**2;
+    }
+    return len*turn/64;
+  }
   const consider = (u, v) => {
     if (border[u] && (sealed || !border[v] || edges.get(key(u, v)) === 2)) return;
     if (size === cap) { cap *= 2; const e = new Float64Array(cap), n = new Int32Array(cap * 4); e.set(hE); n.set(hI); hE = e; hI = n; }
-    let i = size++; hE[i] = cost(u, v); hI[i * 4] = u; hI[i * 4 + 1] = v; hI[i * 4 + 2] = stamp[u]; hI[i * 4 + 3] = stamp[v]; while (i) { const p = (i - 1) >> 1; if (hE[p] <= hE[i]) break; swap(p, i); i = p; }
+    let i = size++; hE[i] = Math.max(cost(u, v),penalty(u,v)); hI[i * 4] = u; hI[i * 4 + 1] = v; hI[i * 4 + 2] = stamp[u]; hI[i * 4 + 3] = stamp[v]; while (i) { const p = (i - 1) >> 1; if (hE[p] <= hE[i]) break; swap(p, i); i = p; }
   };
   const drop = () => { swap(0, --size); for (let i = 0; ;) { let c = 2 * i + 1; if (c >= size) break; if (c + 1 < size && hE[c + 1] < hE[c]) c++; if (hE[i] <= hE[c]) break; swap(i, c); i = c; } };
   for (const k of edges.keys()) { const a = Math.floor(k / nv), b = k % nv; consider(a, b); consider(b, a); }

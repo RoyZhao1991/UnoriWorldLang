@@ -11,19 +11,31 @@ let prog, R, queue = [], acc = 0, last = 0, stopped = null, clock = 0, running =
 
 async function assets() {
   if (typeof embedded !== 'undefined') {
-    const node = $('program'), [compressed, render, post] = embedded;
+    const node = $('program'), [compressed, post] = embedded;
     const bytes = Uint8Array.fromBase64 ? Uint8Array.fromBase64(node.textContent)
       : Uint8Array.from(atob(node.textContent), c => c.charCodeAt(0));
     node.remove();
     const bin = compressed ? await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : bytes;
-    return [bin, render, post];
+    return [bin, post];
   }
-  return Promise.all(['program.wasm', 'render.wgsl', 'post.wgsl'].map(async f => { const r = await fetch(f, { cache: 'no-store' }); if (!r.ok) throw new Error(`${f}: ${await r.text()}`); return f.endsWith('wasm') ? r.arrayBuffer() : r.text(); }));
+  return Promise.all(['program.wasm', 'post.wgsl'].map(async f => { const r = await fetch(f, { cache: 'no-store' }); if (!r.ok) throw new Error(`${f}: ${await r.text()}`); return f.endsWith('wasm') ? r.arrayBuffer() : r.text(); }));
 }
 async function load() {
-  const [bin, render, post] = await assets();
+  const [bin, post] = await assets();
   const mod = await WebAssembly.compile(bin), sec = n => WebAssembly.Module.customSections(mod, 'world.' + n)[0];
-  prog = { mod, meta: JSON.parse(dec.decode(sec('meta'))), sections: { wgsl: dec.decode(sec('wgsl')), vertices: sec('vertices'), indices: sec('indices') }, files: { render, post } };
+  const meta = JSON.parse(dec.decode(sec('meta')));
+  function mesh(name,stride) {
+    const bytes = sec(name);
+    if (!meta.deltaPlanes) return bytes;
+    const a = new Uint8Array(bytes), out = new Uint8Array(a.length);
+    let k=0;
+    for (let i=0;i<stride;i++) {
+      let value=0;
+      for (let j=i;j<a.length;j+=stride) out[j] = value += a[k++];
+    }
+    return out.buffer;
+  }
+  prog = { mod, meta, sections: { wgsl: dec.decode(sec('wgsl')), vertices: mesh('vertices',32), indices: mesh('indices',meta.indexFormat==='uint16'?2:4) }, files: { post } };
   vectorOnly = !prog.meta.batches.length && !prog.meta.sky;
   if (!manual && !forced && !vectorOnly && q.get('quality') !== 'native') quality = qualityControl(prog.meta.budget.frame_ms);
   document.title = prog.meta.title; const t1 = performance.now(); await boot(); size(); const t2 = performance.now(); await gpu(); wl.load = { fetchCompile: t1 - t0, boot: t2 - t1, gpu: performance.now() - t2 };

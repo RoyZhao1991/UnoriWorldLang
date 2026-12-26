@@ -7,6 +7,12 @@ pub fn local(parent:Transform,p:vec3)->vec3 {
   let q=parent.rot
   return (quat(-q.x,-q.y,-q.z,q.w)*(p-parent.pos))/parent.scale
 }
+// Solve mount * plug = socket. Both frames use positive uniform scale.
+pub fn mate(socket:Transform,plug:Transform)->Transform {
+  let r=socket.rot*conjugate(plug.rot)
+  let k=socket.scale/plug.scale
+  return transform(socket.pos-r*(plug.pos*k),r,k)
+}
 fn segment(a:vec3,b:vec3,w:f32,col:vec4) {
   let p=hud_project(a)
   let q=hud_project(b)

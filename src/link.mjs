@@ -1,0 +1,97 @@
+// Link the exact shader sent to the driver at build time. Names are local
+// to the compilation, never derived from untrusted file names.
+import { readFileSync } from 'node:fs';
+const renderer = readFileSync(new URL('../runtime/render.wgsl',import.meta.url),'utf8');
+
+// Patch functions are ordinary checked WL functions, lowered to WGSL. A grid
+// cache entry belongs to one device, surface, variant and resolution.
+function patchKernel(patches) {
+  if (!patches.length) return '';
+  return `
+struct PatchGrid { resolution: vec2u, kind: u32, variant: u32, spans: vec2u }
+@group(0) @binding(7) var<uniform> grid: PatchGrid;
+@group(0) @binding(8) var<storage, read_write> vertices: array<vec4f>;
+fn sample_patch(uv: vec2f) -> vec3f {
+  switch grid.kind {
+    ${patches.map(p=>`case ${p.id}u: { return ${p.fn}(${p.indexed?'i32(grid.variant), ':''}uv.x, uv.y); }`).join('\n')}
+    default: {return vec3f(0.0);}
+  }
+}
+@compute @workgroup_size(64) fn grid_vertices(@builtin(global_invocation_id) id: vec3u) {
+  // Adjacent spans share exact positions but have separate edge normals.
+  let dims = grid.resolution + grid.spans;
+  if (id.x >= dims.x*dims.y) {return;}
+  let xy = vec2u(id.x%dims.x, id.x/dims.x);
+  let span = xy / (grid.resolution/grid.spans + vec2u(1));
+  let uv = vec2f(xy-span) / vec2f(grid.resolution);
+  let lo = vec2f(span)/vec2f(grid.spans);
+  let hi = vec2f(span+vec2u(1))/vec2f(grid.spans);
+  let h = vec2f(0.0005,0.0);
+  let du = sample_patch(min(uv+h.xy,hi)) - sample_patch(max(uv-h.xy,lo));
+  let dv = sample_patch(min(uv+h.yx,hi)) - sample_patch(max(uv-h.yx,lo));
+  let n = safe_normalize3(cross(du,dv));
+  vertices[2u*id.x] = vec4f(sample_patch(uv),n.x);
+  vertices[2u*id.x+1u] = vec4f(n.yz,uv);
+}`;
+}
+
+
+export function checkSymbols(code, entries) {
+  const symbols = new Set();
+  for (const [,name] of code.replace(/\/\/[^\n]*/g,'').matchAll(/\b(?:fn|struct)\s+([a-zA-Z_][a-zA-Z_0-9]*)/g)) {
+    if (symbols.has(name)) return 'duplicate shader symbol '+name;
+    symbols.add(name);
+  }
+  for (const e of entries) if (!symbols.has(e)) return 'missing shader entry '+e;
+}
+
+export function link(prog,meta,diags) {
+  if (!meta.mats.length && !meta.sky && !meta.patches.length) return meta.code;
+  const stages=prog.reflection ? ['vs','sh','fs','mv','mf'] : ['vs','sh','fs'];
+  // Only displacement can change a vertex program. Share it across
+  // different surface finishes, including the entire depth-only pipeline.
+  const vertices = new Map();
+  for (const [i,m] of meta.mats.entries()) {
+    if (!vertices.has(m.displace)) vertices.set(m.displace,m);
+    const v = vertices.get(m.displace).entry;
+    m.entry = Object.fromEntries(stages.map(k=>[k,v && k!=='fs' && k!=='mf' ? v[k] : k+'_'+i]));
+  }
+  const frag = 'S_core_Fragment', vtx = 'S_core_Vertex';
+  const moved = m => m.displace ? `o.world += ${m.displace}(${vtx}(o.world, v.pos, o.normal, o.tint, F[4].w));` : '';
+  const surface = m => `${m.surface}(${frag}(o.world, o.local, normalize(o.normal), v, o.tint, o.uv, F[4].w, d))`;
+  const vertexCode = [...vertices.values()].map(m => {
+    const emit = (k,expr) => `@vertex fn ${m.entry[k]}(v: VIn) -> VOut {
+  var o = vertex_base(v); ${moved(m)} o.pos = project(${expr}); return o;
+}`;
+    return `${emit('vs','o.world')}
+@vertex fn ${m.entry.sh}(v: VIn) -> @builtin(position) vec4f {
+  var o = vertex_base(v); ${moved(m)} return project_shadow(o.world);
+}
+${prog.reflection ? emit('mv','mirrored(o.world)') : ''}`;
+  }).join('\n');
+  const mirrorStages = m => prog.reflection ? `
+@fragment fn ${m.entry.mf}(o: VOut) -> @location(0) vec4f {
+  if (o.world.y <= F[24].x + 0.0001) { discard; }
+  let eye = mirrored(F[4].xyz); let ray = eye - o.world;
+  let d = length(ray); let v = ray / d;
+  let s = ${surface(m)};
+  return vec4f(shade(o, s, v, eye).rgb, saturate(s.opacity_));
+}` : '';
+  const labels = meta.labels.length ? `
+@group(0) @binding(5) var labels: texture_2d_array<f32>;
+@group(0) @binding(6) var labelSampler: sampler;
+fn label_mask(p:vec2f, i:i32, lod:f32) -> f32 {
+  return textureSampleLevel(labels, labelSampler, p, i, lod).r;
+}
+` : '';
+  const code = labels + renderer.replace('U_COUNT', String(Math.max(1,prog.uniforms.length))) + '\n' + meta.code + patchKernel(meta.patches) + `\nfn user_sky(d: vec3f, lighting: bool) -> vec3f { return ${meta.sky ? meta.sky + (prog.sky.params.length === 2 ? '(d,lighting)' : '(d)') : 'mix(vec3f(0.02), vec3f(0.08, 0.1, 0.14), clamp(d.y * 0.5 + 0.5, 0.0, 1.0))'}; }\n` + vertexCode + meta.mats.map(m => `
+@fragment fn ${m.entry.fs}(o: VOut) -> @location(0) vec4f { let ray = F[4].xyz - o.world; let d = length(ray); let v = ray / d; let s = ${surface(m)};
+  let base = shade(o, s, v, F[4].xyz);
+  let result = ${prog.reflection ? 'coat(o, s, v, base)' : 'base'};
+  return vec4f(result.rgb, saturate(s.opacity_));
+}${mirrorStages(m)}`).join('');
+
+  const error = checkSymbols(code,meta.mats.flatMap(m=>Object.values(m.entry)));
+  if (error) diags.error('E0242',prog.materials[0]?.sp ?? [prog.main.file,0,0],error);
+  return code;
+}

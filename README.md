@@ -4,19 +4,31 @@
 
 **A programming language for building interactive 3D worlds with AI.** Write the scene, materials, motion and controls in `.wl`. The compiler turns them into a single interactive HTML file using WebAssembly and WebGPU. Open it offline without a model, account, server or Unori installation.
 
-[Download Binary Stars · 66 KiB](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/binary/index.html) · [Read the program](examples/binary/main.wl) · [See how the compiler works](docs/LANGUAGE.md#compiler-pipeline)
+[Download Binary Stars · 69 KiB](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/binary/index.html) · [Read the program](examples/binary/main.wl) · [See how the compiler works](docs/LANGUAGE.md#compiler-pipeline)
 
 Save the demo as an HTML file and open it in a browser. Drag the mass slider to see both stars change their orbits. This vector example runs without WebGPU. The 3D worlds below require WebGPU.
 
-### Nightport · Tidal Courier · 0.4
+### Build a world from parts · 0.5
 
-[![A luminous jellyfish above a rain-slicked neon street](evidence/nightport.png)](examples/nightport/main.wl)
+[![A coupe beside an assembled row of lanterns and shop counters in Nightport](evidence/nightport-gt.png)](docs/ASSEMBLY.md)
 
-[Download the offline game](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/nightport/index.html) · [Read the scene and controls](examples/nightport/main.wl) · [Matched GPU and CPU measurements](docs/NIGHTPORT.md)
+Fit four copies of a wheel assembly to a chassis. Install the car on a street or take it apart on a turntable. Build the entire market by the same rules, from a lantern socket to a row of sixteen shops. Define local assemblies with `part` and attach them with `mount`. The compiler flattens fixed placements and emits WebAssembly for moving parts.
+
+[Assembly guide and measurements](docs/ASSEMBLY.md) · [Download Sable GT](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/atelier/index.html) · [Download Vane 19](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/impeller/index.html)
+
+Open either HTML file in a WebGPU browser. Press **E** to separate or rejoin the parts. Drag to orbit, scroll to zoom, press **Space** to toggle rotation. The car also supports **C** for paint finishes and **7 / 8 / 9** for optics, rear and wheel views.
+
+[![Two stages of the turbine separated on the same shaft](evidence/impeller.png)](examples/impeller/main.wl)
+
+### Nightport · Tidal Courier · 0.5
+
+[![A luminous jellyfish above a rain-slicked neon street](evidence/nightport-v5.png)](examples/nightport/main.wl)
+
+[Download the offline game](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/nightport/index.html) · [Read the scene and controls](examples/nightport/main.wl) · [0.4 performance archive](docs/NIGHTPORT.md)
 
 Reconnect three beacons in sequence. Use **WASD** to walk, drag to look, hold **Shift** to sprint and press **E** near a terminal. **H** hides the HUD, **G** shows the first terminal’s axes, **R** restarts. Use `npm run nightport` for local development.
 
-The renderer handles text on geometry, light selection, depth and occlusion reuse. The game describes bodywork, pendant lamps and cables with parametric surfaces. Gameplay and art direction live in `.wl`.
+The renderer handles text on geometry, light selection, depth and occlusion reuse. The scene combines spline sections, nested assemblies and parametric surfaces. Gameplay and art direction live in `.wl`.
 
 ### Listening to Rain · 0.3
 
@@ -116,19 +128,19 @@ Try changing `GRAVITY` in [the game](examples/skerry/main.wl). Reload the browse
 | Command | What it does |
 | --- | --- |
 | `npm test` | Runs the language tests and runs the examples in disposable Chrome profiles. The browser tests require hardware WebGPU. Set `CHROME` to your executable if needed. |
-| `npm run verify` | Checks transformations of the typed intermediate representation for all three examples. See the [verification scope](docs/IR.md) for assumptions and exclusions. |
+| `npm run verify` | Checks transformations of the typed intermediate representation for all seven examples. See the [verification scope](docs/IR.md) for assumptions and exclusions. |
 | `npm run bench` | Compares the current version with the frozen compiler and runtime in `baseline/`. This overwrites results in `evidence/`. Run it on an idle machine. |
 
 ## Command line
 
 ```text
 node wl.mjs check   file.wl [--json]     errors and warnings only
-node wl.mjs web     file.wl [-o page.html] [--verify]    offline interactive page
+node wl.mjs web     file.wl [-o page.html] [--verify] [--gpu-check]    offline interactive page
 node wl.mjs build   file.wl [-o out.wasm] [-O0] [--verify]
 node wl.mjs verify  file.wl [--json]     verify IR transformations and list checks
 node wl.mjs run     file.wl [--port 8420] [-O0]
 node wl.mjs exec    file.wl [--ticks 600]     run without a window and print the state
-node wl.mjs inspect file.wl [--ir | --wgsl | --proofs | --meta]
+node wl.mjs inspect file.wl [--ir | --wgsl | --proofs | --meta | --parts]
 ```
 
 `-O0` turns the optimizer off. `--verify` puts back any check whose removal cannot be proved.

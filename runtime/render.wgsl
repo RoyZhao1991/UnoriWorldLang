@@ -1,4 +1,4 @@
-// Generic renderer. Program-specific surface, displace and sky functions are appended by the host from the compiled module.
+// Linked with the material stages and sky by the compiler.
 struct Inst { p: vec4f, rot: vec4f, s: vec4f, tint: vec4f }
 struct Light { p: vec4f, c: vec4f }
 @group(0) @binding(0) var<uniform> F: array<vec4f, 25>;
@@ -81,9 +81,15 @@ fn shade(o: VOut, s: S_core_Surface, v: vec3f, eye: vec3f) -> vec4f {
     let width = min(1.0, rough + 0.5 * size * inverseSqrt(d2 + size * size + 1e-6));
     let q = d2 / (r * r); let w = (1.0 - q * q); c += brdf(n, v, d / sqrt(d2 + 1e-6), s.albedo_, f0, width, s.metal_) * lamps.items[i].c.xyz * (w * w * 3.14159265 / (d2 + 0.35));
   }
-  let nv = max(dot(n, v), 0.0); let r = reflect(-v, n); let un = env_uv(n); let amb = (env(un, 5.0) + env(un, 6.0)) * 0.5 * F[8].w;
+  let nv = max(dot(n, v), 0.0); let r = reflect(-v, n); let un = env_uv(n); let ur = env_uv(r); let amb = env(un, 5.5) * F[8].w;
   let fr = f0 + (max(vec3f(1.0 - rough), f0) - f0) * pow(1.0 - nv, 5.0); let horizon = clamp(1.0 + dot(r, ng) * 1.2, 0.0, 1.0);
-  c += (s.albedo_ * (1.0 - s.metal_) * (1.0 - fr) * amb + fr * env(env_uv(r), rough * 6.0) * F[8].w * horizon * mix(1.0, 0.65, rough)) * s.ao_;
+  c += (s.albedo_ * (1.0 - s.metal_) * (1.0 - fr) * amb + fr * env(ur, rough * 6.0) * F[8].w * horizon * mix(1.0, 0.65, rough)) * s.ao_;
+  // Dielectric varnish over a rough base. Reuse the environment pyramid.
+  // A literal zero removes the second lobe in materials without a finish.
+  if (s.clearcoat_ > 0.0) {
+    let fresnel = (0.04 + 0.96 * pow(1.0 - nv, 5.0)) * saturate(s.clearcoat_);
+    c = mix(c, env(ur, 0.48) * (F[8].w * horizon * s.ao_), fresnel);
+  }
   let ray = o.world - eye; let dist = length(ray); return vec4f(fog(c, ray / dist, dist), 1.0);
 }
 
@@ -107,5 +113,5 @@ fn coat(o: VOut, s: S_core_Surface, v: vec3f, base: vec4f) -> vec4f {
 struct Full { @builtin(position) pos: vec4f, @location(0) uv: vec2f }
 @vertex fn fullscreen(@builtin(vertex_index) i: u32) -> Full { let p = vec2f(f32((i << 1u) & 2u), f32(i & 2u)); return Full(vec4f(p * 2.0 - 1.0, 0.0, 1.0), vec2f(p.x, 1.0 - p.y)); }
 fn ray_dir(uv: vec2f) -> vec3f { let n = uv * vec2f(2.0, -2.0) + vec2f(-1.0, 1.0); return F[7].xyz + F[5].xyz * n.x + F[6].xyz * n.y; } // view depth 1
-@fragment fn sky_fs(i: Full) -> @location(0) vec4f { let d = normalize(ray_dir(i.uv)); return vec4f(fog(max(user_sky(d), vec3f(0.0)), d, 4000.0), 1.0); }
-@fragment fn env_fs(i: Full) -> @location(0) vec4f { let a = (i.uv.x - 0.5) * 6.2831853; let t = i.uv.y * 3.14159265; return vec4f(min(max(user_sky(vec3f(cos(a) * sin(t), cos(t), sin(a) * sin(t))), vec3f(0.0)), vec3f(60.0)), 1.0); }
+@fragment fn sky_fs(i: Full) -> @location(0) vec4f { let d = normalize(ray_dir(i.uv)); return vec4f(fog(max(user_sky(d,false), vec3f(0.0)), d, 4000.0), 1.0); }
+@fragment fn env_fs(i: Full) -> @location(0) vec4f { let a = (i.uv.x - 0.5) * 6.2831853; let t = i.uv.y * 3.14159265; return vec4f(min(max(user_sky(vec3f(cos(a) * sin(t), cos(t), sin(a) * sin(t)),true), vec3f(0.0)), vec3f(60.0)), 1.0); }

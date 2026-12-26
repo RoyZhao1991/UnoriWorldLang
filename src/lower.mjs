@@ -11,7 +11,7 @@ const cmp = (op, a, b) => B(op, 'i32', a, b);
 const LOOP_LIMIT = 1 << 24, EVQ = 256;
 const hasLoad = e => e.o === 'ld' || ['a', 'b', 'c'].some(k => e[k]?.o && hasLoad(e[k]));
 
-export function lower(prog, { bake = false } = {}) {
+export function lower(prog, { bake = false, inspectParts = false } = {}) {
   const { core, rt } = prog, DT = Math.fround(1 / prog.program.tick_rate);
   const out = { funcs: [], sites: [], layout: {}, exports: {}, stateRange: null };
   // ---- memory layout (bytes)
@@ -19,12 +19,13 @@ export function lower(prog, { bake = false } = {}) {
   const alloc = (words, align = 16) => { top = Math.ceil(top / align) * align; const a = top; top += words * 4; return a; };
   const nk = Math.max(1, prog.keys.size), evWords = 1 + Math.max(0, ...prog.events.map(e => e.params.reduce((s, p) => s + p.ty.words, 0)));
   const isRt = s => s.rt;
-  for (const s of prog.states) if (isRt(s)) { s.addr = alloc(s.ty.words); out.layout[s.name] = { addr: s.addr, words: s.ty.words }; }
+  const states = prog.states.filter(s => inspectParts || !s.decl.attrs.trace);
+  for (const s of states) if (isRt(s)) { s.addr = alloc(s.ty.words); out.layout[s.name] = { addr: s.addr, words: s.ty.words }; }
   for (const s of prog.consts) if (s.ty.k === 'array') s.addr = alloc(s.ty.words);
   const uniBase = alloc(4 * Math.max(1, prog.uniforms.length)); prog.uniforms.forEach((u, i) => { u.addr = uniBase + i * 16; });
   out.layout.uniforms = { addr: uniBase, words: 4 * Math.max(1, prog.uniforms.length) };
   const stateBase = alloc(0, 16), TICKS = alloc(1, 4), RESTART = alloc(1, 4), HEAD = alloc(1, 4), TAIL = alloc(1, 4), KEYS = alloc(nk, 4), QUEUE = alloc(EVQ * evWords, 4);
-  for (const s of prog.states) if (!isRt(s)) { s.addr = alloc(s.ty.words, 4); out.layout['state:' + s.mod.name + '.' + s.name] = { addr: s.addr, words: s.ty.words, type: s.ty.name }; }
+  for (const s of states) if (!isRt(s)) { s.addr = alloc(s.ty.words, 4); out.layout['state:' + s.mod.name + '.' + s.name] = { addr: s.addr, words: s.ty.words, type: s.ty.name }; }
   out.stateRange = [stateBase, top]; out.memBytes = top;
 
   // ---- function lowering
@@ -139,10 +140,30 @@ export function lower(prog, { bake = false } = {}) {
   const len = a => { const s = a.map(tmp); return U('f32.sqrt', 'f32', dot(s, s)); };
   function call(e) {
     const c = e.call;
-    if (c.k === 'fn') return callFn(c.fn, multi(e.args).flat());
+    if (c.k === 'fn') {
+      const args = multi(e.args).flat();
+      if (!bake || !c.fn.partId) return callFn(c.fn, args);
+      // Validate once at the mount site. Component-wise scales are still
+      // allowed on leaves, where a descendant cannot introduce shear.
+      const frame = args.slice(-10).map(tmp);
+      const [x,y,z] = frame.slice(7), rotation = frame.slice(3,7);
+      const valid = [cmp('f32.gt',x,F(0)), cmp('f32.eq',x,y), cmp('f32.eq',y,z),
+        cmp('f32.lt',x,F(Infinity)), cmp('f32.lt',U('f32.abs','f32',fsub(dot(rotation,rotation),F(1))),F(0.0001)),
+        ...frame.slice(0,3).map(v=>cmp('f32.lt',U('f32.abs','f32',v),F(Infinity)))].reduce((a,b)=>B('i32.and','i32',a,b));
+      const msg = 'mount '+c.fn.name+' needs a finite position, unit rotation and uniform positive scale';
+      emit({o:'if',c:valid,th:[],el:[{o:'trap',site:site(e.sp,msg)}]});
+      const index = inspectParts && callFn(rtFn('begin_part'), [I(c.fn.partId), ...frame]);
+      callFn(c.fn, [...args.slice(0,-10), ...frame]);
+      if (inspectParts) callFn(rtFn('end_part'), index);
+      return [];
+    }
     if (c.k === 'conv') { const a = val(e.args[0])[0], from = e.args[0].ty; return [e.ty === T.i32 ? (from === T.f32 ? U('i32.trunc_sat_f32_s', 'i32', a) : a) : from === T.f32 ? a : U('f32.convert_i32_s', 'f32', a)]; }
     if (c.k === 'ctor') { const v = multi(e.args).flat(); if (v.length === 1 && e.ty.words > 1) { const s = tmp(v[0]); return Array(e.ty.words).fill(s); } return v; }
     const n = c.name;
+    if (n === 'require') {
+      emit({ o:'if', c:U('i32.eqz','i32',val(e.args[0])[0]), th:[{o:'trap',site:site(e.sp,e.args[1].v)}], el:[] });
+      return [];
+    }
     if (n === 'restart') { emit({ o: 'st', t: 'i32', a: I(0), off: RESTART, e: I(1) }); return []; }
     if (n === 'now') return [fmul(U('f32.convert_i32_s', 'f32', { o: 'ld', t: 'i32', a: I(0), off: TICKS }), F(DT))];
     if (n === 'key') return [{ o: 'ld', t: 'i32', a: I(0), off: KEYS + e.slot * 4 }];
@@ -204,7 +225,7 @@ export function lower(prog, { bake = false } = {}) {
       case 'scene': callFn(s.fn, multi(s.vals).flat()); return;
       case 'draw': {
         const idx = s.idx ? tmp(val(s.idx)[0]) : I(0); if (s.idx) emit({ o: 'chk', i: idx, n: s.batch.mesh.count, site: site(s.sp, `mesh index out of range for ${s.batch.mesh.name}[${s.batch.mesh.count}]`) });
-        const xf = val(s.at), tint = s.tint ? val(s.tint) : [1, 1, 1, 1].map(F); callFn(s.fn, [iadd(I(s.batch.base), idx), ...xf, ...tint]); return;
+        const xf = val(s.at), tint = s.tint ? val(s.tint) : [1, 1, 1, 1].map(F); callFn(s.part ? rtFn(bake ? 'place_inst' : 'draw_inst') : s.fn, [iadd(I(s.batch.base), idx), ...xf, ...tint]); return;
       }
       case 'emit': {
         const v = multi(s.args).flat().map(tmp), i = tmp({ o: 'ld', t: 'i32', a: I(0), off: TAIL }); emit({ o: 'chk', i, n: EVQ, site: site(s.sp, `more than ${EVQ} events queued in one tick`) });
@@ -261,8 +282,8 @@ export function lower(prog, { bake = false } = {}) {
 
   const reset = internal('reset', [], () => { [TICKS, RESTART, HEAD, TAIL].forEach(a => st0(a, 0));
     if (prog.events.length) { const i = newLocal('i32'); emit({ o: 'for', v: i, lo: I(0), hi: I(EVQ * evWords), brk: label(), cont: label(), body: into(() => emit({ o: 'st', t: 'i32', a: tmp(imul(L(i), I(4))), off: QUEUE, e: I(0) })) }); } // so a restart restores the state byte for byte
-    for (const s of prog.states) if (!isRt(s)) initStorage(s); for (const h of on('start')) callFn(h.fn, []); });
-  exp('init', [], () => { for (const s of prog.states) if (isRt(s)) initStorage(s); for (const s of prog.consts) if (s.ty.k === 'array') initStorage(s); for (const u of prog.uniforms) store({ a: I(0), off: u.addr }, val(u.decl.e)); if (!bake) invoke(reset); });
+    for (const s of states) if (!isRt(s)) initStorage(s); for (const h of on('start')) callFn(h.fn, []); });
+  exp('init', [], () => { for (const s of states) if (isRt(s)) initStorage(s); for (const s of prog.consts) if (s.ty.k === 'array') initStorage(s); for (const u of prog.uniforms) store({ a: I(0), off: u.addr }, val(u.decl.e)); if (!bake) invoke(reset); });
   if (bake) {
     exp('bake_mesh', ['i32'], ([id]) => { callFn(rtFn('mesh_begin'), []); for (const m of prog.meshes) if (m.fn) emit({ o: 'if', c: B('i32.and', 'i32', cmp('i32.ge_s', id, I(m.id)), cmp('i32.lt_s', id, I(m.id + m.count))), th: into(() => callFn(m.fn, m.fn.params.length ? [B('i32.sub', 'i32', id, I(m.id))] : [])), el: [] }); });
     // The first 64 bytes are reserved. Return three scalars in scratch

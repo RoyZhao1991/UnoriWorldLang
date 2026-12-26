@@ -83,6 +83,21 @@ fn sphere_of(mesh: i32, x: Transform) -> vec4 {
 // ---- compile-time builders, used by `world` and `mesh`
 @rt state placed: [Inst; BAKE_P] = [Inst { pos: vec3(0.0), batch: 0, rot: quat(0.0, 0.0, 0.0, 0.0), scale: vec3(0.0), pad: 0.0, tint: vec4(0.0) }; BAKE_P]
 @rt state n_placed: i32 = 0
+// Enabled only for wl inspect --parts. Bake-time records never enter the scene.
+struct Mount { id:i32, first:i32, last:i32, end:i32, frame:Transform }
+const TRACE_SIZE:i32=1
+@rt @baked @trace state assembly: [Mount; TRACE_SIZE] = [0; 1]
+@rt @trace state assembly_n: i32 = 0
+@eff(place) pub fn begin_part(id:i32,x:Transform)->i32 {
+  let i=assembly_n
+  assembly[i]=Mount{id:id,first:n_placed,last:n_placed,end:i,frame:x}
+  assembly_n+=1
+  return i
+}
+@eff(place) pub fn end_part(i:i32){
+  assembly[i].last=n_placed
+  assembly[i].end=assembly_n
+}
 @rt state mv: [vec3; BAKE_V] = [vec3(0.0); BAKE_V]
 @rt state mn: [vec3; BAKE_V] = [vec3(0.0); BAKE_V]
 @rt state mu: [vec2; BAKE_V] = [vec2(0.0); BAKE_V]

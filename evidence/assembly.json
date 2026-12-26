@@ -1,0 +1,2222 @@
+{
+  "baseline": "6b1f6e78d4634c772706425768af7e9c8d114d6b",
+  "units": "milliseconds, counts and bytes",
+  "assembly": {
+    "types": 26,
+    "mounts": 2392,
+    "instances": 2608,
+    "byName": {
+      "main.Market": 1,
+      "main.Shop": 16,
+      "main.Plate": 1181,
+      "main.Neon": 234,
+      "main.Word": 87,
+      "main.Lantern": 45,
+      "main.Post": 594,
+      "main.Counter": 9,
+      "main.Stool": 36,
+      "main.Bottle": 81,
+      "main.Blade": 10,
+      "main.Skyline": 1,
+      "main.Overhead": 1,
+      "main.Strut": 46,
+      "main.Footbridge": 1,
+      "main.Medusa": 1,
+      "main.Kiosk": 3,
+      "gt.Coupe": 3,
+      "gt.Body": 3,
+      "gt.Greenhouse": 3,
+      "gt.Exterior": 3,
+      "gt.Undertray": 3,
+      "gt.Projectors": 3,
+      "gt.Optics": 3,
+      "gt.Wheel": 12,
+      "gt.Brakes": 12
+    }
+  },
+  "nightport": {
+    "date": "2026-12-26T13:17:33.715Z",
+    "cpu": "Apple M4",
+    "size": "1920x1080",
+    "groups": 60,
+    "batch": 12,
+    "builds": {
+      "base": {
+        "sha": "2e7b8abbccd1247f6d8e58c66f6db13a7ede880472904b5031732ef301c6e4a2",
+        "bytes": 147508,
+        "readyWithSettleMs": 976.4,
+        "passes": {
+          "count": 23,
+          "work": {
+            "uploads": 4,
+            "uploadBytes": 27288,
+            "passes": 23,
+            "stateSets": 104,
+            "draws": 131,
+            "triangles": 911434,
+            "fullscreenDraws": 19,
+            "views": 1
+          },
+          "shadow": {
+            "n": 24,
+            "median": 0.662,
+            "p95": 0.7364
+          },
+          "mirror": {
+            "n": 24,
+            "median": 0.2916,
+            "p95": 0.3299
+          },
+          "main": {
+            "n": 24,
+            "median": 1.6107,
+            "p95": 1.6833
+          },
+          "depthAndAO": {
+            "n": 24,
+            "median": 0.9838,
+            "p95": 1.4839
+          },
+          "bloom": {
+            "n": 24,
+            "median": 0.3567,
+            "p95": 0.6671
+          },
+          "grade": {
+            "n": 24,
+            "median": 0.3675,
+            "p95": 0.4902
+          }
+        }
+      },
+      "current": {
+        "sha": "c0b831f493fb5e307ad3cfd3fd29e74b5a9846f1766e93e298ee796dc32e9a21",
+        "bytes": 876070,
+        "readyWithSettleMs": 428.7,
+        "passes": {
+          "count": 23,
+          "work": {
+            "uploads": 4,
+            "uploadBytes": 27712,
+            "passes": 23,
+            "stateSets": 100,
+            "draws": 266,
+            "triangles": 868678,
+            "fullscreenDraws": 19,
+            "views": 1
+          },
+          "shadow": {
+            "n": 24,
+            "median": 0.6695,
+            "p95": 0.75
+          },
+          "mirror": {
+            "n": 24,
+            "median": 0.2748,
+            "p95": 0.3127
+          },
+          "main": {
+            "n": 24,
+            "median": 1.4838,
+            "p95": 2.0316
+          },
+          "depthAndAO": {
+            "n": 24,
+            "median": 0.9822,
+            "p95": 1.1599
+          },
+          "bloom": {
+            "n": 24,
+            "median": 0.3742,
+            "p95": 0.5641
+          },
+          "grade": {
+            "n": 24,
+            "median": 0.3225,
+            "p95": 0.3637
+          }
+        }
+      }
+    },
+    "tests": {
+      "city": {
+        "base": {
+          "cpu": {
+            "n": 720,
+            "median": 0.2,
+            "p95": 0.3
+          },
+          "gpu": {
+            "n": 720,
+            "median": 2.7882,
+            "p95": 4.492
+          },
+          "work": {
+            "views": [
+              {
+                "instances": 2354,
+                "triangles": 420882,
+                "draws": 34,
+                "nodes": 303
+              },
+              {
+                "instances": 632,
+                "triangles": 119890,
+                "draws": 26,
+                "nodes": 331
+              },
+              {
+                "instances": 2017,
+                "triangles": 151926,
+                "draws": 28,
+                "nodes": 349
+              },
+              {
+                "instances": 2545,
+                "triangles": 88766,
+                "draws": 25,
+                "nodes": 131
+              },
+              {
+                "instances": 2297,
+                "triangles": 246062,
+                "draws": 38,
+                "nodes": 305
+              }
+            ],
+            "triangles": 1027526,
+            "draws": 151,
+            "dynamic": 0,
+            "lodPx": 0.800000011920929
+          }
+        },
+        "current": {
+          "cpu": {
+            "n": 720,
+            "median": 0.2,
+            "p95": 0.4
+          },
+          "gpu": {
+            "n": 720,
+            "median": 2.8484,
+            "p95": 5.0732
+          },
+          "work": {
+            "views": [
+              {
+                "instances": 2398,
+                "triangles": 418371,
+                "draws": 78,
+                "nodes": 307
+              },
+              {
+                "instances": 607,
+                "triangles": 111834,
+                "draws": 52,
+                "nodes": 339
+              },
+              {
+                "instances": 2032,
+                "triangles": 160820,
+                "draws": 59,
+                "nodes": 345
+              },
+              {
+                "instances": 2608,
+                "triangles": 110123,
+                "draws": 50,
+                "nodes": 127
+              },
+              {
+                "instances": 2342,
+                "triangles": 247968,
+                "draws": 79,
+                "nodes": 309
+              }
+            ],
+            "triangles": 1049116,
+            "draws": 318,
+            "dynamic": 0,
+            "lodPx": 0.800000011920929
+          }
+        },
+        "diff": {
+          "meanAbs": 15.656,
+          "pctOver16": 28.348,
+          "max": 220,
+          "psnr": 22.66
+        }
+      },
+      "close": {
+        "base": {
+          "cpu": {
+            "n": 720,
+            "median": 0.2,
+            "p95": 0.3
+          },
+          "gpu": {
+            "n": 720,
+            "median": 2.9039,
+            "p95": 4.7103
+          },
+          "work": {
+            "views": [
+              {
+                "instances": 596,
+                "triangles": 271502,
+                "draws": 21,
+                "nodes": 353
+              },
+              {
+                "instances": 667,
+                "triangles": 203814,
+                "draws": 24,
+                "nodes": 335
+              },
+              {
+                "instances": 1448,
+                "triangles": 114790,
+                "draws": 25,
+                "nodes": 397
+              },
+              {
+                "instances": 2402,
+                "triangles": 84010,
+                "draws": 25,
+                "nodes": 301
+              },
+              {
+                "instances": 704,
+                "triangles": 169818,
+                "draws": 23,
+                "nodes": 361
+              }
+            ],
+            "triangles": 843934,
+            "draws": 118,
+            "dynamic": 0,
+            "lodPx": 0.800000011920929
+          }
+        },
+        "current": {
+          "cpu": {
+            "n": 720,
+            "median": 0.2,
+            "p95": 0.4
+          },
+          "gpu": {
+            "n": 720,
+            "median": 2.656,
+            "p95": 4.5113
+          },
+          "work": {
+            "views": [
+              {
+                "instances": 612,
+                "triangles": 220312,
+                "draws": 53,
+                "nodes": 367
+              },
+              {
+                "instances": 666,
+                "triangles": 195385,
+                "draws": 50,
+                "nodes": 345
+              },
+              {
+                "instances": 1447,
+                "triangles": 125000,
+                "draws": 55,
+                "nodes": 403
+              },
+              {
+                "instances": 2429,
+                "triangles": 104494,
+                "draws": 50,
+                "nodes": 315
+              },
+              {
+                "instances": 724,
+                "triangles": 165944,
+                "draws": 52,
+                "nodes": 375
+              }
+            ],
+            "triangles": 811135,
+            "draws": 260,
+            "dynamic": 0,
+            "lodPx": 0.800000011920929
+          }
+        },
+        "diff": {
+          "meanAbs": 30.636,
+          "pctOver16": 50.316,
+          "max": 240,
+          "psnr": 17.38
+        }
+      },
+      "orbit": {
+        "base": {
+          "cpu": {
+            "n": 720,
+            "median": 0.3,
+            "p95": 0.6
+          },
+          "gpu": {
+            "n": 720,
+            "median": 4.2302,
+            "p95": 5.003
+          },
+          "work": {
+            "views": [
+              {
+                "instances": 465,
+                "triangles": 235246,
+                "draws": 17,
+                "nodes": 317
+              },
+              {
+                "instances": 657,
+                "triangles": 201114,
+                "draws": 22,
+                "nodes": 333
+              },
+              {
+                "instances": 1344,
+                "triangles": 113442,
+                "draws": 24,
+                "nodes": 403
+              },
+              {
+                "instances": 2184,
+                "triangles": 78266,
+                "draws": 25,
+                "nodes": 331
+              },
+              {
+                "instances": 588,
+                "triangles": 166018,
+                "draws": 22,
+                "nodes": 335
+              }
+            ],
+            "triangles": 794086,
+            "draws": 110,
+            "dynamic": 0,
+            "lodPx": 0.800000011920929
+          }
+        },
+        "current": {
+          "cpu": {
+            "n": 720,
+            "median": 0.4,
+            "p95": 0.6
+          },
+          "gpu": {
+            "n": 720,
+            "median": 4.0572,
+            "p95": 4.7873
+          },
+          "work": {
+            "views": [
+              {
+                "instances": 478,
+                "triangles": 184742,
+                "draws": 47,
+                "nodes": 319
+              },
+              {
+                "instances": 658,
+                "triangles": 195183,
+                "draws": 50,
+                "nodes": 343
+              },
+              {
+                "instances": 1348,
+                "triangles": 122894,
+                "draws": 54,
+                "nodes": 409
+              },
+              {
+                "instances": 2197,
+                "triangles": 98307,
+                "draws": 50,
+                "nodes": 325
+              },
+              {
+                "instances": 606,
+                "triangles": 162156,
+                "draws": 51,
+                "nodes": 345
+              }
+            ],
+            "triangles": 763282,
+            "draws": 252,
+            "dynamic": 0,
+            "lodPx": 0.800000011920929
+          }
+        },
+        "diff": {
+          "meanAbs": 33.684,
+          "pctOver16": 54.412,
+          "max": 242,
+          "psnr": 16.8
+        }
+      }
+    },
+    "gpu": {
+      "vendor": "apple",
+      "architecture": "metal-3",
+      "description": "Apple M4",
+      "fallback": false
+    }
+  },
+  "sameGraphPostOnly": {
+    "date": "2026-12-26T13:18:30.026Z",
+    "cpu": "Apple M4",
+    "size": "1920x1080",
+    "groups": 36,
+    "batch": 12,
+    "builds": {
+      "base": {
+        "sha": "a76d9e3db0edfa08c800b93f9632c36f6903b9b0a06985b6d4419e046b224ecc",
+        "bytes": 875552,
+        "readyWithSettleMs": 1332.3,
+        "passes": {
+          "count": 23,
+          "work": {
+            "uploads": 4,
+            "uploadBytes": 27712,
+            "passes": 23,
+            "stateSets": 100,
+            "draws": 266,
+            "triangles": 868678,
+            "fullscreenDraws": 19,
+            "views": 1
+          },
+          "shadow": {
+            "n": 24,
+            "median": 0.6582,
+            "p95": 0.8133
+          },
+          "mirror": {
+            "n": 24,
+            "median": 0.2779,
+            "p95": 0.437
+          },
+          "main": {
+            "n": 24,
+            "median": 1.4736,
+            "p95": 1.8044
+          },
+          "depthAndAO": {
+            "n": 24,
+            "median": 1.0139,
+            "p95": 1.4099
+          },
+          "bloom": {
+            "n": 24,
+            "median": 0.4025,
+            "p95": 0.824
+          },
+          "grade": {
+            "n": 24,
+            "median": 0.3794,
+            "p95": 0.4563
+          }
+        }
+      },
+      "current": {
+        "sha": "c0b831f493fb5e307ad3cfd3fd29e74b5a9846f1766e93e298ee796dc32e9a21",
+        "bytes": 876070,
+        "readyWithSettleMs": 470.1,
+        "passes": {
+          "count": 23,
+          "work": {
+            "uploads": 4,
+            "uploadBytes": 27712,
+            "passes": 23,
+            "stateSets": 100,
+            "draws": 266,
+            "triangles": 868678,
+            "fullscreenDraws": 19,
+            "views": 1
+          },
+          "shadow": {
+            "n": 24,
+            "median": 0.6608,
+            "p95": 0.7707
+          },
+          "mirror": {
+            "n": 24,
+            "median": 0.275,
+            "p95": 0.4142
+          },
+          "main": {
+            "n": 24,
+            "median": 1.4791,
+            "p95": 1.845
+          },
+          "depthAndAO": {
+            "n": 24,
+            "median": 0.9784,
+            "p95": 1.2312
+          },
+          "bloom": {
+            "n": 24,
+            "median": 0.35,
+            "p95": 0.9997
+          },
+          "grade": {
+            "n": 24,
+            "median": 0.336,
+            "p95": 0.3865
+          }
+        }
+      }
+    },
+    "tests": {
+      "city": {
+        "base": {
+          "cpu": {
+            "n": 432,
+            "median": 0.2,
+            "p95": 0.4
+          },
+          "gpu": {
+            "n": 432,
+            "median": 2.9247,
+            "p95": 3.4962
+          },
+          "work": {
+            "views": [
+              {
+                "instances": 2398,
+                "triangles": 418371,
+                "draws": 78,
+                "nodes": 307
+              },
+              {
+                "instances": 607,
+                "triangles": 111834,
+                "draws": 52,
+                "nodes": 339
+              },
+              {
+                "instances": 2032,
+                "triangles": 160820,
+                "draws": 59,
+                "nodes": 345
+              },
+              {
+                "instances": 2608,
+                "triangles": 110123,
+                "draws": 50,
+                "nodes": 127
+              },
+              {
+                "instances": 2342,
+                "triangles": 247968,
+                "draws": 79,
+                "nodes": 309
+              }
+            ],
+            "triangles": 1049116,
+            "draws": 318,
+            "dynamic": 0,
+            "lodPx": 0.800000011920929
+          }
+        },
+        "current": {
+          "cpu": {
+            "n": 432,
+            "median": 0.2,
+            "p95": 0.4
+          },
+          "gpu": {
+            "n": 432,
+            "median": 2.8711,
+            "p95": 4.6433
+          },
+          "work": {
+            "views": [
+              {
+                "instances": 2398,
+                "triangles": 418371,
+                "draws": 78,
+                "nodes": 307
+              },
+              {
+                "instances": 607,
+                "triangles": 111834,
+                "draws": 52,
+                "nodes": 339
+              },
+              {
+                "instances": 2032,
+                "triangles": 160820,
+                "draws": 59,
+                "nodes": 345
+              },
+              {
+                "instances": 2608,
+                "triangles": 110123,
+                "draws": 50,
+                "nodes": 127
+              },
+              {
+                "instances": 2342,
+                "triangles": 247968,
+                "draws": 79,
+                "nodes": 309
+              }
+            ],
+            "triangles": 1049116,
+            "draws": 318,
+            "dynamic": 0,
+            "lodPx": 0.800000011920929
+          }
+        },
+        "diff": {
+          "meanAbs": 0.016,
+          "pctOver16": 0,
+          "max": 1,
+          "psnr": 70.82
+        }
+      },
+      "close": {
+        "base": {
+          "cpu": {
+            "n": 432,
+            "median": 0.2,
+            "p95": 0.3
+          },
+          "gpu": {
+            "n": 432,
+            "median": 2.6879,
+            "p95": 3.4955
+          },
+          "work": {
+            "views": [
+              {
+                "instances": 612,
+                "triangles": 220312,
+                "draws": 53,
+                "nodes": 367
+              },
+              {
+                "instances": 666,
+                "triangles": 195385,
+                "draws": 50,
+                "nodes": 345
+              },
+              {
+                "instances": 1447,
+                "triangles": 125000,
+                "draws": 55,
+                "nodes": 403
+              },
+              {
+                "instances": 2429,
+                "triangles": 104494,
+                "draws": 50,
+                "nodes": 315
+              },
+              {
+                "instances": 724,
+                "triangles": 165944,
+                "draws": 52,
+                "nodes": 375
+              }
+            ],
+            "triangles": 811135,
+            "draws": 260,
+            "dynamic": 0,
+            "lodPx": 0.800000011920929
+          }
+        },
+        "current": {
+          "cpu": {
+            "n": 432,
+            "median": 0.2,
+            "p95": 0.3
+          },
+          "gpu": {
+            "n": 432,
+            "median": 2.665,
+            "p95": 3.4415
+          },
+          "work": {
+            "views": [
+              {
+                "instances": 612,
+                "triangles": 220312,
+                "draws": 53,
+                "nodes": 367
+              },
+              {
+                "instances": 666,
+                "triangles": 195385,
+                "draws": 50,
+                "nodes": 345
+              },
+              {
+                "instances": 1447,
+                "triangles": 125000,
+                "draws": 55,
+                "nodes": 403
+              },
+              {
+                "instances": 2429,
+                "triangles": 104494,
+                "draws": 50,
+                "nodes": 315
+              },
+              {
+                "instances": 724,
+                "triangles": 165944,
+                "draws": 52,
+                "nodes": 375
+              }
+            ],
+            "triangles": 811135,
+            "draws": 260,
+            "dynamic": 0,
+            "lodPx": 0.800000011920929
+          }
+        },
+        "diff": {
+          "meanAbs": 0.013,
+          "pctOver16": 0,
+          "max": 1,
+          "psnr": 71.77
+        }
+      },
+      "orbit": {
+        "base": {
+          "cpu": {
+            "n": 432,
+            "median": 0.4,
+            "p95": 0.7
+          },
+          "gpu": {
+            "n": 432,
+            "median": 4.248,
+            "p95": 5.41
+          },
+          "work": {
+            "views": [
+              {
+                "instances": 524,
+                "triangles": 198066,
+                "draws": 48,
+                "nodes": 335
+              },
+              {
+                "instances": 661,
+                "triangles": 195285,
+                "draws": 50,
+                "nodes": 343
+              },
+              {
+                "instances": 1373,
+                "triangles": 123320,
+                "draws": 54,
+                "nodes": 409
+              },
+              {
+                "instances": 2264,
+                "triangles": 99367,
+                "draws": 50,
+                "nodes": 313
+              },
+              {
+                "instances": 659,
+                "triangles": 166413,
+                "draws": 51,
+                "nodes": 359
+              }
+            ],
+            "triangles": 782451,
+            "draws": 253,
+            "dynamic": 0,
+            "lodPx": 0.800000011920929
+          }
+        },
+        "current": {
+          "cpu": {
+            "n": 432,
+            "median": 0.5,
+            "p95": 0.8
+          },
+          "gpu": {
+            "n": 432,
+            "median": 4.1156,
+            "p95": 4.9868
+          },
+          "work": {
+            "views": [
+              {
+                "instances": 524,
+                "triangles": 198066,
+                "draws": 48,
+                "nodes": 335
+              },
+              {
+                "instances": 661,
+                "triangles": 195285,
+                "draws": 50,
+                "nodes": 343
+              },
+              {
+                "instances": 1373,
+                "triangles": 123320,
+                "draws": 54,
+                "nodes": 409
+              },
+              {
+                "instances": 2264,
+                "triangles": 99367,
+                "draws": 50,
+                "nodes": 313
+              },
+              {
+                "instances": 659,
+                "triangles": 166413,
+                "draws": 51,
+                "nodes": 359
+              }
+            ],
+            "triangles": 782451,
+            "draws": 253,
+            "dynamic": 0,
+            "lodPx": 0.800000011920929
+          }
+        },
+        "diff": {
+          "meanAbs": 0.013,
+          "pctOver16": 0,
+          "max": 1,
+          "psnr": 71.87
+        }
+      }
+    },
+    "gpu": {
+      "vendor": "apple",
+      "architecture": "metal-3",
+      "description": "Apple M4",
+      "fallback": false
+    }
+  },
+  "intermediateAssemblyOnly": {
+    "date": "2026-12-26T13:03:03.048Z",
+    "cpu": "Apple M4",
+    "size": "1920x1080",
+    "groups": 5,
+    "batch": 12,
+    "builds": {
+      "base": {
+        "sha": "5c869957a12b2df351b2d11e8b6687d811c9cc9e53af10c77aba88e4acaa5146",
+        "bytes": 845463,
+        "readyWithSettleMs": 2693.4,
+        "passes": {
+          "count": 23,
+          "work": {
+            "uploads": 4,
+            "uploadBytes": 26416,
+            "passes": 23,
+            "stateSets": 100,
+            "draws": 231,
+            "triangles": 846445,
+            "fullscreenDraws": 19,
+            "views": 1
+          },
+          "shadow": {
+            "n": 24,
+            "median": 0.6237,
+            "p95": 0.7999
+          },
+          "mirror": {
+            "n": 24,
+            "median": 0.2658,
+            "p95": 0.3643
+          },
+          "main": {
+            "n": 24,
+            "median": 1.6433,
+            "p95": 2.2316
+          },
+          "depthAndAO": {
+            "n": 24,
+            "median": 1.1613,
+            "p95": 1.3003
+          },
+          "bloom": {
+            "n": 24,
+            "median": 0.3771,
+            "p95": 1.0478
+          },
+          "grade": {
+            "n": 24,
+            "median": 0.3348,
+            "p95": 0.4266
+          }
+        }
+      },
+      "current": {
+        "sha": "a6bb9a1d71041e4ec42f068ce2e4c9d85b5928839b65f54e120eece82dae1f39",
+        "bytes": 845467,
+        "readyWithSettleMs": 679.6,
+        "passes": {
+          "count": 23,
+          "work": {
+            "uploads": 4,
+            "uploadBytes": 26416,
+            "passes": 23,
+            "stateSets": 100,
+            "draws": 231,
+            "triangles": 846445,
+            "fullscreenDraws": 19,
+            "views": 1
+          },
+          "shadow": {
+            "n": 24,
+            "median": 0.6174,
+            "p95": 0.7432
+          },
+          "mirror": {
+            "n": 24,
+            "median": 0.2663,
+            "p95": 0.3852
+          },
+          "main": {
+            "n": 24,
+            "median": 1.753,
+            "p95": 2.2678
+          },
+          "depthAndAO": {
+            "n": 24,
+            "median": 0.9821,
+            "p95": 1.3096
+          },
+          "bloom": {
+            "n": 24,
+            "median": 0.369,
+            "p95": 0.9264
+          },
+          "grade": {
+            "n": 24,
+            "median": 0.3598,
+            "p95": 0.5959
+          }
+        }
+      }
+    },
+    "tests": {
+      "city": {
+        "base": {
+          "cpu": {
+            "n": 60,
+            "median": 0.2,
+            "p95": 0.3
+          },
+          "gpu": {
+            "n": 60,
+            "median": 3.2899,
+            "p95": 3.5663
+          },
+          "work": {
+            "views": [
+              {
+                "instances": 2282,
+                "triangles": 409050,
+                "draws": 69,
+                "nodes": 305
+              },
+              {
+                "instances": 608,
+                "triangles": 111181,
+                "draws": 48,
+                "nodes": 339
+              },
+              {
+                "instances": 1954,
+                "triangles": 156839,
+                "draws": 53,
+                "nodes": 351
+              },
+              {
+                "instances": 2473,
+                "triangles": 104498,
+                "draws": 46,
+                "nodes": 133
+              },
+              {
+                "instances": 2225,
+                "triangles": 242041,
+                "draws": 71,
+                "nodes": 311
+              }
+            ],
+            "triangles": 1023609,
+            "draws": 287,
+            "dynamic": 0,
+            "lodPx": 0.800000011920929
+          }
+        },
+        "current": {
+          "cpu": {
+            "n": 60,
+            "median": 0.2,
+            "p95": 0.3
+          },
+          "gpu": {
+            "n": 60,
+            "median": 3.1998,
+            "p95": 3.4907
+          },
+          "work": {
+            "views": [
+              {
+                "instances": 2282,
+                "triangles": 409050,
+                "draws": 69,
+                "nodes": 305
+              },
+              {
+                "instances": 608,
+                "triangles": 111181,
+                "draws": 48,
+                "nodes": 339
+              },
+              {
+                "instances": 1954,
+                "triangles": 156839,
+                "draws": 53,
+                "nodes": 351
+              },
+              {
+                "instances": 2473,
+                "triangles": 104498,
+                "draws": 46,
+                "nodes": 133
+              },
+              {
+                "instances": 2225,
+                "triangles": 242041,
+                "draws": 71,
+                "nodes": 311
+              }
+            ],
+            "triangles": 1023609,
+            "draws": 287,
+            "dynamic": 0,
+            "lodPx": 0.800000011920929
+          }
+        },
+        "diff": {
+          "meanAbs": 0,
+          "pctOver16": 0,
+          "max": 0,
+          "psnr": null
+        }
+      },
+      "close": {
+        "base": {
+          "cpu": {
+            "n": 60,
+            "median": 0.1,
+            "p95": 0.2
+          },
+          "gpu": {
+            "n": 60,
+            "median": 2.739,
+            "p95": 3.0709
+          },
+          "work": {
+            "views": [
+              {
+                "instances": 572,
+                "triangles": 211386,
+                "draws": 44,
+                "nodes": 357
+              },
+              {
+                "instances": 642,
+                "triangles": 192881,
+                "draws": 43,
+                "nodes": 347
+              },
+              {
+                "instances": 1379,
+                "triangles": 120951,
+                "draws": 49,
+                "nodes": 397
+              },
+              {
+                "instances": 2330,
+                "triangles": 99742,
+                "draws": 46,
+                "nodes": 315
+              },
+              {
+                "instances": 680,
+                "triangles": 163719,
+                "draws": 45,
+                "nodes": 363
+              }
+            ],
+            "triangles": 788679,
+            "draws": 227,
+            "dynamic": 0,
+            "lodPx": 0.800000011920929
+          }
+        },
+        "current": {
+          "cpu": {
+            "n": 60,
+            "median": 0.2,
+            "p95": 0.2
+          },
+          "gpu": {
+            "n": 60,
+            "median": 2.6943,
+            "p95": 3.2845
+          },
+          "work": {
+            "views": [
+              {
+                "instances": 572,
+                "triangles": 211386,
+                "draws": 44,
+                "nodes": 357
+              },
+              {
+                "instances": 642,
+                "triangles": 192881,
+                "draws": 43,
+                "nodes": 347
+              },
+              {
+                "instances": 1379,
+                "triangles": 120951,
+                "draws": 49,
+                "nodes": 397
+              },
+              {
+                "instances": 2330,
+                "triangles": 99742,
+                "draws": 46,
+                "nodes": 315
+              },
+              {
+                "instances": 680,
+                "triangles": 163719,
+                "draws": 45,
+                "nodes": 363
+              }
+            ],
+            "triangles": 788679,
+            "draws": 227,
+            "dynamic": 0,
+            "lodPx": 0.800000011920929
+          }
+        },
+        "diff": {
+          "meanAbs": 0,
+          "pctOver16": 0,
+          "max": 0,
+          "psnr": null
+        }
+      },
+      "orbit": {
+        "base": {
+          "cpu": {
+            "n": 60,
+            "median": 0.3,
+            "p95": 0.4
+          },
+          "gpu": {
+            "n": 60,
+            "median": 4.8533,
+            "p95": 7.0419
+          },
+          "work": {
+            "views": [
+              {
+                "instances": 911,
+                "triangles": 270422,
+                "draws": 52,
+                "nodes": 397
+              },
+              {
+                "instances": 650,
+                "triangles": 190437,
+                "draws": 45,
+                "nodes": 355
+              },
+              {
+                "instances": 1555,
+                "triangles": 135517,
+                "draws": 49,
+                "nodes": 413
+              },
+              {
+                "instances": 2473,
+                "triangles": 104498,
+                "draws": 46,
+                "nodes": 241
+              },
+              {
+                "instances": 1008,
+                "triangles": 178673,
+                "draws": 48,
+                "nodes": 413
+              }
+            ],
+            "triangles": 879547,
+            "draws": 240,
+            "dynamic": 0,
+            "lodPx": 0.800000011920929
+          }
+        },
+        "current": {
+          "cpu": {
+            "n": 60,
+            "median": 0.4,
+            "p95": 0.5
+          },
+          "gpu": {
+            "n": 60,
+            "median": 4.8255,
+            "p95": 6.8763
+          },
+          "work": {
+            "views": [
+              {
+                "instances": 911,
+                "triangles": 270422,
+                "draws": 52,
+                "nodes": 397
+              },
+              {
+                "instances": 650,
+                "triangles": 190437,
+                "draws": 45,
+                "nodes": 355
+              },
+              {
+                "instances": 1555,
+                "triangles": 135517,
+                "draws": 49,
+                "nodes": 413
+              },
+              {
+                "instances": 2473,
+                "triangles": 104498,
+                "draws": 46,
+                "nodes": 241
+              },
+              {
+                "instances": 1008,
+                "triangles": 178673,
+                "draws": 48,
+                "nodes": 413
+              }
+            ],
+            "triangles": 879547,
+            "draws": 240,
+            "dynamic": 0,
+            "lodPx": 0.800000011920929
+          }
+        },
+        "diff": {
+          "meanAbs": 0,
+          "pctOver16": 0,
+          "max": 1,
+          "psnr": 116.07
+        }
+      }
+    },
+    "gpu": {
+      "vendor": "apple",
+      "architecture": "metal-3",
+      "description": "Apple M4",
+      "fallback": false
+    }
+  },
+  "intermediatePackingOnly": {
+    "date": "2026-12-26T12:40:21.747Z",
+    "cpu": "Apple M4",
+    "size": "1920x1080",
+    "groups": 6,
+    "batch": 12,
+    "builds": {
+      "base": {
+        "sha": "9e9db8f10a2ed7796ad96f17e5d2a52e8b07b9abdf28e4ef57228069c4844b80",
+        "bytes": 1214013,
+        "readyWithSettleMs": 569.2,
+        "passes": {
+          "count": 23,
+          "work": {
+            "uploads": 4,
+            "uploadBytes": 26256,
+            "passes": 23,
+            "stateSets": 94,
+            "draws": 218,
+            "triangles": 825344,
+            "fullscreenDraws": 19,
+            "views": 1
+          },
+          "shadow": {
+            "n": 24,
+            "median": 0.6159,
+            "p95": 0.6694
+          },
+          "mirror": {
+            "n": 24,
+            "median": 0.2569,
+            "p95": 0.2821
+          },
+          "main": {
+            "n": 24,
+            "median": 1.4052,
+            "p95": 2.1179
+          },
+          "depthAndAO": {
+            "n": 24,
+            "median": 0.9204,
+            "p95": 1.1951
+          },
+          "bloom": {
+            "n": 24,
+            "median": 0.3544,
+            "p95": 0.9733
+          },
+          "grade": {
+            "n": 24,
+            "median": 0.3419,
+            "p95": 1.0112
+          }
+        }
+      },
+      "current": {
+        "sha": "965094a6e62b510494dfa939a6b9dee49b4cdc3fcd3f4bf2551189daf380c477",
+        "bytes": 672008,
+        "readyWithSettleMs": 204.9,
+        "passes": {
+          "count": 23,
+          "work": {
+            "uploads": 4,
+            "uploadBytes": 26256,
+            "passes": 23,
+            "stateSets": 94,
+            "draws": 218,
+            "triangles": 825344,
+            "fullscreenDraws": 19,
+            "views": 1
+          },
+          "shadow": {
+            "n": 24,
+            "median": 0.6106,
+            "p95": 0.7104
+          },
+          "mirror": {
+            "n": 24,
+            "median": 0.2551,
+            "p95": 0.278
+          },
+          "main": {
+            "n": 24,
+            "median": 1.4136,
+            "p95": 2.0388
+          },
+          "depthAndAO": {
+            "n": 24,
+            "median": 0.9914,
+            "p95": 1.4808
+          },
+          "bloom": {
+            "n": 24,
+            "median": 0.3449,
+            "p95": 1.0074
+          },
+          "grade": {
+            "n": 24,
+            "median": 0.3386,
+            "p95": 0.9709
+          }
+        }
+      }
+    },
+    "tests": {
+      "city": {
+        "base": {
+          "cpu": {
+            "n": 72,
+            "median": 0.2,
+            "p95": 0.3
+          },
+          "gpu": {
+            "n": 72,
+            "median": 3.257,
+            "p95": 5.463
+          },
+          "work": {
+            "views": [
+              {
+                "instances": 2270,
+                "triangles": 401892,
+                "draws": 64,
+                "nodes": 303
+              },
+              {
+                "instances": 604,
+                "triangles": 109417,
+                "draws": 44,
+                "nodes": 337
+              },
+              {
+                "instances": 1942,
+                "triangles": 149966,
+                "draws": 48,
+                "nodes": 349
+              },
+              {
+                "instances": 2461,
+                "triangles": 98228,
+                "draws": 42,
+                "nodes": 131
+              },
+              {
+                "instances": 2213,
+                "triangles": 235647,
+                "draws": 68,
+                "nodes": 303
+              }
+            ],
+            "triangles": 995150,
+            "draws": 266,
+            "dynamic": 0,
+            "lodPx": 0.800000011920929
+          }
+        },
+        "current": {
+          "cpu": {
+            "n": 72,
+            "median": 0.2,
+            "p95": 0.3
+          },
+          "gpu": {
+            "n": 72,
+            "median": 2.8063,
+            "p95": 3.3304
+          },
+          "work": {
+            "views": [
+              {
+                "instances": 2270,
+                "triangles": 401892,
+                "draws": 64,
+                "nodes": 303
+              },
+              {
+                "instances": 604,
+                "triangles": 109417,
+                "draws": 44,
+                "nodes": 337
+              },
+              {
+                "instances": 1942,
+                "triangles": 149966,
+                "draws": 48,
+                "nodes": 349
+              },
+              {
+                "instances": 2461,
+                "triangles": 98228,
+                "draws": 42,
+                "nodes": 131
+              },
+              {
+                "instances": 2213,
+                "triangles": 235647,
+                "draws": 68,
+                "nodes": 303
+              }
+            ],
+            "triangles": 995150,
+            "draws": 266,
+            "dynamic": 0,
+            "lodPx": 0.800000011920929
+          }
+        },
+        "diff": {
+          "meanAbs": 0,
+          "pctOver16": 0,
+          "max": 0,
+          "psnr": null
+        }
+      },
+      "close": {
+        "base": {
+          "cpu": {
+            "n": 72,
+            "median": 0.1,
+            "p95": 0.2
+          },
+          "gpu": {
+            "n": 72,
+            "median": 2.6572,
+            "p95": 5.6684
+          },
+          "work": {
+            "views": [
+              {
+                "instances": 568,
+                "triangles": 209414,
+                "draws": 40,
+                "nodes": 359
+              },
+              {
+                "instances": 639,
+                "triangles": 192194,
+                "draws": 40,
+                "nodes": 343
+              },
+              {
+                "instances": 1367,
+                "triangles": 114056,
+                "draws": 45,
+                "nodes": 397
+              },
+              {
+                "instances": 2318,
+                "triangles": 93472,
+                "draws": 42,
+                "nodes": 317
+              },
+              {
+                "instances": 676,
+                "triangles": 160648,
+                "draws": 41,
+                "nodes": 369
+              }
+            ],
+            "triangles": 769784,
+            "draws": 208,
+            "dynamic": 0,
+            "lodPx": 0.800000011920929
+          }
+        },
+        "current": {
+          "cpu": {
+            "n": 72,
+            "median": 0.1,
+            "p95": 0.3
+          },
+          "gpu": {
+            "n": 72,
+            "median": 2.614,
+            "p95": 4.5359
+          },
+          "work": {
+            "views": [
+              {
+                "instances": 568,
+                "triangles": 209414,
+                "draws": 40,
+                "nodes": 359
+              },
+              {
+                "instances": 639,
+                "triangles": 192194,
+                "draws": 40,
+                "nodes": 343
+              },
+              {
+                "instances": 1367,
+                "triangles": 114056,
+                "draws": 45,
+                "nodes": 397
+              },
+              {
+                "instances": 2318,
+                "triangles": 93472,
+                "draws": 42,
+                "nodes": 317
+              },
+              {
+                "instances": 676,
+                "triangles": 160648,
+                "draws": 41,
+                "nodes": 369
+              }
+            ],
+            "triangles": 769784,
+            "draws": 208,
+            "dynamic": 0,
+            "lodPx": 0.800000011920929
+          }
+        },
+        "diff": {
+          "meanAbs": 0,
+          "pctOver16": 0,
+          "max": 0,
+          "psnr": null
+        }
+      },
+      "orbit": {
+        "base": {
+          "cpu": {
+            "n": 72,
+            "median": 0.3,
+            "p95": 0.4
+          },
+          "gpu": {
+            "n": 72,
+            "median": 4.4521,
+            "p95": 6.6639
+          },
+          "work": {
+            "views": [
+              {
+                "instances": 915,
+                "triangles": 268436,
+                "draws": 48,
+                "nodes": 397
+              },
+              {
+                "instances": 648,
+                "triangles": 188522,
+                "draws": 43,
+                "nodes": 355
+              },
+              {
+                "instances": 1548,
+                "triangles": 128654,
+                "draws": 45,
+                "nodes": 409
+              },
+              {
+                "instances": 2461,
+                "triangles": 98228,
+                "draws": 42,
+                "nodes": 243
+              },
+              {
+                "instances": 1011,
+                "triangles": 176508,
+                "draws": 44,
+                "nodes": 413
+              }
+            ],
+            "triangles": 860348,
+            "draws": 222,
+            "dynamic": 0,
+            "lodPx": 0.800000011920929
+          }
+        },
+        "current": {
+          "cpu": {
+            "n": 72,
+            "median": 0.2,
+            "p95": 0.4
+          },
+          "gpu": {
+            "n": 72,
+            "median": 4.4639,
+            "p95": 6.7938
+          },
+          "work": {
+            "views": [
+              {
+                "instances": 915,
+                "triangles": 268436,
+                "draws": 48,
+                "nodes": 397
+              },
+              {
+                "instances": 648,
+                "triangles": 188522,
+                "draws": 43,
+                "nodes": 355
+              },
+              {
+                "instances": 1548,
+                "triangles": 128654,
+                "draws": 45,
+                "nodes": 409
+              },
+              {
+                "instances": 2461,
+                "triangles": 98228,
+                "draws": 42,
+                "nodes": 243
+              },
+              {
+                "instances": 1011,
+                "triangles": 176508,
+                "draws": 44,
+                "nodes": 413
+              }
+            ],
+            "triangles": 860348,
+            "draws": 222,
+            "dynamic": 0,
+            "lodPx": 0.800000011920929
+          }
+        },
+        "diff": {
+          "meanAbs": 0,
+          "pctOver16": 0,
+          "max": 0,
+          "psnr": null
+        }
+      }
+    },
+    "gpu": {
+      "vendor": "apple",
+      "architecture": "metal-3",
+      "description": "Apple M4",
+      "fallback": false
+    }
+  },
+  "overlapWithTestsExcluded": {
+    "date": "2026-12-26T13:14:51.476Z",
+    "cpu": "Apple M4",
+    "size": "1920x1080",
+    "groups": 80,
+    "batch": 12,
+    "builds": {
+      "base": {
+        "sha": "2e7b8abbccd1247f6d8e58c66f6db13a7ede880472904b5031732ef301c6e4a2",
+        "bytes": 147508,
+        "readyWithSettleMs": 3111.5,
+        "passes": {
+          "count": 23,
+          "work": {
+            "uploads": 4,
+            "uploadBytes": 27288,
+            "passes": 23,
+            "stateSets": 104,
+            "draws": 131,
+            "triangles": 911434,
+            "fullscreenDraws": 19,
+            "views": 1
+          },
+          "shadow": {
+            "n": 24,
+            "median": 0.6553,
+            "p95": 0.7647
+          },
+          "mirror": {
+            "n": 24,
+            "median": 0.2951,
+            "p95": 2.5878
+          },
+          "main": {
+            "n": 24,
+            "median": 1.7643,
+            "p95": 2.3409
+          },
+          "depthAndAO": {
+            "n": 24,
+            "median": 1.0614,
+            "p95": 1.7907
+          },
+          "bloom": {
+            "n": 24,
+            "median": 0.4786,
+            "p95": 1.0094
+          },
+          "grade": {
+            "n": 24,
+            "median": 0.364,
+            "p95": 0.4806
+          }
+        }
+      },
+      "current": {
+        "sha": "c0b831f493fb5e307ad3cfd3fd29e74b5a9846f1766e93e298ee796dc32e9a21",
+        "bytes": 876070,
+        "readyWithSettleMs": 455.8,
+        "passes": {
+          "count": 23,
+          "work": {
+            "uploads": 4,
+            "uploadBytes": 27712,
+            "passes": 23,
+            "stateSets": 100,
+            "draws": 266,
+            "triangles": 868678,
+            "fullscreenDraws": 19,
+            "views": 1
+          },
+          "shadow": {
+            "n": 24,
+            "median": 0.6392,
+            "p95": 0.6474
+          },
+          "mirror": {
+            "n": 24,
+            "median": 0.2751,
+            "p95": 0.4445
+          },
+          "main": {
+            "n": 24,
+            "median": 1.7596,
+            "p95": 2.0694
+          },
+          "depthAndAO": {
+            "n": 24,
+            "median": 1.0524,
+            "p95": 1.8001
+          },
+          "bloom": {
+            "n": 24,
+            "median": 0.3902,
+            "p95": 0.9534
+          },
+          "grade": {
+            "n": 24,
+            "median": 0.3193,
+            "p95": 0.405
+          }
+        }
+      }
+    },
+    "tests": {
+      "city": {
+        "base": {
+          "cpu": {
+            "n": 960,
+            "median": 0.2,
+            "p95": 0.3
+          },
+          "gpu": {
+            "n": 960,
+            "median": 2.9922,
+            "p95": 4.3299
+          },
+          "work": {
+            "views": [
+              {
+                "instances": 2354,
+                "triangles": 420882,
+                "draws": 34,
+                "nodes": 303
+              },
+              {
+                "instances": 632,
+                "triangles": 119890,
+                "draws": 26,
+                "nodes": 331
+              },
+              {
+                "instances": 2017,
+                "triangles": 151926,
+                "draws": 28,
+                "nodes": 349
+              },
+              {
+                "instances": 2545,
+                "triangles": 88766,
+                "draws": 25,
+                "nodes": 131
+              },
+              {
+                "instances": 2297,
+                "triangles": 246062,
+                "draws": 38,
+                "nodes": 305
+              }
+            ],
+            "triangles": 1027526,
+            "draws": 151,
+            "dynamic": 0,
+            "lodPx": 0.800000011920929
+          }
+        },
+        "current": {
+          "cpu": {
+            "n": 960,
+            "median": 0.2,
+            "p95": 0.3
+          },
+          "gpu": {
+            "n": 960,
+            "median": 3.2327,
+            "p95": 4.5359
+          },
+          "work": {
+            "views": [
+              {
+                "instances": 2398,
+                "triangles": 418371,
+                "draws": 78,
+                "nodes": 307
+              },
+              {
+                "instances": 607,
+                "triangles": 111834,
+                "draws": 52,
+                "nodes": 339
+              },
+              {
+                "instances": 2032,
+                "triangles": 160820,
+                "draws": 59,
+                "nodes": 345
+              },
+              {
+                "instances": 2608,
+                "triangles": 110123,
+                "draws": 50,
+                "nodes": 127
+              },
+              {
+                "instances": 2342,
+                "triangles": 247968,
+                "draws": 79,
+                "nodes": 309
+              }
+            ],
+            "triangles": 1049116,
+            "draws": 318,
+            "dynamic": 0,
+            "lodPx": 0.800000011920929
+          }
+        },
+        "diff": {
+          "meanAbs": 15.611,
+          "pctOver16": 28.195,
+          "max": 220,
+          "psnr": 22.67
+        }
+      },
+      "close": {
+        "base": {
+          "cpu": {
+            "n": 960,
+            "median": 0.2,
+            "p95": 0.3
+          },
+          "gpu": {
+            "n": 960,
+            "median": 3.3481,
+            "p95": 4.6179
+          },
+          "work": {
+            "views": [
+              {
+                "instances": 596,
+                "triangles": 271502,
+                "draws": 21,
+                "nodes": 353
+              },
+              {
+                "instances": 667,
+                "triangles": 203814,
+                "draws": 24,
+                "nodes": 335
+              },
+              {
+                "instances": 1448,
+                "triangles": 114790,
+                "draws": 25,
+                "nodes": 397
+              },
+              {
+                "instances": 2402,
+                "triangles": 84010,
+                "draws": 25,
+                "nodes": 301
+              },
+              {
+                "instances": 704,
+                "triangles": 169818,
+                "draws": 23,
+                "nodes": 361
+              }
+            ],
+            "triangles": 843934,
+            "draws": 118,
+            "dynamic": 0,
+            "lodPx": 0.800000011920929
+          }
+        },
+        "current": {
+          "cpu": {
+            "n": 960,
+            "median": 0.2,
+            "p95": 0.3
+          },
+          "gpu": {
+            "n": 960,
+            "median": 3.0243,
+            "p95": 4.3554
+          },
+          "work": {
+            "views": [
+              {
+                "instances": 612,
+                "triangles": 220312,
+                "draws": 53,
+                "nodes": 367
+              },
+              {
+                "instances": 666,
+                "triangles": 195385,
+                "draws": 50,
+                "nodes": 345
+              },
+              {
+                "instances": 1447,
+                "triangles": 125000,
+                "draws": 55,
+                "nodes": 403
+              },
+              {
+                "instances": 2429,
+                "triangles": 104494,
+                "draws": 50,
+                "nodes": 315
+              },
+              {
+                "instances": 724,
+                "triangles": 165944,
+                "draws": 52,
+                "nodes": 375
+              }
+            ],
+            "triangles": 811135,
+            "draws": 260,
+            "dynamic": 0,
+            "lodPx": 0.800000011920929
+          }
+        },
+        "diff": {
+          "meanAbs": 30.646,
+          "pctOver16": 50.101,
+          "max": 240,
+          "psnr": 17.37
+        }
+      },
+      "orbit": {
+        "base": {
+          "cpu": {
+            "n": 960,
+            "median": 0.3,
+            "p95": 0.6
+          },
+          "gpu": {
+            "n": 960,
+            "median": 5.2291,
+            "p95": 7.1564
+          },
+          "work": {
+            "views": [
+              {
+                "instances": 588,
+                "triangles": 272498,
+                "draws": 19,
+                "nodes": 351
+              },
+              {
+                "instances": 666,
+                "triangles": 203802,
+                "draws": 24,
+                "nodes": 335
+              },
+              {
+                "instances": 1427,
+                "triangles": 114490,
+                "draws": 25,
+                "nodes": 395
+              },
+              {
+                "instances": 2373,
+                "triangles": 83138,
+                "draws": 25,
+                "nodes": 303
+              },
+              {
+                "instances": 692,
+                "triangles": 165078,
+                "draws": 22,
+                "nodes": 361
+              }
+            ],
+            "triangles": 839006,
+            "draws": 115,
+            "dynamic": 0,
+            "lodPx": 0.800000011920929
+          }
+        },
+        "current": {
+          "cpu": {
+            "n": 960,
+            "median": 0.4,
+            "p95": 0.7
+          },
+          "gpu": {
+            "n": 960,
+            "median": 4.6427,
+            "p95": 6.8628
+          },
+          "work": {
+            "views": [
+              {
+                "instances": 604,
+                "triangles": 221308,
+                "draws": 51,
+                "nodes": 367
+              },
+              {
+                "instances": 666,
+                "triangles": 195385,
+                "draws": 50,
+                "nodes": 345
+              },
+              {
+                "instances": 1426,
+                "triangles": 124240,
+                "draws": 55,
+                "nodes": 403
+              },
+              {
+                "instances": 2395,
+                "triangles": 103519,
+                "draws": 50,
+                "nodes": 319
+              },
+              {
+                "instances": 712,
+                "triangles": 161210,
+                "draws": 51,
+                "nodes": 375
+              }
+            ],
+            "triangles": 805662,
+            "draws": 257,
+            "dynamic": 0,
+            "lodPx": 0.800000011920929
+          }
+        },
+        "diff": {
+          "meanAbs": 31.068,
+          "pctOver16": 50.863,
+          "max": 240,
+          "psnr": 17.31
+        }
+      }
+    },
+    "gpu": {
+      "vendor": "apple",
+      "architecture": "metal-3",
+      "description": "Apple M4",
+      "fallback": false
+    }
+  }
+}

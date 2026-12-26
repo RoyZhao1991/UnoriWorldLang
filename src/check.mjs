@@ -10,7 +10,7 @@ const GEN1 = new Set(['abs', 'floor', 'ceil', 'round', 'trunc', 'sqrt', 'fract',
 const GEN2 = new Set(['min', 'max', 'step', 'pow', 'atan2']);
 export const LIBM = new Set(['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'exp', 'exp2', 'log', 'log2', 'pow', 'atan2']);
 const INT_OK = new Set(['abs', 'sign', 'min', 'max', 'clamp']);
-const INTRINSICS = [...GEN1, ...GEN2, 'clamp', 'mix', 'smoothstep', 'dot', 'length', 'distance', 'normalize', 'cross', 'reflect', 'len', 'key', 'label_mask', 'now', 'restart', 'print', 'text', 'bits', 'from_bits'];
+const INTRINSICS = [...GEN1, ...GEN2, 'clamp', 'mix', 'smoothstep', 'dot', 'length', 'distance', 'normalize', 'cross', 'reflect', 'len', 'key', 'require', 'label_mask', 'now', 'restart', 'print', 'text', 'bits', 'from_bits'];
 const SCENE = { camera: 'Camera', sun: 'Sun', light: 'Light', fog: 'Fog', grade: 'Grade', reflection: 'Reflection' };
 const KEYS = new Set(['Space', 'Enter', 'Escape', 'Tab', 'Backspace', 'ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight', 'AltLeft', 'AltRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End',
   'Minus', 'Equal', 'Comma', 'Period', 'Slash', 'BracketLeft', 'BracketRight', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(c => 'Key' + c), ...'0123456789'.split('').map(c => 'Digit' + c)]);
@@ -18,14 +18,17 @@ const HANDLERS = { start: [], tick: ['f32'], view: ['f32'], key: [], 'pointer mo
 const CTX = {
   pure: { what: 'a constant or initial value', ok: ['cpu'] },
   sim: { what: 'simulation code', ok: ['cpu', 'state.read', 'state.write', 'print'] },
-  view: { what: '`on view`', ok: ['cpu', 'state.read', 'uniform.read', 'uniform.write', 'draw', 'print'] },
-  world: { what: 'a `world` block', ok: ['cpu', 'place', 'print'] },
+  view: { what: '`on view`', ok: ['cpu', 'state.read', 'uniform.read', 'uniform.write', 'draw', 'assemble', 'print'] },
+  world: { what: 'a `world` block', ok: ['cpu', 'place', 'assemble', 'require', 'print'] },
+  part: { what: 'a part', ok: ['cpu','assemble','require'] },
   patch: { what: 'a parametric surface', ok: [] },
-  mesh: { what: 'a `mesh` block', ok: ['cpu', 'geom', 'print'] },
+  mesh: { what: 'a `mesh` block', ok: ['cpu', 'geom', 'require', 'print'] },
   surface: { what: 'GPU code', ok: ['uniform.read', 'label_mask'] },
   gpu: { what: 'GPU code', ok: ['uniform.read'] },
 };
 const WHY = {
+  assemble: 'mount parts from world, on view or another part',
+  require: 'put build-time checks inside mesh or world',
   'state.write': '`on view` is read-only so rendering can never change the simulation; move the write to `on tick` or an input handler',
   'state.read': 'compile-time and GPU code cannot see simulation state; pass values through a `uniform` or a per-draw `tint`',
   'uniform.write': 'uniforms are set once per frame inside `on view`', 'uniform.read': 'uniforms only exist while rendering',
@@ -256,13 +259,19 @@ export function check(entry, readFile, diags, overrides = {}) {
     else if (f.k !== 'name') { ex(f); return err('E0222', f.sp, 'only functions can be called'); }
     else {
       const nm = f.name;
-      if (BUILTIN_TYPES[nm] && nm !== 'bool') return ctor(e, nm);
+      if (!e.mount && BUILTIN_TYPES[nm] && nm !== 'bool') return ctor(e, nm);
       s = lookup(mod, nm);
       if (!s || (mod.lib && INTRINSICS.includes(nm) && s.k !== 'fn')) {
+        if (e.mount) return err('E0222', f.sp, 'expected the name of a declared part');
         if (INTRINSICS.includes(nm)) return intrinsic(e, nm, arity);
         A.forEach(a => a.k === 'str' || ex(a));
         return err('E0206', f.sp, `unknown function \`${nm}\``, suggest(nm, [...globalNames(mod), ...INTRINSICS, ...Object.keys(BUILTIN_TYPES)]));
       }
+    }
+    if (!!e.mount !== !!s.decl?.part) return err('E0222',f.sp,e.mount ? 'only a part can be mounted' : 'use `mount` to position this part');
+    if (e.mount) {
+      effect('assemble',e.sp,'mounts a part');
+      if (n!==s.params.length) return err('E0221',e.sp,`part ${s.name} takes ${s.params.length-1} argument${s.params.length===2?'':'s'}, found ${n-1}`);
     }
     if (s.k === 'track') { if (arity(1, `${s.tl.name}.${s.name}`)) expect(ex(A[0]), T.f32); e.call = { k: 'fn', fn: s.fn }; callee(s.fn, e.sp); return s.fn.ret; }
     if (s.k !== 'fn') { A.forEach(a => ex(a)); return err('E0222', f.sp, `\`${s.name}\` is a ${s.k}, not a function`, s.k === 'event' ? `raise it with \`emit ${s.name}(...)\`` : s.k === 'struct' ? `build it with \`${s.name} { field: value }\`` : null); }
@@ -289,6 +298,14 @@ export function check(entry, readFile, diags, overrides = {}) {
   function intrinsic(e, nm, arity) {
     const A = e.args; e.call = { k: 'intr', name: nm };
     const typed = (...ts) => { if (!arity(ts.length)) return false; ts.forEach((t, i) => expect(ex(A[i]), t)); return true; };
+    if (nm === 'require') {
+      effect('require', e.sp, 'checks a build-time constraint');
+      if (arity(2)) {
+        expect(ex(A[0]), T.bool);
+        if (A[1].k !== 'str' || !A[1].v.trim() || A[1].parts.some(p => p.e)) err('E0209', A[1].sp, 'require needs a literal diagnostic message');
+      }
+      return T.void;
+    }
     if (nm === 'restart') { typed(); effect('state.write', e.sp, 'restarts the program'); return T.void; }
     if (nm === 'now') { typed(); effect('state.read', e.sp, 'reads the simulation clock'); return T.f32; }
     if (nm === 'bits') { typed(T.f32); return T.i32; }
@@ -366,13 +383,17 @@ export function check(entry, readFile, diags, overrides = {}) {
         effect('draw', s.sp, `sets the ${s.name}`); s.ty = fieldsOf(s, struct(core.syms.get(sn)), s.nsp); s.fn = rt.syms.get('set_' + s.name); callee(s.fn, s.sp); return false;
       }
       case 'draw': {
-        effect(s.bake ? 'place' : 'draw', s.sp, s.bake ? 'places static objects' : 'draws objects');
+        s.part=!!cur.decl?.part;
+        if (s.part && !s.bake) err('E0240',s.sp,'use `place` inside a part, then mount it from world or on view');
+        effect(s.part ? 'assemble' : s.bake ? 'place' : 'draw', s.sp, s.part ? 'places a component' : s.bake ? 'places static objects' : 'draws objects');
         let me = s.mesh, idx = null; if (me.k === 'index') { idx = expect(ex(me.i), T.i32); me = me.a; }
         const mesh = assetSym(me, 'mesh'), mat = assetSym(s.mat, 'material');
         if (mesh && !!mesh.decl.count !== !!idx) err('E0229', s.mesh.sp, mesh.decl.count ? `\`${mesh.name}\` is a mesh array; pick one with \`${mesh.name}[i]\`` : `\`${mesh.name}\` is a single mesh, not an array`);
         expect(ex(s.at), struct(core.syms.get('Transform'))); if (s.tint) expect(ex(s.tint), T.vec4);
         if (mesh && mat) { const key = mesh.id + ':' + mat.id; if (!batches.has(key)) batches.set(key, { mesh, mat }); s.batch = batches.get(key); }
-        s.idx = idx; s.fn = rt.syms.get(s.bake ? 'place_inst' : 'draw_inst'); callee(s.fn, s.sp); return false;
+        s.idx = idx;
+        if (!s.part) {s.fn=rt.syms.get(s.bake ? 'place_inst' : 'draw_inst'); callee(s.fn,s.sp);}
+        return false;
       }
       case 'emit': {
         effect('state.write', s.sp, 'emits an event'); let ev; if (s.f.k === 'member') { resolveMember(s.f); ev = s.f.ref; } else ev = lookup(mod, s.f.name);
@@ -400,8 +421,18 @@ export function check(entry, readFile, diags, overrides = {}) {
   function checkContext(fn, ctx) {
     const { what, ok } = CTX[ctx], seen = new Set(), shader = ctx === 'gpu' || ctx === 'surface';
     const walk = (f, path) => {
+      if (ctx === 'part' && f === fn && path.length) {
+        err('E0241',path.at(-1).sp,'a part cannot contain itself');
+        return;
+      }
       if (shader && path.slice(0, -1).some(p => p.fn === f)) { err('E0241', path.find(p => p.fn === f).sp, `\`${f.name}\` is recursive, which GPU code does not support`); return; }
       if (seen.has(f)) return; if (f !== fn) seen.add(f);
+      // Ordinary functions have no implicit parent. A mount in such a
+      // helper would silently put the child in global coordinates.
+      if (ctx === 'part' && !f.decl?.part && f.direct.some(d=>d.eff==='assemble')) {
+        err('E0240',path.at(-1).sp,'a helper mounting child parts must itself be a part');
+        return;
+      }
       for (const d of f.fixed ?? f.direct) if (!ok.includes(d.eff)) {
         const top = path[0], notes = path.slice(1).map(p => ({ msg: 'through this call', sp: p.sp })).concat(top ? [{ msg: `${d.what} here`, sp: d.sp }] : []);
         err('E0240', top?.sp ?? d.sp, top ? `${what} cannot call \`${top.fn.name}\`, which ${d.what}` : `${what} cannot do this: it ${d.what}`, WHY[d.eff], notes);
@@ -470,7 +501,12 @@ export function check(entry, readFile, diags, overrides = {}) {
     const once = (prev, what) => { if (prev) err('E0202', d.sp, `only one \`${what}\` is allowed`); };
     if (d.k === 'program') { if (m !== main) err('E0238', d.sp, '`program` belongs in the main file'); once(program, 'program'); program = { title: d.title }; const okF = { aspect: 'f32', tick_rate: 'f32', frame_ms: 'f32', lod_px: 'f32', triangles: 'i32', draws: 'i32' };
       for (const f of d.fields) { const t = okF[f.name]; if (!t) { err('E0206', f.sp, `unknown program setting \`${f.name}\``, suggest(f.name, Object.keys(okF)) ?? `settings are ${Object.keys(okF).join(', ')}`); continue; } const v = ceval(expect(expr0(f.value, m), T[t])); if (!(v > 0)) err('E0233', f.value.sp, `\`${f.name}\` must be a positive constant`); program[f.name] = v; } }
-    if (d.k === 'sky') { once(sky, 'sky'); if (d.params.length !== 1) err('E0221', d.sp, '`sky` takes one parameter, the view direction'); sky = mkFn(m, 'sky', d.sp, d.params.slice(0, 1).map(p => ({ ...p, ty: T.vec3 })), T.vec3, d.body); entries.push([sky, 'gpu']); }
+    if (d.k === 'sky') {
+      once(sky,'sky');
+      if (d.params.length < 1 || d.params.length > 2) err('E0221',d.sp,'`sky` takes a view direction and optionally an environment flag');
+      sky = mkFn(m,'sky',d.sp,d.params.slice(0,2).map((p,i)=>({...p, ty:i ? T.bool : T.vec3})),T.vec3,d.body);
+      entries.push([sky,'gpu']);
+    }
     if (d.k === 'world') { const f = mkFn(m, 'world', d.sp, [], T.void, d.body); world.push(f); entries.push([f, 'world']); }
     if (d.k === 'on') {
       const nm = d.name === 'pointer' ? `pointer ${d.sub}` : d.name; let tys = d.mod ? null : HANDLERS[nm]?.map(n => T[n]), ev = null;
@@ -480,9 +516,11 @@ export function check(entry, readFile, diags, overrides = {}) {
       const h = { on: nm, fn, slot: d.arg !== null && d.arg !== undefined ? keySlot(d.arg, d.nsp) : 0, down: d.sub === 'down' }; ev ? ev.handlers.push(h) : handlers.push(h); entries.push([fn, d.name === 'view' ? 'view' : 'sim']);
     }
   }
+  const parts=fns.filter(f=>f.decl?.part);
+  parts.forEach((f,i)=>{f.partId=i+1; entries.push([f,'part']);});
   for (const f of fns) if (f.body) body(f);
   for (const [f, c] of entries) checkContext(f, c);
   if (!handlers.some(h => h.on === 'view') && !diags.errors.length) err('E0239', [main.file, 0, 1], 'this program never draws anything', 'add an `on view(alpha) { camera { ... } }` block');
   if (diags.errors.length) throw new CompileError(diags);
-  return { main, modules: order, core, rt, fns, meshes, meshCount: meshId, materials, states, consts, uniforms, events, handlers, batches: [...batches.values()], keys, strings, program: { title: main.name, tick_rate: 60, frame_ms: 16.6, lod_px: 1, triangles: 2000000, draws: 1000, ...program }, sky, world, reflection };
+  return { main, modules: order, core, rt, fns, parts, meshes, meshCount: meshId, materials, states, consts, uniforms, events, handlers, batches: [...batches.values()], keys, strings, program: { title: main.name, tick_rate: 60, frame_ms: 16.6, lod_px: 1, triangles: 2000000, draws: 1000, ...program }, sky, world, reflection };
 }

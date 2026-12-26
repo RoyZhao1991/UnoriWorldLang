@@ -1,4 +1,5 @@
 // Checked AST -> WGSL for the functions reachable from material stages and the sky.
+import { link } from './link.mjs';
 import { T } from './types.mjs';
 const num = v => { const s = String(Math.fround(v)); return Number.isFinite(v) ? (/[.e]/.test(s) ? s + 'f' : s + '.0f') : '0.0f'; };
 const TY = { f32: 'f32', i32: 'i32', bool: 'bool', vec2: 'vec2f', vec3: 'vec3f', vec4: 'vec4f', quat: 'vec4f' };
@@ -7,8 +8,9 @@ export function emitWgsl(prog, diags) {
   const labels = [], runs = new Map();
   const structs = new Map(), fns = new Map(), consts = new Map(), out = [], uses = new Map(); let now = null, clock = false; // uses: function -> uniform slots and callees
   const bad = (sp, msg, help) => { diags.error('E0242', sp, msg, help); return '0'; };
-  const ty = t => { if (TY[t.name] && t.k !== 'struct') return TY[t.name]; if (t.k === 'array') return `array<${ty(t.el)}, ${t.n}>`; const n = `S_${t.mod.name}_${t.name}`; if (!structs.has(n)) { structs.set(n, null); structs.set(n, `struct ${n} { ${t.fields.map(f => `${f.name}_: ${ty(f.ty)}`).join(', ')} }`); } return n; };
-  const fname = f => { const n = `f_${f.mod.name}${f.mod.id}_${f.name}`; now?.calls.add(f); if (!fns.has(f)) { const outer = now; now = { slots: new Set(), calls: new Set() }; uses.set(f, now); fns.set(f, null); fns.set(f, fnText(f, n)); now = outer; } return n; };
+  const ty = t => { if (TY[t.name] && t.k !== 'struct') return TY[t.name]; if (t.k === 'array') return `array<${ty(t.el)}, ${t.n}>`; const n = `S_${t.mod===prog.core?'core':t.mod.id}_${t.name}`; if (!structs.has(n)) { structs.set(n, null); structs.set(n, `struct ${n} { ${t.fields.map(f => `${f.name}_: ${ty(f.ty)}`).join(', ')} }`); } return n; };
+  const ids = new Map(prog.fns.map((f,i)=>[f,i]));
+  const fname = f => { const n = `f_${ids.get(f)}_${f.name}`; now?.calls.add(f); if (!fns.has(f)) { const outer = now; now = { slots: new Set(), calls: new Set() }; uses.set(f, now); fns.set(f, null); fns.set(f, fnText(f, n)); now = outer; } return n; };
   const V = n => 'v_' + n;
   function ex(e) {
     switch (e.k) {
@@ -16,7 +18,7 @@ export function emitWgsl(prog, diags) {
       case 'name': case 'member': {
         if (e.cv !== undefined) return num(e.cv); const s = e.ref;
         if (s?.k === 'local') return V(s.name);
-        if (s?.k === 'const') { if (s.ty.k !== 'array') return `(${ex(s.decl.e)})`; const n = `c_${s.mod.name}${s.mod.id}_${s.name}`; if (!consts.has(n)) { consts.set(n, null); consts.set(n, `var<private> ${n}: ${ty(s.ty)} = ${arr(s.decl.e, s.ty)};`); } return n; }
+        if (s?.k === 'const') { if (s.ty.k !== 'array') return `(${ex(s.decl.e)})`; const n = `c_${s.mod.id}_${s.name}`; if (!consts.has(n)) { consts.set(n, null); consts.set(n, `var<private> ${n}: ${ty(s.ty)} = ${arr(s.decl.e, s.ty)};`); } return n; }
         if (s?.k === 'uniform') { now?.slots.add(s.slot); const w = s.ty.words, b = `U[${s.slot}]${['', '.x', '.xy', '.xyz', ''][w]}`; return s.ty === T.i32 ? `bitcast<i32>(${b})` : s.ty === T.bool ? `(bitcast<i32>(${b}) != 0)` : b; }
         if (e.name === 'time' && e.a.ty.mod === prog.core) clock = true; return e.swz ? `${ex(e.a)}.${e.name}` : `${ex(e.a)}.${e.name}_`;
       }
@@ -59,10 +61,12 @@ export function emitWgsl(prog, diags) {
   }
   const fnText = (f, n) => `fn ${n}(${f.params.map(p => `${V(p.name)}: ${ty(p.ty)}`).join(', ')}) -> ${ty(f.ret)} ${block(f.body, 0)}`;
   const core = n => ty(prog.core.syms.get(n).ty); core('Fragment'); core('Surface'); core('Vertex');
-  const mats = prog.materials.map(m => ({ name: m.name, surface: fname(m.fns.surface), displace: m.fns.displace ? fname(m.fns.displace) : null }));
+  const mats = prog.materials.map(m => ({ name: m.name, ...(m.decl.blend ? {blend:true} : {}), surface: fname(m.fns.surface), displace: m.fns.displace ? fname(m.fns.displace) : null }));
   const patches = prog.meshes.filter(m=>m.patch).map(m=>({id:m.id, fn:fname(m.patch), indexed:!!m.decl.count}));
   const sky = prog.sky ? fname(prog.sky) : null;
   out.push(...structs.values(), ...consts.values(), ...fns.values());
   const reach = (f, seen = new Set()) => { if (!seen.has(f)) { seen.add(f); uses.get(f).calls.forEach(g => reach(g, seen)); } return seen; }, skySlots = prog.sky ? [...new Set([...reach(prog.sky)].flatMap(f => [...uses.get(f).slots]))].sort((a, b) => a - b) : [];
-  return { code: out.join('\n'), patches, mats, sky, skySlots, clock, labels };
+  const module = { code: out.join('\n'), patches, mats, sky, skySlots, clock, labels };
+  module.code = link(prog,module,diags);
+  return module;
 }

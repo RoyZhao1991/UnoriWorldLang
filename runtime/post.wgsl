@@ -29,6 +29,7 @@ fn projection(m:u32, p:vec4f) -> vec3f {
   return vec3f(dot(F[m],p),dot(F[m+1u],p),dot(F[m+2u],p));
 }
 @fragment fn half_fs(i: Full) -> @location(0) vec4f {
+  let size = vec2f(textureDimensions(zTex));
   let at = snap(i.uv); let z = depth_at(at); let dir = ray_dir(at); let px = 1.0 / vec2f(F[5].w, F[6].w); let j = ign(i.pos.xy); var ao = 1.0;
   if (z < 150.0) {
     let zr = depth_at(at + vec2f(px.x, 0.0)); let zl = depth_at(at - vec2f(px.x, 0.0)); let zu = depth_at(at - vec2f(0.0, px.y)); let zd = depth_at(at + vec2f(0.0, px.y));
@@ -37,8 +38,11 @@ fn projection(m:u32, p:vec4f) -> vec3f {
     let n = normalize(cross(ddx, ddy)); let radius = clamp(z * 0.06, 0.35, 1.6); let sr = min(radius / (z * length(F[6].xyz)) * 0.5, 0.15); var occ = 0.0;
     let turn = j * 2.3999632; let cs = vec2f(cos(turn), sin(turn)); let ex = vec2f(cs.x, cs.y) * sr; let ey = vec2f(-cs.y, cs.x) * sr; let aspect = vec2f(F[6].w / F[5].w, 1.0);
     for (var k = 0; k < 10; k++) {
-      let o = DISC[k]; let uv = snap(at + (ex * o.x + ey * o.y) * aspect);
-      let d = ray_dir(uv) * depth_at(uv) - p; let l = length(d); occ += max(dot(n, d) / max(l, 1e-4) - 0.12, 0.0) * smoothstep(radius * 1.6, radius * 0.4, l);
+      let o = DISC[k];
+      // Snap once, then use the same texel in the screen ray and the load.
+      let cell = floor(clamp((at + (ex * o.x + ey * o.y) * aspect)*size, vec2f(0.0), size-1.0));
+      let uv = (cell+0.5)/size;
+      let d = ray_dir(uv) * textureLoad(zTex, vec2i(cell), 0).x - p; let l = length(d); occ += max(dot(n, d) / max(l, 1e-4) - 0.12, 0.0) * smoothstep(radius * 1.6, radius * 0.4, l);
     }
     ao = mix(clamp(1.0 - occ * 0.2, 0.0, 1.0), 1.0, smoothstep(90.0, 150.0, z));
   }
@@ -78,9 +82,18 @@ fn projection(m:u32, p:vec4f) -> vec3f {
   return vec4f(c / w, 1.0);
 }
 @fragment fn up_fs(i: Full) -> @location(0) vec4f {
-  let s = 1.0 / vec2f(textureDimensions(src)); var c = vec3f(0.0);
-  for (var y = -1; y <= 1; y++) { for (var x = -1; x <= 1; x++) { c += textureSampleLevel(src, smp, i.uv + vec2f(f32(x), f32(y)) * s, 0.0).rgb * f32((2 - abs(x)) * (2 - abs(y))) / 16.0; } }
-  return vec4f(c, 1.0);
+  // Fold the separable [1,2,1] tent and bilinear interpolation into
+  // two linear samples per axis. Weights are exact for odd extents too.
+  let size=vec2f(textureDimensions(src));
+  let p=i.uv*size-0.5;
+  let f=fract(p);
+  let lo=3.0-2.0*f;
+  let hi=1.0+2.0*f;
+  let a=(floor(p)+0.5-(1.0-f)/lo)/size;
+  let b=(floor(p)+1.5+f/hi)/size;
+  let top=mix(textureSampleLevel(src,smp,a,0.0),textureSampleLevel(src,smp,vec2f(b.x,a.y),0.0),hi.x*0.25);
+  let bot=mix(textureSampleLevel(src,smp,vec2f(a.x,b.y),0.0),textureSampleLevel(src,smp,b,0.0),hi.x*0.25);
+  return mix(top,bot,hi.y*0.25);
 }
 @fragment fn copy_fs(i: Full) -> @location(0) vec4f { return textureSampleLevel(src, smp, i.uv, 0.0); }
 fn aces(v: vec3f) -> vec3f { // Hill ACES fit
@@ -88,10 +101,14 @@ fn aces(v: vec3f) -> vec3f { // Hill ACES fit
   return clamp(mat3x3f(1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602) * b, vec3f(0.0), vec3f(1.0));
 }
 // occlusion and shafts upsampled from the half-resolution texels at a similar depth, so they stop at silhouettes
-fn half_at(uv: vec2f) -> vec2f {
-  let s = vec2f(textureDimensions(aux)); let q = uv * s - 0.5; let f = fract(q); let z = min(depth_at(uv), 6e4); var a = vec2f(0.0); var w = 0.0;
-  for (var k = 0; k < 4; k++) { let o = vec2f(f32(k & 1), f32(k >> 1u)); let t = textureLoad(aux, vec2i(clamp(floor(q) + o, vec2f(0.0), s - 1.0)), 0); let b = mix(1.0 - f, f, o); let g = (b.x * b.y + 1e-3) * (exp(-abs(t.z - z) / (z * 0.04 + 0.02)) + 1e-4); a += t.xy * g; w += g; }
-  return a / w;
+fn half_at(uv: vec2f, z: f32) -> vec2f {
+  // The sampler clamps all four neighbours. Gather order is BL, BR, TR, TL.
+  let f=fract(uv*vec2f(textureDimensions(aux))-0.5);
+  let depth=textureGather(2,aux,smp,uv);
+  let b=vec4f(1.0-f.x,f.x,f.x,1.0-f.x)*vec4f(f.y,f.y,1.0-f.y,1.0-f.y);
+  let g=(b+1e-3)*(exp(-abs(depth-z)/(z*0.04+0.02))+1e-4);
+  let w=g/dot(g,vec4f(1.0));
+  return vec2f(dot(textureGather(0,aux,smp,uv),w),dot(textureGather(1,aux,smp,uv),w));
 }
 // Camera-relative layers of short exposure streaks, depth clipped. No
 // meshes, shadow casters or draws per drop. Advection is in world space.
@@ -108,9 +125,9 @@ fn rain(uv:vec2f, z:f32, layer:f32) -> f32 {
   return mask*step(layer,z)*step(0.64,r.y);
 }
 @fragment fn grade_fs(i: Full) -> @location(0) vec4f {
-  let h = half_at(i.uv); var c = textureSampleLevel(src, smp, i.uv, 0.0).rgb * h.x + F[9].xyz * h.y;
+  let z = depth_at(i.uv);
+  let h = half_at(i.uv, min(z,6e4)); var c = textureSampleLevel(src, smp, i.uv, 0.0).rgb * h.x + F[9].xyz * h.y;
   if (F[11].w > 0.0) {
-    let z = depth_at(i.uv);
     c += min(F[11].w,1.0) * (rain(i.uv,z,2.1) + rain(i.uv,z,5.7)*0.46) * (F[10].xyz + 0.09);
   }
   c = mix(c, textureSampleLevel(bloomTex, smp, i.uv, 0.0).rgb / 5.0, F[12].y) * F[12].x * F[13].xyz; c = mix(vec3f(dot(c, vec3f(0.2126, 0.7152, 0.0722))), c, F[12].w);

@@ -31,7 +31,7 @@ export function checkOnly(entry, { readFile = defaultRead } = {}) {
 export function trapMessage(sites, id, fallback) { const s = sites[id - 1]; return s ? `${s.msg} at ${s.path}:${s.line}:${s.col}` : fallback; }
 const siteInfo = (ir, diags) => ir.sites.map(s => ({ msg: s.msg, ...diags.pos(s.sp) }));
 
-export function compile(entry, { readFile = defaultRead, opt = true, passes, noLod = false, verify, portable = false } = {}) {
+export function compile(entry, { readFile = defaultRead, opt = true, passes, noLod = false, verify, portable = false, inspectParts = false } = {}) {
   const T0 = performance.now(), ms = {}, lap = (k, t) => { ms[k] = +(performance.now() - t).toFixed(1); };
   let t = performance.now(); const diags = new Diags(), first = check(entry, readFile, diags); const wgsl = emitWgsl(first, diags); if (diags.errors.length) throw new CompileError(diags); lap('check', t);
 
@@ -40,7 +40,7 @@ export function compile(entry, { readFile = defaultRead, opt = true, passes, noL
   const needBake = first.meshes.some(m => m.fn || m.patch) || first.world.length; let baked = { placed: [] }; const raw = new Map();
   for (const m of first.meshes) if (m.file) { let txt; try { txt = readFile(m.file); } catch { diags.error('E0250', m.decl.psp, `cannot read mesh file \`${relative(process.cwd(), m.file)}\``, 'the path is relative to this source file'); throw new CompileError(diags); } try { raw.set(m.id, { ...parseObj(txt), crease: 0.6981317, seal: 0, pad: 0, loss: 0 }); } catch (e) { diags.error('E0251', m.decl.psp, `cannot import mesh: ${e.message}`); throw new CompileError(diags); } }
   if (needBake) {
-    const d2 = new Diags(), p2 = check(entry, readFile, d2, { ...BAKE, N_MESH: Math.max(1, first.meshCount), N_BATCH: 1 }), ir = lower(p2, { bake: true }); optimize(ir);
+    const d2 = new Diags(), p2 = check(entry, readFile, d2, { ...BAKE, TRACE_SIZE:inspectParts ? BAKE.BAKE_P : 1, N_MESH: Math.max(1, first.meshCount), N_BATCH: 1 }), ir = lower(p2, { bake: true, inspectParts }); optimize(ir);
     const { exports: X } = new WebAssembly.Instance(new WebAssembly.Module(encode(ir, { memBytes: ir.memBytes }))), L = ir.layout, sites = siteInfo(ir, d2);
     const i32 = new Int32Array(X.memory.buffer), f32 = new Float32Array(X.memory.buffer), at = n => L[n].addr >> 2;
     const guard = (sp, what, f) => { try { f(); } catch (e) { const s = ir.sites[i32[0] - 1]; diags.error('E0252', s && diags.files[s.sp[0]] && !diags.files[s.sp[0]].path.includes('lib/') ? s.sp : sp, `${what} failed at compile time: ${s ? trapMessage(sites, i32[0]) : e.message}`); throw new CompileError(diags); } };
@@ -60,6 +60,18 @@ export function compile(entry, { readFile = defaultRead, opt = true, passes, noL
     }
     guard(first.world[0]?.sp ?? [0, 0, 1], '`world`', () => X.bake_world());
     const n = i32[at('n_placed')], a = at('placed'); for (let k = 0; k < n; k++) baked.placed.push({ i: i32.slice(a + k * 16, a + k * 16 + 16), f: f32.slice(a + k * 16, a + k * 16 + 16) });
+    if (inspectParts) {
+      baked.parts = [];
+      const stack = [], base = at('assembly'), stride = L.assembly.words / BAKE.BAKE_P;
+      for (let i = 0; i < i32[at('assembly_n')]; i++) {
+        while (stack.length && stack.at(-1).end <= i) stack.pop();
+        const p = base + stride*i, part = p2.parts[i32[p]-1];
+        const entry = { part:part.mod.name+'.'+part.name, instances:i32[p+2]-i32[p+1],
+          pos:[...f32.subarray(p+4,p+7)], rot:[...f32.subarray(p+7,p+11)], scale:f32[p+11], children:[] };
+        (stack.at(-1)?.children ?? baked.parts).push(entry);
+        stack.push({end:i32[p+3], children:entry.children});
+      }
+    }
     baked.log = drainCommands(i32, f32, L, p2.strings).prints;
   }
   lap('bake', t);
@@ -122,10 +134,32 @@ export function compile(entry, { readFile = defaultRead, opt = true, passes, noL
   if (wgsl.patches.length) meta.patches = wgsl.patches;
   if (prog.reflection) meta.reflection = true;
   if (portable) for (const site of meta.sites) site.path = basename(site.path);
-  const enc = new TextEncoder(), wasm = encode(ir, { memBytes: ir.memBytes, data, custom: { 'world.meta': enc.encode(JSON.stringify(meta)), 'world.wgsl': enc.encode(wgsl.code), 'world.vertices': cat(Float32Array, verts, nv * 8), 'world.indices': cat(Uint32Array, index, ni) } });
+  // Indices are local to a mesh. The union of the scene may have many
+  // more than 65536 vertices and still fit. Queue writes need 4-byte alignment.
+  const short = index.every(a => a.every(i => i <= 65535));
+  meta.indexFormat = short ? 'uint16' : 'uint32';
+  const indices = short ? cat(Uint16Array,index,ni+(ni&1)) : cat(Uint32Array,index,ni);
+  const vertices = cat(Float32Array, verts, nv * 8);
+  // Group equal-significance bytes, then difference adjacent values before
+  // gzip. No quantization. Only the portable target needs a wire layout.
+  if (portable && vertices.length + indices.length >= 65536) meta.deltaPlanes = true;
+  function wire(bytes,stride) {
+    if (!meta.deltaPlanes) return bytes;
+    const out = new Uint8Array(bytes.length);
+    let k = 0;
+    for (let i=0;i<stride;i++) {
+      let prev = 0;
+      for (let j=i;j<bytes.length;j+=stride) {
+        out[k++] = bytes[j] - prev;
+        prev = bytes[j];
+      }
+    }
+    return out;
+  }
+  const enc = new TextEncoder(), wasm = encode(ir, { memBytes: ir.memBytes, data, custom: { 'world.meta': enc.encode(JSON.stringify(meta)), 'world.wgsl': enc.encode(wgsl.code), 'world.vertices': wire(vertices,32), 'world.indices': wire(indices,short?2:4) } });
   lap('encode', t); ms.total = +(performance.now() - T0).toFixed(1);
   const user = ir.sites.map((s, i) => ({ ...s, id: i + 1, status: ir.status.get(i + 1), lib: d3.files[s.sp[0]].path.includes('lib/') }));
-  return { wasm, meta, ir, proof, prog, wgsl: wgsl.code, diags, bakeLog: baked.log ?? [], obligations: user, ms,
+  return { wasm, meta, ir, proof, prog, parts:baked.parts ?? [], wgsl: wgsl.code, diags, bakeLog: baked.log ?? [], obligations: user, ms,
     report: { source: diags.files.filter(f => !/(^|\/)lib\//.test(f.path)).map(f => f.path), ms, wasmBytes: wasm.length, codeBytes: codeSize(wasm), ir: ir.stats, sites: Object.fromEntries(['retained', 'proved', 'eliminated', 'unreachable'].map(k => [k, user.filter(o => o.status === k).length])), meshes: first.meshCount, vertices: nv, trianglesLod0: table.reduce((s, r) => s + r.lods[0][1] / 3, 0), lodTriangles: Array.from({ length: LODS }, (_, k) => table.reduce((s, r) => s + (r.lods[k]?.[1] ?? 0) / 3, 0)), staticInstances: order.length, bvhNodes: nodes.length, memoryBytes: ir.memBytes } };
 }
 function codeSize(b) { let p = 8; const u = () => { let r = 0, s = 0, x; do { x = b[p++]; r |= (x & 127) << s; s += 7; } while (x & 128); return r >>> 0; }; while (p < b.length) { const id = b[p++], n = u(); if (id === 10) return n; p += n; } return 0; }

@@ -9,16 +9,16 @@ import { dumpIr } from './src/dump.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const USAGE = `UnoriWorldLang (wl)
-  wl check   <file.wl> [--json]                       type, name, effect and range checks only
-  wl web     <file.wl> [-o page.html] [--verify]      interactive standalone page, works offline
+  wl check   <file.wl> [--json]                       type, effect and shader link checks
+  wl web     <file.wl> [-o page.html] [--verify] [--gpu-check] interactive standalone page, works offline
   wl build   <file.wl> [-o out.wasm] [-O0] [--verify] one self-contained .wasm (code, shaders, meshes, spatial index)
   wl run     <file.wl> [--port 8420] [-O0]            serve locally; recompiles on every page load
   wl exec    <file.wl> [--ticks 600] [-O0]            run the simulation headless and print its state
   wl verify  <file.wl> [--json]                       prove the optimized code equivalent; list every check site
-  wl inspect <file.wl> [--ir|--wgsl|--proofs|--meta] [-O0]   compiler output (default: build report)`;
+  wl inspect <file.wl> [--ir|--wgsl|--proofs|--meta|--parts] [-O0]   compiler output (default: build report)`;
 
 export function serve(entry, { port = 0, ...options } = {}) {
-  const types = { html: 'text/html', js: 'text/javascript', wgsl: 'text/plain' }, files = { '/': 'index.html', '/host.js': 'host.js', '/quality.js': 'quality.js', '/vector.js': 'vector.js', '/render.js': 'render.js', '/patches.js':'patches.js', '/render.wgsl': 'render.wgsl', '/post.wgsl': 'post.wgsl' };
+  const types = { html: 'text/html', js: 'text/javascript', wgsl: 'text/plain' }, files = { '/': 'index.html', '/host.js': 'host.js', '/quality.js': 'quality.js', '/vector.js': 'vector.js', '/render.js': 'render.js', '/patches.js':'patches.js', '/post.wgsl': 'post.wgsl' };
   const srv = createServer((req, res) => {
     const p = new URL(req.url, 'http://x').pathname, send = (code, type, body) => { res.writeHead(code, { 'content-type': type, 'cache-control': 'no-store' }); res.end(body); };
     if (p === '/program.wasm') { try { const c = compile(entry, { ...options, ...srv.options }); srv.last = c; if (c.diags.list.length) console.log(c.diags.render()); return send(200, 'application/wasm', c.wasm); } catch (e) { console.error(e.message); return send(500, 'text/plain; charset=utf-8', e.message); } }
@@ -42,13 +42,18 @@ async function main([cmd, file, ...rest]) {
   if (cmd === 'check') { const d = checkOnly(file); if (flag('--json')) console.log(JSON.stringify(d.json(), null, 2)); else console.log(d.list.length ? d.render() + `\n\n${d.errors.length} error(s), ${d.list.length - d.errors.length} warning(s)` : 'ok'); process.exit(d.errors.length ? 1 : 0); }
   if (cmd === 'run') { const s = await serve(file, { port: +arg('--port', 8420), opt }); console.log(`${file} at ${s.url}  (edit the source and reload; Ctrl+C stops)`); return; }
   if (!['web', 'build', 'exec', 'inspect', 'verify'].includes(cmd)) { console.error(`unknown command ${cmd}\n${USAGE}`); process.exit(2); }
-  const proof = cmd === 'verify' || flag('--verify') ? await import('./verify/index.mjs') : null, c = compile(file, { opt, verify: proof?.validate, portable: cmd === 'web' }); if (c.diags.list.length) console.error(c.diags.render() + '\n');
+  const proof = cmd === 'verify' || flag('--verify') ? await import('./verify/index.mjs') : null, c = compile(file, { opt, verify: proof?.validate, portable: cmd === 'web', inspectParts: cmd === 'inspect' && flag('--parts') }); if (c.diags.list.length) console.error(c.diags.render() + '\n');
   if (cmd === 'web') {
     if (proof && !c.proof?.ok) throw new Error('Verification failed. No web page written.');
     const out = resolve(arg('-o', file.replace(/\.wl$/, '') + '.html'));
     if (!/\.html?$/i.test(out) || out === resolve(file)) throw new Error('Choose a separate .html file');
     const { webPage } = await import('./src/web.mjs');
     const page = webPage(c);
+    if (flag('--gpu-check')) {
+      const { checkPage } = await import('./src/chrome.mjs');
+      await checkPage(page);
+      console.error('WebGPU preflight passed');
+    }
     writeFileSync(out, page);
     console.log(`${out}  ${(Buffer.byteLength(page) / 1024).toFixed(0)} KiB offline HTML`);
   }
@@ -63,6 +68,7 @@ async function main([cmd, file, ...rest]) {
   if (cmd === 'exec') { const p = instantiate(c); p.init(); const n = +arg('--ticks', 600); for (let i = 0; i < n; i++) { p.tick(); p.drain().prints.forEach(x => console.log(x)); } for (const k of Object.keys(c.meta.state)) { const v = p.state(k); console.log(`${k} = ${Array.isArray(v) ? v.slice(0, 8).join(', ') + (v.length > 8 ? `, ... (${v.length} words)` : '') : v}`); } console.log(`state hash ${p.hash()} after ${n} ticks`); }
   if (cmd === 'inspect') {
     if (flag('--ir')) return console.log(dumpIr(c.ir)); if (flag('--wgsl')) return console.log(c.wgsl);
+    if (flag('--parts')) return console.log(JSON.stringify(c.parts,null,2));
     if (flag('--meta')) return console.log(JSON.stringify(c.meta, null, 1));
     if (flag('--proofs')) { for (const o of c.obligations) if (!o.lib) { const { path, line, col } = c.meta.sites[o.id - 1]; console.log(`${o.status.padEnd(11)}  ${path}:${line}:${col}  ${o.msg}`); }
       console.log(Object.entries(c.report.sites).map(([k, n]) => `${n} ${k}`).join(', ') + ' (including the runtime library)'); return; }

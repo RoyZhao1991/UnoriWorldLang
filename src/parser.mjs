@@ -1,7 +1,8 @@
+import { spline } from './spline.mjs';
 import { lex } from './lexer.mjs';
 
 export const RESERVED = new Set(['use', 'pub', 'const', 'state', 'uniform', 'struct', 'fn', 'on', 'let', 'var', 'if', 'else', 'while', 'for', 'in', 'return', 'break', 'continue', 'true', 'false', 'draw', 'place', 'emit', 'with']);
-const DECLS = new Set(['use', 'pub', 'const', 'state', 'uniform', 'struct', 'fn', 'event', 'on', 'mesh', 'patch', 'material', 'sky', 'timeline', 'world', 'program', '@']);
+const DECLS = new Set(['use', 'pub', 'const', 'state', 'uniform', 'struct', 'fn', 'event', 'on', 'mesh', 'patch', 'spline', 'part', 'material', 'sky', 'timeline', 'world', 'program', '@']);
 const PREC = { '||': 1, '&&': 2, '==': 3, '!=': 3, '<': 4, '<=': 4, '>': 4, '>=': 4, '|': 5, '^': 6, '&': 7, '<<': 8, '>>': 8, '+': 9, '-': 9, '*': 10, '/': 10, '%': 10 };
 const join = (a, b) => [a[0], a[1], b[2]];
 class Bail extends Error {}
@@ -47,9 +48,9 @@ export function parse(text, file, diags) {
     }
     op(')'); return out;
   }
-  function list(close, item) { // comma or newline separated
+  function list(close, item, signedRows = false) { // comma or newline separated
     const out = []; nls();
-    while (!isOp(close)) { out.push(item()); if (!eatOp(',') && peek().k !== 'nl' && !isOp(close)) fail(`expected \`,\` or \`${close}\`, found ${show(peek())}`); nls(); }
+    while (!isOp(close)) { out.push(item()); if (!eatOp(',') && peek().k !== 'nl' && !isOp(close) && !(signedRows && isOp('-') && text.slice(toks[p-1].sp[2],peek().sp[1]).includes('\n'))) fail(`expected \`,\` or \`${close}\`, found ${show(peek())}`); nls(); }
     return [out, next()];
   }
   const fields = () => list('}', () => { const n = ident('a field name'); op(':', `after field \`${n.v}\``); return { name: n.v, sp: n.sp, value: free(expr) }; });
@@ -130,6 +131,17 @@ export function parse(text, file, diags) {
     while (!isOp('}')) { if (peek().k === 'eof') fail('unclosed block', { sp: s }); body.push(free(stmt)); endStmt(); }
     return { k: 'block', body, sp: join(s, next().sp) };
   }
+  // Use an unspellable binding for the parent frame. Assembly placement
+  // then uses the same typed Transform product as any ordinary expression.
+  let inPart=false;
+  function placement(sp) {
+    const local=eatId('at') ? expr() : null;
+    if (inPart) {
+      const parent={k:'name',name:'$parent',sp};
+      return local ? {k:'bin',op:'*',a:parent,b:local,sp:local.sp} : parent;
+    }
+    return local ?? {k:'struct',name:{k:'name',name:'Transform',sp},fields:[],sp};
+  }
   function stmt() {
     const t = peek();
     if (t.k === 'id') switch (t.v) {
@@ -140,9 +152,20 @@ export function parse(text, file, diags) {
       case 'return': { next(); const e = peek().k === 'nl' || isOp('}') || isOp(';') ? null : expr(); return { k: 'return', e, sp: e ? join(t.sp, e.sp) : t.sp }; }
       case 'break': case 'continue': next(); return { k: t.v, sp: t.sp };
       case 'emit': { next(); const e = expr(); if (e.k !== 'call') fail('`emit` needs an event call such as `emit Scored(10)`', t); return { k: 'emit', f: e.f, args: e.args, sp: join(t.sp, e.sp) }; }
+      case 'mount': {
+        if (peek(1).k !== 'id') break; // keep mount(...) as a normal function call
+        next();
+        const e=header(expr);
+        if (e.k!=='call') fail('expected a part instance, e.g. mount Wheel() at axle',t);
+        e.mount=true;
+        const at=placement(t.sp);
+        e.args.push(at);
+        return {k:'expr',e,sp:join(t.sp,at.sp===t.sp?t.sp:at.sp)};
+      }
       case 'draw': case 'place': {
-        next(); const mesh = header(expr); kw('with', 'and a material'); const mat = header(expr); kw('at', 'and a transform');
-        const at = expr(); const tint = eatId('tint') ? expr() : null;
+        next(); const mesh = header(expr); kw('with', 'and a material'); const mat = header(expr);
+        if (!inPart && !isId('at')) fail('expected `at` and a transform');
+        const at = placement(t.sp); const tint = eatId('tint') ? expr() : null;
         return { k: 'draw', bake: t.v === 'place', mesh, mat, at, tint, sp: join(t.sp, (tint ?? at).sp) };
       }
       default: if (peek(1).k === 'op' && peek(1).v === '{' && !RESERVED.has(t.v)) { next(); next(); const [fs, end] = fields(); return { k: 'scene', name: t.v, nsp: t.sp, fields: fs, sp: join(t.sp, end.sp) }; }
@@ -163,7 +186,7 @@ export function parse(text, file, diags) {
     const attrs = {}; const s = peek().sp;
     while (eatOp('@')) { const n = ident('an attribute'); attrs[n.v] = eatOp('(') ? [next().v, op(')')][0] : true; nls(); }
     const pub = !!eatId('pub'), t = peek(), D = o => ({ pub, attrs, sp: join(s, toks[p - 1].sp), ...o });
-    if (t.k !== 'id' || !DECLS.has(t.v)) fail(`expected a declaration, found ${show(t)}`, t, 'top level allows use, const, state, uniform, struct, fn, event, on, mesh, patch, material, sky, timeline, world and program');
+    if (t.k !== 'id' || !DECLS.has(t.v)) fail(`expected a declaration, found ${show(t)}`, t, 'top level allows use, const, state, uniform, struct, fn, event, on, mesh, patch, spline, part, material, sky, timeline, world and program');
     next();
     switch (t.v) {
       case 'use': { const n = ident('a module alias'); kw('from'); const f = str('a module path'); return D({ k: 'use', name: n.v, path: f.v, nsp: n.sp, psp: f.sp }); }
@@ -171,6 +194,34 @@ export function parse(text, file, diags) {
       case 'struct': { const n = ident('a struct name'); if (!/^[A-Z]/.test(n.v)) diags.error('E0111', n.sp, 'struct names start with a capital letter'); op('{');
         const [fs] = list('}', () => { const f = ident('a field name'); op(':'); const tyx = type(); return { name: f.v, sp: f.sp, tyx, def: eatOp('=') ? expr() : null }; });
         return D({ k: 'struct', name: n.v, nsp: n.sp, fields: fs }); }
+      case 'spline': {
+        const n = ident('a profile name'); op('{');
+        const number = () => {
+          const sign = eatOp('-') ? -1 : 1, t = peek();
+          if (t.k !== 'int' && t.k !== 'float') fail('expected a numeric knot or ordinate');
+          const v = Math.fround(sign * next().v);
+          if (!Number.isFinite(v)) fail('spline values must fit in f32', t);
+          return v;
+        };
+        const [rows] = list('}', () => {
+          const sp = peek().sp, x = number(); op(':');
+          const y = eatOp('[') ? list(']', number)[0] : [number()];
+          return {x,y,sp};
+        }, true);
+        if (rows.length < 2 || rows.length > 128) fail('a spline needs 2 to 128 knots', n);
+        for (const [i,r] of rows.entries()) {
+          if (i && r.x <= rows[i-1].x) fail('spline knots must increase strictly in f32', r);
+          if (!r.y.length || r.y.length > 4 || r.y.length !== rows[0].y.length) fail('expected the same 1 to 4 values at every knot', r);
+        }
+        return D(spline(n,rows,fail));
+      }
+      case 'part': {
+        const n=ident('a part name'), ps=params();
+        ps.push({name:'$parent',sp:n.sp,tyx:{k:'tname',name:'Transform',sp:n.sp}});
+        inPart=true;
+        try { return D({k:'fn',part:true,name:n.v,nsp:n.sp,params:ps,retx:null,body:block()}); }
+        finally { inPart=false; }
+      }
       case 'fn': { const n = ident('a function name'); const ps = params(); const ret = eatOp('->') ? type() : null; const d = D({ k: 'fn', name: n.v, nsp: n.sp, params: ps, retx: ret }); d.body = block(); return d; }
       case 'event': { const n = ident('an event name'); return D({ k: 'event', name: n.v, nsp: n.sp, params: params() }); }
       case 'on': {
@@ -196,7 +247,7 @@ export function parse(text, file, diags) {
         const d = D({ k: 'mesh', name: n.v, nsp: n.sp, count, params: ps }); d.body = block(); return d;
       }
       case 'material': {
-        const n = ident('a material name'); op('{'); nls(); const d = D({ k: 'material', name: n.v, nsp: n.sp, stages: {} });
+        const n = ident('a material name'), blend = !!eatId('blend'); op('{'); nls(); const d = D({ k: 'material', blend, name: n.v, nsp: n.sp, stages: {} });
         while (!isOp('}')) { const st = ident('`surface` or `displace`'); if (st.v !== 'surface' && st.v !== 'displace') fail(`unknown material stage \`${st.v}\``, st, 'stages are `surface(in)` and `displace(v)`'); const ps = params(false); d.stages[st.v] = { params: ps, sp: st.sp, body: block() }; nls(); }
         next(); if (!d.stages.surface) fail(`material \`${n.v}\` needs a \`surface(in)\` stage`, n); return d;
       }

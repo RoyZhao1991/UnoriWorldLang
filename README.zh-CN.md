@@ -4,19 +4,31 @@
 
 **UnoriWorldLang 是一门为 AI 创作三维交互世界而设计的编程语言。** 用 `.wl` 描述场景、材质、运动和交互，编译器将它们打包成一个使用 WebAssembly 和 WebGPU 的 HTML 文件。接收者用浏览器就能离线演示和交互，无需安装沧循、登录账号、连接服务器或调用模型。
 
-[下载《双星之舞》· 66 KiB](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/binary/index.html) · [阅读示例源码](examples/binary/main.wl) · [了解编译流程](docs/LANGUAGE.md#compiler-pipeline)
+[下载《双星之舞》· 69 KiB](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/binary/index.html) · [阅读示例源码](examples/binary/main.wl) · [了解编译流程](docs/LANGUAGE.md#compiler-pipeline)
 
 将示例保存为 HTML 文件，用浏览器打开。拖动质量比滑块，观察两颗星的轨道如何变化。这个矢量示例无需 WebGPU，下面的三维作品需要 WebGPU。
 
-### 夜港 · 潮汐信使 · 0.4
+### 用部件装配世界 · 0.5
 
-[![水母光影、霓虹灯牌与雨后街道的实时三维画面](evidence/nightport.png)](examples/nightport/main.wl)
+[![夜港的街道、招牌、灯笼和跑车](evidence/nightport-gt.png)](docs/ASSEMBLY.md)
 
-[下载单文件离线游戏](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/nightport/index.html) · [查看场景与控制代码](examples/nightport/main.wl) · [同画面性能对照](docs/NIGHTPORT.md)
+一份轮组装配四次得到底盘。把同一款车装进街道，在展台上又能将它拆开。商店也遵循这套规则，从灯罩、灯帽和吊点，到整排店面。`part` 定义局部结构，`mount` 连接子件。编译器为静态街景算好位置，活动件在 WebAssembly 中更新。
+
+[打开装配指南与测量](docs/ASSEMBLY.md) · [下载整车展台](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/atelier/index.html) · [下载双级叶轮](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/impeller/index.html)
+
+用支持 WebGPU 的浏览器打开下载的 HTML。两个展台均可按 **E** 拆装，按空格切换转动，拖动环视，滚轮缩放。整车可按 **C** 换漆色，按 **7 / 8 / 9** 检查灯组、车尾和轮组。
+
+[![拆解状态的两级叶轮](evidence/impeller.png)](examples/impeller/main.wl)
+
+### 夜港 · 潮汐信使 · 0.5
+
+[![水母光影、霓虹灯牌与雨后街道的实时三维画面](evidence/nightport-v5.png)](examples/nightport/main.wl)
+
+[下载单文件离线游戏](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/nightport/index.html) · [查看场景与控制代码](examples/nightport/main.wl) · [0.4 版历史数据](docs/NIGHTPORT.md)
 
 沿街依次接入三座信标。**WASD** 移动，拖动鼠标观察，**Shift** 冲刺，靠近后按 **E** 接入。**H** 隐藏界面，**G** 显示首座信标的局部坐标轴，**R** 重新开始。可用 `npm run nightport` 本地开发。
 
-三维文字、灯光范围筛选、深度与遮蔽复用都在通用渲染器里。场景以参数曲面表达车身、曲面灯罩和悬线。游戏逻辑和场景美术写在 `.wl` 中。
+三维文字、灯光范围筛选、深度与遮蔽复用都在通用渲染器里。场景使用样条断面、装配部件、参数曲面与程序化材质。游戏逻辑和场景美术写在 `.wl` 中。
 
 ### 听雨 · 0.3
 
@@ -114,7 +126,7 @@ node wl.mjs verify examples/skerry/main.wl
 
 请仅运行可信源码和网页。详见[验证范围](docs/IR.md)和[实测限制](REPORT.md)。
 
-`npm run verify` 校验三个示例。运行 `npm run bench` 可复测性能并与 `baseline/` 对照，结果会覆盖 `evidence/` 中的测量文件。
+`npm run verify` 校验七个示例。运行 `npm run bench` 可复测性能并与 `baseline/` 对照，结果会覆盖 `evidence/` 中的测量文件。
 
 ## 项目
 

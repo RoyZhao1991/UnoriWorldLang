@@ -1,0 +1,66 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync, writeFileSync, rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {createHash} from 'node:crypto';
+import {launch, diff, stats} from './browser.mjs';
+import {ROOT} from './util.mjs';
+import {compile} from '../src/compile.mjs';
+import {webPage} from '../src/web.mjs';
+
+test('offline assemblies retain exact geometry, respond to input and reassemble in place',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'wl-parts-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const b=await launch({width:1024,height:640,developer:false});
+  t.after(()=>b.close());
+  for(const name of ['atelier','impeller','nightport']){
+    const path=join(ROOT,'examples',name,'main.wl');
+    const raw=compile(path,{inspectParts:true}), plain=new WebAssembly.Module(raw.wasm);
+    const file=join(dir,name+'.html');
+    writeFileSync(file,webPage(compile(path,{portable:true})));
+    const p=await b.page('about:blank');
+    await p.cdp('Network.enable');
+    await p.cdp('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
+    await p.cdp('Page.navigate',{url:pathToFileURL(file).href+'?manual=1&size=1024x640'});
+    await p.ready(45000);
+    await p.settle();
+    assert.equal(await p.ev('navigator.onLine'),false);
+    assert.deepEqual(await p.ev('performance.getEntriesByType("resource").map(e=>e.name)'),[]);
+    for(const key of ['vertices','indices']){
+      const bytes=WebAssembly.Module.customSections(plain,'world.'+key)[0];
+      const sha=createHash('sha256').update(new Uint8Array(bytes)).digest('hex');
+      assert.equal(await p.ev(`crypto.subtle.digest('SHA-256',wl.prog.sections.${key}).then(x=>Array.from(new Uint8Array(x),n=>n.toString(16).padStart(2,'0')).join(''))`),sha);
+    }
+    const press=(key,ticks)=>p.ev(`wl.push('key',wl.prog.meta.keys.${key},1);wl.step(1);wl.push('key',wl.prog.meta.keys.${key},0);wl.step(${ticks});wl.frame(0.3)`);
+    if(name==='impeller')await press('Space',2);
+    await press('KeyH',1);
+    const original=await p.pixels();
+    assert.ok(stats(original).std>6,name);
+    if(name==='nightport'){
+      const count=raw.parts.reduce((n,r)=>n+r.instances,0);
+      assert.equal(count,raw.meta.nStatic);
+      const shop=raw.parts.find(e=>e.part==='main.Market').children;
+      assert.equal(shop.length,16);
+      assert.equal(raw.parts.filter(e=>e.part==='gt.Coupe').length,3);
+      assert.equal(new Set(raw.meta.materials.map(m=>m.entry.fs)).size,raw.meta.materials.length);
+    } else {
+      await press('KeyE',85);
+      assert.equal(await p.ev('wl.state("main.travel")'),1);
+      assert.ok(diff(original,await p.pixels()).pctOver16>3,name);
+      await press('KeyE',85);
+      assert.equal(await p.ev('wl.state("main.travel")'),0);
+      assert.equal(diff(original,await p.pixels()).max,0);
+      if(name==='atelier'){
+        await press('KeyC',2);
+        assert.ok(diff(original,await p.pixels()).pctOver16>3);
+        await press('Digit7',2);
+        assert.ok(stats(await p.pixels()).std>15);
+      }
+    }
+    assert.equal(await p.ev('wl.trap'),null);
+    assert.deepEqual(await p.ev('wl.renderer.errors'),[]);
+    assert.deepEqual(p.errors(),[]);
+  }
+});

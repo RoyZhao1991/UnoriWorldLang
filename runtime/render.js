@@ -1,5 +1,5 @@
 // WebGPU backend: copies the module's frame buffers to the GPU and issues the draws it selected. No per-program knowledge.
-import { patchKernel, patchCache } from './patches.js';
+import { patchCache } from './patches.js';
 const SHADOW = 2048, HDR = 'rgba16float';
 
 export async function createRenderer(canvas, prog, files, onLost) {
@@ -8,36 +8,11 @@ export async function createRenderer(canvas, prog, files, onLost) {
   const timing = adapter.features.has('timestamp-query'), dev = await adapter.requestDevice({ requiredFeatures: timing ? ['timestamp-query'] : [] });
   const { meta, mem, sections } = prog, L = meta.layout, fmt = navigator.gpu.getPreferredCanvasFormat(), ctx = canvas.getContext('webgpu'); let alive = true;
   ctx.configure({ device: dev, format: fmt, alphaMode: 'opaque' });
-  dev.lost.then(i => { if (alive) { alive = false; onLost(i); } }); dev.onuncapturederror = e => { r.errors.push(e.error.message); console.error('WebGPU: ' + e.error.message); };
+  const errors = [];
+  dev.lost.then(i => { if (alive) { alive = false; onLost(i); } }); dev.onuncapturederror = e => { errors.push(e.error.message); console.error('WebGPU: ' + e.error.message); };
 
   // ---- program shaders
-  const name = (s, m) => `${s}_${m.name}`, frag = 'S_core_Fragment', vtx = 'S_core_Vertex';
-  const moved = m => m.displace ? `o.world += ${m.displace}(${vtx}(o.world, v.pos, o.normal, o.tint, F[4].w));` : '';
-  const surface = m => `${m.surface}(${frag}(o.world, o.local, normalize(o.normal), v, o.tint, o.uv, F[4].w, d))`;
-  const mirrorStages = m => meta.reflection ? `
-@vertex fn ${name('mv', m)}(v: VIn) -> VOut {
-  var o = vertex_base(v); ${moved(m)} o.pos = project(mirrored(o.world)); return o;
-}
-@fragment fn ${name('mf', m)}(o: VOut) -> @location(0) vec4f {
-  if (o.world.y <= F[24].x + 0.0001) { discard; }
-  let eye = mirrored(F[4].xyz); let ray = eye - o.world;
-  let d = length(ray); let v = ray / d;
-  return shade(o, ${surface(m)}, v, eye);
-}` : '';
-  const labels = meta.labels ? `
-@group(0) @binding(5) var labels: texture_2d_array<f32>;
-@group(0) @binding(6) var labelSampler: sampler;
-fn label_mask(p:vec2f, i:i32, lod:f32) -> f32 {
-  return textureSampleLevel(labels, labelSampler, p, i, lod).r;
-}
-` : '';
-  const code = labels + files.render.replace('U_COUNT', String(L.uniforms.words / 4)) + '\n' + sections.wgsl + patchKernel(meta.patches) + `\nfn user_sky(d: vec3f) -> vec3f { return ${meta.sky ? meta.sky + '(d)' : 'mix(vec3f(0.02), vec3f(0.08, 0.1, 0.14), clamp(d.y * 0.5 + 0.5, 0.0, 1.0))'}; }\n` + meta.materials.map(m => `
-@vertex fn ${name('vs', m)}(v: VIn) -> VOut { var o = vertex_base(v); ${moved(m)} o.pos = project(o.world); return o; }
-@vertex fn ${name('sh', m)}(v: VIn) -> @builtin(position) vec4f { var o = vertex_base(v); ${moved(m)} return project_shadow(o.world); }
-@fragment fn ${name('fs', m)}(o: VOut) -> @location(0) vec4f { let ray = F[4].xyz - o.world; let d = length(ray); let v = ray / d; let s = ${surface(m)};
-  let base = shade(o, s, v, F[4].xyz);
-  return ${meta.reflection ? 'coat(o, s, v, base)' : 'base'};
-}${mirrorStages(m)}`).join('');
+  const code = sections.wgsl;
   const mod = dev.createShaderModule({ code }), post = dev.createShaderModule({ code: files.post });
   for (const [m, src] of [[mod, code], [post, files.post]]) { const e = (await m.getCompilationInfo()).messages.filter(x => x.type === 'error'); if (e.length) throw new Error('WGSL: ' + e.map(x => `${x.message} @ ${src.split('\n')[x.lineNum - 1]?.slice(0, 200)}`).join('\n')); }
 
@@ -57,22 +32,31 @@ fn label_mask(p:vec2f, i:i32, lod:f32) -> f32 {
   // ---- layouts and pipelines
   const S = GPUShaderStage, V = S.VERTEX | S.FRAGMENT, bgl = e => dev.createBindGroupLayout({ entries: e.map((x, binding) => ({ binding, ...x })) });
   const g0 = bgl([{ visibility: V, buffer: {} }, { visibility: S.FRAGMENT, buffer: {} }, { visibility: V, buffer: {} }, { visibility: S.VERTEX, buffer: { type: 'read-only-storage' } }, { visibility: S.VERTEX, buffer: { type: 'read-only-storage' } },
-    ...(labels ? [{ visibility:S.FRAGMENT, texture:{viewDimension:'2d-array'} }, { visibility:S.FRAGMENT, sampler:{} }] : [])]);
+    ...(meta.labels ? [{ visibility:S.FRAGMENT, texture:{viewDimension:'2d-array'} }, { visibility:S.FRAGMENT, sampler:{} }] : [])]);
   const litBindings = [{ visibility: S.FRAGMENT, texture: { sampleType: 'depth', viewDimension: '2d-array' } }, { visibility: S.FRAGMENT, sampler: { type: 'comparison' } }, { visibility: S.FRAGMENT, texture: {} }, { visibility: S.FRAGMENT, sampler: {} }];
   const g1 = bgl(litBindings);
   const gMain = meta.reflection ? bgl([...litBindings, {visibility:S.FRAGMENT, texture:{}}, {visibility:S.FRAGMENT, sampler:{}}]) : g1;
   const g2 = bgl([{ visibility: S.VERTEX, buffer: {} }]), empty = bgl([]), lay = (...l) => dev.createPipelineLayout({ bindGroupLayouts: l }), full = { module: mod, entryPoint: 'fullscreen' };
   const vbl = [{ arrayStride: 32, attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x3' }, { shaderLocation: 1, offset: 12, format: 'float32x3' }, { shaderLocation: 2, offset: 24, format: 'float32x2' }] }], ms = { count: 4 };
-  const P = d => dev.createRenderPipelineAsync(d), pipes = await Promise.all(meta.materials.map(async m => ({
+  const target = m => m.blend ? {format:HDR, blend:{
+    color:{srcFactor:'src-alpha',dstFactor:'one-minus-src-alpha'},
+    alpha:{srcFactor:'one',dstFactor:'one-minus-src-alpha'}
+  }} : {format:HDR};
+  const P = d => dev.createRenderPipelineAsync(d);
+  const depth = new Map(), shadowLayout = lay(g0, empty, g2), mainLayout = lay(g0,gMain), reflectLayout = lay(g0,g1);
+  for (const m of meta.materials) if (!m.blend && !depth.has(m.entry.sh)) {
+    depth.set(m.entry.sh, P({ layout: shadowLayout, vertex: { module: mod, entryPoint: m.entry.sh, buffers: vbl }, primitive: { cullMode: 'none' }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'less', depthBias: 1, depthBiasSlopeScale: 1.5 } }));
+  }
+  const pipes = await Promise.all(meta.materials.map(async m => ({
     mirror: meta.reflection && await P({
-      layout: lay(g0, g1), vertex: {module:mod, entryPoint:name('mv',m), buffers:vbl},
-      fragment: {module:mod, entryPoint:name('mf',m), targets:[{format:HDR}]},
-      primitive: {cullMode:'front'}, depthStencil: {format:'depth32float', depthWriteEnabled:true, depthCompare:'greater'}
+      layout: reflectLayout, vertex: {module:mod, entryPoint:m.entry.mv, buffers:vbl},
+      fragment: {module:mod, entryPoint:m.entry.mf, targets:[target(m)]},
+      primitive: {cullMode:'front'}, depthStencil: {format:'depth32float', depthWriteEnabled:!m.blend, depthCompare:'greater'}
     }),
-    main: await P({ layout: lay(g0, gMain), vertex: { module: mod, entryPoint: name('vs', m), buffers: vbl }, fragment: { module: mod, entryPoint: name('fs', m), targets: [{ format: HDR }] }, primitive: { cullMode: 'back' }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'greater' }, multisample: ms }),
-    shadow: await P({ layout: lay(g0, empty, g2), vertex: { module: mod, entryPoint: name('sh', m), buffers: vbl }, primitive: { cullMode: 'none' }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'less', depthBias: 1, depthBiasSlopeScale: 1.5 } }),
+    main: await P({ layout: mainLayout, vertex: { module: mod, entryPoint: m.entry.vs, buffers: vbl }, fragment: { module: mod, entryPoint: m.entry.fs, targets: [target(m)] }, primitive: { cullMode: 'back' }, depthStencil: { format: 'depth32float', depthWriteEnabled: !m.blend, depthCompare: 'greater' }, multisample: ms }),
+    shadow: !m.blend && await depth.get(m.entry.sh),
   })));
-  const skyPipe = await P({ layout: lay(g0, gMain), vertex: full, fragment: { module: mod, entryPoint: 'sky_fs', targets: [{ format: HDR }] }, depthStencil: { format: 'depth32float', depthWriteEnabled: false, depthCompare: 'greater-equal' }, multisample: ms });
+  const skyPipe = await P({ layout: mainLayout, vertex: full, fragment: { module: mod, entryPoint: 'sky_fs', targets: [{ format: HDR }] }, depthStencil: { format: 'depth32float', depthWriteEnabled: false, depthCompare: 'greater-equal' }, multisample: ms });
   const envPipe = await P({ layout: lay(g0), vertex: full, fragment: { module: mod, entryPoint: 'env_fs', targets: [{ format: HDR }] } });
   const pl = bgl([{ visibility: V, buffer: {} }, { visibility: S.FRAGMENT, sampler: {} }, { visibility: S.FRAGMENT, texture: {} }, { visibility: S.FRAGMENT, texture: {} }, { visibility: S.FRAGMENT, texture: {} }, { visibility: S.FRAGMENT, texture: { sampleType: 'unfilterable-float' } }, { visibility: S.FRAGMENT, texture: { sampleType: 'depth', viewDimension: '2d-array' } }, { visibility: S.FRAGMENT, sampler: { type: 'comparison' } }]), zl = bgl([{ visibility: S.FRAGMENT, texture: { sampleType: 'depth', multisampled: true } }]);
   const fx = (entryPoint, format, blend, ...more) => P({ layout: lay(pl, ...more), vertex: { module: post, entryPoint: 'fullscreen' }, fragment: { module: post, entryPoint, targets: [{ format, blend }] } }), add = { color: { srcFactor: 'one', dstFactor: 'one' }, alpha: { srcFactor: 'one', dstFactor: 'one' } };
@@ -84,7 +68,7 @@ fn label_mask(p:vec2f, i:i32, lod:f32) -> f32 {
   const cmp = dev.createSampler({ compare: 'less', magFilter: 'linear', minFilter: 'linear' }), smp = dev.createSampler({ magFilter: 'linear', minFilter: 'linear' }), envSmp = dev.createSampler({ addressModeU: 'repeat', magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' });
   const bg = (layout, ...r) => dev.createBindGroup({ layout, entries: r.map((resource, binding) => ({ binding, resource })) }), b = x => ({ buffer: x });
   const mirrorSmp = meta.reflection && dev.createSampler({magFilter:'linear',minFilter:'linear',mipmapFilter:'linear'});
-  const data = bg(g0, b(B.frame), b(B.lights), b(B.uniforms), b(B.insts), b(B.visible), ...(labels ? labelAtlas(dev, meta.labels) : [])), lit = bg(g1, shadowArr, cmp, env.createView(), envSmp), none = bg(empty);
+  const data = bg(g0, b(B.frame), b(B.lights), b(B.uniforms), b(B.insts), b(B.visible), ...(meta.labels ? labelAtlas(dev, meta.labels) : [])), lit = bg(g1, shadowArr, cmp, env.createView(), envSmp), none = bg(empty);
   const casc = [0, 1, 2].map(i => { const u = buf(16, G.UNIFORM); dev.queue.writeBuffer(u, 0, new Uint32Array([i, 0, 0, 0])); return bg(g2, b(u)); }), black = tex(1, 1, HDR).createView(), z1 = tex(1, 1, 'r32float').createView();
   const pg = (src, aux = black, bloom = black, z = z1) => bg(pl, b(B.frame), smp, src, aux, bloom, z, shadowArr, cmp);
   // Every pass that does not depend on the frame is described once, here or per size in `targets`: [descriptor, pipeline, bind group, second group].
@@ -118,20 +102,25 @@ fn label_mask(p:vec2f, i:i32, lod:f32) -> f32 {
   // ---- GPU timing (a small ring of readback buffers)
   const qs = timing && dev.createQuerySet({ type: 'timestamp', count: 2 }), resolve = timing && dev.createBuffer({ size: 16, usage: G.QUERY_RESOLVE | G.COPY_SRC }), ring = timing ? Array.from({ length: 4 }, () => ({ b: dev.createBuffer({ size: 16, usage: G.COPY_DST | G.MAP_READ }), busy: false })) : [];
   const i32 = new Int32Array(mem.buffer), f32 = new Float32Array(mem.buffer), at = n => L[n].addr >> 2, LOD = meta.lodLevels, NB = Math.max(1, meta.batches.length), STEP = 5;
+  const indexFormat = meta.indexFormat;
   // material, count/first slot, index count, first index, base vertex of everything that can be drawn, grouped by material
-  const drawList = Int32Array.from(meta.materials.flatMap((_, m) => meta.batches.flatMap((x, i) => x.mat === m ? meta.meshes[x.mesh].lods.flatMap(([first, n], l) => [m, i * LOD + l, n, first, meta.meshes[x.mesh].base]) : [])));
-  function drawView(pass, view, kind) {
+  // Thin, single-layer glazing follows opaque surfaces and sky. Keep
+  // identical batch offsets for the indirect tables and the patch cache.
+  const listFor = blend => Int32Array.from(meta.materials.flatMap((mat, m) => !!mat.blend !== blend ? [] : meta.batches.flatMap((x, i) => x.mat === m ? meta.meshes[x.mesh].lods.flatMap(([first, n], l) => [m, i * LOD + l, n, first, meta.meshes[x.mesh].base]) : [])));
+  const opaque = listFor(false), glazed = listFor(true);
+  function drawView(pass, view, kind, drawList = opaque) {
     const f = at('first') + view * NB * LOD, c = at('count') + view * NB * LOD; let bound = -1;
     let active;
     for (let d = 0; d < drawList.length; d += STEP) {
       const slot = drawList[d + 1], n = i32[c + slot];
       if (!n) continue;
-      if (bound !== drawList[d]) pass.setPipeline(pipes[bound = drawList[d]][kind]);
+      const pipeline = pipes[drawList[d]][kind];
+      if (bound !== pipeline) pass.setPipeline(bound = pipeline);
       const grid = patches?.slots[slot];
       if (grid !== active) {
         active = grid;
         pass.setVertexBuffer(0, grid?.vb ?? B.vb);
-        pass.setIndexBuffer(grid?.ib ?? B.ib, grid ? 'uint16' : 'uint32');
+        pass.setIndexBuffer(grid?.ib ?? B.ib, grid ? 'uint16' : indexFormat);
       }
       if (grid) patches.stats.draws++;
       pass.drawIndexed(drawList[d + 2], n, drawList[d + 3], drawList[d + 4], i32[f + slot]);
@@ -186,7 +175,7 @@ fn label_mask(p:vec2f, i:i32, lod:f32) -> f32 {
     dev.queue.writeBuffer(B.lights,bytes('lights'),bins);
   }
   const r = {
-    patches: patches?.stats, errors: [], gpuTimes: [], device: dev, info: { vendor: adapter.info.vendor, architecture: adapter.info.architecture, description: adapter.info.description, fallback: !!adapter.info.isFallbackAdapter }, get alive() { return alive; }, redraw() { shown = null; }, destroy() { alive = false; dev.destroy(); },
+    patches: patches?.stats, errors, gpuTimes: [], device: dev, info: { vendor: adapter.info.vendor, architecture: adapter.info.architecture, description: adapter.info.description, fallback: !!adapter.info.isFallbackAdapter }, get alive() { return alive; }, redraw() { shown = null; }, destroy() { alive = false; dev.destroy(); },
     frame(time, target) {
       if (!alive) return; const w = canvas.width, h = canvas.height; if (!T || T.w !== w || T.h !== h) targets(w, h);
       f32[at('frame') + 19] = meta.clock || f32[at('frame')+47] > 0 ? time : 0;
@@ -209,19 +198,23 @@ fn label_mask(p:vec2f, i:i32, lod:f32) -> f32 {
       const begin = d => e.beginRenderPass(!computed && d === firstPass ? timed(d, { beginningOfPassWriteIndex: 0 }) : d);
       const run = ([d, pipe, g, more]) => { const p = begin(d); p.setPipeline(pipe); p.setBindGroup(0, g); if (more) p.setBindGroup(1, more); p.draw(3); p.end(); };
       if (sky) envPasses.forEach(run);
-      if (shadows) for (let k = 0; k < 3; k++) { const p = begin(shadowPasses[k]); p.setBindGroup(0, data); p.setBindGroup(1, none); p.setBindGroup(2, casc[k]); p.setVertexBuffer(0, B.vb); p.setIndexBuffer(B.ib, 'uint32'); drawView(p, 1 + k, 'shadow'); p.end(); }
+      if (shadows) for (let k = 0; k < 3; k++) { const p = begin(shadowPasses[k]); p.setBindGroup(0, data); p.setBindGroup(1, none); p.setBindGroup(2, casc[k]); p.setVertexBuffer(0, B.vb); p.setIndexBuffer(B.ib, indexFormat); drawView(p, 1 + k, 'shadow'); p.end(); }
       if (reflect) {
         const mirror = begin(T.reflected.scene);
         mirror.setBindGroup(0,data); mirror.setBindGroup(1,lit);
-        mirror.setVertexBuffer(0,B.vb); mirror.setIndexBuffer(B.ib,'uint32');
-        drawView(mirror,4,'mirror'); mirror.end();
+        mirror.setVertexBuffer(0,B.vb); mirror.setIndexBuffer(B.ib,indexFormat);
+        drawView(mirror,4,'mirror');
+        if (glazed.length) { mirror.setVertexBuffer(0,B.vb); mirror.setIndexBuffer(B.ib,indexFormat); drawView(mirror,4,'mirror',glazed); }
+        mirror.end();
         T.reflected.mips.forEach(run);
       }
       const updateDepth = depthChanged(shadows);
       // Keep the multisample attachment tile-local when the resolved
       // depth texture already matches the frame.
       T.main.depthStencilAttachment.depthStoreOp = updateDepth ? 'store' : 'discard';
-      const p = begin(T.main); p.setBindGroup(0, data); p.setBindGroup(1, T.primary); p.setVertexBuffer(0, B.vb); p.setIndexBuffer(B.ib, 'uint32'); drawView(p, 0, 'main'); p.setPipeline(skyPipe); p.draw(3); p.end();
+      const p = begin(T.main); p.setBindGroup(0, data); p.setBindGroup(1, T.primary); p.setVertexBuffer(0, B.vb); p.setIndexBuffer(B.ib, indexFormat); drawView(p, 0, 'main'); p.setPipeline(skyPipe); p.draw(3);
+      if (glazed.length) { p.setVertexBuffer(0,B.vb); p.setIndexBuffer(B.ib,indexFormat); drawView(p,0,'main',glazed); }
+      p.end();
       const start = updateDepth ? 0 : 3;
       for(let i=start;i<T.post.length;i++) run(T.post[i]);
       T.grade[0].colorAttachments[0].view = target ?? ctx.getCurrentTexture().createView(); run([timed(T.grade[0], { endOfPassWriteIndex: 1 }), T.grade[1], T.grade[2]]);

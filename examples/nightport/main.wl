@@ -1,8 +1,10 @@
 // NIGHTPORT / 潮汐信使 — a courier run through the floating tidal exchange.
+use gt from "../atelier/gt.wl"
 use s from "../shared/shapes.wl"
 use n from "std/noise"
 use p from "std/profile"
 use finish from "std/finish"
+use form from "std/form"
 use space from "std/space"
 program "夜港 · 潮汐信使    /    NIGHTPORT" { tick_rate:60hz,frame_ms:16.6,triangles:1500000,lod_px:0.8 }
 
@@ -25,22 +27,6 @@ patch Trim(u,v) spans(8,1) {
   let x=p.rounded(u,vec2(0.327,0.38),0.086)
   return vec3(x,-0.34*v)
 }
-patch Fender(u,v) spans(8,1) {
-  let xy=p.rounded(u,vec2(1.04,2.2),0.44)
-  let j=0.105+0.033*v
-  return vec3(xy.x*(0.86+j),0.45+v*0.07-0.08*xy.y,xy.y*(0.89+0.79*j))
-}
-patch Tire(u,v) { return p.lathe(u,(v-0.5)*0.29,0.36+0.025*sin(PI*v)) }
-patch Hub(u,v) { return p.lathe(u,v*0.026,0.23+0.019*sin(PI*v)) }
-patch Shell(u,v) spans(8,1) {
-  let outline=p.rounded(u,vec2(1.04,2.2),0.44)
-  let k=sin(v*PI)
-  return vec3(outline.x*(0.86+0.14*k),0.2+0.62*v-0.08*outline.y,outline.y*(0.89+0.11*k))
-}
-patch Canopy(u,v) spans(8,1) {
-  let xy=p.rounded(u,vec2(0.92,1.86),0.54)
-  return vec3(xy.x*(1.0-0.27*v),0.62+0.68*sin(v*1.51)-0.055*xy.y,xy.y*(1.0-0.69*v)-0.16)
-}
 patch Crown(u,v) spans(12,1) {
   let r=2.0*cos(v*1.568)*(1.0+0.036*cos(12.0*u*TAU))
   return p.lathe(u,1.67*sin(1.57*v)+0.08*cos(12.0*u*TAU)*(1.0-v),r)
@@ -57,16 +43,6 @@ material Lacquer {
   surface(f) {
     let grime=n.value2((f.world.xy+f.world.zz*0.3)*3.3)
     return Surface{albedo:f.tint.xyz*(0.67+0.46*grime),metal:0.71,rough:0.22+0.22*grime,normal:f.normal}
-  }
-}
-material Enamel {
-  surface(f) {
-    let d=reflect(-f.view,f.normal)
-    let l=abs(d.y-0.49)
-    let c=mix(#52baff,#ff2463,0.5+0.5*d.x)
-    let rim=pow(1.0-saturate(dot(f.normal,f.view)),3.0)
-    let shine=0.21*(1.0-smoothstep(0.0,0.33,l))+0.49*(1.0-smoothstep(0.0,0.042,l))+rim*0.38
-    return Surface{albedo:f.tint.xyz,metal:0.36,rough:0.14,normal:f.normal,glow:c*shine+f.tint.xyz*0.095}
   }
 }
 material Glass {
@@ -87,7 +63,9 @@ material Lamp {
 material Paper {
   surface(f) {
     let ribs=0.68+0.32*cos(f.uv.y*TAU*16.0)
-    return Surface{albedo:#401816,normal:f.normal,glow:f.tint.xyz*(0.24+2.5*sin(PI*f.uv.y))*ribs,unlit:true}
+    let seam=abs(fract(f.uv.x*12.0)-0.5)
+    let weight=(1.0-0.22*smoothstep(0.463,0.49,seam))*(0.75+0.25*abs(dot(f.view,f.normal)))
+    return Surface{albedo:#401816,normal:f.normal,glow:f.tint.xyz*(0.24+2.5*sin(PI*f.uv.y))*ribs*weight,unlit:true}
   }
 }
 material Sign {
@@ -132,7 +110,9 @@ material Asphalt {
     let color=mix(#10151c,#c08324,paint*(0.51+0.42*q+0.33*grit))
     let joints=step(0.988,fract(z*0.39))*step(2.8,x)
     let base=mix(color,#98a2a6,crossing*(0.6+grit))*(1.13+grit*0.41-joints*0.68)
-    return Surface{albedo:base,metal:0.24,rough:0.41-0.32*pool,normal:finish.wet(st,f.dist,tide),mirror:0.46+pool*0.54}
+    let origin=if z> -3.35 {vec2(-2.29,2.24)} else {if z> -17.85 {vec2(2.58,-9.0)} else {vec2(-2.51,-26.7)}}
+    let under=gt.contact(st-origin)
+    return Surface{albedo:base*under,metal:0.24,rough:0.41-0.32*pool,normal:finish.wet(st,f.dist,tide),mirror:(0.46+pool*0.54)*under,ao:under}
   }
 }
 material Pulse {
@@ -159,26 +139,37 @@ material Scanner {
     return Surface{unlit:true,normal:f.normal,albedo:INK,glow:c}
   }
 }
-sky(d) { return mix(#367ea7,#0a1129,saturate(d.y*1.6))+vec3(0.075,0.02,0.057)*max(-d.x,0.0) }
+sky(d) {
+  let base=mix(#367ea7,#0a1129,saturate(d.y*1.6))+vec3(0.075,0.02,0.057)*max(-d.x,0.0)
+  let panel=smoothstep(0.69,0.79,abs(d.x))
+  let a=1.0-smoothstep(0.022,0.061,abs(d.y-0.24))
+  let b=1.0-smoothstep(0.068,0.088,abs(d.y-0.56))
+  let post=1.0-smoothstep(0.028,0.052,abs(abs(d.z)-0.26))
+  let hue=mix(#ff2262,#28e5ff,smoothstep(-0.15,0.12,d.z))
+  let pavement=1.0-smoothstep(0.05,0.47,abs(d.y+0.325))
+  let bounce=1.0-smoothstep(0.013,0.044,abs(d.y+0.315))
+  return base+(hue*(a*5.1+b*3.17)+ICE*post*1.77)*panel+mix(#ed6341,#368ad6,0.5+0.5*d.z)*(pavement*2.1+bounce*1.47)
+}
 
-fn plate(x:vec3,h:vec3,c:vec3) { place Block with Lacquer at transform(x,NO_ROTATION,h) tint vec4(c,1.0) }
-fn neon(x:vec3,h:vec3,c:vec3) { place Block with Lamp at transform(x,NO_ROTATION,h) tint vec4(c,1.0) }
-fn post(x:vec3,h:f32,r:f32,c:vec3) { place Pipe with Lacquer at transform(x,NO_ROTATION,vec3(r,h,r)) tint vec4(c,1.0) }
-fn strut(a:vec3,b:vec3,r:f32,col:vec3) {
+part Plate(x:vec3,h:vec3,c:vec3) { place Block with Lacquer at transform(x,NO_ROTATION,h) tint vec4(c,1.0) }
+part Neon(x:vec3,h:vec3,c:vec3) { place Block with Lamp at transform(x,NO_ROTATION,h) tint vec4(c,1.0) }
+part Post(x:vec3,h:f32,r:f32,c:vec3) { place Pipe with Lacquer at transform(x,NO_ROTATION,vec3(r,h,r)) tint vec4(c,1.0) }
+part Strut(a:vec3,b:vec3,r:f32,col:vec3) {
   place Pipe with Lacquer at transform((a+b)*0.5,rotation_between(vec3(0.0,1.0,0.0),normalize(b-a)),vec3(r,distance(a,b)*0.5,r)) tint vec4(col,1.0)
 }
-fn word(x:vec3,k:i32,w:f32,h:f32,r:quat,c:vec3) {
+part Word(x:vec3,k:i32,w:f32,h:f32,r:quat,c:vec3) {
   place Block with Sign at transform(x,r,vec3(w,h,0.009)) tint vec4(c,f32(k))
 }
-fn blade(x:vec3,side:f32,w:f32,c:vec3,top:i32,mid:i32,low:i32) {
-  plate(x,vec3(w+0.076,w*3.0+0.09,0.127),INK)
-  neon(x+vec3(-side*(w+0.051),0.0,0.0),vec3(0.016,w*3.0,0.126),c)
+part Blade(side:f32,w:f32,c:vec3,top:i32,mid:i32,low:i32) {
+  let x=vec3(0.0)
+  mount Plate(x,vec3(w+0.076,w*3.0+0.09,0.127),INK)
+  mount Neon(x+vec3(-side*(w+0.051),0.0,0.0),vec3(0.016,w*3.0,0.126),c)
   for i in 0..3 {
     let q=x+vec3(0.0,w*2.0*f32(1-i),0.15)
     let k=if i==0 { top } else { if i==1 { mid } else { low } }
-    word(q,k,w,w,NO_ROTATION,c)
-    word(q-vec3(0.0,0.0,0.3),k,w,w,yaw(PI),c)
-    plate(q+vec3(side*0.85,0.0,-0.17),vec3(0.86,0.05,0.07),STEEL)
+    mount Word(q,k,w,w,NO_ROTATION,c)
+    mount Word(q-vec3(0.0,0.0,0.3),k,w,w,yaw(PI),c)
+    mount Plate(q+vec3(side*0.85,0.0,-0.17),vec3(0.86,0.05,0.07),STEEL)
   }
 }
 fn shopLight(id:i32)->vec3 {
@@ -188,143 +179,153 @@ fn shopLight(id:i32)->vec3 {
   if id==4 { return #ff3254 }
   return if id%4==0 { AMBER } else { if id%4==1 { PINK } else { if id%4==2 { ICE } else { TEAL } } }
 }
-fn shop(side:f32,j:i32) {
-  let z=5.0-f32(j)*6.5
+part Lantern(c:vec3) {
+  place Shade with Paper tint vec4(c,1.0)
+  mount Post(vec3(0.0,0.44,0.0),0.08,0.177,INK)
+  mount Post(vec3(0.0,-0.42,0.0),0.048,0.143,INK)
+  mount Post(vec3(0.0,-0.56,0.0),0.091,0.018,AMBER)
+}
+// Turn a profile around Y. The same generatrix works for seat, plinth
+// and vessel. Rings retain their sharp creases at mechanical joins.
+const UP:vec3=vec3(0.0,1.0,0.0)
+const BAR:f32=1.094
+const PEDESTAL_PROFILE:[vec2;11]=[vec2(0.0,0.177),vec2(0.018,0.186),vec2(0.033,0.171),vec2(0.05,0.088),vec2(0.086,0.056),vec2(0.11,0.042),vec2(0.48,0.037),vec2(0.52,0.052),vec2(0.571,0.175),vec2(0.59,0.214),vec2(0.612,0.214)]
+mesh Pedestal {
+  crease(32deg)
+  var prev=-1
+  for i in 0..11 { prev=form.turn(prev,PEDESTAL_PROFILE[i],16) }
+  for i in 0..3 {
+    let a=TAU*f32(i)/3.0
+    form.rod(UP*0.157,vec3(0.159*sin(a),0.192,0.159*cos(a)),0.009,0.01,5)
+  }
+  prev=form.turn(-1,vec2(0.177,0.154),18)
+  prev=form.turn(prev,vec2(0.19,0.166),18)
+  prev=form.turn(prev,vec2(0.201,0.154),18)
+  prev=form.turn(prev,vec2(0.191,0.142),18)
+  prev=form.turn(prev,vec2(0.177,0.154),18)
+}
+const CUSHION_PROFILE:[vec2;7]=[vec2(0.611,0.212),vec2(0.626,0.232),vec2(0.67,0.232),vec2(0.692,0.22),vec2(0.698,0.198),vec2(0.69,0.188),vec2(0.68,0.106)]
+mesh Cushion {
+  var prev=-1
+  for i in 0..7 { prev=form.turn(prev,CUSHION_PROFILE[i],20) }
+  form.cap(prev,20,false)
+}
+const FLACON_PROFILE:[vec2;8]=[vec2(0.0,0.063),vec2(0.016,0.073),vec2(0.201,0.073),vec2(0.237,0.053),vec2(0.261,0.028),vec2(0.337,0.024),vec2(0.34,0.031),vec2(0.361,0.031)]
+mesh Flacon {
+  var prev=-1
+  for i in 0..8 { prev=form.turn(prev,FLACON_PROFILE[i],12) }
+  form.cap(prev,12,false)
+}
+mesh Worktop { form.bezel(translate(vec3(0.0)),vec3(0.51,0.054,2.52),0.039,0.013,3) }
+part Bottle(c:vec3) {
+  place Flacon with Lacquer tint vec4(#152b30,1.0)
+  mount Post(UP*0.125,0.054,0.074,c)
+}
+part Stool(seat:vec3) {
+  place Pedestal with Lacquer tint vec4(STEEL,1.0)
+  place Cushion with Lacquer tint vec4(seat,1.0)
+}
+part Counter(side:f32,c:vec3,id:i32) {
+  place Worktop with Lacquer at translate(vec3(-side*0.24,BAR-0.054,0.0)) tint vec4(STEEL,1.0)
+  for i in 0..3 {
+    let foot=vec3(-side*0.42,0.162,f32(i)*2.34-2.34)
+    mount Post(foot+UP*0.412,0.412,0.053,INK)
+  }
+  mount Neon(vec3(-side*0.734,0.997,0.0),vec3(0.018,0.012,2.47),c*0.85)
+  for i in 0..4 {
+    let a=vec3(-side*1.114,0.162,f32(i)*1.3-1.95)
+    mount Stool(if id%2==0 {#922d23} else {#14353c}) at translate(a)
+  }
+  for i in 0..9 {
+    let offset=f32(i/3)*1.56-1.73+f32(i%3)*0.19
+    let q=vec3(-side*(0.26+0.177*n.hash(id+i)),BAR,offset)
+    mount Bottle(if i%3==0 {AMBER} else {c}) at Transform{pos:q,scale:vec3(0.72+0.34*n.hash(i*3))}
+  }
+}
+part Shop(side:f32,j:i32) {
   let id=j*2+i32(side*0.5+0.5)
   let color=shopLight(id)
-  let wall=vec3(6.2*side,0.0,z)
+  let wall=vec3(6.2*side,0.0,0.0)
   let face=yaw(-side*PI*0.5)
   let door=wall+vec3(0.0,1.42,0.0)
-  plate(door+vec3(0.6*side,1.0,0.0),vec3(0.45,2.44,3.25),ALLOY)
+  mount Plate(door+vec3(0.6*side,1.0,0.0),vec3(0.45,2.44,3.25),ALLOY)
   place Block with Glass at transform(door+vec3(0.12*side,0.0,0.0),NO_ROTATION,vec3(0.05,1.04,2.87)) tint vec4(color,1.0)
   for i in 0..10 {
     let u=f32(i)*0.61-2.75
-    plate(door+vec3(0.0,0.0,u),vec3(0.12,1.25,0.026),INK)
+    mount Plate(door+vec3(0.0,0.0,u),vec3(0.12,1.25,0.026),INK)
     if i%3==0 {
-      neon(door+vec3(-side*0.026,0.66,u+0.28),vec3(0.034,0.036,0.22),color*3.2)
+      mount Neon(door+vec3(-side*0.026,0.66,u+0.28),vec3(0.034,0.036,0.22),color*3.2)
     }
   }
-  for i in 0..3 { plate(door+vec3(0.0,f32(i)*1.05-1.05,0.0),vec3(0.14,0.06,3.2),INK) }
+  for i in 0..3 { mount Plate(door+vec3(0.0,f32(i)*1.05-1.05,0.0),vec3(0.14,0.06,3.2),INK) }
   let canopy=wall+vec3(-side*0.52,2.98,0.0)
-  plate(canopy,vec3(0.71,0.12,3.21),INK)
-  neon(canopy+vec3(-side*0.67,-0.125,0.0),vec3(0.044,0.035,3.12),color*2.7)
+  mount Plate(canopy,vec3(0.71,0.12,3.21),INK)
+  mount Neon(canopy+vec3(-side*0.67,-0.125,0.0),vec3(0.044,0.035,3.12),color*2.7)
   for i in 0..21 {
-    plate(canopy+vec3(-side*0.09,0.12,0.30*f32(i)-3.0),vec3(0.75,0.042,0.024),STEEL)
+    mount Plate(canopy+vec3(-side*0.09,0.12,0.30*f32(i)-3.0),vec3(0.75,0.042,0.024),STEEL)
   }
   let k=if id%4==0 {22} else {if id%4==1 {24} else {if id%4==2 {20} else {23}}}
-  word(wall+vec3(-side*0.2,3.87,0.0),if id>4 {33+id%2} else {k},2.21,0.41,face,color)
-  if id==2 || id==5 || id==7 {
-    for i in 0..7 {
-      let a=wall+vec3(-side*0.42,1.04,f32(i)*0.71-1.86)
-      post(a,0.242,0.096,ALLOY)
-      post(a+vec3(0.0,0.26,0.0),0.139,0.043,STEEL)
-      neon(a+vec3(-side*0.09,0.0,0.0),vec3(0.026,0.108,0.066),color*0.71)
-    }
-  }
+  mount Word(wall+vec3(-side*0.2,3.87,0.0),if id>4 {33+id%2} else {k},2.21,0.41,face,color)
   if id%4==0 || id%4==3 || id==2 {
     for i in 0..5 {
-      let a=canopy+vec3(-side*0.31,-0.64,f32(i)*1.18-2.36)
-      place Shade with Paper at translate(a) tint vec4(if id%4==3 { #fc1b6b } else { #ff5b17 },1.0)
-      post(a+vec3(0.0,0.44,0.0),0.08,0.177,INK)
-      post(a-vec3(0.0,0.42,0.0),0.048,0.143,INK)
-      post(a-vec3(0.0,0.56,0.0),0.091,0.018,AMBER)
+      let socket=canopy+vec3(-side*0.31,-0.12,f32(i)*1.18-2.36)
+      mount Lantern(if id%4==3 { #fc1b6b } else { #ff5b17 }) at space.mate(translate(socket),translate(UP*0.52))
     }
-    plate(door+vec3(-side*0.15,-0.39,0.0),vec3(0.49,0.064,2.52),STEEL)
-    for i in 0..4 {
-      let a=wall+vec3(-side*1.02,0.44,f32(i)*1.3-1.95)
-      post(a,0.34,0.056,STEEL)
-      post(a+vec3(0.0,0.35,0.0),0.07,0.234,#a02520)
-    }
+    mount Counter(side,color,id) at translate(wall)
   } else {
     for i in 0..16 {
-      plate(door+vec3(-side*0.145,f32(i)*0.14-1.05,-1.31),vec3(0.064,0.059,1.21),ALLOY)
+      mount Plate(door+vec3(-side*0.145,f32(i)*0.14-1.05,-1.31),vec3(0.064,0.059,1.21),ALLOY)
     }
-    word(door+vec3(-side*0.25,0.21,1.02),21,0.71,0.28,face,color)
+    mount Word(door+vec3(-side*0.25,0.21,1.02),21,0.71,0.28,face,color)
   }
   let tower=wall+vec3(side*2.89,20.0,0.0)
   place Block with District at transform(tower,NO_ROTATION,vec3(2.77,15.2,3.248)) tint vec4(mix(color,ICE,0.56),1.0)
   for i in 0..6 {
     let q=wall+vec3(-side*0.23,4.87+f32(i)*3.94,0.0)
-    plate(q,vec3(0.51,0.106,3.23),INK)
-    if (i+id)%3==0 { neon(q-vec3(side*0.502,0.02,0.0),vec3(0.013,0.014,2.84),color*2.0) }
+    mount Plate(q,vec3(0.51,0.106,3.23),INK)
+    if (i+id)%3==0 { mount Neon(q-vec3(side*0.502,0.02,0.0),vec3(0.013,0.014,2.84),color*2.0) }
   }
   for i in 0..3 {
     let q=wall+vec3(-side*0.37,9.21,3.02-f32(i)*0.199)
-    post(q,9.12,0.091,STEEL)
-    for b in 0..6 { post(q+vec3(0.0,3.1*f32(b)-7.77,0.0),0.056,0.12,INK) }
+    mount Post(q,9.12,0.091,STEEL)
+    for b in 0..6 { mount Post(q+vec3(0.0,3.1*f32(b)-7.77,0.0),0.056,0.12,INK) }
   }
   let vent=wall+vec3(-side*0.27,5.81,-1.38)
-  plate(vent,vec3(0.44,0.66,1.21),STEEL)
-  for i in 0..9 { plate(vent+vec3(-side*0.44,0.117*f32(i)-0.49,0.0),vec3(0.081,0.039,1.082),INK) }
+  mount Plate(vent,vec3(0.44,0.66,1.21),STEEL)
+  for i in 0..9 { mount Plate(vent+vec3(-side*0.44,0.117*f32(i)-0.49,0.0),vec3(0.081,0.039,1.082),INK) }
   let at_=wall+vec3(-side*(1.33+n.hash(id)*0.79),5.12+2.13*n.hash(id),1.17)
-  if id==2 { blade(at_+vec3(0.0,-0.33,0.0),side,0.64,#ff3116,3,9,10) }
-  if id==3 { blade(at_,side,0.62,#00fcff,0,1,2) }
-  if id==4 { blade(at_,side,0.43,#ffc969,18,30,32) }
-  if id==5 { blade(at_,side,0.72,#ff1385,4,36,37) }
-  if id==6 { blade(at_,side,0.65,TEAL,5,6,7) }
-  if id==7 { blade(at_,side,0.46,AMBER,38,39,13) }
-  if id>8 && id%3!=0 { blade(at_,side,0.51,color,if side>0.0 {41} else {42},43,44) }
-  let step_=vec3(4.08*side,0.08,z)
-  plate(step_+vec3(1.31*side,0.0,0.0),vec3(1.438,0.081,3.25),ALLOY)
+  if id==2 { mount Blade(side,0.64,#ff3116,3,9,10) at translate(at_+vec3(0.0,-0.33,0.0)) }
+  if id==3 { mount Blade(side,0.62,#00fcff,0,1,2) at translate(at_) }
+  if id==4 { mount Blade(side,0.43,#ffc969,18,30,32) at translate(at_) }
+  if id==5 { mount Blade(side,0.72,#ff1385,4,36,37) at translate(at_) }
+  if id==6 { mount Blade(side,0.65,TEAL,5,6,7) at translate(at_) }
+  if id==7 { mount Blade(side,0.46,AMBER,38,39,13) at translate(at_) }
+  if id>8 && id%3!=0 { mount Blade(side,0.51,color,if side>0.0 {41} else {42},43,44) at translate(at_) }
+  let step_=vec3(4.08*side,0.08,0.0)
+  mount Plate(step_+vec3(1.31*side,0.0,0.0),vec3(1.438,0.081,3.25),ALLOY)
   for i in 0..11 {
     let q=step_+vec3(-0.14*side,0.012,f32(i)*0.59-2.96)
-    plate(q,vec3(0.08,0.092,0.284),STEEL)
-    if i%3==1 { neon(q-vec3(side*0.09,0.0,0.0),vec3(0.016,0.024,0.135),color*1.75) }
+    mount Plate(q,vec3(0.08,0.092,0.284),STEEL)
+    if i%3==1 { mount Neon(q-vec3(side*0.09,0.0,0.0),vec3(0.016,0.024,0.135),color*1.75) }
   }
-}
-fn coupe(x:vec3,c:vec3) {
-  place Shell with Enamel at translate(x) tint vec4(c,1.0)
-  place Canopy with Enamel at translate(x) tint vec4(#09141c,1.0)
-  place Fender with Enamel at translate(x) tint vec4(STEEL,1.0)
-  plate(x+vec3(0.0,1.284,-0.16),vec3(0.612,0.035,0.562),INK)
-  plate(x+vec3(0.0,0.625,0.04),vec3(0.846,0.1,1.88),c)
-  for i in 0..2 {
-    let side=f32(i*2-1)
-    for j in 0..2 {
-      let w=x+vec3(side*0.972,0.393,f32(j*2-1)*1.29)
-      let ax=axis_angle(vec3(0.0,0.0,1.0),-side*PI*0.5)
-      place Tire with Lacquer at transform(w,ax,vec3(1.0)) tint vec4(INK,1.0)
-      place Pipe with Lacquer at transform(w,ax,vec3(0.365,0.12,0.365)) tint vec4(#202230,1.0)
-      place Hub with Lamp at transform(w+vec3(side*0.129,0.0,0.0),ax,vec3(1.0)) tint vec4(ICE,1.0)
-    }
-    plate(x+vec3(side*0.88,0.91,0.52),vec3(0.19,0.036,0.071),c)
-    neon(x+vec3(side*1.02,0.35,0.0),vec3(0.01,0.017,0.86),TEAL*1.6)
-    neon(x+vec3(side*0.57,0.55,-2.175),vec3(0.29,0.045,0.029),ICE*5.5)
-    plate(x+vec3(side*0.7,0.8,1.79),vec3(0.024,0.13,0.059),INK)
-  }
-  for j in 0..11 {
-    let q=x+vec3(0.14*f32(j-5),0.283,2.126)
-    plate(q,vec3(0.032,0.079,0.048),INK)
-  }
-  for j in 0..2 {
-    let side=f32(2*j-1)
-    for k in 0..7 {
-      let q=x+vec3(0.804*side,0.73+0.048*f32(k),1.4-0.098*f32(k))
-      plate(q,vec3(0.034,0.013,0.121),STEEL)
-    }
-    neon(x+vec3(side*0.91,0.59,2.22),vec3(0.02,0.066,0.017),AMBER*3.4)
-    strut(x+vec3(side*0.908,0.69,1.45),x+vec3(side*0.651,1.31,0.43),0.034,STEEL)
-  }
-  plate(x+vec3(0.0,0.925,1.8),vec3(1.032,0.031,0.143),c)
-  for i in 0..6 {
-    plate(x+vec3(0.0,0.814+0.065*f32(i),1.54-f32(i)*0.136),vec3(0.592,0.024,0.061),ALLOY)
-  }
-  plate(x+vec3(0.0,0.55,2.163),vec3(0.92,0.102,0.06),INK)
-  for i in 0..2 { neon(x+vec3(0.0,0.55+f32(i)*0.085,2.228),vec3(0.887,0.019,0.012),#ff1239*6.0) }
-  word(x+vec3(0.0,0.326,2.096),20,0.23,0.064,NO_ROTATION,AMBER)
 }
 fn terminal(i:i32)->vec3 {
   return if i==0 { vec3(3.37,0.0,-0.68) } else { if i==1 { vec3(-3.37,0.0,-13.2) } else { vec3(2.91,0.0,-30.0) } }
 }
-world {
-  place Street with Asphalt at translate(vec3(0.0))
-  for i in 0..16 { shop(f32((i%2)*2-1),i/2) }
+fn frontage(i:i32)->vec3 { return vec3(0.0,0.0,5.0-f32(i/2)*6.5) }
+part Market() {
+  place Street with Asphalt
+  for i in 0..16 { mount Shop(f32((i%2)*2-1),i/2) at translate(frontage(i)) }
+}
+part Skyline() {
   for i in 0..26 {
     let h=17.0+n.hash(i+7)*27.0
     let x=vec3((n.hash(i)-0.5)*59.0,h-4.0,-51.0-n.hash(i+67)*24.0)
     place Block with District at transform(x,NO_ROTATION,vec3(2.66,h,3.4)) tint vec4(ICE,1.0)
-    neon(x+vec3(-2.68,0.0,3.41),vec3(0.042,h,0.047),if i%3==0 {PINK} else {TEAL})
+    mount Neon(x+vec3(-2.68,0.0,3.41),vec3(0.042,h,0.047),if i%3==0 {PINK} else {TEAL})
   }
+}
+part Overhead() {
   for i in 0..4 {
     let z=4.0-f32(i)*12.6
     for j in 0..6 {
@@ -340,22 +341,26 @@ world {
     let side=f32(2*i-1)
     for k in 0..6 {
       let q=vec3(side*5.06,8.5,-f32(k)*7.53)
-      post(q,3.1,0.126,ALLOY)
-      neon(q+vec3(-side*0.129,1.03,0.0),vec3(0.04,1.82,0.046),if k%3==2 {PINK} else {ICE})
-      strut(q+vec3(0.0,2.0,0.0),q+vec3(side*1.13,3.62,0.0),0.11,ALLOY)
+      mount Post(q,3.1,0.126,ALLOY)
+      mount Neon(q+vec3(-side*0.129,1.03,0.0),vec3(0.04,1.82,0.046),if k%3==2 {PINK} else {ICE})
+      mount Strut(q+vec3(0.0,2.0,0.0),q+vec3(side*1.13,3.62,0.0),0.11,ALLOY)
     }
   }
-  let bridge=vec3(0.0,4.82,-19.0)
-  plate(bridge,vec3(7.0,0.24,1.56),ALLOY)
+}
+part Footbridge() {
+  let bridge=vec3(0.0)
+  mount Plate(bridge,vec3(7.0,0.24,1.56),ALLOY)
   for i in 0..17 {
     let q=bridge+vec3(f32(i)*0.78-6.23,0.0,1.56)
-    strut(q,q+vec3(0.0,1.14,0.0),0.031,STEEL)
-    strut(q,q+vec3(0.6,0.0,-3.07),0.07,STEEL)
+    mount Strut(q,q+vec3(0.0,1.14,0.0),0.031,STEEL)
+    mount Strut(q,q+vec3(0.6,0.0,-3.07),0.07,STEEL)
   }
-  plate(bridge+vec3(0.0,1.15,1.54),vec3(6.27,0.046,0.051),INK)
-  neon(bridge+vec3(0.0,-0.19,1.57),vec3(6.16,0.028,0.025),PINK*2.0)
-  word(bridge+vec3(0.0,0.59,1.66),19,2.37,0.61,NO_ROTATION,AMBER)
-  let jelly=vec3(-0.22,5.5,-4.3)
+  mount Plate(bridge+vec3(0.0,1.15,1.54),vec3(6.27,0.046,0.051),INK)
+  mount Neon(bridge+vec3(0.0,-0.19,1.57),vec3(6.16,0.028,0.025),PINK*2.0)
+  mount Word(bridge+vec3(0.0,0.59,1.66),19,2.37,0.61,NO_ROTATION,AMBER)
+}
+part Medusa() {
+  let jelly=vec3(0.0)
   place Crown with Pulse at translate(jelly)
   for i in 0..33 {
     let a=f32(i)*TAU/33.0
@@ -364,17 +369,27 @@ world {
   }
   for i in 0..3 {
     place Hoop with Fiber at transform(jelly+vec3(0.0,0.08-f32(i)*0.057,0.0),NO_ROTATION,vec3(1.995+0.028*f32(i))) tint vec4(ICE,1.0)
-    let pos=terminal(i)
+  }
+}
+part Kiosk(i:i32) {
+    let pos=vec3(0.0)
     place Trim with Lacquer at translate(pos+vec3(0.0,1.23,0.18)) tint vec4(STEEL,1.0)
-    post(pos+vec3(0.0,0.61,0.0),0.61,0.164,INK)
-    plate(pos+vec3(0.0,1.23,0.0),vec3(0.287,0.363,0.186),STEEL)
-    word(pos+vec3(0.0,1.24,0.19),if i==0 {28} else {25+i},0.274,0.18,NO_ROTATION,ICE)
+    mount Post(pos+vec3(0.0,0.61,0.0),0.61,0.164,INK)
+    mount Plate(pos+vec3(0.0,1.23,0.0),vec3(0.287,0.363,0.186),STEEL)
+    mount Word(pos+vec3(0.0,1.24,0.19),if i==0 {28} else {25+i},0.274,0.18,NO_ROTATION,ICE)
     place Block with Scanner at transform(pos+vec3(0.0,1.65,0.0),NO_ROTATION,vec3(0.31,0.046,0.179)) tint vec4(TEAL,f32(i))
     place Hoop with Scanner at transform(pos+vec3(0.0,0.017,0.0),NO_ROTATION,vec3(0.59,1.2,0.59)) tint vec4(TEAL,f32(i))
-  }
-  coupe(vec3(-2.29,0.0,2.24),#bc2a29)
-  coupe(vec3(2.58,0.0,-9.0),#29638a)
-  coupe(vec3(-2.51,0.0,-26.7),AMBER)
+}
+world {
+  mount Market()
+  mount Skyline()
+  mount Overhead()
+  mount Footbridge() at translate(vec3(0.0,4.82,-19.0))
+  mount Medusa() at translate(vec3(-0.22,5.5,-4.3))
+  for i in 0..3 { mount Kiosk(i) at translate(terminal(i)) }
+  mount gt.Coupe(#ed3926,0.0) at translate(vec3(-2.29,0.0,2.24))
+  mount gt.Coupe(#447aaf,0.0) at translate(vec3(2.58,0.0,-9.0))
+  mount gt.Coupe(AMBER,0.0) at translate(vec3(-2.51,0.0,-26.7))
 }
 state here:vec3=vec3(0.19,0.0,9.88)
 state heading:f32=0.0
@@ -432,14 +447,16 @@ on view(a) {
   reflection {height:0.0}
   for i in 0..16 {
     let side=f32((i%2)*2-1)
-    let z=5.0-f32(i/2)*6.5
+    let z=frontage(i).z
     let c=shopLight(i)
     light {at:vec3(side*4.41,2.3,z),color:c*11.0,radius:6.52,size:1.0}
   }
-  for i in 0..8 {
+  // 16 storefronts, 7 overheads, 4 car lights, 2 street lights, 3 beacons.
+  for i in 1..8 {
     let side=f32(i%2*2-1)
     light {at:vec3(side*3.65,5.43,6.07-f32(i)*4.32),color:(if i%2==1 {PINK} else {ICE})*6.0,radius:5.4,size:0.61}
   }
+  light {at:vec3(1.9,2.0,2.96),color:#eaebff*2.92,radius:5.42,size:1.62}
   light {at:vec3(-2.29,0.62,4.81),color:#ff0b26*2.8,radius:3.37,size:0.36}
   light {at:vec3(2.58,0.62,-6.24),color:#ff0b26*2.3,radius:3.1,size:0.36}
   light {at:vec3(-2.51,0.62,-23.86),color:#ff0b26*2.3,radius:3.1,size:0.36}

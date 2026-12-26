@@ -182,6 +182,35 @@ The default up direction is +Y. `transform_point(t,p)` places a local point in w
 
 After setting the camera in `on view`, `hud_project(world)` returns the projected HUD coordinates in `xy` and positive camera depth in `z`, or `z = -1` outside the depth range. `space.grid(frame,pitch,radius)` draws an XZ reference grid. `space.axes(frame,length)` draws local RGB directions. Both are SVG guides drawn over the scene. See [Listening to Rain](../examples/courtyard/main.wl) and press G.
 
+## Assemblies and sections
+
+A `part` has typed parameters and a local origin. It can place mesh leaves, mount parts and call pure helpers. Export one with `pub part`. A child transform is relative to its immediate parent. Omit `at` on a mount or on a leaf inside a part for the identity. Use ordinary functions for coordinate calculations and parts for nested placement. Cycles, state reads and calls that discard the implicit parent are rejected.
+
+```wl
+use form from "std/form"
+use space from "std/space"
+mesh Pin { form.rod(vec3(0.0),vec3(0.0,0.25,0.0),0.02,0.015,16) }
+material Brass { surface(f){return Surface{normal:f.normal,albedo:#ad8632,metal:0.8,rough:0.22}} }
+part Hanger(){place Pin with Brass}
+part Rack(n:i32) {
+  require(n>0 && n<=16,"rack needs one to sixteen hangers")
+  for i in 0..n {
+    let socket=translate(vec3(f32(i)*0.15,0.7,0.0))
+    mount Hanger() at space.mate(socket,translate(vec3(0.0,0.25,0.0)))
+  }
+}
+world {mount Rack(5)}
+on view(a){camera {eye:vec3(0.3,0.6,1.9),look:vec3(0.3,0.6,0.0)}}
+```
+
+- `space.mate(socket,plug)` solves `parent * plug = socket` for translation, unit quaternion and positive uniform scale. These are the supported assembly transforms. Use nonuniform scales on leaves. A general affine shear cannot be encoded by a position, quaternion and scale. The bake checks static mount frames. Animated frames must respect the same contract.
+- `world` bakes all placements. `on view` reuses the part code for dynamic instances. It may only mount graphs without build-only effects. `require(condition,"literal diagnostic")` aborts a failing mesh or world build at the call site. It checks the instances generated during baking. The optimizer proof is a separate check.
+- `node wl.mjs inspect file.wl --parts` prints static mount occurrences in source traversal order. Each entry has its qualified part name, resolved world pose, number of geometry leaves in the subtree and children. Bare `place` leaves count toward their parent. There is no trace in the player and no prediction of future dynamic mounts.
+- `spline profile { -1:[0.4,0.2], 0:[0.5,0.3], 1:[0.4,0.2] }` defines `profile(t:f32)->vec2`. Supply 2–128 strictly increasing f32 abscissas and one to four ordinates of consistent width. A natural cubic interpolates the knots, clamps beyond the domain and may overshoot between knots. Verify clearance where needed. Selection uses a balanced tree, with coefficients shared in meaning across geometry, Wasm and WGSL.
+- `std/form` provides oriented sections, bridges, end caps, ribbons, rods and rings. `turn(prev,vec2(height,radius),samples)` connects a lathed profile about Y. Start with `-1` and keep the sample count fixed within a strip. `form.cap` expects a convex ring.
+- A `material Name blend` uses straight alpha from `Surface.opacity`. A thin transparent shell follows opaque geometry and the sky, tests depth and writes no depth or shadow. Overlapping transparent solids are order dependent. `Surface.clearcoat` adds a second reflection lobe. `sky(d,lighting)` may distinguish the reflection environment from the visible background. The original one-argument form still works.
+- `wl web file.wl --verify --gpu-check` links and checks shader symbols, validates the optimized IR, then opens the exact page in an isolated Chrome profile for a device compile and draw before writing the output. Set `CHROME` when the executable is elsewhere. The GPU check is optional and hardware-specific.
+
 ## Scene statements
 
 | Statement | Fields (defaults in `lib/core.wl`) |

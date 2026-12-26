@@ -1,35 +1,3 @@
-// Patch functions are ordinary checked WL functions, lowered to WGSL. A grid
-// cache entry belongs to one device, surface, variant and resolution.
-export function patchKernel(patches) {
-  if (!patches) return '';
-  return `
-struct PatchGrid { resolution: vec2u, kind: u32, variant: u32, spans: vec2u }
-@group(0) @binding(7) var<uniform> grid: PatchGrid;
-@group(0) @binding(8) var<storage, read_write> vertices: array<vec4f>;
-fn sample_patch(uv: vec2f) -> vec3f {
-  switch grid.kind {
-    ${patches.map(p=>`case ${p.id}u: { return ${p.fn}(${p.indexed?'i32(grid.variant), ':''}uv.x, uv.y); }`).join('\n')}
-    default: {return vec3f(0.0);}
-  }
-}
-@compute @workgroup_size(64) fn grid_vertices(@builtin(global_invocation_id) id: vec3u) {
-  // Adjacent spans share exact positions but have separate edge normals.
-  let dims = grid.resolution + grid.spans;
-  if (id.x >= dims.x*dims.y) {return;}
-  let xy = vec2u(id.x%dims.x, id.x/dims.x);
-  let span = xy / (grid.resolution/grid.spans + vec2u(1));
-  let uv = vec2f(xy-span) / vec2f(grid.resolution);
-  let lo = vec2f(span)/vec2f(grid.spans);
-  let hi = vec2f(span+vec2u(1))/vec2f(grid.spans);
-  let h = vec2f(0.0005,0.0);
-  let du = sample_patch(min(uv+h.xy,hi)) - sample_patch(max(uv-h.xy,lo));
-  let dv = sample_patch(min(uv+h.yx,hi)) - sample_patch(max(uv-h.yx,lo));
-  let n = safe_normalize3(cross(du,dv));
-  vertices[2u*id.x] = vec4f(sample_patch(uv),n.x);
-  vertices[2u*id.x+1u] = vec4f(n.yz,uv);
-}`;
-}
-
 export async function patchCache(dev, module, meta, counts) {
   const pipeline = await dev.createComputePipelineAsync({layout:'auto',compute:{module,entryPoint:'grid_vertices'}});
   const layout = pipeline.getBindGroupLayout(0), G = GPUBufferUsage;

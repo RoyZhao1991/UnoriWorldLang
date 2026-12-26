@@ -15,11 +15,11 @@ export function webPage({ wasm, meta }) {
   });
   const scripts = modules.filter(n => !vectorOnly || n !== 'render.js').map(runtime);
   if (!vectorOnly) {
-    const line = "import { patchKernel, patchCache } from './patches.js';";
+    const line = "import { patchCache } from './patches.js';";
     if (!scripts.at(-1).includes(line)) throw new Error('Missing patch runtime import');
     scripts[scripts.length-1] = scripts.at(-1).replace(line, () => runtime('patches.js'));
   }
-  const shaders = vectorOnly ? [] : ['render.wgsl','post.wgsl'].map(runtime);
+  const shaders = vectorOnly ? [] : ['post.wgsl'].map(runtime);
   const code = scripts.concat(src).join('\n');
   const html = runtime('index.html');
   if (!html.includes(entry) || /<\/script/i.test(code)) throw new Error('Invalid web runtime template');
