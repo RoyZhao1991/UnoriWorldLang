@@ -1,0 +1,221 @@
+import { lex } from './lexer.mjs';
+
+export const RESERVED = new Set(['use', 'pub', 'const', 'state', 'uniform', 'struct', 'fn', 'on', 'let', 'var', 'if', 'else', 'while', 'for', 'in', 'return', 'break', 'continue', 'true', 'false', 'draw', 'place', 'emit', 'with']);
+const DECLS = new Set(['use', 'pub', 'const', 'state', 'uniform', 'struct', 'fn', 'event', 'on', 'mesh', 'material', 'sky', 'timeline', 'world', 'program', '@']);
+const PREC = { '||': 1, '&&': 2, '==': 3, '!=': 3, '<': 4, '<=': 4, '>': 4, '>=': 4, '|': 5, '^': 6, '&': 7, '<<': 8, '>>': 8, '+': 9, '-': 9, '*': 10, '/': 10, '%': 10 };
+const join = (a, b) => [a[0], a[1], b[2]];
+class Bail extends Error {}
+
+export function parse(text, file, diags) {
+  let toks = lex(text, file, diags), p = 0, noStruct = false;
+  const peek = (o = 0) => toks[Math.min(p + o, toks.length - 1)];
+  const next = () => toks[Math.min(p++, toks.length - 1)];
+  const show = t => t.k === 'nl' ? 'end of line' : t.k === 'eof' ? 'end of file' : `\`${text.slice(t.sp[1], t.sp[2])}\``;
+  const fail = (msg, t = peek(), help) => { diags.error('E0110', t.sp, msg, help); throw new Bail(); };
+  const isOp = (v, o = 0) => peek(o).k === 'op' && peek(o).v === v;
+  const isId = (v, o = 0) => peek(o).k === 'id' && peek(o).v === v;
+  const eatOp = v => isOp(v) && next();
+  const eatId = v => isId(v) && next();
+  const op = (v, ctx) => eatOp(v) || fail(`expected \`${v}\`${ctx ? ' ' + ctx : ''}, found ${show(peek())}`);
+  const kw = (v, ctx) => eatId(v) || fail(`expected \`${v}\`${ctx ? ' ' + ctx : ''}, found ${show(peek())}`);
+  const nls = () => { while (peek().k === 'nl' || isOp(';')) p++; };
+  const ident = what => {
+    const t = peek();
+    if (t.k !== 'id') fail(`expected ${what}, found ${show(t)}`);
+    if (RESERVED.has(t.v)) fail(`\`${t.v}\` is a keyword and cannot be used as ${what}`);
+    return next();
+  };
+  const endStmt = () => { if (peek().k === 'nl' || isOp(';')) nls(); else if (!isOp('}') && peek().k !== 'eof') fail(`expected end of statement, found ${show(peek())}`, peek(), 'put each statement on its own line'); };
+  const str = what => peek().k === 'str' ? next() : fail(`expected ${what} string, found ${show(peek())}`);
+
+  function type() {
+    if (isOp('[')) {
+      const s = next().sp, el = type(); op(';', 'in array type `[T; N]`');
+      const n = expr(); return { k: 'tarray', el, n, sp: join(s, op(']').sp) };
+    }
+    const a = ident('a type');
+    if (eatOp('.')) { const b = ident('a type name'); return { k: 'tname', mod: a.v, name: b.v, sp: join(a.sp, b.sp) }; }
+    return { k: 'tname', name: a.v, sp: a.sp };
+  }
+  function params(typed = true) {
+    const out = []; op('(');
+    while (!isOp(')')) {
+      const n = ident('a parameter name');
+      if (typed) op(':', 'after parameter name');
+      out.push({ name: n.v, tyx: typed ? type() : null, sp: n.sp });
+      if (!eatOp(',')) break;
+    }
+    op(')'); return out;
+  }
+  function list(close, item) { // comma or newline separated
+    const out = []; nls();
+    while (!isOp(close)) { out.push(item()); if (!eatOp(',') && peek().k !== 'nl' && !isOp(close)) fail(`expected \`,\` or \`${close}\`, found ${show(peek())}`); nls(); }
+    return [out, next()];
+  }
+  const fields = () => list('}', () => { const n = ident('a field name'); op(':', `after field \`${n.v}\``); return { name: n.v, sp: n.sp, value: free(expr) }; });
+  const free = f => { const o = noStruct; noStruct = false; try { return f(); } finally { noStruct = o; } };
+  const header = f => { const o = noStruct; noStruct = true; try { return f(); } finally { noStruct = o; } };
+
+  function expr(min = 1) {
+    let a = unary();
+    for (;;) {
+      const t = peek(), pr = t.k === 'op' ? PREC[t.v] : 0;
+      if (!pr || pr < min) return a;
+      next();
+      const b = expr(pr + 1);
+      if ((pr === 3 || pr === 4) && peek().k === 'op' && [3, 4].includes(PREC[peek().v])) fail('comparisons cannot be chained', peek(), 'write `a < b && b < c`');
+      a = { k: 'bin', op: t.v, a, b, sp: join(a.sp, b.sp) };
+    }
+  }
+  function unary() {
+    const t = peek();
+    if (t.k === 'op' && (t.v === '-' || t.v === '!')) { next(); const a = unary(); return { k: 'un', op: t.v, a, sp: join(t.sp, a.sp) }; }
+    let e = primary();
+    for (;;) {
+      if (eatOp('.')) { const n = peek().k === 'id' ? next() : fail(`expected a member name, found ${show(peek())}`); e = { k: 'member', a: e, name: n.v, nsp: n.sp, sp: join(e.sp, n.sp) }; }
+      else if (isOp('[')) { next(); const i = free(expr); e = { k: 'index', a: e, i, sp: join(e.sp, op(']').sp) }; }
+      else if (isOp('(')) {
+        next(); const args = [];
+        while (!isOp(')')) { args.push(free(expr)); if (!eatOp(',')) break; }
+        e = { k: 'call', f: e, args, sp: join(e.sp, op(')', 'to close the argument list').sp) };
+      } else if (isOp('{') && !noStruct && (e.k === 'name' && /^[A-Z]/.test(e.name) || e.k === 'member' && e.a.k === 'name' && /^[A-Z]/.test(e.name))) {
+        next(); const [fs, end] = fields(); e = { k: 'struct', name: e, fields: fs, sp: join(e.sp, end.sp) };
+      } else return e;
+    }
+  }
+  function primary() {
+    const t = peek();
+    if (t.k === 'int' || t.k === 'float' || t.k === 'color') { next(); return { k: t.k, v: t.v, sp: t.sp }; }
+    if (t.k === 'str') { next(); return { k: 'str', v: t.v, parts: interpolate(t), sp: t.sp }; }
+    if (isId('true') || isId('false')) { next(); return { k: 'bool', v: t.v === 'true', sp: t.sp }; }
+    if (eatOp('(')) { const e = free(expr); op(')', 'to close the parenthesis'); return e; }
+    if (isId('if')) {
+      next(); const c = header(expr); op('{'); nls(); const a = free(expr); nls(); op('}'); kw('else', 'because an `if` expression needs both values');
+      if (isId('if')) { const b = primary(); return { k: 'ifx', c, a, b, sp: join(t.sp, b.sp) }; }
+      op('{'); nls(); const b = free(expr); nls(); return { k: 'ifx', c, a, b, sp: join(t.sp, op('}').sp) };
+    }
+    if (eatOp('[')) {
+      if (isOp(']')) fail('array literals cannot be empty');
+      const first = free(expr);
+      if (eatOp(';')) { const n = free(expr); return { k: 'repeat', a: first, n, sp: join(t.sp, op(']').sp) }; }
+      const items = [first];
+      while (eatOp(',') && !isOp(']')) items.push(free(expr));
+      return { k: 'array', items, sp: join(t.sp, op(']').sp) };
+    }
+    if (t.k === 'id' && !RESERVED.has(t.v)) { next(); return { k: 'name', name: t.v, sp: t.sp }; }
+    return fail(`expected an expression, found ${show(t)}`);
+  }
+  // "Score {score} time {t:.1}" -> literal and expression parts; expressions keep real source spans
+  function interpolate(t) {
+    const parts = [], b = t.sp[1] + 1, s = t.v; let lit = '';
+    for (let i = 0; i < s.length; i++) {
+      if (s[i] === '\\') { const c = s[++i]; lit += c === 'n' ? '\n' : c; continue; }
+      if ((s[i] === '{' || s[i] === '}') && s[i + 1] === s[i]) { lit += s[i++]; continue; }
+      if (s[i] !== '{') { lit += s[i]; continue; }
+      const j = s.indexOf('}', i);
+      if (j < 0) { diags.error('E0105', [file, b + i, b + i + 1], 'unclosed `{` in string', 'write `{{` for a literal brace'); break; }
+      const m = /:\.(\d)$/.exec(s.slice(i + 1, j)), end = j - (m ? m[0].length : 0);
+      if (lit) { parts.push({ lit }); lit = ''; }
+      const save = [toks, p]; toks = lex(text, file, diags, b + i + 1, b + end); p = 0;
+      const e = expr(); if (peek().k !== 'nl') fail(`unexpected ${show(peek())} in string interpolation`);
+      [toks, p] = save;
+      parts.push({ e, digits: m ? +m[1] : 2 }); i = j;
+    }
+    if (lit) parts.push({ lit });
+    return parts;
+  }
+
+  function block() {
+    const s = op('{').sp, body = []; nls();
+    while (!isOp('}')) { if (peek().k === 'eof') fail('unclosed block', { sp: s }); body.push(free(stmt)); endStmt(); }
+    return { k: 'block', body, sp: join(s, next().sp) };
+  }
+  function stmt() {
+    const t = peek();
+    if (t.k === 'id') switch (t.v) {
+      case 'let': case 'var': { next(); const n = ident('a variable name'); const tyx = eatOp(':') ? type() : null; op('=', `(\`${n.v}\` needs an initial value)`); const e = expr(); return { k: 'let', mut: t.v === 'var', name: n.v, nsp: n.sp, tyx, e, sp: join(t.sp, e.sp) }; }
+      case 'if': return ifStmt();
+      case 'while': { next(); const c = header(expr); const body = block(); return { k: 'while', c, body, sp: join(t.sp, c.sp) }; }
+      case 'for': { next(); const n = ident('a loop variable'); kw('in'); const lo = header(expr); op('..', 'in `for i in lo..hi`'); const hi = header(expr); const body = block(); return { k: 'for', name: n.v, nsp: n.sp, lo, hi, body, sp: join(t.sp, hi.sp) }; }
+      case 'return': { next(); const e = peek().k === 'nl' || isOp('}') || isOp(';') ? null : expr(); return { k: 'return', e, sp: e ? join(t.sp, e.sp) : t.sp }; }
+      case 'break': case 'continue': next(); return { k: t.v, sp: t.sp };
+      case 'emit': { next(); const e = expr(); if (e.k !== 'call') fail('`emit` needs an event call such as `emit Scored(10)`', t); return { k: 'emit', f: e.f, args: e.args, sp: join(t.sp, e.sp) }; }
+      case 'draw': case 'place': {
+        next(); const mesh = header(expr); kw('with', 'and a material'); const mat = header(expr); kw('at', 'and a transform');
+        const at = expr(); const tint = eatId('tint') ? expr() : null;
+        return { k: 'draw', bake: t.v === 'place', mesh, mat, at, tint, sp: join(t.sp, (tint ?? at).sp) };
+      }
+      default: if (peek(1).k === 'op' && peek(1).v === '{' && !RESERVED.has(t.v)) { next(); next(); const [fs, end] = fields(); return { k: 'scene', name: t.v, nsp: t.sp, fields: fs, sp: join(t.sp, end.sp) }; }
+    }
+    const e = expr(), o = peek();
+    if (o.k === 'op' && ['=', '+=', '-=', '*=', '/='].includes(o.v)) { next(); const v = expr(); return { k: 'assign', op: o.v, target: e, e: v, sp: join(e.sp, v.sp) }; }
+    if (e.k !== 'call') fail('this expression has no effect', { sp: e.sp }, 'only calls can stand alone as statements');
+    return { k: 'expr', e, sp: e.sp };
+  }
+  function ifStmt() {
+    const t = next(), c = header(expr), a = block(); let b = null;
+    if (peek().k === 'nl' && isId('else', 1)) next();
+    if (eatId('else')) b = isId('if') ? { k: 'block', body: [ifStmt()], sp: peek().sp } : block();
+    return { k: 'if', c, a, b, sp: join(t.sp, c.sp) };
+  }
+
+  function decl() {
+    const attrs = {}; const s = peek().sp;
+    while (eatOp('@')) { const n = ident('an attribute'); attrs[n.v] = eatOp('(') ? [next().v, op(')')][0] : true; nls(); }
+    const pub = !!eatId('pub'), t = peek(), D = o => ({ pub, attrs, sp: join(s, toks[p - 1].sp), ...o });
+    if (t.k !== 'id' || !DECLS.has(t.v)) fail(`expected a declaration, found ${show(t)}`, t, 'top level allows use, const, state, uniform, struct, fn, event, on, mesh, material, sky, timeline, world and program');
+    next();
+    switch (t.v) {
+      case 'use': { const n = ident('a module alias'); kw('from'); const f = str('a module path'); return D({ k: 'use', name: n.v, path: f.v, nsp: n.sp, psp: f.sp }); }
+      case 'const': case 'state': case 'uniform': { const n = ident(`a ${t.v} name`); op(':', `and a type after \`${n.v}\``); const tyx = type(); op('=', `(every ${t.v} needs an explicit initial value)`); const e = expr(); return D({ k: t.v, name: n.v, nsp: n.sp, tyx, e }); }
+      case 'struct': { const n = ident('a struct name'); if (!/^[A-Z]/.test(n.v)) diags.error('E0111', n.sp, 'struct names start with a capital letter'); op('{');
+        const [fs] = list('}', () => { const f = ident('a field name'); op(':'); const tyx = type(); return { name: f.v, sp: f.sp, tyx, def: eatOp('=') ? expr() : null }; });
+        return D({ k: 'struct', name: n.v, nsp: n.sp, fields: fs }); }
+      case 'fn': { const n = ident('a function name'); const ps = params(); const ret = eatOp('->') ? type() : null; const d = D({ k: 'fn', name: n.v, nsp: n.sp, params: ps, retx: ret }); d.body = block(); return d; }
+      case 'event': { const n = ident('an event name'); return D({ k: 'event', name: n.v, nsp: n.sp, params: params() }); }
+      case 'on': {
+        let name, arg = null, sub = null; const n = next();
+        if (n.k !== 'id') fail(`expected an event after \`on\`, found ${show(n)}`, n);
+        name = n.v;
+        if (name === 'key') { arg = str('a key code').v; sub = isId('down') || isId('up') ? next().v : fail('expected `down` or `up` after the key code'); }
+        if (name === 'pointer') sub = next().v;
+        let mod = null; if (eatOp('.')) { mod = name; name = ident('an event name').v; }
+        const ps = isOp('(') ? params(false) : []; const d = D({ k: 'on', name, mod, arg, sub, params: ps, nsp: n.sp }); d.body = block(); return d;
+      }
+      case 'mesh': {
+        const n = ident('a mesh name'); if (eatId('from')) { const f = str('an .obj path'); return D({ k: 'mesh', name: n.v, nsp: n.sp, file: f.v, psp: f.sp, params: [] }); }
+        let count = null, ps = []; if (eatOp('[')) { count = expr(); op(']'); ps = params(false); }
+        const d = D({ k: 'mesh', name: n.v, nsp: n.sp, count, params: ps }); d.body = block(); return d;
+      }
+      case 'material': {
+        const n = ident('a material name'); op('{'); nls(); const d = D({ k: 'material', name: n.v, nsp: n.sp, stages: {} });
+        while (!isOp('}')) { const st = ident('`surface` or `displace`'); if (st.v !== 'surface' && st.v !== 'displace') fail(`unknown material stage \`${st.v}\``, st, 'stages are `surface(in)` and `displace(v)`'); const ps = params(false); d.stages[st.v] = { params: ps, sp: st.sp, body: block() }; nls(); }
+        next(); if (!d.stages.surface) fail(`material \`${n.v}\` needs a \`surface(in)\` stage`, n); return d;
+      }
+      case 'sky': { const ps = params(false); const d = D({ k: 'sky', params: ps }); d.body = block(); return d; }
+      case 'world': { const d = D({ k: 'world', params: [] }); d.body = block(); return d; }
+      case 'program': { const n = str('a title'); op('{'); const [fs] = fields(); return D({ k: 'program', title: n.v, fields: fs }); }
+      case 'timeline': {
+        const n = ident('a timeline name'); op(':', 'and a duration'); const dur = header(expr); op('{'); nls(); const d = D({ k: 'timeline', name: n.v, nsp: n.sp, dur, tracks: [], cues: [] });
+        while (!isOp('}')) {
+          if (eatId('cue')) { const c = ident('a cue name'); kw('at'); d.cues.push({ name: c.v, sp: c.sp, e: expr() }); nls(); continue; }
+          kw('track', 'or `cue`'); const tn = ident('a track name'); op(':'); const tyx = type(); const mode = isOp('{') ? 'linear' : next().v, msp = toks[p - 1].sp; op('{');
+          const [keys] = list('}', () => { const k0 = peek().sp, cut = !!eatId('cut'), at = expr(); op('=>', 'between key time and value'); const v = expr(); return { cut, at, v, sp: join(k0, v.sp) }; });
+          d.tracks.push({ name: tn.v, sp: tn.sp, tyx, mode, msp, keys }); nls();
+        }
+        next(); return d;
+      }
+    }
+  }
+  const decls = []; nls();
+  while (peek().k !== 'eof') {
+    const start = p;
+    try { decls.push(decl()); endStmt(); } catch (e) {
+      if (!(e instanceof Bail)) throw e;
+      // resync at the next line that begins with a declaration keyword in column 1
+      noStruct = false; if (p === start) p++;
+      while (peek().k !== 'eof' && !(DECLS.has(peek().v) && (text[peek().sp[1] - 1] ?? '\n') === '\n')) p++;
+    }
+  }
+  return decls;
+}

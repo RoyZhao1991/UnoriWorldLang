@@ -1,0 +1,212 @@
+# UnoriWorldLang reference
+
+UnoriWorldLang (`.wl`) describes a real-time 3D world: its geometry, materials, simulation, input, camera work and time.
+One source compiles to one self-contained WebAssembly file holding the logic, the generated WGSL shaders, the baked meshes with their detail levels, and the spatial index.
+
+## A complete program
+
+The test suite compiles and runs this block.
+
+```wl
+program "Bouncing ball" { tick_rate: 120hz, triangles: 200000, draws: 50 }
+
+use noise from "std/noise"
+
+const FLOOR: f32 = 0.0
+state height: f32 = 4.0
+state speed: f32 = 0.0
+state hits: i32 = 0
+event Bounced(force: f32)
+
+on tick(dt) {
+  speed -= 9.8 * dt
+  height += speed * dt
+  if height < FLOOR + 0.5 && speed < 0.0 {
+    height = FLOOR + 0.5
+    emit Bounced(-speed)
+    speed = -speed * 0.8
+  }
+}
+on key "Space" down { speed = 6.0 }
+on Bounced(force) { if force > 0.5 { hits += 1 } }
+
+mesh Ball {
+  let n = 16
+  for j in 0..n + 1 { for i in 0..n + 1 {
+    let a = f32(i) / f32(n) * TAU
+    let b = f32(j) / f32(n) * PI
+    vert(vec3(sin(b) * cos(a), cos(b), sin(b) * sin(a)) * 0.5)
+  } }
+  for j in 0..n { for i in 0..n { let k = j * (n + 1) + i; quad(k, k + 1, k + n + 2, k + n + 1) } }
+}
+mesh Slab { let a = vert(vec3(-5.0, 0.0, -5.0)); vert(vec3(-5.0, 0.0, 5.0)); vert(vec3(5.0, 0.0, 5.0)); vert(vec3(5.0, 0.0, -5.0)); quad(a, a + 1, a + 2, a + 3) }
+
+material Paint {
+  surface(f) { return Surface { albedo: f.tint.xyz * (0.7 + 0.3 * noise.value3(f.local * 9.0)), normal: f.normal, rough: 0.4 } }
+}
+timeline orbit: 10s { track angle: f32 linear { 0s => 0deg
+    10s => 360deg } }
+
+world { place Slab with Paint at translate(vec3(0.0)) tint vec4(#6f8f5a, 1.0) }
+
+on view(_alpha) {
+  let a = orbit.angle(now() % orbit.duration)
+  camera { eye: vec3(sin(a) * 8.0, 4.0, cos(a) * 8.0), look: vec3(0.0, 1.0, 0.0), fov: 45deg }
+  sun { dir: vec3(0.4, 1.0, 0.3), color: vec3(3.0, 2.8, 2.5) }
+  draw Ball with Paint at translate(vec3(0.0, height, 0.0)) tint vec4(#e0663a, 1.0)
+  text(vec2(24.0, 24.0), 20.0, vec4(1.0), LEFT, "Bounces {hits}")
+}
+```
+
+## Phases and effects
+
+Every block runs in one phase, and the compiler rejects anything a phase may not do. The check follows calls through functions and modules, and the error lists the call path.
+
+| Phase | Blocks | Runs | May do |
+|---|---|---|---|
+| compile time | `mesh` | in the compiler | build geometry |
+| compile time | `world` | in the compiler | `place` static objects |
+| simulation | `on start`, `on tick`, `on key`, `on pointer …`, `on <event>` | fixed steps, WebAssembly | read and write state, `emit`, `restart`, `print` |
+| view | `on view` | once per displayed frame, WebAssembly | read state, set uniforms, `draw`, scene statements, HUD |
+| GPU | `surface`, `displace`, `sky` | per pixel or vertex, WGSL | read uniforms and their inputs |
+
+So rendering cannot change the simulation, and a shader cannot silently read stale state.
+
+## Lexical rules and grammar
+
+Comments start with `//`. A newline or `;` ends a statement. A line continues inside `( )` and `[ ]`, after an operator or comma, and before a line that starts with a binary operator or `.`.
+
+- Integers: `12`, `0xff`, `1_000`. Floats need a dot or exponent: `1.0`, `2e-3`.
+- Units produce `f32`: `2s`, `250ms` (seconds), `90deg` (radians), `60hz`, `3m`.
+- Colours: `#rrggbb` is an sRGB colour converted to a linear `vec3`.
+- Strings: `"score {score} time {t:.1}"`. They exist only as arguments of `text`, `print` and `key`.
+
+```ebnf
+module    = { decl } ;
+decl      = [ "pub" ] ( use | const | state | uniform | struct | fn | event | on | mesh | material | sky | timeline | world | program ) ;
+use       = "use" NAME "from" STRING ;
+const     = "const" NAME ":" type "=" expr ;            state = "state" … ;   uniform = "uniform" … ;   (* same shape *)
+struct    = "struct" NAME "{" { NAME ":" type [ "=" expr ] sep } "}" ;
+fn        = "fn" NAME "(" [ NAME ":" type { "," NAME ":" type } ] ")" [ "->" type ] block ;
+event     = "event" NAME "(" [ NAME ":" type { "," NAME ":" type } ] ")" ;
+on        = "on" ( "start" | "tick" "(" NAME ")" | "view" "(" NAME ")" | "key" STRING ( "down" | "up" )
+          | "pointer" ( "move" | "down" | "up" | "wheel" ) names | [ NAME "." ] NAME names ) block ;
+names     = "(" [ NAME { "," NAME } ] ")" ;
+mesh      = "mesh" NAME ( block | "[" expr "]" "(" NAME ")" block | "from" STRING ) ;
+material  = "material" NAME "{" "surface" "(" NAME ")" block [ "displace" "(" NAME ")" block ] "}" ;
+sky       = "sky" "(" NAME ")" block ;
+world     = "world" block ;
+program   = "program" STRING "{" fields "}" ;
+timeline  = "timeline" NAME ":" expr "{" { "cue" NAME "at" expr | track } "}" ;
+track     = "track" NAME ":" type [ "linear" | "smooth" | "spline" | "step" ] "{" { [ "cut" ] expr "=>" expr sep } "}" ;
+
+type      = "f32" | "i32" | "bool" | "vec2" | "vec3" | "vec4" | "quat" | [ NAME "." ] NAME | "[" type ";" expr "]" ;
+block     = "{" { stmt end } "}" ;
+stmt      = ( "let" | "var" ) NAME [ ":" type ] "=" expr
+          | expr ( "=" | "+=" | "-=" | "*=" | "/=" ) expr
+          | "if" expr block [ "else" ( block | if-stmt ) ] | "while" expr block | "for" NAME "in" expr ".." expr block
+          | "break" | "continue" | "return" [ expr ] | "emit" call
+          | ( "draw" | "place" ) NAME [ "[" expr "]" ] "with" NAME "at" expr [ "tint" expr ]
+          | ( "camera" | "sun" | "light" | "fog" | "grade" ) "{" fields "}" | call ;
+expr      = binary operators, loosest first:  ||  &&  == !=  < <= > >=  |  ^  &  << >>  + -  * / %  then unary - !
+primary   = literal | NAME | "(" expr ")" | expr "." NAME | expr "[" expr "]" | expr "(" args ")"
+          | TYPE "{" fields "}" | "if" expr "{" expr "}" "else" ( "{" expr "}" | if-expr )
+          | "[" expr { "," expr } "]" | "[" expr ";" expr "]" ;
+fields    = { NAME ":" expr sep } ;   sep = "," | NEWLINE ;   end = NEWLINE | ";" ;
+```
+
+Comparisons do not chain. `material`, `mesh`, `world` and the other declaration words that are not listed as statements are contextual, so they stay usable as names.
+
+## Types and values
+
+- Scalars `f32`, `i32`, `bool`. Vectors `vec2`, `vec3`, `vec4` with swizzles (`v.zyx`). `quat` rotates with `*`.
+- `struct` values are copied. Fields may have defaults; a missing field without one is an error.
+- Arrays `[T; N]` have a fixed length and exist only as `state` or `const`. Pass an index, not the array.
+- There are **no implicit conversions**. Write `f32(i)`, `i32(x)` (truncates, saturates, NaN gives 0).
+- `i32` arithmetic wraps modulo 2^32. `/` truncates toward zero and stops the program for a zero divisor and for `-2147483648 / -1`; `-2147483648 % -1` is 0. `f32` is IEEE single precision: no trap, division by zero gives an infinity or NaN.
+- Every `const`, `state`, `uniform` and local needs an initial value. Nothing is uninitialised.
+- `let` is immutable, `var` is mutable, parameters and loop variables are immutable.
+
+Operators work on equal types, plus vector with `f32`. `quat * vec3` rotates; `quat * quat` composes.
+
+## Scope and modules
+
+Blocks nest lexically and **shadowing is an error**. Module-level names may be used before their declaration. A file is a module. `use shapes from "../shared/shapes.wl"` imports it under an alias, and only `pub` names are visible as `shapes.ball`. Import cycles are errors. State can be read elsewhere but only written by its own module.
+
+Standard modules: `std/noise` (hash, value, fbm, cells) and `std/random` (a seeded generator held in state, so runs repeat).
+
+## Time, events and determinism
+
+- The simulation advances in fixed steps of `1 / tick_rate`. `on tick(dt)` receives that constant. `on view(alpha)` receives the fraction of a step since the last tick, for interpolation. `now()` is simulated time.
+- Input is queued by the host and delivered at the start of the next tick, in arrival order. `key("KeyW")` reads the held state. Pointer positions span −1..1 vertically, with x scaled by the aspect ratio.
+- `emit E(...)` appends to a queue that is drained first-in first-out at the end of the same tick. Handlers may emit more. More than 256 in one tick stops the program with an error.
+- `restart()` takes effect at the end of the tick: state returns to its initial values and `on start` runs.
+- `sin`, `exp`, `pow` and the rest are written in UnoriWorldLang on top of exact WebAssembly operations, so simulation results do not depend on a host's maths library.
+
+`timeline` tracks are pure functions of time: `film.eye(t)`. A cue is a constant, `film.sunrise`, as is `film.duration`. Keys must be in order. Before the first key and after the last, the value holds. `cut` starts a new segment at the same or a later instant, without blending. Because a track has no hidden playhead, pausing and seeking are just a change to `t`.
+
+## Geometry, detail and visibility
+
+In a `mesh` block: `vert(p)`, `vert_full(p, normal, uv)` (both return the index), `tri(a, b, c)`, `quad(a, b, c, d)` with counter-clockwise fronts, `crease(angle)` for hard edges, and `seal()` to keep open borders exact so tiles meet without cracks. `mesh Rock[4](k)` builds four variants. `mesh Finial from "finial.obj"` imports a Wavefront OBJ.
+
+A mesh drawn with a `displace` material must call `displaced(bound, lod_error)`, in mesh units: the furthest the material moves a vertex, and how much of that is lost when vertices are removed. Omitting it is error E0254, because culling and detail selection would be wrong.
+
+The compiler builds up to five detail levels per mesh with quadric-error edge collapse; when a mesh is many small pieces, like grass, it then drops the smallest ones. It builds a bounding-volume hierarchy over everything `place`d. Each frame, code written in UnoriWorldLang (`lib/rt.wl`) culls against the camera and three shadow frustums and picks the coarsest level whose error stays below `lod_px` pixels. If the frame would exceed the program's `triangles` budget, the threshold is raised and selection repeats, up to six passes. Selection depends only on the current camera, so a sudden camera change is right in its first frame.
+
+`program` settings: `tick_rate` (default 60hz), `frame_ms`, `triangles`, `draws` and `lod_px`. `triangles` is enforced at run time as above. `frame_ms` and `draws` are targets that the benchmark checks.
+
+## Scene statements
+
+| Statement | Fields (defaults in `lib/core.wl`) |
+|---|---|
+| `camera` | `eye`, `look`, `up`, `fov`, `near`, `range` |
+| `sun` | `dir`, `color`, `ambient`, `shadow_range` |
+| `light` | `at`, `color`, `radius` (point light, no shadow) |
+| `fog` | `color`, `density`, `falloff`, `base`, `shafts` |
+| `grade` | `exposure`, `bloom`, `vignette`, `saturation`, `tint`, `fade` |
+
+`surface(f)` receives a `Fragment` (`world`, `local`, `normal`, `view`, `tint`, `uv`, `time`, `dist`) and returns a `Surface` (`albedo`, `normal`, `rough`, `metal`, `glow`, `ao`). `displace(v)` receives a `Vertex` and returns a world-space offset. `sky(d)` returns the colour in direction `d`, and also lights the scene.
+
+## Drawing vector content
+
+`on view` can draw a retained SVG overlay. Use `hud_size()` for its logical width and height. The height is 720 units. The origin is the upper left, positive y points down, and the width follows the stage. Set `aspect: 1.7777778` in `program` for a fixed 16:9 stage that fits inside the window. Without it the stage fills the viewport.
+
+| Operation | Geometry |
+|---|---|
+| `text(pos, size, color, align, string)` | Text at the top edge, aligned by `LEFT`, `CENTER` or `RIGHT` |
+| `rect(pos, size, color, radius)` | Filled rectangle with optional rounding via the last argument |
+| `circle(center, radius, color)` | Filled circle |
+| `line(a, b, width, color)` | Stroked segment |
+| `curve(a, b, c, d, width, color)` | Cubic Bézier from a to d with controls b and c |
+| `radial(center, radius, inner, outer)` | Circle with a radial transition between two colours |
+
+Positions and sizes of rectangles are `vec2`, colours are RGBA `vec4`, radii and widths are `f32`. Shapes follow drawing order. The command buffer holds 8,192 words per frame. Text uses system fonts, so glyph selection can vary between platforms.
+
+Pointer coordinates use the stage centre and half-height as the unit. Positive y points up. On the 16:9 stage, convert to drawing coordinates with `vec2(640.0 + p.x * 360.0, 360.0 - p.y * 360.0)`. The [binary stars example](../examples/binary/main.wl) includes a draggable slider, a projected orbit and keyboard controls.
+
+## Running in a browser
+
+`node wl.mjs web examples/binary/main.wl --verify -o binary.html` builds a standalone page. The program is data inside the page. The host loads it locally with WebAssembly. Larger modules use gzip and the browser's `DecompressionStream`. The standalone page needs no network request. Open only trusted programs.
+
+Programs without mesh batches or a custom sky use only SVG and WebAssembly. A 3D program also needs WebGPU. The renderer scales 3D targets under sustained load, keeps the SVG layer separate and returns to full detail when the 3D scene stands still. Use `?quality=native` for a fixed comparison. Automatic 3D targets are capped at 4096 pixels on either edge and 8,294,400 total pixels. Manual stepping and forced-size benchmarks turn adaptation off.
+
+
+Built-in functions: `abs floor ceil fract sqrt sin cos tan asin acos atan atan2 exp exp2 log log2 pow min max sign step clamp mix smoothstep dot cross length distance normalize reflect len`.
+
+## Errors
+
+Compile errors carry a code, the exact source span, related locations and usually a fix. `wl check --json` prints them for tools.
+
+```text
+error[E0240]: `on view` cannot call `bump_score`, which writes state `score`
+```
+
+What cannot be proven at compile time is checked at run time: array indices, integer division by zero and its one overflow (`-2147483648 / -1`), `while` loops over 2^24 iterations and event overflow. A check that can fail stays even if its result is unused or multiplied by zero. `wl inspect --proofs` lists every check as *retained*, *proved* (cannot fail, removed), *eliminated* (cannot fail, and the guarded operation is gone too) or *unreachable*. A failed check stops the program, shows the source position on screen, and offers a restart. It never continues with a wrong value.
+
+GPU code has no such checks. There, out-of-range indexing follows WGSL (some element of the array is read), and maths functions use the GPU's own precision. That affects pixels only, since nothing flows back to the simulation.
+
+## Compiler pipeline
+
+`source → tokens → syntax tree → names, types, effects → typed scalar IR → optimizer → WebAssembly`, with materials going from the typed tree to WGSL. `mesh` and `world` blocks first compile to a throwaway WebAssembly module that the compiler runs.
+
+The IR is structured (`if`, `for`, `loop`, no jumps into blocks) and every value is a 32-bit scalar; vectors and structs are split apart. Checks are explicit instructions, and an expression by itself can neither trap nor write. Passes: inlining, constant folding, copy propagation, range proofs and dead-code removal. They must keep every store, trap and result, in order; [IR.md](IR.md) defines that exactly, and `wl verify` checks it for the program at hand with proof certificates. `wl inspect --ir` prints the IR.

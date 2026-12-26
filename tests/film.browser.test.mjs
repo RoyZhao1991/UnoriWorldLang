@@ -1,0 +1,43 @@
+// The film in real Chrome on WebGPU: pixels, transport, crash and device-loss recovery.
+import test, { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { launch, stats, diff } from './browser.mjs';
+import { serve } from '../wl.mjs';
+import { PROBE } from './probe.mjs';
+import { FILM, mem, overlay, src } from './util.mjs';
+let s, b, p; const T = () => p.ev(`wl.state('main.t')`), seek = t => p.ev(`(()=>{const m=wl.prog.meta.state['main.t'];wl.prog.f32[m.addr>>2]=${t}})()`);
+const trapKey = { [FILM]: t => t + '\nconst TABLE: [i32; 3] = [1, 2, 3]\non key "KeyT" down { print("{TABLE[i32(t) + 7]}") }\n' };
+before(async () => { s = await serve(FILM, { readFile: overlay(trapKey) }); b = await launch(); p = await (await b.page(s.url + '?manual=1&size=1280x720')).ready(); }); after(async () => { await b?.close(); s?.stop(); });
+
+test('every shot renders a lit, detailed image on a hardware adapter', async () => {
+  const info = await p.ev('wl.renderer.info'); assert.equal(info.fallback, false, JSON.stringify(info)); const shots = [];
+  for (const t of [5, 14, 23, 32, 41, 48]) { await seek(t); const px = await p.pixels(), k = stats(px); assert.ok(k.std > 8 && k.colours > 90, `t=${t} ${JSON.stringify(k)}`); shots.push(px); }
+  for (let i = 1; i < shots.length; i++) assert.ok(diff(shots[i], shots[i - 1]).meanAbs > 5, `shots ${i - 1} and ${i} differ`); assert.deepEqual(await p.ev('wl.renderer.errors'), []); assert.deepEqual(p.errors(), []);
+});
+test('the same film time gives the same pixels whether played, paused or sought', async () => {
+  await p.ev('wl.restart()'); await p.ev('wl.step(1320)'); const t = await T(); await p.ev(`wl.push('key', wl.prog.meta.keys.Space, 1); wl.step(240)`); await p.settle(); const played = await p.pixels(); await p.ev('wl.step(60)'); assert.equal(diff(played, await p.pixels()).max, 0, 'paused frames hold still');
+  await seek(3); await p.pixels(); await seek(t); const d = diff(played, await p.pixels()); assert.equal(d.max, 0, JSON.stringify(d));
+});
+test('live playback, Space, arrows and the scrub bar work with real input', async () => {
+  await p.ev('wl.restart()'); await p.ev('wl.start()'); await b.wait(700); const a = await T(); assert.ok(a > 0.4 && a < 1.5, `played ${a}s`); await p.key('Space', true); await p.key('Space', false); await b.wait(120); const c = await T(); await b.wait(300); assert.equal(await T(), c);
+  await p.key('ArrowRight', true); await p.key('ArrowRight', false); await b.wait(120); assert.ok(Math.abs(await T() - c - 5) < 1e-3); await p.mouse('mousePressed', 640, 684, { button: 'left', buttons: 1 }); await b.wait(100); assert.ok(Math.abs(await T() - 25) < 0.2); await p.mouse('mouseReleased', 640, 684, { button: 'left' }); await p.ev('wl.stop()');
+});
+test('a frame whose inputs did not change costs no GPU work and stays on screen; any change draws again', async () => {
+  await p.ev('wl.restart()'); await p.ev(PROBE); await seek(20); await p.ev(`wl.push('key', wl.prog.meta.keys.Space, 1); wl.step(200)`); const work = async () => (await p.ev('probe.frame({timed:false})')).work, shot = async () => (await p.cdp('Page.captureScreenshot', { format: 'png' })).data;
+  assert.equal((await work()).passes, 26); const a = await shot(); for (let i = 0; i < 3; i++) { await p.ev('wl.step(1)'); assert.deepEqual(await work(), {}); } assert.equal(await shot(), a, 'the picture stays');
+  await p.pixels(); assert.equal((await work()).passes, 19, 'a readback draws elsewhere, so the canvas is drawn again; the sky map is still good'); assert.equal(await shot(), a); await p.ev('wl.opts({})'); assert.equal((await work()).passes, 19);
+  await seek(23); const w = await work(); assert.ok(w.passes >= 20 && w.uploads >= 2, JSON.stringify(w)); assert.notEqual(await shot(), a);
+});
+test('a trap shows the source position; restarting recovers', async () => {
+  await p.ev('wl.start()'); await p.key('KeyT', true); await p.key('KeyT', false); await b.wait(250); const msg = await p.ev(`document.getElementById('trap').hidden ? '' : document.getElementById('trapmsg').textContent`); assert.match(msg, /index out of range for \[i32; 3\]\nexamples\/orrery\/main\.wl:\d+:\d+/);
+  await p.ev(`document.getElementById('restart').click()`); for (let i = 0; i < 40 && await p.ev('wl.trap !== null || !wl.renderer.alive || wl.state("main.t") < 0.2'); i++) await b.wait(100); assert.equal(await p.ev('wl.trap'), null); assert.ok(await T() >= 0.2); await p.ev('wl.stop()'); assert.ok(stats(await p.pixels()).colours > 5);
+});
+test('losing the GPU device rebuilds the renderer and keeps the program state', async () => {
+  await seek(23); await p.settle(); const h = await p.ev('wl.hash()'), a = await p.pixels(), n = await p.ev('wl.recovered'); await p.ev('wl.renderer.device.destroy()'); for (let i = 0; i < 60 && await p.ev('wl.recovered') === n; i++) await b.wait(100);
+  assert.equal(await p.ev('wl.recovered'), n + 1); assert.equal(await p.ev('wl.hash()'), h); const first = diff(a, await p.pixels()); assert.ok(first.pctOver16 < 0.05 && first.meanAbs < 0.05, JSON.stringify(first)); await p.settle(); assert.equal(diff(a, await p.pixels()).max, 0);
+});
+test('an even floor shades smoothly at 1080p: occlusion draws no bands on slanted surfaces', async () => {
+  const flat = 'state _s: i32 = 0\nmesh Floor { let a = vert(vec3(-90.0, 0.0, -90.0)); vert(vec3(-90.0, 0.0, 90.0)); vert(vec3(90.0, 0.0, 90.0)); vert(vec3(90.0, 0.0, -90.0)); quad(a, a + 1, a + 2, a + 3) }\nmaterial Plain { surface(f) { return Surface { albedo: vec3(0.3), normal: f.normal } } }\nworld { place Floor with Plain at translate(vec3(0.0)) }\non view(_a) { camera { eye: vec3(0.0, 4.0, 9.0), look: vec3(0.0, 1.0, 0.0) }; sun { dir: vec3(0.4, 1.0, 0.3), color: vec3(2.0) } }';
+  const fs = await serve(mem, src(flat));
+  try { const q = await (await b.page(fs.url + '?manual=1&size=1920x1080')).ready(); await q.settle(); const px = await q.pixels(), row = y => { let t = 0; for (let x = 800; x < 1120; x++) t += px[(y * 1920 + x) * 4 + 1]; return t / 320; }; let worst = 0; for (let y = 700; y < 1000; y++) worst = Math.max(worst, Math.abs(row(y) - (row(y - 6) + row(y + 6)) / 2)); assert.ok(row(850) > 20); assert.ok(worst < 0.8, `rows differ by ${worst.toFixed(2)} levels`); await q.close(); } finally { fs.stop(); }
+});

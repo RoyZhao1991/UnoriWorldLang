@@ -1,0 +1,464 @@
+// Module loading, name resolution, type checking, effect checking. Annotates the AST in place (node.ty, node.ref, node.call ...).
+import { dirname, resolve, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parse } from './parser.mjs';
+import { CompileError, suggest } from './diag.mjs';
+import { T, BUILTIN_TYPES, vecOf, arrayOf, same, isNum, isFloaty } from './types.mjs';
+
+export const LIB = resolve(dirname(fileURLToPath(import.meta.url)), '../lib');
+const GEN1 = new Set(['abs', 'floor', 'ceil', 'round', 'trunc', 'sqrt', 'fract', 'sign', 'saturate', 'sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'exp', 'exp2', 'log', 'log2']);
+const GEN2 = new Set(['min', 'max', 'step', 'pow', 'atan2']);
+export const LIBM = new Set(['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'exp', 'exp2', 'log', 'log2', 'pow', 'atan2']);
+const INT_OK = new Set(['abs', 'sign', 'min', 'max', 'clamp']);
+const INTRINSICS = [...GEN1, ...GEN2, 'clamp', 'mix', 'smoothstep', 'dot', 'length', 'distance', 'normalize', 'cross', 'reflect', 'len', 'key', 'now', 'restart', 'print', 'text', 'bits', 'from_bits'];
+const SCENE = { camera: 'Camera', sun: 'Sun', light: 'Light', fog: 'Fog', grade: 'Grade' };
+const KEYS = new Set(['Space', 'Enter', 'Escape', 'Tab', 'Backspace', 'ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight', 'AltLeft', 'AltRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End',
+  'Minus', 'Equal', 'Comma', 'Period', 'Slash', 'BracketLeft', 'BracketRight', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(c => 'Key' + c), ...'0123456789'.split('').map(c => 'Digit' + c)]);
+const HANDLERS = { start: [], tick: ['f32'], view: ['f32'], key: [], 'pointer move': ['vec2', 'vec2'], 'pointer down': ['vec2', 'i32'], 'pointer up': ['vec2', 'i32'], 'pointer wheel': ['f32'] };
+const CTX = {
+  pure: { what: 'a constant or initial value', ok: ['cpu'] },
+  sim: { what: 'simulation code', ok: ['cpu', 'state.read', 'state.write', 'print'] },
+  view: { what: '`on view`', ok: ['cpu', 'state.read', 'uniform.read', 'uniform.write', 'draw', 'print'] },
+  world: { what: 'a `world` block', ok: ['cpu', 'place', 'print'] },
+  mesh: { what: 'a `mesh` block', ok: ['cpu', 'geom', 'print'] },
+  gpu: { what: 'GPU code', ok: ['uniform.read'] },
+};
+const WHY = {
+  'state.write': '`on view` is read-only so rendering can never change the simulation; move the write to `on tick` or an input handler',
+  'state.read': 'compile-time and GPU code cannot see simulation state; pass values through a `uniform` or a per-draw `tint`',
+  'uniform.write': 'uniforms are set once per frame inside `on view`', 'uniform.read': 'uniforms only exist while rendering',
+  draw: 'drawing, cameras, lights and HUD calls belong in `on view`', place: '`place` belongs in the `world` block, which runs at compile time; use `draw` in `on view` for moving objects',
+  geom: 'mesh-building calls belong in a `mesh` block', cpu: 'surface, displace and sky code runs on the GPU', print: 'move the `print` to CPU code',
+};
+
+export function check(entry, readFile, diags, overrides = {}) {
+  const modules = new Map(), order = [], fns = [], meshes = [], materials = [], states = [], consts = [], uniforms = [], events = [], handlers = [], batches = new Map(), keys = new Map(), strings = [];
+  const err = (code, sp, msg, help, notes) => { diags.error(code, sp, msg, help, notes); return T.err; };
+  let core = null, rt = null;
+
+  // ---- modules
+  function load(path, sp, chain) {
+    if (modules.has(path)) {
+      const m = modules.get(path);
+      if (!m.ready) err('E0201', sp, 'modules import each other in a cycle', `cycle: ${[...chain, path].map(p => relative(process.cwd(), p)).join(' -> ')}`);
+      return m;
+    }
+    let text; try { text = readFile(path); } catch { if (sp) err('E0200', sp, `cannot find module \`${relative(process.cwd(), path)}\``, 'use a path relative to this file ending in .wl, or a library module such as "std/noise"'); else throw new Error(`cannot read ${path}`); return null; }
+    const file = diags.addFile(relative(process.cwd(), path) || path, text), lib = path.startsWith(LIB);
+    const m = { path, file, id: modules.size, lib, name: path.split('/').at(-1).replace(/\.wl$/, ''), syms: new Map(), ready: false };
+    modules.set(path, m); m.decls = parse(text, file, diags);
+    for (const d of m.decls) if (d.k === 'use') {
+      const target = d.path.startsWith('std/') ? resolve(LIB, d.path.slice(4) + '.wl') : resolve(dirname(path), d.path);
+      const dep = load(target, d.psp, [...chain, path]);
+      define(m, { k: 'module', name: d.name, target: dep, sp: d.nsp });
+    }
+    m.ready = true; order.push(m); return m;
+  }
+  function define(m, s) {
+    const prev = m.syms.get(s.name);
+    if (prev) return err('E0202', s.sp, `\`${s.name}\` is already defined in this module`, null, [{ msg: 'first defined here', sp: prev.sp }]);
+    if (!m.lib && (INTRINSICS.includes(s.name) || s.name in BUILTIN_TYPES)) err('E0202', s.sp, `\`${s.name}\` is built in and cannot be redefined`, 'pick another name');
+    s.mod = m; m.syms.set(s.name, s);
+  }
+  const globalNames = m => [...m.syms.keys(), ...(core ? core.syms.keys() : []), ...(rt ? [...rt.syms].filter(([, s]) => s.pub).map(([n]) => n) : [])];
+  const lookup = (m, n) => m.syms.get(n) ?? (core?.syms.get(n)?.pub ? core.syms.get(n) : null) ?? (rt?.syms.get(n)?.pub ? rt.syms.get(n) : null);
+
+  // ---- types and constants
+  function type(x, m) {
+    if (!x) return T.void;
+    if (x.k === 'tarray') {
+      const el = type(x.el, m), n = ceval(expr0(x.n, m));
+      if (el.k === 'array') return err('E0210', x.sp, 'arrays of arrays are not supported', 'use one array and compute the index, e.g. `grid[y * W + x]`');
+      if (!Number.isInteger(n) || n < 1) return err('E0211', x.n.sp, 'array length must be a positive i32 constant');
+      return arrayOf(el, n);
+    }
+    if (!x.mod && BUILTIN_TYPES[x.name]) return BUILTIN_TYPES[x.name];
+    let s;
+    if (x.mod) { const a = m.syms.get(x.mod); if (a?.k !== 'module') return err('E0212', x.sp, `\`${x.mod}\` is not an imported module`); s = a.target?.syms.get(x.name); if (s && !s.pub) return err('E0204', x.sp, `\`${x.name}\` is private to module \`${x.mod}\``, 'mark it `pub` to export it'); }
+    else s = lookup(m, x.name);
+    if (s?.k !== 'struct') return err('E0212', x.sp, `unknown type \`${x.name}\``, suggest(x.name, [...Object.keys(BUILTIN_TYPES), ...globalNames(m)]));
+    return struct(s);
+  }
+  function struct(s) {
+    if (s.ty.fields) return s.ty;
+    if (s.resolving) return err('E0213', s.sp, `struct \`${s.name}\` contains itself`);
+    s.resolving = true;
+    const fields = s.decl.fields.map(f => {
+      let ty = type(f.tyx, s.mod);
+      if (ty.k === 'array') ty = err('E0214', f.tyx.sp, 'struct fields cannot be arrays', 'keep a separate `state` array beside it');
+      return { name: f.name, ty, def: f.def, sp: f.sp };
+    });
+    const seen = new Set(); for (const f of fields) { if (seen.has(f.name)) err('E0202', f.sp, `field \`${f.name}\` is declared twice`); seen.add(f.name); }
+    s.ty.words = fields.reduce((a, f) => a + f.ty.words, 0); s.ty.fields = fields;
+    for (const f of fields) if (f.def) expect(expr0(f.def, s.mod, f.ty), f.ty, f.def.sp);
+    s.resolving = false; return s.ty;
+  }
+  // scalar compile-time evaluation over checked expressions
+  function ceval(e) {
+    if (!e) return; const f = Math.fround;
+    switch (e.k) {
+      case 'int': return e.v | 0; case 'float': return f(e.v); case 'bool': return e.v;
+      case 'name': case 'member': return e.ref?.k === 'const' && e.ref.ty.words === 1 ? ceval(e.ref.decl.e) : e.cv;
+      case 'un': { const a = ceval(e.a); return a === undefined ? a : e.op === '-' ? -a : !a; }
+      case 'call': { const a = ceval(e.args[0]); return e.call?.k === 'conv' && a !== undefined ? (e.ty === T.i32 ? Math.trunc(a) : f(a)) : undefined; }
+      case 'bin': {
+        const a = ceval(e.a), b = ceval(e.b); if (a === undefined || b === undefined || e.opfn) return;
+        const r = { '+': () => a + b, '-': () => a - b, '*': () => a * b, '/': () => e.ty === T.i32 ? (b ? Math.trunc(a / b) : undefined) : a / b, '%': () => b ? a % b : undefined, '<<': () => a << b, '>>': () => a >> b, '|': () => a | b, '&': () => a & b, '^': () => a ^ b,
+          '<': () => a < b, '>': () => a > b, '<=': () => a <= b, '>=': () => a >= b, '==': () => a === b, '!=': () => a !== b, '&&': () => a && b, '||': () => a || b }[e.op]();
+        return e.ty === T.i32 && r !== undefined ? r | 0 : e.ty === T.f32 && r !== undefined ? f(r) : r;
+      }
+    }
+  }
+
+  // ---- function bodies
+  let cur = null, scopes = [], mod = null, loops = 0; // cur collects effects and calls of the function being checked
+  const effect = (eff, sp, what) => cur?.direct.push({ eff, sp, what });
+  const callee = (fn, sp) => { cur?.calls.push({ fn, sp }); };
+  const local = n => { for (let i = scopes.length - 1; i >= 0; i--) if (scopes[i].has(n)) return scopes[i].get(n); };
+  function declare(name, ty, mut, sp, extra = {}) {
+    const prev = local(name);
+    if (prev) err('E0205', sp, `\`${name}\` is already in scope`, 'WorldLang has no shadowing; pick another name', [{ msg: 'first declared here', sp: prev.sp }]);
+    const v = { k: 'local', name, ty, mut, sp, used: false, ...extra }; scopes.at(-1).set(name, v); return v;
+  }
+  const popScope = () => { for (const v of scopes.pop().values()) if (!v.used && !v.param && v.name[0] !== '_' && !mod.lib) diags.warn('W0300', v.sp, `\`${v.name}\` is never used`, `remove it or rename it to \`_${v.name}\``); };
+  function expect(e, ty, sp = e.sp) {
+    if (same(e.ty, ty)) return e;
+    let help;
+    if (ty === T.f32 && e.ty === T.i32) help = e.k === 'int' ? `write \`${e.v}.0\`` : 'convert explicitly with `f32(...)`';
+    else if (ty === T.i32 && e.ty === T.f32) help = 'convert explicitly with `i32(...)` (truncates toward zero)';
+    else if (ty.k === 'vec' && e.ty === T.f32) help = `write \`${ty.name}(...)\` to use the same value for every component`;
+    err('E0203', sp, `expected ${ty.name}, found ${e.ty.name}`, help); return e;
+  }
+  // check an expression outside any function (constants, sizes, defaults)
+  function expr0(e, m, want) {
+    if (e.ty) return e;
+    const save = [cur, scopes, mod]; cur = { direct: [], calls: [], pureOnly: true }; scopes = [new Map()]; mod = m;
+    ex(e, want); checkContext({ name: 'constant', ...cur }, 'pure'); [cur, scopes, mod] = save; return e;
+  }
+  const ex = (e, want) => { e.ty = exInner(e, want) ?? T.err; return e; };
+
+  function resolveMember(e) { // module.name and timeline.name; returns true when handled
+    let s;
+    if (e.a.k === 'name') s = local(e.a.name) ? null : lookup(mod, e.a.name);
+    else if (e.a.k === 'member' && e.a.a.k === 'name' && !local(e.a.a.name)) { // module.timeline.track
+      const m = lookup(mod, e.a.a.name), t = m?.k === 'module' ? m.target?.syms.get(e.a.name) : null; if (t?.k === 'timeline' && t.pub) s = t;
+    }
+    if (s?.k === 'module') {
+      const t = s.target?.syms.get(e.name);
+      if (!s.target) { e.ref = null; return true; }
+      if (!t) err('E0206', e.nsp, `module \`${s.name}\` has no \`${e.name}\``, suggest(e.name, [...s.target.syms].filter(([, x]) => x.pub).map(([n]) => n)));
+      else if (!t.pub) err('E0204', e.nsp, `\`${e.name}\` is private to module \`${s.name}\``, 'mark it `pub` to export it', [{ msg: 'defined here', sp: t.sp }]);
+      e.ref = t?.pub ? t : null; return true;
+    }
+    if (s?.k === 'timeline') {
+      const t = s.members.get(e.name);
+      if (!t) err('E0206', e.nsp, `timeline \`${s.name}\` has no track or cue \`${e.name}\``, suggest(e.name, [...s.members.keys()]));
+      e.ref = t ?? null; return true;
+    }
+    return false;
+  }
+  function useSym(e, s) { // a symbol used as a value
+    if (!s) return T.err;
+    if (s.k === 'const') return constType(s);
+    if (s.k === 'cue') { e.cv = s.value; return T.f32; }
+    if (s.k === 'state') { if (!s.rt) effect('state.read', e.sp, `reads state \`${s.name}\``); return stateType(s); }
+    if (s.k === 'uniform') { effect('uniform.read', e.sp, `reads uniform \`${s.name}\``); return s.ty; }
+    return err('E0207', e.sp, `\`${s.name}\` is a ${s.k}, not a value`, s.k === 'fn' ? `call it: \`${s.name}(...)\`` : s.k === 'track' ? `sample it at a time: \`${s.tl.name}.${s.name}(t)\`` : null);
+  }
+  const constType = s => { if (s.ty) return s.ty; if (s.busy) return err('E0208', s.sp, `constant \`${s.name}\` depends on itself`); s.busy = true; const ty = type(s.decl.tyx, s.mod); if (s.name in overrides && s.mod.lib) s.decl.e = { k: ty === T.f32 ? 'float' : 'int', v: overrides[s.name], sp: s.sp }; expect(expr0(s.decl.e, s.mod, ty), ty); s.ty = ty; return ty; };
+  const stateType = s => s.ty ??= type(s.decl.tyx, s.mod);
+
+  function exInner(e, want) {
+    switch (e.k) {
+      case 'int': return T.i32; case 'float': return T.f32; case 'bool': return T.bool; case 'color': return T.vec3;
+      case 'str': return err('E0209', e.sp, 'strings can only be passed to `text`, `print` and `key`');
+      case 'name': {
+        const v = local(e.name); if (v) { v.used = true; e.ref = v; return v.ty; }
+        const s = lookup(mod, e.name); e.ref = s;
+        if (!s) return err('E0206', e.sp, `unknown name \`${e.name}\``, suggest(e.name, [...scopes.flatMap(s => [...s.keys()]), ...globalNames(mod), ...INTRINSICS]));
+        return useSym(e, s);
+      }
+      case 'member': {
+        if (resolveMember(e)) return useSym(e, e.ref);
+        const t = ex(e.a).ty; if (t === T.err) return t;
+        if (t.k === 'struct') { const f = t.fields.find(f => f.name === e.name); return f ? f.ty : err('E0206', e.nsp, `\`${t.name}\` has no field \`${e.name}\``, suggest(e.name, t.fields.map(f => f.name)) ?? `fields are ${t.fields.map(f => f.name).join(', ')}`); }
+        if ((t.k === 'vec' || t.k === 'quat') && /^[xyzw]{1,4}$/.test(e.name)) {
+          e.swz = [...e.name].map(c => 'xyzw'.indexOf(c));
+          if (Math.max(...e.swz) < t.n) return vecOf(e.swz.length);
+        }
+        return err('E0206', e.nsp, `${t.name} has no component \`${e.name}\``);
+      }
+      case 'index': {
+        const s = e.a.k === 'name' && !local(e.a.name) ? lookup(mod, e.a.name) : null;
+        if (s?.k === 'mesh') return err('E0207', e.sp, '`mesh` entries can only be used in `draw` and `place`');
+        ex(e.a); expect(ex(e.i), T.i32); const t = e.a.ty; if (t === T.err) return t;
+        if (t.k !== 'array') return err('E0215', e.sp, `${t.name} cannot be indexed`, t.k === 'vec' ? 'use .x .y .z .w' : null);
+        const c = ceval(e.i); if (c !== undefined && (c < 0 || c >= t.n)) err('E0216', e.i.sp, `index ${c} is outside this array of ${t.n}`, `valid indices are 0..${t.n - 1}`);
+        return t.el;
+      }
+      case 'un': { const t = ex(e.a).ty; if (t === T.err) return t; if (e.op === '!') return t === T.bool ? t : err('E0217', e.sp, `\`!\` needs bool, found ${t.name}`); return isNum(t) ? t : err('E0217', e.sp, `\`-\` cannot be applied to ${t.name}`); }
+      case 'bin': return bin(e, e.op, ex(e.a), ex(e.b));
+      case 'ifx': { expect(ex(e.c), T.bool); ex(e.a, want); ex(e.b, want); expect(e.b, e.a.ty); return e.a.ty; }
+      case 'array': case 'repeat': {
+        if (!cur.arrayOk) return err('E0218', e.sp, 'array literals are only allowed as the initial value of a const or state');
+        cur.arrayOk = false; const el = want?.k === 'array' ? want.el : null;
+        if (e.k === 'repeat') { ex(e.a, el); const n = ceval(expect(ex(e.n), T.i32)); if (!Number.isInteger(n) || n < 1) return err('E0211', e.n.sp, 'repeat count must be a positive i32 constant'); return arrayOf(e.a.ty, n); }
+        e.items.forEach(x => ex(x, el)); e.items.slice(1).forEach(x => expect(x, e.items[0].ty)); return arrayOf(e.items[0].ty, e.items.length);
+      }
+      case 'struct': {
+        const nm = e.name; const t = type(nm.k === 'name' ? { k: 'tname', name: nm.name, sp: nm.sp } : { k: 'tname', mod: nm.a.name, name: nm.name, sp: nm.sp }, mod);
+        if (t === T.err) { e.fields.forEach(f => ex(f.value)); return t; }
+        return fieldsOf(e, t, e.sp);
+      }
+      case 'call': return call(e);
+    }
+  }
+  function fieldsOf(e, t, sp) { // e.vals becomes the field values in declaration order; omitted fields use defaults
+    const given = new Map();
+    for (const f of e.fields) {
+      const d = t.fields.find(x => x.name === f.name);
+      if (!d) { err('E0206', f.sp, `\`${t.name}\` has no field \`${f.name}\``, suggest(f.name, t.fields.map(x => x.name)) ?? `fields are ${t.fields.map(x => x.name).join(', ')}`); ex(f.value); continue; }
+      if (given.has(f.name)) err('E0202', f.sp, `field \`${f.name}\` is set twice`);
+      expect(ex(f.value, d.ty), d.ty); given.set(f.name, f.value);
+    }
+    const missing = t.fields.filter(f => !given.has(f.name) && !f.def).map(f => f.name);
+    if (missing.length) err('E0219', sp, `missing field${missing.length > 1 ? 's' : ''} ${missing.map(m => `\`${m}\``).join(', ')} in \`${t.name}\``);
+    e.vals = t.fields.map(f => given.get(f.name) ?? f.def); return t;
+  }
+  function bin(e, op, a, b) {
+    const x = a.ty, y = b.ty; if (x === T.err || y === T.err) return ['==', '!=', '<', '>', '<=', '>=', '&&', '||'].includes(op) ? T.bool : T.err;
+    const bad = help => err('E0217', e.sp, `\`${op}\` cannot be applied to ${x.name} and ${y.name}`, help);
+    const mixHelp = (x === T.f32 && y === T.i32) || (x === T.i32 && y === T.f32) ? 'there are no implicit conversions; use `f32(...)`, `i32(...)` or a literal like `2.0`' : x.k === 'vec' && y === T.f32 ? `use \`${x.name}(...)\` for the scalar` : null;
+    if (op === '&&' || op === '||') return x === T.bool && y === T.bool ? T.bool : bad();
+    if (op === '==' || op === '!=') return same(x, y) && [T.f32, T.i32, T.bool].includes(x) ? T.bool : bad(mixHelp ?? (x.k === 'vec' ? 'compare a distance instead' : null));
+    if (['<', '>', '<=', '>='].includes(op)) return same(x, y) && (x === T.f32 || x === T.i32) ? T.bool : bad(mixHelp);
+    if (['&', '|', '^', '<<', '>>'].includes(op)) return x === T.i32 && y === T.i32 ? T.i32 : bad();
+    if (op === '*') {
+      const tr = core.syms.get('Transform')?.ty;
+      const f = x === T.quat && y === T.quat ? 'quat_mul' : x === T.quat && y === T.vec3 ? 'quat_rotate' : x === tr && y === tr ? 'transform_mul' : x === tr && y === T.vec3 ? 'transform_point' : null;
+      if (f) { e.opfn = core.syms.get(f); callee(e.opfn, e.sp); return e.opfn.ret; }
+    }
+    if ((op === '/' || op === '%') && x === T.i32 && ceval(b) === 0) return err('E0220', b.sp, 'division by zero');
+    if (op === '%') return same(x, y) && (x === T.f32 || x === T.i32) ? x : bad(mixHelp);
+    if (same(x, y) && isNum(x)) return x;
+    if ((op === '*' || op === '/') && x.k === 'vec' && y === T.f32) return x;
+    if (op === '*' && x === T.f32 && y.k === 'vec') return y;
+    return bad(mixHelp);
+  }
+  function call(e) {
+    const f = e.f, A = e.args, n = A.length;
+    const arity = (k, sig) => { if (n === k) return true; A.forEach(a => a.ty || a.k === 'str' || ex(a)); err('E0221', e.sp, `\`${sig ?? f.name}\` takes ${k} argument${k === 1 ? '' : 's'}, found ${n}`); return false; };
+    let s = null;
+    if (f.k === 'member') { if (!resolveMember(f)) { ex(f); return err('E0222', f.sp, 'only functions can be called', 'WorldLang has no methods; pass the value as an argument'); } s = f.ref; if (!s) { A.forEach(a => ex(a)); return T.err; } }
+    else if (f.k !== 'name') { ex(f); return err('E0222', f.sp, 'only functions can be called'); }
+    else {
+      const nm = f.name;
+      if (BUILTIN_TYPES[nm] && nm !== 'bool') return ctor(e, nm);
+      s = lookup(mod, nm);
+      if (!s || (mod.lib && INTRINSICS.includes(nm) && s.k !== 'fn')) {
+        if (INTRINSICS.includes(nm)) return intrinsic(e, nm, arity);
+        A.forEach(a => a.k === 'str' || ex(a));
+        return err('E0206', f.sp, `unknown function \`${nm}\``, suggest(nm, [...globalNames(mod), ...INTRINSICS, ...Object.keys(BUILTIN_TYPES)]));
+      }
+    }
+    if (s.k === 'track') { if (arity(1, `${s.tl.name}.${s.name}`)) expect(ex(A[0]), T.f32); e.call = { k: 'fn', fn: s.fn }; callee(s.fn, e.sp); return s.fn.ret; }
+    if (s.k !== 'fn') { A.forEach(a => ex(a)); return err('E0222', f.sp, `\`${s.name}\` is a ${s.k}, not a function`, s.k === 'event' ? `raise it with \`emit ${s.name}(...)\`` : s.k === 'struct' ? `build it with \`${s.name} { field: value }\`` : null); }
+    if (!arity(s.params.length, s.name)) return s.ret;
+    A.forEach((a, i) => { ex(a, s.params[i].ty); if (!same(a.ty, s.params[i].ty)) { expect(a, s.params[i].ty); } });
+    e.call = { k: 'fn', fn: s }; callee(s, e.sp); return s.ret;
+  }
+  function ctor(e, nm) {
+    const A = e.args, t = BUILTIN_TYPES[nm]; A.forEach(a => ex(a)); if (A.some(a => a.ty === T.err)) return t;
+    if (nm === 'f32' || nm === 'i32') {
+      if (A.length !== 1 || ![T.f32, T.i32, T.bool].includes(A[0].ty)) return err('E0223', e.sp, `\`${nm}(...)\` converts one f32, i32 or bool`);
+      e.call = { k: 'conv' }; return t;
+    }
+    const total = A.reduce((s, a) => s + (isFloaty(a.ty) ? a.ty.words : NaN), 0);
+    if (!(total === t.n || (A.length === 1 && A[0].ty === T.f32 && t !== T.quat))) return err('E0223', e.sp, `\`${nm}\` needs ${t.n} f32 components, found (${A.map(a => a.ty.name).join(', ')})`, A.some(a => a.ty === T.i32) ? 'integer literals are i32; write `1.0`' : null);
+    e.call = { k: 'ctor' }; return t;
+  }
+  function format(a) {
+    if (a.k !== 'str') { ex(a); err('E0209', a.sp, 'expected a string literal'); return; }
+    a.ty = T.str;
+    for (const p of a.parts) if (p.e) { const t = ex(p.e).ty; if (![T.f32, T.i32, T.bool, T.err].includes(t)) err('E0224', p.e.sp, `cannot format ${t.name}`, 'format its components separately'); }
+    else { let id = strings.indexOf(p.lit); if (id < 0) id = strings.push(p.lit) - 1; p.id = id; }
+  }
+  function intrinsic(e, nm, arity) {
+    const A = e.args; e.call = { k: 'intr', name: nm };
+    const typed = (...ts) => { if (!arity(ts.length)) return false; ts.forEach((t, i) => expect(ex(A[i]), t)); return true; };
+    if (nm === 'restart') { typed(); effect('state.write', e.sp, 'restarts the program'); return T.void; }
+    if (nm === 'now') { typed(); effect('state.read', e.sp, 'reads the simulation clock'); return T.f32; }
+    if (nm === 'bits') { typed(T.f32); return T.i32; }
+    if (nm === 'from_bits') { typed(T.i32); return T.f32; }
+    if (nm === 'key') {
+      if (!arity(1)) return T.bool;
+      if (A[0].k !== 'str') { err('E0209', A[0].sp, '`key` needs a literal key code such as "KeyW"'); return T.bool; }
+      e.slot = keySlot(A[0].v, A[0].sp); effect('state.read', e.sp, 'reads the keyboard'); return T.bool;
+    }
+    if (nm === 'len') { if (!arity(1)) return T.i32; const t = ex(A[0]).ty; if (t !== T.err && t.k !== 'array') err('E0215', A[0].sp, `\`len\` needs an array, found ${t.name}`); e.cv = t.n; cur.direct = cur.direct.filter(d => d.sp !== A[0].sp); return T.i32; }
+    if (nm === 'print') { effect('print', e.sp, 'prints'); if (arity(1)) format(A[0]); useRt('cmd_print', 'cmd_lit', 'cmd_i32', 'cmd_f32', 'cmd_end'); return T.void; }
+    if (nm === 'text') {
+      effect('draw', e.sp, 'draws HUD text'); if (!arity(5, 'text(position, size, colour, align, "...")')) return T.void;
+      [T.vec2, T.f32, T.vec4, T.f32].forEach((t, i) => expect(ex(A[i]), t)); format(A[4]); useRt('cmd_text', 'cmd_lit', 'cmd_i32', 'cmd_f32', 'cmd_end'); return T.void;
+    }
+    const need = { clamp: 3, mix: 3, smoothstep: 3, dot: 2, length: 1, distance: 2, normalize: 1, cross: 2, reflect: 2 }[nm] ?? (GEN1.has(nm) ? 1 : 2);
+    if (!arity(need)) return A[0]?.ty ?? T.err;
+    A.forEach(a => ex(a)); const t = nm === 'smoothstep' ? A[2].ty : A[0].ty; if (A.some(a => a.ty === T.err)) return ['dot', 'length', 'distance'].includes(nm) ? T.f32 : t;
+    const okT = nm === 'cross' ? t === T.vec3 : ['dot', 'length', 'distance', 'normalize', 'reflect'].includes(nm) ? t.k === 'vec' : isFloaty(t) || (t === T.i32 && INT_OK.has(nm));
+    if (!okT) return err('E0217', A[0].sp, `\`${nm}\` cannot be applied to ${t.name}`, t === T.i32 ? 'convert with `f32(...)`' : null);
+    if (LIBM.has(nm)) callee(core.syms.get('m_' + nm), e.sp);
+    if (nm === 'mix') { expect(A[1], t); if (A[2].ty !== T.f32) expect(A[2], t); return t; }
+    if (nm === 'smoothstep') { expect(A[0], T.f32); expect(A[1], T.f32); return t; }
+    A.slice(1).forEach(a => expect(a, t));
+    return ['dot', 'length', 'distance'].includes(nm) ? T.f32 : t;
+  }
+  const useRt = (...names) => names.forEach(n => cur.calls.push({ fn: rt.syms.get(n), sp: rt.syms.get(n)?.sp, internal: true }));
+  function keySlot(code, sp) {
+    if (!KEYS.has(code)) err('E0225', sp, `unknown key code \`${code}\``, suggest(code, [...KEYS]) ?? 'use KeyboardEvent.code names such as KeyW, ArrowUp or Space');
+    if (!keys.has(code)) keys.set(code, keys.size); return keys.get(code);
+  }
+
+  // ---- statements; returns true when the block always returns
+  function block(b) {
+    scopes.push(new Map()); let done = false, warned = false;
+    for (const s of b.body) { if (done && !warned) { diags.warn('W0301', s.sp, 'this code can never run'); warned = true; } done = stmt(s) || done; }
+    popScope(); return done;
+  }
+  function stmt(s) {
+    switch (s.k) {
+      case 'let': { const want = s.tyx ? type(s.tyx, mod) : null; ex(s.e, want); if (want) expect(s.e, want); let ty = want ?? s.e.ty;
+        if (ty === T.void) ty = err('E0203', s.e.sp, 'this call returns nothing');
+        if (ty.k === 'array') ty = err('E0218', s.sp, 'arrays cannot be copied into locals', 'index the state or const array directly');
+        s.v = declare(s.name, ty, s.mut, s.nsp); return false; }
+      case 'assign': {
+        const t = ex(s.target).ty; let r = s.target;
+        while ((r.k === 'member' && !r.ref) || r.k === 'index') { if (r.swz?.length > 1) err('E0226', r.sp, 'cannot assign to a swizzle', 'assign components one at a time'); r = r.a; }
+        const v = r.ref; if (v === null) { ex(s.e); return false; }
+        if (r.k !== 'name' && r.k !== 'member') err('E0226', s.target.sp, 'cannot assign to this expression');
+        else if (v?.k === 'local') { if (!v.mut) err('E0226', s.target.sp, `cannot assign to \`${v.name}\` because it is immutable`, v.loop ? 'loop variables cannot be changed' : v.param ? 'parameters are immutable; copy it into a `var`' : 'declare it with `var` instead of `let`', [{ msg: 'declared here', sp: v.sp }]); }
+        else if (v?.k === 'state') { if (v.mod !== mod) err('E0226', s.target.sp, `state \`${v.name}\` can only be changed inside its own module`, 'export a function that changes it'); if (!v.rt) effect('state.write', s.sp, `writes state \`${v.name}\``); }
+        else if (v?.k === 'uniform') effect('uniform.write', s.sp, `sets uniform \`${v.name}\``);
+        else if (v) err('E0226', s.target.sp, `cannot assign to ${v.k} \`${v.name ?? ''}\``);
+        ex(s.e, t); if (s.op === '=') expect(s.e, t); else { s.sp0 = s.sp; const r2 = bin(s, s.op[0], s.target, s.e); if (!same(r2, t)) err('E0203', s.sp, `\`${s.op}\` would change the type from ${t.name} to ${r2.name}`); }
+        if (t.k === 'array') err('E0218', s.sp, 'arrays cannot be assigned as a whole', 'loop over the elements');
+        return false;
+      }
+      case 'expr': { const t = ex(s.e).ty; if (t !== T.void && t !== T.err && !s.e.call?.fn?.attrs.discard) diags.warn('W0302', s.sp, `this ${t.name} result is ignored`); return false; }
+      case 'if': { expect(ex(s.c), T.bool); const a = block(s.a), b = s.b ? block(s.b) : false; return a && b; }
+      case 'while': { effect('cpu', s.sp, 'uses `while`'); expect(ex(s.c), T.bool); loops++; block(s.body); loops--; return false; }
+      case 'for': { expect(ex(s.lo), T.i32); expect(ex(s.hi), T.i32); scopes.push(new Map()); s.v = declare(s.name, T.i32, false, s.nsp, { loop: true, param: true }); loops++; block(s.body); loops--; popScope(); return false; }
+      case 'break': case 'continue': if (!loops) err('E0227', s.sp, `\`${s.k}\` outside a loop`); return false;
+      case 'return': { if (s.e) ex(s.e, cur.ret); const got = s.e ? s.e.ty : T.void; if (!same(got, cur.ret)) s.e ? (cur.ret === T.void ? err('E0203', s.sp, 'this block does not return a value') : expect(s.e, cur.ret)) : err('E0203', s.sp, `expected a ${cur.ret.name} return value`); return true; }
+      case 'scene': {
+        const sn = SCENE[s.name]; if (!sn) { s.fields.forEach(f => ex(f.value)); err('E0228', s.nsp, `unknown scene statement \`${s.name}\``, suggest(s.name, Object.keys(SCENE)) ?? `use one of ${Object.keys(SCENE).join(', ')}`); return false; }
+        effect('draw', s.sp, `sets the ${s.name}`); s.ty = fieldsOf(s, struct(core.syms.get(sn)), s.nsp); s.fn = rt.syms.get('set_' + s.name); callee(s.fn, s.sp); return false;
+      }
+      case 'draw': {
+        effect(s.bake ? 'place' : 'draw', s.sp, s.bake ? 'places static objects' : 'draws objects');
+        let me = s.mesh, idx = null; if (me.k === 'index') { idx = expect(ex(me.i), T.i32); me = me.a; }
+        const mesh = assetSym(me, 'mesh'), mat = assetSym(s.mat, 'material');
+        if (mesh && !!mesh.decl.count !== !!idx) err('E0229', s.mesh.sp, mesh.decl.count ? `\`${mesh.name}\` is a mesh array; pick one with \`${mesh.name}[i]\`` : `\`${mesh.name}\` is a single mesh, not an array`);
+        expect(ex(s.at), struct(core.syms.get('Transform'))); if (s.tint) expect(ex(s.tint), T.vec4);
+        if (mesh && mat) { const key = mesh.id + ':' + mat.id; if (!batches.has(key)) batches.set(key, { mesh, mat }); s.batch = batches.get(key); }
+        s.idx = idx; s.fn = rt.syms.get(s.bake ? 'place_inst' : 'draw_inst'); callee(s.fn, s.sp); return false;
+      }
+      case 'emit': {
+        effect('state.write', s.sp, 'emits an event'); let ev; if (s.f.k === 'member') { resolveMember(s.f); ev = s.f.ref; } else ev = lookup(mod, s.f.name);
+        if (ev?.k !== 'event') { s.args.forEach(a => ex(a)); if (ev !== null || s.f.k !== 'member') err('E0206', s.f.sp, `unknown event \`${s.f.name}\``, suggest(s.f.name ?? '', events.map(x => x.name))); return false; }
+        if (ev.params.length !== s.args.length) err('E0221', s.sp, `event \`${ev.name}\` carries ${ev.params.length} values, found ${s.args.length}`);
+        s.args.forEach((a, i) => { ex(a); if (ev.params[i]) expect(a, ev.params[i].ty); }); s.ev = ev; return false;
+      }
+    }
+  }
+  function assetSym(e, k) {
+    let s; if (e.k === 'name') s = lookup(mod, e.name); else if (e.k === 'member' && resolveMember(e)) { s = e.ref; if (!s) return null; }
+    if (s?.k === k) return s;
+    err('E0207', e.sp, s ? `\`${e.name}\` is a ${s.k}, expected a ${k}` : `unknown ${k} \`${e.name ?? '?'}\``, suggest(e.name ?? '', (k === 'mesh' ? meshes : materials).map(m => m.name))); return null;
+  }
+  function body(fn) {
+    cur = fn; mod = fn.mod; loops = 0; scopes = [new Map()];
+    for (const p of fn.params) p.v = declare(p.name, p.ty, false, p.sp, { param: true });
+    const done = block(fn.body); scopes = [];
+    if (fn.ret !== T.void && !done) err('E0230', fn.sp, `\`${fn.name}\` must return ${fn.ret.name} on every path`, 'add a `return` at the end or in the missing branch');
+    cur = null;
+  }
+  const mkFn = (m, name, sp, params, ret, b, attrs = {}) => { const fn = { k: 'fn', name, mod: m, sp, params, ret, body: b, attrs, direct: [], calls: [] }; if (attrs.eff) fn.fixed = [{ eff: attrs.eff, sp, what: `is a ${attrs.eff} operation` }]; fns.push(fn); return fn; };
+
+  // ---- effects: walk the call graph from each entry point and report the first offending path
+  function checkContext(fn, ctx) {
+    const { what, ok } = CTX[ctx], seen = new Set();
+    const walk = (f, path) => {
+      if (ctx === 'gpu' && path.slice(0, -1).some(p => p.fn === f)) { err('E0241', path.find(p => p.fn === f).sp, `\`${f.name}\` is recursive, which GPU code does not support`); return; }
+      if (seen.has(f)) return; if (f !== fn) seen.add(f);
+      for (const d of f.fixed ?? f.direct) if (!ok.includes(d.eff)) {
+        const top = path[0], notes = path.slice(1).map(p => ({ msg: 'through this call', sp: p.sp })).concat(top ? [{ msg: `${d.what} here`, sp: d.sp }] : []);
+        err('E0240', top?.sp ?? d.sp, top ? `${what} cannot call \`${top.fn.name}\`, which ${d.what}` : `${what} cannot do this: it ${d.what}`, WHY[d.eff], notes);
+      }
+      if (!f.fixed) for (const c of f.calls) if (c.fn && !c.internal && !(ctx === 'gpu' && c.fn.name.startsWith('m_') && c.fn.mod === core)) walk(c.fn, [...path, c]);
+    };
+    walk(fn, []);
+  }
+
+  // ---- driver
+  core = load(resolve(LIB, 'core.wl'), null, []); rt = load(resolve(LIB, 'rt.wl'), null, []);
+  const main = load(resolve(entry), null, []);
+  let program = null, sky = null; const world = [], entries = [];
+  for (const m of order) for (const d of m.decls) if (d.nsp && d.name && !['use', 'on'].includes(d.k)) define(m, { k: d.k, name: d.name, pub: d.pub, decl: d, sp: d.nsp, ty: d.k === 'struct' ? { k: 'struct', name: d.name, mod: m, words: 0 } : null });
+  for (const m of order) for (const s of m.syms.values()) if (s.k === 'struct') struct(s);
+  for (const m of order) for (const s of [...m.syms.values()]) {
+    const d = s.decl; if (d && (Object.keys(d.attrs).length && !m.lib)) err('E0231', s.sp, 'attributes are reserved for the standard library');
+    if (s.k === 'fn') { Object.assign(s, mkFn(m, s.name, s.sp, d.params.map(p => ({ ...p, ty: type(p.tyx, m) })), type(d.retx, m), d.body, d.attrs)); fns[fns.length - 1] = s;
+      for (const p of s.params) if (p.ty.k === 'array') err('E0218', p.sp, 'arrays cannot be passed as parameters', 'pass an index into a `state` or `const` array'); }
+    if (s.k === 'event') { s.params = d.params.map(p => ({ ...p, ty: type(p.tyx, m) })); s.id = events.push(s) - 1; s.handlers = []; for (const p of s.params) if (p.ty.k === 'array') err('E0218', p.sp, 'events cannot carry arrays'); }
+    if (s.k === 'state') { s.rt = !!d.attrs.rt; states.push(s); }
+    if (s.k === 'uniform') { s.slot = uniforms.push(s) - 1; s.ty = type(d.tyx, m); if (s.ty.words > 4 || !s.ty.words) err('E0232', s.sp, 'uniforms must be a scalar, vector or quat'); }
+    if (s.k === 'const') consts.push(s);
+  }
+  const arrayInit = (s, ty) => { const e = s.decl.e; if (e.ty || s.decl.attrs.baked) return; const save = [cur, scopes, mod]; cur = { direct: [], calls: [], arrayOk: ty.k === 'array' }; scopes = [new Map()]; mod = s.mod; ex(e, ty); expect(e, ty); checkContext({ name: s.name, ...cur }, 'pure'); s.initFns = cur.calls; [cur, scopes, mod] = save; };
+  for (const s of consts) { const ty = type(s.decl.tyx, s.mod); if (ty.k === 'array') { arrayInit(s, ty); s.ty = ty; } else constType(s); }
+  for (const s of [...states, ...uniforms]) arrayInit(s, s.k === 'state' ? stateType(s) : s.ty);
+  let meshId = 0;
+  for (const m of order) for (const s of m.syms.values()) {
+    const d = s.decl;
+    if (s.k === 'mesh') { s.id = meshId; s.count = 1; meshes.push(s); if (d.count) { const n = ceval(expr0(d.count, m)); if (!Number.isInteger(n) || n < 1 || n > 4096) err('E0211', d.count.sp, 'mesh array length must be an i32 constant from 1 to 4096'); else s.count = n; if (d.params.length !== 1) err('E0221', s.sp, `mesh array \`${s.name}\` needs one index parameter: \`mesh ${s.name}[N](i)\``); }
+      meshId += s.count; if (d.body) { s.fn = mkFn(m, 'mesh_' + s.name, s.sp, d.params.map(p => ({ ...p, ty: T.i32 })), T.void, d.body); entries.push([s.fn, 'mesh']); } else s.file = resolve(dirname(m.path), d.file); }
+    if (s.k === 'material') { s.id = materials.push(s) - 1; s.fns = {}; const S = n => struct(core.syms.get(n));
+      for (const [st, x] of Object.entries(d.stages)) { if (x.params.length !== 1) err('E0221', x.sp, `\`${st}\` takes one parameter`); s.fns[st] = mkFn(m, `${st}_${s.name}`, x.sp, x.params.slice(0, 1).map(p => ({ ...p, ty: S(st === 'surface' ? 'Fragment' : 'Vertex') })), st === 'surface' ? S('Surface') : T.vec3, x.body); entries.push([s.fns[st], 'gpu']); } }
+    if (s.k === 'timeline') timeline(s, m);
+  }
+  function timeline(s, m) {
+    const d = s.decl; s.members = new Map(); const num = e => { const v = ceval(expect(expr0(e, m), T.f32)); if (v === undefined) err('E0233', e.sp, 'timeline times must be compile-time constants'); return v ?? 0; };
+    const dur = num(d.dur); s.members.set('duration', { k: 'cue', name: 'duration', value: dur });
+    const add = (x, v) => { if (s.members.has(x.name)) err('E0202', x.sp, `\`${x.name}\` is already defined in this timeline`); s.members.set(x.name, v); };
+    for (const c of d.cues) { const v = num(c.e); if (v < 0 || v > dur) err('E0234', c.e.sp, `cue at ${v}s is outside the ${dur}s timeline`); add(c, { k: 'cue', name: c.name, value: v }); }
+    for (const t of d.tracks) {
+      const ty = type(t.tyx, m); if (!['linear', 'smooth', 'spline', 'step'].includes(t.mode)) err('E0235', t.msp, `unknown interpolation \`${t.mode}\``, 'use linear, smooth, spline or step');
+      if (t.mode !== 'step' && !(isFloaty(ty) || ty === T.quat)) err('E0235', t.tyx.sp, `${ty.name} tracks can only use \`step\``);
+      if (!t.keys.length) err('E0236', t.sp, `track \`${t.name}\` has no keys`);
+      let last = -1; const fn = mkFn(m, `${s.name}_${t.name}`, t.sp, [{ name: 't', ty: T.f32, sp: t.sp }], ty, null); fn.track = t; fn.direct = [{ eff: 'cpu', sp: t.sp, what: 'samples a timeline' }]; cur = fn; scopes = [new Map()]; mod = m;
+      for (const k of t.keys) { k.t = num(k.at); expect(ex(k.v, ty), ty);
+        if (k.t < last || (k.t === last && !k.cut)) err('E0237', k.at.sp, `key times must increase: ${k.t}s comes after ${last}s`, k.t === last ? 'write `cut` before the second key to jump at the same time' : null);
+        if (k.t > dur) err('E0234', k.at.sp, `key at ${k.t}s is outside the ${dur}s timeline`); last = k.t; }
+      cur = null; entries.push([fn, 'pure']); add(t, { k: 'track', name: t.name, tl: s, fn });
+    }
+  }
+  for (const m of order) for (const d of m.decls) {
+    const once = (prev, what) => { if (prev) err('E0202', d.sp, `only one \`${what}\` is allowed`); };
+    if (d.k === 'program') { if (m !== main) err('E0238', d.sp, '`program` belongs in the main file'); once(program, 'program'); program = { title: d.title }; const okF = { tick_rate: 'f32', frame_ms: 'f32', lod_px: 'f32', triangles: 'i32', draws: 'i32' };
+      for (const f of d.fields) { const t = okF[f.name]; if (!t) { err('E0206', f.sp, `unknown program setting \`${f.name}\``, suggest(f.name, Object.keys(okF)) ?? `settings are ${Object.keys(okF).join(', ')}`); continue; } const v = ceval(expect(expr0(f.value, m), T[t])); if (!(v > 0)) err('E0233', f.value.sp, `\`${f.name}\` must be a positive constant`); program[f.name] = v; } }
+    if (d.k === 'sky') { once(sky, 'sky'); if (d.params.length !== 1) err('E0221', d.sp, '`sky` takes one parameter, the view direction'); sky = mkFn(m, 'sky', d.sp, d.params.slice(0, 1).map(p => ({ ...p, ty: T.vec3 })), T.vec3, d.body); entries.push([sky, 'gpu']); }
+    if (d.k === 'world') { const f = mkFn(m, 'world', d.sp, [], T.void, d.body); world.push(f); entries.push([f, 'world']); }
+    if (d.k === 'on') {
+      const nm = d.name === 'pointer' ? `pointer ${d.sub}` : d.name; let tys = d.mod ? null : HANDLERS[nm]?.map(n => T[n]), ev = null;
+      if (!tys) { const src = d.mod ? m.syms.get(d.mod)?.target?.syms : m.syms; ev = src?.get(d.name); if (ev?.k !== 'event') { err('E0206', d.nsp, `unknown event \`${nm}\``, suggest(nm, [...Object.keys(HANDLERS), ...events.map(e => e.name)])); continue; } if (d.mod && !ev.pub) err('E0204', d.nsp, `event \`${d.name}\` is private to module \`${d.mod}\``); tys = ev.params.map(p => p.ty); }
+      if (tys.length !== d.params.length) { err('E0221', d.nsp, `\`on ${nm}\` provides ${tys.length} value${tys.length === 1 ? '' : 's'}, found ${d.params.length} name${d.params.length === 1 ? '' : 's'}`, tys.length ? `types are (${tys.map(t => t.name).join(', ')}); prefix a name with _ if unused` : null); continue; }
+      const fn = mkFn(m, 'on_' + nm.replace(' ', '_'), d.nsp, d.params.map((p, i) => ({ ...p, ty: tys[i] })), T.void, d.body);
+      const h = { on: nm, fn, slot: d.arg !== null && d.arg !== undefined ? keySlot(d.arg, d.nsp) : 0, down: d.sub === 'down' }; ev ? ev.handlers.push(h) : handlers.push(h); entries.push([fn, d.name === 'view' ? 'view' : 'sim']);
+    }
+  }
+  for (const f of fns) if (f.body) body(f);
+  for (const [f, c] of entries) checkContext(f, c);
+  if (!handlers.some(h => h.on === 'view') && !diags.errors.length) err('E0239', [main.file, 0, 1], 'this program never draws anything', 'add an `on view(alpha) { camera { ... } }` block');
+  if (diags.errors.length) throw new CompileError(diags);
+  return { main, modules: order, core, rt, fns, meshes, meshCount: meshId, materials, states, consts, uniforms, events, handlers, batches: [...batches.values()], keys, strings, program: { title: main.name, tick_rate: 60, frame_ms: 16.6, lod_px: 1, triangles: 2000000, draws: 1000, ...program }, sky, world };
+}

@@ -1,0 +1,64 @@
+// IR -> WebAssembly binary. No imports: the module is self-contained and exports its memory and entry points.
+const OP = { 'i32.eqz': 0x45, 'i32.eq': 0x46, 'i32.ne': 0x47, 'i32.lt_s': 0x48, 'i32.lt_u': 0x49, 'i32.gt_s': 0x4a, 'i32.le_s': 0x4c, 'i32.ge_s': 0x4e, 'i32.ge_u': 0x4f, 'f32.eq': 0x5b, 'f32.ne': 0x5c, 'f32.lt': 0x5d, 'f32.gt': 0x5e, 'f32.le': 0x5f, 'f32.ge': 0x60,
+  'i32.add': 0x6a, 'i32.sub': 0x6b, 'i32.mul': 0x6c, 'i32.div_s': 0x6d, 'i32.rem_s': 0x6f, 'i32.and': 0x71, 'i32.or': 0x72, 'i32.xor': 0x73, 'i32.shl': 0x74, 'i32.shr_s': 0x75,
+  'f32.abs': 0x8b, 'f32.neg': 0x8c, 'f32.ceil': 0x8d, 'f32.floor': 0x8e, 'f32.trunc': 0x8f, 'f32.nearest': 0x90, 'f32.sqrt': 0x91, 'f32.add': 0x92, 'f32.sub': 0x93, 'f32.mul': 0x94, 'f32.div': 0x95, 'f32.min': 0x96, 'f32.max': 0x97,
+  'f32.convert_i32_s': 0xb2, 'i32.reinterpret_f32': 0xbc, 'f32.reinterpret_i32': 0xbe };
+const VT = { i32: 0x7f, f32: 0x7d };
+const u = n => { const b = []; do { let x = n & 127; n >>>= 7; if (n) x |= 128; b.push(x); } while (n); return b; };
+const sl = n => { const b = []; for (;;) { const x = n & 127; n >>= 7; if ((n === 0 && !(x & 64)) || (n === -1 && x & 64)) { b.push(x); return b; } b.push(x | 128); } };
+const fbuf = new DataView(new ArrayBuffer(4)), f4 = v => { fbuf.setFloat32(0, v, true); return [0, 1, 2, 3].map(i => fbuf.getUint8(i)); };
+const enc = new TextEncoder(), str = s => { const b = enc.encode(s); return [...u(b.length), ...b]; };
+const TRAP_ADDR = 0;
+
+export function encode(m, { data = [], custom = {}, memBytes }) {
+  const types = [], typeIds = new Map(), typeOf = (ps, rs) => { const k = ps.join() + '>' + rs.join(); if (!typeIds.has(k)) typeIds.set(k, types.push([0x60, ...u(ps.length), ...ps.map(t => VT[t]), ...u(rs.length), ...rs.map(t => VT[t])]) - 1); return typeIds.get(k); };
+  const index = new Map(m.funcs.map((f, i) => [f, i])), tids = m.funcs.map(f => typeOf(f.locals.slice(0, f.params), f.results));
+  const code = m.funcs.map(f => {
+    const o = [], stack = [], w = (...b) => { for (const x of b) o.push(x); };
+    const ex = e => {
+      switch (e.o) {
+        case 'c': e.t === 'f32' ? w(0x43, ...f4(e.v)) : w(0x41, ...sl(e.v)); return;
+        case 'l': w(0x20, ...u(e.id)); return;
+        case 'u': ex(e.a); e.op === 'i32.trunc_sat_f32_s' ? w(0xfc, 0) : w(OP[e.op]); return;
+        case 'b': if (e.op === 'i32.min' || e.op === 'i32.max') { ex(e.a); ex(e.b); ex(e.a); ex(e.b); w(e.op === 'i32.min' ? 0x48 : 0x4a, 0x1b); return; } ex(e.a); ex(e.b); w(OP[e.op]); return;
+        case 'ld': ex(e.a); w(e.t === 'f32' ? 0x2a : 0x28, 2, ...u(e.off)); return;
+        case 'sel': ex(e.a); ex(e.b); ex(e.c); w(0x1b); return;
+      }
+    };
+    const br = lab => w(0x0c, ...u(stack.length - 1 - stack.lastIndexOf(lab))), trap = site => w(0x41, 0, 0x41, ...sl(site), 0x36, 2, TRAP_ADDR, 0x00);
+    const list = l => l.forEach(st);
+    const st = s => {
+      switch (s.o) {
+        case 'set': ex(s.e); w(0x21, ...u(s.id)); return;
+        case 'st': ex(s.a); ex(s.e); w(s.t === 'f32' ? 0x38 : 0x36, 2, ...u(s.off)); return;
+        case 'if': ex(s.c); w(0x04, 0x40); stack.push('if'); list(s.th); if (s.el.length) { w(0x05); list(s.el); } w(0x0b); stack.pop(); return;
+        case 'block': w(0x02, 0x40); stack.push(s.lab); list(s.body); w(0x0b); stack.pop(); return;
+        case 'loop': w(0x02, 0x40); stack.push(s.brk); w(0x03, 0x40); stack.push('L' + s.cont); w(0x02, 0x40); stack.push(s.cont); list(s.body); w(0x0b); stack.pop(); w(0x0c, 0, 0x0b); stack.pop(); w(0x0b); stack.pop(); return;
+        case 'for': ex(s.lo); w(0x21, ...u(s.v)); w(0x02, 0x40); stack.push(s.brk); w(0x03, 0x40); stack.push('L' + s.cont);
+          w(0x20, ...u(s.v)); ex(s.hi); w(0x4e, 0x0d, 1); w(0x02, 0x40); stack.push(s.cont); list(s.body); w(0x0b); stack.pop();
+          w(0x20, ...u(s.v), 0x41, 1, 0x6a, 0x21, ...u(s.v), 0x0c, 0, 0x0b); stack.pop(); w(0x0b); stack.pop(); return;
+        case 'br': br(s.lab); return;
+        case 'ret': s.es.forEach(ex); w(0x0f); return;
+        case 'call': s.args.forEach(ex); w(0x10, ...u(index.get(s.fn))); for (let i = s.outs.length - 1; i >= 0; i--) w(0x21, ...u(s.outs[i])); return;
+        case 'chk': ex(s.i); w(0x41, ...sl(s.n), 0x4f, 0x04, 0x40); trap(s.site); w(0x0b); return;
+        case 'nz': ex(s.e); w(0x45, 0x04, 0x40); trap(s.site); w(0x0b); return;
+        case 'ovf': ex(s.a); w(0x41, ...sl(-2147483648), 0x46); ex(s.b); w(0x41, ...sl(-1), 0x46, 0x71, 0x04, 0x40); trap(s.site); w(0x0b); return;
+        case 'trap': trap(s.site); return;
+      }
+    };
+    list(f.body); if (f.results.length) w(0x00); w(0x0b);
+    const runs = []; for (const t of f.locals.slice(f.params)) runs.at(-1)?.[1] === t ? runs.at(-1)[0]++ : runs.push([1, t]);
+    const head = [...u(runs.length), ...runs.flatMap(([n, t]) => [...u(n), VT[t]])];
+    return Uint8Array.from([...u(head.length + o.length), ...head, ...o]);
+  });
+  const parts = [Uint8Array.of(0, 0x61, 0x73, 0x6d, 1, 0, 0, 0)];
+  const section = (id, chunks) => { const n = chunks.reduce((s, c) => s + c.length, 0); parts.push(Uint8Array.from([id, ...u(n)]), ...chunks.map(c => c instanceof Uint8Array ? c : Uint8Array.from(c))); };
+  section(1, [u(types.length), ...types]); section(3, [u(tids.length), ...tids.map(u)]);
+  const pages = Math.ceil(memBytes / 65536); section(5, [[1, 1, ...u(pages), ...u(pages)]]);
+  const ex = Object.entries(m.exports); section(7, [u(ex.length + 1), [...str('memory'), 2, 0], ...ex.map(([n, f]) => [...str(n), 0, ...u(index.get(f))])]);
+  section(10, [u(code.length), ...code]);
+  if (data.length) section(11, [u(data.length), ...data.flatMap(({ addr, bytes }) => [[0, 0x41, ...sl(addr), 0x0b, ...u(bytes.length)], bytes])]);
+  for (const [name, bytes] of Object.entries(custom)) section(0, [str(name), bytes]);
+  const names = m.funcs.flatMap((f, i) => [...u(i), ...str(f.name)]), sub = [...u(m.funcs.length), ...names]; section(0, [str('name'), [1, ...u(sub.length), ...sub]]);
+  const total = parts.reduce((s, p) => s + p.length, 0), bin = new Uint8Array(total); let o = 0; for (const p of parts) { bin.set(p, o); o += p.length; } return bin;
+}

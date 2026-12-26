@@ -1,0 +1,131 @@
+// Thin host: loads one compiled .wasm, feeds input and time, copies buffers out. All behaviour lives in the module.
+import { createRenderer } from './render.js';
+import { drainCommands, vectorLayer } from './vector.js';
+import { qualityControl } from './quality.js';
+const $ = id => document.getElementById(id), q = new URLSearchParams(location.search), canvas = $('gpu'), hud = $('hud'), layer = vectorLayer(hud);
+const t0 = performance.now(), dec = new TextDecoder(), manual = q.has('manual');
+const dims = q.get('size')?.match(/^(\d{1,4})x(\d{1,4})$/)?.slice(1).map(Number);
+const forced = dims?.every(n => n >= 4 && n <= 4096) && dims[0]*dims[1] <= 8294400 ? dims : null;
+let quality, density, vectorOnly, needsSize, request;
+let prog, R, queue = [], acc = 0, last = 0, stopped = null, clock = 0, running = false;
+
+async function assets() {
+  if (typeof embedded !== 'undefined') {
+    const node = $('program'), [compressed, render, post] = embedded;
+    const bytes = Uint8Array.fromBase64 ? Uint8Array.fromBase64(node.textContent)
+      : Uint8Array.from(atob(node.textContent), c => c.charCodeAt(0));
+    node.remove();
+    const bin = compressed ? await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : bytes;
+    return [bin, render, post];
+  }
+  return Promise.all(['program.wasm', 'render.wgsl', 'post.wgsl'].map(async f => { const r = await fetch(f, { cache: 'no-store' }); if (!r.ok) throw new Error(`${f}: ${await r.text()}`); return f.endsWith('wasm') ? r.arrayBuffer() : r.text(); }));
+}
+async function load() {
+  const [bin, render, post] = await assets();
+  const mod = await WebAssembly.compile(bin), sec = n => WebAssembly.Module.customSections(mod, 'world.' + n)[0];
+  prog = { mod, meta: JSON.parse(dec.decode(sec('meta'))), sections: { wgsl: dec.decode(sec('wgsl')), vertices: sec('vertices'), indices: sec('indices') }, files: { render, post } };
+  vectorOnly = !prog.meta.batches.length && !prog.meta.sky;
+  if (!manual && !forced && !vectorOnly && q.get('quality') !== 'native') quality = qualityControl(prog.meta.budget.frame_ms);
+  document.title = prog.meta.title; const t1 = performance.now(); await boot(); size(); const t2 = performance.now(); await gpu(); wl.load = { fetchCompile: t1 - t0, boot: t2 - t1, gpu: performance.now() - t2 };
+  wl.coldLoadMs = performance.now() - t0; frame(0); if (R) await R.device.queue.onSubmittedWorkDone(); wl.firstFrameMs = performance.now() - t0; wl.ready = true; $('boot').remove(); if (!manual) start();
+}
+async function boot() { // fresh memory; also the recovery path after a trap
+  const inst = await WebAssembly.instantiate(prog.mod); prog.X = inst.exports; prog.mem = inst.exports.memory; prog.i32 = new Int32Array(prog.mem.buffer); prog.f32 = new Float32Array(prog.mem.buffer);
+  if (q.has('lod')) prog.f32[(prog.meta.layout.opts.addr >> 2) + 2] = +q.get('lod'); stopped = null; $('trap').hidden = true; queue = []; acc = 0; clock = 0; guard(() => prog.X.init());
+}
+async function gpu() {
+  if (vectorOnly) return;
+  R = await createRenderer(canvas, prog, prog.files, async info => {
+    console.warn('GPU device lost, rebuilding:', info.message);
+    wl.lost++;
+    await gpu();
+    wl.recovered++;
+  });
+  wl.renderer = R;
+}
+function guard(f) {
+  if (stopped) return false;
+  try { f(); return true; } catch (e) {
+    const s = prog.meta.sites[prog.i32[0] - 1]; stopped = s ? `${s.msg}\n${s.path}:${s.line}:${s.col}` : String(e.message ?? e); console.error('UnoriWorldLang trap: ' + stopped);
+    $('trap').hidden = false; $('trapmsg').textContent = stopped; return false;
+  }
+}
+const deliver = () => { for (const [f, ...a] of queue) guard(() => prog.X[f](...a)); queue = []; };
+const tick = () => { deliver(); if (guard(() => prog.X.tick())) clock += prog.meta.tick; drain(); };
+function frame(alpha) {
+  if (!guard(() => prog.X.view(alpha, canvas.width, canvas.height))) return false;
+  const drawn = R?.frame(clock + alpha * prog.meta.tick);
+  drain(true);
+  return !!drawn;
+}
+
+// Equal streams leave the DOM untouched. Compare as integers to preserve
+// bit-encoded i32 values, including values that would be NaNs as floats.
+let lastHud = new Int32Array(0), lastCount = -1;
+function drain(draw) {
+  const L = prog.meta.layout, { i32, f32 } = prog, a = L.cmd.addr >> 2, count = L.cmd_n.addr >> 2, n = i32[count];
+  if (!draw && !n) return;
+  if (draw) {
+    let i = 0;
+    if (n === lastCount) {
+      while (i < n && lastHud[i] === i32[a+i]) i++;
+      if (i === n) { i32[count] = 0; return; }
+    }
+    if (lastHud.length < n) lastHud = new Int32Array(n);
+    lastHud.set(i32.subarray(a+i, a+n), i);
+    lastCount = n;
+  }
+  for (const line of drainCommands(i32, f32, L, prog.meta.strings, draw ? layer : null).prints) console.log(line);
+}
+
+// ---- input: queued and delivered at the start of the next tick, in arrival order
+const pt = e => { const b = canvas.getBoundingClientRect(), k = 2 / b.height; return [(e.clientX - b.left - b.width / 2) * k, -(e.clientY - b.top - b.height / 2) * k, k]; }; let prev = null;
+const point = (kind, e, dy = 0) => { const [x, y] = pt(e), d = kind === 0 && prev ? [x - prev[0], y - prev[1]] : [0, dy]; prev = [x, y]; queue.push(['pointer', kind, x, y, d[0], d[1], e.button ?? 0]); };
+addEventListener('pointermove', e => point(0, e)); canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); point(1, e); }); addEventListener('pointerup', e => point(2, e)); addEventListener('pointercancel', e => point(2, e));
+canvas.addEventListener('wheel', e => { e.preventDefault(); point(3, e, e.deltaY / 100); }, { passive: false }); canvas.addEventListener('contextmenu', e => e.preventDefault());
+const key = down => e => { if (stopped && down && e.code === 'Enter') return restart(); const s = prog?.meta.keys[e.code]; if (s === undefined) return; e.preventDefault(); queue.push(['key', s, down]); };
+addEventListener('keydown', key(1)); addEventListener('keyup', key(0)); addEventListener('blur', () => { for (const s of Object.values(prog?.meta.keys ?? {})) queue.push(['key', s, 0]); }); $('restart').onclick = () => restart();
+const restart = async () => { R?.destroy(); await boot(); await gpu(); };
+
+function size() {
+  needsSize = false;
+  density = devicePixelRatio;
+  const aspect = prog?.meta.aspect;
+  const cssWidth = aspect ? Math.min(innerWidth, innerHeight * aspect) : innerWidth;
+  const cssHeight = aspect ? Math.min(innerHeight, innerWidth / aspect) : innerHeight;
+  if (aspect) {
+    $('stage').style.width = cssWidth + 'px';
+    $('stage').style.height = cssHeight + 'px';
+  }
+  const [w,h] = forced ?? [Math.max(1,cssWidth) * density, Math.max(1,cssHeight) * density];
+  const scale = forced ? 1 : Math.min(1, 4096 / Math.max(w,h), Math.sqrt(8294400 / (w*h))) * (quality?.scale ?? 1);
+  const width = Math.max(4, Math.round(w*scale)), height = Math.max(4, Math.round(h*scale));
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.width = width; canvas.height = height;
+    R?.redraw();
+  }
+  hud.setAttribute('viewBox', `0 0 ${720 * width / height} 720`);
+}
+addEventListener('resize', () => { if (running) needsSize = true; else size(); });
+function start() { if (running) return; running = true; last = performance.now(); request = requestAnimationFrame(loop); }
+function loop(now) {
+  if (!running) return; const t = performance.now(), dt = (now - last) / 1000; last = now; acc += Math.min(Math.max(dt, 0), 0.1); // a long stall slows the clock instead of spiralling
+  while (acc >= prog.meta.tick) { tick(); acc -= prog.meta.tick; }
+  if (needsSize || density !== devicePixelRatio) size();
+  if (!stopped && (vectorOnly || R.alive)) {
+    const drawn = frame(acc / prog.meta.tick);
+    if (quality?.update(dt * 1000, R.gpuTimes.at(-1), drawn)) needsSize = true;
+  }
+  wl.cpu.push(performance.now() - t); wl.intervals.push(dt * 1000); if (wl.cpu.length > 4000) { wl.cpu.shift(); wl.intervals.shift(); }
+  request = requestAnimationFrame(loop);
+}
+// Inspection hook for the test and benchmark tools. It can step, sample and read; it cannot change program logic.
+const wl = window.wl = {
+  ready: false, lost: 0, recovered: 0, cpu: [], intervals: [], get prog() { return prog; }, get renderScale() { return quality?.scale ?? 1; }, get trap() { return stopped; }, start, stop() { running = false; cancelAnimationFrame(request); }, step(n) { for (let i = 0; i < n; i++) tick(); }, frame, push: (...e) => queue.push(e), restart,
+  opts(o) { const p = prog.meta.layout.opts.addr >> 2; if ('px' in o) prog.f32[p] = o.px; if ('cull' in o) prog.f32[p + 1] = o.cull; if ('lod' in o) prog.f32[p + 2] = o.lod; R?.redraw(); },
+  async pixels(alpha = 0) { if (!R) throw new Error('Vector scenes have no 3D pixels'); guard(() => prog.X.view(alpha, canvas.width, canvas.height)); drain(true); return R.readback(clock + alpha * prog.meta.tick); },
+  state(n) { const s = prog.meta.state[n], A = /i32|bool/.test(s.type) ? prog.i32 : prog.f32, v = Array.from(A.subarray(s.addr >> 2, (s.addr >> 2) + s.words)); return v.length === 1 ? v[0] : v; },
+  hash() { const [a, b] = prog.meta.stateRange; let h = 2166136261; for (let i = a >> 2; i < b >> 2; i++) h = Math.imul(h ^ prog.i32[i], 16777619); return (h >>> 0).toString(16); },
+  stats() { const p = prog.meta.layout.stats.addr >> 2, s = Array.from(prog.i32.subarray(p, p + 16)), v = k => ({ instances: s[k * 4], triangles: s[k * 4 + 1], draws: s[k * 4 + 2], nodes: s[k * 4 + 3] }); return { views: [0, 1, 2, 3].map(v), triangles: s[1] + s[5] + s[9] + s[13], draws: s[2] + s[6] + s[10] + s[14], dynamic: prog.i32[prog.meta.layout.n_dyn.addr >> 2], lodPx: prog.f32[(prog.meta.layout.opts.addr >> 2) + 3] }; },
+};
+load().catch(e => { console.error(e); $('boot').textContent = e.message; $('boot').className = 'err'; });

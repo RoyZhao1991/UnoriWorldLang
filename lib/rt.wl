@@ -1,0 +1,276 @@
+// Frame runtime, compiled into every program: camera, sun cascades, instance buffers, visibility, detail selection, HUD stream.
+// The host only copies these buffers to the GPU. Constants in CAPS are set by the compiler for each program.
+const N_STATIC: i32 = 0      // instances placed by `world`, sorted so every BVH node covers one contiguous range
+const N_NODES: i32 = 1
+const N_MESH: i32 = 1
+const N_BATCH: i32 = 1
+const BUDGET_TRIS: i32 = 2000000
+const LOD_PX: f32 = 1.0
+const BAKE_V: i32 = 1
+const BAKE_T: i32 = 1
+const BAKE_P: i32 = 1
+const LODS: i32 = 5
+const VIEWS: i32 = 4         // camera + 3 shadow cascades
+const MAX_DYN: i32 = 4096
+const MAX_LIGHTS: i32 = 32
+
+pub struct Inst { pos: vec3, batch: i32, rot: quat, scale: vec3, pad: f32, tint: vec4 }
+struct Node { lo: vec3, skip: i32, hi: vec3, first: i32, count: i32 }
+struct Row { x: f32, y: f32, z: f32, w: f32 }
+struct LightRec { pos: vec3, radius: f32, color: vec3, pad: f32 }
+
+@rt @baked state insts: [Inst; N_STATIC + MAX_DYN] = [0; 1]
+@rt @baked state bounds: [vec4; N_STATIC + MAX_DYN] = [0; 1]   // world-space bounding spheres
+@rt @baked state nodes: [Node; N_NODES] = [0; 1]
+@rt @baked state mesh_sphere: [vec4; N_MESH] = [0; 1]
+@rt @baked state mesh_lods: [i32; N_MESH] = [0; 1]
+@rt @baked state lod_err: [f32; N_MESH * LODS] = [0; 1]          // geometric error divided by mesh radius
+@rt @baked state lod_tris: [i32; N_MESH * LODS] = [0; 1]
+@rt @baked state batch_mesh: [i32; N_BATCH] = [0; 1]
+
+@rt state frame: [vec4; 24] = [vec4(0.0); 24]
+@rt state lights: [LightRec; MAX_LIGHTS] = [LightRec { pos: vec3(0.0), radius: 0.0, color: vec3(0.0), pad: 0.0 }; MAX_LIGHTS]
+@rt state cam: Camera = Camera { eye: vec3(0.0, 2.0, 8.0), look: vec3(0.0) }
+@rt state sun: Sun = Sun { dir: vec3(0.0, 1.0, 0.0) }
+@rt state screen: vec2 = vec2(1280.0, 720.0)
+@rt state n_dyn: i32 = 0
+@rt state n_lights: i32 = 0
+@rt state opts: [f32; 4] = [LOD_PX, 1.0, 1.0, 0.0]              // lod threshold px, culling on, detail selection on
+@rt state planes: [vec4; 6] = [vec4(0.0); 6]
+@rt state hit_inst: [i32; N_STATIC + MAX_DYN] = [0; N_STATIC + MAX_DYN]
+@rt state hit_bucket: [i32; N_STATIC + MAX_DYN] = [0; N_STATIC + MAX_DYN]
+@rt state n_hit: i32 = 0
+@rt state visible: [i32; (N_STATIC + MAX_DYN) * VIEWS] = [0; (N_STATIC + MAX_DYN) * VIEWS]
+@rt state n_visible: i32 = 0
+@rt state first: [i32; N_BATCH * LODS * VIEWS] = [0; N_BATCH * LODS * VIEWS]
+@rt state count: [i32; N_BATCH * LODS * VIEWS] = [0; N_BATCH * LODS * VIEWS]
+@rt state stats: [i32; 16] = [0; 16]                             // per view: instances, triangles, draws, nodes tested
+@rt state cmd: [f32; 8192] = [0.0; 8192]
+@rt state cmd_n: i32 = 0
+
+// ---- scene statements
+@eff(draw) pub fn set_camera(c: Camera) { cam = c }
+@eff(draw) pub fn set_sun(s: Sun) { sun = s }
+@eff(draw) pub fn set_light(l: Light) { if n_lights < MAX_LIGHTS { lights[n_lights] = LightRec { pos: l.at, radius: l.radius, color: l.color, pad: 0.0 }; n_lights += 1 } }
+@eff(draw) pub fn set_fog(f: Fog) { frame[10] = vec4(f.color, f.density); frame[11] = vec4(f.falloff, f.base, f.shafts, 0.0) }
+@eff(draw) pub fn set_grade(g: Grade) { frame[12] = vec4(g.exposure, g.bloom, g.vignette, g.saturation); frame[13] = vec4(g.tint, g.fade) }
+@eff(draw) pub fn hud_size() -> vec2 { return vec2(720.0 * screen.x / screen.y, 720.0) }
+
+fn sphere_of(mesh: i32, x: Transform) -> vec4 {
+  let s = mesh_sphere[mesh]
+  return vec4(transform_point(x, s.xyz), s.w * max(abs(x.scale.x), max(abs(x.scale.y), abs(x.scale.z))))
+}
+@eff(draw) pub fn draw_inst(batch: i32, x: Transform, tint: vec4) {
+  let i = N_STATIC + n_dyn
+  insts[i] = Inst { pos: x.pos, batch: batch, rot: x.rot, scale: x.scale, pad: 0.0, tint: tint }
+  bounds[i] = sphere_of(batch_mesh[batch], x)
+  n_dyn += 1
+}
+
+// ---- compile-time builders, used by `world` and `mesh`
+@rt state placed: [Inst; BAKE_P] = [Inst { pos: vec3(0.0), batch: 0, rot: quat(0.0, 0.0, 0.0, 0.0), scale: vec3(0.0), pad: 0.0, tint: vec4(0.0) }; BAKE_P]
+@rt state n_placed: i32 = 0
+@rt state mv: [vec3; BAKE_V] = [vec3(0.0); BAKE_V]
+@rt state mn: [vec3; BAKE_V] = [vec3(0.0); BAKE_V]
+@rt state mu: [vec2; BAKE_V] = [vec2(0.0); BAKE_V]
+@rt state mt: [i32; BAKE_T] = [0; BAKE_T]
+@rt state n_vert: i32 = 0
+@rt state n_idx: i32 = 0
+@rt state mesh_opt: [f32; 4] = [0.6981317, 0.0, 0.0, 0.0]         // crease angle, sealed borders, bounds padding
+@eff(place) pub fn place_inst(batch: i32, x: Transform, tint: vec4) { placed[n_placed] = Inst { pos: x.pos, batch: batch, rot: x.rot, scale: x.scale, pad: 0.0, tint: tint }; n_placed += 1 }
+@eff(geom) pub fn mesh_begin() { n_vert = 0; n_idx = 0; mesh_opt[0] = 0.6981317; mesh_opt[1] = 0.0; mesh_opt[2] = 0.0; mesh_opt[3] = 0.0 }
+@discard @eff(geom) pub fn vert(p: vec3) -> i32 { return vert_full(p, vec3(0.0), vec2(0.0)) }
+@discard @eff(geom) pub fn vert_full(p: vec3, n: vec3, uv: vec2) -> i32 { mv[n_vert] = p; mn[n_vert] = n; mu[n_vert] = uv; n_vert += 1; return n_vert - 1 }
+@eff(geom) pub fn tri(a: i32, b: i32, c: i32) { mt[n_idx] = a; mt[n_idx + 1] = b; mt[n_idx + 2] = c; n_idx += 3 }
+@eff(geom) pub fn quad(a: i32, b: i32, c: i32, d: i32) { tri(a, b, c); tri(a, c, d) }
+@eff(geom) pub fn crease(angle: f32) { mesh_opt[0] = angle }      // edges sharper than this get hard normals
+@eff(geom) pub fn seal() { mesh_opt[1] = 1.0 }                    // keep open borders exact in every LOD so tiles meet without cracks
+// for meshes a material displaces, in mesh units: how far it moves the surface, and how much of that is lost when coarser LODs drop vertices
+@eff(geom) pub fn displaced(bound: f32, lod_error: f32) { mesh_opt[2] = bound; mesh_opt[3] = lod_error }
+
+// ---- HUD and print stream
+fn put(v: f32) { cmd[cmd_n] = v; cmd_n += 1 }
+@eff(draw) pub fn rect(pos: vec2, size: vec2, color: vec4, radius: f32) { put(1.0); put(pos.x); put(pos.y); put(size.x); put(size.y); put(color.x); put(color.y); put(color.z); put(color.w); put(radius) }
+@eff(draw) pub fn line(a: vec2, b: vec2, width: f32, color: vec4) {
+  put(8.0); put(a.x); put(a.y); put(b.x); put(b.y); put(width)
+  put(color.x); put(color.y); put(color.z); put(color.w)
+}
+@eff(draw) pub fn curve(a: vec2, b: vec2, c: vec2, d: vec2, width: f32, color: vec4) {
+  put(9.0); put(a.x); put(a.y); put(b.x); put(b.y); put(c.x); put(c.y); put(d.x); put(d.y); put(width)
+  put(color.x); put(color.y); put(color.z); put(color.w)
+}
+@eff(draw) pub fn radial(center: vec2, radius: f32, inner: vec4, outer: vec4) {
+  put(10.0); put(center.x); put(center.y); put(radius)
+  put(inner.x); put(inner.y); put(inner.z); put(inner.w)
+  put(outer.x); put(outer.y); put(outer.z); put(outer.w)
+}
+@eff(draw) pub fn circle(center: vec2, radius: f32, color: vec4) {
+  rect(center - vec2(radius), vec2(2.0 * radius), color, radius)
+}
+@eff(draw) pub fn cmd_text(pos: vec2, size: f32, color: vec4, align: f32) { put(2.0); put(pos.x); put(pos.y); put(size); put(color.x); put(color.y); put(color.z); put(color.w); put(align) }
+@eff(print) pub fn cmd_lit(id: i32) { put(3.0); put(f32(id)) }
+@eff(print) pub fn cmd_i32(v: i32) { put(4.0); put(from_bits(v)) }
+@eff(print) pub fn cmd_f32(v: f32, digits: i32) { put(5.0); put(v); put(f32(digits)) }
+@eff(print) pub fn cmd_end() { put(6.0) }
+@eff(print) pub fn cmd_print() { put(7.0) }
+
+// ---- visibility
+fn plane(k: i32, a: vec3, w: f32) { let l = 1.0 / max(length(a), 1.0e-9); planes[k] = vec4(a * l, w * l) }
+
+// `blur` is the world size the shadow filter smears over, two map texels (0 for the camera view): finer casters would not show
+fn add_hit(i: i32, lod_px: f32, k: f32, blur: f32) {
+  let b = bounds[i]
+  let dist = max(distance(b.xyz, cam.eye) - b.w, cam.near)
+  let batch = insts[i].batch
+  let mesh = batch_mesh[batch]
+  var lod = 0
+  let allowed = max(lod_px * dist / k, blur)   // world-space error this view cannot show
+  if opts[1] > 0.0 && b.w < allowed * (if blur > 0.0 { 0.6 } else { 0.5 }) { return }
+  if opts[2] > 0.0 {
+    let limit = allowed / b.w
+    for l in 1..mesh_lods[mesh] { if lod_err[mesh * LODS + l] <= limit { lod = l } }
+  }
+  let h = n_hit
+  hit_inst[h] = i
+  hit_bucket[h] = batch * LODS + lod
+  n_hit = h + 1
+}
+fn sphere_visible(b: vec4) -> bool {
+  for p in 0..6 { let q = planes[p]; if dot(q.xyz, b.xyz) + q.w < -b.w { return false } }
+  return true
+}
+// 0 outside, 1 crossing, 2 fully inside
+fn classify(lo: vec3, hi: vec3) -> i32 {
+  let c = (lo + hi) * 0.5
+  let h = (hi - lo) * 0.5
+  var inside = 2
+  for p in 0..6 {
+    let q = planes[p]
+    let s = dot(q.xyz, c) + q.w
+    let r = dot(abs(q.xyz), h)
+    if s < -r { return 0 }
+    if s < r { inside = 1 }
+  }
+  return inside
+}
+fn cull(view: i32, lod_px: f32, k: f32, blur: f32) {
+  let base = view * N_BATCH * LODS
+  var tested = 0
+  n_hit = 0
+  for b in 0..N_BATCH * LODS { count[base + b] = 0 }
+  if opts[1] > 0.0 {
+    var n = 0
+    while n < N_NODES && N_STATIC > 0 {
+      let c = classify(nodes[n].lo, nodes[n].hi)
+      let leaf = nodes[n].skip == n + 1
+      tested += 1
+      if c == 0 { n = nodes[n].skip } else if c == 1 && !leaf { n += 1 } else {
+        let f = nodes[n].first
+        for j in 0..nodes[n].count { if c == 2 || sphere_visible(bounds[f + j]) { add_hit(f + j, lod_px, k, blur) } }
+        n = nodes[n].skip
+      }
+    }
+    for i in N_STATIC..N_STATIC + n_dyn { if sphere_visible(bounds[i]) { add_hit(i, lod_px, k, blur) } }
+  } else {
+    for i in 0..N_STATIC + n_dyn { add_hit(i, lod_px, k, blur) }
+  }
+  for h in 0..n_hit { count[base + hit_bucket[h]] += 1 }
+  var tris = 0
+  var draws = 0
+  let start = n_visible
+  for b in 0..N_BATCH * LODS {
+    let c = count[base + b]
+    first[base + b] = n_visible
+    n_visible += c
+    if c > 0 { draws += 1; tris += c * lod_tris[batch_mesh[b / LODS] * LODS + b % LODS] }
+    count[base + b] = 0
+  }
+  for h in 0..n_hit {
+    let b = base + hit_bucket[h]
+    visible[first[b] + count[b]] = hit_inst[h]
+    count[b] += 1
+  }
+  stats[view * 4] = n_visible - start
+  stats[view * 4 + 1] = tris
+  stats[view * 4 + 2] = draws
+  stats[view * 4 + 3] = tested
+}
+
+// ---- frame
+@eff(draw) pub fn view_begin(w: f32, h: f32) {
+  screen = vec2(w, h); n_dyn = 0; n_lights = 0
+  sun = Sun { dir: vec3(0.3, 0.9, 0.2), color: vec3(0.0) }
+  set_fog(Fog { color: vec3(0.0) })
+  set_grade(Grade {})
+}
+fn split(k: i32) -> f32 { return sun.shadow_range * (if k == 0 { 0.12 } else { if k == 1 { 0.36 } else { 1.0 } }) }
+
+@eff(draw) pub fn view_end() {
+  let fwd = normalize(cam.look - cam.eye)
+  let right = normalize(cross(fwd, cam.up))
+  let up = cross(right, fwd)
+  let ty = tan(cam.fov * 0.5)
+  let tx = ty * screen.x / screen.y
+  let e = cam.eye
+  frame[0] = vec4(right / tx, -dot(right, e) / tx)
+  frame[1] = vec4(up / ty, -dot(up, e) / ty)
+  frame[2] = vec4(0.0, 0.0, 0.0, cam.near)
+  frame[3] = vec4(fwd, -dot(fwd, e))
+  frame[4] = vec4(e, frame[4].w)
+  frame[5] = vec4(right * tx, screen.x)
+  frame[6] = vec4(up * ty, screen.y)
+  frame[7] = vec4(fwd, cam.near)
+  let s = normalize(sun.dir)
+  frame[8] = vec4(s, sun.ambient)
+  frame[9] = vec4(sun.color, f32(n_lights))
+  // cascades: spheres around frustum slices, snapped to shadow texels so edges stay still
+  let sr = normalize(cross(if abs(s.y) > 0.99 { vec3(1.0, 0.0, 0.0) } else { vec3(0.0, 1.0, 0.0) }, s))
+  let su = cross(s, sr)
+  let t2 = tx * tx + ty * ty
+  var near = cam.near
+  for k in 0..3 {
+    let far = split(k)
+    let c = min((near + far) * 0.5 * (1.0 + t2), far)
+    let r = ceil(sqrt((far - c) * (far - c) + far * far * t2) * 8.0) / 8.0
+    let p = e + fwd * c
+    let texel = 2.0 * r / 2048.0
+    let cx = floor(dot(sr, p) / texel) * texel
+    let cy = floor(dot(su, p) / texel) * texel
+    let depth = 220.0 + r
+    frame[14 + k * 3] = vec4(sr / r, -cx / r)
+    frame[15 + k * 3] = vec4(su / r, -cy / r)
+    frame[16 + k * 3] = vec4(-s / depth, (dot(s, p) + 220.0) / depth)
+    frame[23] = if k == 0 { vec4(far, 0.0, 0.0, texel) } else { if k == 1 { vec4(frame[23].x, far, 0.0, frame[23].w) } else { vec4(frame[23].xy, far, frame[23].w) } }
+    near = far
+  }
+  let scale = screen.y / (2.0 * ty)
+  var px = opts[0]
+  for pass in 0..6 {   // coarsen until the whole frame fits the triangle budget; depends only on the camera and scene
+    n_visible = 0
+    plane(0, right / tx + fwd, -dot(right / tx + fwd, e))
+    plane(1, fwd - right / tx, -dot(fwd - right / tx, e))
+    plane(2, up / ty + fwd, -dot(up / ty + fwd, e))
+    plane(3, fwd - up / ty, -dot(fwd - up / ty, e))
+    plane(4, fwd, -dot(fwd, e))
+    plane(5, -fwd, dot(fwd, e) + cam.range)
+    cull(0, px, scale, 0.0)
+    var tris = stats[1]
+    for k in 0..3 {
+      if opts[2] > 0.0 && tris > BUDGET_TRIS && pass < 5 { break }   // already too many: the next pass starts over
+      let a = frame[14 + k * 3]
+      let b = frame[15 + k * 3]
+      let c = frame[16 + k * 3]
+      plane(0, a.xyz, a.w + 1.0)
+      plane(1, -a.xyz, 1.0 - a.w)
+      plane(2, b.xyz, b.w + 1.0)
+      plane(3, -b.xyz, 1.0 - b.w)
+      plane(4, -c.xyz, 1.0 - c.w)
+      planes[5] = vec4(0.0, 0.0, 0.0, 1.0)
+      if dot(sun.color, sun.color) > 0.0 { cull(1 + k, px * 2.0, scale, 4.0 / (length(a.xyz) * 2048.0)) } else { for b2 in 0..N_BATCH * LODS { count[(1 + k) * N_BATCH * LODS + b2] = 0 }; for q in 0..4 { stats[(1 + k) * 4 + q] = 0 } }
+      tris += stats[(1 + k) * 4 + 1]
+    }
+    opts[3] = px
+    if opts[2] <= 0.0 || tris <= BUDGET_TRIS { return }
+    px *= 1.6
+  }
+}

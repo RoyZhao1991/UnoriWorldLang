@@ -1,0 +1,283 @@
+// Checked AST -> scalar typed IR. Every WorldLang value is flattened to 32-bit scalars; control flow stays structured.
+// Expressions: {o:'c',t,v} const, {o:'l',t,id} local, {o:'u',op,t,a}, {o:'b',op,t,a,b}, {o:'ld',t,a,off} load, {o:'sel',t,c,a,b}.
+// Statements: set, st(ore), if, for, loop, block, br, ret, call, chk (index obligation), nz (non-zero obligation), trap.
+import { T, scalars, fieldOffset } from './types.mjs';
+
+const I = v => ({ o: 'c', t: 'i32', v: v | 0 }), F = v => ({ o: 'c', t: 'f32', v: Math.fround(v) });
+const U = (op, t, a) => ({ o: 'u', op, t, a }), B = (op, t, a, b) => ({ o: 'b', op, t, a, b });
+const fadd = (a, b) => B('f32.add', 'f32', a, b), fsub = (a, b) => B('f32.sub', 'f32', a, b), fmul = (a, b) => B('f32.mul', 'f32', a, b), fdiv = (a, b) => B('f32.div', 'f32', a, b);
+const iadd = (a, b) => B('i32.add', 'i32', a, b), imul = (a, b) => B('i32.mul', 'i32', a, b), eq = (a, b) => B('i32.eq', 'i32', a, b);
+const cmp = (op, a, b) => B(op, 'i32', a, b);
+const LOOP_LIMIT = 1 << 24, EVQ = 256;
+const hasLoad = e => e.o === 'ld' || ['a', 'b', 'c'].some(k => e[k]?.o && hasLoad(e[k]));
+
+export function lower(prog, { bake = false } = {}) {
+  const { core, rt } = prog, DT = Math.fround(1 / prog.program.tick_rate);
+  const out = { funcs: [], sites: [], layout: {}, exports: {}, stateRange: null };
+  // ---- memory layout (bytes)
+  let top = 64;
+  const alloc = (words, align = 16) => { top = Math.ceil(top / align) * align; const a = top; top += words * 4; return a; };
+  const nk = Math.max(1, prog.keys.size), evWords = 1 + Math.max(0, ...prog.events.map(e => e.params.reduce((s, p) => s + p.ty.words, 0)));
+  const isRt = s => s.rt;
+  for (const s of prog.states) if (isRt(s)) { s.addr = alloc(s.ty.words); out.layout[s.name] = { addr: s.addr, words: s.ty.words }; }
+  for (const s of prog.consts) if (s.ty.k === 'array') s.addr = alloc(s.ty.words);
+  const uniBase = alloc(4 * Math.max(1, prog.uniforms.length)); prog.uniforms.forEach((u, i) => { u.addr = uniBase + i * 16; });
+  out.layout.uniforms = { addr: uniBase, words: 4 * Math.max(1, prog.uniforms.length) };
+  const stateBase = alloc(0, 16), TICKS = alloc(1, 4), RESTART = alloc(1, 4), HEAD = alloc(1, 4), TAIL = alloc(1, 4), KEYS = alloc(nk, 4), QUEUE = alloc(EVQ * evWords, 4);
+  for (const s of prog.states) if (!isRt(s)) { s.addr = alloc(s.ty.words, 4); out.layout['state:' + s.mod.name + '.' + s.name] = { addr: s.addr, words: s.ty.words, type: s.ty.name }; }
+  out.stateRange = [stateBase, top]; out.memBytes = top;
+
+  // ---- function lowering
+  let fn, cur, labels;
+  const done = new Map(), queue = [];
+  const newLocal = t => { fn.locals.push(t); return fn.locals.length - 1; };
+  const L = id => ({ o: 'l', t: fn.locals[id], id });
+  const emit = s => { cur.push(s); };
+  const tmp = e => { if (e.o === 'c' || (e.o === 'l' && e.tmp)) return e; const id = newLocal(e.t); emit({ o: 'set', id, e }); return { ...L(id), tmp: true }; };
+  const into = f => { const save = cur, body = []; cur = body; f(); cur = save; return body; };
+  const site = (sp, msg) => out.sites.push({ sp, msg });      // 1-based id
+  const label = () => fn.labels++;
+  const ref = f => { if (!done.has(f)) { done.set(f, null); queue.push(f); } return f; };
+  const callFn = (f, args) => { ref(f); const outs = scalars(f.ret).map(newLocal); emit({ o: 'call', fn: f, args, outs }); return outs.map(id => ({ ...L(id), tmp: true })); };
+  const coreFn = n => core.syms.get(n), rtFn = n => rt.syms.get(n);
+  const hasCall = list => list.some(s => s.o === 'call' || ['th', 'el', 'body'].some(k => s[k] && hasCall(s[k])));
+
+  // operands evaluate left to right; earlier loads are pinned before a later operand's call can change state
+  function multi(exprs) {
+    const vals = [];
+    for (const e of exprs) {
+      const mark = cur.length, v = val(e);
+      if (cur.length > mark && hasCall(cur.slice(mark))) {
+        const pins = [];
+        for (const w of vals) w.forEach((x, i) => { if (hasLoad(x)) { const id = newLocal(x.t); pins.push({ o: 'set', id, e: x }); w[i] = { ...L(id), tmp: true }; } });
+        cur.splice(mark, 0, ...pins);
+      }
+      vals.push(v);
+    }
+    return vals;
+  }
+  function place(e) { // memory or local storage behind a name/member/index chain, or null for plain values
+    if (e.k === 'name' || (e.k === 'member' && e.ref !== undefined)) {
+      const s = e.ref; if (!s) return null;
+      if (s.k === 'local') return { ids: s.ids, ty: s.ty };
+      if (s.k === 'state' || s.k === 'uniform' || (s.k === 'const' && s.ty.k === 'array')) return { a: I(0), off: s.addr, ty: s.ty };
+      return null;
+    }
+    if (e.k === 'member') {
+      if (e.swz && e.swz.length > 1) return null;
+      const p = place(e.a); if (!p) return null;
+      const o = e.swz ? e.swz[0] : fieldOffset(p.ty, e.name), n = e.ty.words;
+      return p.ids ? { ids: p.ids.slice(o, o + n), ty: e.ty } : { a: p.a, off: p.off + o * 4, ty: e.ty };
+    }
+    if (e.k === 'index') {
+      const p = place(e.a), i = tmp(val(e.i)[0]);
+      emit({ o: 'chk', i, n: p.ty.n, site: site(e.sp, `index out of range for ${p.ty.name}`) });
+      const bytes = p.ty.el.words * 4;
+      if (i.o === 'c') return { a: I(0), off: p.off + i.v * bytes, ty: e.ty };
+      return { a: tmp(imul(i, I(bytes))), off: p.off, ty: e.ty };
+    }
+    return null;
+  }
+  const load = p => p.ids ? p.ids.map(L) : scalars(p.ty).map((t, i) => ({ o: 'ld', t, a: p.a, off: p.off + i * 4 }));
+  const isPlace = e => ['name', 'member', 'index'].includes(e.k);
+
+  function val(e) {
+    switch (e.k) {
+      case 'int': return [I(e.v)]; case 'float': return [F(e.v)]; case 'bool': return [I(e.v ? 1 : 0)]; case 'color': return e.v.map(F);
+      case 'name': case 'member': case 'index': {
+        if (e.cv !== undefined) return [F(e.cv)];
+        if (e.ref?.k === 'const' && e.ref.ty.k !== 'array') return val(e.ref.decl.e);
+        const p = place(e); if (p) return load(p);
+        const b = val(e.a); if (e.swz) return e.swz.map(i => b[i]);
+        const o = fieldOffset(e.a.ty, e.name); return b.slice(o, o + e.ty.words);
+      }
+      case 'un': { const a = val(e.a); return a.map(x => e.op === '!' ? U('i32.eqz', 'i32', x) : x.t === 'f32' ? U('f32.neg', 'f32', x) : B('i32.sub', 'i32', I(0), x)); }
+      case 'bin': return binary(e);
+      case 'ifx': {
+        const c = val(e.c)[0]; let va, vb; const sa = into(() => { va = val(e.a); }), sb = into(() => { vb = val(e.b); });
+        if (!sa.length && !sb.length && va.length <= 4) { const k = va.length > 1 ? tmp(c) : c; return va.map((x, i) => ({ o: 'sel', t: x.t, c: k, a: x, b: vb[i] })); }
+        const ids = va.map(x => newLocal(x.t)); va.forEach((x, i) => sa.push({ o: 'set', id: ids[i], e: x })); vb.forEach((x, i) => sb.push({ o: 'set', id: ids[i], e: x }));
+        emit({ o: 'if', c, th: sa, el: sb }); return ids.map(L);
+      }
+      case 'struct': return multi(e.vals).flat();
+      case 'call': return call(e);
+    }
+    throw new Error('lower: ' + e.k);
+  }
+  function arith(op, ty, a, b, sp) { // op on flattened operands; ty is the result type
+    if (a.length === 1 && b.length > 1) { const s = tmp(a[0]); a = b.map(() => s); }
+    if (b.length === 1 && a.length > 1) { const s = tmp(b[0]); b = a.map(() => s); }
+    return a.map((x, i) => {
+      const y = b[i], f = x.t === 'f32', name = { '+': 'add', '-': 'sub', '*': 'mul', '/': f ? 'div' : 'div_s' }[op];
+      if (op === '%' && f) { const p = tmp(x), q = tmp(y); return fsub(p, fmul(q, U('f32.trunc', 'f32', fdiv(p, q)))); }
+      if ((op === '/' || op === '%') && !f) { const q = tmp(y); emit({ o: 'nz', e: q, site: site(sp, 'division by zero') }); return B(op === '%' ? 'i32.rem_s' : 'i32.div_s', 'i32', x, q); }
+      return B(`${x.t}.${name}`, x.t, x, y);
+    });
+  }
+  function binary(e) {
+    if (e.opfn) return callFn(e.opfn, multi([e.a, e.b]).flat());
+    if (e.op === '&&' || e.op === '||') {
+      const a = val(e.a)[0]; let b; const sb = into(() => { b = val(e.b)[0]; });
+      if (!sb.length) return [B(e.op === '&&' ? 'i32.and' : 'i32.or', 'i32', a, b)];
+      const id = newLocal('i32'); emit({ o: 'set', id, e: a }); sb.push({ o: 'set', id, e: b });
+      emit(e.op === '&&' ? { o: 'if', c: L(id), th: sb, el: [] } : { o: 'if', c: L(id), th: [], el: sb }); return [L(id)];
+    }
+    const [a, b] = multi([e.a, e.b]), f = a[0].t === 'f32';
+    const c = { '==': 'eq', '!=': 'ne', '<': f ? 'lt' : 'lt_s', '>': f ? 'gt' : 'gt_s', '<=': f ? 'le' : 'le_s', '>=': f ? 'ge' : 'ge_s' }[e.op];
+    if (c) return [cmp(`${a[0].t}.${c}`, a[0], b[0])];
+    const bit = { '&': 'and', '|': 'or', '^': 'xor', '<<': 'shl', '>>': 'shr_s' }[e.op];
+    if (bit) return [B('i32.' + bit, 'i32', a[0], b[0])];
+    return arith(e.op, e.ty, a, b, e.sp);
+  }
+  const sum = xs => xs.reduce((a, b) => fadd(a, b));
+  const dot = (a, b) => sum(a.map((x, i) => fmul(x, b[i])));
+  const fmin = (a, b) => B(a.t + '.min', a.t, a, b), fmax = (a, b) => B(a.t + '.max', a.t, a, b);
+  const len = a => { const s = a.map(tmp); return U('f32.sqrt', 'f32', dot(s, s)); };
+  function call(e) {
+    const c = e.call;
+    if (c.k === 'fn') return callFn(c.fn, multi(e.args).flat());
+    if (c.k === 'conv') { const a = val(e.args[0])[0], from = e.args[0].ty; return [e.ty === T.i32 ? (from === T.f32 ? U('i32.trunc_sat_f32_s', 'i32', a) : a) : from === T.f32 ? a : U('f32.convert_i32_s', 'f32', a)]; }
+    if (c.k === 'ctor') { const v = multi(e.args).flat(); if (v.length === 1 && e.ty.words > 1) { const s = tmp(v[0]); return Array(e.ty.words).fill(s); } return v; }
+    const n = c.name;
+    if (n === 'restart') { emit({ o: 'st', t: 'i32', a: I(0), off: RESTART, e: I(1) }); return []; }
+    if (n === 'now') return [fmul(U('f32.convert_i32_s', 'f32', { o: 'ld', t: 'i32', a: I(0), off: TICKS }), F(DT))];
+    if (n === 'key') return [{ o: 'ld', t: 'i32', a: I(0), off: KEYS + e.slot * 4 }];
+    if (n === 'len') return [I(e.cv)];
+    if (n === 'print' || n === 'text') {
+      const fmt = e.args.at(-1); callFn(rtFn(n === 'print' ? 'cmd_print' : 'cmd_text'), multi(e.args.slice(0, -1)).flat());
+      for (const p of fmt.parts) if (p.e) { const v = val(p.e); p.e.ty === T.f32 ? callFn(rtFn('cmd_f32'), [v[0], I(p.digits)]) : callFn(rtFn('cmd_i32'), v); } else callFn(rtFn('cmd_lit'), [I(p.id)]);
+      callFn(rtFn('cmd_end'), []); return [];
+    }
+    const A = multi(e.args), a = A[0], f = a[0].t === 'f32';
+    const map1 = g => a.map(x => g(x)), zip = g => a.map((x, i) => g(x, A[1][i]));
+    switch (n) {
+      case 'bits': return [U('i32.reinterpret_f32', 'i32', a[0])]; case 'from_bits': return [U('f32.reinterpret_i32', 'f32', a[0])];
+      case 'abs': return f ? map1(x => U('f32.abs', 'f32', x)) : [(x => fmax(x, B('i32.sub', 'i32', I(0), x)))(tmp(a[0]))];
+      case 'floor': case 'ceil': case 'trunc': case 'sqrt': return map1(x => U('f32.' + n, 'f32', x));
+      case 'round': return map1(x => U('f32.nearest', 'f32', x));
+      case 'fract': return map1(x => { const t = tmp(x); return fsub(t, U('f32.floor', 'f32', t)); });
+      case 'sign': return map1(x => { const t = tmp(x); return f ? fsub(U('f32.convert_i32_s', 'f32', cmp('f32.gt', t, F(0))), U('f32.convert_i32_s', 'f32', cmp('f32.lt', t, F(0)))) : B('i32.sub', 'i32', cmp('i32.gt_s', t, I(0)), cmp('i32.lt_s', t, I(0))); });
+      case 'saturate': return map1(x => fmin(fmax(x, F(0)), F(1)));
+      case 'min': return zip((x, y) => f ? fmin(x, y) : fmin(tmp(x), tmp(y))); case 'max': return zip((x, y) => f ? fmax(x, y) : fmax(tmp(x), tmp(y)));
+      case 'step': return zip((edge, x) => U('f32.convert_i32_s', 'f32', cmp('f32.ge', x, edge)));
+      case 'clamp': return a.map((x, i) => f ? fmin(fmax(x, A[1][i]), A[2][i]) : fmin(tmp(fmax(tmp(x), tmp(A[1][i]))), tmp(A[2][i])));
+      case 'mix': { const t = A[2].map(tmp); return a.map((x, i) => { const p = tmp(x); return fadd(p, fmul(fsub(A[1][i], p), t[i] ?? t[0])); }); }
+      case 'smoothstep': { const lo = tmp(a[0]), hi = tmp(A[1][0]); return A[2].map(x => { const t = tmp(fmin(fmax(fdiv(fsub(x, lo), fsub(hi, lo)), F(0)), F(1))); return fmul(fmul(t, t), fsub(F(3), fmul(F(2), t))); }); }
+      case 'dot': return [dot(a.map(tmp), A[1].map(tmp))];
+      case 'length': return [len(a)]; case 'distance': return [len(zip(fsub))];
+      case 'normalize': { const v = a.map(tmp), l = tmp(len(v)), k = tmp({ o: 'sel', t: 'f32', c: cmp('f32.gt', l, F(0)), a: fdiv(F(1), l), b: F(0) }); return v.map(x => fmul(x, k)); }
+      case 'cross': { const p = a.map(tmp), q = A[1].map(tmp); return [0, 1, 2].map(i => { const j = (i + 1) % 3, k = (i + 2) % 3; return fsub(fmul(p[j], q[k]), fmul(p[k], q[j])); }); }
+      case 'reflect': { const v = a.map(tmp), m = A[1].map(tmp), d = tmp(fmul(F(2), dot(v, m))); return v.map((x, i) => fsub(x, fmul(d, m[i]))); }
+    }
+    return a.map((x, i) => callFn(coreFn('m_' + n), A.length > 1 ? [x, A[1][i]] : [x])[0]); // sin, cos, pow ...
+  }
+
+  function store(p, vs) {
+    if (vs.length > 1 && vs.some(v => v.o !== 'c')) vs = vs.map(tmp); // the value is complete before any word is written
+    vs.forEach((v, i) => emit(p.ids ? { o: 'set', id: p.ids[i], e: v } : { o: 'st', t: v.t, a: p.a, off: p.off + i * 4, e: v }));
+  }
+  const block = b => b.body.forEach(stmt);
+  function stmt(s) {
+    switch (s.k) {
+      case 'let': { const v = val(s.e); s.v.ids = v.map(x => newLocal(x.t)); v.forEach((e, i) => emit({ o: 'set', id: s.v.ids[i], e })); return; }
+      case 'assign': {
+        if (s.op === '=') { const v = val(s.e).map(x => hasLoad(x) ? tmp(x) : x), p = place(s.target); return store(p, v); }
+        const v = val(s.e).map(tmp), p = place(s.target); return store(p, arith(s.op[0], s.target.ty, load(p), v, s.sp));
+      }
+      case 'expr': val(s.e); return;
+      case 'if': { const c = val(s.c)[0]; emit({ o: 'if', c, th: into(() => block(s.a)), el: s.b ? into(() => block(s.b)) : [] }); return; }
+      case 'while': {
+        const brk = label(), cont = label(), n = newLocal('i32'), id = site(s.sp, `\`while\` ran more than ${LOOP_LIMIT} times`); emit({ o: 'set', id: n, e: I(0) }); labels.push([brk, cont]);
+        emit({ o: 'loop', brk, cont, body: into(() => { const c = val(s.c)[0]; emit({ o: 'if', c: U('i32.eqz', 'i32', c), th: [{ o: 'br', lab: brk }], el: [] }); emit({ o: 'set', id: n, e: iadd(L(n), I(1)) }); emit({ o: 'if', c: cmp('i32.gt_s', L(n), I(LOOP_LIMIT)), th: [{ o: 'trap', site: id }], el: [] }); block(s.body); }) });
+        labels.pop(); return;
+      }
+      case 'for': {
+        const [lo, hi] = multi([s.lo, s.hi]).map(x => tmp(x[0])), v = newLocal('i32'), brk = label(), cont = label(); s.v.ids = [v]; labels.push([brk, cont]);
+        emit({ o: 'for', v, lo, hi, brk, cont, body: into(() => block(s.body)) }); labels.pop(); return;
+      }
+      case 'break': emit({ o: 'br', lab: labels.at(-1)[0] }); return; case 'continue': emit({ o: 'br', lab: labels.at(-1)[1] }); return;
+      case 'return': emit({ o: 'ret', es: s.e ? val(s.e) : [] }); return;
+      case 'scene': callFn(s.fn, multi(s.vals).flat()); return;
+      case 'draw': {
+        const idx = s.idx ? tmp(val(s.idx)[0]) : I(0); if (s.idx) emit({ o: 'chk', i: idx, n: s.batch.mesh.count, site: site(s.sp, `mesh index out of range for ${s.batch.mesh.name}[${s.batch.mesh.count}]`) });
+        const xf = val(s.at), tint = s.tint ? val(s.tint) : [1, 1, 1, 1].map(F); callFn(s.fn, [iadd(I(s.batch.base), idx), ...xf, ...tint]); return;
+      }
+      case 'emit': {
+        const v = multi(s.args).flat().map(tmp), i = tmp({ o: 'ld', t: 'i32', a: I(0), off: TAIL }); emit({ o: 'chk', i, n: EVQ, site: site(s.sp, `more than ${EVQ} events queued in one tick`) });
+        const a = tmp(imul(i, I(evWords * 4))); emit({ o: 'st', t: 'i32', a, off: QUEUE, e: I(s.ev.id) }); v.forEach((x, k) => emit({ o: 'st', t: x.t, a, off: QUEUE + 4 + k * 4, e: x }));
+        emit({ o: 'st', t: 'i32', a: I(0), off: TAIL, e: iadd(i, I(1)) }); return;
+      }
+    }
+  }
+  function track(f) { // piecewise function of t; keys inside one cut group interpolate, `cut` starts a new group
+    const ks = f.track.keys, mode = f.track.mode, t = L(0), V = k => val(k.v).map(tmp);
+    const leaf = i => { // key i is the last key at or before t
+      const a = ks[i], b = ks[i + 1]; if (!b || b.cut || mode === 'step') return emit({ o: 'ret', es: val(a.v) });
+      let u = tmp(fdiv(fsub(t, F(a.t)), F(b.t - a.t))); if (!i) u = tmp(fmax(u, F(0))); const p = V(a), q = V(b);
+      if (mode === 'smooth') u = tmp(fmul(fmul(u, u), fsub(F(3), fmul(F(2), u))));
+      if (f.ret === T.quat) return emit({ o: 'ret', es: callFn(coreFn('slerp'), [...p, ...q, u]) });
+      if (mode !== 'spline') return emit({ o: 'ret', es: p.map((x, k) => fadd(x, fmul(fsub(q[k], x), u))) });
+      const prev = !a.cut && ks[i - 1], nxt = ks[i + 2] && !ks[i + 2].cut && ks[i + 2], h = b.t - a.t, P = prev && V(prev), N = nxt && V(nxt); // Catmull-Rom with uneven key spacing
+      const u2 = tmp(fmul(u, u)), u3 = tmp(fmul(u2, u)), h01 = tmp(fsub(fmul(F(3), u2), fmul(F(2), u3))), h10 = tmp(fadd(fsub(u3, fmul(F(2), u2)), u)), h11 = tmp(fsub(u3, u2));
+      emit({ o: 'ret', es: p.map((x, k) => {
+        const d = tmp(fsub(q[k], x)), m0 = P ? fmul(fsub(q[k], P[k]), F(h / (b.t - prev.t))) : d, m1 = N ? fmul(fsub(N[k], x), F(h / (nxt.t - a.t))) : d;
+        return sum([x, fmul(d, h01), fmul(m0, h10), fmul(m1, h11)]);
+      }) });
+    };
+    const tree = (lo, hi) => { if (lo === hi) return leaf(lo); const m = (lo + hi + 1) >> 1; emit({ o: 'if', c: cmp('f32.lt', t, F(ks[m].t)), th: into(() => tree(lo, m - 1)), el: into(() => tree(m, hi)) }); };
+    tree(0, ks.length - 1);
+  }
+  function func(name, params, results, f) {
+    fn = { name, params: params.length, locals: [...params], results, body: [], labels: 0 }; labels = []; cur = fn.body; f(params.map((_, i) => L(i))); out.funcs.push(fn); return fn;
+  }
+  function user(f) {
+    const ps = f.params.flatMap(p => scalars(p.ty));
+    const g = func(`${f.mod.name}.${f.name}`, ps, scalars(f.ret), () => {
+      let k = 0; for (const p of f.params) { const n = p.ty.words; if (p.v) p.v.ids = Array.from({ length: n }, (_, i) => k + i); k += n; }
+      f.track ? track(f) : block(f.body);
+    });
+    g.src = f; done.set(f, g);
+  }
+  function initStorage(s) {
+    if (s.decl.attrs.baked) return;
+    const e = s.decl.e, el = s.ty.k === 'array' ? s.ty.el.words * 4 : 0;
+    if (e.k === 'repeat') {
+      const v = val(e.a).map(tmp); if (v.every(x => x.o === 'c' && Object.is(x.v, 0)) && s.rt) return; // wasm memory starts zeroed
+      const i = newLocal('i32'); emit({ o: 'for', v: i, lo: I(0), hi: I(s.ty.n), brk: label(), cont: label(), body: into(() => { const a = tmp(imul(L(i), I(el))); v.forEach((x, k) => emit({ o: 'st', t: x.t, a, off: s.addr + k * 4, e: x })); }) });
+    } else if (e.k === 'array') e.items.forEach((x, i) => store({ a: I(0), off: s.addr + i * el }, val(x)));
+    else store({ a: I(0), off: s.addr }, val(e));
+  }
+  const exp = (name, params, f) => { out.exports[name] = func(name, params, [], f); };
+  const internal = (name, params, f) => { const g = { name, params: [], ret: T.void }; done.set(g, func(name, params, [], f)); return g; };
+  const invoke = (g, args = []) => emit({ o: 'call', fn: g, args, outs: [] });
+  const on = n => prog.handlers.filter(h => h.on === n), st0 = (off, v) => emit({ o: 'st', t: 'i32', a: I(0), off, e: I(v) }), ld0 = off => ({ o: 'ld', t: 'i32', a: I(0), off });
+
+  // batch bases must exist before any draw/place is lowered
+  let nb = 0; for (const b of prog.batches) { b.base = nb; nb += b.mesh.count; } out.batchCount = nb;
+
+  const reset = internal('reset', [], () => { [TICKS, RESTART, HEAD, TAIL].forEach(a => st0(a, 0));
+    if (prog.events.length) { const i = newLocal('i32'); emit({ o: 'for', v: i, lo: I(0), hi: I(EVQ * evWords), brk: label(), cont: label(), body: into(() => emit({ o: 'st', t: 'i32', a: tmp(imul(L(i), I(4))), off: QUEUE, e: I(0) })) }); } // so a restart restores the state byte for byte
+    for (const s of prog.states) if (!isRt(s)) initStorage(s); for (const h of on('start')) callFn(h.fn, []); });
+  exp('init', [], () => { for (const s of prog.states) if (isRt(s)) initStorage(s); for (const s of prog.consts) if (s.ty.k === 'array') initStorage(s); for (const u of prog.uniforms) store({ a: I(0), off: u.addr }, val(u.decl.e)); if (!bake) invoke(reset); });
+  if (bake) {
+    exp('bake_mesh', ['i32'], ([id]) => { callFn(rtFn('mesh_begin'), []); for (const m of prog.meshes) if (m.fn) emit({ o: 'if', c: B('i32.and', 'i32', cmp('i32.ge_s', id, I(m.id)), cmp('i32.lt_s', id, I(m.id + m.count))), th: into(() => callFn(m.fn, m.fn.params.length ? [B('i32.sub', 'i32', id, I(m.id))] : [])), el: [] }); });
+    exp('bake_world', [], () => prog.world.forEach(w => callFn(w, [])));
+  } else {
+    const drain = internal('drain_events', [], () => { // FIFO; handlers may emit further events
+      const brk = label(), cont = label();
+      emit({ o: 'loop', brk, cont, body: into(() => {
+        const h = tmp(ld0(HEAD)); emit({ o: 'if', c: eq(h, ld0(TAIL)), th: [{ o: 'br', lab: brk }], el: [] });
+        const a = tmp(imul(h, I(evWords * 4))), id = tmp({ o: 'ld', t: 'i32', a, off: QUEUE }); emit({ o: 'st', t: 'i32', a: I(0), off: HEAD, e: iadd(h, I(1)) });
+        for (const ev of prog.events) if (ev.handlers.length) emit({ o: 'if', c: eq(id, I(ev.id)), th: into(() => { const ts = ev.params.flatMap(p => scalars(p.ty)), v = ts.map((t, k) => tmp({ o: 'ld', t, a, off: QUEUE + 4 + k * 4 })); ev.handlers.forEach(x => callFn(x.fn, v)); }), el: [] });
+      }) }); st0(HEAD, 0); st0(TAIL, 0);
+    });
+    exp('tick', [], () => { for (const h of on('tick')) callFn(h.fn, [F(DT)]); if (prog.events.length) invoke(drain); emit({ o: 'st', t: 'i32', a: I(0), off: TICKS, e: iadd(ld0(TICKS), I(1)) }); emit({ o: 'if', c: ld0(RESTART), th: into(() => invoke(reset)), el: [] }); });
+    exp('key', ['i32', 'i32'], ([k, d]) => { emit({ o: 'chk', i: k, n: nk, site: site([0, 0, 1], 'key slot') }); const a = tmp(imul(k, I(4))); emit({ o: 'if', c: eq({ o: 'ld', t: 'i32', a, off: KEYS }, d), th: [{ o: 'ret', es: [] }], el: [] }); emit({ o: 'st', t: 'i32', a, off: KEYS, e: d }); for (const h of on('key')) emit({ o: 'if', c: B('i32.and', 'i32', eq(k, I(h.slot)), eq(d, I(+h.down))), th: into(() => callFn(h.fn, [])), el: [] }); });
+    exp('pointer', ['i32', 'f32', 'f32', 'f32', 'f32', 'i32'], ([k, x, y, dx, dy, b]) => ['move', 'down', 'up', 'wheel'].forEach((n, i) => { for (const h of on('pointer ' + n)) emit({ o: 'if', c: eq(k, I(i)), th: into(() => callFn(h.fn, i === 0 ? [x, y, dx, dy] : i === 3 ? [dy] : [x, y, b])), el: [] }); }));
+    exp('view', ['f32', 'f32', 'f32'], ([alpha, w, h]) => { callFn(rtFn('view_begin'), [w, h]); for (const v of on('view')) callFn(v.fn, [alpha]); callFn(rtFn('view_end'), []); });
+  }
+  while (queue.length) user(queue.shift());
+  const walk = list => { for (const s of list) { if (s.o === 'call') s.fn = done.get(s.fn); for (const k of ['th', 'el', 'body']) if (s[k]) walk(s[k]); } };
+  for (const f of out.funcs) walk(f.body);
+  out.tickSeconds = DT; return out;
+}

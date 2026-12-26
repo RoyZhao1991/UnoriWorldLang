@@ -1,0 +1,108 @@
+// Driver: check -> bake (compile-time Wasm run of mesh and world blocks) -> assets -> final module with embedded data.
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { relative, basename } from 'node:path';
+import { drainCommands } from '../runtime/vector.js';
+export { drainCommands };
+import { Diags, CompileError } from './diag.mjs';
+import { check } from './check.mjs';
+import { lower } from './lower.mjs';
+import { optimize, classify, irSize } from './opt.mjs';
+import { encode } from './wasm.mjs';
+import { emitWgsl } from './wgsl.mjs';
+import { parseObj, finish, buildLods, sphere, buildBvh, LODS } from './mesh.mjs';
+
+const BAKE = { BAKE_V: 262144, BAKE_T: 1572864, BAKE_P: 65536 };
+export const defaultRead = p => readFileSync(p, 'utf8');
+
+// Unchanged meshes keep their LODs while this process lives, so `wl run` recompiles logic edits quickly.
+const cache = new Map();
+function processed(r, noLod) {
+  const h = createHash('sha1'); for (const a of [r.pos, r.nrm, r.uv, r.idx, [r.crease, r.seal, +noLod]]) h.update(Float32Array.from(a)); const key = h.digest('hex');
+  if (cache.size > 4096) cache.clear();
+  if (!cache.has(key)) { const m = finish(r, r.crease); cache.set(key, { m, lods: noLod ? [{ idx: Uint32Array.from(m.idx), err: 0 }] : buildLods(m, r.seal > 0) }); }
+  return cache.get(key);
+}
+
+export function checkOnly(entry, { readFile = defaultRead } = {}) {
+  const diags = new Diags(); try { const prog = check(entry, readFile, diags); emitWgsl(prog, diags); } catch (e) { if (!(e instanceof CompileError)) throw e; } return diags;
+}
+export function trapMessage(sites, id, fallback) { const s = sites[id - 1]; return s ? `${s.msg} at ${s.path}:${s.line}:${s.col}` : fallback; }
+const siteInfo = (ir, diags) => ir.sites.map(s => ({ msg: s.msg, ...diags.pos(s.sp) }));
+
+export function compile(entry, { readFile = defaultRead, opt = true, passes, noLod = false, verify, portable = false } = {}) {
+  const T0 = performance.now(), ms = {}, lap = (k, t) => { ms[k] = +(performance.now() - t).toFixed(1); };
+  let t = performance.now(); const diags = new Diags(), first = check(entry, readFile, diags); const wgsl = emitWgsl(first, diags); if (diags.errors.length) throw new CompileError(diags); lap('check', t);
+
+  // ---- stage 1: run `mesh` and `world` blocks at compile time
+  t = performance.now();
+  const needBake = first.meshes.some(m => m.fn) || first.world.length; let baked = { placed: [] }; const raw = new Map();
+  for (const m of first.meshes) if (m.file) { let txt; try { txt = readFile(m.file); } catch { diags.error('E0250', m.decl.psp, `cannot read mesh file \`${relative(process.cwd(), m.file)}\``, 'the path is relative to this source file'); throw new CompileError(diags); } try { raw.set(m.id, { ...parseObj(txt), crease: 0.6981317, seal: 0, pad: 0, loss: 0 }); } catch (e) { diags.error('E0251', m.decl.psp, `cannot import mesh: ${e.message}`); throw new CompileError(diags); } }
+  if (needBake) {
+    const d2 = new Diags(), p2 = check(entry, readFile, d2, { ...BAKE, N_MESH: Math.max(1, first.meshCount), N_BATCH: 1 }), ir = lower(p2, { bake: true }); optimize(ir);
+    const { exports: X } = new WebAssembly.Instance(new WebAssembly.Module(encode(ir, { memBytes: ir.memBytes }))), L = ir.layout, sites = siteInfo(ir, d2);
+    const i32 = new Int32Array(X.memory.buffer), f32 = new Float32Array(X.memory.buffer), at = n => L[n].addr >> 2;
+    const guard = (sp, what, f) => { try { f(); } catch (e) { const s = ir.sites[i32[0] - 1]; diags.error('E0252', s && diags.files[s.sp[0]] && !diags.files[s.sp[0]].path.includes('lib/') ? s.sp : sp, `${what} failed at compile time: ${s ? trapMessage(sites, i32[0]) : e.message}`); throw new CompileError(diags); } };
+    X.init();
+    for (const m of first.meshes) if (m.fn) for (let k = 0; k < m.count; k++) {
+      guard(m.sp, `mesh \`${m.name}${m.decl.count ? `[${k}]` : ''}\``, () => X.bake_mesh(m.id + k));
+      const nv = i32[at('n_vert')], ni = i32[at('n_idx')], o = at('mesh_opt'), bad = i32.subarray(at('mt'), at('mt') + ni).find(i => i < 0 || i >= nv);
+      if (!ni || bad !== undefined) { diags.error('E0253', m.sp, ni ? `mesh \`${m.name}\` uses vertex ${bad}, but only ${nv} exist` : `mesh \`${m.name}\` has no triangles`, 'build it with `vert`, `tri` and `quad`'); throw new CompileError(diags); }
+      const grab = (n, c) => Array.from(f32.subarray(at(n), at(n) + c)); raw.set(m.id + k, { pos: grab('mv', nv * 3), nrm: grab('mn', nv * 3), uv: grab('mu', nv * 2), idx: Array.from(i32.subarray(at('mt'), at('mt') + ni)), crease: f32[o], seal: f32[o + 1], pad: f32[o + 2], loss: f32[o + 3] });
+    }
+    guard(first.world[0]?.sp ?? [0, 0, 1], '`world`', () => X.bake_world());
+    const n = i32[at('n_placed')], a = at('placed'); for (let k = 0; k < n; k++) baked.placed.push({ i: i32.slice(a + k * 16, a + k * 16 + 16), f: f32.slice(a + k * 16, a + k * 16 + 16) });
+    baked.log = drainCommands(i32, f32, L, p2.strings).prints;
+  }
+  lap('bake', t);
+
+  // ---- stage 2: LODs, bounds, spatial index
+  t = performance.now();
+  const N = Math.max(1, first.meshCount), info = { sphere: new Float32Array(N * 4), lods: new Int32Array(N), err: new Float32Array(N * LODS), tris: new Int32Array(N * LODS) }, verts = [], index = [], table = []; let nv = 0, ni = 0;
+  for (let id = 0; id < first.meshCount; id++) {
+    const r = raw.get(id), { m, lods } = processed(r, noLod), s = sphere(m.pos), rad = s[3] + r.pad;
+    info.sphere.set([s[0], s[1], s[2], rad], id * 4); info.lods[id] = lods.length; const row = { base: nv, lods: [] };
+    lods.forEach((l, k) => { info.err[id * LODS + k] = k ? (l.err + r.loss) / rad : 0; info.tris[id * LODS + k] = l.idx.length / 3; row.lods.push([ni, l.idx.length]); index.push(l.idx); ni += l.idx.length; });
+    const n = m.pos.length / 3, b = new Float32Array(n * 8); for (let i = 0; i < n; i++) b.set([m.pos[i * 3], m.pos[i * 3 + 1], m.pos[i * 3 + 2], m.nrm[i * 3], m.nrm[i * 3 + 1], m.nrm[i * 3 + 2], m.uv[i * 2], m.uv[i * 2 + 1]], i * 8);
+    verts.push(b); nv += n; table.push(row);
+  }
+  for (const b of first.batches) if (b.mat.fns.displace && Array.from({ length: b.mesh.count }, (_, k) => raw.get(b.mesh.id + k)).some(r => !(r.pad > 0))) diags.error('E0254', b.mesh.decl.psp ?? b.mesh.sp, `mesh \`${b.mesh.name}\` is displaced by material \`${b.mat.name}\` but gives no bound`, b.mesh.file ? 'imported meshes cannot be displaced yet; build this one in a `mesh` block' : 'call `displaced(bound, lod_error)` in the mesh so culling and detail selection stay correct');
+  if (diags.errors.length) throw new CompileError(diags);
+  const batchMesh = []; for (const b of first.batches) for (let k = 0; k < b.mesh.count; k++) batchMesh.push({ mesh: b.mesh.id + k, mat: b.mat.id });
+  const rotate = (q, v) => { const c = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], t = c(q, v).map(x => 2 * x), u = c(q, t); return v.map((x, i) => x + q[3] * t[i] + u[i]); };
+  const spheres = baked.placed.map(({ i, f }) => { const m = batchMesh[i[3]].mesh, s = info.sphere.subarray(m * 4, m * 4 + 4), p = rotate(f.subarray(4, 8), [0, 1, 2].map(k => s[k] * f[8 + k])); return [f[0] + p[0], f[1] + p[1], f[2] + p[2], s[3] * Math.max(Math.abs(f[8]), Math.abs(f[9]), Math.abs(f[10]))]; });
+  const { order, nodes } = buildBvh(spheres);
+  lap('assets', t);
+
+  // ---- stage 3: final module
+  t = performance.now();
+  const over = { N_STATIC: order.length, N_NODES: Math.max(1, nodes.length), N_MESH: N, N_BATCH: Math.max(1, batchMesh.length), BUDGET_TRIS: first.program.triangles, LOD_PX: first.program.lod_px };
+  const d3 = new Diags(), prog = check(entry, readFile, d3, over), fresh = () => lower(prog); let ir = fresh(), proof;
+  lap('lower', t); t = performance.now(); if (opt) optimize(ir, passes); else { ir.stats = { irAfter: irSize(ir) }; classify(ir); } lap('optimize', t); t = performance.now();
+  if (opt && verify) { // `verify` is supplied by verify/index.mjs; a check it cannot justify is kept, and any other refusal ships the unoptimized code
+    const keep = new Set(); for (;;) {
+      proof = verify(fresh(), ir); if (proof.ok) break; const n = keep.size; proof.refusedSites.forEach(s => keep.add(s));
+      ir = fresh(); if (keep.size === n) { ir.stats = { irAfter: irSize(ir) }; classify(ir); break; } optimize(ir, passes, keep);
+    }
+    proof.kept = [...keep]; lap('verify', t);
+  } t = performance.now();
+  const L = ir.layout, data = [], put = (name, view) => data.push({ addr: L[name].addr, bytes: new Uint8Array(view.buffer, view.byteOffset, view.byteLength) });
+  if (order.length) {
+    const inst = new Float32Array(order.length * 16), ii = new Int32Array(inst.buffer), bnd = new Float32Array(order.length * 4), nd = new Float32Array(nodes.length * 9), ndi = new Int32Array(nd.buffer);
+    order.forEach((o, k) => { inst.set(baked.placed[o].f, k * 16); ii[k * 16 + 3] = baked.placed[o].i[3]; bnd.set(spheres[o], k * 4); });
+    nodes.forEach((n, k) => { nd.set(n.lo, k * 9); ndi[k * 9 + 3] = n.skip; nd.set(n.hi, k * 9 + 4); ndi[k * 9 + 7] = n.first; ndi[k * 9 + 8] = n.count; });
+    put('insts', inst); put('bounds', bnd); put('nodes', nd);
+  }
+  put('mesh_sphere', info.sphere); put('mesh_lods', info.lods); put('lod_err', info.err); put('lod_tris', info.tris); if (batchMesh.length) put('batch_mesh', Int32Array.from(batchMesh, b => b.mesh));
+  const pick = Object.fromEntries(['insts', 'frame', 'lights', 'uniforms', 'visible', 'n_visible', 'first', 'count', 'stats', 'opts', 'cmd', 'cmd_n', 'n_dyn', 'bounds', 'planes', 'cam', 'batch_mesh', 'lod_err', 'mesh_lods', 'lod_tris'].map(k => [k, L[k]]));
+  const cat = (C, list, len) => { const o = new C(len); let p = 0; for (const x of list) { o.set(x, p); p += x.length; } return new Uint8Array(o.buffer); };
+  const meta = { title: prog.program.title, aspect: prog.program.aspect, tick: ir.tickSeconds, budget: { frame_ms: prog.program.frame_ms, triangles: prog.program.triangles, draws: prog.program.draws }, lodPx: prog.program.lod_px, keys: Object.fromEntries(prog.keys), strings: prog.strings, materials: wgsl.mats, sky: wgsl.sky, skySlots: wgsl.skySlots, clock: wgsl.clock,
+    nStatic: order.length, nodes: nodes.length, lodLevels: LODS, batches: batchMesh, meshes: table, vertices: nv, layout: pick, state: Object.fromEntries(Object.entries(L).filter(([k]) => k.startsWith('state:')).map(([k, v]) => [k.slice(6), v])), stateRange: ir.stateRange, sites: siteInfo(ir, d3) };
+  if (portable) for (const site of meta.sites) site.path = basename(site.path);
+  const enc = new TextEncoder(), wasm = encode(ir, { memBytes: ir.memBytes, data, custom: { 'world.meta': enc.encode(JSON.stringify(meta)), 'world.wgsl': enc.encode(wgsl.code), 'world.vertices': cat(Float32Array, verts, nv * 8), 'world.indices': cat(Uint32Array, index, ni) } });
+  lap('encode', t); ms.total = +(performance.now() - T0).toFixed(1);
+  const user = ir.sites.map((s, i) => ({ ...s, id: i + 1, status: ir.status.get(i + 1), lib: d3.files[s.sp[0]].path.includes('lib/') }));
+  return { wasm, meta, ir, proof, prog, wgsl: wgsl.code, diags, bakeLog: baked.log ?? [], obligations: user, ms,
+    report: { source: diags.files.filter(f => !/(^|\/)lib\//.test(f.path)).map(f => f.path), ms, wasmBytes: wasm.length, codeBytes: codeSize(wasm), ir: ir.stats, sites: Object.fromEntries(['retained', 'proved', 'eliminated', 'unreachable'].map(k => [k, user.filter(o => o.status === k).length])), meshes: first.meshCount, vertices: nv, trianglesLod0: table.reduce((s, r) => s + r.lods[0][1] / 3, 0), lodTriangles: Array.from({ length: LODS }, (_, k) => table.reduce((s, r) => s + (r.lods[k]?.[1] ?? 0) / 3, 0)), staticInstances: order.length, bvhNodes: nodes.length, memoryBytes: ir.memBytes } };
+}
+function codeSize(b) { let p = 8; const u = () => { let r = 0, s = 0, x; do { x = b[p++]; r |= (x & 127) << s; s += 7; } while (x & 128); return r >>> 0; }; while (p < b.length) { const id = b[p++], n = u(); if (id === 10) return n; p += n; } return 0; }

@@ -1,0 +1,122 @@
+// Asset pipeline: OBJ import, normals, quadric edge-collapse LODs, bounding volumes and the static-instance BVH.
+export const LODS = 5;
+
+export function parseObj(text) {
+  const v = [], out = { pos: [], nrm: [], uv: [], idx: [] };
+  for (const [n, line] of text.split('\n').entries()) {
+    const [k, ...a] = line.trim().split(/\s+/);
+    if (k === 'v') { const p = a.slice(0, 3).map(Number); if (p.length < 3 || p.some(x => !Number.isFinite(x))) throw new Error(`line ${n + 1}: bad vertex`); v.push(p); }
+    if (k === 'f') {
+      const ids = a.map(s => { const i = parseInt(s, 10), j = i < 0 ? v.length + i : i - 1; if (!v[j]) throw new Error(`line ${n + 1}: face uses missing vertex ${s}`); return j; });
+      if (ids.length < 3) throw new Error(`line ${n + 1}: face needs at least 3 vertices`);
+      for (let i = 2; i < ids.length; i++) out.idx.push(ids[0], ids[i - 1], ids[i]);
+    }
+  }
+  if (!out.idx.length) throw new Error('no faces found');
+  out.pos = v.flat(); out.nrm = new Array(v.length * 3).fill(0); out.uv = new Array(v.length * 2).fill(0); return out;
+}
+
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], norm = a => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+
+// Welds by position, drops degenerate triangles, then splits corners where the crease angle is exceeded.
+export function finish({ pos, nrm, uv, idx }, crease) {
+  const P = i => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]], key = p => p.map(x => Math.round(x * 1e5)).join();
+  const weld = new Map(), wid = []; for (let i = 0; i < pos.length / 3; i++) { const k = key(P(i)); if (!weld.has(k)) weld.set(k, weld.size); wid.push(weld.get(k)); }
+  const tris = []; for (let i = 0; i < idx.length; i += 3) { const t = [idx[i], idx[i + 1], idx[i + 2]], w = t.map(x => wid[x]); if (w[0] === w[1] || w[1] === w[2] || w[0] === w[2]) continue; const n = cross(sub(P(t[1]), P(t[0])), sub(P(t[2]), P(t[0]))); if (Math.hypot(...n) < 1e-12) continue; tris.push({ t, w, n, u: norm(n) }); }
+  const around = new Map(); tris.forEach((x, i) => x.w.forEach(v => (around.get(v) ?? around.set(v, []).get(v)).push(i)));
+  const cosC = Math.cos(crease), out = { pos: [], nrm: [], uv: [], idx: [], weld: [] }, made = new Map();
+  for (const x of tris) for (let c = 0; c < 3; c++) {
+    const v = x.t[c]; let n = [nrm[v * 3], nrm[v * 3 + 1], nrm[v * 3 + 2]];
+    if (!n[0] && !n[1] && !n[2]) { n = [0, 0, 0]; for (const j of around.get(x.w[c])) if (dot(tris[j].u, x.u) >= cosC) for (let a = 0; a < 3; a++) n[a] += tris[j].n[a]; }
+    n = norm(n); const p = P(v), t = [uv[v * 2], uv[v * 2 + 1]], k = x.w[c] + ':' + n.map(a => Math.round(a * 512)).join() + ':' + t.map(a => Math.round(a * 4096)).join();
+    if (!made.has(k)) { made.set(k, out.pos.length / 3); out.pos.push(...p); out.nrm.push(...n); out.uv.push(...t); out.weld.push(x.w[c]); }
+    out.idx.push(made.get(k));
+  }
+  return out;
+}
+
+// Half-edge collapses ordered by quadric error. LODs reuse the original vertices, so only index lists are added.
+export function buildLods(m, sealed) {
+  let nv = 0; for (const w of m.weld) if (w >= nv) nv = w + 1;
+  const nt = m.idx.length / 3, pos = new Float64Array(nv * 3), wedges = Array.from({ length: nv }, () => []), nrm = Float64Array.from(m.nrm);
+  m.weld.forEach((w, i) => { wedges[w].push(i); for (let a = 0; a < 3; a++) pos[w * 3 + a] = m.pos[i * 3 + a]; });
+  const tri = Int32Array.from(m.idx, i => m.weld[i]), wed = Int32Array.from(m.idx), alive = new Uint8Array(nt).fill(1), adj = Array.from({ length: nv }, () => []);
+  for (let i = 0; i < nt * 3; i++) adj[tri[i]].push((i / 3) | 0);
+  const N = new Float64Array(3), cross3 = (a, b, c) => { // face normal of three vertices into N, returns its length
+    const ax = pos[a * 3], ay = pos[a * 3 + 1], az = pos[a * 3 + 2], ux = pos[b * 3] - ax, uy = pos[b * 3 + 1] - ay, uz = pos[b * 3 + 2] - az, vx = pos[c * 3] - ax, vy = pos[c * 3 + 1] - ay, vz = pos[c * 3 + 2] - az;
+    N[0] = uy * vz - uz * vy; N[1] = uz * vx - ux * vz; N[2] = ux * vy - uy * vx; return Math.sqrt(N[0] * N[0] + N[1] * N[1] + N[2] * N[2]);
+  };
+  const Q = new Float64Array(nv * 11); // 10 quadric terms + weight
+  const addPlane = (v, a, b, c, d, w) => { const o = v * 11; Q[o] += a * a * w; Q[o + 1] += a * b * w; Q[o + 2] += a * c * w; Q[o + 3] += a * d * w; Q[o + 4] += b * b * w; Q[o + 5] += b * c * w; Q[o + 6] += b * d * w; Q[o + 7] += c * c * w; Q[o + 8] += c * d * w; Q[o + 9] += d * d * w; Q[o + 10] += w; };
+  const cost = (u, v) => { const x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2], a = u * 11, b = v * 11, e = (Q[a] + Q[b]) * x * x + 2 * (Q[a + 1] + Q[b + 1]) * x * y + 2 * (Q[a + 2] + Q[b + 2]) * x * z + 2 * (Q[a + 3] + Q[b + 3]) * x + (Q[a + 4] + Q[b + 4]) * y * y + 2 * (Q[a + 5] + Q[b + 5]) * y * z + 2 * (Q[a + 6] + Q[b + 6]) * y + (Q[a + 7] + Q[b + 7]) * z * z + 2 * (Q[a + 8] + Q[b + 8]) * z + Q[a + 9] + Q[b + 9]; return Math.max(0, e) / (Q[a + 10] + Q[b + 10] || 1); };
+  const key = (a, b) => a < b ? a * nv + b : b * nv + a, edges = new Map(), border = new Uint8Array(nv);
+  for (let t = 0; t < nt; t++) for (let c = 0; c < 3; c++) { const k = key(tri[t * 3 + c], tri[t * 3 + (c + 1) % 3]); edges.set(k, (edges.get(k) ?? 0) + 1); }
+  for (let t = 0; t < nt; t++) {
+    const l = cross3(tri[t * 3], tri[t * 3 + 1], tri[t * 3 + 2]) || 1, a = N[0] / l, b = N[1] / l, c = N[2] / l, p = tri[t * 3], d = -(a * pos[p * 3] + b * pos[p * 3 + 1] + c * pos[p * 3 + 2]);
+    for (let k = 0; k < 3; k++) {
+      const u = tri[t * 3 + k], v = tri[t * 3 + (k + 1) % 3]; addPlane(u, a, b, c, d, l / 2);
+      if (edges.get(key(u, v)) !== 2) { border[u] = border[v] = 1; const e = sub([pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]], [pos[u * 3], pos[u * 3 + 1], pos[u * 3 + 2]]), n = norm(cross(e, [a, b, c])), bd = -(n[0] * pos[u * 3] + n[1] * pos[u * 3 + 1] + n[2] * pos[u * 3 + 2]), w = dot(e, e) * 4; addPlane(u, ...n, bd, w); addPlane(v, ...n, bd, w); }
+    }
+  }
+  // binary heap of candidate collapses u -> v in parallel arrays; stale entries are skipped by stamp
+  let cap = 1024, size = 0, hE = new Float64Array(cap), hI = new Int32Array(cap * 4); const stamp = new Int32Array(nv), swap = (i, j) => { const e = hE[i]; hE[i] = hE[j]; hE[j] = e; for (let k = 0; k < 4; k++) { const x = hI[i * 4 + k]; hI[i * 4 + k] = hI[j * 4 + k]; hI[j * 4 + k] = x; } };
+  const consider = (u, v) => {
+    if (border[u] && (sealed || !border[v] || edges.get(key(u, v)) === 2)) return;
+    if (size === cap) { cap *= 2; const e = new Float64Array(cap), n = new Int32Array(cap * 4); e.set(hE); n.set(hI); hE = e; hI = n; }
+    let i = size++; hE[i] = cost(u, v); hI[i * 4] = u; hI[i * 4 + 1] = v; hI[i * 4 + 2] = stamp[u]; hI[i * 4 + 3] = stamp[v]; while (i) { const p = (i - 1) >> 1; if (hE[p] <= hE[i]) break; swap(p, i); i = p; }
+  };
+  const drop = () => { swap(0, --size); for (let i = 0; ;) { let c = 2 * i + 1; if (c >= size) break; if (c + 1 < size && hE[c + 1] < hE[c]) c++; if (hE[i] <= hE[c]) break; swap(i, c); i = c; } };
+  for (const k of edges.keys()) { const a = Math.floor(k / nv), b = k % nv; consider(a, b); consider(b, a); }
+  const mark = new Int32Array(nv); let round = 0; // neighbour sets without allocation
+  const lods = [{ idx: Uint32Array.from(m.idx), err: 0 }]; let live = nt, worst = 0;
+  // Foliage is many small separate pieces that no collapse can merge. Once collapsing stalls, drop the smallest pieces; the error is the
+  // width of the largest one dropped, scaled by how much of the mesh is gone, so a piece only disappears when it covers about a pixel.
+  const dropPieces = target => {
+    const root = Int32Array.from({ length: nv }, (_, i) => i), find = i => { while (root[i] !== i) i = root[i] = root[root[i]]; return i; }, pieces = new Map(); let gone = 0;
+    for (let t = 0; t < nt; t++) if (alive[t]) { root[find(tri[t * 3])] = find(tri[t * 3 + 1]); root[find(tri[t * 3 + 1])] = find(tri[t * 3 + 2]); }
+    for (let t = 0; t < nt; t++) if (alive[t]) { const r = find(tri[t * 3]), p = pieces.get(r) ?? { tris: [], area: 0 }; p.tris.push(t); p.area += cross3(tri[t * 3], tri[t * 3 + 1], tri[t * 3 + 2]) / 2; pieces.set(r, p); }
+    if (sealed || pieces.size < 4) return false;
+    for (const p of [...pieces.values()].sort((a, b) => a.area - b.area).slice(0, -1)) { if (live <= target) break; for (const t of p.tris) { alive[t] = 0; for (let c = 0; c < 3; c++) adj[tri[t * 3 + c]] = []; } live -= p.tris.length; gone = p.area; }
+    worst = Math.max(worst, gone * (nt / live / 2) ** 2); return true;
+  };
+  while (lods.length < LODS && live > 24) {
+    const target = Math.floor(live * 0.36), before = live;
+    while (live > target && size) {
+      const e = hE[0], u = hI[0], v = hI[1], fresh = hI[2] === stamp[u] && hI[3] === stamp[v]; drop(); if (!fresh || !adj[u].length || !adj[v].length) continue;
+      const has = (t, x) => tri[t * 3] === x || tri[t * 3 + 1] === x || tri[t * 3 + 2] === x; let shared = 0, common = 0; round += 2;
+      for (const t of adj[v]) for (let c = 0; c < 3; c++) mark[tri[t * 3 + c]] = round;
+      for (const t of adj[u]) { if (has(t, v)) shared++; for (let c = 0; c < 3; c++) { const x = tri[t * 3 + c]; if (x !== u && x !== v && mark[x] === round) { mark[x] = round + 1; common++; } } }
+      if (!shared || common !== shared) continue; // would pinch the surface
+      let flips = false;
+      for (const t of adj[u]) { if (has(t, v)) continue; const a = tri[t * 3], b = tri[t * 3 + 1], c = tri[t * 3 + 2], l0 = cross3(a, b, c), x = N[0], y = N[1], z = N[2], l1 = cross3(a === u ? v : a, b === u ? v : b, c === u ? v : c); if (x * N[0] + y * N[1] + z * N[2] < 0.25 * l0 * l1 || !l1) { flips = true; break; } }
+      if (flips) continue;
+      for (const t of adj[u].filter(t => has(t, v))) { alive[t] = 0; live--; for (let c = 0; c < 3; c++) { const l = adj[tri[t * 3 + c]]; l[l.indexOf(t)] = l[l.length - 1]; l.pop(); } }
+      for (const t of adj[u]) { for (let c = 0; c < 3; c++) if (tri[t * 3 + c] === u) { tri[t * 3 + c] = v; const n = wed[t * 3 + c] * 3; let best = -2, bi = 0; for (const w of wedges[v]) { const d = nrm[n] * nrm[w * 3] + nrm[n + 1] * nrm[w * 3 + 1] + nrm[n + 2] * nrm[w * 3 + 2]; if (d > best) { best = d; bi = w; } } wed[t * 3 + c] = bi; } adj[v].push(t); }
+      adj[u] = []; for (let i = 0; i < 11; i++) Q[v * 11 + i] += Q[u * 11 + i]; stamp[v]++; if (e > worst) worst = e; round += 2; mark[v] = round;
+      for (const t of adj[v]) for (let c = 0; c < 3; c++) { const x = tri[t * 3 + c]; if (mark[x] !== round) { mark[x] = round; consider(v, x); consider(x, v); } }
+    }
+    if (live > before * 0.8 && !dropPieces(before >> 1)) break;
+    const idx = new Uint32Array(live * 3); let o = 0; for (let t = 0; t < nt; t++) if (alive[t]) { idx[o++] = wed[t * 3]; idx[o++] = wed[t * 3 + 1]; idx[o++] = wed[t * 3 + 2]; }
+    lods.push({ idx, err: Math.sqrt(worst) });
+  }
+  return lods;
+}
+
+export function sphere(pos) {
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity]; for (let i = 0; i < pos.length; i++) { lo[i % 3] = Math.min(lo[i % 3], pos[i]); hi[i % 3] = Math.max(hi[i % 3], pos[i]); }
+  const c = lo.map((x, i) => (x + hi[i]) / 2); let r = 0; for (let i = 0; i < pos.length; i += 3) r = Math.max(r, Math.hypot(pos[i] - c[0], pos[i + 1] - c[1], pos[i + 2] - c[2])); return [...c, r];
+}
+
+// Median-split BVH over world spheres. Returns instance order and depth-first nodes with skip links, so traversal needs no stack.
+export function buildBvh(spheres, leaf = 16) {
+  const order = spheres.map((_, i) => i), nodes = [];
+  const go = (a, b) => {
+    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity], cl = [...lo], ch = [...hi];
+    for (let i = a; i < b; i++) { const s = spheres[order[i]]; for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], s[k] - s[3]); hi[k] = Math.max(hi[k], s[k] + s[3]); cl[k] = Math.min(cl[k], s[k]); ch[k] = Math.max(ch[k], s[k]); } }
+    const n = { lo, hi, first: a, count: b - a, skip: 0 }; nodes.push(n);
+    if (b - a > leaf) { const ext = ch.map((x, i) => x - cl[i]), ax = ext.indexOf(Math.max(...ext)), part = order.slice(a, b).sort((x, y) => spheres[x][ax] - spheres[y][ax] || x - y); for (let i = a; i < b; i++) order[i] = part[i - a]; const m = (a + b) >> 1; go(a, m); go(m, b); }
+    n.skip = nodes.length;
+  };
+  if (order.length) go(0, order.length); return { order, nodes };
+}

@@ -1,0 +1,81 @@
+// Generic renderer. Program-specific surface, displace and sky functions are appended by the host from the compiled module.
+struct Inst { p: vec4f, rot: vec4f, s: vec4f, tint: vec4f }
+struct Light { p: vec4f, c: vec4f }
+@group(0) @binding(0) var<uniform> F: array<vec4f, 24>;
+@group(0) @binding(1) var<uniform> lights: array<Light, 32>;
+@group(0) @binding(2) var<uniform> U: array<vec4f, U_COUNT>;
+@group(0) @binding(3) var<storage, read> insts: array<Inst>;
+@group(0) @binding(4) var<storage, read> visible: array<u32>;
+@group(1) @binding(0) var shadowMap: texture_depth_2d_array;
+@group(1) @binding(1) var shadowCmp: sampler_comparison;
+@group(1) @binding(2) var envMap: texture_2d<f32>;
+@group(1) @binding(3) var envSmp: sampler;
+@group(2) @binding(0) var<uniform> cascade: vec4u;
+
+fn safe_normalize2(v: vec2f) -> vec2f { let l = length(v); return select(vec2f(0.0), v / l, l > 0.0); }
+fn safe_normalize3(v: vec3f) -> vec3f { let l = length(v); return select(vec3f(0.0), v / l, l > 0.0); }
+fn safe_normalize4(v: vec4f) -> vec4f { let l = length(v); return select(vec4f(0.0), v / l, l > 0.0); }
+fn rot(q: vec4f, v: vec3f) -> vec3f { let t = 2.0 * cross(q.xyz, v); return v + q.w * t + cross(q.xyz, t); }
+fn ign(p: vec2f) -> f32 { return fract(52.9829189 * fract(dot(p, vec2f(0.06711056, 0.00583715)))); }
+
+struct VOut { @builtin(position) pos: vec4f, @location(0) world: vec3f, @location(1) normal: vec3f, @location(2) local: vec3f, @location(3) uv: vec2f, @location(4) @interpolate(flat) tint: vec4f }
+struct VIn { @builtin(instance_index) ii: u32, @location(0) pos: vec3f, @location(1) nrm: vec3f, @location(2) uv: vec2f }
+fn vertex_base(v: VIn) -> VOut {
+  let i = insts[visible[v.ii]]; var o: VOut;
+  o.local = v.pos; o.world = i.p.xyz + rot(i.rot, v.pos * i.s.xyz); o.normal = normalize(rot(i.rot, v.nrm / max(abs(i.s.xyz), vec3f(1e-5)) * sign(i.s.xyz))); o.uv = v.uv; o.tint = i.tint; return o;
+}
+fn project(p: vec3f) -> vec4f { let q = vec4f(p, 1.0); return vec4f(dot(F[0], q), dot(F[1], q), dot(F[2], q), dot(F[3], q)); }
+fn project_shadow(p: vec3f) -> vec4f { let q = vec4f(p, 1.0); let k = 14u + cascade.x * 3u; return vec4f(dot(F[k], q), dot(F[k + 1u], q), max(dot(F[k + 2u], q), 0.0), 1.0); }
+
+const DISC = array<vec2f, 9>(vec2f(0.235702260, 0.000000000), vec2f(-0.301029576, 0.275767767), vec2f(0.046077371, -0.525028241), vec2f(0.379428337, 0.494896985), vec2f(-0.696297598, -0.123165155), vec2f(0.659593793, -0.419579718), vec2f(-0.220621090, 0.820700041), vec2f(-0.420748793, -0.810125785), vec2f(0.912856295, 0.333373409)); // golden-angle disc
+fn shadow_at(world: vec3f, n: vec3f, jitter: f32) -> f32 {
+  for (var k = 0u; k < 3u; k++) {
+    let r = 1.0 / length(F[14u + k * 3u].xyz); let texel = 2.0 * r / 2048.0;
+    let q = vec4f(world + n * texel * 1.8, 1.0); let c = vec3f(dot(F[14u + k * 3u], q), dot(F[15u + k * 3u], q), dot(F[16u + k * 3u], q));
+    let edge = 0.985 - jitter * 0.08;
+    if (max(abs(c.x), abs(c.y)) < edge && c.z < 1.0) {
+      let uv = c.xy * vec2f(0.5, -0.5) + 0.5; let a = jitter * 6.2831853; let cs = vec2f(cos(a), sin(a)); var s = 0.0;
+      let rad = max(1.3, 0.035 / texel) / 2048.0; // near-constant world-space penumbra
+      let ex = vec2f(cs.x, cs.y) * rad; let ey = vec2f(-cs.y, cs.x) * rad;
+      for (var i = 0; i < 9; i++) { let o = DISC[i]; s += textureSampleCompareLevel(shadowMap, shadowCmp, uv + ex * o.x + ey * o.y, k, c.z - 0.0004); }
+      let fade = select(0.0, smoothstep(0.8, 0.98, max(abs(c.x), abs(c.y))), k == 2u);
+      return mix(s / 9.0, 1.0, fade);
+    }
+  }
+  return 1.0;
+}
+fn env_uv(d: vec3f) -> vec2f { return vec2f(atan2(d.z, d.x) * 0.15915494 + 0.5, acos(clamp(d.y, -1.0, 1.0)) * 0.31830989); }
+fn env(uv: vec2f, lod: f32) -> vec3f { return textureSampleLevel(envMap, envSmp, uv, lod).rgb; }
+fn fog(col: vec3f, dir: vec3f, dist: f32) -> vec3f {
+  let k = F[11].x * dir.y; let h = exp(-F[11].x * max(F[4].y - F[11].y, -20.0)); let t = k * dist;
+  let path = select((1.0 - exp(-clamp(t, -60.0, 60.0))) / k, dist, abs(t) < 1e-4);
+  let a = 1.0 - exp(-F[10].w * h * path); let glow = pow(max(dot(dir, F[8].xyz), 0.0), 10.0);
+  return mix(col, F[10].xyz + F[9].xyz * glow * 0.08, clamp(a, 0.0, 1.0));
+}
+fn brdf(n: vec3f, v: vec3f, l: vec3f, albedo: vec3f, f0: vec3f, rough: f32, metal: f32) -> vec3f {
+  let h = normalize(v + l); let nl = max(dot(n, l), 0.0); let nv = max(dot(n, v), 1e-3); let nh = max(dot(n, h), 0.0); let vh = max(dot(v, h), 0.0);
+  let a = rough * rough; let a2 = a * a; let d = nh * nh * (a2 - 1.0) + 1.0; let D = a2 / (3.14159265 * d * d);
+  let k = a * 0.5; let G = 1.0 / ((nv * (1.0 - k) + k) * (nl * (1.0 - k) + k) * 4.0); let f = f0 + (1.0 - f0) * pow(1.0 - vh, 5.0);
+  return (albedo * (1.0 - metal) * (1.0 - f) / 3.14159265 + f * D * G) * nl;
+}
+fn shade(o: VOut, s: S_core_Surface, v: vec3f) -> vec4f {
+  let n = normalize(s.normal_); let rough = clamp(s.rough_, 0.06, 1.0); let f0 = mix(vec3f(0.04), s.albedo_, s.metal_); let ng = normalize(o.normal);
+  var c = s.glow_; let sun = F[8].xyz; let nl = dot(n, sun);
+  if (nl > 0.0 && dot(F[9].xyz, vec3f(1.0)) > 0.0) { c += brdf(n, v, sun, s.albedo_, f0, rough, s.metal_) * F[9].xyz * 3.14159265 * shadow_at(o.world, ng, ign(o.pos.xy)); }
+  let nLights = u32(F[9].w);
+  for (var i = 0u; i < nLights; i++) {
+    let d = lights[i].p.xyz - o.world; let d2 = dot(d, d); let r = lights[i].p.w; if (d2 > r * r) { continue; }
+    let q = d2 / (r * r); let w = (1.0 - q * q); c += brdf(n, v, d / sqrt(d2 + 1e-6), s.albedo_, f0, rough, s.metal_) * lights[i].c.xyz * (w * w * 3.14159265 / (d2 + 0.35));
+  }
+  let nv = max(dot(n, v), 0.0); let r = reflect(-v, n); let un = env_uv(n); let amb = (env(un, 5.0) + env(un, 6.0)) * 0.5 * F[8].w;
+  let fr = f0 + (max(vec3f(1.0 - rough), f0) - f0) * pow(1.0 - nv, 5.0); let horizon = clamp(1.0 + dot(r, ng) * 1.2, 0.0, 1.0);
+  c += (s.albedo_ * (1.0 - s.metal_) * (1.0 - fr) * amb + fr * env(env_uv(r), rough * 6.0) * F[8].w * horizon * mix(1.0, 0.65, rough)) * s.ao_;
+  let ray = o.world - F[4].xyz; let dist = length(ray); return vec4f(fog(c, ray / dist, dist), 1.0);
+}
+
+// ---- full-screen passes
+struct Full { @builtin(position) pos: vec4f, @location(0) uv: vec2f }
+@vertex fn fullscreen(@builtin(vertex_index) i: u32) -> Full { let p = vec2f(f32((i << 1u) & 2u), f32(i & 2u)); return Full(vec4f(p * 2.0 - 1.0, 0.0, 1.0), vec2f(p.x, 1.0 - p.y)); }
+fn ray_dir(uv: vec2f) -> vec3f { let n = uv * vec2f(2.0, -2.0) + vec2f(-1.0, 1.0); return F[7].xyz + F[5].xyz * n.x + F[6].xyz * n.y; } // view depth 1
+@fragment fn sky_fs(i: Full) -> @location(0) vec4f { let d = normalize(ray_dir(i.uv)); return vec4f(fog(max(user_sky(d), vec3f(0.0)), d, 4000.0), 1.0); }
+@fragment fn env_fs(i: Full) -> @location(0) vec4f { let a = (i.uv.x - 0.5) * 6.2831853; let t = i.uv.y * 3.14159265; return vec4f(min(max(user_sky(vec3f(cos(a) * sin(t), cos(t), sin(a) * sin(t))), vec3f(0.0)), vec3f(60.0)), 1.0); }
