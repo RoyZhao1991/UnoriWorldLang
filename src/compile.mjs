@@ -118,6 +118,7 @@ export function compile(entry, { readFile = defaultRead, opt = true, passes, noL
   const cat = (C, list, len) => { const o = new C(len); let p = 0; for (const x of list) { o.set(x, p); p += x.length; } return new Uint8Array(o.buffer); };
   const meta = { title: prog.program.title, aspect: prog.program.aspect, tick: ir.tickSeconds, budget: { frame_ms: prog.program.frame_ms, triangles: prog.program.triangles, draws: prog.program.draws }, lodPx: prog.program.lod_px, keys: Object.fromEntries(prog.keys), strings: prog.strings, materials: wgsl.mats, sky: wgsl.sky, skySlots: wgsl.skySlots, clock: wgsl.clock,
     nStatic: order.length, nodes: nodes.length, lodLevels: LODS, batches: batchMesh, meshes: table, vertices: nv, layout: pick, state: Object.fromEntries(Object.entries(L).filter(([k]) => k.startsWith('state:')).map(([k, v]) => [k.slice(6), v])), stateRange: ir.stateRange, sites: siteInfo(ir, d3) };
+  if (wgsl.labels.length) meta.labels = wgsl.labels;
   if (wgsl.patches.length) meta.patches = wgsl.patches;
   if (prog.reflection) meta.reflection = true;
   if (portable) for (const site of meta.sites) site.path = basename(site.path);

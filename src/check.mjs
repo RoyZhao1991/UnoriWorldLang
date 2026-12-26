@@ -10,7 +10,7 @@ const GEN1 = new Set(['abs', 'floor', 'ceil', 'round', 'trunc', 'sqrt', 'fract',
 const GEN2 = new Set(['min', 'max', 'step', 'pow', 'atan2']);
 export const LIBM = new Set(['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'exp', 'exp2', 'log', 'log2', 'pow', 'atan2']);
 const INT_OK = new Set(['abs', 'sign', 'min', 'max', 'clamp']);
-const INTRINSICS = [...GEN1, ...GEN2, 'clamp', 'mix', 'smoothstep', 'dot', 'length', 'distance', 'normalize', 'cross', 'reflect', 'len', 'key', 'now', 'restart', 'print', 'text', 'bits', 'from_bits'];
+const INTRINSICS = [...GEN1, ...GEN2, 'clamp', 'mix', 'smoothstep', 'dot', 'length', 'distance', 'normalize', 'cross', 'reflect', 'len', 'key', 'glyph', 'now', 'restart', 'print', 'text', 'bits', 'from_bits'];
 const SCENE = { camera: 'Camera', sun: 'Sun', light: 'Light', fog: 'Fog', grade: 'Grade', reflection: 'Reflection' };
 const KEYS = new Set(['Space', 'Enter', 'Escape', 'Tab', 'Backspace', 'ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight', 'AltLeft', 'AltRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End',
   'Minus', 'Equal', 'Comma', 'Period', 'Slash', 'BracketLeft', 'BracketRight', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(c => 'Key' + c), ...'0123456789'.split('').map(c => 'Digit' + c)]);
@@ -22,6 +22,7 @@ const CTX = {
   world: { what: 'a `world` block', ok: ['cpu', 'place', 'print'] },
   patch: { what: 'a parametric surface', ok: [] },
   mesh: { what: 'a `mesh` block', ok: ['cpu', 'geom', 'print'] },
+  surface: { what: 'GPU code', ok: ['uniform.read', 'glyph'] },
   gpu: { what: 'GPU code', ok: ['uniform.read'] },
 };
 const WHY = {
@@ -292,6 +293,14 @@ export function check(entry, readFile, diags, overrides = {}) {
     if (nm === 'now') { typed(); effect('state.read', e.sp, 'reads the simulation clock'); return T.f32; }
     if (nm === 'bits') { typed(T.f32); return T.i32; }
     if (nm === 'from_bits') { typed(T.i32); return T.f32; }
+    if (nm === 'glyph') {
+      effect('glyph', e.sp, 'samples a glyph mask');
+      if (!arity(4)) return T.f32;
+      if (A[0].k !== 'str' || A[0].v.split('|').some(t => !t.trim() || t.length > 64))
+        err('E0209', A[0].sp, 'glyph needs literal labels of 1–64 characters separated by |');
+      expect(ex(A[1]), T.i32); expect(ex(A[2]), T.vec2); expect(ex(A[3]), T.f32);
+      return T.f32;
+    }
     if (nm === 'key') {
       if (!arity(1)) return T.bool;
       if (A[0].k !== 'str') { err('E0209', A[0].sp, '`key` needs a literal key code such as "KeyW"'); return T.bool; }
@@ -391,13 +400,13 @@ export function check(entry, readFile, diags, overrides = {}) {
   function checkContext(fn, ctx) {
     const { what, ok } = CTX[ctx], seen = new Set();
     const walk = (f, path) => {
-      if (ctx === 'gpu' && path.slice(0, -1).some(p => p.fn === f)) { err('E0241', path.find(p => p.fn === f).sp, `\`${f.name}\` is recursive, which GPU code does not support`); return; }
+      if ((ctx === 'gpu' || ctx === 'surface') && path.slice(0, -1).some(p => p.fn === f)) { err('E0241', path.find(p => p.fn === f).sp, `\`${f.name}\` is recursive, which GPU code does not support`); return; }
       if (seen.has(f)) return; if (f !== fn) seen.add(f);
       for (const d of f.fixed ?? f.direct) if (!ok.includes(d.eff)) {
         const top = path[0], notes = path.slice(1).map(p => ({ msg: 'through this call', sp: p.sp })).concat(top ? [{ msg: `${d.what} here`, sp: d.sp }] : []);
         err('E0240', top?.sp ?? d.sp, top ? `${what} cannot call \`${top.fn.name}\`, which ${d.what}` : `${what} cannot do this: it ${d.what}`, WHY[d.eff], notes);
       }
-      if (!f.fixed) for (const c of f.calls) if (c.fn && !c.internal && !(ctx === 'gpu' && c.fn.name.startsWith('m_') && c.fn.mod === core)) walk(c.fn, [...path, c]);
+      if (!f.fixed) for (const c of f.calls) if (c.fn && !c.internal && !((ctx === 'gpu' || ctx === 'surface') && c.fn.name.startsWith('m_') && c.fn.mod === core)) walk(c.fn, [...path, c]);
     };
     walk(fn, []);
   }
@@ -438,7 +447,7 @@ export function check(entry, readFile, diags, overrides = {}) {
         entries.push([s.patch, 'patch']);
       } else if (d.body) { s.fn = mkFn(m, 'mesh_' + s.name, s.sp, d.params.map(p => ({ ...p, ty: T.i32 })), T.void, d.body); entries.push([s.fn, 'mesh']); } else s.file = resolve(dirname(m.path), d.file); }
     if (s.k === 'material') { s.id = materials.push(s) - 1; s.fns = {}; const S = n => struct(core.syms.get(n));
-      for (const [st, x] of Object.entries(d.stages)) { if (x.params.length !== 1) err('E0221', x.sp, `\`${st}\` takes one parameter`); s.fns[st] = mkFn(m, `${st}_${s.name}`, x.sp, x.params.slice(0, 1).map(p => ({ ...p, ty: S(st === 'surface' ? 'Fragment' : 'Vertex') })), st === 'surface' ? S('Surface') : T.vec3, x.body); entries.push([s.fns[st], 'gpu']); } }
+      for (const [st, x] of Object.entries(d.stages)) { if (x.params.length !== 1) err('E0221', x.sp, `\`${st}\` takes one parameter`); s.fns[st] = mkFn(m, `${st}_${s.name}`, x.sp, x.params.slice(0, 1).map(p => ({ ...p, ty: S(st === 'surface' ? 'Fragment' : 'Vertex') })), st === 'surface' ? S('Surface') : T.vec3, x.body); entries.push([s.fns[st], st === 'surface' ? 'surface' : 'gpu']); } }
     if (s.k === 'timeline') timeline(s, m);
   }
   function timeline(s, m) {

@@ -77,8 +77,26 @@ fn half_at(uv: vec2f) -> vec2f {
   for (var k = 0; k < 4; k++) { let o = vec2f(f32(k & 1), f32(k >> 1u)); let t = textureLoad(aux, vec2i(clamp(floor(q) + o, vec2f(0.0), s - 1.0)), 0); let b = mix(1.0 - f, f, o); let g = (b.x * b.y + 1e-3) * (exp(-abs(t.z - z) / (z * 0.04 + 0.02)) + 1e-4); a += t.xy * g; w += g; }
   return a / w;
 }
+// Camera-relative layers of short exposure streaks, depth clipped. No
+// meshes, shadow casters or draws per drop. Advection is in world space.
+fn rain(uv:vec2f, z:f32, layer:f32) -> f32 {
+  let p = F[4].xyz + ray_dir(uv)*layer;
+  let right = normalize(F[5].xyz);
+  let q = vec2f((dot(p,right)+p.y*0.095)*7.8,(p.y+F[4].w*7.4)*0.79);
+  let id = floor(q);
+  let rnd = fract(vec3f(id.xyx)*vec3f(0.1031,0.1030,0.0973));
+  let h = rnd + dot(rnd,rnd.yzx+33.33);
+  let r = fract((h.xx+h.yz)*h.zy);
+  let delta = abs(fract(q)-mix(vec2f(0.18),vec2f(0.82),r));
+  let mask = saturate(1.0-delta.x*max(7.0,34.0/layer))*saturate(1.0-delta.y*8.1);
+  return mask*step(layer,z)*step(0.64,r.y);
+}
 @fragment fn grade_fs(i: Full) -> @location(0) vec4f {
   let h = half_at(i.uv); var c = textureSampleLevel(src, smp, i.uv, 0.0).rgb * h.x + F[9].xyz * h.y;
+  if (F[11].w > 0.0) {
+    let z = depth_at(i.uv);
+    c += min(F[11].w,1.0) * (rain(i.uv,z,2.1) + rain(i.uv,z,5.7)*0.46) * (F[10].xyz + 0.09);
+  }
   c = mix(c, textureSampleLevel(bloomTex, smp, i.uv, 0.0).rgb / 5.0, F[12].y) * F[12].x * F[13].xyz; c = mix(vec3f(dot(c, vec3f(0.2126, 0.7152, 0.0722))), c, F[12].w);
   c = aces(max(c, vec3f(0.0)) * 1.4); let q = i.uv - 0.5; c *= 1.0 - F[12].z * smoothstep(0.15, 0.95, dot(q, q) * 2.4); c *= 1.0 - F[13].w;
   let s = select(1.055 * pow(c, vec3f(1.0 / 2.4)) - 0.055, c * 12.92, c < vec3f(0.0031308)); return vec4f(s + (ign(i.pos.xy) - 0.5) / 255.0, 1.0);

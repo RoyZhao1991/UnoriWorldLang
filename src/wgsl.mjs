@@ -4,6 +4,7 @@ const num = v => { const s = String(Math.fround(v)); return Number.isFinite(v) ?
 const TY = { f32: 'f32', i32: 'i32', bool: 'bool', vec2: 'vec2f', vec3: 'vec3f', vec4: 'vec4f', quat: 'vec4f' };
 
 export function emitWgsl(prog, diags) {
+  const labels = [], runs = new Map();
   const structs = new Map(), fns = new Map(), consts = new Map(), out = [], uses = new Map(); let now = null, clock = false; // uses: function -> uniform slots and callees
   const bad = (sp, msg, help) => { diags.error('E0242', sp, msg, help); return '0'; };
   const ty = t => { if (TY[t.name] && t.k !== 'struct') return TY[t.name]; if (t.k === 'array') return `array<${ty(t.el)}, ${t.n}>`; const n = `S_${t.mod.name}_${t.name}`; if (!structs.has(n)) { structs.set(n, null); structs.set(n, `struct ${n} { ${t.fields.map(f => `${f.name}_: ${ty(f.ty)}`).join(', ')} }`); } return n; };
@@ -26,6 +27,12 @@ export function emitWgsl(prog, diags) {
       case 'struct': return `${ty(e.ty)}(${e.vals.map(ex).join(', ')})`;
       case 'call': {
         const c = e.call, A = e.args.map(a => a.k === 'str' ? '' : ex(a)); if (c.k === 'fn') return `${fname(c.fn)}(${A.join(', ')})`; if (c.k === 'conv' || c.k === 'ctor') return `${ty(e.ty)}(${A.join(', ')})`;
+        if (c.name === 'glyph') {
+          const literal = e.args[0].v, parts = literal.split('|');
+          if (!runs.has(literal)) { runs.set(literal, labels.length); labels.push(...parts); }
+          if (labels.length > 128) return bad(e.sp, 'more than 128 label layers');
+          return `label_mask(${A[2]}, ${runs.get(literal)}i + clamp(${A[1]}, 0i, ${parts.length-1}i), ${A[3]})`;
+        }
         if (c.name === 'len') return `${e.cv}i`; if (c.name === 'bits') return `bitcast<i32>(${A[0]})`; if (c.name === 'from_bits') return `bitcast<f32>(${A[0]})`;
         if (c.name === 'normalize') return `safe_normalize${e.ty.n}(${A[0]})`;
         if (c.name === 'smoothstep' && e.ty !== T.f32) return `smoothstep(${ty(e.ty)}(${A[0]}), ${ty(e.ty)}(${A[1]}), ${A[2]})`;
@@ -57,5 +64,5 @@ export function emitWgsl(prog, diags) {
   const sky = prog.sky ? fname(prog.sky) : null;
   out.push(...structs.values(), ...consts.values(), ...fns.values());
   const reach = (f, seen = new Set()) => { if (!seen.has(f)) { seen.add(f); uses.get(f).calls.forEach(g => reach(g, seen)); } return seen; }, skySlots = prog.sky ? [...new Set([...reach(prog.sky)].flatMap(f => [...uses.get(f).slots]))].sort((a, b) => a - b) : [];
-  return { code: out.join('\n'), patches, mats, sky, skySlots, clock };
+  return { code: out.join('\n'), patches, mats, sky, skySlots, clock, labels };
 }

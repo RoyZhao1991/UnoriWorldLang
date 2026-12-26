@@ -60,13 +60,17 @@ fn brdf(n: vec3f, v: vec3f, l: vec3f, albedo: vec3f, f0: vec3f, rough: f32, meta
   return (albedo * (1.0 - metal) * (1.0 - f) / 3.14159265 + f * D * G) * nl;
 }
 fn shade(o: VOut, s: S_core_Surface, v: vec3f, eye: vec3f) -> vec4f {
+  if (s.unlit_) { return vec4f(fog(s.glow_, -v, distance(eye, o.world)), 1.0); }
   let n = normalize(s.normal_); let rough = clamp(s.rough_, 0.06, 1.0); let f0 = mix(vec3f(0.04), s.albedo_, s.metal_); let ng = normalize(o.normal);
   var c = s.glow_; let sun = F[8].xyz; let nl = dot(n, sun);
   if (nl > 0.0 && dot(F[9].xyz, vec3f(1.0)) > 0.0) { c += brdf(n, v, sun, s.albedo_, f0, rough, s.metal_) * F[9].xyz * 3.14159265 * shadow_at(o.world, ng, ign(o.pos.xy)); }
   let nLights = u32(F[9].w);
   for (var i = 0u; i < nLights; i++) {
     let d = lights[i].p.xyz - o.world; let d2 = dot(d, d); let r = lights[i].p.w; if (d2 > r * r) { continue; }
-    let q = d2 / (r * r); let w = (1.0 - q * q); c += brdf(n, v, d / sqrt(d2 + 1e-6), s.albedo_, f0, rough, s.metal_) * lights[i].c.xyz * (w * w * 3.14159265 / (d2 + 0.35));
+    // Finite source radius broadens the specular lobe. Size zero is a point.
+    let size = max(0.0, lights[i].c.w);
+    let width = min(1.0, rough + 0.5 * size * inverseSqrt(d2 + size * size + 1e-6));
+    let q = d2 / (r * r); let w = (1.0 - q * q); c += brdf(n, v, d / sqrt(d2 + 1e-6), s.albedo_, f0, width, s.metal_) * lights[i].c.xyz * (w * w * 3.14159265 / (d2 + 0.35));
   }
   let nv = max(dot(n, v), 0.0); let r = reflect(-v, n); let un = env_uv(n); let amb = (env(un, 5.0) + env(un, 6.0)) * 0.5 * F[8].w;
   let fr = f0 + (max(vec3f(1.0 - rough), f0) - f0) * pow(1.0 - nv, 5.0); let horizon = clamp(1.0 + dot(r, ng) * 1.2, 0.0, 1.0);

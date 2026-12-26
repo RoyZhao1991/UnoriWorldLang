@@ -4,8 +4,8 @@ export function patchKernel(patches) {
   if (!patches) return '';
   return `
 struct PatchGrid { resolution: vec2u, kind: u32, variant: u32, spans: vec2u }
-@group(0) @binding(5) var<uniform> grid: PatchGrid;
-@group(0) @binding(6) var<storage, read_write> vertices: array<vec4f>;
+@group(0) @binding(7) var<uniform> grid: PatchGrid;
+@group(0) @binding(8) var<storage, read_write> vertices: array<vec4f>;
 fn sample_patch(uv: vec2f) -> vec3f {
   switch grid.kind {
     ${patches.map(p=>`case ${p.id}u: { return ${p.fn}(${p.indexed?'i32(grid.variant), ':''}uv.x, uv.y); }`).join('\n')}
@@ -86,7 +86,7 @@ export async function patchCache(dev, module, meta, counts) {
         const vb=dev.createBuffer({size:size*32,usage:G.VERTEX|G.STORAGE});
         const args=init(new Uint32Array([u,v,m.patch,m.variant,...m.spans,0,0]),G.UNIFORM);
         const group=dev.createBindGroup({layout,entries:[
-          {binding:5,resource:{buffer:args}}, {binding:6,resource:{buffer:vb}}
+          {binding:7,resource:{buffer:args}}, {binding:8,resource:{buffer:vb}}
         ]});
         pass.setBindGroup(0,group);
         pass.dispatchWorkgroups(Math.ceil(size/64));

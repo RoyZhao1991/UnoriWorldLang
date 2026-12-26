@@ -99,12 +99,12 @@ pub fn transform_mul(a: Transform, b: Transform) -> Transform { return Transform
 // ---- scene statements: camera { ... }, sun { ... }, light { ... }, fog { ... }, grade { ... }
 pub struct Camera { eye: vec3, look: vec3, up: vec3 = vec3(0.0, 1.0, 0.0), fov: f32 = 0.87266, near: f32 = 0.1, range: f32 = 600.0 }
 pub struct Sun { dir: vec3, color: vec3 = vec3(1.0), ambient: f32 = 1.0, shadow_range: f32 = 90.0 }
-pub struct Light { at: vec3, color: vec3, radius: f32 = 10.0 }
+pub struct Light { at: vec3, color: vec3, radius: f32 = 10.0, size: f32 = 0.0 }
 pub struct Reflection { height: f32 }
-pub struct Fog { color: vec3, density: f32 = 0.0, falloff: f32 = 0.1, base: f32 = 0.0, shafts: f32 = 0.0 }
+pub struct Fog { color: vec3, density: f32 = 0.0, falloff: f32 = 0.1, base: f32 = 0.0, shafts: f32 = 0.0, rain: f32 = 0.0 }
 pub struct Grade { exposure: f32 = 1.0, bloom: f32 = 0.06, vignette: f32 = 0.25, saturation: f32 = 1.0, tint: vec3 = vec3(1.0), fade: f32 = 0.0 }
 
 // ---- GPU stage values
 pub struct Vertex { world: vec3, local: vec3, normal: vec3, tint: vec4, time: f32 }
 pub struct Fragment { world: vec3, local: vec3, normal: vec3, view: vec3, tint: vec4, uv: vec2, time: f32, dist: f32 }
-pub struct Surface { albedo: vec3, normal: vec3, rough: f32 = 0.8, metal: f32 = 0.0, glow: vec3 = vec3(0.0), ao: f32 = 1.0, mirror: f32 = 0.0 }
+pub struct Surface { albedo: vec3, normal: vec3, rough: f32 = 0.8, metal: f32 = 0.0, glow: vec3 = vec3(0.0), ao: f32 = 1.0, mirror: f32 = 0.0, unlit: bool = false }

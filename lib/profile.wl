@@ -18,3 +18,26 @@ pub fn lathe(u:f32,y:f32,r:f32)->vec3 {
   let p=point(u)*r
   return vec3(p.x,y,p.y)
 }
+
+// Eight alternating arcs and lines (use spans(8,1)). halfSize is the
+// outer extent, radius is measured in the same units.
+pub fn rounded(t:f32,halfSize:vec2,radius:f32)->vec2 {
+  let r=clamp(radius,0.0,min(halfSize.x,halfSize.y))
+  let k=fract(t)*4.0
+  let j=floor(k)
+  let h=halfSize-vec2(r)
+  let corner=point((j+0.5)*0.25)*1.41421356*h
+  let next=point((j+1.5)*0.25)*1.41421356*h
+  let phase=fract(k)*2.0
+  return mix(corner,next,max(phase-1.0,0.0))+point((j+min(phase,1.0))*0.25)*r
+}
+
+// A circular sweep along a quadratic Bezier in the local XY plane.
+// The endpoints must have different x coordinates and monotone x controls.
+pub fn conduit(u:f32,v:f32,a:vec2,b:vec2,c:vec2,r:f32)->vec3 {
+  let p=mix(a,b,v)
+  let q=mix(b,c,v)
+  let d=normalize(q-p)
+  let ring=point(u)*r
+  return vec3(mix(p,q,v)+vec2(-d.y,d.x)*ring.x,ring.y)
+}

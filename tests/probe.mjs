@@ -19,7 +19,7 @@ export const PROBE = `(() => {
 })()`;
 // Bytes of every live texture and buffer the renderer created; inject it, then restart the program. Tile-only attachments never reach memory on tile-based GPUs.
 export const MEMORY = `(() => {
-  const live = new Map(), size = { rgba16float: 8, depth32float: 4, r32float: 4, rgba8unorm: 4, bgra8unorm: 4 }, hook = (C, k, f) => { const o = C.prototype[k]; C.prototype[k] = function (...a) { return f.call(this, o, a); }; };
+  const live = new Map(), size = { rgba16float: 8, depth32float: 4, r8unorm: 1, r32float: 4, rgba8unorm: 4, bgra8unorm: 4 }, hook = (C, k, f) => { const o = C.prototype[k]; C.prototype[k] = function (...a) { return f.call(this, o, a); }; };
   hook(GPUDevice, 'createTexture', function (o, [d]) { const t = o.call(this, d); let bytes = 0; if (!size[t.format]) throw new Error('unknown size of ' + t.format); for (let m = 0; m < t.mipLevelCount; m++) bytes += Math.max(1, t.width >> m) * Math.max(1, t.height >> m) * t.depthOrArrayLayers * t.sampleCount * size[t.format]; live.set(t, [d.usage & (GPUTextureUsage.TRANSIENT_ATTACHMENT ?? 0) ? 'tileOnlyBytes' : 'textureBytes', bytes]); return t; });
   hook(GPUDevice, 'createBuffer', function (o, [d]) { const b = o.call(this, d); live.set(b, ['bufferBytes', d.size]); return b; });
   for (const C of [GPUTexture, GPUBuffer]) hook(C, 'destroy', function (o) { live.delete(this); return o.call(this); });

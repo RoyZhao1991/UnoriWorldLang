@@ -24,7 +24,14 @@ export async function createRenderer(canvas, prog, files, onLost) {
   let d = length(ray); let v = ray / d;
   return shade(o, ${surface(m)}, v, eye);
 }` : '';
-  const code = files.render.replace('U_COUNT', String(L.uniforms.words / 4)) + '\n' + sections.wgsl + patchKernel(meta.patches) + `\nfn user_sky(d: vec3f) -> vec3f { return ${meta.sky ? meta.sky + '(d)' : 'mix(vec3f(0.02), vec3f(0.08, 0.1, 0.14), clamp(d.y * 0.5 + 0.5, 0.0, 1.0))'}; }\n` + meta.materials.map(m => `
+  const labels = meta.labels ? `
+@group(0) @binding(5) var labels: texture_2d_array<f32>;
+@group(0) @binding(6) var labelSampler: sampler;
+fn label_mask(p:vec2f, i:i32, lod:f32) -> f32 {
+  return textureSampleLevel(labels, labelSampler, p, i, lod).r;
+}
+` : '';
+  const code = labels + files.render.replace('U_COUNT', String(L.uniforms.words / 4)) + '\n' + sections.wgsl + patchKernel(meta.patches) + `\nfn user_sky(d: vec3f) -> vec3f { return ${meta.sky ? meta.sky + '(d)' : 'mix(vec3f(0.02), vec3f(0.08, 0.1, 0.14), clamp(d.y * 0.5 + 0.5, 0.0, 1.0))'}; }\n` + meta.materials.map(m => `
 @vertex fn ${name('vs', m)}(v: VIn) -> VOut { var o = vertex_base(v); ${moved(m)} o.pos = project(o.world); return o; }
 @vertex fn ${name('sh', m)}(v: VIn) -> @builtin(position) vec4f { var o = vertex_base(v); ${moved(m)} return project_shadow(o.world); }
 @fragment fn ${name('fs', m)}(o: VOut) -> @location(0) vec4f { let ray = F[4].xyz - o.world; let d = length(ray); let v = ray / d; let s = ${surface(m)};
@@ -49,7 +56,8 @@ export async function createRenderer(canvas, prog, files, onLost) {
 
   // ---- layouts and pipelines
   const S = GPUShaderStage, V = S.VERTEX | S.FRAGMENT, bgl = e => dev.createBindGroupLayout({ entries: e.map((x, binding) => ({ binding, ...x })) });
-  const g0 = bgl([{ visibility: V, buffer: {} }, { visibility: S.FRAGMENT, buffer: {} }, { visibility: V, buffer: {} }, { visibility: S.VERTEX, buffer: { type: 'read-only-storage' } }, { visibility: S.VERTEX, buffer: { type: 'read-only-storage' } }]);
+  const g0 = bgl([{ visibility: V, buffer: {} }, { visibility: S.FRAGMENT, buffer: {} }, { visibility: V, buffer: {} }, { visibility: S.VERTEX, buffer: { type: 'read-only-storage' } }, { visibility: S.VERTEX, buffer: { type: 'read-only-storage' } },
+    ...(labels ? [{ visibility:S.FRAGMENT, texture:{viewDimension:'2d-array'} }, { visibility:S.FRAGMENT, sampler:{} }] : [])]);
   const litBindings = [{ visibility: S.FRAGMENT, texture: { sampleType: 'depth', viewDimension: '2d-array' } }, { visibility: S.FRAGMENT, sampler: { type: 'comparison' } }, { visibility: S.FRAGMENT, texture: {} }, { visibility: S.FRAGMENT, sampler: {} }];
   const g1 = bgl(litBindings);
   const gMain = meta.reflection ? bgl([...litBindings, {visibility:S.FRAGMENT, texture:{}}, {visibility:S.FRAGMENT, sampler:{}}]) : g1;
@@ -76,7 +84,7 @@ export async function createRenderer(canvas, prog, files, onLost) {
   const cmp = dev.createSampler({ compare: 'less', magFilter: 'linear', minFilter: 'linear' }), smp = dev.createSampler({ magFilter: 'linear', minFilter: 'linear' }), envSmp = dev.createSampler({ addressModeU: 'repeat', magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' });
   const bg = (layout, ...r) => dev.createBindGroup({ layout, entries: r.map((resource, binding) => ({ binding, resource })) }), b = x => ({ buffer: x });
   const mirrorSmp = meta.reflection && dev.createSampler({magFilter:'linear',minFilter:'linear',mipmapFilter:'linear'});
-  const data = bg(g0, b(B.frame), b(B.lights), b(B.uniforms), b(B.insts), b(B.visible)), lit = bg(g1, shadowArr, cmp, env.createView(), envSmp), none = bg(empty);
+  const data = bg(g0, b(B.frame), b(B.lights), b(B.uniforms), b(B.insts), b(B.visible), ...(labels ? labelAtlas(dev, meta.labels) : [])), lit = bg(g1, shadowArr, cmp, env.createView(), envSmp), none = bg(empty);
   const casc = [0, 1, 2].map(i => { const u = buf(16, G.UNIFORM); dev.queue.writeBuffer(u, 0, new Uint32Array([i, 0, 0, 0])); return bg(g2, b(u)); }), black = tex(1, 1, HDR).createView(), z1 = tex(1, 1, 'r32float').createView();
   const pg = (src, aux = black, bloom = black, z = z1) => bg(pl, b(B.frame), smp, src, aux, bloom, z, shadowArr, cmp);
   // Every pass that does not depend on the frame is described once, here or per size in `targets`: [descriptor, pipeline, bind group, second group].
@@ -153,7 +161,7 @@ export async function createRenderer(canvas, prog, files, onLost) {
     patches: patches?.stats, errors: [], gpuTimes: [], device: dev, info: { vendor: adapter.info.vendor, architecture: adapter.info.architecture, description: adapter.info.description, fallback: !!adapter.info.isFallbackAdapter }, get alive() { return alive; }, redraw() { shown = null; }, destroy() { alive = false; dev.destroy(); },
     frame(time, target) {
       if (!alive) return; const w = canvas.width, h = canvas.height; if (!T || T.w !== w || T.h !== h) targets(w, h);
-      f32[at('frame') + 19] = meta.clock ? time : 0;
+      f32[at('frame') + 19] = meta.clock || f32[at('frame')+47] > 0 ? time : 0;
       const pose = up(B.frame, 'frame');
       const lights = up(B.lights, 'lights', f32[at('frame') + 39] * 8);
       const uniforms = up(B.uniforms, 'uniforms');
@@ -195,4 +203,33 @@ export async function createRenderer(canvas, prog, files, onLost) {
     },
   };
   return r;
+}
+
+// Coverage is rasterized only once on load. Keep mip levels within a layer
+// so small oblique labels cannot sample an unrelated neighbour.
+function labelAtlas(dev, entries) {
+  const W = 256, H = 128, canvas = new OffscreenCanvas(W,H);
+  const ctx = canvas.getContext('2d', {willReadFrequently:true});
+  const tex = dev.createTexture({size:[W,H,entries.length], format:'r8unorm', mipLevelCount:8,
+    usage:GPUTextureUsage.COPY_DST | GPUTextureUsage.TEXTURE_BINDING});
+  ctx.font = '900 108px "PingFang SC", "Microsoft YaHei", sans-serif';
+  ctx.fillStyle = '#fff';
+  entries.forEach((text, layer) => {
+    ctx.resetTransform(); ctx.clearRect(0,0,W,H);
+    const m = ctx.measureText(text);
+    ctx.translate(6,5);
+    ctx.scale((W-12)/Math.max(1,m.actualBoundingBoxLeft+m.actualBoundingBoxRight),
+      (H-10)/Math.max(1,m.actualBoundingBoxAscent+m.actualBoundingBoxDescent));
+    ctx.fillText(text, m.actualBoundingBoxLeft, m.actualBoundingBoxAscent);
+    const rgba = ctx.getImageData(0,0,W,H).data, mask = new Uint8Array(W*H);
+    for (let i=0;i<mask.length;i++) mask[i] = rgba[4*i+3];
+    for (let w=W,h=H, level=0; h; w>>=1,h>>=1,level++) {
+      dev.queue.writeTexture({texture:tex, origin:[0,0,layer], mipLevel:level},mask,{bytesPerRow:w},[w,h,1]);
+      for (let y=0,j=0;y+1<h;y+=2) for (let x=0;x<w;x+=2) {
+        const k = y*w+x;
+        mask[j++] = (mask[k]+mask[k+1]+mask[k+w]+mask[k+w+1]+2)>>2;
+      }
+    }
+  });
+  return [tex.createView({dimension:'2d-array'}),dev.createSampler({magFilter:'linear', minFilter:'linear', mipmapFilter:'linear'})];
 }

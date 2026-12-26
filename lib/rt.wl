@@ -52,8 +52,8 @@ struct LightRec { pos: vec3, radius: f32, color: vec3, pad: f32 }
 @eff(draw) pub fn set_reflection(r: Reflection) { frame[24] = vec4(r.height, 1.0, 0.0, 0.0) }
 @eff(draw) pub fn set_camera(c: Camera) { cam = c }
 @eff(draw) pub fn set_sun(s: Sun) { sun = s }
-@eff(draw) pub fn set_light(l: Light) { if n_lights < MAX_LIGHTS { lights[n_lights] = LightRec { pos: l.at, radius: l.radius, color: l.color, pad: 0.0 }; n_lights += 1 } }
-@eff(draw) pub fn set_fog(f: Fog) { frame[10] = vec4(f.color, f.density); frame[11] = vec4(f.falloff, f.base, f.shafts, 0.0) }
+@eff(draw) pub fn set_light(l: Light) { if n_lights < MAX_LIGHTS { lights[n_lights] = LightRec { pos: l.at, radius: l.radius, color: l.color, pad: l.size }; n_lights += 1 } }
+@eff(draw) pub fn set_fog(f: Fog) { frame[10] = vec4(f.color, f.density); frame[11] = vec4(f.falloff, f.base, f.shafts, f.rain) }
 @eff(draw) pub fn set_grade(g: Grade) { frame[12] = vec4(g.exposure, g.bloom, g.vignette, g.saturation); frame[13] = vec4(g.tint, g.fade) }
 @eff(draw) pub fn hud_size() -> vec2 { return vec2(720.0 * screen.x / screen.y, 720.0) }
 
