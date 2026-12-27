@@ -163,7 +163,20 @@ async function boot() { // fresh memory; also the recovery path after a trap
   const inst = await WebAssembly.instantiate(prog.mod); prog.X = inst.exports; prog.mem = inst.exports.memory; prog.i32 = new Int32Array(prog.mem.buffer); prog.f32 = new Float32Array(prog.mem.buffer);
   stopped = null; $('trap').hidden = true; queue = []; acc = 0; clock = 0; guard(() => prog.X.init());
   if (q.has('lod')) prog.f32[(prog.meta.layout.opts.addr >> 2) + 2] = +q.get('lod');
-  if(prog.meta.ports){prog.inputs=ports(prog);wl.io=prog.inputs.api;}
+  if(prog.meta.ports||prog.meta.presentation){prog.inputs=ports(prog);wl.io=prog.inputs.api;}
+  /*story:start*/
+  if(prog.meta.presentation){
+    prog.storyView?.destroy();prog.story?.destroy();
+    const [from,to]=prog.meta.rewind,mem=new Uint8Array(prog.mem.buffer,from,to-from),spec=prog.meta.presentation;
+    const bridge={
+      save:()=>({state:mem.slice(),queue:structuredClone(queue),clock}),
+      restore:s=>{mem.set(s.state);queue=structuredClone(s.queue);clock=s.clock;acc=0;R?.redraw();}
+    };
+    const story=prog.story=createStory(spec,{io:prog.inputs,ledger:spec.ledger?createLedger(spec.ledger):null,bridge,validate:checkValue});
+    const ui=prog.storyView=mountPresentation($('stage'),story);
+    wl.io=Object.freeze({...story.api,...ui.api});
+  }
+  /*story:end*/
 }
 async function gpu(warm) {
   if (vectorOnly) return;
@@ -184,7 +197,7 @@ function guard(f) {
   }
 }
 const deliver = () => { for (const [f, ...a] of queue) guard(() => prog.X[f](...a)); queue = []; };
-const tick = () => { prog.inputs?.advance(prog.meta.tick);deliver(); if (guard(() => prog.X.tick())) clock += prog.meta.tick; drain(); };
+const tick = () => { /*story:start*/if(prog.story)prog.story.advance(prog.meta.tick);else /*story:end*/prog.inputs?.advance(prog.meta.tick);deliver(); if (guard(() => prog.X.tick())) clock += prog.meta.tick; drain(); };
 function frame(alpha,prepared=false) {
   if (stopped) return false;
   if (!prepared && !guard(() => prog.X.view(alpha, canvas.width, canvas.height))) return false;
@@ -193,6 +206,7 @@ function frame(alpha,prepared=false) {
   let drawn;
   if(prog.meta.textures)guard(()=>{drawn=R?.frame(clock + alpha * prog.meta.tick,undefined,morph);});
   else drawn=R?.frame(clock + alpha * prog.meta.tick,undefined,morph);
+  /*story:start*/prog.storyView?.frame();/*story:end*/
   return !!drawn;
 }
 
@@ -207,7 +221,24 @@ function drain(draw) {
 // ---- input: queued and delivered at the start of the next tick, in arrival order
 const pt = e => { const b = canvas.getBoundingClientRect(), k = 2 / b.height; return [(e.clientX - b.left - b.width / 2) * k, -(e.clientY - b.top - b.height / 2) * k, k]; }; let prev = null;
 const point = (kind, e, dy = 0) => { const [x, y] = pt(e), d = kind === 0 && prev ? [x - prev[0], y - prev[1]] : [0, dy]; prev = [x, y]; queue.push(['pointer', kind, x, y, d[0], d[1], e.button ?? 0]); };
-addEventListener('pointermove', e => point(0, e)); canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); point(1, e); }); addEventListener('pointerup', e => point(2, e)); addEventListener('pointercancel', e => point(2, e));
+let contact=null;
+addEventListener('pointermove',e=>{
+  if(prog?.story&&(!e.isPrimary||e.target!==canvas&&!contact))return;
+  if(e.pointerId===contact?.pointerId)contact=e;
+  point(0,e);
+});
+canvas.addEventListener('pointerdown',e=>{
+  if(prog?.story&&(!e.isPrimary||contact))return;
+  contact=e;canvas.setPointerCapture(e.pointerId);point(1,e);
+});
+function finishPointer(e,cancel){
+  if(prog?.story&&(!e||e.pointerId!==contact?.pointerId))return;
+  if(e)point(2,cancel&&prog?.story?{clientX:e.clientX,clientY:e.clientY,button:-1}:e);
+  contact=null;
+}
+addEventListener('pointerup',e=>finishPointer(e,false));
+addEventListener('pointercancel',e=>finishPointer(e,true));
+addEventListener('blur',()=>{if(contact&&prog?.story)finishPointer(contact,true);});
 canvas.addEventListener('wheel', e => { e.preventDefault(); point(3, e, e.deltaY / 100); }, { passive: false }); canvas.addEventListener('contextmenu', e => e.preventDefault());
 const key = down => e => { if (stopped && down && e.code === 'Enter') return restart(); const s = prog?.meta.keys[e.code]; if (s === undefined) return; e.preventDefault(); queue.push(['key', s, down]); };
 addEventListener('keydown', key(1)); addEventListener('keyup', key(0)); addEventListener('blur', () => { for (const s of Object.values(prog?.meta.keys ?? {})) queue.push(['key', s, 0]); }); $('restart').onclick = () => restart();
@@ -230,6 +261,7 @@ function size() {
     canvas.width = width; canvas.height = height;
     R?.redraw();
   }
+  /*story:start*/prog?.story?.setAspect(width/height);/*story:end*/
   hud.setAttribute('viewBox', `0 0 ${720 * width / height} 720`);
 }
 addEventListener('resize', () => { if (running) needsSize = true; else size(); });

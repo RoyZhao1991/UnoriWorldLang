@@ -6,11 +6,13 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compile, defaultRead, checkOnly, drainCommands, trapMessage } from './src/compile.mjs';
 import { CompileError } from './src/diag.mjs';
+import {webPage as previewPage} from './src/web.mjs';
 import { dumpIr } from './src/dump.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const USAGE = `UnoriWorldLang (wl)
   wl outline <text> -o path.wl [--count N] [--font family]   bake closed contours for offline use
+  node toolkits/assets/import.mjs model.glb -o NEW_DIRECTORY    after npm ci --prefix toolkits/assets --ignore-scripts
   wl catalog [module or term] [--json]                find standard modules, signatures and source examples
   wl check   <file.wl> [--json]                       type, effect and shader link checks
   wl web     <file.wl> [-o page.html] [--verify] [--gpu-check] [--stream] offline HTML or HTTP detail pages
@@ -23,6 +25,9 @@ const USAGE = `UnoriWorldLang (wl)
   wl run     <file.wl> [--port 8420] [-O0]            serve locally; rebuild on input changes
   wl exec    <file.wl> [--ticks 600] [-O0]            run the simulation headless and print its state
   wl verify  <file.wl> [--json]                       prove the optimized code equivalent; list every check site
+  wl contract <file.wl>                               run presentation behaviour checks separately
+  wl refs     <file.wl> --id NAME                      find references in presentation literals
+  wl edit     <file.wl> --id ID --field title --value JSON -o NEW_FILE.wl
   wl inspect <file.wl> [--ir|--wgsl|--proofs|--meta|--parts] [-O0]   compiler output (default: build report)`;
 
 export function serve(entry, { port = 0, ...options } = {}) {
@@ -50,6 +55,12 @@ export function serve(entry, { port = 0, ...options } = {}) {
   }
   const srv = createServer((req, res) => {
     const p = new URL(req.url, 'http://x').pathname, send = (code, type, body) => { res.writeHead(code, { 'content-type': type, 'cache-control': 'no-store' }); res.end(body); };
+    if(p==='/'){
+      try{
+        const build=program();
+        if(build.meta.presentation){srv.last=build;return send(200,'text/html; charset=utf-8',previewPage(build));}
+      }catch{/* Keep the existing diagnostic route for invalid source. */}
+    }
     if (p === '/program.wasm') { try { const c = program(); srv.last = c; if (c.diags.list.length) console.log(c.diags.render()); return send(200, 'application/wasm', c.wasm); } catch (e) { console.error(e.message); return send(500, 'text/plain; charset=utf-8', e.message); } }
     if (!files[p]) return send(404, 'text/plain', 'not found'); const f = files[p]; send(200, types[f.split('.').at(-1)] + '; charset=utf-8', readFileSync(join(ROOT, 'runtime', f)));
   });
@@ -131,6 +142,19 @@ async function main([cmd, file, ...rest]) {
     return showCatalog(file ? [file, ...rest] : []);
   }
   if (!cmd || !file) { console.log(USAGE); process.exit(cmd && cmd !== 'help' ? 2 : 0); }
+  if(['contract','edit','refs'].includes(cmd)){
+    const {author,verifyStory}=await import('./src/contracts.mjs');
+    if(cmd==='contract'){
+      const result=verifyStory(file);console.log(JSON.stringify(result,null,2));
+      if(!result.ok)process.exitCode=1;return;
+    }
+    const a=author(resolve(file)),id=required('--id');
+    if(cmd==='refs')return console.log(JSON.stringify(a.refs(id),null,2));
+    const {text,...info}=a.edit(id,required('--field'),JSON.parse(required('--value')));
+    const out=resolve(required('-o'));
+    if(!out.endsWith('.wl')||dirname(out)!==dirname(resolve(file)))throw Error('Output must be an adjacent .wl file to preserve imports');
+    writeFileSync(out,text,{flag:'wx'});console.log(JSON.stringify(info));return;
+  }
   if (cmd === 'check') { const d = checkOnly(file); if (flag('--json')) console.log(JSON.stringify(d.json(), null, 2)); else console.log(d.list.length ? d.render() + `\n\n${d.errors.length} error(s), ${d.list.length - d.errors.length} warning(s)` : 'ok'); process.exit(d.errors.length ? 1 : 0); }
   if (cmd === 'run') { const s = await serve(file, { port: +arg('--port', 8420), opt }); console.log(`${file} at ${s.url}  (edit the source and reload; Ctrl+C stops)`); return; }
   if (!['web', 'build', 'exec', 'inspect', 'verify'].includes(cmd)) { console.error(`unknown command ${cmd}\n${USAGE}`); process.exit(2); }

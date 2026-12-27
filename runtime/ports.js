@@ -57,6 +57,7 @@ export function ports(prog) {
       for(let i=0;i<p.length;i++)f.cell[i]=p[i]+u*(q[i]-p[i]);
     }
     const impl={sample,clock,
+      seek(t){if(!owners.has(name)){position=time(t);sample();}},
       advance(dt){if(playing&&length&&!owners.has(name)){position+=dt;sample();}},
       status(){return {clock,mode,limit,position,playing,length};},
       save(){return {...impl.status(),keys:Array.from({length},(_,i)=>{const [t,v]=at(i);return [t,f.type==='bool'?!!v[0]:v.length===1?v[0]:[...v]];})};}};
@@ -122,6 +123,7 @@ export function ports(prog) {
       }
     });
   return {
+    seekStory(t){for(const x of tracks.values())if(x.clock==='story')x.seek(t);},
     advance(dt,storyDt=dt){for(const x of tracks.values())x.advance(x.clock==='story'?storyDt:dt);},
     prepare,inputs,api,
     save(){return {values:inputs(),tracks:[...tracks].map(([k,t])=>[k,t.save()]),owners:[...owners]};},

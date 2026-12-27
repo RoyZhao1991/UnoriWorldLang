@@ -1,0 +1,72 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {resolve,join} from 'node:path';
+import {mkdtempSync,writeFileSync,rmSync,readFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {pathToFileURL} from 'node:url';
+import {launch} from './browser.mjs';
+import {ROOT,overlay} from './util.mjs';
+import {compile} from '../src/compile.mjs';
+import {webPage} from '../src/web.mjs';
+
+test('M2 V02 B1-B4 on an offline release with only public operations and visible labels',async t=>{
+  const browser=await launch({developer:false,width:1280,height:720});
+  const dir=mkdtempSync(join(tmpdir(),'wl-year-'));
+  t.after(async()=>{await browser.close();rmSync(dir,{recursive:true,force:true});});
+  const annual=resolve(ROOT,'examples/annual/main.wl'),src=resolve(ROOT,'examples/annual/ledger.json');
+  const make=async(file,readFile)=>{
+    const path=join(dir,file+'.html');
+    writeFileSync(path,webPage(compile(annual,{readFile,portable:true,release:true})));
+    const p=await browser.page('about:blank');await p.cdp('Network.enable');
+    await p.cdp('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
+    await p.cdp('Page.navigate',{url:pathToFileURL(path).href});await p.ready();
+    assert.equal(await p.ev('wl.prog===undefined && wl.step===undefined'),true);
+    return p;
+  };
+  const p=await make('report');
+  const state=()=>p.ev('wl.io.state()'),next=async(action,key,args={})=>{
+    const {generation,revision,branch}=await state();
+    return {id:crypto.randomUUID(),source:'user',branch,generation,revision,expires:Date.now()+60000,units:{rise:'%'},action,key,...args};
+  };
+  const req=m=>p.ev('wl.io.command('+JSON.stringify(m)+')');
+  const send=async(...args)=>{const m=await next(...args),r=await req(m);assert.equal(r.status,'applied',JSON.stringify(r));return r;};
+  const visible=()=>p.ev('document.querySelector("[data-id=profit] .number span").textContent');
+  await send('save','S0');await send('jump','regions');
+  await send('filter',null,{value:{region:'东区'}});assert.equal((await state()).totals.profit,'350');
+  await send('filter',null,{value:{region:'东区',product:'A'}});assert.equal((await state()).totals.profit,'200');
+  await send('filter',null,{value:{}});await send('jump','half',{at:1});
+  await send('select','EA');await send('save','S1');await send('pause');const s=await state();
+  await p.ev('new Promise(r=>setTimeout(r,160))');
+  assert.equal((await state()).time,s.time);assert.notEqual((await state()).outputs.spin,s.outputs.spin);
+  await send('grant','rise');await send('claim','rise');
+  await send('set',null,{changes:{rise:'10'}});
+  const ai=await next('set',null,{changes:{rise:'20'},source:'ai'});
+  assert.equal((await req(ai)).code,'CONFLICT');
+  assert.equal(await visible(),'440');assert.equal((await state()).totals.h2Cost,'660');
+  await send('release','rise');await send('claim','rise',{source:'ai'});
+  const valid=await next('set',null,{changes:{rise:'20'},source:'ai'});
+  assert.equal((await req(valid)).totals.profit,'380');assert.equal((await req(valid)).code,'DUPLICATE');
+  assert.equal(await visible(),'380');
+  assert.equal(await p.ev('wl.io.chart("h2").points.find(r=>r.key==="profit").text[0]'),'380');
+  await send('release','rise',{source:'ai'});
+  const wrong=await next('set',null,{changes:{rise:'13',settled:1}});
+  assert.equal((await req(wrong)).status,'rejected');assert.equal(await visible(),'380');
+  await send('set',null,{changes:{rise:'7'}});assert.equal(await visible(),'458');
+  await send('restore','S0');await send('fork','future');
+  for(const [rise,want] of [['7','430'],['20','300'],['10','400']]){
+    await send('set',null,{changes:{rise}});assert.equal(await visible(),want);assert.equal((await state()).compare.base.profit,'500');
+  }
+  const late=await next('set',null,{changes:{rise:'75'}});
+  await send('restore','S1');
+  assert.equal((await req(late)).code,'STALE');assert.equal(await visible(),'500');
+  const restored=await state();for(const k of ['tracks','time','chapter','selected','focus','owners','filter','totals'])assert.deepEqual(restored[k],s[k],k);
+  await send('claim','dolly');await send('set',null,{changes:{dolly:1}});await send('release','dolly');
+  assert.equal((await state()).tracks.dolly.position,s.tracks.dolly.position);
+  assert.deepEqual(p.errors(),[]);await p.close();
+  const changed=JSON.parse(readFileSync(src));
+  changed.rows[0].revenue='100000001';changed.rows[0].baseCost='301.1845';
+  const q=await make('changed',overlay({[src]:JSON.stringify(changed)}));
+  const exact=await q.ev('wl.io.query({op:"rows"})[0].revenue');
+  assert.equal(exact,'100000001');assert.equal(await q.ev('document.querySelector("[data-id=revenue] .number span").textContent'),'100001001');
+  assert.deepEqual(q.errors(),[]);
+});

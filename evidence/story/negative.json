@@ -1,0 +1,68 @@
+{
+  "mutation": "Remove pause guard in the tick handler",
+  "before": {
+    "compile": "passed",
+    "ir": "proved",
+    "behaviour": [
+      {
+        "id": "pause",
+        "status": "failed",
+        "checks": 3,
+        "failure": {
+          "phase": "post",
+          "object": "outputs.elapsed",
+          "source": {
+            "path": "examples/annual/main.wl",
+            "line": 12
+          },
+          "expected": 0.25,
+          "actual": 0.2666666805744171,
+          "step": 16,
+          "time": 0.25000001303851604,
+          "replay": [
+            {
+              "action": "resume"
+            },
+            {
+              "ticks": 15
+            },
+            {
+              "action": "pause"
+            },
+            {
+              "ticks": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "calculation",
+        "status": "sample-pass",
+        "checks": 17,
+        "failure": null
+      }
+    ],
+    "visual": "unverified",
+    "ok": false
+  },
+  "after": {
+    "compile": "passed",
+    "ir": "proved",
+    "behaviour": [
+      {
+        "id": "pause",
+        "status": "sample-pass",
+        "checks": 243,
+        "failure": null
+      },
+      {
+        "id": "calculation",
+        "status": "sample-pass",
+        "checks": 17,
+        "failure": null
+      }
+    ],
+    "visual": "unverified",
+    "ok": true
+  }
+}

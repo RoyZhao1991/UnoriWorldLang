@@ -36,7 +36,7 @@ export function webPage({ wasm, meta, streaming, notices, release = false }, sto
     if (!modules.includes(name)) throw new Error('Unknown runtime import ' + name);
     return '';
   });
-  const scripts = modules.filter(n => (n!=='ports.js'||meta.ports) && (!vectorOnly||n!=='render.js')).map(runtime);
+  const scripts = modules.filter(n => (n!=='ports.js'||meta.ports||meta.presentation) && (!vectorOnly||n!=='render.js')).map(runtime);
   if (!vectorOnly) {
     scripts[scripts.length-1]=scripts.at(-1).replace("import {openDevice} from './device.js';",'');
     const line = "import { patchCache } from './patches.js';";
@@ -50,6 +50,8 @@ export function webPage({ wasm, meta, streaming, notices, release = false }, sto
       .replace(/^import .* from '\.\/vector\.js';$/gm,'');
   }
   const shaders = vectorOnly || meta.output==='direct' ? [] : ['post.wgsl'].map(runtime);
+  if(shaders.length && !meta.dof)
+    shaders[0]=shaders[0].replace(/\/\*dof\*\/[\s\S]*?\/\*end-dof\*\//g,'');
   if (shaders.length && !meta.materials.some(m=>m.reflect)) {
     shaders[0] = shaders[0].replace(/\/\*local-reflection\*\/[\s\S]*?\/\*end-reflection\*\//, '');
   }
@@ -59,6 +61,12 @@ export function webPage({ wasm, meta, streaming, notices, release = false }, sto
     shaders[0]=shaders[0].replace(/\/\*local-fog\*\/[\s\S]*?\/\*end-local-fog\*\//g,'');
     scripts[scripts.length-1]=scripts.at(-1).replace(/\/\*local-fog-js\*\/[\s\S]*?\/\*end-local-fog-js\*\//,'');
   }
+  if(meta.presentation){
+    const s=meta.presentation;
+    scripts.push(runtime('values.js'),runtime('story.js'),runtime('storyView.js'));
+    if(s.ledger)scripts.push(runtime('ledger.js'));
+    if(s.chartTypes)scripts.push(runtime('charts.js'));
+  }else src=src.replace(/\/\*story:start\*\/[\s\S]*?\/\*story:end\*\//g,'');
   const compressed = wasm.length > 65536;
   // Begin inflation before the parser reaches optional mesh pages and host.
   const head=src.indexOf('function inline('),end=src.indexOf('function unplane(');
@@ -73,7 +81,7 @@ programBytes.catch(()=>{});`;
     if (shaders.length) shaders[0] = releaseShader(shaders[0]);
     code = minify ? minify(code) : compactRuntime(code);
   }
-  const html = runtime('index.html');
+  const html = meta.presentation?runtime('index.html').replace('</style>',()=>runtime('story.css')+'</style>'):runtime('index.html');
   if (!html.includes(entry) || /<\/script/i.test(code)) throw new Error('Invalid web runtime template');
   const bin = (compressed ? gzipSync(wasm,{level:9}) : Buffer.from(wasm)).toString('base64');
   const data = JSON.stringify([compressed, ...shaders]).replaceAll('<', '\\u003c');

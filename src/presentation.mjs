@@ -1,0 +1,128 @@
+import {readFileSync} from 'node:fs';
+import {dirname,resolve,extname} from 'node:path';
+import {createLedger} from '../runtime/ledger.js';
+import {checkValue} from '../runtime/values.js';
+const kinds='text metric image chart group control action source list comparison label'.split(' ');
+const charts='column bar line area pie donut scatter bubble radar heatmap waterfall funnel sankey tree network flow timeline map table kpi'.split(' ');
+const record=v=>v&&typeof v==='object'&&!Array.isArray(v);
+const valid=id=>typeof id==='string'&&/^[a-zA-Z_][\w-]*$/.test(id)&&!(id in Object.prototype);
+export function checkPresentation(d,m,readFile,diags,ports){
+  function error(path,msg,help='Edit this presentation field'){
+    let p=path;
+    while(p&&!d.spans.has(p))p=p.split('.').slice(0,-1).join('.');
+    diags.error('E0270',d.spans.get(p)??d.sp,(path||'presentation')+' — '+msg,help);
+  }
+  const local=p=>resolve(dirname(m.path),p);
+  const read=p=>JSON.parse(readFile(local(p)),(k,v)=>{
+    if(k in Object.prototype)throw Error('Unsafe field '+k);
+    return v;
+  });
+  try{
+    const s=d.file?read(d.file):d.value;
+    if(!record(s)||!Array.isArray(s.chapters)||!s.chapters.length)throw Error('expected at least one chapter');
+    const known='version theme lang brand subtitle accent background foreground font fonts ledger controls objects chapters sources autoplay loop tracks contracts media toolbar extension seed'.split(' ');
+    for(const k of Object.keys(s))if(!known.includes(k))error(k,'unknown presentation setting',known.join(', '));
+    for(const k of ['autoplay','loop','toolbar','extension'])if(k in s&&typeof s[k]!=='boolean')error(k,'expected bool');
+    for(const [path,u] of d.units)if(/\.(duration|delay|start|end|at)$/.test(path)&&!['s','ms'].includes(u))error(path,'time needs s or ms, got '+u);
+    let data;
+    if(s.ledger)try{
+      if(typeof s.ledger==='string')s.ledger=read(s.ledger);
+      data=createLedger(s.ledger);
+    }catch(e){error('ledger',e.message,'Check local dataset, units, dependencies and keys');return null;}
+    const controls={};
+    for(const {name,type,mode} of ports)if(mode==='input')controls[name]={type,domain:'input'};
+    for(const [name,p] of Object.entries(s.ledger?.params??{})){
+      if(controls[name])error('ledger','duplicate parameter '+name);
+      controls[name]={...p,domain:'ledger',unit:p.type==='percent'?'%':p.unit};
+    }
+    for(const [name,p] of Object.entries(s.controls??{})){
+      const path='controls.'+name;
+      if(!valid(name)||!record(p))throw Error('Invalid control '+name);
+      const orig=controls[name];
+      if(orig&&p.type&&orig.type!==p.type)error(path,'type disagrees with '+orig.type);
+      if(p.bind&&(!['index','elapsed','time','paused','progress','simulation','aspect'].includes(p.bind)||orig?.domain!=='input'||
+        (p.bind==='paused'?orig.type!=='bool':p.bind==='index'?!['f32','i32'].includes(orig.type):orig.type!=='f32')))error(path,'invalid clock binding or port type');
+      const f=controls[name]={...orig,...p,domain:orig?.domain??'local',type:orig?.type??p.type};
+      if(f.domain!=='ledger'&&((f.min!==undefined&&!Number.isFinite(f.min))||(f.max!==undefined&&!Number.isFinite(f.max))||f.min>f.max))error(path,'invalid bounds');
+      if(!orig&&['percent','decimal'].includes(p.type))error(path,'decimal controls must use a ledger parameter');
+      if(!orig||p.value!==undefined)try{checkValue(name,f,f.value);}catch(e){error(path,e.message);}
+    }
+    s.controls=controls;
+    const picture=(ref,path)=>{
+      if(!ref||typeof ref!=='string')throw Error(path+' expects a local asset');
+      const mime={'.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.mp3':'audio/mpeg','.wav':'audio/wav','.ogg':'audio/ogg','.woff2':'font/woff2','.ttf':'font/ttf','.woff':'font/woff'}[extname(ref).toLowerCase()];
+      if(!mime)throw Error('Unsupported asset '+ref);
+      const bytes=readFileSync(local(ref));
+      if(mime==='image/svg+xml'&&/<script|<foreignObject|(?:href\s*=\s*['"]|url\()['"]?(?:https?:|\/\/)/i.test(bytes.toString()))throw Error('SVG must be self contained');
+      return 'data:'+mime+';base64,'+bytes.toString('base64');
+    };
+    for(const item of [...s.fonts??[],...s.media??[]])item.src=picture(item.src,'media');
+    const objects={},chapters=new Set();
+    function add(o,path,parent){
+      if(!valid(o?.id))throw Error(path+' needs a stable identifier');
+      const {id,kind}=o,old=objects[id];
+      if(old&&kind!==old.kind)error(path,'object '+id+' cannot change kind');
+      if(o.control&&!controls[o.control])error(path+'.control','unknown control '+o.control);
+      objects[id]={...old,id,kind,parent:o.parent??parent??null,anchor:o.anchor??[0,0],position:o.position??[0,0],visible:o.visible??true,controls:o.controls??[],...o.properties};
+      for(const ref of objects[id].controls)if(!controls[ref])error(path,'unknown control '+ref);
+    }
+    for(const [i,o] of (s.objects??[]).entries())add(o,'objects.'+i);
+    for(const [i,c] of s.chapters.entries()){
+      const path='chapters.'+i;
+      if(!valid(c?.id)||chapters.has(c.id))throw Error(path+' needs a unique identifier');
+      chapters.add(c.id);
+      if(typeof c.title!=='string')error(path+'.title','expected title text');
+      c.duration??=10;
+      if(!Number.isFinite(c.duration)||c.duration<=0||c.duration>86400)error(path+'.duration','duration must be in (0,86400] seconds');
+      const seen=new Set();
+      function visit(nodes,base,parent){
+        for(const [j,n] of nodes.entries()){
+          const key=base+'.nodes.'+j;
+          if(!kinds.includes(n.kind))error(key,'unknown node kind',kinds.join(', '));
+          if(seen.has(n.id))error(key,'duplicate object '+n.id);
+          seen.add(n.id);add(n,key,parent);
+          if(n.kind==='image')n.src=picture(n.src,key);
+          if(n.kind==='chart'){
+            if(!charts.includes(n.type))error(key+'.type','invalid chart type',charts.join(', '));
+            if(!Array.isArray(n.rows)&&!n.dataset&&!n.group&&!n.fields)error(key,'chart needs rows, fields, group or dataset');
+          }
+          if(n.kind==='control'&&!controls[n.control])error(key,'unknown control '+n.control);
+          if(n.kind==='source'&&n.url&&!/^https:\/\//.test(n.url))error(key,'expected https source');
+          if(n.nodes)visit(n.nodes,key,n.id);
+        }
+      }
+      visit(c.nodes??[],path);
+      const params={};
+      for(const [k,v] of Object.entries(c.set??{})){
+        try{
+          checkValue(k,controls[k],v);
+          if(controls[k].bind)throw Error('bound clock is read only');
+          if(controls[k].domain==='ledger')params[k]=v;
+        }catch(e){error(path+'.set.'+k,e.message);}
+      }
+      if(Object.keys(params).length)try{data.update({params});}catch(e){error(path+'.set',e.message);}
+    }
+    for(const c of s.chapters)if(c.next&&!chapters.has(c.next))throw Error('Unknown next chapter '+c.next);
+    for(const o of Object.values(objects)){
+      let p=o.parent;
+      const seen=new Set([o.id]);
+      while(p){
+        if(!objects[p]||seen.has(p))throw Error('Invalid or circular parent '+p+' for '+o.id);
+        seen.add(p);p=objects[p].parent;
+      }
+    }
+    s.objects=objects;
+    if(Object.values(objects).some(o=>o.kind==='chart'))s.chartTypes=charts;
+    for(const [i,t] of (s.tracks??[]).entries()){
+      const def=controls[t.control];
+      if(def?.domain!=='input'||def.bind||!Array.isArray(t.keys)||!t.keys.length)throw Error('Invalid track '+i);
+      if(!['story','simulation'].includes(t.clock??'story')||!['linear','smooth','step'].includes(t.mode??'linear')||(['i32','bool'].includes(def.type)&&t.mode!=='step'))throw Error('Invalid clock or interpolation '+i);
+      let last=-1;
+      for(const [time,v] of t.keys){
+        if(!Number.isFinite(time)||time<0||time<=last)throw Error('Track keys must increase');
+        checkValue(t.control,def,v);last=time;
+      }
+    }
+    return s;
+  }catch(e){error('',e.message,'Check identifiers, fields, local files and port declarations');return null;}
+}

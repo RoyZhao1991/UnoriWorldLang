@@ -31,3 +31,9 @@ AI 对照固定五类任务，各自旧版与新版用同一上下文预算、�
 - 对干净的基线目录执行 node tests/story/bench.mjs ../baseline-tests 得 baseline.json。预热 10 个 RAF，再采 120 个。GPU 时间在浏览器不给出时留空。进程堆为浏览器粗粒度代理。性能与恢复测试分开。
 - 依赖图 M0 → F01 ⟶ F02 + F03 → V02 + V06 控制 → V03 复测 → M3（01/05/06/07/08）与 M4（02/03/04/05）→ L3 → 专项与优化 → 冻结后六作重建、保留任务和独立审查。缺口见 TRACE.md，细节按 BRIEF.md 和原清单编号查。
 - AI 测试使用同一父模型默认采样，独立无历史会话，限定当前版本公开文档及样例，给相同固定材料，禁止读取其他测试答案。每轮总编辑和工具输出预算相同，无法取得分项计数则标为未测。一次编译后用同一断言与视口验证。禁止用编译成功代替验收。
+
+### F01–03 与首轮串联
+
+- c3fa961 输入所有权、轨道抽样与保存，6c42f0a 十进制账本和独立复算，8b3dd35 图表，5dad317 外部资产。新增主文件声明 presentation 和 wl contract / refs / edit。具名控件由共享 schema 校验，旧程序按原路径运行。
+- 执行 node --test tests/{story,story.browser,control,ledger,targets,charts.browser,kit,release,web}.test.mjs 产生 evidence/story/first.tap。43 项通过。移除暂停守卫后优化证明仍成立。evidence/story/negative.json 记录第 16 步期望 0.25，实际 0.26666668，修复后两条契约均通过。行为结果为采样，不代表视觉验收。catalog 对 alias 优先精确匹配，避免新增模块中的同名词干扰原查询。
+- V02 年报通过公开端口回放、断网首次打开、用户优先与过期拒绝、S0 与 S1、涨幅替换及五轮恢复对照。node wl.mjs web examples/annual/main.wl --release --verify --gpu-check -o annual.html。跨章点击、等待与媒体、分支比较、极限数据量和不同视口须在联合测试复核。保留 /goal 长程任务，未完成项继续推进。

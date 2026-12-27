@@ -2,6 +2,7 @@
 import { dirname, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { controls, mediumControls } from './surface.mjs';
+import { checkPresentation } from './presentation.mjs';
 import { parse } from './parser.mjs';
 import { CompileError, suggest } from './diag.mjs';
 import { T, BUILTIN_TYPES, vecOf, arrayOf, same, isNum, isFloaty } from './types.mjs';
@@ -469,6 +470,8 @@ export function check(entry, readFile, diags, overrides = {}) {
         // A scene helper or a later branch can enable a channel. Only
         // remove it when every assignment is provably zero.
         if(s.name==='sun' && s.fields.some(f=>f.name==='source_angle' && ceval(f.value)!==0))penumbra=true;
+        if(s.name==='light' && s.fields.some(f=>f.name==='cone' && ceval(f.value)!==0))rt.spots=true;
+        if(s.name==='grade' && s.fields.some(f=>f.name==='blur' && ceval(f.value)!==0))rt.dof=true;
         if (s.name === 'fog') for (const {name,value} of s.fields) {
           if (name === 'shafts' && ceval(value) !== 0) shafts = true;
           if (name === 'rain' && ceval(value) !== 0) rain = true;
@@ -552,7 +555,7 @@ export function check(entry, readFile, diags, overrides = {}) {
   // ---- driver
   core = load(resolve(LIB, 'core.wl'), null, []); rt = load(resolve(LIB, 'rt.wl'), null, []);
   const main = load(resolve(entry), null, []);
-  let program = null, sky = null; const world = [], entries = [];
+  let presentation = null, program = null, sky = null; const world = [], entries = [];
   for (const m of order) for (const d of m.decls) if (d.nsp && d.name && !['use', 'on'].includes(d.k)) define(m, { k: d.k, name: d.name, pub: d.pub, decl: d, sp: d.nsp, ty: d.k === 'struct' ? { k: 'struct', name: d.name, mod: m, words: 0 } : null });
   for (const m of order) for (const s of m.syms.values()) if (s.k === 'struct') struct(s);
   for (const m of order) for (const s of [...m.syms.values()]) {
@@ -637,6 +640,11 @@ export function check(entry, readFile, diags, overrides = {}) {
   }
   for (const m of order) for (const d of m.decls) {
     const once = (prev, what) => { if (prev) err('E0202', d.sp, `only one \`${what}\` is allowed`); };
+    if (d.k === 'presentation') {
+      if(m!==main || d.pub)err('E0238',d.sp,'presentation belongs in the main file');
+      once(presentation,'presentation');
+      presentation=checkPresentation(d,m,readFile,diags,states.filter(s=>s.decl.port).map(s=>({name:s.name,type:stateType(s).name,mode:s.decl.port})));
+    }
     if (d.k === 'program') { if (m !== main) err('E0238', d.sp, '`program` belongs in the main file'); once(program, 'program'); program = { title: d.title }; const okF = { transparent:'bool', aspect: 'f32', tick_rate: 'f32', frame_ms: 'f32', lod_px: 'f32', triangles: 'i32', draws: 'i32' };
       for (const f of d.fields) { const t = okF[f.name]; if (!t) { err('E0206', f.sp, `unknown program setting \`${f.name}\``, suggest(f.name, Object.keys(okF)) ?? `settings are ${Object.keys(okF).join(', ')}`); continue; } const v = ceval(expect(expr0(f.value, m), T[t])); if (t==='bool' ? v===undefined : !(v > 0)) err('E0233', f.value.sp, `\`${f.name}\` must be a positive constant`); program[f.name] = v; } }
     if (d.k === 'sky') {
@@ -658,7 +666,7 @@ export function check(entry, readFile, diags, overrides = {}) {
   parts.forEach((f,i)=>{f.partId=i+1; entries.push([f,'part']);});
   for (const f of fns) if (f.body) body(f);
   for (const [f, c] of entries) checkContext(f, c);
-  if (!handlers.some(h => h.on === 'view') && !diags.errors.length) err('E0239', [main.file, 0, 1], 'this program never draws anything', 'add an `on view(alpha) { camera { ... } }` block');
+  if (!presentation && !handlers.some(h => h.on === 'view') && !diags.errors.length) err('E0239', [main.file, 0, 1], 'this program never draws anything', 'add an `on view(alpha) { camera { ... } }` block');
   if (diags.errors.length) throw new CompileError(diags);
-  return { main, modules: order, core, rt, fns, parts, meshes, meshCount: meshId, materials, textures,states, consts, uniforms, events, handlers, batches: [...batches.values()], keys, strings, program: { title: main.name, tick_rate: 60, frame_ms: 16.6, lod_px: 1, triangles: 2000000, draws: 1000, ...program }, sky, world, reflection, penumbra, shafts, rain, localFog };
+  return { main, presentation, modules: order, core, rt, fns, parts, meshes, meshCount: meshId, materials, textures,states, consts, uniforms, events, handlers, batches: [...batches.values()], keys, strings, program: { title: main.name, tick_rate: 60, frame_ms: 16.6, lod_px: 1, triangles: 2000000, draws: 1000, ...program }, sky, world, reflection, penumbra, shafts, rain, localFog };
 }

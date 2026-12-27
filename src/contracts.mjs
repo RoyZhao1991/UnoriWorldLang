@@ -1,0 +1,106 @@
+// Behaviour checking is sample-based. It never upgrades an IR proof into a user-intent proof.
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {parse} from './parser.mjs';
+import {Diags} from './diag.mjs';
+import {compile,checkOnly,defaultRead} from './compile.mjs';
+import {ports} from '../runtime/ports.js';
+import {createStory} from '../runtime/story.js';
+import {createLedger} from '../runtime/ledger.js';
+import {checkValue} from '../runtime/values.js';
+import {validate} from '../verify/index.mjs';
+
+export function headless(c){
+  const {exports:X}=new WebAssembly.Instance(new WebAssembly.Module(c.wasm));
+  X.init();
+  const {meta}=c,buf=X.memory.buffer,io=ports({meta,i32:new Int32Array(buf),f32:new Float32Array(buf)});
+  const spec=meta.presentation,[from,to]=meta.rewind,mem=new Uint8Array(buf,from,to-from);
+  const story=createStory(spec,{io,validate:checkValue,ledger:spec.ledger?createLedger(spec.ledger):null,
+    bridge:{save:()=>mem.slice(),restore:bytes=>mem.set(bytes)}});
+  return {story,step(n){for(let i=0;i<n;i++){story.advance(meta.tick);X.tick();}}};
+}
+export function author(file,{read=defaultRead}={}){
+  const diags=new Diags(),src=read(file);
+  const d=parse(src,diags.addFile(file,src),diags).find(d=>d.k==='presentation');
+  if(!d||diags.errors.length)throw Error(diags.render()||'Missing presentation');
+  const position=path=>diags.pos(d.spans.get(path)??d.sp);
+  function find(id,field){
+    for(const [p,span] of d.spans){
+      if(!p.endsWith('.id')||src.slice(span[1],span[2])!==JSON.stringify(id))continue;
+      const key=p.slice(0,-2)+field;
+      if(d.spans.has(key))return key;
+    }
+    throw Error('Unknown inline object/field '+id+'.'+field);
+  }
+  function edit(id,field,value){
+    const key=find(id,field),[,a,b]=d.spans.get(key),text=src.slice(0,a)+JSON.stringify(value)+src.slice(b);
+    const result=checkOnly(file,{readFile:p=>resolve(file)===p?text:read(p)});
+    if(result.errors.length)throw Error(result.render());
+    return {key,text,before:src.slice(a,b),at:position(key)};
+  }
+  function refs(name){
+    return [...d.spans].filter(([k,[,a,b]])=>{
+      const s=src.slice(a,b);return k.split('.').includes(name)||s[0]==='"'&&(s===JSON.stringify(name)||s.includes('.'+name+'}')||s.includes('{'+name+'.'));
+    }).map(([key])=>({key,...position(key)}));
+  }
+  return {edit,refs,position};
+}
+const pick=(state,path)=>path.split('.').reduce((a,k)=>a!=null&&Object.hasOwn(a,k)?a[k]:undefined,state);
+const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+export function verifyStory(file,{readFile=defaultRead,cases}={}){
+  const c=compile(file,{readFile,verify:validate}),spec=c.meta.presentation;
+  if(!spec)throw Error('No presentation');
+  const source=author(resolve(file),{read:readFile});
+  const results=[];
+  for(const [i,scenario] of (cases??spec.contracts??[]).entries()){
+    const {story,step}=headless(c),{api}=story,ops=[];
+    let checked=0,failure=null,kind='sample-pass';
+    function assert(pred,phase,before){
+      const state={...api.state(),events:api.events().map(e=>e.id)};
+      for(const [key,want] of Object.entries(pred??{})){
+        const actual=pick(state,key);
+        const expected=want==='$unchanged'?pick(before,key):want?.equalsPath?pick(state,want.equalsPath):want;
+        checked++;
+        if(expected!==undefined&&eq(actual,expected))continue;
+        const v=key.startsWith('outputs.')?key.split('.')[1]:null;
+        const f=c.diags.files[c.prog.main.file],l=v?f.text.split('\n').findIndex(line=>line.trim().startsWith(v+'+=')||line.includes(' '+v+'+=')):-1;
+        failure={phase,object:key,source:l>=0?{path:f.path,line:l+1}:source.position('contracts.'+i),
+          expected:expected??(expected===null?null:'undefined'),actual:actual??(actual===null?null:'undefined'),
+          step:state.step,time:state.time,replay:structuredClone(ops)};
+        kind=actual===undefined||expected===undefined?'unknown':'failed';return false;
+      }
+      return true;
+    }
+    if(assert(scenario.before,'pre',{})){
+      for(const op of scenario.steps??[]){
+        const before=api.state();
+        if(!assert(op.before,'pre',before))break;
+        if(op.action){
+          const {after,before:pre,ticks,expect='applied',...cmd}=op;
+          ops.push(cmd);
+          const result=story.send(cmd.action,cmd);
+          if(expect!==result.status&&expect!==result.code){
+            failure={phase:'command',object:op.key??op.action,expected:expect,actual:result,source:source.position('contracts.'+i),replay:ops};
+            kind='failed';break;
+          }
+        }
+        const n=op.ticks??0;
+        if(!Number.isInteger(n)||n<0||n>1000000)throw Error('Invalid tick count');
+        if(n)ops.push({ticks:0});
+        for(let j=0;j<n;j++){
+          step(1);ops.at(-1).ticks++;
+          if(!assert(scenario.invariant,'invariant',before))break;
+          if(op.after&&Object.values(op.after).includes('$unchanged')){
+            const fixed=Object.fromEntries(Object.entries(op.after).filter(([,x])=>x==='$unchanged'));
+            if(!assert(fixed,'post',before))break;
+          }
+        }
+        if(failure||!assert(op.after,'post',before))break;
+      }
+      if(!failure)assert(scenario.after,'post',{});
+    }
+    results.push({id:scenario.id,status:checked?kind:failure?kind:'unknown',checks:checked,failure});
+    story.destroy();
+  }
+  return {compile:'passed',ir:c.proof?.ok?'proved':'unknown',behaviour:results,visual:'unverified',ok:results.length>0&&results.every(r=>r.status==='sample-pass')};
+}

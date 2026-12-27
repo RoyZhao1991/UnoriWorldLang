@@ -1,0 +1,268 @@
+TAP version 13
+# Subtest: offline native SVG chart book: all twenty mappings, keyed update, hit, drill and release
+ok 1 - offline native SVG chart book: all twenty mappings, keyed update, hit, drill and release
+  ---
+  duration_ms: 2308.4375
+  type: 'test'
+  ...
+# Subtest: F01 track held at 25%, disjoint atomic writes, independent time, old handles expire
+ok 2 - F01 track held at 25%, disjoint atomic writes, independent time, old handles expire
+  ---
+  duration_ms: 238.577083
+  type: 'test'
+  ...
+# Subtest: catalog lists real public declarations and resolves bilingual queries and aliases
+ok 3 - catalog lists real public declarations and resolves bilingual queries and aliases
+  ---
+  duration_ms: 352.408375
+  type: 'test'
+  ...
+# Subtest: assembly constraints reject bad spacing, diameter, relative pose and non-rigid scale at bake time
+ok 4 - assembly constraints reject bad spacing, diameter, relative pose and non-rigid scale at bake time
+  ---
+  duration_ms: 682.457667
+  type: 'test'
+  ...
+# Subtest: mesh kit rejects thin walls, collapsed sweeps and invalid shoulders
+ok 5 - mesh kit rejects thin walls, collapsed sweeps and invalid shoulders
+  ---
+  duration_ms: 836.792292
+  type: 'test'
+  ...
+# Subtest: quintics reproduce independently sampled 3D polynomials, including second derivatives on both sides of a join
+ok 6 - quintics reproduce independently sampled 3D polynomials, including second derivatives on both sides of a join
+  ---
+  duration_ms: 117.546416
+  type: 'test'
+  ...
+# Subtest: two-axis surface grids keep declared folds, stay ordered and shrink elongated patches
+ok 7 - two-axis surface grids keep declared folds, stay ordered and shrink elongated patches
+  ---
+  duration_ms: 11.190708
+  type: 'test'
+  ...
+# Subtest: manual examples compile, include baked lighting and reject the impossible assembly
+ok 8 - manual examples compile, include baked lighting and reject the impossible assembly
+  ---
+  duration_ms: 851.986167
+  type: 'test'
+  ...
+# Subtest: annual baseline, S0 rerun, S1 intervention and parallel plan use independent full reference
+ok 9 - annual baseline, S0 rerun, S1 intervention and parallel plan use independent full reference
+  ---
+  duration_ms: 10.732916
+  type: 'test'
+  ...
+# Subtest: all labels, totals, and stable keys agree after replacements, edits, reorder, deletion, insert and undo
+ok 10 - all labels, totals, and stable keys agree after replacements, edits, reorder, deletion, insert and undo
+  ---
+  duration_ms: 5.373167
+  type: 'test'
+  ...
+# Subtest: deterministic replacement series exercises rounding, zero denominators and negative growth
+ok 11 - deterministic replacement series exercises rounding, zero denominators and negative growth
+  ---
+  duration_ms: 30.05225
+  type: 'test'
+  ...
+# Subtest: integer display and decimal text never round-trip through a float
+ok 12 - integer display and decimal text never round-trip through a float
+  ---
+  duration_ms: 1.91375
+  type: 'test'
+  ...
+# Subtest: negative ties, rational intermediates, signed comparisons and cent precision
+ok 13 - negative ties, rational intermediates, signed comparisons and cent precision
+  ---
+  duration_ms: 0.4605
+  type: 'test'
+  ...
+# Subtest: reject unit and period mismatch, cycles, undefined references, invalid dates and type failures before use
+ok 14 - reject unit and period mismatch, cycles, undefined references, invalid dates and type failures before use
+  ---
+  duration_ms: 2.7155
+  type: 'test'
+  ...
+# Subtest: all failures provide a field location and preserve previous data, parameters and version
+ok 15 - all failures provide a field location and preserve previous data, parameters and version
+  ---
+  duration_ms: 2.040792
+  type: 'test'
+  ...
+# Subtest: row and aggregate failures roll back the entire staged transaction
+ok 16 - row and aggregate failures roll back the entire staged transaction
+  ---
+  duration_ms: 1.01
+  type: 'test'
+  ...
+# Subtest: missing values and empty tables show unavailable results, never fabricated zeroes
+ok 17 - missing values and empty tables show unavailable results, never fabricated zeroes
+  ---
+  duration_ms: 3.480792
+  type: 'test'
+  ...
+# Subtest: CSV quoting, table conversion and JSON import are strict and preserve record identity
+ok 18 - CSV quoting, table conversion and JSON import are strict and preserve record identity
+  ---
+  duration_ms: 0.7475
+  type: 'test'
+  ...
+# Subtest: live data requires contiguous source versions. Offline exploration and guarded resumption do not double count
+ok 19 - live data requires contiguous source versions. Offline exploration and guarded resumption do not double count
+  ---
+  duration_ms: 0.274708
+  type: 'test'
+  ...
+# Subtest: snapshots, branch isolation, diagnostics and delayed responses use only public data
+ok 20 - snapshots, branch isolation, diagnostics and delayed responses use only public data
+  ---
+  duration_ms: 1.377334
+  type: 'test'
+  ...
+# Subtest: release strips debug names, not diagnostics in the compiler, notices or ABI
+ok 21 - release strips debug names, not diagnostics in the compiler, notices or ABI
+  ---
+  duration_ms: 179.909083
+  type: 'test'
+  ...
+# Subtest: HTML and Wasm have one embedded signature, author trust is external
+ok 22 - HTML and Wasm have one embedded signature, author trust is external
+  ---
+  duration_ms: 638.081042
+  type: 'test'
+  ...
+# Subtest: page mutations, duplicate envelopes, unsupported versions and removed signatures
+ok 23 - page mutations, duplicate envelopes, unsupported versions and removed signatures
+  ---
+  duration_ms: 8.290709
+  type: 'test'
+  ...
+# Subtest: editing binary assets, shader, program or notices invalidates the Wasm signature
+ok 24 - editing binary assets, shader, program or notices invalidates the Wasm signature
+  ---
+  duration_ms: 406.178167
+  type: 'test'
+  ...
+# Subtest: each external detail file is required and checked before trusted status
+ok 25 - each external detail file is required and checked before trusted status
+  ---
+  duration_ms: 2127.285625
+  type: 'test'
+  ...
+# Subtest: offline CLI keys are encrypted, never overwritten and explicit trust is required
+ok 26 - offline CLI keys are encrypted, never overwritten and explicit trust is required
+  ---
+  duration_ms: 793.623709
+  type: 'test'
+  ...
+# Subtest: M2 V02 B1-B4 on an offline release with only public operations and visible labels
+ok 27 - M2 V02 B1-B4 on an offline release with only public operations and visible labels
+  ---
+  duration_ms: 2456.43425
+  type: 'test'
+  ...
+# Subtest: F02 reject ill-typed authoring before packaging
+ok 28 - F02 reject ill-typed authoring before packaging
+  ---
+  duration_ms: 123.398375
+  type: 'test'
+  ...
+# Subtest: F02 unchanged check catches the first violating step even with valid optimized IR
+ok 29 - F02 unchanged check catches the first violating step even with valid optimized IR
+  ---
+  duration_ms: 1015.864042
+  type: 'test'
+  ...
+# Subtest: F01/B5 restored and uninterrupted event streams, inputs, simulation and state agree
+ok 30 - F01/B5 restored and uninterrupted event streams, inputs, simulation and state agree
+  ---
+  duration_ms: 182.697375
+  type: 'test'
+  ...
+# Subtest: F01 atomic local + WASM + ledger writes, wrong dimensions, revoked grants and expiry
+ok 31 - F01 atomic local + WASM + ledger writes, wrong dimensions, revoked grants and expiry
+  ---
+  duration_ms: 480.889417
+  type: 'test'
+  ...
+# Subtest: F02 feature selection in portable output, embedded input never becomes script
+ok 32 - F02 feature selection in portable output, embedded input never becomes script
+  ---
+  duration_ms: 104.632166
+  type: 'test'
+  ...
+# Subtest: typed host batches are atomic, outputs are copied and tracks follow simulation time
+ok 33 - typed host batches are atomic, outputs are copied and tracks follow simulation time
+  ---
+  duration_ms: 213.939459
+  type: 'test'
+  ...
+# Subtest: reject invalid image, port, paint and stage use before generating shaders
+ok 34 - reject invalid image, port, paint and stage use before generating shaders
+  ---
+  duration_ms: 137.278
+  type: 'test'
+  ...
+# Subtest: web output omits unused target modules, pure vector stays GPU free
+ok 35 - web output omits unused target modules, pure vector stays GPU free
+  ---
+  duration_ms: 332.948583
+  type: 'test'
+  ...
+# Subtest: subdivision bounds the cubic chord error, including magnification, and rejects cusps
+ok 36 - subdivision bounds the cubic chord error, including magnification, and rejects cusps
+  ---
+  duration_ms: 328.492
+  type: 'test'
+  ...
+# Subtest: UV spans handle reversed winding, tiling and singular charts without inflating the footprint
+ok 37 - UV spans handle reversed winding, tiling and singular charts without inflating the footprint
+  ---
+  duration_ms: 0.265333
+  type: 'test'
+  ...
+# Subtest: retained word ranges reproduce every bit, including shrink, append, packed NaNs and signed zero
+ok 38 - retained word ranges reproduce every bit, including shrink, append, packed NaNs and signed zero
+  ---
+  duration_ms: 4.626416
+  type: 'test'
+  ...
+# Subtest: constant texture inference follows helpers and excludes view or simulation inputs
+ok 39 - constant texture inference follows helpers and excludes view or simulation inputs
+  ---
+  duration_ms: 83.298459
+  type: 'test'
+  ...
+# Subtest: only the simultaneous material working set requests higher adapter limits
+ok 40 - only the simultaneous material working set requests higher adapter limits
+  ---
+  duration_ms: 269.343209
+  type: 'test'
+  ...
+# Subtest: drawing primitives retain coordinates, colours and text in the shared stream
+ok 41 - drawing primitives retain coordinates, colours and text in the shared stream
+  ---
+  duration_ms: 196.145125
+  type: 'test'
+  ...
+# Subtest: standalone application contains data, not executable user text or developer paths
+ok 42 - standalone application contains data, not executable user text or developer paths
+  ---
+  duration_ms: 83.544292
+  type: 'test'
+  ...
+# Subtest: quality adapts to sustained load, tolerates stalls, returns to full on idle
+ok 43 - quality adapts to sustained load, tolerates stalls, returns to full on idle
+  ---
+  duration_ms: 0.242209
+  type: 'test'
+  ...
+1..43
+# tests 43
+# suites 0
+# pass 43
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4580.046458

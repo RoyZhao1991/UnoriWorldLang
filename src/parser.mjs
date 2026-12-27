@@ -2,7 +2,7 @@ import { spline } from './spline.mjs';
 import { lex } from './lexer.mjs';
 
 export const RESERVED = new Set(['use', 'pub', 'const', 'state', 'uniform', 'struct', 'fn', 'on', 'let', 'var', 'if', 'else', 'while', 'for', 'in', 'return', 'break', 'continue', 'true', 'false', 'draw', 'place', 'emit', 'with']);
-const DECLS = new Set(['texture', 'input', 'output', 'use', 'pub', 'const', 'state', 'uniform', 'struct', 'fn', 'event', 'on', 'mesh', 'patch', 'spline', 'part', 'material', 'sky', 'timeline', 'world', 'program', '@']);
+const DECLS = new Set(['texture', 'input', 'output', 'use', 'pub', 'const', 'state', 'uniform', 'struct', 'fn', 'event', 'on', 'mesh', 'patch', 'spline', 'part', 'material', 'sky', 'timeline', 'world', 'program', 'presentation', '@']);
 const PREC = { '||': 1, '&&': 2, '==': 3, '!=': 3, '<': 4, '<=': 4, '>': 4, '>=': 4, '|': 5, '^': 6, '&': 7, '<<': 8, '>>': 8, '+': 9, '-': 9, '*': 10, '/': 10, '%': 10 };
 const join = (a, b) => [a[0], a[1], b[2]];
 class Bail extends Error {}
@@ -186,7 +186,7 @@ export function parse(text, file, diags) {
     const attrs = {}; const s = peek().sp;
     while (eatOp('@')) { const n = ident('an attribute'); attrs[n.v] = eatOp('(') ? [next().v, op(')')][0] : true; nls(); }
     const pub = !!eatId('pub'), t = peek(), D = o => ({ pub, attrs, sp: join(s, toks[p - 1].sp), ...o });
-    if (t.k !== 'id' || !DECLS.has(t.v)) fail(`expected a declaration, found ${show(t)}`, t, 'top level allows use, const, state, uniform, struct, fn, event, on, mesh, patch, spline, part, material, sky, timeline, world and program');
+    if (t.k !== 'id' || !DECLS.has(t.v)) fail(`expected a declaration, found ${show(t)}`, t, 'top level allows use, const, state, uniform, struct, fn, event, on, mesh, patch, spline, part, material, sky, timeline, world, program and presentation');
     next();
     switch (t.v) {
       case 'use': {
@@ -294,6 +294,44 @@ export function parse(text, file, diags) {
       }
       case 'sky': { const ps = params(false); const d = D({ k: 'sky', params: ps }); d.body = block(); return d; }
       case 'world': { const d = D({ k: 'world', params: [] }); d.body = block(); return d; }
+
+      case 'presentation': {
+        // Only literal values. Keep spans in the compiler for targeted edits and diagnostics.
+        const spans=new Map(),units=new Map();
+        function literal(path){
+          const start=peek();
+          function read(){
+            if(eatOp('{')){
+              const out={};
+              list('}',()=>{
+                const k=next();
+                if(k.k!=='id'&&k.k!=='str')fail('expected a presentation field',k);
+                if(k.v in Object.prototype||Object.hasOwn(out,k.v))fail('unsafe or duplicate field '+k.v,k);
+                op(':');out[k.v]=literal(path?path+'.'+k.v:k.v);
+              });
+              return out;
+            }
+            if(eatOp('[')){let i=0;return list(']',()=>literal(path+'.'+i++))[0];}
+            if(eatId('true'))return true;
+            if(eatId('false'))return false;
+            if(eatId('null'))return null;
+            const sign=eatOp('-')?-1:1,a=next();
+            if(a.k==='int'||a.k==='float'){
+              if(!Number.isFinite(a.v))fail('expected a finite number',a);
+              if(a.unit)units.set(path,a.unit);
+              return sign*a.v;
+            }
+            if(sign===1&&a.k==='color')return text.slice(a.sp[1],a.sp[2]);
+            if(sign===1&&a.k==='str'){
+              try{return JSON.parse('"'+a.v+'"');}catch{fail('invalid escape in presentation text',a);}
+            }
+            fail('expected a literal for '+path,a,'use a quoted string or a number, record, array or boolean');
+          }
+          const v=read();spans.set(path,join(start.sp,toks[p-1].sp));return v;
+        }
+        const file=eatId('from')?str('a local JSON file').v:null;
+        return D({k:'presentation',file,value:file?null:literal(''),spans,units});
+      }
       case 'program': { const n = str('a title'); op('{'); const [fs] = fields(); return D({ k: 'program', title: n.v, fields: fs }); }
       case 'timeline': {
         const n = ident('a timeline name'); op(':', 'and a duration'); const dur = header(expr); op('{'); nls(); const d = D({ k: 'timeline', name: n.v, nsp: n.sp, dur, tracks: [], cues: [] });

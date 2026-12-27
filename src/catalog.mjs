@@ -6,6 +6,7 @@ import {controls,mediumControls} from './surface.mjs';
 import {Diags} from './diag.mjs';
 
 const modules = {
+  morph: ['morph','Guided particle transitions · 粒子 造型 速度 弹性 混合 形态转换','simulation / view','examples/launch/main.wl'],
   optics: ['optic','Compute conductor reflectance, dielectric Fresnel and absorption. 折射率、金属、透射、吸收、清漆','pure / surface','examples/atelier/gt.wl'],
   light: ['field','Bake a diffuse light volume from static sources, walls and moving lights. 动态漫反射、间接光、色溢、体素、遮挡','world','examples/nightport/main.wl'],
   stock: ['stock','Mount ready parts or supply a custom finish. 现成零件、板材、灯条、立柱、支杆、屏幕、贴图 Panel texture','part / mesh / material','examples/nightport/main.wl'],
@@ -43,6 +44,15 @@ function fieldsOf(type,source,schema={}){
 
 export function catalog(search='') {
   const query=search.trim().toLowerCase().replace(/^std\//,'');
+  if(query&&['presentation','story','演示','图表','叙事','章节','ledger','账本','汇报'].includes(query))return [{
+    id:'presentation',version:1,stage:'build / fixed tick / view',description:'离线章节、图表、精确数据与可控叙事',
+    use:'presentation {chapters:[{id:"intro",title:"标题",duration:8s}]}',example:'examples/annual/main.wl',
+    fields:{chapters:{type:'chapter[]',required:true,help:'unique id, title, duration (0,86400] seconds, nodes, set, wait, next'},
+      controls:{type:'record',default:'{}',help:'input or ledger parameters, min/max/unit or read-only clock binding'},
+      ledger:{type:'file',default:'none',help:'local typed dataset, e.g. "ledger.json"'},
+      tracks:{type:'track[]',default:'[]',help:'control, clock (story or simulation), keys [[seconds,value]], mode linear/smooth/step'}},
+    exports:[{signature:'{id,kind:"metric",path:"totals.profit",label,unit}'},{signature:'{id,kind:"chart",type:"column",group:"region",measure:"profit",drill:["region","product"]}'}]
+  }];
   if(['pbr','sample_pbr','tangent_normal','材质贴图','法线贴图'].includes(query))return [{
     id:'PBR',stage:'surface',description:'Image sets · 真实材质贴图。参数建议仅作起点，由作品自由调整。',
     use:'texture Grain from "color.png" normal_gl "normal.png" orm "arm.png"',
@@ -77,7 +87,7 @@ export function catalog(search='') {
   if(query==='surface')return [{id:'Surface',stage:'surface',description:'Lighting inputs · 材质参数',use:'Surface{albedo:#808080,normal:f.normal}',example:'docs/AI-GUIDE.md',fields:surfaceSchema()}];
   const rows=[];
   for (const [name,[alias,description,stage,example]] of Object.entries(modules)) {
-    if(Object.hasOwn(modules,query) && name!==query)continue;
+    if(Object.hasOwn(modules,query)?name!==query:Object.values(modules).some(([a])=>a===query)&&alias!==query)continue;
     const id='std/'+name;
     const item={id,description,stage,use:`use ${alias} from "${id}"`,example};
     if (!query) { rows.push(item); continue; }
