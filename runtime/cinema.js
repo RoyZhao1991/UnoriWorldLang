@@ -41,7 +41,8 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     });
   });
   const varying=!!meta.rayDeform?.varying;
-  const post=dev.createShaderModule({code:'const packedRays='+rays+';\n'+cinemaShader(meta.rayShader,meta.rayGradients,varying)});
+  const endpoints=!!(cfg.reflectionBounces>1||cfg.reflectionLayers);
+  const post=dev.createShaderModule({code:'const packedRays='+rays+';\n'+cinemaShader(meta.rayShader,meta.rayGradients,varying,cfg)});
   const e=(await post.getCompilationInfo()).messages.filter(w=>w.type==='error');
   if(e.length)throw Error('cinema WGSL: '+e.map(w=>w.lineNum+' '+w.message).join('\n'));
   const schedule=['sources','bounce','transport','temporal','lens'];
@@ -159,7 +160,7 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
   const geometryBuffer=storage(Math.max(1,2*capacity)*64);
   const faceWords=varying?40:28;
   const attributesBuffer=meta.rayShader&&storage(capacity*faceWords*4);
-  const deform=meta.rayDeform&&await rayDeformer(dev,B,meta.rayDeform,capacity,geometryBuffer,attributesBuffer,rayFaceType(varying),stats);
+  const deform=meta.rayDeform&&await rayDeformer(dev,B,meta.rayDeform,capacity,geometryBuffer,attributesBuffer,rayFaceType(varying),stats,endpoints);
   const reuseTopology=true;
   let objects=[],cached,geometryReady=false;
   stats.rayReuses=stats.rayCacheBytes=stats.rayBuilds=stats.rayPartitions=0;
@@ -218,7 +219,7 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
       if(set.length===1){
         const {a,b,c,radiance,detail,rank}=set[0];
         if(order)order[rank]=pos;
-        rows.set([...a,rank,...b.map((x,i)=>x-a[i]),0,...c.map((x,i)=>x-a[i]),0,...radiance,1],pos);
+        rows.set([...a,rank,...(endpoints?b:b.map((x,i)=>x-a[i])),0,...(endpoints?c:c.map((x,i)=>x-a[i])),0,...radiance,1],pos);
         if(detail){
           const {material,tint,attributes,indices,j}=detail;
           for(let i=0;i<3;i++){
@@ -235,8 +236,27 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
       const lo=[Infinity,Infinity,Infinity],hi=lo.map(x=>-x);
       for(const tri of set)for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],tri.lo[k]);hi[k]=Math.max(hi[k],tri.hi[k]);}
       const axis=[0,1,2].sort((a,b)=>(hi[b]-lo[b])-(hi[a]-lo[a]))[0];
-      const mid=set.length>>1;
-      set.sort((a,b)=>a.lo[axis]+a.hi[axis]-b.lo[axis]-b.hi[axis]);
+      const separateSpans=true;
+      // Avoid pulling large planes through an entire hierarchy of tiny
+      // primitives. A separate root child lets a ray miss the detailed
+      // cluster as a whole. Keep median splits below it and on uniform meshes.
+      let mid=0;
+      if(separateSpans&&depth===0&&endpoints&&order){
+        const span=(hi[axis]-lo[axis])/16;
+        const wide=[],small=[];
+        for(const f of set){
+          const a=f.lo,b=f.hi;
+          (Math.max(b[0]-a[0],b[1]-a[1],b[2]-a[2])>=span?wide:small).push(f);
+        }
+        if(wide.length>=2&&wide.length*8<set.length){
+          mid=wide.length;
+          set=wide.concat(small);
+        }
+      }
+      if(mid===0){
+        mid=set.length>>1;
+        set.sort((a,b)=>a.lo[axis]+a.hi[axis]-b.lo[axis]-b.hi[axis]);
+      }
       const left=flatten(set.slice(0,mid),depth+1);
       const right=flatten(set.slice(mid),depth+1);
       rows.set([...lo,used,...hi,0],pos);
@@ -251,7 +271,7 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     // Derived instances are recreated from restored Wasm placements. Do
     // not clone their entire shared index buffer into each checkpoint.
     objects=meta.layout.ray_colors?[]:structuredClone(list);
-    cached=order?topologyCache(list,rows,corners,order):null;
+    cached=order?topologyCache(list,rows,corners,order,endpoints):null;
     stats.rayPartitions++;
     deform?.update(rest,levels);
     publishGeometry(list,rows,corners);
@@ -489,10 +509,34 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
   return {api:{stats,set,lights,geometry,reset,save,load,snapshot,validate},resize,prepare,encode,hasOIT,syncLights,syncGeometry,bindImages,activeImages,deform,get geometryReady(){return geometryReady;}};
 }
 
+// Project a triangle along the ray's dominant axis. Both triangles on a
+// shared edge must subtract the very same endpoint values, even after
+// deformation. Canonical endpoint order keeps the sign antisymmetric on
+// targets that contract multiply-add. No epsilon widens silhouettes.
+const projectedEdges=`
+fn rayAxes(v:vec3f,k:u32)->vec3f{
+  return select(select(v,v.yzx,k==0u),v.zxy,k==1u);
+}
+fn rayEdge(a:vec2f,b:vec2f)->f32{
+  let rev=a.x>b.x||(a.x==b.x&&a.y>b.y);
+  let u=select(a,b,rev);let v=select(b,a,rev);
+  let value=u.y*v.x-u.x*v.y;
+  return select(value,-value,rev);
+}
+`;
+
 // HDR texture A is current radiance. Texture B is either direct light or
 // previous radiance with eye-space depth in alpha. All taps use the target
 // resolution, independent of the host device pixel ratio.
-function cinemaShader(materials,gradients,varying){return `
+function cinemaShader(materials,gradients,varying,cfg){
+  const layers=!!(materials&&cfg.reflectionLayers);
+  const geometryFirst=!!(cfg.reflectionBounces>1||cfg.reflectionLayers);
+  const path=!!materials&&geometryFirst;
+  const footprint=gradients?`
+        rayTravel=z*length(dir);
+        raySpreadX=reflect(F[5].xyz,n)*(2.0/(extent().x*length(dir)));
+        raySpreadY=reflect(F[6].xyz,n)*(-2.0/(extent().y*length(dir)));`:'';
+  return `
 @group(0) @binding(0) var<uniform> F:array<vec4f,28>;
 struct Controls { light:vec4f, lens:vec4f, tone:vec4f, flags:vec4f, jitterSize:vec4f, cluster:vec4f }
 @group(0) @binding(1) var<uniform> Q:Controls;
@@ -538,7 +582,14 @@ fn screen(q:vec3f)->vec3f {
 }
 struct RayMeshNode { a:vec4f, b:vec4f, c:vec4f, color:vec4f }
 @group(0) @binding(15) var<storage,read> rayScene:array<RayMeshNode>;
-fn rayHit(p:vec3f,d:vec3f,limit:f32,anyHit:bool)->vec4f{
+${geometryFirst?projectedEdges:''}
+fn rayHit(p:vec3f,d:vec3f,limit:f32,anyHit:bool)->vec4f{${layers?`
+  return rayHitSegment(p,d,limit,anyHit,.0001,false,0u);
+}
+fn rayHitSegment(p:vec3f,d:vec3f,limit:f32,anyHit:bool,after:f32,specularPath:bool,previous:u32)->vec4f{`:path?`
+  return rayReflectedHit(p,d,limit,anyHit,0u);
+}
+fn rayReflectedHit(p:vec3f,d:vec3f,limit:f32,anyHit:bool,previous:u32)->vec4f{`:''}
   let end=u32(rayScene[0].a.x);
   var k=1u;
   var result=vec4f(0.0);
@@ -546,6 +597,10 @@ fn rayHit(p:vec3f,d:vec3f,limit:f32,anyHit:bool)->vec4f{
   var rank=0.0;
   let parallel=d==vec3f(0.0);
   let inv=1.0/select(d,vec3f(1.0),parallel);
+  ${geometryFirst?`let m=abs(d);
+  let axis=select(select(2u,1u,m.y>m.z),0u,m.x>max(m.y,m.z));
+  let localDir=rayAxes(d,axis);
+  let shear=localDir.xy/localDir.z;`:''}
   while(k<end){
     let node=rayScene[k];
     k++;
@@ -557,6 +612,24 @@ fn rayHit(p:vec3f,d:vec3f,limit:f32,anyHit:bool)->vec4f{
       if(max(0.0,max(near.x,max(near.y,near.z)))>min(best,min(far.x,min(far.y,far.z)))){k=u32(node.a.w);}
       continue;
     }
+    ${geometryFirst?`${path?'if(k-1u==previous){continue;}':''}
+    let a=rayAxes(node.a.xyz-p,axis);
+    let b=rayAxes(node.b.xyz-p,axis);
+    let c=rayAxes(node.c.xyz-p,axis);
+    let pa=a.xy-a.z*shear;let pb=b.xy-b.z*shear;let pc=c.xy-c.z*shear;
+    let w=vec3f(rayEdge(pb,pc),rayEdge(pc,pa),rayEdge(pa,pb));
+    if(any(w<vec3f(0.0))&&any(w>vec3f(0.0))){continue;}
+    let den=w.x+w.y+w.z;
+    let det=den*localDir.z;
+    if(abs(det)<1e-10){continue;}${layers?`
+    // A blend shell casts no opaque shadow. Its front face has positive
+    // determinant. Explicit radiance overrides always stay opaque.
+    if(node.color.w>=2.0){
+      let mode=rayLayerMode(u32(node.color.x));
+      if(mode!=0u&&(!specularPath||(mode==1u&&det<0.0))){continue;}
+    }`:''}
+    let s=w.y/den;let t=w.z/den;
+    let dist=dot(w,vec3f(a.z,b.z,c.z))/det;`:`
     let h=cross(d,node.c.xyz);
     let det=dot(node.b.xyz,h);
     if(abs(det)<1e-10){continue;}
@@ -566,9 +639,9 @@ fn rayHit(p:vec3f,d:vec3f,limit:f32,anyHit:bool)->vec4f{
     let w=cross(v,node.b.xyz);
     let t=dot(d,w)/det;
     if(t<0.0||s+t>1.0){continue;}
-    let dist=dot(node.c.xyz,w)/det;
+    let dist=dot(node.c.xyz,w)/det;`}
     // A tie belongs to the earliest authored face, regardless of tree order.
-    if(dist>0.0001&&(dist<best||(dist==best&&node.a.w<rank))){
+    if(dist>${layers?'after':'0.0001'}&&(dist<best||(dist==best&&node.a.w<rank))){
       rank=node.a.w;
       best=dist;result=vec4f(${materials?'f32(k-1u),s,t':'node.color.rgb'},dist);
       if(anyHit){return result;}
@@ -577,7 +650,7 @@ fn rayHit(p:vec3f,d:vec3f,limit:f32,anyHit:bool)->vec4f{
   return result;
 }
 
-${materials?rayLighting(materials,gradients,varying):''}
+${materials?rayLighting(materials,gradients,varying,path,layers):''}
 fn contact(p:vec3f,toLight:vec3f,z:f32)->f32 {
   if(Q.light.z==0.0){return 0.0;}
   if(rayHit(p,unit(toLight),length(toLight),true).w>0.0){return Q.light.z;}
@@ -762,18 +835,23 @@ fn trace(origin:vec3f,dir:vec3f,z:f32,rough:f32)->vec4f {
   if(Q.light.y>0.0&&z<61000.0&&rough<.85&&dot(nr.xyz,nr.xyz)>.5){
     let n=unit(nr.xyz);let r=reflect(view,n);
     let startRay=F[4].xyz+z*(dir+.002*n);
+    ${geometryFirst&&!materials?`// Explicit WL radiance terminates even when its surface is on screen.
+    let h=rayHit(startRay,r,1e12,false);
+    var hit=vec4f(h.rgb,1.0);
+    if(h.w==0.0){hit=trace(startRay,r,z,rough);}`:path?`// Screen-space radiance already flattened any further reflections.
+    // Resolve geometry first when the author requested additional transport.
+    ${footprint}
+    var hit=reflectedPath(startRay,r,c);
+    if(hit.w==0.0){hit=trace(startRay,r,z,rough);}`:`
     var hit=trace(startRay,r,z,rough);
     if(hit.w<1.0){
       let alt=rayHit(startRay,r,1e12,false);
       if(alt.w>0.0){
-        ${gradients?`
-        rayTravel=z*length(dir);
-        raySpreadX=reflect(F[5].xyz,n)*(2.0/(extent().x*length(dir)));
-        raySpreadY=reflect(F[6].xyz,n)*(-2.0/(extent().y*length(dir)));`:''}
+        ${footprint}
         let fallback=${materials?'returnedLight(alt,startRay,r,false,0)':'alt.rgb'};
         hit=vec4f(mix(fallback,hit.rgb,hit.w),1.0);
       }
-    }
+    }`}
     let mat=textureLoad(base,p,0);
     let f0=mix(vec3f(.04),mat.rgb,mat.a);
     let fr=mix(f0,vec3f(1.0),pow(1.0-saturate(-dot(n,view)),5.0));
@@ -1041,11 +1119,21 @@ function rayFaceType(varying){
     ${varying?', va:vec4f, vb:vec4f, vc:vec4f':''}
   }`;
 }
-function rayLighting(materials,gradients,varying){
+function rayLighting(materials,gradients,varying,path,layers){
+  // Separate surface evaluation from lighting when a shadow ray can
+  // evaluate opacity. Keep the opaque shader's original inline code.
+  const evaluate=`let a=rayFaces[u32(tag.y)];
+  let w=1.0-hit.y-hit.z;
+  let pt=w*a.a+hit.y*a.b+hit.z*a.c;
+  let ns=w*a.na+hit.y*a.nb+hit.z*a.nc;
+  let n=unit(ns.xyz);
+  var f=S_core_Fragment(x,pt.xyz,n,-d,a.tint,vec2f(pt.w,ns.w),F[4].w,hit.w,${varying?'w*a.va+hit.y*a.vb+hit.z*a.vc':'vec4f(0.0)'},0.0,vec3f(0.0),vec3f(0.0));
+  ${gradients?'if(rayNeedsGradients(u32(tag.x))){f=rayOffsets(hit,a,d,f,u32(tag.x));}':''}
+  let s=${gradients?'rayFinish(u32(tag.x),rayMaterial(u32(tag.x),f))':'rayMaterial(u32(tag.x),f)'};`;
   return materials+'\n'+rayFaceType(varying)+`
 @group(0) @binding(16) var<storage,read> rayFaces:array<RayFace>;
-struct RaySample { radiance:vec3f, diffuse:vec3f, normal:vec3f }
-${gradients?rayDifferentials(varying):''}
+struct RaySample { radiance:vec3f, diffuse:vec3f, normal:vec3f${path?', optics:vec4f':''} }
+${gradients?rayDifferentials(varying,path):''}
 fn rayLamps(world:vec3f,n:vec3f,albedo:vec3f)->vec3f{
   let count=u32(Q.flags.z);
   if(count==0u||!any(albedo>vec3f(0.0))){return vec3f(0.0);}
@@ -1069,32 +1157,32 @@ fn rayLamps(world:vec3f,n:vec3f,albedo:vec3f)->vec3f{
       let direction=unit(delta);
       let falloff=1.0-d2*d2/(r2*r2);
       var visibility=1.0;
-      if(Q.light.z>0.0&&rayHit(world+direction*.0002,direction,sqrt(d2)-.0002,true).w>0.0){
+      ${layers?`if(Q.light.z>0.0){
+        visibility=mix(1.0,rayTransmission(world+direction*.0002,direction,sqrt(d2)-.0002),Q.light.z);
+      }`:`if(Q.light.z>0.0&&rayHit(world+direction*.0002,direction,sqrt(d2)-.0002,true).w>0.0){
         visibility-=Q.light.z;
-      }
+      }`}
       result+=light.c.rgb*(max(0.0,dot(n,direction))*falloff*falloff/(.35+d2))*albedo*visibility;
     }
   }
   return result;
 }
-fn sampleRay(hit:vec4f,x:vec3f,d:vec3f)->RaySample{
+${layers?`fn raySurfaceAt(hit:vec4f,x:vec3f,d:vec3f,tag:vec4f)->S_core_Surface{
+  ${evaluate}
+  return s;
+}
+`:''}fn sampleRay(hit:vec4f,x:vec3f,d:vec3f)->RaySample{
   let tag=rayScene[u32(hit.x)].color;
-  if(tag.w<2.0){return RaySample(tag.xyz,vec3f(0.0),vec3f(0.0));}
-  let a=rayFaces[u32(tag.y)];
-  let w=1.0-hit.y-hit.z;
-  let pt=w*a.a+hit.y*a.b+hit.z*a.c;
-  let ns=w*a.na+hit.y*a.nb+hit.z*a.nc;
-  let n=unit(ns.xyz);
-  var f=S_core_Fragment(x,pt.xyz,n,-d,a.tint,vec2f(pt.w,ns.w),F[4].w,hit.w,${varying?'w*a.va+hit.y*a.vb+hit.z*a.vc':'vec4f(0.0)'},0.0,vec3f(0.0),vec3f(0.0));
-  ${gradients?'if(rayNeedsGradients(u32(tag.x))){f=rayOffsets(hit,a,d,f,u32(tag.x));}':''}
-  let s=${gradients?'rayFinish(u32(tag.x),rayMaterial(u32(tag.x),f))':'rayMaterial(u32(tag.x),f)'};
+  if(tag.w<2.0){return RaySample(tag.xyz,vec3f(0.0),vec3f(0.0)${path?',vec4f(0.,0.,0.,-1.)':''});}
+  ${layers?'let s=raySurfaceAt(hit,x,d,tag); let n=unit(s.normal_);':evaluate}
   let glow=clamp(s.glow_,vec3f(0.0),vec3f(62000.0));
-  if(s.unlit_){return RaySample(glow,vec3f(0.0),n);}
+  ${path?`let sheetAlpha=${layers?'select(-1.0,saturate(s.opacity_),rayLayerMode(u32(tag.x))!=0u)':'-1.0'};`:''}
+  if(s.unlit_){return RaySample(glow,vec3f(0.0),n${path?',vec4f(0.,0.,0.,sheetAlpha)':''});}
   // Face the outgoing hemisphere on either side of the triangle.
   let normal=unit(s.normal_)*select(1.0,-1.0,dot(s.normal_,d)>0.0);
   let rho=saturate(s.albedo_)*(1.0-saturate(s.metal_));
   let outgoing=glow+rayDirect(x,normal,-d,s)+rayLamps(x,normal,rho);
-  return RaySample(outgoing,rho,normal);
+  return RaySample(outgoing,rho,normal${path?',vec4f(rayResponse(s,normal,d),sheetAlpha)':''});
 }
 fn returnedLight(hit:vec4f,p:vec3f,d:vec3f,again:bool,k:i32)->vec3f {
   let x=p+hit.w*d;
@@ -1121,13 +1209,13 @@ fn returnedLight(hit:vec4f,p:vec3f,d:vec3f,again:bool,k:i32)->vec3f {
 // Reflect the two camera ray offsets through the local tangent plane.
 // Extend the hit triangle continuously beyond its edges, exactly as a
 // rasterizer uses helper lanes for derivatives at a primitive boundary.
-function rayDifferentials(varying){return `
+function rayDifferentials(varying,path){return `
 var<private> rayTravel:f32;
 var<private> raySpreadX:vec3f;
 var<private> raySpreadY:vec3f;
 fn rayNeighbour(f:S_core_Fragment,h:vec4f,a:RayFace,d:vec3f,step:vec3f)->S_core_Fragment{
   let node=rayScene[u32(h.x)];
-  let u=node.b.xyz;let v=node.c.xyz;
+  let u=node.b.xyz${path?'-node.a.xyz':''};let v=node.c.xyz${path?'-node.a.xyz':''};
   let dir=d+step;
   let det=dot(u,cross(dir,v));
   if(abs(det)<1e-12){return f;}

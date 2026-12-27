@@ -163,4 +163,31 @@ input gain:`)
     assert.equal(await read({count:0}),0);
     t.diagnostic(JSON.stringify({expected,values,bins}));
   });
+  // All 4096 lights are allocated. Only the final one illuminates the
+  // receiver. UV gradients on the two walls exercise the shadow cone
+  // while the alpha changes independently of the geometry.
+  const filter=source.replace('cinema {','cinema {reflectionLayers:2,')
+    .replace('input blocked:',`input alpha:f32=0.4
+uniform amount:f32=0.0
+material Filter blend two_sided {
+  surface(f){
+    let k=if f.pixelSpan>0.0 {amount} else {1.0}
+    return Surface{normal:f.normal,albedo:vec3(0.0),unlit:true,opacity:k}
+  }
+}
+input blocked:`)
+    .replace('  if blocked{draw s.Block with s.Lamp','  amount=alpha\n  if blocked{draw s.Block with Filter');
+  await run({source:filter},async p=>{
+    const red=async patch=>{
+      await p.ev('wl.io.write('+JSON.stringify(patch)+');wl.step(1)');
+      return decode((await p.pixels())[4*(90*320+160)]);
+    };
+    const clear=await red({blocked:false,count:4096});
+    assert.ok(clear>.19);
+    for(const alpha of [0,.4,.7,1,1.2,-.5]){
+      const actual=await red({alpha,blocked:true}),expected=clear*(1-Math.min(1,Math.max(alpha,0)))**2;
+      t.diagnostic(JSON.stringify({alpha,actual,expected}));
+      assert.ok(Math.abs(actual-expected)<.005);
+    }
+  });
 });

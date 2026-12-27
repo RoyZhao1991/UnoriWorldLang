@@ -1,7 +1,7 @@
 // Every moved triangle starts from the last authored placement, after skinning.
 // Refit only its ancestors. Each depth is a separate dispatch so children
 // written by different workgroups are visible before a parent reads them.
-export async function rayDeformer(dev,B,plan,capacity,nodes,faces,faceType,stats){
+export async function rayDeformer(dev,B,plan,capacity,nodes,faces,faceType,stats,endpoints=false){
   const G=GPUBufferUsage;
   const size=Math.max(1,capacity);
   const depth=Math.ceil(Math.log2(size));
@@ -17,7 +17,7 @@ export async function rayDeformer(dev,B,plan,capacity,nodes,faces,faceType,stats
     ...[nodes,faces,rest,parents,B.uniforms,B.frame].map((buffer,binding)=>({binding,resource:{buffer}})),
     {binding:6,resource:{buffer:ranges,size:16}}
   ]});
-  const module=dev.createShaderModule({code:plan.code+'\n'+faceType+deformation(plan.varying)});
+  const module=dev.createShaderModule({code:plan.code+'\n'+faceType+deformation(plan.varying,endpoints)});
   const layout=dev.createPipelineLayout({bindGroupLayouts:[bgl]});
   const [move,refit]=await Promise.all(['moveFaces','fitParents'].map(entryPoint=>
     dev.createComputePipelineAsync({layout,compute:{module,entryPoint}})));
@@ -62,7 +62,7 @@ export async function rayDeformer(dev,B,plan,capacity,nodes,faces,faceType,stats
   };
 }
 
-function deformation(varying){return `
+function deformation(varying,endpoints){return `
 struct RayMeshNode { a:vec4f, b:vec4f, c:vec4f, color:vec4f }
 struct RestFace { a:vec4f, b:vec4f, c:vec4f }
 @group(0) @binding(0) var<storage,read_write> nodes:array<RayMeshNode>;
@@ -86,14 +86,16 @@ fn corner(id:u32,world:vec3f,local:vec4f,n:vec4f,tint:vec4f)->RayVertex{
   let b=corner(id,r.b.xyz,f.b,f.nb,f.tint);
   let c=corner(id,r.c.xyz,f.c,f.nc,f.tint);
   nodes[k].a=vec4f(a.world,nodes[k].a.w);
-  nodes[k].b=vec4f(b.world-a.world,0.0);
-  nodes[k].c=vec4f(c.world-a.world,0.0);
+  nodes[k].b=vec4f(b.world${endpoints?'':'-a.world'},0.0);
+  nodes[k].c=vec4f(c.world${endpoints?'':'-a.world'},0.0);
   ${varying?'faces[slot].va=a.attr;faces[slot].vb=b.attr;faces[slot].vc=c.attr;':''}
 }
 struct Bounds { lo:vec3f, hi:vec3f }
 fn bounds(r:RayMeshNode)->Bounds{
   let a=r.a.xyz;
   if(r.color.w==0.0){return Bounds(a,r.b.xyz);}
+  ${endpoints?`let b=r.b.xyz;let c=r.c.xyz;
+  return Bounds(min(a,min(b,c)),max(a,max(b,c)));`:`
   let b=a+r.b.xyz;let c=a+r.c.xyz;
   // Stored edges are rounded differences. Re-adding a large origin can
   // erase the entire small endpoint, on a static sibling as well as on a
@@ -101,7 +103,7 @@ fn bounds(r:RayMeshNode)->Bounds{
   // never the possibly cancelled result. Apply this only once at the leaf.
   let scale=max(abs(a),max(abs(r.b.xyz),abs(r.c.xyz)));
   let pad=max(scale*0.000000476837158203125,vec3f(1.0e-36));
-  return Bounds(min(a,min(b,c))-pad,max(a,max(b,c))+pad);
+  return Bounds(min(a,min(b,c))-pad,max(a,max(b,c))+pad);`}
 }
 @compute @workgroup_size(64) fn fitParents(@builtin(global_invocation_id) gid:vec3u){
   if(gid.x>=span.y){return;}

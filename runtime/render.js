@@ -20,7 +20,10 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
   let bank;
   const {adapter,dev}=await (warm ?? openDevice(prog.meta.requiredLimits));
   const timing=dev.features.has('timestamp-query');
-  const rgb=dev.features.has('rg11b10ufloat-renderable')?'rg11b10ufloat':HDR;
+  // The previous surface is the radiance fallback of a transmitted path.
+  // Preserve its low blue bits instead of requantizing a packed HDR value.
+  const preciseLayers=!!(prog.meta.rayShader&&prog.meta.cinema?.reflectionLayers);
+  const rgb=!preciseLayers&&dev.features.has('rg11b10ufloat-renderable')?'rg11b10ufloat':HDR;
   const { meta, mem, sections } = prog, L = meta.layout, sdrFormat = navigator.gpu.getPreferredCanvasFormat(), ctx = canvas.getContext('webgpu'); let alive = true;
   const direct=meta.output==='direct', mixed=meta.output==='mixed', emptyDepth=!!meta.emptyDepth;
   // Direct solid output clears and writes alpha=1 everywhere. It is

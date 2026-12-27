@@ -3,7 +3,7 @@
 // node tests/secondary-motion-bench.mjs --check   # compile and Wasm only
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {mkdtempSync,rmSync,writeFileSync} from 'node:fs';
+import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {cpus,tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -21,7 +21,22 @@ const source='acceptance/07/moving-mesh.wl';
 const start=performance.now();
 const c=compile(join(ROOT,source),{portable:true});
 const compileMs=performance.now()-start;
-function withoutReuse(html){
+// Optionally compare two geometry implementations with reuse enabled
+// on BOTH pages. No other emitted byte, including WGSL and Wasm, may vary.
+const geometryFile=process.env.WL_GEOMETRY_BASELINE;
+const oldGeometry=geometryFile&&readFileSync(geometryFile,'utf8');
+const newGeometry=readFileSync(join(ROOT,'runtime/ray-geometry.js'),'utf8');
+if(geometryFile){
+  assert.ok(oldGeometry&&oldGeometry!==newGeometry);
+  cfg.compareGeometry=true;
+}
+function referencePage(html){
+  if(geometryFile){
+    assert.equal(html.split(newGeometry).length,2,'the runtime must be embedded once');
+    const reference=html.replace(newGeometry,()=>oldGeometry);
+    assert.equal(reference.replace(oldGeometry,()=>newGeometry),html);
+    return reference;
+  }
   const enabled='const reuseTopology=true;',disabled='const reuseTopology=false;';
   assert.equal(html.split(enabled).length,2,'expected one topology switch');
   assert.ok(!html.includes(disabled));
@@ -29,7 +44,7 @@ function withoutReuse(html){
   assert.equal(off.replace(disabled,enabled),html);
   return off;
 }
-const original=webPage(c),reference=withoutReuse(original);
+const original=webPage(c),reference=referencePage(original);
 assert.equal(c.meta.universe.adaptive,false);
 assert.equal(c.meta.cinema.rayMaterials,true);
 assert.equal(c.meta.cinema.rayTriangles,cfg.triangles);
@@ -85,7 +100,9 @@ function inspect(){
 const report={...cfg,source,hostCPU:cpus()[0].model,node:process.version,
   compileMs,wasmBytes:c.wasm.byteLength,wasmSHA256:digest(c.wasm),layoutBytes:c.report.memoryBytes,
   htmlBytes:Buffer.byteLength(original),htmlSHA256:digest(original),referenceSHA256:digest(reference),
-  change:'Only the baseline page disables reuseTopology. Identical compiled Wasm and shaders.',
+  ...(geometryFile?{geometrySHA256:[digest(oldGeometry),digest(newGeometry)]}:{}),
+  change:geometryFile?'Only ray-geometry.js changes. Both pages reuse topology, with identical Wasm and shaders.':
+    'Only the baseline page disables reuseTopology. Identical compiled Wasm and shaders.',
   check:inspect()};
 
 // No per-frame CDP or pixel transfers here. The renderer's ordinary
@@ -121,7 +138,7 @@ async function measure(cfg,round,reuse){
     const builds=stats.rayBuilds-builds0,reuses=stats.rayReuses-reuses0;
     const frames=metrics().frames-frames0;
     check(frames===cfg.frames&&builds===cfg.frames,'expected one BVH upload per frame: '+[frames,builds]);
-    check(reuse?reuses>=cfg.minimumReuses&&reuses<=builds:reuses===0,'wrong number of BVH refits: '+reuses);
+    check((reuse||cfg.compareGeometry)?reuses>=cfg.minimumReuses&&reuses<=builds:reuses===0,'wrong number of BVH refits: '+reuses);
     check(stats.rayTriangles===cfg.triangles,'reduced ray geometry');
     const drawStats=wl.stats();
     check(drawStats.dynamic===cfg.objects&&drawStats.views[0].instances===1&&
@@ -249,7 +266,7 @@ async function verifyRebuild(browser,dir,adapter){
   const html=webPage(alt),phases=[.125,4096,4097,4098],baseline=[],cases=[];
   for(const reuse of [false,true]){
     const file=join(dir,'jump-'+reuse+'.html');
-    writeFileSync(file,reuse?html:withoutReuse(html));
+    writeFileSync(file,reuse?html:referencePage(html));
     const p=await open(browser,file);
     try{
       await p.ready(45000);await p.settle();
@@ -269,7 +286,7 @@ async function verifyRebuild(browser,dir,adapter){
         if(!reuse)baseline.push(rgba);
         else assert.ok(rgba.equals(baseline[i]),'repartition changed RGBA at phase '+phase);
       }
-      assert.deepEqual(refits,reuse?[1,1,0,1]:[0,0,0,0]);
+      assert.deepEqual(refits,(reuse||geometryFile)?[1,1,0,1]:[0,0,0,0]);
       assert.notEqual(hashes[0],hashes[1],'the jump must change the reflection');
       assert.equal(new Set(hashes.slice(1)).size,1,'only off-screen targets should move after the jump');
       assert.deepEqual(await p.ev('[wl.trap,wl.lost,wl.renderer.errors]'),[null,0,[]]);
@@ -316,9 +333,19 @@ async function benchmark(){
     repartition=await verifyRebuild(browser,dir,runs[0].adapter);
   }finally{await browser?.close();rmSync(dir,{recursive:true,force:true});}
   const summarize=reuse=>Object.fromEntries([1,cfg.burst].map(batch=>{
-    const rows=runs.filter(r=>r.reuse===reuse).map(r=>r.results[batch]);
+    const rows=runs.filter(r=>(r.optimized??r.reuse)===reuse).map(r=>r.results[batch]);
     return [batch,{completed:quantiles(rows.flatMap(r=>r.completed)),submitted:quantiles(rows.flatMap(r=>r.submitted))}];
   }));
+  if(geometryFile){
+    for(const row of [...runs,...repartition.cases]){
+      row.optimized=row.reuse;
+      row.reuse=true;
+    }
+    for(const r of runs)for(const batch of [1,cfg.burst]){
+      assert.equal(r.results[batch].reuses,runs[0].results[batch].reuses);
+      assert.deepEqual(r.replay[batch].rebuildAt,runs[0].replay[batch].rebuildAt);
+    }
+  }
   return {...report,measuredUTC,
     scope:'ms/frame including input, tick, view and all BVH updates, to CPU submission and GPU queue completion. Excludes presentation latency and pixel readback. Renderer timestamp sampling and asynchronous timing readbacks retain their device defaults.',
     quantiles:'Two balanced rounds. Batch 1 is per-frame. Batch 4 is contiguous groups of four divided by four, 30 samples per variant. P99 for groups is the maximum.',

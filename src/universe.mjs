@@ -5,7 +5,7 @@ export function worldOptions(d,diags) {
   const o=d.value;
   if(!o||typeof o!=='object'||Array.isArray(o)||d.file){ fail('','expects an inline record');return {}; }
   const rules={
-    cinema:{lights:'string',lightCount:'string',gamut:'string',curve:'string',headroom:[1,16],rayTriangles:[0,131072],rayMaterials:'boolean',gi:[0,1],reflection:[0,1],contact:[0,1],scatter:[0,1],shutter:[0,2],focus:[.001,62000],aperture:[0,48],flare:[0,2],taa:[0,.98],exposure:[-12,12],contrast:[.25,4],saturation:[0,3],oit:'boolean'},
+    cinema:{lights:'string',lightCount:'string',gamut:'string',curve:'string',headroom:[1,16],rayTriangles:[0,131072],rayMaterials:'boolean',reflectionBounces:{maxCount:8,materialsFrom:2},reflectionLayers:{maxCount:16,materialsFrom:1},gi:[0,1],reflection:[0,1],contact:[0,1],scatter:[0,1],shutter:[0,2],focus:[.001,62000],aperture:[0,48],flare:[0,2],taa:[0,.98],exposure:[-12,12],contrast:[.25,4],saturation:[0,3],oit:'boolean'},
     universe:{geometryBytes:[48,2147483647],geometryHostBytes:[1,2147483647],pointSource:'string',records:'records',adaptive:'boolean',budgetMB:[1,8192],pauseKey:'string',inspect:'boolean'},
     cloud:{segments:[1,4],count:[1,1048576],seed:[0,4294967295],baseId:[1,4294967295],positions:'string',colors:'string',rotations:'string',scales:'string',radii:'string',data:'string',flags:'string',field:'string',dims:3,fieldOrigin:3,fieldExtent:3,fieldGain:[-1e6,1e6],emitter:'string',origin:3,extent:3,velocity:3,gravity:3,flow:3,color:4,
       surface:9,target:3,loop:'boolean',stagger:[0,1],delay:[0,1e9],restitution:[0,1],stiffness:[0,1e6],lodNear:[0,1e8],lodFar:[0,1e8],lodDensity:[0,1],additive:'boolean',frequency:[0,1e8],
@@ -14,7 +14,11 @@ export function worldOptions(d,diags) {
   for(const [k,v] of Object.entries(o)){
     const t=rules[k];
     if(!Object.hasOwn(rules,k))fail(k,'is unknown');
-    else if(t==='records'){try{createLineage(v);}catch(e){fail(k,e.message);}}
+    else if(t.maxCount){
+      if(!d.intFields.has(k)||v<1||v>t.maxCount)fail(k,'expects an integer literal in 1..'+t.maxCount);
+      else if(v>=t.materialsFrom&&o.rayMaterials!==true)
+        fail(k,'requires rayMaterials:true and positive rayTriangles');
+    }else if(t==='records'){try{createLineage(v);}catch(e){fail(k,e.message);}}
     else if(typeof t==='number'){
       if(!Array.isArray(v)||!v.every(Number.isFinite)||!(t===9?v.length>0&&v.length%9===0:v.length===t||k==='color'&&v.length===3)) fail(k,'expects a numeric tuple or triangle list of width '+t);
     }else if(typeof t==='string'){

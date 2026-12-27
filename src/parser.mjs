@@ -345,7 +345,7 @@ export function parse(text, file, diags) {
       case 'cinema': case 'cloud': case 'universe':
       case 'presentation': {
         // Only literal values. Keep spans in the compiler for targeted edits and diagnostics.
-        const spans=new Map(),units=new Map();
+        const spans=new Map(),units=new Map(),intFields=new Set();
         function literal(path){
           const start=peek();
           function read(){
@@ -366,6 +366,9 @@ export function parse(text, file, diags) {
             const sign=eatOp('-')?-1:1,a=next();
             if(a.k==='int'||a.k==='float'){
               if(!Number.isFinite(a.v))fail('expected a finite number',a);
+              // Option counts can require an integer literal even when a
+              // float or unit conversion yields the same numeric value.
+              if(a.k==='int'&&!path.includes('.'))intFields.add(path);
               if(a.unit)units.set(path,a.unit);
               return sign*a.v;
             }
@@ -378,7 +381,7 @@ export function parse(text, file, diags) {
           const v=read();spans.set(path,join(start.sp,toks[p-1].sp));return v;
         }
         const file=eatId('from')?str('a local JSON file').v:null;
-        return D({k:t.v,file,value:file?null:literal(''),spans,units});
+        return D({k:t.v,file,value:file?null:literal(''),spans,units,intFields});
       }
       case 'program': { const n = str('a title'); op('{'); const [fs] = fields(); return D({ k: 'program', title: n.v, fields: fs }); }
       case 'timeline': {

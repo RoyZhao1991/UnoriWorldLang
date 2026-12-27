@@ -1,5 +1,7 @@
 # UnoriWorldLang
 
+[《折光仪》源码](examples/periscope/main.wl) · [多段镜面与薄层](docs/RAY-INSTANCES.md#多段镜面与薄片) · [画面与性能实测](docs/MIRROR-RESULTS.zh-CN.md)
+
 [《回环》运行与操作](examples/filament/README.md) · [完整 .wl 源码](examples/filament/main.wl) · [次级光线材质](docs/RAY-INSTANCES.md) · [动态骨骼反射](docs/RAY-SKIN.md) · [快照验证](docs/BUDGET-VALIDATION.md)
 
 [原始 70 项复核](docs/PROGRESS70.zh-CN.md) · [同画质性能数据](docs/PERFORMANCE.zh-CN.md) · [AI 首稿试用](docs/AI-TRIALS.zh-CN.md) · [几何采样](docs/SAMPLING.md) · [计算与回放](docs/EXECUTION.md) · [综合示例](examples/continuum/main.wl) · [粒子性能对照](docs/CONTINUUM.zh-CN.md)

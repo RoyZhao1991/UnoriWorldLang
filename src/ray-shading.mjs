@@ -1,6 +1,7 @@
 // Build a second entry for reachable surface closures. Raster and ray
 // stages share the author function, texture views and filtering policy.
 import {readFileSync} from 'node:fs';
+import {reflectionPath} from './reflect-path.mjs';
 const renderer=readFileSync(new URL('../runtime/render.wgsl',import.meta.url),'utf8');
 const tangent=renderer.split('/*mapped*/')[1].split('/*end-mapped*/')[0]
   .replace('let dx=dpdx(p); let dy=dpdy(p);','let dx=rayWorldX; let dy=rayWorldY;')
@@ -13,9 +14,13 @@ export function emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,h
   const drivers=[],vertexFns=new Set();
   for(const [i,b] of roots){
     const m=module.mats[i],sub=reach(b.mat.fns.surface);
-    if(m.medium||m.display||m.blend||[...sub].some(f=>{
-      const u=uses.get(f);return u.cutout||u.rayExternal||u.field||(u.rayAttribute&&!m.varying);
-    }))diags.error('E0266',b.autoRay,'cinema.rayMaterials needs an opaque procedural Surface without unbound attributes, particles, cutout, label or storage reads',
+    const sheet=m.blend&&prog.cinema.reflectionLayers;
+    if(m.medium||m.display||(m.blend&&!sheet)||[...sub].some(f=>{
+      const u=uses.get(f);return (u.cutout&&!sheet)||u.rayExternal||u.field||(u.rayAttribute&&!m.varying);
+    }))diags.error('E0266',b.autoRay,sheet?
+      'cinema.reflectionLayers needs a blend Surface without display, unbound attributes, particles, label or storage reads':
+      'cinema.rayMaterials needs an opaque procedural Surface without unbound attributes, particles, cutout, label or storage reads',
+      m.blend&&!sheet?'enable cinema.reflectionLayers for thin blend materials, or provide explicit radiance vec3':
       'use explicit radiance vec3 on this placement or remove the unsupported dependency');
     if(m.displace||m.varying){
       const stage=new Set();
@@ -83,6 +88,7 @@ export function emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,h
     }),
     'default:{return S_core_Surface();}}}'
   ].join('\n');
+  module.rayShader+=reflectionPath(prog.cinema,module.mats,roots,module.rayGradients);
   if(module.rayGradients){
     // Skip differential evaluation for other materials in the same scene.
     const match=ids=>ids.map(i=>'id=='+i+'u').join('||')||'false';
@@ -144,7 +150,7 @@ function section(begin,end){
   if(a<0||b<a)throw Error('Missing shared shading section '+begin);
   return renderer.slice(a,b);
 }
-export function secondaryDirect(lighting,spotSections,spots){
+export function secondaryDirect(lighting,spotSections,spots,sheets){
   const lamps=section('@group(0) @binding(1) var<uniform> lamps','@group(0) @binding(2)')
     .replace('@binding(1)','@binding(13)').replace(spotSections,spots?'$1':'');
   const setup=section('let n = normalize(s.normal_); let n1','// A single direction for the distant field')
@@ -162,8 +168,8 @@ export function secondaryDirect(lighting,spotSections,spots){
       var c=vec3f(0.0);
       let nl=dot(n,sun);
       if((nl > -fringe || (coatWeight>0.0 && dot(top,sun)>0.0) || (wet>0.0 && dot(wn,sun)>0.0))
-        && any(F[9].rgb>vec3f(0.0)) && rayHit(x+sun*.0002,sun,1e12,true).w==0.0){
-        c+=brdf(n,v,sun,viewCos,nl,lambert,f0,rough,coatWeight,finish,0.0,wrap,fuzz,layers)*F[9].rgb*3.14159265;
+        && any(F[9].rgb>vec3f(0.0))${sheets?'':' && rayHit(x+sun*.0002,sun,1e12,true).w==0.0'}){
+        c+=brdf(n,v,sun,viewCos,nl,lambert,f0,rough,coatWeight,finish,0.0,wrap,fuzz,layers)*F[9].rgb*3.14159265${sheets?'*rayTransmission(x+sun*.0002,sun,1e12)':''};
       }
       for(var mask=local_lights(x,count);mask!=0u;mask=mask&(mask-1u)){
         let i=firstTrailingBit(mask);
@@ -174,12 +180,14 @@ export function secondaryDirect(lighting,spotSections,spots){
             && (wet==0.0 || dot(wn,d)<=0.0))){continue;}
         let inv=inverseSqrt(d2+1e-6);let l=d*inv;
         let axis=${spots?'cone_gain(i,l)':'1.0'};
-        if(axis<=0.0 || rayHit(x+l*.0002,l,max(0.0,sqrt(d2)-.0002),true).w>0.0){continue;}
+        ${sheets?`if(axis<=0.0){continue;}
+        let trans=rayTransmission(x+l*.0002,l,max(0.0,sqrt(d2)-.0002));
+        if(trans==0.0){continue;}`:'if(axis<=0.0 || rayHit(x+l*.0002,l,max(0.0,sqrt(d2)-.0002),true).w>0.0){continue;}'}
         let size=max(0.0,lamp.c.w);
         let spread=0.5*size*inverseSqrt(d2+size*size+1e-6);
         let q=d2/(r*r);let w=1.0-q*q;
         c+=brdf(n,v,l,viewCos,cosine*inv,lambert,f0,min(1.0,rough+spread),coatWeight,finish,spread,wrap,fuzz,layers)
-            *lamp.c.xyz*axis*(w*w*3.14159265/(d2+.35));
+            *lamp.c.xyz*axis*(w*w*3.14159265/(d2+.35))${sheets?'*trans':''};
       }
       return c;
     }`

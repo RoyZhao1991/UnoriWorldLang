@@ -500,8 +500,16 @@ export function check(entry, readFile, diags, overrides = {}) {
         const mesh = assetSym(me, 'mesh'), mat = assetSym(s.mat, 'material');
         if (mesh && !!mesh.decl.count !== !!idx) err('E0229', s.mesh.sp, mesh.decl.count ? `\`${mesh.name}\` is a mesh array; pick one with \`${mesh.name}[i]\`` : `\`${mesh.name}\` is a single mesh, not an array`);
         expect(ex(s.at), struct(core.syms.get('Transform'))); if (s.tint) expect(ex(s.tint), T.vec4);
-        if (mesh && mat) { const key = mesh.id + ':' + mat.id; if (!batches.has(key)) batches.set(key, { mesh, mat }); s.batch = batches.get(key); (cur.draws ??= new Set()).add(s.batch); }
-        if(!s.radiance&&options.cinema?.rayMaterials&&s.batch)s.batch.autoRay=s.sp;
+        if (mesh && mat) {
+          const key = mesh.id + ':' + mat.id;
+          if (!batches.has(key)) batches.set(key, { mesh, mat });
+          s.batch = batches.get(key);
+          // A shared batch can have implicit and explicit placements. Keep
+          // the first implicit site local until this function is reachable.
+          const draws=cur.draws??=new Map();
+          const autoRay=!s.radiance&&options.cinema?.rayMaterials?s.sp:null;
+          draws.set(s.batch,draws.get(s.batch)??autoRay);
+        }
         if(s.radiance){
           expect(ex(s.radiance),T.vec3);
           if(!options.cinema||options.cinema.rayTriangles===0)
@@ -553,8 +561,9 @@ export function check(entry, readFile, diags, overrides = {}) {
         return;
       }
       if(ctx==='view' && f===rt.syms.get('emit_volume'))localFog=true;
-      if(ctx==='view'||ctx==='world')for(const b of f.draws??[]){
+      if(ctx==='view'||ctx==='world')for(const [b,autoRay] of f.draws??[]){
         b.reachable=true;
+        if(autoRay)b.autoRay??=autoRay;
         if(ctx==='view')b.dynamic=true;
       }
       // Ordinary functions have no implicit parent. A mount in such a

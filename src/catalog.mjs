@@ -74,9 +74,27 @@ function fieldsOf(type,source,schema={}){
 
 export function catalog(search='') {
   const query=search.trim().toLowerCase().replace(/^std\//,'');
+  if(['adaptive','universe.adaptive','自适应','自适应分辨率','固定分辨率'].includes(query))return [{
+    id:'universe.adaptive',stage:'world',
+    description:'Keep a world at its initial quality with adaptive:false. World budgets only adapt when enabled. For pixel comparisons also specify a fixed viewport and check the actual canvas size.',
+    use:'universe {adaptive:false}',example:'examples/periscope/main.wl',
+    fields:{adaptive:{type:'bool',default:false,help:'For a world budget, true permits runtime quality adjustments. This does not set the viewport dimensions.'}}
+  }];
+  if(['reflectionbounces','cinema.reflectionbounces','reflection','反射','多次反射','多次镜面反射','镜中镜'].includes(query))return [{
+    id:'cinema.reflectionBounces',stage:'compile time',
+    description:'Count reflected segments from the visible surface. Above 1, enable rayMaterials and keep rayTriangles positive.',
+    use:'cinema {reflection:1.0,rayMaterials:true,reflectionBounces:3}',example:'acceptance/07/mirror-chain.wl',
+    fields:{reflectionBounces:{type:'i32',default:1,minimum:1,maximum:8,help:'Integer literal from 1 to 8. Each reflection consumes one segment.'}}
+  }];
+  if(['reflectionlayers','cinema.reflectionlayers','透明反射','透明层','镜中透明层'].includes(query))return [{
+    id:'cinema.reflectionLayers',stage:'compile time',
+    description:'Limit blend hits per reflected segment. Enable rayMaterials and keep rayTriangles positive. Omit to disable reflected blend surfaces.',
+    use:'cinema {reflection:1.0,rayMaterials:true,reflectionLayers:4}',example:'acceptance/07/mirror-layers.wl',
+    fields:{reflectionLayers:{type:'i32',default:'omitted',minimum:1,maximum:16,help:'Integer literal from 1 to 16. The opaque hit behind the layers does not consume a layer.'}}
+  }];
   if(['raymaterials','cinema.raymaterials','离屏材质','间接反射'].includes(query))return [{
     id:'cinema.rayMaterials',stage:'world / view / surface',
-    description:'Evaluate opaque WL surfaces on resident indexed meshes at secondary hits, including textures and skeletal animation. Traces two diffuse segments or one reflection. Explicit radiance overrides the surface.',
+    description:'Evaluate WL surfaces on resident indexed meshes at secondary hits, including textures and skeletal animation. For extra mirror segments see reflectionBounces. Reflected blend surfaces need reflectionLayers. Explicit radiance overrides the surface.',
     use:'cinema {gi:1.0,reflection:1.0,rayMaterials:true,rayTriangles:128}',example:'acceptance/07/relay-indirect.wl',
     exports:[{signature:'cinema {rayMaterials:true}'},{signature:'draw stock.Panel with Matte at pose tint vec4(rgb,1.0)'}]
   }];
@@ -118,7 +136,8 @@ export function catalog(search='') {
       {signature:'readback tick -> selected = hits[0]'},
       {signature:'readback tick -> selected = hits[index] when requested'},
       {signature:'cloud {count:1024,positions:"pos"}'},{signature:'universe {inspect:true,pauseKey:"Space"}'},
-      {signature:'cinema {taa:0.6,reflection:0.3}'}]
+      {signature:'cinema {taa:0.6,reflection:0.3}'},
+      {signature:'cinema {reflection:1.0,rayMaterials:true,reflectionBounces:2,reflectionLayers:4}'}]
   }];
   if(query&&['presentation','story','演示','图表','叙事','章节','ledger','账本','汇报'].includes(query))return [{
     id:'presentation',version:1,stage:'build / fixed tick / view',description:'离线章节、图表、精确数据与可控叙事',

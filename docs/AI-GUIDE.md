@@ -244,6 +244,8 @@ on view(_a) { camera { eye:vec3(1.1,1.2,2.1),look:vec3(0.0,0.29,0.0) } }
 - 闭环接缝用 `form.loopTube` 配合 `finish.winding`。给出两个方向的一圈尺寸和目标间距，函数会选择最接近的整数圈数。角度及间距会有小幅偏差。用 `node wl.mjs run examples/grain/main.wl` 分别切换纹理和高光。
 - 已知吸收系数和厚度时用 `finish.layer`，单位分别为每米和米。只有透光率时用 `finish.glaze(base, 1.0, 0.21, vec3(0.8, 0.4, 1.0), 2.0)`。这里给出一层基准厚度的线性 RGB 单程透光率，排除界面反光。两倍厚度下单程透光率变为 `(0.64, 0.16, 1.0)`。引擎处理入射和出射的路径。保留底层法线、起伏和纹理方向。两种接口设置的是同一层，后一次会替换前一次。
 - 让相机移动，灯和物体固定。看同一世界位置时，高光和倒影随视线移动，投影由遮挡物和光源决定。用 `wl catalog Surface` 查询单位。先写出基材，再用 `finish.glaze` 加清漆，最后用 `finish.film` 加液膜。要保留所有层就复制整个 Surface，避免重建时漏字段。
+- 同画质比较时显式写 `universe {adaptive:false}`，另外核对实际画布尺寸和渲染比例。只写相机视角无法固定分辨率。
+- 需要从镜面看到另一个镜面后的目标时，可用 `cinema {reflection:1.0,rayMaterials:true,reflectionBounces:2,reflectionLayers:1}`。每段允许穿过一张薄片。先用白色金属镜、黑天光及自发光目标检查光路，再逐项加入灯光和材质。将段数改为 1 验证第二段目标确实消失。参见 [三段镜面](../acceptance/07/mirror-chain.wl)、[薄片顺序](../acceptance/07/mirror-layers.wl) 和 [折光仪](../examples/periscope/main.wl)。
 - 平面镜需要真实角色、遮挡和姿势时，在 `on view` 写 `reflection{normal:vec3(0.0,0.0,1.0),height:0.0}`。把镜面模型放到与之匹配的 Z=0 平面，正面朝 +Z。镜面材质用 `mirror:1.0,metal:1.0,rough:0.0`。声明常量 `mirror:1.0,rough:0.0` 时反射图跟随主视图分辨率。其他情况默认半宽半高。每个视图一个平面，不递归。第一人称也要画出角色模型，镜子只能反射场景中存在的几何。
 - 光滑曲面使用 `scene_reflection:1.0`，按当前帧追踪最强反射方向。画外光板可在 `on view` 用 `reflection_box(center,halfExtent,radiance)` 或 `reflection_sphere(center,radius,radiance)`，总共最多 16 个，每帧重新声明。它们仅为未命中的方向提供近似反射，不照亮场景。其它方向由环境补齐。需要完整镜像时用上面的平面镜。
 - 轮廓要起伏，使用 `finish.ridgeOffset(p,n,axis,pitch,amplitude)` 加到曲面坐标，或从 `displace` 返回并声明位移界限。更细的纹路用 `finish.ridges(base,p,axis,pitch,amplitude,f.pixelSpan)`。方向沿纹路的横截面，周期和振幅与坐标同单位，法线为单位向量。不要在已带解析法线的曲面上再加同频斜率。可运行 `node wl.mjs run examples/lamina/main.wl`，拖动相机，空格关掉画外光板作对照。

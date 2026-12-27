@@ -28,9 +28,10 @@ function compare(t,a,offset,shear,gain){
   assert.ok(interior>610&&exterior>4500);
   assert.ok(worst<.012&&mean<.0025);
 }
-test('07.03 secondary vertex evaluation moves beyond a leaf and its parent, interpolates post-displacement attributes and reuses the tree',async t=>{
+for(const bounces of [1,2])test('07.03 secondary vertex evaluation moves beyond a leaf and its parent, interpolates post-displacement attributes and reuses the tree ('+bounces+' segments)',async t=>{
   const run=await harness(t);
-  await run(file,async p=>{
+  const source=readFileSync(file,'utf8').replace('cinema {','cinema {reflectionBounces:'+bounces+',');
+  await run({source},async p=>{
     const stats=()=>p.ev('({...wl.world.cinema.stats,draws:wl.stats().views[0].instances})');
     const initial=await frame(p,{});compare(t,initial,0,0,1);
     let previous=await stats();assert.ok(previous.rayRefits>=1);

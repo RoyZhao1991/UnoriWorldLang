@@ -5,7 +5,7 @@ export function instanceRays(meta,sections,f32,i32,count,skin){
   const I=meta.indexFormat==='uint16'?Uint16Array:Uint32Array;
   const indices=new I(sections.indices),points=new Float32Array(sections.vertices);
   const cap=meta.cinema.rayTriangles??8192,objects=[];
-  let total=0,posed;
+  let total=0,posed,lastMesh,size=0;
   for(let i=0;i<count;i++){
     const c=base+4*i;
     if(!f32[c+3])continue;
@@ -14,10 +14,14 @@ export function instanceRays(meta,sections,f32,i32,count,skin){
     total+=n/3;
     if(total>cap)throw RangeError('Secondary geometry requires at least '+total+' triangles, cinema.rayTriangles limit '+cap);
     const useMaterial=f32[c+3]===2;
-    const radiance=useMaterial?[0,0,0]:Array.from(f32.subarray(c,c+3));
+    const radiance=useMaterial?[0,0,0]:[f32[c],f32[c+1],f32[c+2]];
     const corners=indices.subarray(first,first+n);
-    let size=0;
-    for(const j of corners)size=Math.max(size,j+1);
+    // Adjacent instances often share an indexed mesh. Recompute on
+    // every traversal so replacing the LOD data cannot leave stale limits.
+    if(mesh!==lastMesh){
+      size=0;lastMesh=mesh;
+      for(let j=0;j<corners.length;j++)size=Math.max(size,corners[j]+1);
+    }
     let shape;
     if(mesh.rig!=null){
       if(!skin?.palette||!sections.skin?.byteLength)
@@ -33,19 +37,20 @@ export function instanceRays(meta,sections,f32,i32,count,skin){
     }
     const positions=new Float32Array(3*size);
     const a=f32[k+4],b=f32[k+5],d=f32[k+6],s=f32[k+7];
+    const sx=f32[k+8],sy=f32[k+9],sz=f32[k+10],tx=f32[k],ty=f32[k+1],tz=f32[k+2];
     const src=shape?.positions??points,stride=shape?3:8,offset=shape?0:8*mesh.base;
     for(let j=0;j<size;j++){
       const p=offset+j*stride;
-      const x=src[p]*f32[k+8],y=src[p+1]*f32[k+9],z=src[p+2]*f32[k+10];
+      const x=src[p]*sx,y=src[p+1]*sy,z=src[p+2]*sz;
       const u=2*(b*z-d*y),v=2*(d*x-a*z),w=2*(a*y-b*x);
-      positions[3*j]=f32[k]+x+s*u+b*w-d*v;
-      positions[3*j+1]=f32[k+1]+y+s*v+d*u-a*w;
-      positions[3*j+2]=f32[k+2]+z+s*w+a*v-b*u;
+      positions[3*j]=tx+x+s*u+b*w-d*v;
+      positions[3*j+1]=ty+y+s*v+d*u-a*w;
+      positions[3*j+2]=tz+z+s*w+a*v-b*u;
     }
     const object={positions,indices:corners,radiance};
     if(useMaterial){
       object.material=batch.mat;
-      object.tint=Array.from(f32.subarray(k+12,k+16));
+      object.tint=[f32[k+12],f32[k+13],f32[k+14],f32[k+15]];
       object.attributes=secondaryAttributes(points,mesh.base,size,f32,k,shape?.normals);
     }
     objects.push(object);
@@ -139,10 +144,17 @@ function secondaryAttributes(points,base,size,inst,k,normals){
   return out;
 }
 
+// A ray corner consists of two packed vec4 values. Avoid allocating
+// subarrays or re-checking the record width for every scalar.
+function copyCorner(src,i,dst,j){
+  dst[j]=src[i];dst[j+1]=src[i+1];dst[j+2]=src[i+2];dst[j+3]=src[i+3];
+  dst[j+4]=src[i+4];dst[j+5]=src[i+5];dst[j+6]=src[i+6];dst[j+7]=src[i+7];
+}
+
 // Preserve each face's authored ordinal across spatial sorts. Leaf bounds
 // are stored apart from the triangle edges, so cancellation in (b-a)+a
 // cannot shrink the bounds. The cache owns no pointers into Wasm memory.
-export function topologyCache(list,rows,corners,order){
+export function topologyCache(list,rows,corners,order,endpoints=false){
   const boxes=new Float32Array(order.length*6);
   const counts=list.map(m=>m.indices.length*(m.material==null?-1:1));
   function area(k){
@@ -171,21 +183,35 @@ export function topologyCache(list,rows,corners,order){
       for(let j=0;j<index.length;j+=3,face++){
         const k=order[face],s=face*6;
         const ai=index[j],bi=index[j+1],ci=index[j+2];
-        for(let d=0;d<3;d++){
-          const a=p[ai*3+d],b=p[bi*3+d],c=p[ci*3+d];
-          if(!(Math.abs(a)<1e15&&Math.abs(b)<1e15&&Math.abs(c)<1e15))throw RangeError('Invalid vertex');
-          rows[k+d]=a;rows[k+d+4]=b-a;rows[k+d+8]=c-a;
-          boxes[s+d]=Math.min(a,b,c);boxes[s+3+d]=Math.max(a,b,c);
+        // Keep all nine endpoint coordinates in scalars. Min and max
+        // propagate NaNs, so their strict bounds also reject bad indices.
+        const ax=p[ai*3],ay=p[ai*3+1],az=p[ai*3+2];
+        const bx=p[bi*3],by=p[bi*3+1],bz=p[bi*3+2];
+        const cx=p[ci*3],cy=p[ci*3+1],cz=p[ci*3+2];
+        const x0=Math.min(ax,bx,cx),x1=Math.max(ax,bx,cx);
+        const y0=Math.min(ay,by,cy),y1=Math.max(ay,by,cy);
+        const z0=Math.min(az,bz,cz),z1=Math.max(az,bz,cz);
+        if(!(Math.min(x0,y0,z0)>-1e15&&Math.max(x1,y1,z1)<1e15))throw RangeError('Invalid vertex');
+        rows[k]=ax;rows[k+1]=ay;rows[k+2]=az;
+        if(endpoints){
+          rows[k+4]=bx;rows[k+5]=by;rows[k+6]=bz;
+          rows[k+8]=cx;rows[k+9]=cy;rows[k+10]=cz;
+        }else{
+          rows[k+4]=bx-ax;rows[k+5]=by-ay;rows[k+6]=bz-az;
+          rows[k+8]=cx-ax;rows[k+9]=cy-ay;rows[k+10]=cz-az;
         }
-        if(material==null)rows.set(radiance,k+12);
-        else{
+        boxes[s]=x0;boxes[s+1]=y0;boxes[s+2]=z0;
+        boxes[s+3]=x1;boxes[s+4]=y1;boxes[s+5]=z1;
+        if(material==null){
+          rows[k+12]=radiance[0];rows[k+13]=radiance[1];rows[k+14]=radiance[2];
+        }else{
           rows[k+12]=material;
           const start=rows[k+13]*28;
-          for(let v=0;v<3;v++){
-            const source=index[j+v]*8;
-            for(let d=0;d<8;d++)corners[start+v*8+d]=attributes[source+d];
-          }
-          corners.set(tint,start+24);
+          copyCorner(attributes,ai*8,corners,start);
+          copyCorner(attributes,bi*8,corners,start+8);
+          copyCorner(attributes,ci*8,corners,start+16);
+          corners[start+24]=tint[0];corners[start+25]=tint[1];
+          corners[start+26]=tint[2];corners[start+27]=tint[3];
         }
       }
     }
@@ -198,11 +224,15 @@ export function topologyCache(list,rows,corners,order){
       const a=leaf?boxes:rows,b=other?boxes:rows;
       const i=leaf?rows[left+3]*6:left,j=other?rows[right+3]*6:right;
       const u=i+(leaf?3:4),v=j+(other?3:4);
-      for(let d=0;d<3;d++){
-        rows[k+d]=Math.min(a[i+d],b[j+d]);
-        rows[k+d+4]=Math.max(a[u+d],b[v+d]);
-      }
-      sum+=area(k);
+      const x0=Math.min(a[i],b[j]),x1=Math.max(a[u],b[v]);
+      const y0=Math.min(a[i+1],b[j+1]),y1=Math.max(a[u+1],b[v+1]);
+      const z0=Math.min(a[i+2],b[j+2]),z1=Math.max(a[u+2],b[v+2]);
+      rows[k]=x0;rows[k+1]=y0;rows[k+2]=z0;
+      rows[k+4]=x1;rows[k+5]=y1;rows[k+6]=z1;
+      // The bounds already come from f32 storage. Reuse them for the
+      // same surface-area estimate without reloading the parent.
+      const x=x1-x0,y=y1-y0,z=z1-z0;
+      sum+=x*y+x*z+y*z;
     }
     stale=sum>limit;
     return true;
