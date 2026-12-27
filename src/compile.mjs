@@ -319,6 +319,10 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
       for(let i=0;i<b.mesh.count;i++){
         const id=b.mesh.id+i;
         for(const k of clusters.find(c=>c.mesh===id)?.regions??[id]){
+          if(!table[k].lods[0][1]){
+            diags.error('E0266',b.mesh.sp,'radiance needs at least one nondegenerate triangle');
+            throw new CompileError(diags);
+          }
           if(table[k].rig!=null){
             diags.error('E0266',b.mesh.sp,'radiance needs rigid geometry without skinning');
             throw new CompileError(diags);

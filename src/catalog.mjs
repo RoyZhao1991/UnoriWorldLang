@@ -9,6 +9,7 @@ const modules = {
   contacts: ['contacts','Particle pair response and bounded contact forces · 外接数组 碰撞 接触力','pure / compute','tests/collision-wl-external.wl'],
   budget: ['budget','Time shares, pressure and recovery · 预算 分配 负载 滞回','pure / tick','acceptance/10/10.02.wl'],
   air: ['air','Optical depth, transmittance and scattering · 大气 消光 透射 散射','pure / surface','acceptance/07/07.07.wl'],
+  meshfield: ['grid','Signed distance grids for closed triangle meshes · 网格 距离场 体素 拓扑','start / displace','acceptance/04/04.04-mesh.wl'],
   isosurface: ['iso','Extract isosurfaces and follow changes in topology · 等值面 网格 拓扑 空洞','pure / displace','acceptance/04/04.04-surface.wl'],
   pickmesh: ['pickmesh','Local rays, triangle intersections and exact instance picking · 拾取 三角形 逆变换 网格','pure / compute','acceptance/09/mesh-pick.wl'],
   selection: ['selection','Geometric hits, area selection and layer tests · 拾取 框选 穿透','pure / compute','acceptance/09/09.03.wl'],

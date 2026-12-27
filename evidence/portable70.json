@@ -6,7 +6,7 @@
     {
       "id": "01.01",
       "ok": true,
-      "bytes": 206589,
+      "bytes": 206682,
       "display": {
         "mean": 36.11,
         "std": 56.65,
@@ -16,27 +16,27 @@
     {
       "id": "01.02",
       "ok": true,
-      "bytes": 209749,
+      "bytes": 209842,
       "display": {
-        "mean": 32.86,
-        "std": 51.55,
+        "mean": 32.49,
+        "std": 50.97,
         "colours": 2
       }
     },
     {
       "id": "01.03",
       "ok": true,
-      "bytes": 207697,
+      "bytes": 207790,
       "display": {
-        "mean": 45.71,
-        "std": 71.71,
+        "mean": 45.77,
+        "std": 71.81,
         "colours": 2
       }
     },
     {
       "id": "01.04",
       "ok": true,
-      "bytes": 214707,
+      "bytes": 214800,
       "display": {
         "mean": 47.37,
         "std": 6.71,
@@ -46,7 +46,7 @@
     {
       "id": "01.05",
       "ok": true,
-      "bytes": 261441,
+      "bytes": 261534,
       "display": {
         "mean": 32.01,
         "std": 57.74,
@@ -56,7 +56,7 @@
     {
       "id": "01.06",
       "ok": true,
-      "bytes": 218381,
+      "bytes": 218474,
       "display": {
         "mean": 110.23,
         "std": 90.78,
@@ -66,17 +66,17 @@
     {
       "id": "01.07",
       "ok": true,
-      "bytes": 206709,
+      "bytes": 206802,
       "display": {
-        "mean": 113.25,
-        "std": 93.27,
+        "mean": 112.88,
+        "std": 92.96,
         "colours": 2
       }
     },
     {
       "id": "01.08",
       "ok": true,
-      "bytes": 260181,
+      "bytes": 260274,
       "display": {
         "mean": 47.5,
         "std": 7.94,
@@ -86,57 +86,57 @@
     {
       "id": "02.01",
       "ok": true,
-      "bytes": 239840,
+      "bytes": 239933,
       "display": {
-        "mean": 21.76,
+        "mean": 21.75,
         "std": 60.24,
-        "colours": 66
+        "colours": 63
       }
     },
     {
       "id": "02.02",
       "ok": true,
-      "bytes": 239796,
+      "bytes": 239889,
       "display": {
-        "mean": 2.33,
-        "std": 22.2,
-        "colours": 43
+        "mean": 2.46,
+        "std": 22.78,
+        "colours": 45
       }
     },
     {
       "id": "02.03",
       "ok": true,
-      "bytes": 239816,
+      "bytes": 239909,
       "display": {
         "mean": 3.92,
         "std": 26.88,
-        "colours": 70
+        "colours": 64
       }
     },
     {
       "id": "02.04",
       "ok": true,
-      "bytes": 252893,
+      "bytes": 252986,
       "display": {
         "mean": 4.57,
         "std": 29.79,
-        "colours": 48
+        "colours": 49
       }
     },
     {
       "id": "02.05",
       "ok": true,
-      "bytes": 245952,
+      "bytes": 246045,
       "display": {
-        "mean": 2.72,
-        "std": 21.59,
-        "colours": 76
+        "mean": 2.73,
+        "std": 21.6,
+        "colours": 75
       }
     },
     {
       "id": "02.06",
       "ok": true,
-      "bytes": 258785,
+      "bytes": 258878,
       "display": {
         "mean": 0.12,
         "std": 4.12,
@@ -146,17 +146,17 @@
     {
       "id": "02.07",
       "ok": true,
-      "bytes": 254073,
+      "bytes": 254166,
       "display": {
-        "mean": 1.55,
-        "std": 15.18,
-        "colours": 54
+        "mean": 1.68,
+        "std": 15.86,
+        "colours": 56
       }
     },
     {
       "id": "02.08",
       "ok": true,
-      "bytes": 252781,
+      "bytes": 252874,
       "display": {
         "mean": 1.9,
         "std": 15.9,
@@ -166,29 +166,29 @@
     {
       "id": "03.01",
       "ok": true,
-      "bytes": 168549,
+      "bytes": 168642,
       "display": {
-        "mean": 1.73,
-        "std": 17.83,
-        "colours": 25
+        "mean": 1.76,
+        "std": 17.97,
+        "colours": 28
       }
     },
     {
       "id": "03.02",
       "ok": true,
-      "bytes": 172797,
+      "bytes": 172890,
       "display": {
-        "mean": 0.66,
-        "std": 10.99,
+        "mean": 0.65,
+        "std": 10.88,
         "colours": 24
       }
     },
     {
       "id": "03.03",
       "ok": true,
-      "bytes": 160201,
+      "bytes": 160294,
       "display": {
-        "mean": 1.9,
+        "mean": 1.89,
         "std": 16.17,
         "colours": 6
       }
@@ -196,7 +196,7 @@
     {
       "id": "03.04",
       "ok": true,
-      "bytes": 138269,
+      "bytes": 138362,
       "display": {
         "mean": 45.97,
         "std": 9.21,
@@ -206,7 +206,7 @@
     {
       "id": "03.05",
       "ok": true,
-      "bytes": 138301,
+      "bytes": 138394,
       "display": {
         "mean": 47.52,
         "std": 9.37,
@@ -216,17 +216,17 @@
     {
       "id": "03.06",
       "ok": true,
-      "bytes": 139097,
+      "bytes": 139190,
       "display": {
-        "mean": 47.68,
-        "std": 10.6,
-        "colours": 19
+        "mean": 50.97,
+        "std": 24.43,
+        "colours": 21
       }
     },
     {
       "id": "03.07",
       "ok": true,
-      "bytes": 185367,
+      "bytes": 185460,
       "display": {
         "mean": 113.73,
         "std": 65.44,
@@ -246,7 +246,7 @@
     {
       "id": "04.01",
       "ok": true,
-      "bytes": 1776557,
+      "bytes": 1776650,
       "display": {
         "mean": 46.29,
         "std": 21.42,
@@ -256,7 +256,7 @@
     {
       "id": "04.02",
       "ok": true,
-      "bytes": 416043,
+      "bytes": 416136,
       "display": {
         "mean": 16.82,
         "std": 52.41,
@@ -266,7 +266,7 @@
     {
       "id": "04.03",
       "ok": true,
-      "bytes": 407291,
+      "bytes": 407384,
       "display": {
         "mean": 0,
         "std": 0,
@@ -276,7 +276,7 @@
     {
       "id": "04.04",
       "ok": true,
-      "bytes": 711887,
+      "bytes": 711980,
       "display": {
         "mean": 11,
         "std": 35.55,
@@ -286,7 +286,7 @@
     {
       "id": "04.05",
       "ok": true,
-      "bytes": 1903577,
+      "bytes": 1903670,
       "display": {
         "mean": 43.71,
         "std": 27.84,
@@ -296,7 +296,7 @@
     {
       "id": "04.06",
       "ok": true,
-      "bytes": 184831,
+      "bytes": 184924,
       "display": {
         "mean": 42.26,
         "std": 8.99,
@@ -306,7 +306,7 @@
     {
       "id": "04.07",
       "ok": true,
-      "bytes": 186211,
+      "bytes": 186304,
       "display": {
         "mean": 43.12,
         "std": 6.98,
@@ -336,7 +336,7 @@
     {
       "id": "05.03",
       "ok": true,
-      "bytes": 172461,
+      "bytes": 172554,
       "display": {
         "mean": 8.68,
         "std": 34.14,
@@ -386,37 +386,37 @@
     {
       "id": "06.01",
       "ok": true,
-      "bytes": 176723,
+      "bytes": 176816,
       "display": {
         "mean": 50.59,
-        "std": 9.9,
-        "colours": 95
+        "std": 9.92,
+        "colours": 91
       }
     },
     {
       "id": "06.02",
       "ok": true,
-      "bytes": 177879,
+      "bytes": 177972,
       "display": {
         "mean": 41.25,
         "std": 8.1,
-        "colours": 42
+        "colours": 45
       }
     },
     {
       "id": "06.03",
       "ok": true,
-      "bytes": 161081,
+      "bytes": 161174,
       "display": {
-        "mean": 3.71,
-        "std": 22.49,
+        "mean": 3.68,
+        "std": 22.39,
         "colours": 2
       }
     },
     {
       "id": "06.04",
       "ok": true,
-      "bytes": 178891,
+      "bytes": 178984,
       "display": {
         "mean": 42.81,
         "std": 11.37,
@@ -426,17 +426,17 @@
     {
       "id": "06.05",
       "ok": true,
-      "bytes": 176907,
+      "bytes": 177000,
       "display": {
-        "mean": 44.92,
-        "std": 23.34,
+        "mean": 44.94,
+        "std": 23.33,
         "colours": 47
       }
     },
     {
       "id": "06.06",
       "ok": true,
-      "bytes": 177738,
+      "bytes": 177831,
       "display": {
         "mean": 46.29,
         "std": 6.37,
@@ -446,7 +446,7 @@
     {
       "id": "06.07",
       "ok": true,
-      "bytes": 175879,
+      "bytes": 175972,
       "display": {
         "mean": 48.25,
         "std": 12.95,
@@ -456,17 +456,17 @@
     {
       "id": "06.08",
       "ok": true,
-      "bytes": 163245,
+      "bytes": 163338,
       "display": {
         "mean": 0.4,
-        "std": 8.06,
+        "std": 8.09,
         "colours": 5
       }
     },
     {
       "id": "07.01",
       "ok": true,
-      "bytes": 189361,
+      "bytes": 189454,
       "display": {
         "mean": 121.49,
         "std": 53.09,
@@ -476,7 +476,7 @@
     {
       "id": "07.02",
       "ok": true,
-      "bytes": 263026,
+      "bytes": 263265,
       "display": {
         "mean": 17.46,
         "std": 46.53,
@@ -486,7 +486,7 @@
     {
       "id": "07.03",
       "ok": true,
-      "bytes": 263459,
+      "bytes": 263698,
       "display": {
         "mean": 10.08,
         "std": 32.64,
@@ -496,7 +496,7 @@
     {
       "id": "07.04",
       "ok": true,
-      "bytes": 258806,
+      "bytes": 259045,
       "display": {
         "mean": 46.92,
         "std": 68.02,
@@ -506,7 +506,7 @@
     {
       "id": "07.05",
       "ok": true,
-      "bytes": 144733,
+      "bytes": 144826,
       "display": {
         "mean": 108.78,
         "std": 79.38,
@@ -516,7 +516,7 @@
     {
       "id": "07.06",
       "ok": true,
-      "bytes": 261514,
+      "bytes": 261753,
       "display": {
         "mean": 48.89,
         "std": 77.6,
@@ -526,7 +526,7 @@
     {
       "id": "07.07",
       "ok": true,
-      "bytes": 218493,
+      "bytes": 218732,
       "display": {
         "mean": 120.62,
         "std": 22.86,
@@ -536,7 +536,7 @@
     {
       "id": "07.08",
       "ok": true,
-      "bytes": 168165,
+      "bytes": 168258,
       "display": {
         "mean": 97.85,
         "std": 93.78,
@@ -546,17 +546,17 @@
     {
       "id": "08.01",
       "ok": true,
-      "bytes": 249338,
+      "bytes": 249577,
       "display": {
         "mean": 6.73,
         "std": 36.42,
-        "colours": 7
+        "colours": 5
       }
     },
     {
       "id": "08.02",
       "ok": true,
-      "bytes": 250602,
+      "bytes": 250841,
       "display": {
         "mean": 9.59,
         "std": 43.71,
@@ -566,7 +566,7 @@
     {
       "id": "08.03",
       "ok": true,
-      "bytes": 253026,
+      "bytes": 253265,
       "display": {
         "mean": 20.97,
         "std": 55.75,
@@ -576,7 +576,7 @@
     {
       "id": "08.04",
       "ok": true,
-      "bytes": 249270,
+      "bytes": 249509,
       "display": {
         "mean": 2.48,
         "std": 17.79,
@@ -586,17 +586,17 @@
     {
       "id": "08.05",
       "ok": true,
-      "bytes": 253834,
+      "bytes": 254073,
       "display": {
-        "mean": 28.85,
-        "std": 61.35,
-        "colours": 14
+        "mean": 28.95,
+        "std": 61.39,
+        "colours": 21
       }
     },
     {
       "id": "08.06",
       "ok": true,
-      "bytes": 252110,
+      "bytes": 252349,
       "display": {
         "mean": 44.57,
         "std": 82.13,
@@ -606,7 +606,7 @@
     {
       "id": "09.01",
       "ok": true,
-      "bytes": 272113,
+      "bytes": 272206,
       "display": {
         "mean": 48.45,
         "std": 48.5,
@@ -616,7 +616,7 @@
     {
       "id": "09.02",
       "ok": true,
-      "bytes": 281689,
+      "bytes": 281782,
       "display": {
         "mean": 0.87,
         "std": 12.26,
@@ -626,7 +626,7 @@
     {
       "id": "09.03",
       "ok": true,
-      "bytes": 270257,
+      "bytes": 270350,
       "display": {
         "mean": 37.69,
         "std": 51.63,
@@ -636,7 +636,7 @@
     {
       "id": "09.04",
       "ok": true,
-      "bytes": 237895,
+      "bytes": 237988,
       "display": {
         "mean": 45.16,
         "std": 11.6,
@@ -646,17 +646,17 @@
     {
       "id": "09.05",
       "ok": true,
-      "bytes": 270597,
+      "bytes": 270690,
       "display": {
         "mean": 1.69,
         "std": 13.85,
-        "colours": 34
+        "colours": 32
       }
     },
     {
       "id": "10.01",
       "ok": true,
-      "bytes": 259681,
+      "bytes": 259774,
       "display": {
         "mean": 52.64,
         "std": 29.45,
@@ -666,37 +666,37 @@
     {
       "id": "10.02",
       "ok": true,
-      "bytes": 225774,
+      "bytes": 225867,
       "display": {
         "mean": 38.92,
-        "std": 23.22,
-        "colours": 105
+        "std": 23.26,
+        "colours": 112
       }
     },
     {
       "id": "10.03",
       "ok": true,
-      "bytes": 199404,
+      "bytes": 199497,
       "display": {
-        "mean": 67.02,
-        "std": 75.22,
-        "colours": 35
+        "mean": 67.13,
+        "std": 75.33,
+        "colours": 38
       }
     },
     {
       "id": "10.04",
       "ok": true,
-      "bytes": 258781,
+      "bytes": 258874,
       "display": {
-        "mean": 46.05,
-        "std": 73.14,
-        "colours": 405
+        "mean": 46.39,
+        "std": 73.59,
+        "colours": 401
       }
     },
     {
       "id": "10.05",
       "ok": true,
-      "bytes": 220258,
+      "bytes": 220351,
       "display": {
         "mean": 79.89,
         "std": 71.67,

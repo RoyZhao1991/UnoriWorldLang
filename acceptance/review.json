@@ -217,10 +217,10 @@
   },
   {
     "id": "04.04",
-    "core": false,
-    "entry": "部分 WL",
-    "reason": "已实现球到环的闭合等值面重构，9 个检查时刻欧拉数由 2 变为 0。还缺任意源网格转场、UV 与蒙皮迁移及全时域无自交保证。",
-    "evidence": "docs/ISOSURFACE.md",
+    "core": true,
+    "entry": "WL 编程",
+    "reason": "两份闭合 OBJ 经距离场重构，实心盘变为双孔板，端点轮廓交并比 98.67% 至 99.18%。体素尺寸限制小特征，未验证任意 UV 或蒙皮迁移。",
+    "evidence": "tests/imported-field.browser.test.mjs",
     "requirement": "不同拓扑结构模型之间的形态转换"
   },
   {

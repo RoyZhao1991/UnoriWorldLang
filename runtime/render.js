@@ -665,6 +665,9 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
       }
       const uniforms = up(B.uniforms, 'uniforms');
       const instances = streams ? sendColumns(i32[at('n_dyn')]) : up(B.insts, 'insts', i32[at('n_dyn')] * 16, meta.nStatic * 16);
+      // A later geometry allocation or light check can fail before
+      // secondary instances are synchronized. Keep the pose dirty.
+      if(L.ray_colors&&instances)rayDirty=true;
       const revision = reuseLists && !morph ? i32[at('visibility_revision')] : undefined;
       const scan = revision===undefined || revision!==listRevision;
       const visible = scan && up(B.visible, 'visible', i32[at('n_visible')]);
@@ -693,7 +696,7 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
       if(L.ray_colors){
         const n=meta.nStatic+i32[at('n_dyn')];
         const changed=up(null,'ray_colors',n*4);
-        if(changed||instances||rayDirty||!cinema.api.stats.rayBuilds){
+        if(changed||rayDirty||!cinema.api.stats.rayBuilds){
           // The word spans above are already current even if building
           // the ray hierarchy fails. Retry until the complete upload succeeds.
           rayDirty=true;

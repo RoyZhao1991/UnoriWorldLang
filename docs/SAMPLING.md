@@ -28,6 +28,8 @@ const corners:[vec4;36]=mesh_triangles(stock.Block)
 
 For face `i`, use `corners[3*i]`, `corners[3*i+1]`, and `corners[3*i+2]`. Each record is a local-space homogeneous position with w = 1. The index buffer of the baked source mesh determines order and winding before render-time LOD selection. Imported polygons may already have been triangulated. A face number identifies a triangle of this build, and may change on reimport. The table does not include skinning, shader displacement, transforms, UVs or normals. Use the same object pose as the draw when transforming a ray. The required array length is exactly three times the face count. E0262 reports that length on mismatch. Each expanded triangle takes 48 bytes, including repeated vertices. Omit the declaration for meshes that only need to be drawn.
 
+For signed distances and closed-surface transitions between different imported meshes, see [std/meshfield](MESHFIELD.md) and [std/isosurface](ISOSURFACE.md).
+
 ## Constant semantics
 
 The initializer of a `const` supplies a mesh or a pair of point sets. Its declared array length supplies the requested count. `sample_mesh` produces local-space `vec4(x,y,z,1.0)` records. A single mesh, public imported mesh, or mesh array element selected with a literal integer index is valid. The compiler samples indexed triangles before display LOD selection. A procedural mesh block cannot depend on these results during its own baking stage. Dynamic meshes would require a separate runtime sampler.

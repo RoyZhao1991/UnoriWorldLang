@@ -26,6 +26,7 @@ test('invalid ray and color declarations cannot silently alter the display',()=>
   const draw='use s from "std/stock"\nworld{place s.Panel with s.Lamp at Transform{} radiance vec3(1.0)}';
   for(const opts of ['','cinema {rayTriangles:0}\n'])assert.throws(()=>build(opts+draw),/E0266/);
   assert.throws(()=>build('cinema {reflection:1.0}\n'+draw.replace('radiance vec3','radiance vec4')),/vec3/);
+  assert.throws(()=>build('cinema {reflection:1.0}\nmesh Empty{let a=vert(vec3(0.0));tri(a,a,a)}\n'+draw.replace('s.Panel','Empty')),/E0266.*nondegenerate/);
   for(const s of ['gamut:"unknown"','curve:"unknown"','headroom:0.9','headroom:17','headroom:"high"']){
     assert.throws(()=>build('cinema {'+s+'}'),/E0260/);
   }

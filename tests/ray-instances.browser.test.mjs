@@ -61,3 +61,19 @@ test('07.02 offscreen emission moves, is occluded and persists across a camera c
     assert.deepEqual(a,f);assert.deepEqual(await p.ev('wl.renderer.errors'),[]);
   });
 });
+
+test('a rejected light edit cannot leave stale secondary transforms on the next valid frame',async t=>{
+  const run=await harness(t);
+  const source=src.replace('cinema {','state lamps:[vec4;2]=[vec4(0.0);2]\ninput used:i32=0\ncinema {lights:"lamps",lightCount:"used",');
+  await run({source},async p=>{
+    const sample=patch=>p.ev(`(async()=>{
+      wl.io.write({animate:false,...${JSON.stringify(patch)}});await wl.step(1);
+      const data=await wl.pixels();const i=4*(90*320+160);
+      return [data[i],data[i+2],wl.world.cinema.stats.rayBuilds];
+    })()`);
+    const start=await sample({});assert.ok(start[1]>start[0]+80);
+    await assert.rejects(sample({shift:3,used:2}),/cinema.lightCount 2 outside/);
+    const end=await sample({used:0});assert.ok(end[0]>end[1]+80);
+    assert.equal(end[2],start[2]+1);
+  });
+});
