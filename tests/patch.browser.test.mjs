@@ -45,6 +45,12 @@ test('offline patches on WebGPU, cached levels, folds, reflection, input and dev
   const q=await open('雨',compile(resolve(ROOT,'examples/courtyard/main.wl'),{portable:true}));
   const key=async k=>{await q.key(k,true);await q.key(k,false);await q.ev('wl.step(1);wl.frame(0)')};
   await q.ev('wl.step(60)');await key('Space');
+  // Warm both reflection pipelines, then compare the same fully settled
+  // state. On Apple GPUs late shader specialization can change one LSB
+  // on the first encounter. Keep the byte-for-byte assertion below.
+  await q.settle();await key('KeyM');await q.settle();await key('KeyM');
+  await q.ev('wl.renderer.device.queue.onSubmittedWorkDone()');
+  await b.wait(220);
   await q.settle();
   const lit=await q.pixels();
   await key('KeyG');

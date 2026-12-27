@@ -98,6 +98,9 @@ export function checkPresentation(d,m,readFile,diags,ports){
           }
           if(n.kind==='chart'){
             if(!charts.includes(n.type))error(key+'.type','invalid chart type',charts.join(', '));
+            const family=[['column','bar','line','area','table','kpi','heatmap'],['pie','donut']].find(group=>group.includes(n.type))??[n.type];
+            if(obj.chartTypes&&!obj.chartTypes.includes(n.type))error(key+'.type','object reused with incompatible chart schema');
+            obj.chartTypes=family;
             if((n.group||n.dataset||n.drill)&&!data)error(key,'data chart requires a ledger');
             if(data)for(const field of [...(n.drill??[]),n.group])if(field&&!dimensions.has(field)){
               try{data.groups(field);dimensions.add(field);}catch(e){error(key,e.message);}

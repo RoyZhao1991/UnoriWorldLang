@@ -90,10 +90,10 @@ export function mountPresentation(stage,story){
         const k=n.select.control,v=row[n.select.field],f=spec.controls[k];
         args.changes={[k]:typeof v==='string'&&v.trim()&&['i32','f32'].includes(f.type)?Number(v):v};
       }
-      if(!send('select',args))chart.select(state.selected);
+      if(!send('select',args))chart.select(chart.snapshot().points.some(p=>p.key===state.selected)?state.selected:null);
     },onDrill:drill});
     charts.set(n.id,chart);
-    let prior;
+    let prior,invalid;
     updates.push(()=>{
       const type=state.overrides[n.id]?.type??n.type;
       const group=n.drill?.find(k=>!Object.hasOwn(state.filter,k))??n.group;
@@ -105,10 +105,15 @@ export function mountPresentation(stage,story){
         }));
       }else rows=rows.map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,datum(v)])));
       const sig=JSON.stringify([type,rows]);
+      if(invalid===sig)return;
       if(prior!==sig){
-        chart.update({...n,type,theme:spec.theme,rows,title:bind(n.title),duration:prior?n.duration??.4:0});
+        try{chart.update({...n,type,theme:spec.theme,rows,title:bind(n.title),duration:prior?n.duration??.4:0});}
+        catch(e){
+          invalid=sig;x.dataset.error=e.message;show(n.id+' · '+e.message);return;
+        }
         prior=sig;
       }
+      if(invalid){invalid=null;delete x.dataset.error;}
       chart.select(rows.some(r=>r.key===state.selected)?state.selected:null);
     });
   }

@@ -56,3 +56,7 @@ chart.frame(dt);
 `snapshot()` 返回键、原始值、格式化读数、选中、视窗与动画状态。diagnostics 可包含 missing-value、short-label、zero-sum、scroll 和 out-of-bounds。长标签截断后通过原生提示和辅助功能名称保留全文。超密关系图可能有连线交叉，等距圆柱投影要求预先裁好边界并拆分跨日期变更线的多边形。更新时重新计算布局，DOM 仅写变化属性。动画过程仅访问变化集合，文字读数采用目标值。当前未提供大型图自动避让、表格虚拟化或通用投影库。
 
 运行 `node --test tests/charts.test.mjs tests/charts.browser.test.mjs`。离线 Chrome 测试检查各图的行键、坐标和文字边界，实际派发鼠标点击、双击、滚轮及键盘事件，检查重排后的柱折转换、缩放、静止帧零写入与销毁。
+
+## 现场切换
+
+播放器在公开对象的 chartTypes 中列出可切换类型。共用分类及数列的 column、bar、line、area、table、kpi、heatmap 可互换，pie 与 donut 可互换。其余保留各自数据协议。切换到需要其他维度、日期或边的图形，应另行声明并提供有效数据。对象操作拒绝不兼容映射。若作品提供的动态序列无法布局，保留最近一次有效图形并在节点 data-error 和提示条显示原因。新的有效数据可恢复。

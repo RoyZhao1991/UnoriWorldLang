@@ -241,7 +241,7 @@ export function createStory(spec,{io,ledger,bridge,validate}){
         const fields={visible:'bool',opacity:'f32',position:'vec2',angle:'f32',scale:'f32',text:'text',type:'text'};
         for(const [k,v] of entries(changes)){
           if(!own(fields,k)||!objects[key].writable?.includes(k))fail('FIELD','Unsupported property '+key+'.'+k+'; check writable and controls');
-          if(k==='type'&&(!spec.chartTypes?.includes(v)||objects[key].kind!=='chart'))fail('FIELD','Unsupported chart');
+          if(k==='type'&&!objects[key].chartTypes?.includes(v))fail('FIELD','Unsupported chart mapping for '+key+'; choose '+objects[key].chartTypes?.join(', '));
           validate(k,{type:fields[k],...k==='opacity'?{min:0,max:1}:k==='scale'?{min:0.001,max:100}:{}},v);
         }
         overrides[key]={...overrides[key],...clone(changes)};break;

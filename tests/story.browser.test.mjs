@@ -31,6 +31,12 @@ test('M2 V02 B1-B4 on an offline release with only public operations and visible
   const req=m=>p.ev('wl.io.command('+JSON.stringify(m)+')');
   const send=async(...args)=>{const m=await next(...args),r=await req(m);assert.equal(r.status,'applied',JSON.stringify(r));return r;};
   const visible=()=>p.ev('document.querySelector("[data-id=profit] .number span").textContent');
+  const untouched=await state();
+  for(const type of ['scatter','timeline']){
+    const r=await req(await next('object','years',{changes:{type}}));
+    assert.equal(r.code,'FIELD');assert.equal(r.revision,untouched.revision);
+    assert.equal(await p.ev('wl.io.chart("years").points.length'),3);
+  }
   await send('save','S0');await send('jump','regions');
   await send('filter',null,{value:{region:'东区'}});assert.equal((await state()).totals.profit,'350');
   await send('filter',null,{value:{region:'东区',product:'A'}});assert.equal((await state()).totals.profit,'200');
