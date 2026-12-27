@@ -1,0 +1,212 @@
+{
+  "cpu": "Apple M4",
+  "node": "v22.22.2",
+  "ticks": 120,
+  "rounds": 8,
+  "measure": "Wasm tick only, including dynamic updates, no view or rendering",
+  "workloads": {
+    "03.04": {
+      "reference": "compiler -O0",
+      "verifiedTicks": 120,
+      "baseline": {
+        "compileMs": 114.95129,
+        "wasmBytes": 96752,
+        "memoryBytes": 589824,
+        "startMs": {
+          "n": 8,
+          "median": 0.002208,
+          "p95": 0.004792,
+          "p99": 0.004792
+        },
+        "tickMs": {
+          "n": 960,
+          "median": 0.001042,
+          "p95": 0.001125,
+          "p99": 0.002084
+        }
+      },
+      "current": {
+        "compileMs": 73.45933,
+        "wasmBytes": 92750,
+        "memoryBytes": 589824,
+        "startMs": {
+          "n": 8,
+          "median": 0.002334,
+          "p95": 0.014083,
+          "p99": 0.014083
+        },
+        "tickMs": {
+          "n": 960,
+          "median": 0.000833,
+          "p95": 0.001709,
+          "p99": 0.002292
+        }
+      },
+      "medianRatio": 1.251
+    },
+    "03.05": {
+      "reference": "compiler -O0",
+      "verifiedTicks": 120,
+      "baseline": {
+        "compileMs": 54.531,
+        "wasmBytes": 96650,
+        "memoryBytes": 589824,
+        "startMs": {
+          "n": 8,
+          "median": 0.0015,
+          "p95": 0.003416,
+          "p99": 0.003416
+        },
+        "tickMs": {
+          "n": 960,
+          "median": 0.000833,
+          "p95": 0.001167,
+          "p99": 0.002542
+        }
+      },
+      "current": {
+        "compileMs": 62.01979,
+        "wasmBytes": 92508,
+        "memoryBytes": 589824,
+        "startMs": {
+          "n": 8,
+          "median": 0.00125,
+          "p95": 0.006334,
+          "p99": 0.006334
+        },
+        "tickMs": {
+          "n": 960,
+          "median": 0.000667,
+          "p95": 0.001625,
+          "p99": 0.009375
+        }
+      },
+      "medianRatio": 1.249
+    },
+    "03.06": {
+      "reference": "compiler -O0",
+      "verifiedTicks": 120,
+      "baseline": {
+        "compileMs": 47.81887,
+        "wasmBytes": 96598,
+        "memoryBytes": 589824,
+        "startMs": {
+          "n": 8,
+          "median": 0.001792,
+          "p95": 0.00225,
+          "p99": 0.00225
+        },
+        "tickMs": {
+          "n": 960,
+          "median": 0.000792,
+          "p95": 0.000834,
+          "p99": 0.000875
+        }
+      },
+      "current": {
+        "compileMs": 63.42242,
+        "wasmBytes": 93169,
+        "memoryBytes": 589824,
+        "startMs": {
+          "n": 8,
+          "median": 0.00125,
+          "p95": 0.00175,
+          "p99": 0.00175
+        },
+        "tickMs": {
+          "n": 960,
+          "median": 0.000584,
+          "p95": 0.000667,
+          "p99": 0.000792
+        }
+      },
+      "medianRatio": 1.356
+    },
+    "03.07": {
+      "reference": "linear layer traversal",
+      "verifiedTicks": 120,
+      "baseline": {
+        "compileMs": 60.47112,
+        "wasmBytes": 87249,
+        "memoryBytes": 6160384,
+        "startMs": {
+          "n": 8,
+          "median": 1.977083,
+          "p95": 2.120625,
+          "p99": 2.120625
+        },
+        "tickMs": {
+          "n": 960,
+          "median": 0.796708,
+          "p95": 0.842416,
+          "p99": 0.929458
+        },
+        "lastTick": {
+          "sphereTested": 99000,
+          "viewTested": 99000
+        }
+      },
+      "current": {
+        "compileMs": 46.46967,
+        "wasmBytes": 87261,
+        "memoryBytes": 6160384,
+        "startMs": {
+          "n": 8,
+          "median": 1.415917,
+          "p95": 1.685708,
+          "p99": 1.685708
+        },
+        "tickMs": {
+          "n": 960,
+          "median": 0.207084,
+          "p95": 0.225208,
+          "p99": 0.241334
+        },
+        "lastTick": {
+          "sphereTested": 9460,
+          "viewTested": 9180
+        }
+      },
+      "medianRatio": 3.847
+    },
+    "03.08": {
+      "reference": "compiler -O0",
+      "verifiedTicks": 120,
+      "baseline": {
+        "compileMs": 17.45338,
+        "wasmBytes": 54239,
+        "memoryBytes": 589824,
+        "startMs": {
+          "n": 8,
+          "median": 0.000667,
+          "p95": 0.001125,
+          "p99": 0.001125
+        },
+        "tickMs": {
+          "n": 960,
+          "median": 0.000958,
+          "p95": 0.001042,
+          "p99": 0.001208
+        }
+      },
+      "current": {
+        "compileMs": 35.31875,
+        "wasmBytes": 52626,
+        "memoryBytes": 589824,
+        "startMs": {
+          "n": 8,
+          "median": 0.000459,
+          "p95": 0.000625,
+          "p99": 0.000625
+        },
+        "tickMs": {
+          "n": 960,
+          "median": 0.000708,
+          "p95": 0.000792,
+          "p99": 0.000875
+        }
+      },
+      "medianRatio": 1.353
+    }
+  }
+}

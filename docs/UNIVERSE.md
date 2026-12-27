@@ -27,6 +27,21 @@ on view(_alpha){camera{eye:vec3(0.0,0.0,4.0),look:vec3(0.0)}}
 - `const g=wl.world.compute`. Use `g.write('points', [x,y,z,w], index)` for an independent storage buffer and `await g.read('points',index,1)` for explicit download. Ranges count elements, vector data are flat. `g.sort('points','order',2,true)` writes descending Z indices into a separate i32 array of the same count, breaking finite ties by input index. Use finite keys. `g.buffer(name)` returns the current GPU buffer, which can change after a dispatch. A material surface may read the declared storage directly.
 - For a single static layout animated by a shader, prefer `world` placement and a bounded `displace` function. This can avoid per-frame matrix uploads. Use ordinary dynamic draws where CPU transformations or draw counts change. Examples are in [the matched benchmark](../tests/compare-engines.mjs).
 
+## Stable GPU ordering in WL
+
+```wl
+storage keys:[vec2;8193]
+storage byScore:[i32;8193]
+storage winners:[i32;8]
+compute scores(i) tick -> keys {return vec2(f32(i), f32((i*17)%31))}
+compute rank tick -> byScore = argsort(keys.y, descending)
+compute take(i) tick -> winners {return byScore[i]}
+```
+
+An operator consumes a whole buffer at one point in the compute schedule. Use `argsort(values)` for scalar keys and a single component for vector keys. The default is ascending. Use finite values. Equal keys retain input order in both directions. The output must be an independent i32 storage array of the same logical length. Its entries are original indices. Subsequent kernels and surfaces can use them immediately. A frame result cannot feed a simulation tick. The compiler checks all of these constraints except finiteness of runtime data.
+
+The compiler emits local 256-element sorting networks and global merge passes. It reserves a power-of-two backing size of at least 256 for the destination and accounts for both slots and merge parameters. Padding stays outside the logical view. Readback is optional. See the [spherical query and filter](../acceptance/01/01.06.wl) for threshold filtering with a finite sentinel. This example scans its whole input, so large sparse workloads may benefit from a spatial index.
+
 ## Cloud contract
 
 One cloud owns 1 to 1,048,576 slots. The default is 100,000. The usual dynamic draw capacity is independent. [All literal options](../src/universe.mjs) include origin, extent, seed, lifetime, delay, stagger, velocity, drag, attraction, vortex, noise and collision diameter. Point, ring, sphere, box and area-weighted surface emitters are supported. Surface and instance mesh data use flat triangle xyz coordinates. A field names a vec4 buffer with three dimensions, trilinear lookup, origin, extent and gain. Use a trail time and one through four segments for ribbons.

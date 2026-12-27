@@ -2,6 +2,7 @@
 import { dirname, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { controls, mediumControls } from './surface.mjs';
+import { rankShape } from './rank.mjs';
 import { worldOptions } from './universe.mjs';
 import { checkPresentation } from './presentation.mjs';
 import { lowerRecipes } from './recipes.mjs';
@@ -206,7 +207,7 @@ export function check(entry, readFile, diags, overrides = {}) {
     if (s.k === 'uniform') { effect('uniform.read', e.sp, `reads uniform \`${s.name}\``); return s.ty; }
     return err('E0207', e.sp, `\`${s.name}\` is a ${s.k}, not a value`, s.k === 'fn' ? `call it: \`${s.name}(...)\`` : s.k === 'track' ? `sample it at a time: \`${s.tl.name}.${s.name}(t)\`` : null);
   }
-  const constType = s => { if (s.ty) return s.ty; if (s.busy) return err('E0208', s.sp, `constant \`${s.name}\` depends on itself`); s.busy = true; const ty = type(s.decl.tyx, s.mod); if (s.name in overrides && s.mod.lib) s.decl.e = { k: ty === T.f32 ? 'float' : 'int', v: overrides[s.name], sp: s.sp }; expect(expr0(s.decl.e, s.mod, ty), ty); s.ty = ty; return ty; };
+  const constType = s => { if (s.ty) return s.ty; if (s.busy) return err('E0208', s.sp, `constant \`${s.name}\` depends on itself`); s.busy = true; const ty = type(s.decl.tyx, s.mod); if (Object.hasOwn(overrides,s.name) && (s.mod===rt || (s.name==='FIELD_BOXES' && s.mod.path===resolve(LIB,'light.wl')))) s.decl.e = { k: ty === T.f32 ? 'float' : 'int', v: overrides[s.name], sp: s.sp }; expect(expr0(s.decl.e, s.mod, ty), ty); s.ty = ty; return ty; };
   const stateType = s => s.ty ??= type(s.decl.tyx, s.mod);
 
   function exInner(e, want) {
@@ -665,6 +666,27 @@ export function check(entry, readFile, diags, overrides = {}) {
       if(m!==main||d.pub||dest?.k!=='storage'||!dest.ty.el){err('E0260',d.sp,'compute needs a storage output in the main module');continue;}
       if(dest.decl.source)err('E0260',d.sp,'CPU-backed storage cannot be a compute output');
       if(!['start','tick','frame','manual'].includes(d.rate))err('E0260',d.sp,'expected start, tick, frame or manual');
+      if(d.rank){
+        const {source,field,order}=d.rank;
+        const input=storage.find(b=>b.name===source.v),out=storage.find(b=>b.name===d.target);
+        if(!input||!out){err('E0261',source.sp,'argsort needs a declared storage buffer');continue;}
+        if(input===out||out.type!=='i32'||out.count!==input.count){
+          err('E0261',d.sp,'argsort needs a separate [i32; '+input.count+'] destination');continue;
+        }
+        const axis=field?'xyzw'.indexOf(field.v):0;
+        if((input.width===1&&field)||(input.width>1&&(!field||field.v.length!==1||axis<0||axis>=input.width))){
+          err('E0261',field?.sp??source.sp,input.width===1?'scalar keys take no component':'choose one vector component from '+'xyzw'.slice(0,input.width));continue;
+        }
+        if(order&&!['ascending','descending'].includes(order.v)){
+          err('E0261',order.sp,'expected ascending or descending');continue;
+        }
+        const {capacity,stages}=rankShape(input.count);
+        out.capacity=capacity;
+        kernels.push({name:d.name,rate:d.rate,target:d.target,sp:d.sp,
+          rank:{source:input.name,width:input.width,type:input.type,count:input.count,axis,
+            descending:order?.v==='descending',passes:stages.length}});
+        continue;
+      }
       if(!d.params.length||d.params.length>3){err('E0260',d.sp,'compute takes (index[, step[, dt]])');continue;}
       const f=mkFn(m,'kernel_'+d.name,d.sp,d.params.map((p,i)=>({...p,ty:i===2?T.f32:T.i32})),dest.ty.el,d.body);
       kernels.push({name:d.name,rate:d.rate,target:d.target,fn:f});
@@ -700,12 +722,15 @@ export function check(entry, readFile, diags, overrides = {}) {
       err('E0260',d.sp,'CPU storage source must be a state or input with the same element type and count');
     else b.source=a.mod.name+'.'+a.name;
   }
-  for(const key of ['positions','colors','field'])if(options.cloud?.[key]){
+  const channels={positions:'vec4',colors:'vec4',field:'vec4',rotations:'vec4',scales:'vec4',data:'i32',flags:'i32',radii:'f32'};
+  for(const [key,kind] of Object.entries(channels))if(options.cloud?.[key]){
     const buf=storage.find(b=>b.name===options.cloud[key]);
     const count=key==='field'?(Array.isArray(options.cloud.dims)?options.cloud.dims.reduce((a,b)=>a*b,1):Infinity):(options.cloud.count??100000);
-    if(!buf||buf.type!=='vec4'||buf.count<count)err('E0260',main.decls.find(d=>d.k==='cloud').sp,'cloud.'+key+' needs a vec4 storage entry per point or field cell');
+    if(!buf||buf.type!==kind||buf.count<count)err('E0260',main.decls.find(d=>d.k==='cloud').sp,'cloud.'+key+' needs a '+kind+' storage entry per point or field cell');
   }
-  if(kernels.length>128||storage.reduce((n,b)=>n+b.width*b.count*8,0)>(options.universe?.budgetMB??512)*1048576)err('E0260',[main.file,0,1],'GPU plan exceeds the storage or kernel budget');
+  const computeBytes=storage.reduce((n,b)=>n+b.width*(b.capacity??b.count)*8,0)+
+    kernels.reduce((n,k)=>n+256*(k.rank?.passes??0),0);
+  if(kernels.length>128||computeBytes>(options.universe?.budgetMB??512)*1048576)err('E0260',[main.file,0,1],'GPU plan exceeds the storage or kernel budget');
   const parts=fns.filter(f=>f.decl?.part);
   parts.forEach((f,i)=>{f.partId=i+1; entries.push([f,'part']);});
   for (const f of fns) if (f.body) body(f);

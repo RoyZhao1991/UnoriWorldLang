@@ -1,4 +1,5 @@
 // Checked AST -> WGSL for the functions reachable from material stages and the sky.
+import {rankJob} from './rank.mjs';
 import {solidOutputs} from './direct.mjs';
 import { link } from './link.mjs';
 import { T } from './types.mjs';
@@ -259,16 +260,16 @@ export function emitWgsl(prog, diags, light, kernel=null) {
     if(prog.sky && readsField(reach(prog.sky)))module.fieldSky=true;
   }
   if(prog.kernels?.length){
-    module.jobs=prog.kernels.map(k=>emitWgsl(prog,diags,light,k));
+    module.jobs=prog.kernels.map(k=>k.rank?rankJob(k):emitWgsl(prog,diags,light,k));
     const byRate=new Map();
     for(const [i,j] of module.jobs.entries()){
       const r=byRate.get(j.target);
       if(r&&r!==j.rate&&[r,j.rate].includes('frame')&&[r,j.rate].includes('tick'))
-        bad(prog.kernels[i].fn.sp,'simulation and render clocks cannot share an output');
+        bad(prog.kernels[i].sp??prog.kernels[i].fn.sp,'simulation and render clocks cannot share an output');
       if(j.rate==='tick'||j.rate==='frame')byRate.set(j.target,j.rate);
     }
     for(const [i,j] of module.jobs.entries())if(j.rate==='tick'&&j.reads.some(b=>byRate.get(b)==='frame'))
-      bad(prog.kernels[i].fn.sp,'a simulation kernel cannot depend on a render frame');
+      bad(prog.kernels[i].sp??prog.kernels[i].fn.sp,'a simulation kernel cannot depend on a render frame');
   }
   if(reads.size>6)bad(prog.main.decls.at(-1).sp,'surfaces share a maximum of six GPU storage inputs');
   if(reads.size)module.cells=[...reads].map(([s,id])=>({id,name:s.name,type:ty(s.ty.el)}));

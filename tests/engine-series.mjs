@@ -29,7 +29,7 @@ for(const [r,ids] of orders.entries()){
 function summary(values){
   const a=values.sort((a,b)=>a-b),n=a.length;
   const median=(a[(n-1)>>1]+a[n>>1])/2;
-  return {n,median:+median.toFixed(5),p95:a[Math.ceil(.95*n)-1]};
+  return {n,median:+median.toFixed(5),p95:a[Math.ceil(.95*n)-1],p99:a[Math.ceil(.99*n)-1]};
 }
 const results={};
 for(const name of engines){
@@ -41,7 +41,7 @@ for(const suffix of dense?['GPU']:['','GPU']){
   lead[suffix?'vertex':'cpu']={};
   for(const key of ['endToEnd','batched','submit']){
     const best=q=>Math.min(...['three','babylon'].map(x=>results[x+suffix][key][q]));
-    lead[suffix?'vertex':'cpu'][key]=Object.fromEntries(['median','p95'].map(q=>[q,+(best(q)/row[key][q]).toFixed(4)]));
+    lead[suffix?'vertex':'cpu'][key]=Object.fromEntries(['median','p95','p99'].map(q=>[q,+(best(q)/row[key][q]).toFixed(4)]));
   }
 }
 const report={cpu:cpus()[0].model,units:'ms',exactRGB:true,results,

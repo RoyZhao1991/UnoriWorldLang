@@ -6,6 +6,9 @@ import {controls,mediumControls} from './surface.mjs';
 import {Diags} from './diag.mjs';
 
 const modules = {
+  lineage: ['lineage','Stable identities, split, merge, origin tracing and selection · 对象身份 合并 拆分 溯源 关系 焦点','start / tick / view','acceptance/05/05.07.wl'],
+  spatialindex: ['spaceIndex','Dynamic multilevel index and exact sphere or frustum queries · 空间索引 移动 裁剪 范围查询','start / tick / view','acceptance/03/03.07.wl'],
+  streaming: ['stream','Spatial partitions, prediction, residency and memory budgets · 分区 预取 资源驻留 空间调度','start / tick / view','acceptance/03/03.04.wl'],
   planet: ['planet','Floating origins, nested frames and level of detail · 大世界 浮动原点 跨尺度 精度 资源预算','pure / view','docs/SPATIAL.md'],
   change: ['change','Reversible C2 trajectories, local breakup and material transitions · 拆解 重组 转换 连续加速度','pure / compute / view','docs/SPATIAL.md'],
   rigcam: ['cam','Arc length, framing, lens and collision constraints · 摄像机 轨道 取景 自动避障 稳定 对焦','pure / view','examples/flux/main.wl'],
@@ -61,10 +64,11 @@ function fieldsOf(type,source,schema={}){
 
 export function catalog(search='') {
   const query=search.trim().toLowerCase().replace(/^std\//,'');
-  if(['gpu','compute','storage','cloud','universe','cinema','shader','并行计算','粒子场','着色器'].includes(query))return [{
+  if(['argsort','排序','gpu','compute','storage','cloud','universe','cinema','shader','并行计算','粒子场','着色器'].includes(query))return [{
     id:'compute',stage:'start / tick / frame / manual',description:'GPU stages, shared storage, particle clouds, HDR and record identity. 通用计算 粒子 数据溯源',
     use:'storage pos:[vec4;1024]',example:'examples/flux/main.wl',
     exports:[{signature:'compute seed(i) start -> pos {return vec4(f32(i),0.0,0.0,1.0)}'},
+      {signature:'compute nearest frame -> ids = argsort(keys.x, ascending)'},
       {signature:'cloud {count:1024,positions:"pos"}'},{signature:'universe {inspect:true,pauseKey:"Space"}'},
       {signature:'cinema {taa:0.6,reflection:0.3}'}]
   }];

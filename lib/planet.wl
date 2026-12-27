@@ -45,8 +45,13 @@ pub fn resolve(viewFrame:Frame,node:Frame)->Transform{
 pub fn units(start:f32,end:f32,u:f32)->f32{
   if u<=0.0{return start}
   if u>=1.0{return end}
-  let t=u*u*u*(10.0+u*(6.0*u-15.0))
-  return exp(mix(log(start),log(end),t))
+  // Evaluate the quintic at the nearer endpoint. The expanded polynomial
+  // at u close to one can reverse a long zoom after f32 cancellation.
+  let s=min(u,1.0-u)
+  let t=s*s*s*(10.0+s*(6.0*s-15.0))
+  let span=log(end)-log(start)
+  if u<=0.5{return start*exp(span*t)}
+  return end*exp(-span*t)
 }
 /// Screen-space error with separate thresholds for four systems.
 pub fn detail(pixels:f32,limits:Budget,fadeWidth:f32)->Budget{

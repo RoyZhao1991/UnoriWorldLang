@@ -8,7 +8,7 @@ export async function createCompute(device,plan,cpu) {
   const get=name=>{const b=buffers.get(name);if(!b)throw Error('Unknown storage '+name);return b;};
   const schema=JSON.stringify(plan);
   for(const b of plan.buffers){
-    const bytes=b.count*b.width*4;
+    const bytes=(b.capacity??b.count)*b.width*4;
     if(bytes>device.limits.maxStorageBufferBindingSize)throw RangeError('Device limit for '+b.name);
     const pair=[buffer(b.name,bytes),buffer(b.name+' back',bytes)];
     buffers.set(b.name,{...b,pair,slot:0,Type:b.type==='i32'?Int32Array:Float32Array});
@@ -18,9 +18,19 @@ export async function createCompute(device,plan,cpu) {
   const tile=new ArrayBuffer(16),ints=new Int32Array(tile),floats=new Float32Array(tile);
   for(const j of plan.jobs??[]){
     const module=device.createShaderModule({label:j.name,code:j.code});
-    const layout=device.createBindGroupLayout({entries:['uniform','storage',...j.reads.map(()=>'read-only-storage')].map((type,binding)=>({binding,visibility:GPUShaderStage.COMPUTE,buffer:{type}}))});
+    const layout=device.createBindGroupLayout({entries:['uniform','storage',...j.reads.map(()=>'read-only-storage')].map((type,binding)=>({binding,visibility:GPUShaderStage.COMPUTE,buffer:{type,hasDynamicOffset:!!j.rank&&binding===0}}))});
     const pipe=await device.createComputePipelineAsync({label:j.name,layout:device.createPipelineLayout({bindGroupLayouts:[layout]}),compute:{module,entryPoint:'run'}});
-    jobs.set(j.name,{...j,pipe,bindings:new Map(),dst:get(j.target),inputs:j.reads.map(get)});
+    const job={...j,pipe,bindings:new Map(),dst:get(j.target),inputs:j.reads.map(get)};
+    if(j.rank){
+      const stride=device.limits.minUniformBufferOffsetAlignment;
+      const params=buffer('merge spans',stride*j.rank.stages.length,U.UNIFORM|U.COPY_DST);
+      const words=new Uint32Array(params.size/4);
+      job.offsets=j.rank.stages.map((stage,i)=>{
+        words.set(stage,i*stride/4);return [i*stride];
+      });
+      q.writeBuffer(params,0,words);job.params=params;stats.bytes+=params.size;
+    }
+    jobs.set(j.name,job);
   }
   function submit(rate,dt=0,name){
     if(!Number.isFinite(dt)||dt<0)throw RangeError('Invalid step duration');
@@ -34,12 +44,23 @@ export async function createCompute(device,plan,cpu) {
       const to=j.dst,inputs=j.inputs;
       const key=inputs.reduce((a,b)=>a*2+b.slot,to.slot);
       if(!j.bindings.has(key)){
-        const list=[stamp,to.pair[1-to.slot],...inputs.map(b=>b.pair[b.slot])];
+        const list=[j.params??stamp,to.pair[1-to.slot],...inputs.map(b=>b.pair[b.slot])];
         j.bindings.set(key,device.createBindGroup({layout:j.pipe.getBindGroupLayout(0),
-          entries:list.map((buffer,binding)=>({binding,resource:{buffer}}))}));
+          entries:list.map((buffer,binding)=>({binding,resource:j.rank&&binding===0?{buffer,size:8}:{buffer}}))}));
       }
-      pass.setPipeline(j.pipe);pass.setBindGroup(0,j.bindings.get(key));
-      pass.dispatchWorkgroups(Math.ceil(to.count/64));to.slot^=1;stats.dispatches++;
+      pass.setPipeline(j.pipe);
+      const binding=j.bindings.get(key);
+      if(j.rank){
+        for(const offset of j.offsets){
+          pass.setBindGroup(0,binding,offset);
+          pass.dispatchWorkgroups(j.rank.groups);
+        }
+        stats.sortPasses+=j.offsets.length;
+        stats.dispatches+=j.offsets.length;
+      }else{
+        pass.setBindGroup(0,binding);pass.dispatchWorkgroups(Math.ceil(to.count/64));stats.dispatches++;
+      }
+      to.slot^=1;
     }
     pass.end();q.submit([enc.finish()]);
   }
@@ -133,6 +154,7 @@ fn before(a:u32,b:u32)->bool{
   }
   function destroy(){
     stamp.destroy();
+    for(const job of jobs.values())job.params?.destroy();
     for(const b of buffers.values())for(const part of b.pair)part.destroy();
     for(const v of sorts.values()){v.params.destroy();v.ids.destroy();}
   }

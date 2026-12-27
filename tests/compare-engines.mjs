@@ -28,7 +28,16 @@ const frames=Number(process.env.SAMPLES??120);
 assert.ok(Number.isSafeInteger(frames)&&frames>0);
 const opt=process.env.WL_OPT!=='0';
 const source=readFileSync(new URL('./fixtures/direct-grid.wl',import.meta.url),'utf8').trimEnd();
-const wl=scale===1&&webPage(compile(mem,{...src(source),portable:true,opt}));
+const buildStats={};
+function compileWL(key,code){
+  const c=compile(mem,{...src(code),portable:true,opt});
+  const html=webPage(c);
+  buildStats[key]={compileMs:c.ms.total,sourceBytes:Buffer.byteLength(code),
+    wasmBytes:c.wasm.byteLength,htmlBytes:Buffer.byteLength(html),
+    wasmMemoryBytes:c.report.memoryBytes,geometryBytes:c.report.geometry.backingBytes};
+  return html;
+}
+const wl=scale===1&&compileWL('world',source);
 // Shader track: bake transforms and use one clock for vertex displacement.
 // The CPU track above and below updates all transforms every frame.
 const procedural=`use f from "std/form"
@@ -51,7 +60,7 @@ on view(_a){
  timeNow=seconds
  camera{eye:vec3(0.0,0.0,${eye.toFixed(1)}),look:vec3(0.0),near:0.1,range:100.0,fov:0.927295218}
 }`;
-const wlGPU=webPage(compile(mem,{...src(procedural),portable:true,opt}));
+const wlGPU=compileWL('worldGPU',procedural);
 const setup=async function(engine,count,X,eye,grid,profile) {
   const midX=(X-1)/2,midY=(count/X-1)/2;
   const [spacing,sx,sy,sz,amp,fx,fy]=grid;
@@ -155,7 +164,7 @@ const srv=createServer((req,res)=>{
 });
 await new Promise(ok=>srv.listen(0,'127.0.0.1',ok));
 const b=await launch({width,height,developer:profile,flags:profile?['--disable-dawn-features=timestamp_quantization']:[]});
-const report={width,height,count,profile,opt,eye,grid,backend:'WebGPU',three:version('three'),babylon:version('@babylonjs/core'),frames,
+const report={buildStats,setupMs:{},width,height,count,profile,opt,eye,grid,backend:'WebGPU',three:version('three'),babylon:version('@babylonjs/core'),frames,
   description:`single unlit white material, ${X}x${Y} dynamic boxes, no MSAA or post, fixed resolution, all visible, one instanced draw per scene`,
   timings:{},quality:{}};
 const shots={};
@@ -166,6 +175,7 @@ assert.deepEqual(report.order.slice().sort(),Object.keys(report.variants).sort()
 try{
   for(const engine of report.order){
     console.error('preparing',engine);
+    const setupStart=performance.now();
     const page=await b.page('http://127.0.0.1:'+srv.address().port+(engine.startsWith('world')?'/'+engine+`?manual=1&size=${width}x${height}`:'/other'));
     try{
       if(engine.startsWith('world')){
@@ -181,6 +191,7 @@ try{
         if(!(await page.until('!!window.setup')))throw Error('No setup');
         await page.ev('window.setup("'+engine+'",'+count+','+X+',' +eye+','+JSON.stringify(grid)+','+profile+').then(v=>{window.ctxBench=v;return true})',60000);
       }
+      report.setupMs[engine]=performance.now()-setupStart;
       report.devices??={};
       report.devices[engine]=await page.ev('(()=>{const info=ctxBench.device.adapterInfo;return {vendor:info.vendor,architecture:info.architecture,fallback:info.isFallbackAdapter}})()');
       assert.equal(report.devices[engine].fallback,false);
@@ -211,7 +222,7 @@ try{
       };
       const {samples,cpu,grouped,userAgent}=await page.ev('('+run+')('+frames+')',90000);
       report.browser=userAgent;
-      const summary=arr=>{const a=arr.map(v=>+v.toFixed(4)).sort((a,b)=>a-b);return {median:a[Math.floor(a.length/2)],p95:a[Math.ceil(a.length*.95)-1],ms:a};};
+      const summary=arr=>{const a=arr.map(v=>+v.toFixed(4)).sort((a,b)=>a-b);return {median:a[Math.floor(a.length/2)],p95:a[Math.ceil(a.length*.95)-1],p99:a[Math.ceil(a.length*.99)-1],ms:a};};
       report.timings[engine]={endToEnd:summary(samples),submit:summary(cpu),batched:summary(grouped)};
       if(profile){
         const {gpu,counts}=await page.ev('('+probe+')()',30000);

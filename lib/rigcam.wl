@@ -117,7 +117,25 @@ pub fn sweep(start:vec3,goal:vec3,obstacle:Ball,clearance:f32)->vec3{
 /// Combine line-of-sight shortening with a swept movement constraint.
 pub fn avoid(previous:vec3,desired:vec3,target:vec3,obstacle:Ball,clearance:f32)->vec3{
   let visible=sweep(target,desired,obstacle,clearance)
-  return sweep(previous,visible,obstacle,clearance)
+  let stop=sweep(previous,visible,obstacle,clearance)
+  if dot(stop-visible,stop-visible)==0.0{return visible}
+  // Movement hit the obstacle. The first contact can be on its far side
+  // as seen by the target. Retract on the visible arm until the eye can
+  // reach it directly. If the target itself is blocked, keep the swept
+  // stop instead of jumping to the far side of the obstacle.
+  let anchor=sweep(previous,target,obstacle,clearance)
+  if dot(anchor-target,anchor-target)>0.0{return stop}
+  var lo=0.0
+  var hi=1.0
+  var safe=previous
+  for i in 0..14{
+    let u=(lo+hi)*0.5
+    let point=mix(target,visible,u)
+    let hit=sweep(previous,point,obstacle,clearance)
+    if dot(hit-point,hit-point)==0.0{lo=u;safe=point}
+    else {hi=u}
+  }
+  return safe
 }
 /// Track positive axial focus in metres and lens focal length in mm.
 pub fn focus(last:Lens,eye:vec3,forward:vec3,target:vec3,mm:f32,rate:f32,dt:f32)->Lens{

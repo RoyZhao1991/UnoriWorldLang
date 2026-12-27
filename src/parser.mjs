@@ -308,8 +308,16 @@ export function parse(text, file, diags) {
         return D({k:'storage', name:n.v, nsp:n.sp, tyx, source});
       }
       case 'compute': {
-        const n=ident('kernel name'),args=params(false),rate=ident('start, tick, frame or manual');
+        const n=ident('kernel name'),args=isOp('(')?params(false):null,rate=ident('start, tick, frame or manual');
         op('->');const dest=ident('output buffer');
+        if(!args){
+          op('=');kw('argsort');op('(');
+          const source=ident('GPU key buffer');
+          const field=eatOp('.')?ident('sort component'):null;
+          const order=eatOp(',')?ident('ascending or descending'):null;
+          op(')');
+          return D({k:'compute',name:n.v,nsp:n.sp,rate:rate.v,target:dest.v,rank:{source,field,order}});
+        }
         return D({k:'compute',name:n.v,nsp:n.sp,params:args,rate:rate.v,target:dest.v,body:block()});
       }
       case 'cinema': case 'cloud': case 'universe':
