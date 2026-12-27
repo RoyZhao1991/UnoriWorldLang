@@ -11,7 +11,7 @@ const cmp = (op, a, b) => B(op, 'i32', a, b);
 const LOOP_LIMIT = 1 << 24, EVQ = 256;
 const hasLoad = e => e.o === 'ld' || ['a', 'b', 'c'].some(k => e[k]?.o && hasLoad(e[k]));
 
-export function lower(prog, { bake = false, inspectParts = false, compact = false, columns = false } = {}) {
+export function lower(prog, { bake = false, inspectParts = false, staticCount = 0, compact = false, columns = false } = {}) {
   const { core, rt } = prog, DT = Math.fround(1 / prog.program.tick_rate);
   const out = { funcs: [], sites: [], layout: {}, exports: {}, stateRange: null };
   // ---- memory layout (bytes)
@@ -21,6 +21,10 @@ export function lower(prog, { bake = false, inspectParts = false, compact = fals
   const isRt = s => s.rt;
   const states = prog.states.filter(s => inspectParts || !s.decl.attrs.trace);
   for (const s of states) if (isRt(s)) { s.addr = alloc(s.ty.words); out.layout[s.name] = { addr: s.addr, words: s.ty.words }; }
+  if(prog.rayGeometry){
+    const words=(bake?out.layout.placed:out.layout.insts).words/4;
+    out.layout.ray_colors={addr:alloc(words),words};
+  }
   for (const s of prog.consts) if (s.ty.k === 'array' && !(bake && s.meshSample)) s.addr = alloc(s.ty.words);
   const uniBase = alloc(4 * Math.max(1, prog.uniforms.length)); prog.uniforms.forEach((u, i) => { u.addr = uniBase + i * 16; });
   out.layout.uniforms = { addr: uniBase, words: 4 * Math.max(1, prog.uniforms.length) };
@@ -228,7 +232,17 @@ export function lower(prog, { bake = false, inspectParts = false, compact = fals
       case 'scene': callFn(s.fn, multi(s.vals).flat()); return;
       case 'draw': {
         const idx = s.idx ? tmp(val(s.idx)[0]) : I(0); if (s.idx) emit({ o: 'chk', i: idx, n: s.batch.mesh.count, site: site(s.sp, `mesh index out of range for ${s.batch.mesh.name}[${s.batch.mesh.count}]`) });
-        const xf = val(s.at), tint = s.tint ? val(s.tint) : [1, 1, 1, 1].map(F); callFn(s.part ? rtFn(bake ? 'place_inst' : 'draw_inst') : s.fn, [iadd(I(s.batch.base), idx), ...xf, ...tint]); return;
+        const xf = val(s.at), tint = s.tint ? val(s.tint) : [1, 1, 1, 1].map(F); callFn(s.part ? rtFn(bake ? 'place_inst' : 'draw_inst') : s.fn, [iadd(I(s.batch.base), idx), ...xf, ...tint]);
+        if(prog.rayGeometry){
+          // The draw succeeded. Update this exact slot even when unmarked,
+          // since last frame a different placement may have occupied it.
+          const count=bake?out.layout.n_placed:out.layout.n_dyn, dst=out.layout.ray_colors;
+          const j=tmp(iadd({o:'ld',t:'i32',a:I(0),off:count.addr},I((bake?0:staticCount)-1)));
+          const id=site(s.sp,'secondary ray instance outside the draw table');
+          emit({o:'chk',i:j,n:dst.words/4,site:id});
+          store({a:tmp(imul(j,I(16))),off:dst.addr,g:[id]},s.radiance?[...val(s.radiance),F(1)]:[F(0),F(0),F(0),F(0)]);
+        }
+        return;
       }
       case 'emit': {
         const v = multi(s.args).flat().map(tmp), i = tmp({ o: 'ld', t: 'i32', a: I(0), off: TAIL }); emit({ o: 'chk', i, n: EVQ, site: site(s.sp, `more than ${EVQ} events queued in one tick`) });

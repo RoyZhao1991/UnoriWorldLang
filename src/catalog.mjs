@@ -6,13 +6,16 @@ import {controls,mediumControls} from './surface.mjs';
 import {Diags} from './diag.mjs';
 
 const modules = {
+  contacts: ['contacts','Particle pair response and bounded contact forces · 外接数组 碰撞 接触力','pure / compute','tests/collision-wl-external.wl'],
   budget: ['budget','Time shares, pressure and recovery · 预算 分配 负载 滞回','pure / tick','acceptance/10/10.02.wl'],
   air: ['air','Optical depth, transmittance and scattering · 大气 消光 透射 散射','pure / surface','acceptance/07/07.07.wl'],
+  isosurface: ['iso','Extract isosurfaces and follow changes in topology · 等值面 网格 拓扑 空洞','pure / displace','acceptance/04/04.04-surface.wl'],
+  pickmesh: ['pickmesh','Local rays, triangle intersections and exact instance picking · 拾取 三角形 逆变换 网格','pure / compute','acceptance/09/mesh-pick.wl'],
   selection: ['selection','Geometric hits, area selection and layer tests · 拾取 框选 穿透','pure / compute','acceptance/09/09.03.wl'],
-  sampling: ['samples','sample_mesh, match_samples, wire and volume · 几何采样 轮廓 体积 匹配 点云','pure / compute / view','acceptance/04/04.05.wl'],
+  sampling: ['samples','mesh_triangles, sample_mesh, match_samples, wire and volume · 几何采样 轮廓 体积 匹配 点云','pure / compute / view','acceptance/04/04.05.wl'],
   lineage: ['lineage','Stable identities, split, merge, origin tracing and selection · 对象身份 合并 拆分 溯源 关系 焦点','start / tick / view','acceptance/05/05.07.wl'],
   spatialindex: ['spaceIndex','Dynamic multilevel index and exact sphere or frustum queries · 空间索引 移动 裁剪 范围查询','start / tick / view','acceptance/03/03.07.wl'],
-  streaming: ['stream','Spatial partitions, prediction, residency and memory budgets · 分区 预取 资源驻留 空间调度','start / tick / view','acceptance/03/03.04.wl'],
+  streaming: ['stream','reside, geometryBytes, geometryHostBytes, prediction and memory budgets · 分区 预取 资源驻留 空间调度','start / tick / view','acceptance/03/03.04.wl'],
   planet: ['planet','Floating origins, nested frames and level of detail · 大世界 浮动原点 跨尺度 精度 资源预算','pure / view','docs/SPATIAL.md'],
   change: ['change','Reversible C2 trajectories, local breakup and material transitions · 拆解 重组 转换 连续加速度','pure / compute / view','docs/SPATIAL.md'],
   rigcam: ['cam','Arc length, framing, lens and collision constraints · 摄像机 轨道 取景 自动避障 稳定 对焦','pure / view','examples/flux/main.wl'],
@@ -68,6 +71,31 @@ function fieldsOf(type,source,schema={}){
 
 export function catalog(search='') {
   const query=search.trim().toLowerCase().replace(/^std\//,'');
+  if(['radiance','离屏几何','次级光线'].includes(query))return [{
+    id:'radiance',stage:'world / view',description:'Give a rigid placement its linear RGB for off-camera rays. Use zero for an occluder.',
+    use:'draw stock.Block with stock.Lamp at pose tint vec4(c,1.0) radiance c',example:'acceptance/07/mesh-reflection.wl',
+    exports:[{signature:'cinema {reflection:1.0,rayTriangles:8192}'},{signature:'place or draw ... [tint vec4] radiance vec3'}]
+  }];
+  if(['cinema.lights','灯阵','密集灯光'].includes(query))return [{
+    id:'cinema.lights',stage:'start / tick / view',description:'Up to 4096 diffuse lights. Store position and radius then linear RGB and zero.',
+    use:'cinema {lights:"lamps",lightCount:"used"}',example:'acceptance/07/light-field.wl',
+    exports:[{signature:'state lamps:[vec4;8192]=[vec4(0.0);8192]'},{signature:'state used:i32=0'}]
+  }];
+  if(['hdr','gamut','headroom','curve','色域','高动态范围'].includes(query))return [{
+    id:'cinema.output',stage:'output',description:'Choose canvas primaries, tone mapping and white headroom. See docs/OUTPUT.md.',
+    use:'cinema {gamut:"display-p3",curve:"linear",headroom:4.0}',example:'acceptance/08/extended.wl',
+    exports:[{signature:'gamut: srgb | display-p3'},{signature:'curve: aces | linear | reinhard'},{signature:'headroom: 1..16'}]
+  }];
+  if(['mesh_triangles','三角表'].includes(query))return [{
+    id:'mesh_triangles',stage:'compile time',description:'Triangle corners in source order, xyz plus w=1',
+    use:'const faces:[vec4;36]=mesh_triangles(stock.Block)',example:'docs/SAMPLING.md',
+    exports:[{signature:'mesh_triangles(mesh)'}]
+  }];
+  if(['reside','geometrybytes','geometryhostbytes','驻留','预取'].includes(query))return [{
+    id:'reside',stage:'fixed tick / view',description:'Mesh prefetch, eviction and physical geometry budget',
+    use:'reside District when want -> status',example:'acceptance/03/resident.wl',
+    exports:[{signature:'universe {geometryBytes:325000,geometryHostBytes:1000000}'}]
+  }];
   if(['observe','checkpoint','监测','快照','恢复'].includes(query))return [{
     id:'execution',stage:'fixed tick / frame report',description:'Simulation checkpoints and read-only FrameStats',
     use:'observe perf',example:'docs/EXECUTION.md',

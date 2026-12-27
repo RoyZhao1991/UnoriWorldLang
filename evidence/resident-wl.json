@@ -1,0 +1,1349 @@
+{
+  "config": {
+    "width": 640,
+    "height": 360,
+    "hz": 60,
+    "steps": 96,
+    "rounds": 2,
+    "delayMs": 35
+  },
+  "adapter": {
+    "vendor": "apple",
+    "architecture": "metal-3",
+    "description": "",
+    "fallback": false
+  },
+  "finalImageSHA256": "3e6cec783ce23c24c3f95cd5f11b8987778a8621604ced40f1f0e3a6c9dd4f02",
+  "summary": [
+    {
+      "mode": "http",
+      "policy": "onDemand",
+      "frames": 192,
+      "fallbackFrames": 24,
+      "readyEntries": 0,
+      "entries": 8,
+      "peakCapacity": 324960,
+      "uploaded": 5746176,
+      "httpBytes": 220044
+    },
+    {
+      "mode": "http",
+      "policy": "predicted",
+      "frames": 192,
+      "fallbackFrames": 0,
+      "readyEntries": 8,
+      "entries": 8,
+      "peakCapacity": 324960,
+      "uploaded": 3781152,
+      "httpBytes": 220044
+    },
+    {
+      "mode": "offline",
+      "policy": "onDemand",
+      "frames": 192,
+      "fallbackFrames": 8,
+      "readyEntries": 0,
+      "entries": 8,
+      "peakCapacity": 324960,
+      "uploaded": 5746176,
+      "httpBytes": 0
+    },
+    {
+      "mode": "offline",
+      "policy": "predicted",
+      "frames": 192,
+      "fallbackFrames": 0,
+      "readyEntries": 8,
+      "entries": 8,
+      "peakCapacity": 324960,
+      "uploaded": 3781152,
+      "httpBytes": 0
+    }
+  ],
+  "runs": [
+    {
+      "round": 1,
+      "mode": "http",
+      "policy": "onDemand",
+      "wall": 1695.5,
+      "cpuMedian": 0.19999998807907104,
+      "cpuP95": 0.40000003576278687,
+      "peakActive": 315264,
+      "peakCapacity": 324960,
+      "peakPages": 2,
+      "uploaded": 2873088,
+      "evictions": 4,
+      "denied": 0,
+      "detail": {
+        "total": 3,
+        "requested": 5,
+        "ready": 1,
+        "bytes": 21940,
+        "failed": 0,
+        "evicted": 4,
+        "revision": 9
+      },
+      "entry": [
+        {
+          "k": 5,
+          "id": 1,
+          "lead": 0,
+          "ready": false
+        },
+        {
+          "k": 29,
+          "id": 2,
+          "lead": 0,
+          "ready": false
+        },
+        {
+          "k": 53,
+          "id": 1,
+          "lead": 0,
+          "ready": false
+        },
+        {
+          "k": 77,
+          "id": 0,
+          "lead": 0,
+          "ready": false
+        }
+      ],
+      "fallbackFrames": 12,
+      "miss": [
+        5,
+        6,
+        7,
+        29,
+        30,
+        31,
+        53,
+        54,
+        55,
+        77,
+        78,
+        79
+      ],
+      "arrival": [
+        {
+          "k": 1,
+          "status": [
+            2,
+            0,
+            0
+          ]
+        },
+        {
+          "k": 5,
+          "status": [
+            2,
+            1,
+            0
+          ]
+        },
+        {
+          "k": 8,
+          "status": [
+            2,
+            2,
+            0
+          ]
+        },
+        {
+          "k": 20,
+          "status": [
+            0,
+            2,
+            0
+          ]
+        },
+        {
+          "k": 29,
+          "status": [
+            0,
+            2,
+            1
+          ]
+        },
+        {
+          "k": 32,
+          "status": [
+            0,
+            2,
+            2
+          ]
+        },
+        {
+          "k": 44,
+          "status": [
+            0,
+            0,
+            2
+          ]
+        },
+        {
+          "k": 53,
+          "status": [
+            0,
+            1,
+            2
+          ]
+        },
+        {
+          "k": 56,
+          "status": [
+            0,
+            2,
+            2
+          ]
+        },
+        {
+          "k": 68,
+          "status": [
+            0,
+            2,
+            0
+          ]
+        },
+        {
+          "k": 77,
+          "status": [
+            1,
+            2,
+            0
+          ]
+        },
+        {
+          "k": 80,
+          "status": [
+            2,
+            2,
+            0
+          ]
+        },
+        {
+          "k": 92,
+          "status": [
+            2,
+            0,
+            0
+          ]
+        }
+      ],
+      "trap": null,
+      "errors": [],
+      "httpBytes": 110022
+    },
+    {
+      "round": 1,
+      "mode": "http",
+      "policy": "predicted",
+      "wall": 1684,
+      "cpuMedian": 0.19999998807907104,
+      "cpuP95": 0.40000003576278687,
+      "peakActive": 315264,
+      "peakCapacity": 324960,
+      "peakPages": 2,
+      "uploaded": 1890576,
+      "evictions": 4,
+      "denied": 0,
+      "detail": {
+        "total": 3,
+        "requested": 5,
+        "ready": 1,
+        "bytes": 21940,
+        "failed": 0,
+        "evicted": 4,
+        "revision": 9
+      },
+      "entry": [
+        {
+          "k": 5,
+          "id": 1,
+          "lead": 4,
+          "ready": true
+        },
+        {
+          "k": 29,
+          "id": 2,
+          "lead": 4,
+          "ready": true
+        },
+        {
+          "k": 53,
+          "id": 1,
+          "lead": 4,
+          "ready": true
+        },
+        {
+          "k": 77,
+          "id": 0,
+          "lead": 4,
+          "ready": true
+        }
+      ],
+      "fallbackFrames": 0,
+      "miss": [],
+      "arrival": [
+        {
+          "k": 1,
+          "status": [
+            2,
+            1,
+            0
+          ]
+        },
+        {
+          "k": 4,
+          "status": [
+            2,
+            2,
+            0
+          ]
+        },
+        {
+          "k": 20,
+          "status": [
+            0,
+            2,
+            0
+          ]
+        },
+        {
+          "k": 25,
+          "status": [
+            0,
+            2,
+            1
+          ]
+        },
+        {
+          "k": 28,
+          "status": [
+            0,
+            2,
+            2
+          ]
+        },
+        {
+          "k": 44,
+          "status": [
+            0,
+            0,
+            2
+          ]
+        },
+        {
+          "k": 49,
+          "status": [
+            0,
+            1,
+            2
+          ]
+        },
+        {
+          "k": 52,
+          "status": [
+            0,
+            2,
+            2
+          ]
+        },
+        {
+          "k": 68,
+          "status": [
+            0,
+            2,
+            0
+          ]
+        },
+        {
+          "k": 73,
+          "status": [
+            1,
+            2,
+            0
+          ]
+        },
+        {
+          "k": 76,
+          "status": [
+            2,
+            2,
+            0
+          ]
+        },
+        {
+          "k": 92,
+          "status": [
+            2,
+            0,
+            0
+          ]
+        }
+      ],
+      "trap": null,
+      "errors": [],
+      "httpBytes": 110022
+    },
+    {
+      "round": 1,
+      "mode": "offline",
+      "policy": "onDemand",
+      "wall": 1668.300000011921,
+      "cpuMedian": 0.19999998807907104,
+      "cpuP95": 0.3999999761581421,
+      "peakActive": 315264,
+      "peakCapacity": 324960,
+      "peakPages": 2,
+      "uploaded": 2873088,
+      "evictions": 4,
+      "denied": 0,
+      "detail": {
+        "total": 3,
+        "requested": 5,
+        "ready": 1,
+        "bytes": 21940,
+        "failed": 0,
+        "evicted": 4,
+        "revision": 9
+      },
+      "entry": [
+        {
+          "k": 5,
+          "id": 1,
+          "lead": 0,
+          "ready": false
+        },
+        {
+          "k": 29,
+          "id": 2,
+          "lead": 0,
+          "ready": false
+        },
+        {
+          "k": 53,
+          "id": 1,
+          "lead": 0,
+          "ready": false
+        },
+        {
+          "k": 77,
+          "id": 0,
+          "lead": 0,
+          "ready": false
+        }
+      ],
+      "fallbackFrames": 4,
+      "miss": [
+        5,
+        29,
+        53,
+        77
+      ],
+      "arrival": [
+        {
+          "k": 1,
+          "status": [
+            2,
+            0,
+            0
+          ]
+        },
+        {
+          "k": 5,
+          "status": [
+            2,
+            1,
+            0
+          ]
+        },
+        {
+          "k": 6,
+          "status": [
+            2,
+            2,
+            0
+          ]
+        },
+        {
+          "k": 20,
+          "status": [
+            0,
+            2,
+            0
+          ]
+        },
+        {
+          "k": 29,
+          "status": [
+            0,
+            2,
+            1
+          ]
+        },
+        {
+          "k": 30,
+          "status": [
+            0,
+            2,
+            2
+          ]
+        },
+        {
+          "k": 44,
+          "status": [
+            0,
+            0,
+            2
+          ]
+        },
+        {
+          "k": 53,
+          "status": [
+            0,
+            1,
+            2
+          ]
+        },
+        {
+          "k": 54,
+          "status": [
+            0,
+            2,
+            2
+          ]
+        },
+        {
+          "k": 68,
+          "status": [
+            0,
+            2,
+            0
+          ]
+        },
+        {
+          "k": 77,
+          "status": [
+            1,
+            2,
+            0
+          ]
+        },
+        {
+          "k": 78,
+          "status": [
+            2,
+            2,
+            0
+          ]
+        },
+        {
+          "k": 92,
+          "status": [
+            2,
+            0,
+            0
+          ]
+        }
+      ],
+      "trap": null,
+      "errors": [],
+      "httpBytes": 0
+    },
+    {
+      "round": 1,
+      "mode": "offline",
+      "policy": "predicted",
+      "wall": 1682.699999988079,
+      "cpuMedian": 0.19999998807907104,
+      "cpuP95": 0.40000003576278687,
+      "peakActive": 315264,
+      "peakCapacity": 324960,
+      "peakPages": 2,
+      "uploaded": 1890576,
+      "evictions": 4,
+      "denied": 0,
+      "detail": {
+        "total": 3,
+        "requested": 5,
+        "ready": 1,
+        "bytes": 21940,
+        "failed": 0,
+        "evicted": 4,
+        "revision": 9
+      },
+      "entry": [
+        {
+          "k": 5,
+          "id": 1,
+          "lead": 4,
+          "ready": true
+        },
+        {
+          "k": 29,
+          "id": 2,
+          "lead": 4,
+          "ready": true
+        },
+        {
+          "k": 53,
+          "id": 1,
+          "lead": 4,
+          "ready": true
+        },
+        {
+          "k": 77,
+          "id": 0,
+          "lead": 4,
+          "ready": true
+        }
+      ],
+      "fallbackFrames": 0,
+      "miss": [],
+      "arrival": [
+        {
+          "k": 1,
+          "status": [
+            2,
+            1,
+            0
+          ]
+        },
+        {
+          "k": 2,
+          "status": [
+            2,
+            2,
+            0
+          ]
+        },
+        {
+          "k": 20,
+          "status": [
+            0,
+            2,
+            0
+          ]
+        },
+        {
+          "k": 25,
+          "status": [
+            0,
+            2,
+            1
+          ]
+        },
+        {
+          "k": 26,
+          "status": [
+            0,
+            2,
+            2
+          ]
+        },
+        {
+          "k": 44,
+          "status": [
+            0,
+            0,
+            2
+          ]
+        },
+        {
+          "k": 49,
+          "status": [
+            0,
+            1,
+            2
+          ]
+        },
+        {
+          "k": 50,
+          "status": [
+            0,
+            2,
+            2
+          ]
+        },
+        {
+          "k": 68,
+          "status": [
+            0,
+            2,
+            0
+          ]
+        },
+        {
+          "k": 73,
+          "status": [
+            1,
+            2,
+            0
+          ]
+        },
+        {
+          "k": 74,
+          "status": [
+            2,
+            2,
+            0
+          ]
+        },
+        {
+          "k": 92,
+          "status": [
+            2,
+            0,
+            0
+          ]
+        }
+      ],
+      "trap": null,
+      "errors": [],
+      "httpBytes": 0
+    },
+    {
+      "round": 2,
+      "mode": "http",
+      "policy": "predicted",
+      "wall": 1684.6000000238419,
+      "cpuMedian": 0.19999998807907104,
+      "cpuP95": 0.40000003576278687,
+      "peakActive": 315264,
+      "peakCapacity": 324960,
+      "peakPages": 2,
+      "uploaded": 1890576,
+      "evictions": 4,
+      "denied": 0,
+      "detail": {
+        "total": 3,
+        "requested": 5,
+        "ready": 1,
+        "bytes": 21940,
+        "failed": 0,
+        "evicted": 4,
+        "revision": 9
+      },
+      "entry": [
+        {
+          "k": 5,
+          "id": 1,
+          "lead": 4,
+          "ready": true
+        },
+        {
+          "k": 29,
+          "id": 2,
+          "lead": 4,
+          "ready": true
+        },
+        {
+          "k": 53,
+          "id": 1,
+          "lead": 4,
+          "ready": true
+        },
+        {
+          "k": 77,
+          "id": 0,
+          "lead": 4,
+          "ready": true
+        }
+      ],
+      "fallbackFrames": 0,
+      "miss": [],
+      "arrival": [
+        {
+          "k": 1,
+          "status": [
+            2,
+            1,
+            0
+          ]
+        },
+        {
+          "k": 4,
+          "status": [
+            2,
+            2,
+            0
+          ]
+        },
+        {
+          "k": 20,
+          "status": [
+            0,
+            2,
+            0
+          ]
+        },
+        {
+          "k": 25,
+          "status": [
+            0,
+            2,
+            1
+          ]
+        },
+        {
+          "k": 28,
+          "status": [
+            0,
+            2,
+            2
+          ]
+        },
+        {
+          "k": 44,
+          "status": [
+            0,
+            0,
+            2
+          ]
+        },
+        {
+          "k": 49,
+          "status": [
+            0,
+            1,
+            2
+          ]
+        },
+        {
+          "k": 52,
+          "status": [
+            0,
+            2,
+            2
+          ]
+        },
+        {
+          "k": 68,
+          "status": [
+            0,
+            2,
+            0
+          ]
+        },
+        {
+          "k": 73,
+          "status": [
+            1,
+            2,
+            0
+          ]
+        },
+        {
+          "k": 76,
+          "status": [
+            2,
+            2,
+            0
+          ]
+        },
+        {
+          "k": 92,
+          "status": [
+            2,
+            0,
+            0
+          ]
+        }
+      ],
+      "trap": null,
+      "errors": [],
+      "httpBytes": 110022
+    },
+    {
+      "round": 2,
+      "mode": "http",
+      "policy": "onDemand",
+      "wall": 1673.6000000238419,
+      "cpuMedian": 0.19999998807907104,
+      "cpuP95": 0.30000001192092896,
+      "peakActive": 315264,
+      "peakCapacity": 324960,
+      "peakPages": 2,
+      "uploaded": 2873088,
+      "evictions": 4,
+      "denied": 0,
+      "detail": {
+        "total": 3,
+        "requested": 5,
+        "ready": 1,
+        "bytes": 21940,
+        "failed": 0,
+        "evicted": 4,
+        "revision": 9
+      },
+      "entry": [
+        {
+          "k": 5,
+          "id": 1,
+          "lead": 0,
+          "ready": false
+        },
+        {
+          "k": 29,
+          "id": 2,
+          "lead": 0,
+          "ready": false
+        },
+        {
+          "k": 53,
+          "id": 1,
+          "lead": 0,
+          "ready": false
+        },
+        {
+          "k": 77,
+          "id": 0,
+          "lead": 0,
+          "ready": false
+        }
+      ],
+      "fallbackFrames": 12,
+      "miss": [
+        5,
+        6,
+        7,
+        29,
+        30,
+        31,
+        53,
+        54,
+        55,
+        77,
+        78,
+        79
+      ],
+      "arrival": [
+        {
+          "k": 1,
+          "status": [
+            2,
+            0,
+            0
+          ]
+        },
+        {
+          "k": 5,
+          "status": [
+            2,
+            1,
+            0
+          ]
+        },
+        {
+          "k": 8,
+          "status": [
+            2,
+            2,
+            0
+          ]
+        },
+        {
+          "k": 20,
+          "status": [
+            0,
+            2,
+            0
+          ]
+        },
+        {
+          "k": 29,
+          "status": [
+            0,
+            2,
+            1
+          ]
+        },
+        {
+          "k": 32,
+          "status": [
+            0,
+            2,
+            2
+          ]
+        },
+        {
+          "k": 44,
+          "status": [
+            0,
+            0,
+            2
+          ]
+        },
+        {
+          "k": 53,
+          "status": [
+            0,
+            1,
+            2
+          ]
+        },
+        {
+          "k": 56,
+          "status": [
+            0,
+            2,
+            2
+          ]
+        },
+        {
+          "k": 68,
+          "status": [
+            0,
+            2,
+            0
+          ]
+        },
+        {
+          "k": 77,
+          "status": [
+            1,
+            2,
+            0
+          ]
+        },
+        {
+          "k": 80,
+          "status": [
+            2,
+            2,
+            0
+          ]
+        },
+        {
+          "k": 92,
+          "status": [
+            2,
+            0,
+            0
+          ]
+        }
+      ],
+      "trap": null,
+      "errors": [],
+      "httpBytes": 110022
+    },
+    {
+      "round": 2,
+      "mode": "offline",
+      "policy": "predicted",
+      "wall": 1697.1000000238419,
+      "cpuMedian": 0.19999998807907104,
+      "cpuP95": 0.40000003576278687,
+      "peakActive": 315264,
+      "peakCapacity": 324960,
+      "peakPages": 2,
+      "uploaded": 1890576,
+      "evictions": 4,
+      "denied": 0,
+      "detail": {
+        "total": 3,
+        "requested": 5,
+        "ready": 1,
+        "bytes": 21940,
+        "failed": 0,
+        "evicted": 4,
+        "revision": 9
+      },
+      "entry": [
+        {
+          "k": 5,
+          "id": 1,
+          "lead": 4,
+          "ready": true
+        },
+        {
+          "k": 29,
+          "id": 2,
+          "lead": 4,
+          "ready": true
+        },
+        {
+          "k": 53,
+          "id": 1,
+          "lead": 4,
+          "ready": true
+        },
+        {
+          "k": 77,
+          "id": 0,
+          "lead": 4,
+          "ready": true
+        }
+      ],
+      "fallbackFrames": 0,
+      "miss": [],
+      "arrival": [
+        {
+          "k": 1,
+          "status": [
+            2,
+            1,
+            0
+          ]
+        },
+        {
+          "k": 2,
+          "status": [
+            2,
+            2,
+            0
+          ]
+        },
+        {
+          "k": 20,
+          "status": [
+            0,
+            2,
+            0
+          ]
+        },
+        {
+          "k": 25,
+          "status": [
+            0,
+            2,
+            1
+          ]
+        },
+        {
+          "k": 26,
+          "status": [
+            0,
+            2,
+            2
+          ]
+        },
+        {
+          "k": 44,
+          "status": [
+            0,
+            0,
+            2
+          ]
+        },
+        {
+          "k": 49,
+          "status": [
+            0,
+            1,
+            2
+          ]
+        },
+        {
+          "k": 50,
+          "status": [
+            0,
+            2,
+            2
+          ]
+        },
+        {
+          "k": 68,
+          "status": [
+            0,
+            2,
+            0
+          ]
+        },
+        {
+          "k": 73,
+          "status": [
+            1,
+            2,
+            0
+          ]
+        },
+        {
+          "k": 74,
+          "status": [
+            2,
+            2,
+            0
+          ]
+        },
+        {
+          "k": 92,
+          "status": [
+            2,
+            0,
+            0
+          ]
+        }
+      ],
+      "trap": null,
+      "errors": [],
+      "httpBytes": 0
+    },
+    {
+      "round": 2,
+      "mode": "offline",
+      "policy": "onDemand",
+      "wall": 1688.800000011921,
+      "cpuMedian": 0.19999998807907104,
+      "cpuP95": 0.30000001192092896,
+      "peakActive": 315264,
+      "peakCapacity": 324960,
+      "peakPages": 2,
+      "uploaded": 2873088,
+      "evictions": 4,
+      "denied": 0,
+      "detail": {
+        "total": 3,
+        "requested": 5,
+        "ready": 1,
+        "bytes": 21940,
+        "failed": 0,
+        "evicted": 4,
+        "revision": 9
+      },
+      "entry": [
+        {
+          "k": 5,
+          "id": 1,
+          "lead": 0,
+          "ready": false
+        },
+        {
+          "k": 29,
+          "id": 2,
+          "lead": 0,
+          "ready": false
+        },
+        {
+          "k": 53,
+          "id": 1,
+          "lead": 0,
+          "ready": false
+        },
+        {
+          "k": 77,
+          "id": 0,
+          "lead": 0,
+          "ready": false
+        }
+      ],
+      "fallbackFrames": 4,
+      "miss": [
+        5,
+        29,
+        53,
+        77
+      ],
+      "arrival": [
+        {
+          "k": 1,
+          "status": [
+            2,
+            0,
+            0
+          ]
+        },
+        {
+          "k": 5,
+          "status": [
+            2,
+            1,
+            0
+          ]
+        },
+        {
+          "k": 6,
+          "status": [
+            2,
+            2,
+            0
+          ]
+        },
+        {
+          "k": 20,
+          "status": [
+            0,
+            2,
+            0
+          ]
+        },
+        {
+          "k": 29,
+          "status": [
+            0,
+            2,
+            1
+          ]
+        },
+        {
+          "k": 30,
+          "status": [
+            0,
+            2,
+            2
+          ]
+        },
+        {
+          "k": 44,
+          "status": [
+            0,
+            0,
+            2
+          ]
+        },
+        {
+          "k": 53,
+          "status": [
+            0,
+            1,
+            2
+          ]
+        },
+        {
+          "k": 54,
+          "status": [
+            0,
+            2,
+            2
+          ]
+        },
+        {
+          "k": 68,
+          "status": [
+            0,
+            2,
+            0
+          ]
+        },
+        {
+          "k": 77,
+          "status": [
+            1,
+            2,
+            0
+          ]
+        },
+        {
+          "k": 78,
+          "status": [
+            2,
+            2,
+            0
+          ]
+        },
+        {
+          "k": 92,
+          "status": [
+            2,
+            0,
+            0
+          ]
+        }
+      ],
+      "trap": null,
+      "errors": [],
+      "httpBytes": 0
+    }
+  ]
+}

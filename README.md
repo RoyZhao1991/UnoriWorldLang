@@ -1,5 +1,9 @@
 # UnoriWorldLang
 
+[原始 70 项复核](docs/PROGRESS70.zh-CN.md) · [同画质性能数据](docs/PERFORMANCE.zh-CN.md) · [AI 首稿试用](docs/AI-TRIALS.zh-CN.md) · [几何采样](docs/SAMPLING.md) · [计算与回放](docs/EXECUTION.md) · [综合示例](examples/continuum/main.wl) · [粒子性能对照](docs/CONTINUUM.zh-CN.md)
+
+[网格驻留与预算](docs/RESIDENT.md) · [等值面](docs/ISOSURFACE.md) · [GPU 遥测](docs/TELEMETRY.md) · [网格拾取](docs/MESH-PICK.md) · [多层命中](docs/MESH-LAYERS.md) · [离屏几何](docs/RAY-INSTANCES.md) · [密集灯光](docs/DENSE-LIGHTS.md) · [HDR 输出](docs/OUTPUT.md) · [回放](docs/TEMPORAL-REPLAY.md)
+
 [GPU compute and clouds](docs/UNIVERSE.md) · [Space and camera](docs/SPATIAL.md) · [Optics](docs/CINEMA.md) · [Shader studies](docs/SHADERS.md) · [70 capabilities and measurements](docs/WORLD70.zh-CN.md)
 
 [Beijing Data Group demo](examples/beijing/index.html) · [Interactive presentations](docs/story/API.md) · [Delivery and test results](docs/story/ACCEPTANCE.md) · [Host protocol](docs/story/HOST.md)

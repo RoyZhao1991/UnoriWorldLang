@@ -8,7 +8,7 @@ export function sampleDeclarations(consts,type,err){
   for(const s of consts){
     const e=s.decl.e;
     if(e.k!=='call'||e.f.k!=='name'||s.mod.syms.has(e.f.name)||
-       !['sample_mesh','match_samples'].includes(e.f.name))continue;
+       !['sample_mesh','match_samples','mesh_triangles'].includes(e.f.name))continue;
     const t=s.ty=type(s.decl.tyx,s.mod);
     s.decl.attrs.baked=true;
     if(t.k!=='array'||t.el!==T.vec4||t.n>4194240){
@@ -41,13 +41,18 @@ export function sampleDeclarations(consts,type,err){
     }
     const mesh=get(a?.k==='index'?a.a:a);
     if(!mesh||mesh.k!=='mesh'||mesh.decl.patch){
-      fail('sample_mesh needs an indexed triangle mesh');continue;
+      fail(e.f.name+' needs an indexed triangle mesh');continue;
     }
     const indexed=a.k==='index';
     if(indexed!==!!mesh.decl.count||(indexed&&a.i.k!=='int')){
       fail('select a mesh array element with a literal integer index, or pass a single mesh');continue;
     }
     const index=indexed?a.i.v:0;
+    if(e.f.name==='mesh_triangles'){
+      if(e.args.length!==1){fail('mesh_triangles takes a single mesh');continue;}
+      s.meshSample={mesh,index,triangles:true};
+      continue;
+    }
     if(b?.k!=='str'||!['surface','wire','outline','volume'].includes(b.v)||e.args.length>3){
       fail('expected surface, wire, outline or volume as the sampling mode');continue;
     }

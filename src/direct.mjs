@@ -1,3 +1,4 @@
+import {staticVertex} from './static-fields.mjs';
 // Specialize display materials from the checked program, never from the
 // author's names, object count or camera. Any ambiguity keeps the full path.
 export function solidOutputs(prog,mats,uses,reach,emit){
@@ -63,9 +64,10 @@ export function specializeDirect(wgsl,prog,plans,batches){
 
 // Inspection only. Field order is core.Transform after scalar lowering.
 // A variable column is a candidate for upload. Only a dirty span is sent.
-export function directReport(wgsl,stream,compact){
+export function directReport(wgsl,stream,compact,packed){
   const names=['pos.x','pos.y','pos.z','rot.x','rot.y','rot.z','rot.w','scale.x','scale.y','scale.z'];
   return {
+    ...(packed?{staticFields:packed.lanes,gpuBytesPerStatic:4*packed.lanes.length}:{}),
     visibility:compact?'single-batch':'general',
     positionOnly:wgsl.mats.filter(m=>m.positionOnly).map(m=>m.name),
     ...(stream?{transformColumns:stream.lanes.map(i=>names[i]),
@@ -73,7 +75,7 @@ export function directReport(wgsl,stream,compact){
   };
 }
 
-export function emitDirect(wgsl,stream,streamMaterial){
+export function emitDirect(wgsl,stream,streamMaterial,packed){
   for(const [id,{rgb,alpha}] of wgsl.solid??[]){
     const m=wgsl.mats[id];
     if(!m.positionOnly)continue;
@@ -81,8 +83,9 @@ export function emitDirect(wgsl,stream,streamMaterial){
     m.entry.fs='solid_fs_'+id;
     // A single-LOD rigid mesh needs no morph endpoint or skinning. Normal
     // and UV are dead here, including in all transitive displacement calls.
-    const move=m.displace?'p+='+m.displace+'(S_core_Vertex(p,local,vec3f(0),a.tint,F[4].w,vec2f(0)));':'';
-    const world=stream&&id===streamMaterial?columnPosition(stream):`let a=insts[visible[id]];
+    const tint=packed?'instanceTint':'a.tint';
+    const move=m.displace?'p+='+m.displace+'(S_core_Vertex(p,local,vec3f(0),'+tint+',F[4].w,vec2f(0)));':'';
+    const world=packed?staticVertex(packed):stream&&id===streamMaterial?columnPosition(stream):`let a=insts[visible[id]];
   var p=a.p.xyz+rot(a.rot,local*a.s.xyz);`;
     wgsl.code+=`
 @vertex fn ${m.entry.vs}(@location(0) local:vec3f,@builtin(instance_index) id:u32)->@builtin(position) vec4f{

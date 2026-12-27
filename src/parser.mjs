@@ -2,7 +2,7 @@ import { spline } from './spline.mjs';
 import { lex } from './lexer.mjs';
 
 export const RESERVED = new Set(['use', 'pub', 'const', 'state', 'uniform', 'struct', 'fn', 'on', 'let', 'var', 'if', 'else', 'while', 'for', 'in', 'return', 'break', 'continue', 'true', 'false', 'draw', 'place', 'emit', 'with']);
-const DECLS = new Set(['storage','checkpoint','observe','readback','compute','cinema','cloud','universe','texture', 'input', 'output', 'use', 'pub', 'const', 'state', 'uniform', 'struct', 'fn', 'event', 'on', 'mesh', 'patch', 'spline', 'part', 'material', 'sky', 'timeline', 'world', 'program', 'presentation', '@']);
+const DECLS = new Set(['storage','reside','checkpoint','observe','readback','compute','cinema','cloud','universe','texture', 'input', 'output', 'use', 'pub', 'const', 'state', 'uniform', 'struct', 'fn', 'event', 'on', 'mesh', 'patch', 'spline', 'part', 'material', 'sky', 'timeline', 'world', 'program', 'presentation', '@']);
 const PREC = { '||': 1, '&&': 2, '==': 3, '!=': 3, '<': 4, '<=': 4, '>': 4, '>=': 4, '|': 5, '^': 6, '&': 7, '<<': 8, '>>': 8, '+': 9, '-': 9, '*': 10, '/': 10, '%': 10 };
 const join = (a, b) => [a[0], a[1], b[2]];
 class Bail extends Error {}
@@ -166,7 +166,8 @@ export function parse(text, file, diags) {
         next(); const mesh = header(expr); kw('with', 'and a material'); const mat = header(expr);
         if (!inPart && !isId('at')) fail('expected `at` and a transform');
         const at = placement(t.sp); const tint = eatId('tint') ? expr() : null;
-        return { k: 'draw', bake: t.v === 'place', mesh, mat, at, tint, sp: join(t.sp, (tint ?? at).sp) };
+        const radiance=eatId('radiance')?expr():null;
+        return { k: 'draw', bake: t.v === 'place', mesh, mat, at, tint, radiance, sp: join(t.sp, (radiance ?? tint ?? at).sp) };
       }
       default: if (peek(1).k === 'op' && peek(1).v === '{' && !RESERVED.has(t.v)) { next(); next(); const [fs, end] = fields(); return { k: 'scene', name: t.v, nsp: t.sp, fields: fs, sp: join(t.sp, end.sp) }; }
     }
@@ -306,6 +307,11 @@ export function parse(text, file, diags) {
         const n=ident('storage name'); op(':');
         const tyx=type(),source=eatId('from')?ident('CPU state').v:null;
         return D({k:'storage', name:n.v, nsp:n.sp, tyx, source});
+      }
+      case 'reside': {
+        const mesh=ident('a mesh or mesh array');kw('when');const want=ident('a bool request');
+        op('->');const status=ident('an i32 residency state');
+        return D({k:'reside',mesh,want,status});
       }
       case 'observe': {
         const {v:name,sp}=ident('a frame statistics name');

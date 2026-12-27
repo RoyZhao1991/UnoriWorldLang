@@ -14,6 +14,8 @@ import { check } from './check.mjs';
 import { lower } from './lower.mjs';
 import { optimize, classify, irSize } from './opt.mjs';
 import { encode } from './wasm.mjs';
+import {usesWorld} from './link.mjs';
+import {staticFields} from './static-fields.mjs';
 import {specializeDirect,emitDirect,directReport} from './direct.mjs';
 import { emitWgsl } from './wgsl.mjs';
 import { bakeLight } from './light.mjs';
@@ -79,7 +81,7 @@ export function checkOnly(entry, { readFile = defaultRead,readImage=readFileSync
 export function trapMessage(sites, id, fallback) { const s = sites[id - 1]; return s ? `${s.msg} at ${s.path}:${s.line}:${s.col}` : fallback; }
 const siteInfo = (ir, diags) => ir.sites.map(s => ({ msg: s.msg, ...diags.pos(s.sp) }));
 
-export function compile(entry, { readFile = defaultRead, readImage=readFileSync, opt = true, passes, noLod = false, verify, portable = false, inspectParts = false, assetNotices = [], release = false } = {}) {
+export function compile(entry, { readFile = defaultRead, readImage=readFileSync, opt = true, packStatic = true, emptyDepth = true, passes, noLod = false, verify, portable = false, inspectParts = false, assetNotices = [], release = false } = {}) {
   const T0 = performance.now(), ms = {}, lap = (k, t) => { ms[k] = +(performance.now() - t).toFixed(1); };
   let t = performance.now(); const diags = new Diags(), first = check(entry, readFile, diags); if (diags.errors.length) throw new CompileError(diags); lap('check', t);
 
@@ -119,6 +121,10 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
       }
     }
     const n = i32[at('n_placed')], a = at('placed'); for (let k = 0; k < n; k++) baked.placed.push({ i: i32.slice(a + k * 16, a + k * 16 + 16), f: f32.slice(a + k * 16, a + k * 16 + 16) });
+    if(first.rayGeometry)for(let k=0;k<n;k++){
+      const offset=at('ray_colors')+4*k;
+      baked.placed[k].ray=f32.slice(offset,offset+4);
+    }
     if (inspectParts) {
       baked.parts = [];
       const stack = [], base = at('assembly'), stride = L.assembly.words / BAKE.BAKE_P;
@@ -166,7 +172,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
     const {i,f}=baked.placed[j];
     for(const batch of siblings.get(i[3])??[]) {
       const copy=i.slice(); copy[3]=batch;
-      baked.placed.push({i:copy,f});
+      baked.placed.push({i:copy,f,ray:baked.placed[j].ray});
     }
   }
   if(opt&&!first.rt.rawInstances)specializeDirect(wgsl,first,plans,batchMesh);
@@ -256,7 +262,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
   const single=compact&&wgsl.mats[dynamic[0].mat.id];
   const columns=single.positionOnly&&!single.displace?4:0;
   const over = { STREAM_COLUMNS:columns, N_CONES:first.rt.spots?32:0, N_FOG:first.localFog?first.program.draws:0, VIEWS: wgsl.output==='direct'?1:first.reflection ? 5 : 4, N_STATIC: order.length, N_NODES: Math.max(1, nodes.length), N_MESH: N, N_BATCH: Math.max(1, batchMesh.length), BUDGET_TRIS: first.program.triangles, LOD_PX: first.program.lod_px };
-  const d3 = new Diags(), prog = check(entry, readFile, d3, over), fresh = () => lower(prog,{compact,columns}); let ir = fresh(), proof;
+  const d3 = new Diags(), prog = check(entry, readFile, d3, over), fresh = () => lower(prog,{compact,columns,staticCount:order.length}); let ir = fresh(), proof;
   lap('lower', t); t = performance.now(); if (opt) optimize(ir, passes); else { ir.stats = { irAfter: irSize(ir) }; classify(ir); } lap('optimize', t); t = performance.now();
   if (opt && verify) { // `verify` is supplied by verify/index.mjs; a check it cannot justify is kept, and any other refusal ships the unoptimized code
     const keep = new Set(); for (;;) {
@@ -264,20 +270,41 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
       ir = fresh(); if (keep.size === n) { ir.stats = { irAfter: irSize(ir) }; classify(ir); break; } optimize(ir, passes, keep);
     }
     proof.kept = [...keep]; lap('verify', t);
+    // A refused optimizer can affect geometry, runtime layout and shader
+    // specialization before IR verification. Rebuild the entire reference
+    // target and keep the refusal and its witnesses available to callers.
+    if(!proof.ok){
+      const safe=compile(entry,{readFile,readImage,opt:false,noLod,portable,inspectParts,assetNotices,release});
+      safe.proof=proof;
+      safe.ms.verify=ms.verify;
+      safe.ms.total=+(performance.now()-T0).toFixed(1);
+      return safe;
+    }
   } t = performance.now();
   const L = ir.layout, data = [], put = (name, view) => data.push({ addr: L[name].addr, bytes: new Uint8Array(view.buffer, view.byteOffset, view.byteLength) });
   data.push(...bakeSamples(prog,raw,d3));
   if(d3.errors.length)throw new CompileError(d3);
+  let packed;
   if (order.length) {
     const inst = new Float32Array(order.length * 16), ii = new Int32Array(inst.buffer), bnd = new Float32Array(order.length * 4), nd = new Float32Array(nodes.length * 9), ndi = new Int32Array(nd.buffer);
     order.forEach((o, k) => { inst.set(baked.placed[o].f, k * 16); ii[k * 16 + 3] = baked.placed[o].i[3]; bnd.set(spheres[o], k * 4); });
     nodes.forEach((n, k) => { nd.set(n.lo, k * 9); ndi[k * 9 + 3] = n.skip; nd.set(n.hi, k * 9 + 4); ndi[k * 9 + 7] = n.first; ndi[k * 9 + 8] = n.count; });
+    if(opt&&packStatic&&wgsl.output==='direct'&&!first.rt.rawInstances&&!dynamic.length&&
+       batchMesh.length&&batchMesh.every(b=>wgsl.mats[b.mat].positionOnly)){
+      packed=staticFields(ii,batchMesh.some(b=>wgsl.mats[b.mat].displace));
+    }
+    if(prog.rayGeometry){
+      const rays=new Float32Array(order.length*4);
+      order.forEach((o,k)=>rays.set(baked.placed[o].ray,4*k));
+      put('ray_colors',rays);
+    }
     put('insts', inst); put('bounds', bnd); put('half_box',Float32Array.from(order.flatMap(o=>extents[o]))); put('nodes', nd);
   }
   put('mesh_sphere', info.sphere); put('mesh_lods', info.lods); put('lod_err', info.err); put('lod_tris', info.tris); if (batchMesh.length) put('batch_mesh', Int32Array.from(batchMesh, b => b.mesh));
   if (batchMesh.length) put('shadow_batch', shadowBatch);
   const pick = Object.fromEntries(['insts', 'frame', 'lights', 'uniforms', 'visible', 'morph', 'n_visible', 'first', 'count', 'stats', 'opts', 'cmd', 'cmd_n', 'n_dyn', 'bounds', 'half_box', 'planes', 'cam', 'batch_mesh', 'lod_err', 'mesh_lods', 'lod_tris'].map(k => [k, L[k]]));
-  emitDirect(wgsl,ir.stream,dynamic[0]?.mat.id);
+  emitDirect(wgsl,ir.stream,dynamic[0]?.mat.id,packed);
+  if(packed)pick.staticFields=packed.lanes;
   if(opt&&wgsl.output==='direct')pick.visibility_revision=L.visibility_revision;
   if(ir.stream)pick.columns={...L.columns,stride:ir.stream.stride,count:ir.stream.lanes.length};
   if(wgsl.volumes)pick.proxy_rays=L.proxy_rays;
@@ -286,12 +313,49 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
   const cat = (C, list, len) => { const o = new C(len); let p = 0; for (const x of list) { o.set(x, p); p += x.length; } return new Uint8Array(o.buffer); };
   const meta = { title: prog.program.title, aspect: prog.program.aspect, tick: ir.tickSeconds, budget: { frame_ms: prog.program.frame_ms, triangles: prog.program.triangles, draws: prog.program.draws }, lodPx: prog.program.lod_px, keys: Object.fromEntries(prog.keys), strings: prog.strings, materials: wgsl.mats, sky: wgsl.sky, skySlots: wgsl.skySlots, motion: wgsl.motion, clock: wgsl.clock,
     sourceInstances, clusters, nStatic: order.length, nodes: nodes.length, lodLevels: LODS, batches: batchMesh, meshes: table, vertices: nv, layout: pick, state: Object.fromEntries(Object.entries(L).filter(([k]) => k.startsWith('state:')).map(([k, v]) => [k.slice(6), v])), stateRange: ir.stateRange, sites: siteInfo(ir, d3) };
-  if(prog.universe||prog.cloud||prog.cinema||prog.storage.length||prog.observe||prog.checkpoint){
+  if(prog.rayGeometry){
+    pick.ray_colors=L.ray_colors;
+    for(const b of first.batches)if(b.ray){
+      for(let i=0;i<b.mesh.count;i++){
+        const id=b.mesh.id+i;
+        for(const k of clusters.find(c=>c.mesh===id)?.regions??[id]){
+          if(table[k].rig!=null){
+            diags.error('E0266',b.mesh.sp,'radiance needs rigid geometry without skinning');
+            throw new CompileError(diags);
+          }
+          table[k].ray=true;
+        }
+      }
+    }
+  }
+  if(usesWorld(prog)){
     meta.universe=prog.universe??{};
     meta.rewind=ir.stateRange;
+    if(prog.residency.length){
+      // Physical prefix sizes are known before the optional fine pages
+      // leave the compiler. Count vertices once across all coarser levels.
+      if(meta.universe.geometryBytes)for(const [id,{m,lods}] of plans.entries()){
+        if(!m||!lods)continue;
+        const seen=new Uint8Array(m.pos.length/3),prefix=[];
+        let count=0;
+        for(let k=lods.length-1;k>=0;k--){
+          for(const v of lods[k].idx)if(!seen[v]){seen[v]=1;count++;}
+          prefix[k]=48*count;
+        }
+        table[id].prefix=prefix;
+      }
+      const groups=new Map(clusters.map(c=>[c.mesh,c.regions]));
+      meta.residency=prog.residency.flatMap(({mesh,want,status})=>
+        Array.from({length:mesh.count},(_,i)=>({ids:groups.get(mesh.id+i)??[mesh.id+i],
+          want:want.addr+4*i,status:status.addr+4*i})));
+    }
     if(prog.observe)meta.observe=prog.observe.addr;
     if(prog.checkpoint)meta.checkpoint={save:prog.checkpoint.save.addr,load:prog.checkpoint.load.addr};
     if(prog.cinema)meta.cinema=prog.cinema;
+    if(prog.cinemaLights){
+      const {data,count,capacity}=prog.cinemaLights;
+      meta.cinemaLights={addr:data.addr,count:count.addr,capacity};
+    }
     if(prog.cloud)meta.cloud=prog.cloud;
     if(prog.storage.length)meta.compute={buffers:prog.storage.map(b=>{
       if(!b.source)return b;
@@ -348,6 +412,10 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
   if (prog.shafts) meta.shafts = true;
   if (prog.rt.dof) meta.dof = true;
   if (prog.rain) meta.rain = true;
+  // Sky and non-writing particle draws cannot alter view distance or
+  // cast shadows. Leave actual depth testing, MSAA, bloom and grading on.
+  if(opt&&emptyDepth&&!meta.batches.length&&!meta.cinema&&!meta.shafts&&!meta.rain&&!meta.reflection&&
+      !meta.dof&&!meta.layout.fog_regions&&!meta.materials.some(m=>m.reflect||m.medium))meta.emptyDepth=true;
   if (portable) for (const site of meta.sites) site.path = basename(site.path);
   // Indices are local to a mesh. The union of the scene may have many
   // more than 65536 vertices and still fit. Queue writes need 4-byte alignment.
@@ -421,7 +489,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
   const user = ir.sites.map((s, i) => ({ ...s, id: i + 1, status: ir.status.get(i + 1), lib: d3.files[s.sp[0]].path.includes('lib/') }));
   return { wasm, streaming, notices, release, meta, ir, proof, prog, parts:baked.parts ?? [], wgsl: wgsl.code, diags, bakeLog: baked.log ?? [], obligations: user, ms,
     report: { ...(prog.presentation?{presentation:{chapters:prog.presentation.chapters.map(c=>c.id),controls:prog.presentation.controls,objects:prog.presentation.objects}}:{}),source: diags.files.filter(f => !/(^|\/)lib\//.test(f.path)).map(f => f.path), ms, wasmBytes: wasm.length, codeBytes: codeSize(wasm), ir: ir.stats, sites: Object.fromEntries(['retained', 'proved', 'eliminated', 'unreachable'].map(k => [k, user.filter(o => o.status === k).length])), meshes: first.meshCount, vertices: nv, trianglesLod0: table.reduce((s, r) => s + r.lods[0][1] / 3, 0), lodTriangles: Array.from({ length: LODS }, (_, k) => table.reduce((s, r) => s + (r.lods[k]?.[1] ?? 0) / 3, 0)), staticInstances: sourceInstances, regionalInstances: order.length, bvhNodes: nodes.length, memoryBytes: ir.memBytes,
-      ...(wgsl.output==='direct'?{direct:directReport(wgsl,ir.stream,compact)}:{}),
+      ...(wgsl.output==='direct'?{direct:directReport(wgsl,ir.stream,compact,packed)}:{}),
       geometry: {
         clusters,
         backingBytes: vertices.byteLength+indices.byteLength+packedParents.byteLength,
@@ -446,7 +514,7 @@ function detailPages(meta,vertices,indices,parents,mask,wire) {
   const keep=new Uint8Array(meta.vertices), parts=[];
   for(const [id,m] of meta.meshes.entries()) {
     const [start,n]=m.lods[0];
-    if(m.grids || m.lods.length<2 || n<768)continue;
+    if(m.grids || m.ray || m.lods.length<2 || n<768)continue;
     for(const [a,len] of m.lods.slice(1))for(let j=a;j<a+len;j++){
       let v=m.base+idx[j];
       while(!keep[v]) {

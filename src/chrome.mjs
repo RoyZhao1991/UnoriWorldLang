@@ -44,7 +44,8 @@ async function startBrowser(args, timeout) {
         fn(value);
       };
       const fail = err => finish(reject, err);
-      const early = () => fail(new StartupError('Chrome exited early: ' + tail.slice(-500)));
+      const early = (code,signal) => fail(new StartupError('Chrome exited early ('+
+        (signal ?? 'status '+code)+')'+(tail.trim()?': '+tail.trim().slice(-500):'')));
       const read = data => {
         tail = (tail + data).slice(-4096);
         const match = /DevTools listening on ws:\/\/([^/]+)\//.exec(tail);
@@ -112,9 +113,9 @@ export async function launch({ width = 1280, height = 720, software = false, dev
   return { page, close, wait };
 }
 
-// Compile and draw with a real default adapter before replacing a web output.
-// Keep this opt-in so the command-line compiler itself only requires Node.
-export async function checkPage(html,chunks,releasePage) {
+// Both offline execution and preflight must wait for the same host clock,
+// GPU queue and runtime diagnostics. Never return state from a trapped page.
+export async function withManualPage(html,run,{chunks,releasePage}={}) {
   const dir = mkdtempSync(join(tmpdir(),'wl-check-'));
   const file = join(dir,'index.html');
   let browser,server;
@@ -134,10 +135,10 @@ export async function checkPage(html,chunks,releasePage) {
     browser = await launch({developer:false,width:960,height:540});
     const p = await browser.page(url+'?manual=1&size=960x540');
     await p.ready(45000);
-    if(await p.ev('wl.prog.sections.detail?.all().then(()=>wl.prog.sections.detail.stats.failed)'))throw Error('Invalid detail pages');
-    await p.ev('wl.step(1);wl.frame(0.5);wl.renderer?.device.queue.onSubmittedWorkDone()');
+    const result=await run(p);
+    await p.ev('wl.renderer?.device.queue.onSubmittedWorkDone()');
     const errors = [...p.errors(), ...await p.ev('wl.renderer?.errors ?? []')];
-    const trap = await p.ev('wl.trap');
+    const trap = await p.ev('wl.trap || (wl.lost ? "GPU device lost" : null)');
     if (trap || errors.length) throw Error('Web validation failed: '+JSON.stringify(trap || errors));
     if (releasePage !== undefined) {
       await p.close();
@@ -148,7 +149,16 @@ export async function checkPage(html,chunks,releasePage) {
       if (released.errors().length || await released.ev('!document.getElementById("trap").hidden || !!wl.prog'))
         throw Error('Release validation failed: '+JSON.stringify(released.errors()));
     }
+    return result;
   } finally {
     try {await browser?.close()} finally {server?.close();rmSync(dir,{recursive:true,force:true})}
   }
+}
+
+// Compile and draw with a real default adapter before replacing a web output.
+export function checkPage(html,chunks,releasePage) {
+  return withManualPage(html,async p=>{
+    if(await p.ev('wl.prog.sections.detail?.all().then(()=>wl.prog.sections.detail.stats.failed)'))throw Error('Invalid detail pages');
+    await p.ev('(async()=>{await wl.step(1);wl.frame(0.5)})()');
+  },{chunks,releasePage});
 }

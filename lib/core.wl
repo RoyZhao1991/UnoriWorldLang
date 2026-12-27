@@ -106,7 +106,11 @@ pub struct FrameStats {
   compute_cpu_ms:f32=0.0, cloud_cpu_ms:f32=0.0, post_cpu_ms:f32=0.0,
   wasm_mib:f32=0.0, heap_mib:f32=-1.0, gpu_known_mib:f32=0.0,
   storage_mib:f32=0.0, cloud_mib:f32=0.0,
-  scale:f32=1.0, density:f32=1.0, level:f32=0.0, wait_ms:f32=0.0, contact_overflow:f32=-1.0
+  scale:f32=1.0, density:f32=1.0, level:f32=0.0, wait_ms:f32=0.0, contact_overflow:f32=-1.0,
+  tick_gpu_ms:f32=-1.0, frame_gpu_ms:f32=-1.0,
+  geometry_active_mib:f32=0.0, geometry_capacity_mib:f32=0.0,
+  geometry_host_mib:f32=0.0, detail_pending:f32=0.0,
+  textures_mib:f32=0.0, patches_mib:f32=0.0
 }
 pub struct Camera { eye: vec3, look: vec3, up: vec3 = vec3(0.0, 1.0, 0.0), fov: f32 = 0.87266, near: f32 = 0.1, range: f32 = 600.0, immersion:Immersion=Immersion{} }
 pub struct Sun { dir: vec3, color: vec3 = vec3(1.0), ambient: f32 = 1.0, shadow_range: f32 = 90.0, source_angle: f32 = 0.0 }

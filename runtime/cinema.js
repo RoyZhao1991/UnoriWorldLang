@@ -6,10 +6,10 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
   const limits={gi:[0,1],reflection:[0,1],contact:[0,1],scatter:[0,1],shutter:[0,2],focus:[.001,62000],
     aperture:[0,48],flare:[0,2],taa:[0,.98],exposure:[-12,12],contrast:[.25,4],saturation:[0,3]};
   const G=GPUBufferUsage, X=GPUTextureUsage, hdr='rgba16float';
-  const storage=size=>dev.createBuffer({size,usage:G.STORAGE|G.COPY_DST});
-  const uniform=size=>dev.createBuffer({size,usage:G.UNIFORM|G.COPY_DST});
+  const storage=(size,extra=0)=>dev.createBuffer({size,usage:G.STORAGE|G.COPY_DST|extra});
+  const uniform=(size,extra=0)=>dev.createBuffer({size,usage:G.UNIFORM|G.COPY_DST|extra});
   const binding=buffer=>({buffer});
-  const prior=uniform(64), priorObjects=storage(B.insts.size), params=uniform(96);
+  const prior=uniform(64,G.COPY_SRC), priorObjects=storage(B.insts.size,G.COPY_SRC), params=uniform(96);
   const motionLayout=dev.createBindGroupLayout({entries:[
     {binding:5,visibility:GPUShaderStage.VERTEX,buffer:{}},
     {binding:6,visibility:GPUShaderStage.VERTEX,buffer:{type:'read-only-storage'}}
@@ -54,80 +54,77 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     layout:pipelineLayout,vertex:{module:post,entryPoint:'full'},fragment:{module:post,entryPoint:name,targets:[{format:hdr}]}
   }).then(p=>{effects[name]=p;}));
   await Promise.all(ready);
-  const stats={history:0,frames:0,extraLights:0,droppedEntries:0,peakTile:0,bytes:0,passes:0,oit:hasOIT};
-  const maxLights=4096,tileSize=32,perTile=48,planes=8;
+  const stats={history:0,restoredHistory:0,historyDownloads:0,historyBytes:0,historyDrops:0,frames:0,extraLights:0,droppedEntries:0,peakTile:0,bytes:0,passes:0,oit:hasOIT};
+  const maxLights=4096,planes=8;
+  const table=meta.cinemaLights;
+  const authored=table&&new Float32Array(table.capacity*8);
+  let lightRevision=0;
+  Object.assign(stats,{peakCandidates:0,overflowTiles:0,overflowEntries:0,lightBins:0,lightUploads:0});
   const lamps=storage(maxLights*32);
   let lightData=new Float32Array(),next=0,lastTime=-Infinity,jitter=[0,0],screen;
-  const reset=()=>{stats.history=0;next=0;lastTime=-Infinity;jitter=[0,0];dirty();};
-  function set(patch){
+  const reset=()=>{stats.history=stats.restoredHistory=0;next=0;lastTime=-Infinity;jitter=[0,0];dirty();};
+  function checkPatch(patch){
     for(const [k,v] of Object.entries(patch)){
       if(!Object.hasOwn(limits,k)||!Number.isFinite(v)||v<limits[k][0]||v>limits[k][1])throw RangeError('cinema.'+k);
     }
+  }
+  function set(patch){
+    checkPatch(patch);
+    // A shutter-only snapshot carries poses but no temporal texture.
+    if(stats.restoredHistory&&!stats.history&&!cfg.taa&&patch.taa)reset();
     Object.assign(cfg,patch);dirty();
   }
+  function commitLights(data){
+    stats.extraLights=data.length/8;
+    if(data.length){dev.queue.writeBuffer(lamps,0,data);stats.lightUploads++;}
+    lightData=data;lightRevision++;dirty();
+  }
   function lights(values){
+    if(table)throw Error('cinema lights are owned by the WL program');
     if(!Array.isArray(values)||values.length>maxLights)throw RangeError('expected <=4096 cinema lights');
     const data=new Float32Array(values.length*8);
     for(let i=0;i<values.length;i++){
       const {position:p,color:c,radius:r}=values[i],n=i*8;
-      if(p?.length!==3||c?.length!==3||!(r>0)||!Number.isFinite(r)||!p.every(Number.isFinite)
+      if(p?.length!==3||c?.length!==3||!(Math.fround(r)>0)||!Number.isFinite(r)||!p.every(Number.isFinite)
         ||!c.every(x=>Number.isFinite(x)&&x>=0))throw RangeError('cinema light '+i);
       data.set(p,n);data[n+3]=r;data.set(c,n+4);
-      data[n+7]=Math.max(...c);
     }
     if(!data.every(Number.isFinite))throw RangeError('cinema light outside f32 range');
-    stats.extraLights=values.length;
-    if(values.length)dev.queue.writeBuffer(lamps,0,data);
-    lightData=data;dirty();
+    commitLights(data);
   }
-  // A sphere intersects a tile only if its projected support on both
-  // screen axes overlaps. Use the four corners of each enclosing interval
-  // for a conservative perspective bound. A light crossing near is global.
+  // Compare the active prefix, including its length. An edit to the WL
+  // state alone must invalidate a still frame before the redraw check.
+  function syncLights(f32,i32){
+    const n=i32[table.count>>2],start=table.addr>>2;
+    if(n<0||n>table.capacity)throw RangeError('cinema.lightCount '+n+' outside 0..'+table.capacity);
+    const words=n*8;
+    if(words===lightData.length){
+      let i=0;
+      while(i<words&&f32[start+i]===authored[i])i++;
+      if(i===words)return;
+    }
+    for(let i=0;i<n;i++){
+      const k=start+i*8;
+      if(!(f32[k+3]>0)||f32[k+4]<0||f32[k+5]<0||f32[k+6]<0)
+        throw RangeError('cinema light '+i+' requires positive radius and nonnegative RGB');
+      for(let j=0;j<8;j++)if(!Number.isFinite(f32[k+j]))throw RangeError('non-finite cinema light '+i);
+    }
+    authored.set(f32.subarray(start,start+words));
+    commitLights(authored.subarray(0,words));
+  }
   function binLights(F){
-    const {w,h,nx,ny,indices,tiles}=screen, data=lightData;
-    stats.droppedEntries=0;stats.peakTile=0;
-    if(!data.length)return;
-    indices.fill(0);
-    const scaleX=Math.hypot(F[0],F[1],F[2]),scaleY=Math.hypot(F[4],F[5],F[6]);
-    const candidates=[];let near=Infinity,far=0;
-    for(let k=0;k<data.length;k+=8){
-      const dot=j=>F[j]*data[k]+F[j+1]*data[k+1]+F[j+2]*data[k+2]+F[j+3];
-      const z=dot(12),r=data[k+3];
-      if(z+r<F[31])continue;
-      let x0=0,y0=0,x1=nx-1,y1=ny-1;
-      if(z-r>F[31]){
-        const span=(v,R,pixels)=>{
-          const lo=(v-R)/(v-R<0?z-r:z+r),hi=(v+R)/(v+R<0?z+r:z-r);
-          return [Math.floor((lo+1)*pixels/(tileSize*2)),Math.floor((hi+1)*pixels/(tileSize*2))];
-        };
-        [x0,x1]=span(dot(0),r*scaleX,w);[y0,y1]=span(-dot(4),r*scaleY,h);
-        x0=Math.max(0,x0);y0=Math.max(0,y0);
-        x1=Math.min(x1,nx-1);y1=Math.min(y1,ny-1);
-        if(x0>x1||y0>y1)continue;
-      }
-      near=Math.min(near,z-r);far=Math.max(far,z+r);
-      const coverage=r*scaleY*h/(tileSize*Math.max(.001,z));
-      candidates.push({id:k/8,x0,x1,y0,y1,z,r,importance:data[k+7]*Math.min(1,coverage*coverage)});
+    // The screen projection and source table are the only bin inputs.
+    if(screen.revision===lightRevision&&F[31]===screen.near){
+      let i=0;
+      while(i<16&&F[i]===screen.camera[i])i++;
+      if(i===16)return;
     }
-    const tie=id=>Math.imul(id,2654435769)>>>0;
-    candidates.sort((a,b)=>b.importance-a.importance||tie(a.id)-tie(b.id));
-    near=Number.isFinite(near)?Math.max(near,F[31]):0;
-    const dz=planes/Math.max(.001,far-near);
-    screen.start=near;screen.dz=dz;
-    let full=0;
-    for(const {id,x0,x1,y0,y1,z,r} of candidates){
-      const firstZ=Math.max(0,Math.floor((z-r-near)*dz));
-      const lastZ=Math.min(planes-1,Math.floor((z+r-near)*dz));
-      if(full===nx*ny*planes){stats.droppedEntries+=(x1-x0+1)*(y1-y0+1)*(lastZ-firstZ+1);continue;}
-      for(let j=firstZ;j<=lastZ;j++)for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
-        const base=((j*ny+y)*nx+x)*(perTile+1);
-        if(indices[base]===perTile){stats.droppedEntries++;continue;}
-        indices[base+(++indices[base])]=id;
-        if(indices[base]===perTile)full++;
-        stats.peakTile=Math.max(stats.peakTile,indices[base]);
-      }
+    screen.revision=lightRevision;screen.near=F[31];screen.camera.set(F.subarray(0,16));
+    const words=fillLightClusters(screen,F,lightData,stats);
+    if(words){
+      dev.queue.writeBuffer(screen.tiles,0,screen.indices,0,words);
+      stats.lightBins++;
     }
-    dev.queue.writeBuffer(tiles,0,indices);
   }
   // Flatten a binary tree in depth-first order. Interior nodes store a skip
   // index so rays have a fixed register footprint even for deep hierarchies.
@@ -135,6 +132,10 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
   const geometryBuffer=storage(Math.max(1,2*capacity)*64);
   let objects=[];
   function geometry(list){
+    if(meta.layout.ray_colors)throw Error('WL radiance owns secondary geometry');
+    syncGeometry(list);
+  }
+  function syncGeometry(list){
     if(!Array.isArray(list))throw TypeError('Expected an array of ray meshes');
     const tris=[];
     for(const {positions,indices,radiance,offset=[0,0,0]} of list){
@@ -172,19 +173,24 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     }
     if(tris.length)flatten(tris);
     rows[0]=used;
-    objects=structuredClone(list);stats.rayTriangles=tris.length;
+    rows[1]=meta.layout.ray_colors&&tris.length?1:0;
+    // Derived instances are recreated from restored Wasm placements. Do
+    // not clone their entire shared index buffer into each checkpoint.
+    objects=meta.layout.ray_colors?[]:structuredClone(list);
+    stats.rayBuilds=(stats.rayBuilds??0)+1;stats.rayTriangles=tris.length;
     dev.queue.writeBuffer(geometryBuffer,0,rows);dirty();
   }
 
   function resize(w,h,all,depth,hdrView,z){
     reset();
-    const nx=Math.ceil(w/tileSize),ny=Math.ceil(h/tileSize);
-    const indices=new Uint32Array(nx*ny*planes*(perTile+1)),tiles=storage(indices.byteLength);
+    const grid=lightClusters(w,h),tiles=storage(grid.indices.byteLength);
     all.push(tiles);
     stats.bytes=tiles.size+prior.size+priorObjects.size+params.size+lamps.size+geometryBuffer.size;
     stats.targetBytes=0;
-    function make(format=hdr,ms=1){
-      const t=tex(w,h,format,ms===4?{ms,usage:X.TRANSIENT_ATTACHMENT??0}:{});
+    function make(format=hdr,ms=1,retain=null){
+      const o=retain?{usage:X.TEXTURE_BINDING|X.COPY_SRC|X.COPY_DST}:ms===4?{ms,usage:X.TRANSIENT_ATTACHMENT??0}:{};
+      const t=tex(w,h,format,o);
+      if(retain)retain.push(t);
       all.push(t);
       stats.targetBytes+=w*h*(format===hdr?8:format==='r16float'?2:4)*ms;
       return t.createView();
@@ -199,7 +205,7 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     const transparent=hasOIT&&aux([hdr,'r16float']);
     const [velocity,normal,base]=geometry?geometry.resolved:[black,black,black];
     const [acc,tau]=transparent?transparent.resolved:[black,black];
-    const scene=make(),diffuse=make(),outgoing=make(),hist=[make(),make()];
+    const scene=make(),diffuse=make(),outgoing=make(),images=[],hist=[make(hdr,1,images),make(hdr,1,images)];
     const stage=(name,src,extra,dst)=>{
       const resources=[binding(B.frame),binding(params),smp,z,src,extra,velocity,normal,base,acc,tau,binding(lamps),binding(tiles),binding(B.lights),binding(prior),binding(geometryBuffer)];
       const group=dev.createBindGroup({layout,entries:resources.map((resource,binding)=>({resource,binding}))});
@@ -213,14 +219,17 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     const integrate=stage('transport',outgoing,black,diffuse);
     const direct=stage('transport',scene,black,diffuse);
     const history=hist.map((dst,i)=>[stage('temporal',diffuse,hist[i^1],dst),stage('lens',dst,black,scene)]);
-    screen={w,h,nx,ny,indices,tiles,source,first,second,integrate,direct,history,geometry,transparent};
+    screen={...grid,tiles,source,first,second,integrate,direct,history,geometry,transparent,images};
     return scene;
   }
   const samples=[[.5,1/3],[.25,2/3],[.75,1/9],[.125,4/9],[.625,7/9],[.375,2/9],[.875,5/9],[.0625,8/9]];
-  function prepare(input,time){
+  const fixedBytes=meta.nStatic*64,dynamicCapacity=priorObjects.size-fixedBytes;
+  let warmStatic=false,activeBytes=0,dynamicBytes=0;
+  function prepare(input,time,count=dynamicCapacity/64){
+    activeBytes=Math.min(dynamicCapacity,Math.max(0,count*64));
     if(time<lastTime||time-lastTime>.25)reset();
     lastTime=time;
-    const a=samples[stats.history%8],{w,h}=screen;
+    const a=samples[age()%8],{w,h}=screen;
     const j=cfg.taa?[a[0]-.5,a[1]-.5]:[0,0];
     const F=input.slice(),dx=j[0]*2/w,dy=-j[1]*2/h;
     for(let i=0;i<4;i++){
@@ -233,7 +242,7 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
       cfg.gi,cfg.reflection,cfg.contact,cfg.scatter,
       cfg.shutter,cfg.focus,cfg.aperture,cfg.flare,
       cfg.taa,cfg.exposure,cfg.contrast,cfg.saturation,
-      +!!stats.history,screen.nx,+!!stats.extraLights,+hasOIT,
+      +!!age(),screen.nx,stats.extraLights,+hasOIT,
       j[0]-jitter[0],j[1]-jitter[1],w,h,
       screen.start??0,screen.dz??0,screen.ny,planes
     ]));
@@ -248,7 +257,14 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     for(const pass of history[next])run(pass);
     next^=1;
     e.copyBufferToBuffer(B.frame,0,prior,0,64);
-    e.copyBufferToBuffer(B.insts,0,priorObjects,0,B.insts.size);
+    // Baked instance transforms never change. Carry them across once,
+    // then copy just this draw's active dynamic prefix. Previously used
+    // slots retain their last pose until the author reuses the slot.
+    const from=warmStatic?fixedBytes:0;
+    const length=fixedBytes+activeBytes-from;
+    if(length)e.copyBufferToBuffer(B.insts,from,priorObjects,from,length);
+    warmStatic=true;
+    dynamicBytes=Math.max(dynamicBytes,activeBytes);
     stats.history++;stats.frames++;
     stats.passes=4+2*(cfg.gi>0)+!!geometry+!!transparent;
   }
@@ -258,8 +274,94 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
       position:Array.from(lightData.subarray(8*i,8*i+3)),color:Array.from(lightData.subarray(8*i+4,8*i+7)),radius:lightData[8*i+3]}));
     return {patch,list,objects:structuredClone(objects)};
   }
-  function load(data){set(data.patch);lights(data.list);geometry(data.objects??[]);reset();}
-  return {api:{stats,set,lights,geometry,reset,save,load},resize,prepare,encode,hasOIT};
+  // Only the just-written history image is needed by the next temporal
+  // pass. Static transforms already live in the scene. Preserve every
+  // dynamic slot, including slots dormant in the most recently drawn frame.
+  const age=()=>stats.restoredHistory+stats.history;
+  function historyLayout(w,h,taa){
+    const stride=taa?Math.ceil(w*8/256)*256:0;
+    const poseEnd=64+dynamicBytes;
+    const imageStart=taa?Math.ceil(poseEnd/256)*256:poseEnd;
+    return {stride,poseEnd,imageStart,bytes:imageStart+stride*h};
+  }
+  async function snapshot(){
+    const saved=save();
+    if(!screen||!age()||(!cfg.taa&&!cfg.shutter))return saved;
+    const {w,h,images}=screen;
+    const {stride,poseEnd,imageStart,bytes}=historyLayout(w,h,cfg.taa);
+    if(bytes>dev.limits.maxBufferSize)throw RangeError('Temporal snapshot exceeds device limits');
+    // Capture CPU metadata and submit all copies before the first await.
+    // A subsequent draw, resize or control edit cannot change this record.
+    const frame={w,h,next,slots:dynamicBytes/64,age:age(),time:lastTime,jitter:[...jitter]};
+    const transfer=dev.createBuffer({size:bytes,usage:G.COPY_DST|G.MAP_READ});
+    try{
+      const e=dev.createCommandEncoder();
+      e.copyBufferToBuffer(prior,0,transfer,0,64);
+      if(dynamicBytes)e.copyBufferToBuffer(priorObjects,fixedBytes,transfer,64,dynamicBytes);
+      if(stride)e.copyTextureToBuffer({texture:images[next^1]},
+        {buffer:transfer,offset:imageStart,bytesPerRow:stride},[w,h]);
+      dev.queue.submit([e.finish()]);
+      await transfer.mapAsync(GPUMapMode.READ);
+      const data=transfer.getMappedRange();
+      frame.poses=new Uint8Array(data.slice(0,poseEnd));
+      if(stride){
+        if(stride===w*8)frame.image=new Uint8Array(data.slice(imageStart));
+        else{
+          frame.image=new Uint8Array(w*h*8);
+          for(let y=0;y<h;y++)frame.image.set(new Uint8Array(data,imageStart+y*stride,w*8),y*w*8);
+        }
+      }
+      stats.historyDownloads++;
+      stats.historyBytes=poseEnd+(frame.image?.byteLength??0);
+      saved.temporal=frame;
+      return saved;
+    }finally{transfer.destroy();}
+  }
+  function validate(data){
+    if(!data?.patch||!Array.isArray(data.list)||data.list.length>maxLights||
+       (data.objects!==undefined&&!Array.isArray(data.objects)))throw Error('Invalid cinema controls');
+    checkPatch(data.patch);
+    const t=data.temporal;
+    if(t===undefined)return;
+    const size=n=>Number.isSafeInteger(n)&&n>0&&n<=dev.limits.maxTextureDimension2D;
+    if(!t||!size(t.w)||!size(t.h)||!Number.isFinite(t.time)||
+       !Number.isSafeInteger(t.age)||t.age<1||t.next!==(t.age&1)||
+       !Array.isArray(t.jitter)||t.jitter.length!==2||!t.jitter.every(v=>Number.isFinite(v)&&Math.abs(v)<=.5)||
+       !Number.isInteger(t.slots)||t.slots<0||t.slots>dynamicCapacity/64||
+       !(t.poses instanceof Uint8Array)||t.poses.byteLength!==64+t.slots*64||
+       !Object.keys(limits).every(k=>Object.hasOwn(data.patch,k))||!(data.patch.taa||data.patch.shutter)||
+       (data.patch.taa>0?!(t.image instanceof Uint8Array)||t.image.byteLength!==t.w*t.h*8:t.image!==undefined))
+      throw Error('Invalid temporal checkpoint');
+  }
+  function load(data){
+    validate(data);
+    set(data.patch);if(!table)lights(data.list);syncGeometry(data.objects??[]);if(meta.layout.ray_colors)stats.rayBuilds=0;reset();
+    const t=data.temporal;
+    if(!t)return;
+    if(!screen||t.w!==screen.w||t.h!==screen.h){
+      stats.historyDrops++;
+      return;
+    }
+    const q=dev.queue;
+    // Slots beyond the saved high-water mark did not exist at capture.
+    // Discard later poses before reusing these indices on the replay.
+    const savedBytes=t.slots*64;
+    if(dynamicBytes>savedBytes||(!warmStatic&&fixedBytes)){
+      const e=dev.createCommandEncoder();
+      if(!warmStatic&&fixedBytes)e.copyBufferToBuffer(B.insts,0,priorObjects,0,fixedBytes);
+      if(dynamicBytes>savedBytes)e.clearBuffer(priorObjects,fixedBytes+savedBytes,dynamicBytes-savedBytes);
+      q.submit([e.finish()]);
+      warmStatic=true;
+    }
+    dynamicBytes=savedBytes;
+    q.writeBuffer(prior,0,t.poses,0,64);
+    if(dynamicBytes)q.writeBuffer(priorObjects,fixedBytes,t.poses,64,dynamicBytes);
+    if(t.image)q.writeTexture({texture:screen.images[t.next^1]},t.image,
+      {bytesPerRow:t.w*8},[t.w,t.h]);
+    next=t.next;lastTime=t.time;jitter=[...t.jitter];
+    stats.restoredHistory=t.age;
+  }
+  return {api:{stats,set,lights,geometry,reset,save,load,snapshot,validate},resize,prepare,encode,hasOIT,syncLights,syncGeometry};
 }
 
 // HDR texture A is current radiance. Texture B is either direct light or
@@ -333,7 +435,7 @@ fn rayHit(p:vec3f,d:vec3f,limit:f32,anyHit:bool)->vec4f{
     if(t<0.0||s+t>1.0){continue;}
     let dist=dot(node.c.xyz,w)/det;
     if(dist>0.0001&&dist<best){
-      best=dist;result=node.color;
+      best=dist;result=vec4f(node.color.rgb,dist);
       if(anyHit){return result;}
     }
   }
@@ -389,8 +491,32 @@ fn incident(l:Light,world:vec3f,n:vec3f,z:f32,albedo:vec3f,subtract:bool)->vec3f
       let level=u32(clamp((z-Q.cluster.x)*Q.cluster.y,0.0,Q.cluster.w-1.0));
       let first=((level*u32(Q.cluster.z)+tile.y)*u32(Q.flags.y)+tile.x)*49u;
       let count=tileList[first];
-      for(var i=1u;i<=count;i++){
+      let retained=min(count,48u);
+      for(var i=1u;i<=retained;i++){
         c+=incident(extra[tileList[first+i]],world,n,z,albedo,false);
+      }
+      // Continue in source order immediately after the last inline index.
+      // Only oversized clusters read the three compact axis masks.
+      if(count>48u){
+        let nx=u32(Q.flags.y);let ny=u32(Q.cluster.z);
+        let stride=(u32(Q.flags.z)+31u)/32u;
+        let baseWord=nx*ny*u32(Q.cluster.w)*49u;
+        let x=baseWord+tile.x*stride;
+        let y=baseWord+(nx+tile.y)*stride;
+        let slice=baseWord+(nx+ny+level)*stride;
+        let start=tileList[first+48u]+1u;
+        var keep=0xffffffffu<<(start&31u);
+        var done=48u;
+        for(var w=start>>5u;w<stride&&done<count;w++){
+          var mask=keep&tileList[x+w]&tileList[y+w]&tileList[slice+w];
+          keep=0xffffffffu;
+          while(mask!=0u){
+            let id=w*32u+firstTrailingBit(mask);
+            c+=incident(extra[id],world,n,z,albedo,false);
+            mask=mask&(mask-1u);
+            done++;
+          }
+        }
       }
     }
   }
@@ -400,6 +526,30 @@ fn incident(l:Light,world:vec3f,n:vec3f,z:f32,albedo:vec3f,subtract:bool)->vec3f
     c=mix(total.rgb/max(total.a,1e-7),c,retain);
   }
   return vec4f(clamp(c,vec3f(0.0),vec3f(62000.0)),1.0);
+}
+
+// Include radiance from marked meshes missing in the visible buffers.
+// Cosine-weighted directions use a stable world-space tangent frame.
+// Visible surface hits are already covered by screen-space transport.
+fn hiddenLight(origin:vec3f,n:vec3f,z:f32)->vec3f{
+  let axis=select(vec3f(0.0,0.0,1.0),vec3f(0.0,1.0,0.0),abs(n.z)>.95);
+  let u=unit(cross(axis,n));let v=cross(n,u);
+  let p=origin+n*max(0.0002,z*0.0002);
+  var sum=vec3f(0.0);
+  var spoke=vec2f(1.0,0.0);
+  for(var k=0;k<16;k++){
+    let r2=(f32(k)+.5)/16.0;
+    let d=(spoke.x*u+spoke.y*v)*sqrt(r2)+n*sqrt(1.0-r2);
+    spoke=mat2x2f(-.73736888,.6754903,-.6754903,-.73736888)*spoke;
+    let hit=rayHit(p,d,1e12,false);
+    if(hit.w<=0.0||!any(hit.rgb>vec3f(0.0))){continue;}
+    let at=screen(p+d*hit.w);
+    if(at.z>=F[7].w&&inside(at.xy)){
+      if(abs(depth(pixel(at.xy))-at.z)<max(.0003,at.z*.003)){continue;}
+    }
+    sum+=hit.rgb;
+  }
+  return sum/16.0;
 }
 
 // Two iterations of L = direct + R(L). Occlusion and the two geometric
@@ -430,7 +580,10 @@ fn incident(l:Light,world:vec3f,n:vec3f,z:f32,albedo:vec3f,subtract:bool)->vec3f
     if(depth(pixel(center.xy))+.04*z<center.z){continue;}
     sum+=textureLoad(image,cell,0).rgb*weight;total+=weight;
   }
-  let result=direct+sum*(Q.light.x/max(2.0,total))*mat.rgb*(1.0-mat.w);
+  var result=direct+sum*(Q.light.x/max(2.0,total))*mat.rgb*(1.0-mat.w);
+  if(rayScene[0].a.y>0.0&&mat.w<1.0){
+    result+=hiddenLight(F[4].xyz+origin,n,z)*Q.light.x*mat.rgb*(1.0-mat.w);
+  }
   return vec4f(min(result,vec3f(62000.0)),1.0);
 }
 
@@ -631,3 +784,78 @@ fn highlight(uv:vec2f)->vec3f{
   return vec4f(clamp(c,vec3f(0.0),vec3f(62000.0)),1.0);
 }
 `;}
+
+// A cluster has 48 inline indices. Its complete membership is the
+// intersection of its X, Y and depth bit sets, at most 128 words per axis.
+// Reserve by the sum of the axes, never by (clusters * maximum lights).
+export function lightClusters(w,h){
+  const nx=Math.ceil(w/32),ny=Math.ceil(h/32),inline=nx*ny*8*49;
+  return {w,h,nx,ny,inline,indices:new Uint32Array(inline+(nx+ny+8)*128),
+    camera:new Float32Array(16),depths:new Float64Array(4096*2)};
+}
+export function fillLightClusters(grid,F,data,stats){
+  const {w,h,nx,ny,indices:a,inline,depths}=grid;
+  const n=data.length/8,words=Math.ceil(n/32),end=inline+(nx+ny+8)*words;
+  stats.peakTile=stats.peakCandidates=stats.overflowEntries=stats.overflowTiles=stats.droppedEntries=0;
+  if(!n)return 0;
+  a.fill(0,inline,end);
+  const scaleX=Math.hypot(F[0],F[1],F[2]),scaleY=Math.hypot(F[4],F[5],F[6]);
+  const clip=Math.max(1e-8,F[31]);
+  let near=Infinity,far=0;
+  for(let i=0;i<n;i++){
+    const k=i*8,x=data[k],y=data[k+1],z=data[k+2];
+    // Bound the sphere by its camera-space box. Widen the box to
+    // accommodate rounding in the GPU's f32 world reconstruction.
+    const epsilon=2e-6*(Math.abs(x)+Math.abs(y)+Math.abs(z)+Math.abs(F[15])+1);
+    const d=F[12]*x+F[13]*y+F[14]*z+F[15],r=data[k+3]+epsilon;
+    const lo=Math.max(clip,d-r),hi=Math.min(61000,d+r);
+    if(hi<lo)continue;
+    const sx=F[0]*x+F[1]*y+F[2]*z+F[3],sy=-(F[4]*x+F[5]*y+F[6]*z+F[7]);
+    const l=sx-r*scaleX,u=sx+r*scaleX,b=sy-r*scaleY,t=sy+r*scaleY;
+    const x0=Math.max(0,Math.floor((1+l/(l<0?lo:hi))*w/64));
+    const x1=Math.min(nx-1,Math.floor((1+u/(u<0?hi:lo))*w/64));
+    const y0=Math.max(0,Math.floor((1+b/(b<0?lo:hi))*h/64));
+    const y1=Math.min(ny-1,Math.floor((1+t/(t<0?hi:lo))*h/64));
+    if(x1<x0||y1<y0)continue;
+    const word=inline+(i>>5),bit=1<<(i&31);
+    for(let j=x0;j<=x1;j++)a[word+j*words]|=bit;
+    for(let j=nx+y0;j<=nx+y1;j++)a[word+j*words]|=bit;
+    near=Math.min(near,lo);far=Math.max(far,hi);
+    depths[2*i]=lo;depths[2*i+1]=hi;
+  }
+  grid.start=Number.isFinite(near)?Math.fround(near):0;
+  grid.dz=Math.fround(8/Math.max(.001,far-grid.start));
+  const zBase=inline+(nx+ny)*words;
+  for(let i=0;i<n;i++){
+    const x0=Math.min(7,Math.max(0,Math.floor((depths[2*i]-grid.start)*grid.dz-.00001)));
+    const x1=Math.min(7,Math.floor((depths[2*i+1]-grid.start)*grid.dz+.00001));
+    // An off-screen light has neither an X nor a Y bit. Any stale
+    // depth interval for it is eliminated by the intersection.
+    for(let j=x0;j<=x1;j++)a[zBase+j*words+(i>>5)]|=1<<(i&31);
+  }
+  let dst=0,peak=0;
+  for(let z=0;z<8;z++)for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){
+    const X=inline+x*words,Y=inline+(nx+y)*words,Z=zBase+z*words;
+    let count=0;
+    for(let k=0;k<words;k++){
+      let mask=a[X+k]&a[Y+k]&a[Z+k];
+      if(!mask)continue;
+      while(mask&&count<48){
+        a[dst+(++count)]=32*k+31-Math.clz32(mask&-mask);
+        mask&=mask-1;
+      }
+      if(mask){
+        // Count overflow in parallel without walking the candidate list.
+        let q=mask-((mask>>>1)&0x55555555);
+        q=(q&0x33333333)+((q>>>2)&0x33333333);
+        count+=Math.imul((q+(q>>>4))&0x0f0f0f0f,0x01010101)>>>24;
+      }
+    }
+    a[dst]=count;dst+=49;
+    peak=Math.max(peak,count);
+    if(count>48){stats.overflowTiles++;stats.overflowEntries+=count-48;}
+  }
+  stats.peakCandidates=peak;
+  stats.peakTile=Math.min(48,peak);
+  return peak>48?end:inline;
+}

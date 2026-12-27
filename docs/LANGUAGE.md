@@ -92,7 +92,7 @@ Comments start with `//`. A newline or `;` ends a statement. A line continues in
 
 ```ebnf
 module    = { decl } ;
-decl      = [ "pub" ] ( use | const | state | uniform | struct | fn | event | on | mesh | patch | material | sky | timeline | world | program | spline | part | texture | port | presentation | storage | compute | readback | checkpoint | observe | cloud | universe | cinema ) ;
+decl      = [ "pub" ] ( use | const | state | uniform | struct | fn | event | on | mesh | patch | material | sky | timeline | world | program | spline | part | texture | port | presentation | storage | compute | readback | checkpoint | observe | reside | cloud | universe | cinema ) ;
 port      = ( "input" | "output" ) NAME ":" type "=" expr ;
 storage   = "storage" NAME ":" type [ "from" NAME ] ;
 compute   = "compute" NAME ( names rate "->" NAME block | rate "->" NAME "=" "argsort" "(" NAME [ "." NAME ] [ "," ( "ascending" | "descending" ) ] ")" ) ;
@@ -100,6 +100,7 @@ rate      = "start" | "tick" | "frame" | "manual" ;
 readback  = "readback" ( "start" | "tick" ) "->" NAME "=" NAME "[" ( INT | NAME ) "]" [ "when" NAME ] ;
 checkpoint = "checkpoint" "when" NAME "restore" "when" NAME ;
 observe   = "observe" NAME ;
+reside    = "reside" NAME "when" NAME "->" NAME ;
 use       = "use" NAME "from" STRING ;
 const     = "const" NAME ":" type "=" expr ;            state = "state" … ;   uniform = "uniform" … ;   (* same shape *)
 struct    = "struct" NAME "{" { NAME ":" type [ "=" expr ] sep } "}" ;
@@ -123,7 +124,7 @@ stmt      = ( "let" | "var" ) NAME [ ":" type ] "=" expr
           | expr ( "=" | "+=" | "-=" | "*=" | "/=" ) expr
           | "if" expr block [ "else" ( block | if-stmt ) ] | "while" expr block | "for" NAME "in" expr ".." expr block
           | "break" | "continue" | "return" [ expr ] | "emit" call
-          | ( "draw" | "place" ) NAME [ "[" expr "]" ] "with" NAME "at" expr [ "tint" expr ]
+          | ( "draw" | "place" ) NAME [ "[" expr "]" ] "with" NAME "at" expr [ "tint" expr ] [ "radiance" expr ]
           | ( "camera" | "sun" | "light" | "fog" | "grade" ) "{" fields "}" | call ;
 expr      = binary operators, loosest first:  ||  &&  == !=  < <= > >=  |  ^  &  << >>  + -  * / %  then unary - !
 primary   = literal | NAME | "(" expr ")" | expr "." NAME | expr "[" expr "]" | expr "(" args ")"
@@ -438,3 +439,7 @@ without simulating light transport through a volume.
 ### Optical interfaces
 
 `material Name medium [deep] [two_sided]` provides a `surface(f)` stage returning `Medium` in place of `Surface`. The usual vertex displacement and varying stages are available. The compiler rejects the combination with `blend` or `display`. Ordinary materials keep their existing pipeline. The optional `deep` selects the optically thick, no-background limit at compile time. A finite interface samples a single immutable opaque background before ordinary blending. It cannot recursively see another finite layer. See [media, waves and authoring examples](MEDIA.md) and `wl catalog medium --json`.
+
+## Additional world declarations
+
+A rigid `place` or `draw` can append `radiance expr` after its optional tint. A linear RGB vec3 supplies outgoing radiance to off-camera rays. A zero vector blocks those rays. See [geometry and visibility](RAY-INSTANCES.md). Use `wl catalog radiance`, `wl catalog cinema.lights`, `wl catalog hdr`, `wl catalog mesh_triangles` and `wl catalog reside` for examples of secondary geometry, dense light arrays, output, indexed faces and residency. [Time and memory observations](TELEMETRY.md) and [geometry budgets](RESIDENT.md) share the read-only `FrameStats` record.

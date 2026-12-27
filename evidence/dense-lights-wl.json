@@ -1,0 +1,370 @@
+{
+  "cfg": {
+    "w": 256,
+    "h": 144,
+    "warmup": 8,
+    "frames": 36,
+    "batch": 3,
+    "rounds": 2,
+    "contact": 0
+  },
+  "scope": "Matched WL. Milliseconds per frame with queue completion every 3 frames, including all render passes. Contact shadows disabled.",
+  "cases": [
+    {
+      "name": "light-field",
+      "binCPU": {
+        "milliseconds": {
+          "n": 100,
+          "median": 0.17650000000000432,
+          "p95": 0.19995900000000688
+        },
+        "metrics": {
+          "droppedEntries": 0,
+          "overflowTiles": 320,
+          "overflowEntries": 97906,
+          "peakCandidates": 482,
+          "peakTile": 48
+        }
+      },
+      "runs": [
+        {
+          "round": 1,
+          "mode": "exhaustive",
+          "wall": 4.216666666997804,
+          "submit": {
+            "n": 36,
+            "median": 0.19999998807907104,
+            "p95": 0.30000001192092896
+          },
+          "gpu": {
+            "n": 36,
+            "median": 3.2768,
+            "p95": 4.194304
+          },
+          "info": {
+            "history": 45,
+            "restoredHistory": 0,
+            "historyDownloads": 0,
+            "historyBytes": 0,
+            "historyDrops": 0,
+            "frames": 45,
+            "extraLights": 4096,
+            "droppedEntries": 0,
+            "peakTile": 0,
+            "bytes": 466912,
+            "passes": 5,
+            "oit": false,
+            "peakCandidates": 0,
+            "overflowTiles": 0,
+            "overflowEntries": 0,
+            "lightBins": 0,
+            "lightUploads": 45,
+            "targetBytes": 5160960
+          },
+          "hash": "2947cec2"
+        },
+        {
+          "round": 1,
+          "mode": "clustered",
+          "wall": 1.4138888898822997,
+          "submit": {
+            "n": 36,
+            "median": 0.3999999761581421,
+            "p95": 0.5
+          },
+          "gpu": {
+            "n": 36,
+            "median": 0.589824,
+            "p95": 1.835008
+          },
+          "info": {
+            "history": 45,
+            "restoredHistory": 0,
+            "historyDownloads": 0,
+            "historyBytes": 0,
+            "historyDrops": 0,
+            "frames": 45,
+            "extraLights": 4096,
+            "droppedEntries": 0,
+            "peakTile": 48,
+            "bytes": 466912,
+            "passes": 5,
+            "oit": false,
+            "peakCandidates": 486,
+            "overflowTiles": 320,
+            "overflowEntries": 98654,
+            "lightBins": 45,
+            "lightUploads": 45,
+            "targetBytes": 5160960
+          },
+          "hash": "2947cec2",
+          "delta": {
+            "meanAbs": 0,
+            "pctOver16": 0,
+            "max": 0,
+            "psnr": null
+          }
+        },
+        {
+          "round": 2,
+          "mode": "clustered",
+          "wall": 1.4083333330021963,
+          "submit": {
+            "n": 36,
+            "median": 0.3999999761581421,
+            "p95": 0.5
+          },
+          "gpu": {
+            "n": 36,
+            "median": 0.589824,
+            "p95": 1.769472
+          },
+          "info": {
+            "history": 45,
+            "restoredHistory": 0,
+            "historyDownloads": 0,
+            "historyBytes": 0,
+            "historyDrops": 0,
+            "frames": 45,
+            "extraLights": 4096,
+            "droppedEntries": 0,
+            "peakTile": 48,
+            "bytes": 466912,
+            "passes": 5,
+            "oit": false,
+            "peakCandidates": 486,
+            "overflowTiles": 320,
+            "overflowEntries": 98654,
+            "lightBins": 45,
+            "lightUploads": 45,
+            "targetBytes": 5160960
+          },
+          "hash": "2947cec2"
+        },
+        {
+          "round": 2,
+          "mode": "exhaustive",
+          "wall": 4.341666666997804,
+          "submit": {
+            "n": 36,
+            "median": 0.19999998807907104,
+            "p95": 0.30000001192092896
+          },
+          "gpu": {
+            "n": 36,
+            "median": 3.342336,
+            "p95": 4.128768
+          },
+          "info": {
+            "history": 45,
+            "restoredHistory": 0,
+            "historyDownloads": 0,
+            "historyBytes": 0,
+            "historyDrops": 0,
+            "frames": 45,
+            "extraLights": 4096,
+            "droppedEntries": 0,
+            "peakTile": 0,
+            "bytes": 466912,
+            "passes": 5,
+            "oit": false,
+            "peakCandidates": 0,
+            "overflowTiles": 0,
+            "overflowEntries": 0,
+            "lightBins": 0,
+            "lightUploads": 45,
+            "targetBytes": 5160960
+          },
+          "hash": "2947cec2",
+          "delta": {
+            "meanAbs": 0,
+            "pctOver16": 0,
+            "max": 0,
+            "psnr": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "dense-lights",
+      "binCPU": {
+        "milliseconds": {
+          "n": 100,
+          "median": 0.028082999999696767,
+          "p95": 0.03408300000000963
+        },
+        "metrics": {
+          "droppedEntries": 0,
+          "overflowTiles": 320,
+          "overflowEntries": 46400,
+          "peakCandidates": 193,
+          "peakTile": 48
+        }
+      },
+      "runs": [
+        {
+          "round": 1,
+          "mode": "exhaustive",
+          "wall": 1.341666665342119,
+          "submit": {
+            "n": 36,
+            "median": 0.09999996423721313,
+            "p95": 0.20000004768371582
+          },
+          "gpu": {
+            "n": 36,
+            "median": 0.524288,
+            "p95": 1.703936
+          },
+          "info": {
+            "history": 45,
+            "restoredHistory": 0,
+            "historyDownloads": 0,
+            "historyBytes": 0,
+            "historyDrops": 0,
+            "frames": 45,
+            "extraLights": 193,
+            "droppedEntries": 0,
+            "peakTile": 0,
+            "bytes": 466912,
+            "passes": 5,
+            "oit": false,
+            "peakCandidates": 0,
+            "overflowTiles": 0,
+            "overflowEntries": 0,
+            "lightBins": 0,
+            "lightUploads": 45,
+            "targetBytes": 5160960
+          },
+          "hash": "5b8a03be"
+        },
+        {
+          "round": 1,
+          "mode": "clustered",
+          "wall": 1.288888888226615,
+          "submit": {
+            "n": 36,
+            "median": 0.10000002384185791,
+            "p95": 0.19999998807907104
+          },
+          "gpu": {
+            "n": 36,
+            "median": 0.524288,
+            "p95": 0.65536
+          },
+          "info": {
+            "history": 45,
+            "restoredHistory": 0,
+            "historyDownloads": 0,
+            "historyBytes": 0,
+            "historyDrops": 0,
+            "frames": 45,
+            "extraLights": 193,
+            "droppedEntries": 0,
+            "peakTile": 48,
+            "bytes": 466912,
+            "passes": 5,
+            "oit": false,
+            "peakCandidates": 193,
+            "overflowTiles": 320,
+            "overflowEntries": 46400,
+            "lightBins": 45,
+            "lightUploads": 45,
+            "targetBytes": 5160960
+          },
+          "hash": "5b8a03be",
+          "delta": {
+            "meanAbs": 0,
+            "pctOver16": 0,
+            "max": 0,
+            "psnr": null
+          }
+        },
+        {
+          "round": 2,
+          "mode": "clustered",
+          "wall": 1.2611111104488373,
+          "submit": {
+            "n": 36,
+            "median": 0.10000002384185791,
+            "p95": 0.20000004768371582
+          },
+          "gpu": {
+            "n": 36,
+            "median": 0.524288,
+            "p95": 1.703936
+          },
+          "info": {
+            "history": 45,
+            "restoredHistory": 0,
+            "historyDownloads": 0,
+            "historyBytes": 0,
+            "historyDrops": 0,
+            "frames": 45,
+            "extraLights": 193,
+            "droppedEntries": 0,
+            "peakTile": 48,
+            "bytes": 466912,
+            "passes": 5,
+            "oit": false,
+            "peakCandidates": 193,
+            "overflowTiles": 320,
+            "overflowEntries": 46400,
+            "lightBins": 45,
+            "lightUploads": 45,
+            "targetBytes": 5160960
+          },
+          "hash": "5b8a03be"
+        },
+        {
+          "round": 2,
+          "mode": "exhaustive",
+          "wall": 1.2944444451067183,
+          "submit": {
+            "n": 36,
+            "median": 0.09999996423721313,
+            "p95": 0.20000004768371582
+          },
+          "gpu": {
+            "n": 36,
+            "median": 0.524288,
+            "p95": 1.572864
+          },
+          "info": {
+            "history": 45,
+            "restoredHistory": 0,
+            "historyDownloads": 0,
+            "historyBytes": 0,
+            "historyDrops": 0,
+            "frames": 45,
+            "extraLights": 193,
+            "droppedEntries": 0,
+            "peakTile": 0,
+            "bytes": 466912,
+            "passes": 5,
+            "oit": false,
+            "peakCandidates": 0,
+            "overflowTiles": 0,
+            "overflowEntries": 0,
+            "lightBins": 0,
+            "lightUploads": 45,
+            "targetBytes": 5160960
+          },
+          "hash": "5b8a03be",
+          "delta": {
+            "meanAbs": 0,
+            "pctOver16": 0,
+            "max": 0,
+            "psnr": null
+          }
+        }
+      ]
+    }
+  ],
+  "adapter": {
+    "vendor": "apple",
+    "architecture": "metal-3",
+    "description": "",
+    "fallback": false
+  }
+}

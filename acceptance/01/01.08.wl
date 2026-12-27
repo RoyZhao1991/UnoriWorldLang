@@ -5,6 +5,9 @@ state saved:bool=false
 checkpoint when saveNow restore when loadNow
 on key "KeyS" down {saveNow=true;saved=true}
 on key "KeyR" down {if saved {loadNow=true}}
+// A dense contact cloud replays on the same fixed clock as the integer field.
+cloud {count:512,seed:715,emitter:"box",extent:[0.03,0.03,0.03],collision:0.125,contactLimit:512,
+       stiffness:0.08,restitution:0.5,radius:1.4,life:0}
 output steps:i32=0
 output first:i32=0
 storage tickNumber:[i32;1] from steps

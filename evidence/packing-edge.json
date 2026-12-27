@@ -1,0 +1,46 @@
+[
+  {
+    "time": 0.123,
+    "identicalRGBA": [
+      true,
+      true
+    ],
+    "changes": []
+  },
+  {
+    "time": 1.9,
+    "identicalRGBA": [
+      true,
+      true
+    ],
+    "changes": []
+  },
+  {
+    "time": 3.87,
+    "identicalRGBA": [
+      true,
+      false
+    ],
+    "changes": [
+      {
+        "x": 1479,
+        "y": 722,
+        "world": 0,
+        "babylon": 16777215,
+        "three": 16777215,
+        "ray": {
+          "i": 5088,
+          "cx": 12.125,
+          "cy": -4.125,
+          "h": 0.1015574886218023,
+          "enter": 25.01203079889545,
+          "exit": 25.011956645045178,
+          "overlap": -0.00007415385027087495,
+          "centreHit": false,
+          "topAtEntry": 713.7291124913017,
+          "bottomAtEntry": 722.4994589372698
+        }
+      }
+    ]
+  }
+]

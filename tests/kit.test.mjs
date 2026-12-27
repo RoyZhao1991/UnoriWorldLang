@@ -18,7 +18,9 @@ test('catalog lists real public declarations and resolves bilingual queries and 
     const lines=readFileSync(join(ROOT,'lib',mod.id.slice(4)+'.wl'),'utf8').split('\n');
     assert.equal(info[0].exports.length,lines.filter(line=>line.startsWith('pub ')).length);
     for(const d of info[0].exports){
-      assert.ok(lines[d.line-1].includes(d.signature));
+      // A declaration with many arguments can span more than one line.
+      const n=d.signature.split('\n').length;
+      assert.ok(lines.slice(d.line-1,d.line-1+n).join('\n').includes(d.signature),d.name);
       assert.ok(!d.signature.includes('$parent'));
     }
   }

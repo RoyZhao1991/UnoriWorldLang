@@ -462,7 +462,7 @@ export function check(entry, readFile, diags, overrides = {}) {
         const v = r.ref; if (v === null) { ex(s.e); return false; }
         if (r.k !== 'name' && r.k !== 'member') err('E0226', s.target.sp, 'cannot assign to this expression');
         else if (v?.k === 'local') { if (!v.mut) err('E0226', s.target.sp, `cannot assign to \`${v.name}\` because it is immutable`, v.loop ? 'loop variables cannot be changed' : v.param ? 'parameters are immutable; copy it into a `var`' : 'declare it with `var` instead of `let`', [{ msg: 'declared here', sp: v.sp }]); }
-        else if (v?.k === 'state') { if(v.decl.observe)err('E0226',s.sp,'frame statistics are read-only'); if(v.decl.port==='input')err('E0226',s.sp,'host inputs are read-only'); if (v.mod !== mod) err('E0226', s.target.sp, `state \`${v.name}\` can only be changed inside its own module`, 'export a function that changes it'); if (!v.rt) effect('state.write', s.sp, `writes state \`${v.name}\``); }
+        else if (v?.k === 'state') { if(v.residentStatus)err('E0226',s.sp,'mesh residency is read-only'); if(v.decl.observe)err('E0226',s.sp,'frame statistics are read-only'); if(v.decl.port==='input')err('E0226',s.sp,'host inputs are read-only'); if (v.mod !== mod) err('E0226', s.target.sp, `state \`${v.name}\` can only be changed inside its own module`, 'export a function that changes it'); if (!v.rt) effect('state.write', s.sp, `writes state \`${v.name}\``); }
         else if (v?.k === 'uniform') effect('uniform.write', s.sp, `sets uniform \`${v.name}\``);
         else if (v) err('E0226', s.target.sp, `cannot assign to ${v.k} \`${v.name ?? ''}\``);
         ex(s.e, t); if (s.op === '=') expect(s.e, t); else { s.sp0 = s.sp; const r2 = bin(s, s.op[0], s.target, s.e); if (!same(r2, t)) err('E0203', s.sp, `\`${s.op}\` would change the type from ${t.name} to ${r2.name}`); }
@@ -501,6 +501,15 @@ export function check(entry, readFile, diags, overrides = {}) {
         if (mesh && !!mesh.decl.count !== !!idx) err('E0229', s.mesh.sp, mesh.decl.count ? `\`${mesh.name}\` is a mesh array; pick one with \`${mesh.name}[i]\`` : `\`${mesh.name}\` is a single mesh, not an array`);
         expect(ex(s.at), struct(core.syms.get('Transform'))); if (s.tint) expect(ex(s.tint), T.vec4);
         if (mesh && mat) { const key = mesh.id + ':' + mat.id; if (!batches.has(key)) batches.set(key, { mesh, mat }); s.batch = batches.get(key); (cur.draws ??= new Set()).add(s.batch); }
+        if(s.radiance){
+          expect(ex(s.radiance),T.vec3);
+          if(!options.cinema||options.cinema.rayTriangles===0)
+            err('E0266',s.sp,'radiance needs cinema with nonzero rayTriangles capacity');
+          if(mesh?.decl.patch||mat?.fns.displace||residency.some(r=>r.mesh===mesh))
+            err('E0266',s.sp,'radiance needs a rigid indexed mesh without displacement or optional residency');
+          if(s.batch)s.batch.ray=true;
+          options.rayGeometry=true;
+        }
         s.idx = idx;
         if (!s.part) {s.fn=rt.syms.get(s.bake ? 'place_inst' : 'draw_inst'); callee(s.fn,s.sp);}
         return false;
@@ -569,7 +578,7 @@ export function check(entry, readFile, diags, overrides = {}) {
   // ---- driver
   core = load(resolve(LIB, 'core.wl'), null, []); rt = load(resolve(LIB, 'rt.wl'), null, []);
   const main = load(resolve(entry), null, []);
-  const options={},storage=[],kernels=[],readbacks=[];
+  const options={},storage=[],kernels=[],readbacks=[],residency=[];
   let presentation = null, program = null, sky = null; const world = [], entries = [];
   for (const m of order) for (const d of m.decls) if (d.nsp && d.name && !['use', 'on'].includes(d.k)) define(m, { k: d.k, name: d.name, pub: d.pub, decl: d, sp: d.nsp, ty: d.k === 'struct' ? { k: 'struct', name: d.name, mod: m, words: 0 } : null });
   for (const m of order) for (const s of m.syms.values()) if (s.k === 'struct') struct(s);
@@ -593,6 +602,10 @@ export function check(entry, readFile, diags, overrides = {}) {
     if (s.k === 'state') { s.rt = !!d.attrs.rt; states.push(s); }
     if (s.k === 'uniform') { s.slot = uniforms.push(s) - 1; s.ty = type(d.tyx, m); if (s.ty.words > 4 || !s.ty.words) err('E0232', s.sp, 'uniforms must be a scalar, vector or quat'); }
     if (s.k === 'const') consts.push(s);
+  }
+  for(const d of main.decls)if(d.k==='reside'){
+    const s=main.syms.get(d.status.v);
+    if(s?.k==='state')s.residentStatus=true;
   }
   const sampled=sampleDeclarations(consts,type,err);
   const arrayInit = (s, ty) => { const e = s.decl.e; if (e.ty || s.decl.attrs.baked) return; const save = [cur, scopes, mod]; cur = { direct: [], calls: [], arrayOk: ty.k === 'array' }; scopes = [new Map()]; mod = s.mod; ex(e, ty); expect(e, ty); checkContext({ name: s.name, ...cur }, 'pure'); s.initFns = cur.calls; [cur, scopes, mod] = save; };
@@ -667,6 +680,22 @@ export function check(entry, readFile, diags, overrides = {}) {
       if(m!==main||d.pub||options[d.k])err('E0260',d.sp,d.k+' must occur once in the main module');
       options[d.k]=worldOptions(d,diags);
     }
+    if(d.k==='reside'){
+      const mesh=main.syms.get(d.mesh.v),want=main.syms.get(d.want.v),status=main.syms.get(d.status.v);
+      if(m!==main||d.pub||mesh?.k!=='mesh'||mesh.decl.patch){
+        err('E0265',d.sp,'reside needs an indexed mesh or mesh array in main');continue;
+      }
+      const valid=(s,el)=>{
+        if(s?.k!=='state')return false;
+        const t=stateType(s);
+        return mesh.decl.count?t.k==='array'&&t.el===el&&t.n===mesh.count:t===el;
+      };
+      const shape=name=>mesh.decl.count?'['+name+';'+mesh.count+']':name;
+      if(!valid(want,T.bool))err('E0265',d.want.sp,'expected '+shape('bool')+' state or input');
+      else if(!valid(status,T.i32)||status.decl.port==='input')err('E0265',d.status.sp,'expected '+shape('i32')+' state or output');
+      else if(residency.some(r=>r.mesh===mesh||r.status===status))err('E0265',d.sp,'only one residency owner per mesh and status');
+      else residency.push({mesh,want,status});
+    }
     if(d.observe){
       if(m!==main||d.pub||options.observe||m.syms.has('FrameStats'))
         err('E0264',d.sp,'observe binds one read-only core FrameStats in the main module');
@@ -687,7 +716,7 @@ export function check(entry, readFile, diags, overrides = {}) {
       }
       const src=storage.find(b=>b.name===source.v),dst=m.syms.get(target.v);
       if(!src){bad('expected a declared GPU storage buffer',source);continue;}
-      if(dst?.k!=='state'||dst.decl.port==='input'){
+      if(dst?.k!=='state'||dst.decl.port==='input'||dst.residentStatus){
         bad('readback requires a writable state or output',target);continue;
       }
       const ty=stateType(dst),el=ty.k==='array'?ty.el:ty,count=ty.k==='array'?ty.n:1;
@@ -785,6 +814,16 @@ export function check(entry, readFile, diags, overrides = {}) {
     const count=key==='field'?(Array.isArray(options.cloud.dims)?options.cloud.dims.reduce((a,b)=>a*b,1):Infinity):(options.cloud.count??100000);
     if(!buf||buf.type!==kind||buf.count<count)err('E0260',main.decls.find(d=>d.k==='cloud').sp,'cloud.'+key+' needs a '+kind+' storage entry per point or field cell');
   }
+  if(options.cinema?.lights||options.cinema?.lightCount){
+    const {lights,lightCount}=options.cinema,d=main.decls.find(d=>d.k==='cinema');
+    const data=main.syms.get(lights),count=main.syms.get(lightCount);
+    const t=data?.k==='state'&&stateType(data);
+    if(t?.k!=='array'||t.el!==T.vec4||t.n%2||t.n>8192)
+      err('E0260',d.spans.get('lights')??d.sp,'cinema.lights needs a main [vec4; 2*N] state for 1..4096 point lights');
+    else if(count?.k!=='state'||stateType(count)!==T.i32)
+      err('E0260',d.spans.get('lightCount')??d.sp,'cinema.lightCount needs a main i32 state or input');
+    else options.cinemaLights={data,count,capacity:t.n/2};
+  }
   const stagingWords=Math.max(...['start','tick'].map(rate=>readbacks.reduce((n,r)=>n+(r.rate===rate?r.words:0),0)));
   const computeBytes=stagingWords*4+storage.reduce((n,b)=>n+b.width*(b.capacity??b.count)*(b.immutable?4:8),0)+
     kernels.reduce((n,k)=>n+256*(k.rank?.passes??0),0);
@@ -792,8 +831,9 @@ export function check(entry, readFile, diags, overrides = {}) {
   const parts=fns.filter(f=>f.decl?.part);
   parts.forEach((f,i)=>{f.partId=i+1; entries.push([f,'part']);});
   for (const f of fns) if (f.body) body(f);
+  if(options.rayGeometry&&rt.rawInstances)err('E0266',[main.file,0,1],'use place and draw with radiance instead of numeric instance slots');
   for (const [f, c] of entries) checkContext(f, c);
   if (!presentation && !handlers.some(h => h.on === 'view') && !diags.errors.length) err('E0239', [main.file, 0, 1], 'this program never draws anything', 'add an `on view(alpha) { camera { ... } }` block');
   if (diags.errors.length) throw new CompileError(diags);
-  return { main, ...options, storage, kernels, readbacks, presentation, modules: order, core, rt, fns, parts, meshes, meshCount: meshId, materials, textures,states, consts, uniforms, events, handlers, batches: [...batches.values()], keys, strings, program: { title: main.name, tick_rate: 60, frame_ms: 16.6, lod_px: 1, triangles: 2000000, draws: 1000, ...program }, sky, world, reflection, penumbra, shafts, rain, localFog };
+  return { main, ...options, storage, kernels, readbacks, residency, presentation, modules: order, core, rt, fns, parts, meshes, meshCount: meshId, materials, textures,states, consts, uniforms, events, handlers, batches: [...batches.values()], keys, strings, program: { title: main.name, tick_rate: 60, frame_ms: 16.6, lod_px: 1, triangles: 2000000, draws: 1000, ...program }, sky, world, reflection, penumbra, shafts, rain, localFog };
 }

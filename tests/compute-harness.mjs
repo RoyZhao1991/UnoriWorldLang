@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {pathToFileURL} from 'node:url';
 import {compile} from '../src/compile.mjs';
 import {webPage} from '../src/web.mjs';
-import {ROOT,build} from './util.mjs';
+import {ROOT,build,mem,src} from './util.mjs';
 import {launch} from './browser.mjs';
 
 export async function harness(t){
@@ -16,7 +16,9 @@ export async function harness(t){
   let k=0;
   return async (code,run,release=false)=>{
     const file=join(dir,'case'+(k++)+'.html'),opts={portable:true,release};
-    const c=code instanceof URL?compile(code.pathname,opts):/^\d{2}\.\d{2}$/.test(code)?compile(join(ROOT,'acceptance',code.slice(0,2),code+'.wl'),opts):typeof code==='number'?compile(join(ROOT,'acceptance/01/01.0'+code+'.wl'),opts):build(code,opts);
+    // Full scenes already declare a camera. Only snippets use build(),
+    // which supplies a default view at the end of the compilation unit.
+    const c=typeof code?.source==='string'?compile(mem,{...src(code.source),...opts}):code instanceof URL?compile(code.pathname,opts):/^\d{2}\.\d{2}$/.test(code)?compile(join(ROOT,'acceptance',code.slice(0,2),code+'.wl'),opts):typeof code==='number'?compile(join(ROOT,'acceptance/01/01.0'+code+'.wl'),opts):build(code,opts);
     writeFileSync(file,webPage(c));
     const p=await b.page(pathToFileURL(file).href+(release?'?size=320x180':'?manual=1&size=320x180'));
     try{

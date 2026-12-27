@@ -56,6 +56,15 @@ test('any other refusal ships the unoptimized code', () => {
   const lose = l => l.flatMap(s => s.o === 'st' ? [] : [{ ...s, ...(s.th && { th: lose(s.th), el: lose(s.el) }), ...(s.body && { body: lose(s.body) }) }]);
   const c = build(GUARD, { verify: (x, y) => { y.exports.tick.body = lose(y.exports.tick.body); return validate(x, y); } }); assert.equal(c.proof.ok, false); assert.match(c.proof.errors[0].message, /store/); assert.deepEqual(Buffer.from(c.wasm), Buffer.from(build(GUARD, { opt: false }).wasm));
 });
+test('a refused optimizer also discards direct mesh welding and static packing',()=>{
+  const code='use f from "std/form"\nmesh Box{f.box(vec3(0.0),vec3(1.0),NO_ROTATION)}\n'+
+    'material Ink display{surface(f){return Surface{albedo:vec3(1.0),normal:f.normal}}}\n'+
+    'world{for i in 0..8{place Box with Ink at Transform{pos:vec3(f32(i),0.0,0.0)}}}';
+  const reference=build(code,{opt:false,portable:true,release:true});
+  const fail=build(code,{portable:true,release:true,verify:()=>({ok:false,refusedSites:[],errors:[{message:'test refusal'}]})});
+  assert.equal(fail.proof.ok,false);assert.deepEqual(fail.wasm,reference.wasm);
+  assert.deepEqual(fail.wgsl,reference.wgsl);
+});
 test('sabotaged optimizer output is always refused', () => { // edits that change behaviour whatever the surrounding code is
   for (const file of [FILM, GAME]) compile(file, { verify: (a, b) => {
     const r = rng(31), spots = [], look = l => l.forEach((s, i) => { if (s.o === 'st') spots.push(['store removed', () => l.splice(i, 1), () => l.splice(i, 0, s)], ['store moved', () => { s.off += 4; }, () => { s.off -= 4; }]); if (s.o === 'ret' && s.es.length) spots.push(['return changed', () => { s.es = [{ o: 'c', t: s.es[0].t, v: 12345 }, ...s.es.slice(1)]; s.was = 1; }, null]); if (s.o === 'for') spots.push(['loop shortened', () => { s.keep = s.hi; s.hi = { o: 'b', op: 'i32.sub', t: 'i32', a: s.hi, b: { o: 'c', t: 'i32', v: 1 } }; }, () => { s.hi = s.keep; }]); if (s.o === 'trap') spots.push(['trap removed', () => l.splice(i, 1), () => l.splice(i, 0, s)]); if (s.o === 'if' && s.th.some(x => x.o === 'st')) spots.push(['branches swapped', () => { [s.th, s.el] = [s.el, s.th]; }, () => { [s.th, s.el] = [s.el, s.th]; }]); for (const k of ['th', 'el', 'body']) if (s[k]) look(s[k]); });

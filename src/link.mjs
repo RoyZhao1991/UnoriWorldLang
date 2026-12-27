@@ -110,8 +110,12 @@ function textureLayout(prog,meta,diags,light) {
   return pages.reduce((n,p)=>Math.max(n,p.length),0);
 }
 
+export function usesWorld(prog){
+  return !!(prog.universe||prog.residency?.length||prog.cinema||prog.cloud||prog.storage?.length||prog.observe||prog.checkpoint);
+}
+
 export function link(prog,meta,diags,light) {
-  if (!prog.universe&&!prog.cinema&&!prog.cloud&&!prog.storage?.length && !meta.mats.length && !meta.sky && !prog.localFog && !meta.patches.length) return meta.code;
+  if (!usesWorld(prog) && !meta.mats.length && !meta.sky && !prog.localFog && !meta.patches.length) return meta.code;
   const stages=prog.reflection ? ['vs','sh','fs','mv','mf'] : ['vs','sh','fs'];
   // Displacement and user varyings select the vertex program. Share it across
   // different surface finishes, including the entire depth-only pipeline.

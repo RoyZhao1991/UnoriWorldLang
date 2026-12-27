@@ -33,6 +33,19 @@ function nearArray(actual,expected,tolerance=1e-6){
     'component '+k+' expected '+expected[k]+' received '+actual[k]);
 }
 
+test('mesh_triangles follows indexed winding, accepts forward references and checks exact arity and length',()=>{
+  const asset={'plane.obj':'v 1 0 0\nv 0 1 0\nv 0 0 1\nv 0 0 0\nf 1 3 2\nf 2 4 1\n'};
+  const src=(n,args)=>'const corners:[vec4;'+n+']=mesh_triangles('+args+')\nmesh Plane from "plane.obj"';
+  const indices=[1,0,0,1, 0,0,1,1, 0,1,0,1, 0,1,0,1, 0,0,0,1, 1,0,0,1];
+  for(const opt of [false,true])assert.deepEqual([...open(build(src(6,'Plane'),{opt},asset)).data('corners')],indices);
+  assert.throws(()=>build(src(5,'Plane'),{},asset),/E0262.*requires \[vec4; 6\]/);
+  for(const args of ['','Plane,Plane','Plane[1]'])assert.throws(()=>build(src(6,args),{},asset),/E0262/);
+  const box=open(build('use s from "std/stock"\nconst corners:[vec4;36]=mesh_triangles(s.Block)')).data('corners');
+  const unique=new Set();
+  for(let k=0;k<box.length;k+=4){unique.add(box.slice(k,k+3).join(','));assert.equal(box[k+3],1);}
+  assert.equal(unique.size,8);
+});
+
 test('04.01 area, cavity and disconnected solid volume ratios are stable through optimization and reinitialization',()=>{
   const a=acceptance('04.01');
   assert.equal(a.read('invalid'),0);

@@ -24,7 +24,7 @@ const USAGE = `UnoriWorldLang (wl)
   wl keygen --name NAME [--import encrypted.pem]     create or import a local P-256 key
   wl check-signature <file> [--key public.pub] [--json]  offline HTML/Wasm verification
   wl run     <file.wl> [--port 8420] [-O0]            serve locally; rebuild on input changes
-  wl exec    <file.wl> [--ticks 600] [-O0]            run the simulation headless and print its state
+  wl exec    <file.wl> [--ticks 600] [-O0] [--gpu]    run headless (Chrome automatic for readback/checkpoint)
   wl verify  <file.wl> [--json]                       prove the optimized code equivalent; list every check site
   wl contract <file.wl>                               run presentation behaviour checks separately
   wl refs     <file.wl> --id NAME                      find references in presentation literals
@@ -32,7 +32,7 @@ const USAGE = `UnoriWorldLang (wl)
   wl inspect <file.wl> [--ir|--wgsl|--proofs|--meta|--parts] [-O0]   compiler output (default: build report)`;
 
 export function serve(entry, { port = 0, ...options } = {}) {
-  const types = { html: 'text/html', js: 'text/javascript', wgsl: 'text/plain' }, files = { '/cinema.js':'cinema.js', '/': 'index.html', '/host.js': 'host.js', '/quality.js': 'quality.js', '/vector.js': 'vector.js', '/textures.js':'textures.js', '/ink.js':'ink.js', '/ports.js':'ports.js', '/render.js': 'render.js', '/device.js':'device.js', '/rig.js':'rig.js', '/patches.js':'patches.js', '/post.wgsl': 'post.wgsl' };
+  const types = { html: 'text/html', js: 'text/javascript', wgsl: 'text/plain' }, files = { '/ray-geometry.js':'ray-geometry.js', '/cinema.js':'cinema.js', '/': 'index.html', '/host.js': 'host.js', '/quality.js': 'quality.js', '/vector.js': 'vector.js', '/textures.js':'textures.js', '/ink.js':'ink.js', '/ports.js':'ports.js', '/render.js': 'render.js', '/device.js':'device.js', '/rig.js':'rig.js', '/patches.js':'patches.js', '/post.wgsl': 'post.wgsl' };
   // Keep one successful build. Compare content, including transitive
   // imports and external meshes, even after a same-size rapid edit.
   let cached;
@@ -75,6 +75,74 @@ export function instantiate(c) {
   return { X, i32, f32, meta: M, init: () => guard(X.init), tick: () => guard(X.tick), view: (a = 0, w = 1280, h = 720) => guard(() => X.view(a, w, h)), key: (k, d) => guard(() => X.key(M.keys[k], d)), pointer: (...a) => guard(() => X.pointer(...a)), drain: () => drainCommands(i32, f32, M.layout, M.strings),
     state(n) { const s = M.state[n], v = Array.from((/i32|bool/.test(s.type) ? i32 : f32).subarray(s.addr >> 2, (s.addr >> 2) + s.words)); return v.length === 1 ? v[0] : v; },
     hash() { const [a, b] = M.stateRange; let h = 2166136261; for (let i = a >> 2; i < b >> 2; i++) h = Math.imul(h ^ i32[i], 16777619); return (h >>> 0).toString(16); } };
+}
+
+function execTicks(args) {
+  let ticks=600,seen=false;
+  for(let i=0;i<args.length;i++){
+    const option=args[i];
+    if(option==='--ticks'){
+      const value=args[++i];
+      if(seen || !/^\d+$/.test(value??'') || !Number.isSafeInteger(Number(value)))
+        throw Error('--ticks requires one non-negative safe integer in decimal notation');
+      ticks=Number(value);
+      seen=true;
+    }else if(!['--gpu','-O0','--verify'].includes(option))throw Error('Invalid exec option: '+option);
+  }
+  return ticks;
+}
+
+// Also runs inside the offline page. Keep the full state in its Wasm memory,
+// even for multi-million-element tables. Only the preview crosses DevTools.
+function stateLines({meta,i32,f32}) {
+  return Object.entries(meta.state).map(([name,{addr,words,type}])=>{
+    const start=addr>>2,view=/i32|bool/.test(type)?i32:f32;
+    const preview=view.subarray(start,start+Math.min(words,8)).join(', ');
+    return name+' = '+preview+(words>8?', ... ('+words+' words)':'');
+  });
+}
+
+async function execute(c,ticks,gpu) {
+  if(!gpu && !c.meta.compute?.readbacks?.length && !c.meta.checkpoint && !c.meta.residency){
+    const p=instantiate(c);
+    p.init();
+    for(let i=0;i<ticks;i++){
+      p.tick();
+      for(const line of p.drain().prints)console.log(line);
+    }
+    return {lines:stateLines(p),hash:p.hash()};
+  }
+  const {withManualPage}=await import('./src/chrome.mjs');
+  return withManualPage(previewPage(c),async page=>{
+    // Batch long runs so a slow GPU cannot consume the entire DevTools
+    // timeout in one request, and flush printed lines in execution order.
+    let remaining=ticks;
+    do{
+      const count=Math.min(remaining,128);
+      // Residency is decided by the union of visible levels and prefetches.
+      // Give each simulated step a view in programs that consume its status.
+      const trap=await page.ev(`(async()=>{
+        if(wl.prog.meta.residency){
+          for(let i=0;i<${count} && !wl.trap;i++){
+            await wl.step(1);
+            if(wl.prog.sections.detail){
+              wl.prog.X.view(0,960,540);
+              await wl.prog.sections.detail.request(true);
+              wl.frame(0,true);
+            }else wl.frame(0);
+          }
+        }else await wl.step(${count});
+        return wl.trap;
+      })()`,120000);
+      for(const entry of page.log.splice(0)){
+        if(entry.type==='log')console.log(entry.text);
+        else page.log.push(entry);
+      }
+      if(trap)throw Error('trap: '+trap);
+      remaining-=count;
+    }while(remaining>0);
+    return page.ev(`({lines:(${stateLines})(wl.prog),hash:wl.hash()})`);
+  });
 }
 
 async function main([cmd, file, ...rest]) {
@@ -171,6 +239,7 @@ async function main([cmd, file, ...rest]) {
   if (cmd === 'check') { const d = checkOnly(file); if (flag('--json')) console.log(JSON.stringify(d.json(), null, 2)); else console.log(d.list.length ? d.render() + `\n\n${d.errors.length} error(s), ${d.list.length - d.errors.length} warning(s)` : 'ok'); process.exit(d.errors.length ? 1 : 0); }
   if (cmd === 'run') { const s = await serve(file, { port: +arg('--port', 8420), opt }); console.log(`${file} at ${s.url}  (edit the source and reload; Ctrl+C stops)`); return; }
   if (!['web', 'build', 'exec', 'inspect', 'verify'].includes(cmd)) { console.error(`unknown command ${cmd}\n${USAGE}`); process.exit(2); }
+  const ticks=cmd==='exec'?execTicks(rest):0;
   const assetNotices=[];
   for(let i=0;i<rest.length;i++)if(rest[i]==='--notice'){
     if(!['build','web'].includes(cmd)||!rest[i+1]||rest[i+1].startsWith('-'))throw Error('--notice requires a file and web or build');
@@ -223,7 +292,11 @@ async function main([cmd, file, ...rest]) {
   if (cmd === 'verify') {
     const sites = proof.siteReport(c); if (flag('--json')) return console.log(JSON.stringify({ ok: c.proof.ok, kept: c.proof.kept, stats: c.proof.stats, sites }, null, 1));
     for (const s of sites) console.log(`${s.status.padEnd(11)}  ${s.path}:${s.line}:${s.col}  ${s.msg}${s.agrees ? '' : `  (the validator says ${s.checked})`}`); return console.log(Object.entries(c.report.sites).map(([k, n]) => `${n} ${k}`).join(', ')); }
-  if (cmd === 'exec') { const p = instantiate(c); p.init(); const n = +arg('--ticks', 600); for (let i = 0; i < n; i++) { p.tick(); p.drain().prints.forEach(x => console.log(x)); } for (const k of Object.keys(c.meta.state)) { const v = p.state(k); console.log(`${k} = ${Array.isArray(v) ? v.slice(0, 8).join(', ') + (v.length > 8 ? `, ... (${v.length} words)` : '') : v}`); } console.log(`state hash ${p.hash()} after ${n} ticks`); }
+  if (cmd === 'exec') {
+    const {lines,hash}=await execute(c,ticks,flag('--gpu'));
+    for(const line of lines)console.log(line);
+    console.log(`state hash ${hash} after ${ticks} ticks`);
+  }
   if (cmd === 'inspect') {
     if (flag('--ir')) return console.log(dumpIr(c.ir)); if (flag('--wgsl')) return console.log(c.wgsl);
     if (flag('--parts')) return console.log(JSON.stringify(c.parts,null,2));
@@ -233,4 +306,8 @@ async function main([cmd, file, ...rest]) {
     console.log(JSON.stringify(c.report, null, 2));
   }
 }
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main(process.argv.slice(2)).catch(e => { console.error(e instanceof CompileError || e.message.startsWith('trap') || e.code ? e.message : e.stack); process.exit(1); });
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main(process.argv.slice(2)).catch(e => {
+  if(process.argv[2]==='exec' && !(e instanceof CompileError))console.error('wl exec: '+e.message);
+  else console.error(e instanceof CompileError || e.message.startsWith('trap') || e.code ? e.message : e.stack);
+  process.exit(1);
+});

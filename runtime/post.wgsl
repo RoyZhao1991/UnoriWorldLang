@@ -14,6 +14,8 @@ fn ign(p: vec2f) -> f32 { return fract(52.9829189 * fract(dot(p, vec2f(0.0671105
 fn ray_dir(uv: vec2f) -> vec3f { let n = uv * vec2f(2.0, -2.0) + vec2f(-1.0, 1.0); return F[7].xyz + F[5].xyz * n.x + F[6].xyz * n.y; }
 // Two half-floats preserve sub-millimetre contact detail even at distance.
 fn view_z(cell:vec2i)->f32 {
+  // 62000 rounds to 62016 in the normal rg16float distance attachment.
+  if (EMPTY_DEPTH) { return 62016.0; }
   let data=textureLoad(zTex,cell,0);
   return select(data.x+data.y,data.x,SCREEN_RAYS);
 }
@@ -473,7 +475,9 @@ fn mist_at(uv:vec2f,z:f32)->vec4f {
                dot(textureGather(2,localAir,smp,uv),weights),dot(textureGather(3,localAir,smp,uv),weights));
 }
 /*end-local-fog*/
-@fragment fn grade_fs(i: Full) -> @location(0) vec4f {
+@fragment fn grade_fs(i: Full) -> @location(0) vec4f {return encode_output(i,false);}
+@fragment fn preview_fs(i: Full) -> @location(0) vec4f {return encode_output(i,true);}
+fn encode_output(i: Full, preview:bool) -> vec4f {
   let z = view_z(vec2i(i.pos.xy));
   /*coverage*/
   var h=vec2f(1.0,0.0);
@@ -532,7 +536,20 @@ fn mist_at(uv:vec2f,z:f32)->vec4f {
   }
   /*end-local-fog*/
   c = c * F[12].x * F[13].xyz; c = mix(vec3f(dot(c, vec3f(0.2126, 0.7152, 0.0722))), c, F[12].w);
-  c = aces(max(c, vec3f(0.0)) * 1.4); let q = i.uv - 0.5; c *= 1.0 - F[12].z * smoothstep(0.15, 0.95, dot(q, q) * 2.4); c *= 1.0 - F[13].w;
+  c = max(c, vec3f(0.0));
+  if (CURVE == 0) { c = aces(c * (1.4 / HEADROOM)) * HEADROOM; }
+  else if (CURVE == 1) { c = min(c, vec3f(HEADROOM)); }
+  else { c = c / (1.0 + c / HEADROOM); }
+  let q = i.uv - 0.5; c *= 1.0 - F[12].z * smoothstep(0.15, 0.95, dot(q, q) * 2.4); c *= 1.0 - F[13].w;
   c=display.rgb+(1.0-display.a)*c;
-  let s = select(1.055 * pow(c, vec3f(1.0 / 2.4)) - 0.055, c * 12.92, c < vec3f(0.0031308)); return vec4f(s + (ign(i.pos.xy) - 0.5) / 255.0, 1.0);
+  // The scene and display overlays share linear sRGB primaries. Change
+  // primaries once, before the common extended sRGB transfer function.
+  if (P3 && !preview) {
+    c = mat3x3f(0.82246197,0.03319420,0.01708263,
+                0.17753803,0.96680580,0.07239744,
+                0.0,0.0,0.91051993) * c;
+  }
+  let s = select(1.055 * pow(c, vec3f(1.0 / 2.4)) - 0.055, c * 12.92, c < vec3f(0.0031308));
+  if (HEADROOM > 1.0 && !preview) { return vec4f(s,1.0); }
+  return vec4f(s + (ign(i.pos.xy) - 0.5) / 255.0, 1.0);
 }

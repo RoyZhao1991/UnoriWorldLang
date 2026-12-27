@@ -43,6 +43,22 @@ export function bakeSamples(prog,raw,diags){
       continue;
     }
     const n=s.ty.n;
+    if(s.meshSample.triangles){
+      // Preserve original triangle order, including deliberately repeated
+      // corners. Primitive IDs are stable across renderer LOD and BVH passes.
+      if(n!==geometry.idx.length){
+        fail(s,'mesh_triangles('+mesh.name+') requires [vec4; '+geometry.idx.length+']');continue;
+      }
+      const out=new Float32Array(4*n);
+      for(let i=0;i<n;i++){
+        const k=geometry.idx[i]*3;
+        out[4*i]=geometry.pos[k];out[4*i+1]=geometry.pos[k+1];
+        out[4*i+2]=geometry.pos[k+2];out[4*i+3]=1;
+      }
+      if(!out.every(Number.isFinite))fail(s,'mesh_triangles needs finite f32 positions');
+      else add(s,out);
+      continue;
+    }
     try{
       const a=sample(geometry,n,mode,{view:view??[0,0,1]});
       if(!a.every(Number.isFinite))throw RangeError('sampled point outside finite f32 range');

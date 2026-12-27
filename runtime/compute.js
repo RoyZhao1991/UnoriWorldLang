@@ -1,8 +1,10 @@
 // Each stage sees its inputs as they were on entry, including its own destination.
-// Commands are submitted in program order. No staging readback in normal playback.
-export async function createCompute(device,plan,cpu) {
+// Commands are submitted in program order. Only readback, snapshots and
+// explicitly enabled telemetry transfer data back to the host.
+export async function createCompute(device,plan,cpu,observe=false) {
   const U=GPUBufferUsage, q=device.queue, buffers=new Map(),jobs=new Map();
-  const stats={bytes:0,uploaded:0,downloaded:0,dispatches:0,sortPasses:0};
+  const stats={bytes:0,uploaded:0,downloaded:0,dispatches:0,sortPasses:0,
+    tickGpuMs:-1,frameGpuMs:-1,timingBytes:0};
   const counters={start:0,tick:0,frame:0,manual:0};
   const buffer=(label,size,usage=U.STORAGE|U.COPY_SRC|U.COPY_DST)=>device.createBuffer({label,size,usage});
   const get=name=>{const b=buffers.get(name);if(!b)throw Error('Unknown storage '+name);return b;};
@@ -37,6 +39,66 @@ export async function createCompute(device,plan,cpu) {
     }
     jobs.set(j.name,job);
   }
+  // The queue executes each resolve and copy before the next pass can
+  // overwrite the shared timestamp pair. Give each rate its own read slots
+  // so several simulation ticks cannot starve the frame sample.
+  function makeTimers(){
+    const timers={};
+    for(const rate of ['tick','frame']){
+      if(!plan.jobs?.some(j=>j.rate===rate))continue;
+      const slots=Array.from({length:2},()=>({
+        busy:false,read:buffer(rate+' timing',16,U.COPY_DST|U.MAP_READ)
+      }));
+      timers[rate]={key:rate+'GpuMs',slots,issued:0,accepted:0};
+      stats.timingBytes+=slots.length*16;
+    }
+    if(!timers.tick&&!timers.frame)return;
+    const querySet=device.createQuerySet({type:'timestamp',count:2});
+    const resolve=buffer('compute timing',16,U.QUERY_RESOLVE|U.COPY_SRC);
+    const descriptor={timestampWrites:{querySet,beginningOfPassWriteIndex:0,endOfPassWriteIndex:1}};
+    stats.timingBytes+=16;
+    function copy(enc,slot){
+      enc.resolveQuerySet(querySet,0,2,resolve,0);
+      enc.copyBufferToBuffer(resolve,0,slot.read,0,16);
+    }
+    async function sample(timer,slot){
+      const sequence=++timer.issued;
+      slot.busy=true;
+      try{
+        await slot.read.mapAsync(GPUMapMode.READ);
+      }catch{
+        // Device loss or destruction can cancel a pending mapping.
+        slot.busy=false;
+        return;
+      }
+      if(closed)return;
+      try{
+        if(sequence<=timer.accepted)return;
+        const pair=new BigUint64Array(slot.read.getMappedRange());
+        if(pair[1]<pair[0])return;
+        timer.accepted=sequence;
+        stats[timer.key]=Number(pair[1]-pair[0])/1e6;
+      }finally{
+        slot.read.unmap();
+        slot.busy=false;
+      }
+    }
+    function reset(){
+      // A mapping started before a rewind must not publish afterwards.
+      for(const timer of Object.values(timers)){
+        timer.accepted=timer.issued;
+        stats[timer.key]=-1;
+      }
+    }
+    function destroy(){
+      reset();
+      for(const timer of Object.values(timers))for(const slot of timer.slots)slot.read.destroy();
+      resolve.destroy();
+      querySet.destroy();
+    }
+    return {timers,descriptor,copy,sample,reset,destroy};
+  }
+  const timing=observe&&device.features.has('timestamp-query')?makeTimers():null;
   function submit(rate,dt=0,name){
     if(!Number.isFinite(dt)||dt<0)throw RangeError('Invalid step duration');
     const stages=name?[jobs.get(name)]:[...jobs.values()].filter(j=>j.rate===rate);
@@ -44,7 +106,8 @@ export async function createCompute(device,plan,cpu) {
     if(!stages.length)return;
     ints[0]=counters[rate]++;floats[1]=dt;
     q.writeBuffer(stamp,0,tile);
-    const enc=device.createCommandEncoder(),pass=enc.beginComputePass();
+    const timer=timing?.timers[rate],slot=timer?.slots.find(s=>!s.busy);
+    const enc=device.createCommandEncoder(),pass=enc.beginComputePass(slot?timing.descriptor:undefined);
     for(const j of stages){
       const to=j.dst,inputs=j.inputs;
       const key=inputs.reduce((a,b)=>a*2+b.slot,to.slot);
@@ -67,7 +130,11 @@ export async function createCompute(device,plan,cpu) {
       }
       to.slot^=1;
     }
-    pass.end();q.submit([enc.finish()]);
+    pass.end();
+    if(slot)timing.copy(enc,slot);
+    q.submit([enc.finish()]);
+    // Never wait for an observation, even when all staging slots are busy.
+    if(slot)void timing.sample(timer,slot);
   }
   function span(b,offset,n){
     if(!Number.isInteger(offset)||!Number.isInteger(n)||offset<0||n<0||offset+n>b.count)throw RangeError('Invalid storage range for '+b.name);
@@ -186,6 +253,7 @@ fn before(a:u32,b:u32)->bool{
   }
   function restore(state){
     validate(state);
+    timing?.reset();
     let i=0;
     for(const b of buffers.values()){const a=state.data[i++];if(!b.immutable)write(b.name,a,0,true);}
     // Compare future CPU edits against the restored mirror, never against
@@ -197,7 +265,8 @@ fn before(a:u32,b:u32)->bool{
     for(const key of Object.keys(counters))counters[key]=state.steps[key];
   }
   function destroy(){
-    closed=true;staging?.destroy();stamp.destroy();
+    if(closed)return;
+    closed=true;timing?.destroy();staging?.destroy();stamp.destroy();
     for(const job of jobs.values())job.params?.destroy();
     for(const b of buffers.values())for(const part of b.pair)part.destroy();
     for(const v of sorts.values()){v.params.destroy();v.ids.destroy();}

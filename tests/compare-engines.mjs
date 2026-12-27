@@ -26,15 +26,16 @@ const [spacing,sx,sy,sz,amp,fx,fy]=grid;
 const reference=scale===1?'world':'worldGPU';
 const frames=Number(process.env.SAMPLES??120);
 assert.ok(Number.isSafeInteger(frames)&&frames>0);
-const opt=process.env.WL_OPT!=='0';
+const opt=process.env.WL_OPT!=='0',packStatic=process.env.WL_PACK_STATIC!=='0';
 const source=readFileSync(new URL('./fixtures/direct-grid.wl',import.meta.url),'utf8').trimEnd();
 const buildStats={};
 function compileWL(key,code){
-  const c=compile(mem,{...src(code),portable:true,opt});
+  const c=compile(mem,{...src(code),portable:true,opt,packStatic});
   const html=webPage(c);
   buildStats[key]={compileMs:c.ms.total,sourceBytes:Buffer.byteLength(code),
     wasmBytes:c.wasm.byteLength,htmlBytes:Buffer.byteLength(html),
-    wasmMemoryBytes:c.report.memoryBytes,geometryBytes:c.report.geometry.backingBytes};
+    wasmMemoryBytes:c.report.memoryBytes,geometryBytes:c.report.geometry.backingBytes,layout:c.report.direct,
+    staticUploadBytes:c.meta.nStatic*(c.report.direct?.gpuBytesPerStatic??64)};
   return html;
 }
 const wl=scale===1&&compileWL('world',source);
@@ -164,7 +165,7 @@ const srv=createServer((req,res)=>{
 });
 await new Promise(ok=>srv.listen(0,'127.0.0.1',ok));
 const b=await launch({width,height,developer:profile,flags:profile?['--disable-dawn-features=timestamp_quantization']:[]});
-const report={buildStats,setupMs:{},width,height,count,profile,opt,eye,grid,backend:'WebGPU',three:version('three'),babylon:version('@babylonjs/core'),frames,
+const report={buildStats,packStatic,setupMs:{},width,height,count,profile,opt,eye,grid,backend:'WebGPU',three:version('three'),babylon:version('@babylonjs/core'),frames,
   description:`single unlit white material, ${X}x${Y} dynamic boxes, no MSAA or post, fixed resolution, all visible, one instanced draw per scene`,
   timings:{},quality:{}};
 const shots={};

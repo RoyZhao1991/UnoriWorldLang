@@ -44,50 +44,122 @@ function detailCache(rows,p) {
   const {meta,sections}=p, L=meta.layout, width=meta.indexFormat==='uint16'?2:4;
   const loaded=new Set(), incoming=new Map(), fading=new Map();
   const v=new Uint32Array(sections.vertices), parents=new Uint32Array(sections.parents);
-  const stats={total:rows.length,requested:0,ready:0,bytes:0,failed:0};
+  const stats={total:rows.length,requested:0,ready:0,bytes:0,failed:0,
+    get pending(){return incoming.size-loaded.size-stats.failed;}};
   const pages=new Map(rows.map(([id,split,length,url])=>[id,{id,split,length,url,slots:[]}]));
+  if(meta.residency){
+    stats.evicted=0;stats.revision=0;
+    for(const owner of meta.residency)for(const id of owner.ids){
+      const page=pages.get(id);if(page)page.owner=owner;
+    }
+  }
   const stride=meta.batches.length*meta.lodLevels;
   meta.batches.forEach(({mesh},i)=>{
     const page=pages.get(mesh);
     if(page) for(let j=i*meta.lodLevels;j<L.count.words;j+=stride)page.slots.push(j);
   });
-  async function read({id,split,length,url}) {
+  // Reserve the final geometry costs before requesting optional bytes.
+  // Count a shared prefix once per mesh and an index range once per LOD,
+  // including shadow and mirror views. Visible detail is always requested.
+  const budget=meta.residency&&meta.universe?.geometryBytes;
+  const refused=new Set(), cap=budget&&Math.floor(budget/48)*48;
+  const indexCost=(m,l)=>48*Math.ceil(m.lods[l][1]*width/48);
+  function reserve(){
+    const first=L.count.addr>>2, use=new Map();
+    let live=0;
+    for(let j=0;j<L.count.words;j++){
+      if(!p.i32[first+j])continue;
+      const slot=j%stride,l=slot%meta.lodLevels,id=meta.batches[Math.floor(slot/meta.lodLevels)].mesh;
+      const m=meta.meshes[id];
+      if(!m.prefix)continue;
+      let entry=use.get(id);
+      if(!entry)use.set(id,entry={mask:0,bytes:0});
+      if(entry.mask&(1<<l))continue;
+      entry.mask|=1<<l;
+      const bytes=Math.max(entry.bytes,m.prefix[l]);
+      live+=indexCost(m,l)+bytes-entry.bytes;entry.bytes=bytes;
+    }
+    refused.clear();
+    for(const group of meta.residency){
+      if(!p.i32[group.want>>2])continue;
+      let extra=0;
+      for(const id of group.ids){
+        const m=meta.meshes[id],entry=use.get(id);
+        if(!m.prefix||(entry?.mask&1))continue;
+        extra+=indexCost(m,0)+m.prefix[0]-(entry?.bytes??0);
+      }
+      if(live+extra<=cap)live+=extra;
+      else for(const id of group.ids)if(!(use.get(id)?.mask&1))refused.add(id);
+    }
+  }
+  async function read(page,request) {
+    const {id,split,length,url}=page;
     stats.requested++;
     let bytes;
     if(url) {
-      const rsp=await fetch(url);
+      const rsp=await fetch(url,{signal:request.signal});
       if(!rsp.ok)throw Error('HTTP '+rsp.status);
       bytes=new Uint8Array(await rsp.arrayBuffer());
       const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
       if(Array.from(digest,x=>x.toString(16).padStart(2,'0')).join('')+'.wlp'!==url)throw Error('geometry hash mismatch');
-    } else bytes=inline($('detail-'+id));
+    } else {
+      // Retain the compressed offline source only for evictable pages.
+      bytes=page.offline??inline($('detail-'+id));
+      if(page.owner)page.offline=bytes;
+    }
+    if(request.signal.aborted)return;
     if(bytes.length!==length)throw Error('truncated geometry');
     const raw=new Uint8Array(await unzip(bytes)), [start,n]=meta.meshes[id].lods[0];
+    if(request.signal.aborted)return;
     if(raw.length!==split+n*width)throw Error('invalid geometry length');
     const words=new Uint32Array(unplane(raw.subarray(0,split),40).buffer);
+    if(page.owner)page.vertices=new Uint32Array(words.length/10);
     for(let j=0;j<words.length;j+=10){
+      if(page.owner)page.vertices[j/10]=words[j];
       const k=words[j]; parents[k]=words[j+1];
       for(let h=0;h<8;h++)v[k*8+h]=words[j+2+h];
     }
     new Uint8Array(sections.indices).set(unplane(raw.subarray(split),width),start*width);
+    if(meta.residency)stats.revision++;
     loaded.add(id);stats.ready++;stats.bytes+=length;
     if(!manual && R)fading.set(id,null);
   }
   function get(page) {
-    if(!incoming.has(page.id))incoming.set(page.id,read(page).catch(e=>{
-      stats.failed++; console.warn('Keeping coarse geometry',page.id,e.message);
-    }));
+    if(!incoming.has(page.id)){
+      const job=page.request=new AbortController();
+      incoming.set(page.id,read(page,job).catch(e=>{
+        if(job.signal.aborted)return;
+        if(meta.residency)stats.revision++;
+        stats.failed++;page.failed=true;console.warn('Keeping coarse geometry',page.id,e.message);
+      }));
+    }
     return incoming.get(page.id);
   }
-  return {stats, available:id=>!pages.has(id)||loaded.has(id),
+  function release(page){
+    const {id}=page;
+    if(!incoming.delete(id))return;
+    page.request.abort();
+    fading.delete(id);stats.revision++;
+    if(page.failed){stats.failed--;page.failed=false;}
+    if(!loaded.delete(id))return;
+    for(const k of page.vertices){parents[k]=0;v.fill(0,k*8,k*8+8);}
+    const [start,n]=meta.meshes[id].lods[0];
+    new Uint8Array(sections.indices).fill(0,start*width,(start+n)*width);
+    page.vertices=null;stats.evicted++;stats.ready--;stats.bytes-=page.length;
+  }
+  return {stats,denied:id=>refused.has(id),failed:id=>pages.get(id)?.failed,available:id=>!pages.has(id)||loaded.has(id),
     all:()=>Promise.all([...pages.values()].map(get)),
     request(wait=false) {
-      if(stats.ready+stats.failed===stats.total && !fading.size)return;
+      if(!meta.residency&&stats.ready+stats.failed===stats.total && !fading.size)return;
+      if(budget)reserve();
       const pending=wait?[]:null, now=performance.now();
       let blend;
       for(const page of pages.values()){
+        const needed=()=>page.slots.some(j=>p.i32[(L.count.addr>>2)+j]);
+        const wanted=page.owner&&p.i32[page.owner.want>>2];
+        if(page.owner&&(!wanted||refused.has(page.id))&&!needed()){release(page);continue;}
         if(!loaded.has(page.id)){
-          if((wait || !incoming.has(page.id)) && page.slots.some(j=>p.i32[(L.count.addr>>2)+j])){
+          if((wait || !incoming.has(page.id)) && (wanted||needed())){
             const job=get(page); if(wait)pending.push(job);
           }
           continue;
@@ -230,7 +302,7 @@ function frame(alpha,prepared=false) {
   const morph=prog.sections.detail?.request();
   drain(true);
   let drawn;
-  if(prog.meta.textures)guard(()=>{drawn=R?.frame(clock + alpha * prog.meta.tick,undefined,morph);});
+  if(prog.meta.textures||(!manual&&(prog.meta.universe?.geometryBytes||prog.meta.layout.ray_colors)))guard(()=>{drawn=R?.frame(clock + alpha * prog.meta.tick,undefined,morph);});
   else drawn=R?.frame(clock + alpha * prog.meta.tick,undefined,morph);
   /*story:start*/prog.storyView?.frame();/*story:end*/
   world?.after();

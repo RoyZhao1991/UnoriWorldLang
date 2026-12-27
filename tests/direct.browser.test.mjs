@@ -56,7 +56,25 @@ on view(a){
   }
 }`;
 
-for(const [label,code] of [['blending, uniforms, movement and rotation',scene],['changing instance counts, culling and columns',bars]])
+const cards=`use s from "std/form"
+mesh Plate {s.box(vec3(0.0),vec3(1.0),NO_ROTATION);displaced(2.0,0.01)}
+uniform shift:f32=0.0
+material Card display {
+  displace(v){return vec3(0.0,shift*(v.tint.x+v.tint.y)*0.28,0.0)}
+  surface(f){return Surface{albedo:vec3(0.4,0.6,0.9),normal:f.normal}}
+}
+world {
+  for i in 0..160 {
+    let x=f32(i%20)*0.52-5.0
+    let y=f32(i/20)*0.34-1.25
+    place Plate with Card at Transform{pos:vec3(x,y,0.0),scale:vec3(0.18,0.12,0.05)} tint vec4(x,y,0.0,1.0)
+  }
+}
+on view(a){
+  shift=a
+  camera{eye:vec3(a,0.0,5.0),look:vec3(a,0.0,0.0)}
+}`;
+for(const [label,code] of [['baked aliases and displacement',cards],['blending, uniforms, movement and rotation',scene],['changing instance counts, culling and columns',bars]])
 test('optimized display matches unoptimized RGBA with '+label,async t=>{
   const dir=mkdtempSync(join(tmpdir(),'wl-direct-'));
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
@@ -66,7 +84,8 @@ test('optimized display matches unoptimized RGBA with '+label,async t=>{
   for(const opt of [false,true]){
     const c=compile(mem,{...src(code),opt,portable:true});
     assert.equal(c.meta.output,'direct');
-    assert.deepEqual(c.meta.materials.filter(m=>m.positionOnly).map(m=>m.name),opt?(code===bars?['Band']:['Dye','Film']):[]);
+    assert.deepEqual(c.meta.materials.filter(m=>m.positionOnly).map(m=>m.name),opt?(code===cards?['Card']:code===bars?['Band']:['Dye','Film']):[]);
+    if(code===cards&&opt)assert.deepEqual(c.meta.layout.staticFields,[0,1]);
     assert.equal(!!c.meta.layout.columns,opt&&code===bars);
     const path=join(dir,opt?'optimized.html':'reference.html');
     writeFileSync(path,webPage(c));

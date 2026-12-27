@@ -76,6 +76,14 @@ fn insert(@builtin(global_invocation_id) gid:vec3u) {
   let h=cellHash(gridCell(items[i].p.xyz));
   links[i]=atomicExchange(&heads[bucket(h)],(h&0xffe00000u)|(i+1u));
 }
+fn pairKick(a:Item,b:Item,i:u32,j:u32)->vec3f{
+  let d=a.p.xyz-b.p.xyz; let d2=dot(d,d);
+  if(d2>=s[8].z*s[8].z){return vec3f(0.0);}
+  let dist=sqrt(d2);
+  let n=select(vec3f(select(-1.0,1.0,i>j),0,0),d/max(dist,1e-10),dist>1e-10);
+  let inward=min(0.0,dot(a.v.xyz-b.v.xyz,n));
+  return n*(s[8].w*(s[8].z-dist)*s[2].w-0.5*(1.0+s[10].w)*inward);
+}
 // Gather from the previous step's positions. The barrier between dispatches
 // keeps integration out of the collision pass, including across workgroups.
 @compute @workgroup_size(128)
@@ -97,12 +105,7 @@ fn contacts(@builtin(global_invocation_id) gid:vec3u) {
       if(!same||i==j){continue;}
       let b=items[j];
       if(any(gridCell(b.p.xyz)!=c)){continue;}
-      let d=a.p.xyz-b.p.xyz; let d2=dot(d,d);
-      if(d2>=s[8].z*s[8].z){continue;}
-      let dist=sqrt(d2);
-      let n=select(vec3f(select(-1.0,1.0,i>j),0,0),d/max(dist,1e-10),dist>1e-10);
-      let inward=min(0.0,dot(a.v.xyz-b.v.xyz,n));
-      impulse+=n*(s[8].w*(s[8].z-dist)*s[2].w-0.5*(1.0+s[10].w)*inward);
+      impulse+=pairKick(a,b,i,j);
     }
   }
   kicks[i]=vec4f(impulse,0.0);
@@ -148,7 +151,7 @@ fn advance(@builtin(global_invocation_id) gid:vec3u) {
   }
   acc+=flow(p);
   var v=a.v.xyz;
-  if(s[8].z>0.0 && elapsed==dt){v+=kicks[i].xyz;}
+  if(s[8].z>0.0 && elapsed==dt /*validated-contact-step*/){v+=kicks[i].xyz;}
   v=(v+acc*elapsed)*exp(-s[6].w*elapsed);
   let next=p+v*elapsed;
   a.v=vec4f(v,a.v.w);a.p=vec4f(next,a.p.w);a.shape.w+=a.shape.z*elapsed;
@@ -482,6 +485,110 @@ function cloudShader(code,streams,query){
     `:'');
 }
 
+const orderedContacts = `
+// Deterministic, explicitly bounded solver. Smaller sets can bypass hashing
+// entirely. The capacity check on the host bounds this loop to 513 slots.
+@compute @workgroup_size(128)
+fn allContacts(@builtin(global_invocation_id) gid:vec3u){
+  let i=gid.x;
+  if(i>=arrayLength(&items)){return;}
+  let a=items[i];
+  var v=vec3f(0);
+  if(live(a)){
+    for(var j=0u;j<arrayLength(&items);j++){
+      if(j!=i && live(items[j])){v+=pairKick(a,items[j],i,j);}
+    }
+  }
+  kicks[i]=vec4f(v,0.0);
+}
+
+// The first word is reset before insertion. The second latches any overflow
+// until the next reset. A failed step must not apply asymmetric partial forces.
+@group(0) @binding(9) var<storage,read_write> pressure:array<atomic<u32>>;
+fn rejectContacts(){
+  atomicStore(&pressure[0],1u);
+  atomicStore(&pressure[1],1u);
+}
+fn slotOf(node:u32)->u32{return (node&0x001fffffu)-1u;}
+fn nextNode(node:u32)->u32{return links[slotOf(node)];}
+fn probeLimit()->u32{return u32(s[14].z)+64u;}
+
+// Insertion order depends on the GPU schedule. After insertion, disjoint
+// lists can be sorted independently. Merge runs in place, with O(1) private
+// words and at most ceil(log2(576)) passes. Equal-cell keys sort by slot.
+@compute @workgroup_size(128)
+fn orderBuckets(@builtin(global_invocation_id) gid:vec3u){
+  if(gid.x>=arrayLength(&heads)){return;}
+  var first=atomicLoad(&heads[gid.x]);
+  if(first==0u || nextNode(first)==0u){return;}
+  var count=0u;
+  var p=first;
+  while(p!=0u){
+    if(count>=probeLimit()){rejectContacts();return;}
+    count++;
+    p=nextNode(p);
+  }
+  for(var width=1u;width<count;width*=2u){
+    var start=first;
+    var tail=0u;
+    while(start!=0u){
+      var a=start;
+      var b=start;
+      var left=0u;
+      while(left<width && b!=0u){left++;b=nextNode(b);}
+      var right=0u;
+      while(left>0u || (right<width && b!=0u)){
+        var node=0u;
+        if(left>0u && (right==width || b==0u || a<b)){
+          node=a;
+          a=nextNode(a);
+          left--;
+        }else{
+          node=b;
+          b=nextNode(b);
+          right++;
+        }
+        if(tail==0u){first=node;}else{links[slotOf(tail)]=node;}
+        tail=node;
+      }
+      start=b;
+    }
+    links[slotOf(tail)]=0u;
+  }
+  atomicStore(&heads[gid.x],first);
+}
+@compute @workgroup_size(128)
+fn checkedContacts(@builtin(global_invocation_id) gid:vec3u){
+  let i=gid.x;
+  if(i>=arrayLength(&items) || atomicLoad(&pressure[0])!=0u){return;}
+  let a=items[i];
+  kicks[i]=vec4f(0.0);
+  if(!live(a)){return;}
+  let cell=gridCell(a.p.xyz);
+  var v=vec3f(0.0);
+  var tested=0u;
+  var probes=0u;
+  for(var k=0;k<27;k++){
+    let c=cell+vec3i(k%3,(k/3)%3,k/9)-1;
+    let h=cellHash(c);
+    var node=atomicLoad(&heads[bucket(h)]);
+    while(node!=0u){
+      if(probes>=probeLimit()){rejectContacts();return;}
+      probes++;
+      let j=slotOf(node);
+      let matches=((node^h)&0xffe00000u)==0u;
+      node=nextNode(node);
+      if(matches && i!=j && all(gridCell(items[j].p.xyz)==c)){
+        if(tested>=u32(s[14].z)){rejectContacts();return;}
+        tested++;
+        v+=pairKick(a,items[j],i,j);
+      }
+    }
+  }
+  kicks[i]=vec4f(v,0.0);
+}
+`;
+
 // Buffers bound through bindPositions, bindField or bindChannels remain owned by the caller.
 // Positions are an optional render/query override, never a CPU readback loop.
 export function createCloud(device,options={}) {
@@ -514,7 +621,7 @@ export function createCloud(device,options={}) {
   const defaults={count:n,baseId:base,seed:1,origin:[0,0,0],extent:[1,1,1],emitter:'box',
     velocity:[0,0,0],spread:0,life:0,radius:1,color:[1,1,1,1],
     gravity:[0,0,0],flow:[0,0,0],drag:0,attract:0,vortex:0,noise:0,frequency:1,target:null,
-    density:1,lodNear:0,lodFar:0,lodDensity:0.25,trail:0,segments:1,collision:0,stiffness:40,restitution:0.6,
+    density:1,lodNear:0,lodFar:0,lodDensity:0.25,trail:0,segments:1,collision:0,contactLimit:0,stiffness:40,restitution:0.6,
     spin:0,scale:1,loop:true,stagger:0,delay:0,mesh:null,surface:null,additive:true,positions:null,colors:null,
     rotations:null,scales:null,radii:null,data:null,flags:null};
   function pack(coords,area){
@@ -554,6 +661,9 @@ export function createCloud(device,options={}) {
     if(o.target!=null)o.target=tuple(o.target,3,'target');
     o.color=rgba(o.color);
     uint(o.seed,'seed');
+    uint(o.contactLimit,'contactLimit',512);
+    if(baseConfig!==defaults&&o.contactLimit!==baseConfig.contactLimit)throw RangeError('cloud contactLimit is immutable');
+    if(o.contactLimit&&(o.positions||!(o.collision>0)))throw RangeError('cloud contactLimit requires simulated positions and a positive collision distance');
     if(!uint(o.segments,'segments',4))throw RangeError('cloud needs one to four segments');
     for(const k of ['spin','attract','vortex'])value(o[k],k);
     for(const k of ['density','stagger','restitution','lodDensity'])value(o[k],k,0,1);
@@ -598,9 +708,40 @@ export function createCloud(device,options={}) {
   let heads,links,kicks,field,external,externalColor,selected,screen,groups,history,follow;
   let elapsed=0,disposed=false,annotation=null;
   function guard(){if(disposed)throw Error('cloud is destroyed');}
+  const bounded=config.contactLimit>0,direct=bounded&&n<=config.contactLimit+1;
+  const pressure=bounded&&!direct?buf(8):null;
+  const check=pressure?d.createBuffer({size:4,usage:G.COPY_DST|G.MAP_READ}):null;
+  if(check){owned.add(check);stats.bytes+=check.size;}
+  let pendingCheck=false,dirtyCheck=false,epoch=0;
+  // A four-byte read accompanies the regular simulation command buffer.
+  // Coalesce multiple ticks during a map, then sample the latest bit once
+  // more even if that batch was immediately followed by a pause.
+  function pollContacts(){
+    const owner=epoch;
+    pendingCheck=true;
+    check.mapAsync(GPUMapMode.READ).then(()=>{
+      if(!disposed){
+        const bit=new Uint32Array(check.getMappedRange())[0];
+        check.unmap();
+        if(epoch===owner)stats.contactOverflow=bit;
+      }
+    },()=>{
+      if(epoch===owner)stats.contactOverflow=-1;
+    }).finally(()=>{
+      pendingCheck=false;
+      if(dirtyCheck&&!disposed&&stats.contactOverflow!==1){
+        dirtyCheck=false;
+        const e=d.createCommandEncoder();
+        e.copyBufferToBuffer(pressure,4,check,0,4);
+        q.submit([e.finish()]);
+        pollContacts();
+      }
+    });
+  }
   function resizeGrid(){
-    if(config.collision>0&&!heads){
-      heads=buf(4*2**Math.ceil(Math.log2(n)));links=buf(n*4);kicks=buf(n*16);
+    if(config.collision>0&&!kicks){
+      if(!direct){heads=buf(4*2**Math.ceil(Math.log2(n)));links=buf(n*4);}
+      kicks=buf(n*16);
     }else if(!config.collision&&heads){
       drop(heads);drop(links);drop(kicks);heads=links=kicks=null;
     }
@@ -614,10 +755,11 @@ export function createCloud(device,options={}) {
   }
   resizeRibbon();
   resizeGrid();
-  const mod=d.createShaderModule({code:cloudDynamics}),drawModule=d.createShaderModule({code:cloudShader(cloudDisplay,drawing,false)});
+  const dynamics=bounded?cloudDynamics.replace('/*validated-contact-step*/',pressure?'&& atomicLoad(&pressure[0])==0u':'')+orderedContacts:cloudDynamics;
+  const mod=d.createShaderModule({code:dynamics}),drawModule=d.createShaderModule({code:cloudShader(cloudDisplay,drawing,false)});
   const compute=(module,entryPoint)=>d.createComputePipeline({layout:'auto',compute:{module,entryPoint}});
   const init=compute(mod,'init'),advance=compute(mod,'advance');
-  let insert,contacts,find,reduce;
+  let insert,contacts,order,find,reduce;
   const bind=(pipe,resources)=>d.createBindGroup({
     layout:pipe.getBindGroupLayout(0),
     entries:resources.flatMap((b,binding)=>b?[{binding,resource:b.size!==undefined?{buffer:b}:b}]:[])
@@ -630,15 +772,17 @@ export function createCloud(device,options={}) {
       ...o.gravity,o.drag,...o.flow,o.attract,o.vortex,o.noise,o.collision,o.stiffness,
       ...o.target??o.origin,o.trail,+o.loop,o.stagger,o.delay,o.restitution,
       ...field?.dims??[1,1,1],field?.gain??0,...field?.origin??[0,0,0],o.frequency,
-      ...field?.extent??[1,1,1],elapsed,config.segments,external?1:0],4);
+      ...field?.extent??[1,1,1],elapsed,config.segments,external?1:0,config.contactLimit],4);
     q.writeBuffer(simulation,0,a);
   }
   function run(pass,pipe,group,count){
     pass.setPipeline(pipe);pass.setBindGroup(0,group);pass.dispatchWorkgroups(Math.ceil(count/128));
   }
   function reset(){
-    guard();stats.steps=0;elapsed=0;uniforms(0);
+    guard();stats.steps=0;elapsed=0;uniforms(0);epoch++;dirtyCheck=false;
+    stats.contactOverflow=direct?0:-1;
     const encoder=d.createCommandEncoder();
+    if(pressure)encoder.clearBuffer(pressure);
     if(history)encoder.clearBuffer(history);
     const p=encoder.beginComputePass();
     run(p,init,bind(init,[simulation,items,surface]),n);
@@ -654,25 +798,41 @@ export function createCloud(device,options={}) {
     guard();value(dt,'dt',0);
     if(!dt)return;
     if(!groups) {
-      groups={update:bind(advance,[simulation,items,surface,null,null,kicks??blankRW,field?.buffer??blank])};
-      if(heads){
-        insert??=compute(mod,'insert');contacts??=compute(mod,'contacts');
+      groups={update:bind(advance,[simulation,items,surface,null,null,kicks??blankRW,field?.buffer??blank,null,null,pressure])};
+      if(direct){
+        contacts??=compute(mod,'allContacts');
+        groups.contact=bind(contacts,[simulation,items,null,null,null,kicks]);
+      }else if(heads){
+        insert??=compute(mod,'insert');contacts??=compute(mod,pressure?'checkedContacts':'contacts');
         groups.put=bind(insert,[simulation,items,null,heads,links]);
-        groups.contact=bind(contacts,[simulation,items,null,heads,links,kicks]);
+        groups.contact=bind(contacts,[simulation,items,null,heads,links,kicks,null,null,null,pressure]);
+        if(pressure){
+          order??=compute(mod,'orderBuckets');
+          groups.order=bind(order,[simulation,null,null,heads,links,null,null,null,null,pressure]);
+        }
       }
     }
     uniforms(dt);
     const encoder=d.createCommandEncoder();
     if(heads)encoder.clearBuffer(heads);
+    if(pressure)encoder.clearBuffer(pressure,0,4);
     const p=encoder.beginComputePass();
     if(heads){
       run(p,insert,groups.put,n);
-      run(p,contacts,groups.contact,n);
+      if(pressure)run(p,order,groups.order,heads.size/4);
     }
+    if(kicks)run(p,contacts,groups.contact,n);
     run(p,advance,groups.update,n);
     advanceHistory(p);
-    p.end();q.submit([encoder.finish()]);
+    p.end();
+    const inspect=pressure&&stats.contactOverflow!==1;
+    if(inspect&&!pendingCheck)encoder.copyBufferToBuffer(pressure,4,check,0,4);
+    q.submit([encoder.finish()]);
     stats.steps++;elapsed+=dt;
+    if(inspect){
+      if(pendingCheck)dirtyCheck=true;
+      else pollContacts();
+    }
   }
   const pipelines=new Map();
   function configure(o) {
@@ -703,6 +863,7 @@ export function createCloud(device,options={}) {
   function bindPositions(buffer) {
     guard();checkBuffer(buffer,n);
     if(buffer&&!(buffer.usage&G.COPY_SRC))throw RangeError('cloud positions must support copy source for tracking');
+    if(bounded&&buffer)throw RangeError('cloud contactLimit requires simulated positions');
     const changedSource=!!external!==!!buffer;
     external=buffer;resizeRibbon();
     // The initial simulation may have already filled a multi-segment ribbon
@@ -899,10 +1060,14 @@ export function createCloud(device,options={}) {
   async function snapshot(){
     guard();
     const snap={count:n,baseId:base,config:structuredClone(config),selected:selected&&{...selected},steps:stats.steps,elapsed};
-    [snap.particles,snap.history]=await Promise.all([
+    let flag;
+    [snap.particles,snap.history,flag]=await Promise.all([
       download(d.createCommandEncoder(),items,0,n*stride),
-      history?download(d.createCommandEncoder(),history,0,history.size):null
+      history?download(d.createCommandEncoder(),history,0,history.size):null,
+      pressure?download(d.createCommandEncoder(),pressure,4,4):null
     ]);
+    if(flag)snap.contactOverflow=new Uint32Array(flag)[0];
+    else if(direct)snap.contactOverflow=0;
     return snap;
   }
   function restore(snap){
@@ -917,7 +1082,13 @@ export function createCloud(device,options={}) {
     if(cfg.trail>0&&!cfg.mesh&&(cfg.segments>1||external)&&
        (!(snap.history instanceof ArrayBuffer)||snap.history.byteLength!==n*16*cfg.segments))
       throw RangeError('incompatible cloud ribbon snapshot');
-    configure(snap.config);select(snap.selected?.id,snap.selected?.generation);
+    if(pressure)uint(snap.contactOverflow,'contact status',1);
+    configure(snap.config);
+    if(pressure){
+      epoch++;dirtyCheck=false;stats.contactOverflow=snap.contactOverflow;
+      q.writeBuffer(pressure,0,new Uint32Array([0,snap.contactOverflow]));
+    }
+    select(snap.selected?.id,snap.selected?.generation);
     if(history)q.writeBuffer(history,0,snap.history);
     q.writeBuffer(items,0,snap.particles);
     stats.steps=snap.steps;elapsed=snap.elapsed;

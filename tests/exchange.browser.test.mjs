@@ -56,10 +56,15 @@ test('01.08 an authored checkpoint restores CPU readback, all GPU cells and dirt
     assert.equal(saved.steps,3);
     await p.ev('wl.step(1)');
     const expected=await read('cells');
+    await p.ev('wl.world.cloud.snapshot().then(s=>{window.cloudA=s;})');
     await key(p,'KeyR');assert.deepEqual(await p.ev('wl.io.read()'),saved);
     await p.ev('wl.step(1)');
     assert.deepEqual(await read('cells'),expected);
     assert.deepEqual(await read('tickNumber'),[4]);
+    assert.ok(await p.ev(`wl.world.cloud.snapshot().then(s=>{
+      const a=new Uint32Array(cloudA.particles),b=new Uint32Array(s.particles);
+      return a.length>0 && s.steps===cloudA.steps && s.steps===4 && a.every((v,i)=>v===b[i]);
+    })`));
     for(let i=0;i<expected.length;i++)assert.equal(expected[i],(i+65532)%65536+16);
     await p.ev('wl.step(8)');await key(p,'KeyR');
     assert.deepEqual(await p.ev('wl.io.read()'),saved);

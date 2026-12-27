@@ -1,5 +1,7 @@
 # HDR materials, illumination and motion
 
+[Color management and extended output](OUTPUT.md) · [Secondary geometry from draw and place](RAY-INSTANCES.md) · [History and restore](TEMPORAL-REPLAY.md)
+
 ```wl
 cinema {gi:0.4,reflection:0.6,contact:0.7,oit:true,scatter:0.000003,
   taa:0.74,shutter:0.4,focus:5.0,aperture:3.5,flare:0.08,exposure:-0.3}
@@ -20,7 +22,9 @@ c.lights([{position:[1,2,0], radius:6, color:[3,1,.3]}])
 c.set({focus:4.8, aperture:4, shutter:.35, exposure:-.4})
 ```
 
-Lights accept up to 4,096 local sources in addition to stock lights. A 32×32 pixel tile has eight depth slices and each slice retains 48 entries. `stats.droppedEntries` counts excess cluster entries. Raising the global source count does not make 4,096 overlapping bulbs shade every pixel. Screen-space contact shadows cover visible geometry, with triangle fallbacks for registered meshes. Height extinction, molecular and aerosol phase terms end at visible surface depth. Use the stock local volume controls for bounded fog and light shafts. Pixel footprint helpers are documented in [SHADERS](SHADERS.md).
+Use `cinema {lights:"lamps",lightCount:"used"}` to bind a WL array of up to 4,096 additional diffuse point lights and its active count. Each light uses two consecutive `vec4` values for position and radius, then RGB and padding. See [the moving lattice](../acceptance/07/light-field.wl) and [dense light validation](DENSE-LIGHTS.md). The host `c.lights` method applies to scenes without a WL light table. A 32×32 pixel tile has eight depth slices. Each cluster stores its first 48 indices inline and recovers more entries through intersecting axis masks. `stats.peakCandidates` includes overflow. Large overlapping lights can still require thousands of shading evaluations per pixel.
+
+Screen-space contact shadows cover visible geometry, with triangle fallbacks for registered meshes. Height extinction, molecular and aerosol phase terms end at visible surface depth. Use the stock local volume controls for bounded fog and light shafts. Pixel footprint helpers are documented in [SHADERS](SHADERS.md).
 
 ## 08 · Lens and history
 

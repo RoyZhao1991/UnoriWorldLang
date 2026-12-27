@@ -1,0 +1,37 @@
+// Rebuild the review from original IDs and measurements. Keep editorial
+// judgments in review.json. The portable and IR checks never set core=true.
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const read=p=>JSON.parse(readFileSync(new URL('../'+p,import.meta.url),'utf8'));
+const review=read('acceptance/review.json'),cpu=read('evidence/review70.json'),gpu=read('evidence/portable70.json');
+const ids=xs=>xs.map(x=>x.id);
+assert.equal(review.length,70);
+assert.deepEqual(ids(cpu.records),ids(review));assert.deepEqual(ids(gpu.results),ids(review));
+assert.ok(gpu.results.every(r=>r.ok));assert.equal(cpu.proofs,70);
+const core=review.filter(r=>r.core).length;
+assert.equal(core,cpu.core);
+const open=review.filter(r=>!r.core);
+const modules=['GPU 并行计算','粒子与实例','跨尺度空间','采样及形态转换','身份与溯源','相机与约束','材质与光照','光学与后处理','拾取与交互','预算和恢复'];
+console.log('# WorldLang 原始 70 项复核进度\n');
+console.log('在最初 70 项里，**'+core+' 项已有纯 WorldLang 入口和核心行为证据，'+open.length+' 项仍缺关键能力或验证**。相对历史的 '+cpu.baseline+' 项，净增 '+(core-cpu.baseline)+' 项。十组都保留原编号。\n');
+console.log('70 份独立源程序都通过编译、优化验证、Wasm 初始化与单步检查。在本机 Chrome 中分别加载离线发布版，经过三个动画帧后截屏，均未检测到异常。运行检查只证明能启动和推进。功能判断还要看逐项的计算结果、交互、画面或反例。\n');
+console.log('尚未完成最终验收。各项还需要适用范围内的完整画质与性能对照、复合负载和跨设备证据。纯计算程序可能没有可见图形。\n');
+console.log('| 模块 | 核心行为有证据 | 还缺关键证据的编号 |\n|---|---:|---|');
+modules.forEach((label,i)=>{
+ const prefix=String(i+1).padStart(2,'0'),rows=review.filter(x=>x.id.startsWith(prefix));
+ console.log('| '+prefix+' '+label+' | '+rows.filter(r=>r.core).length+' / '+rows.length+' | '+(ids(rows.filter(r=>!r.core)).join('、')||'无')+' |');
+});
+console.log('\n## 仍有缺口的 '+open.length+' 项\n');
+for(const row of open)console.log('- **'+row.id+' '+row.requirement+'**　'+row.reason);
+console.log('\n## 逐项证据\n');
+console.log('以下路径均相对于项目根目录。源码压缩包内的 docs 版本可以直接跳转到对应文件。「新增」沿用原复核的核心行为口径。\n');
+console.log('| 程序 | 原始需求 | 作者入口 | 核心证据 | 实测范围和限制 |\n|---|---|---|---|---|');
+for(const [i,row] of review.entries()){
+ const c=cpu.records[i];
+ assert.equal(row.core,c.core);
+ const label=!row.core?'有缺口':c.previous?'已有':'新增';
+ console.log('| ['+row.id+'](../'+c.prog+') | '+row.requirement+' | '+row.entry+' | ['+label+'](../'+row.evidence+') | '+row.reason+' |');
+}
+console.log('\n## 复验\n');
+console.log('版本内保留 [历史复核](LANGUAGE70.zh-CN.md)、[本次人工判定](../acceptance/review.json)、[编译与优化验证](../evidence/review70.json)、[发布版启动检查](../evidence/portable70.json)、[同画质测速](PERFORMANCE.zh-CN.md) 及 [AI 开发试用](AI-TRIALS.zh-CN.md)。\n');
+console.log('运行 `node tests/review70.mjs` 和 `node tests/portable70.mjs` 可以复查编译与浏览器启动。运行 `npm test` 执行回归。完整的本机数据和重跑方法见各模块说明。');

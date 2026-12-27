@@ -42,7 +42,7 @@ export function worldBudget(target=16.67,limitMB=512){
 export async function mountWorld(prog,R,canvas,bridge,adaptive) {
   const m=prog.meta, config=m.universe, step=m.tick, origin=m.cloud?.positions;
   const lineage=createLineage(config.records),spatial=createSpatial();
-  const compute=m.compute?await createCompute(R.device,m.compute,prog.i32):null;
+  const compute=m.compute?await createCompute(R.device,m.compute,prog.i32,!!m.observe):null;
   R.compute=compute;
   const {field,dims,fieldOrigin,fieldExtent,fieldGain,...cloudConfig}=m.cloud??{};
   const cloud=m.cloud?createCloud(R.device,cloudConfig):null;
@@ -64,12 +64,29 @@ export async function mountWorld(prog,R,canvas,bridge,adaptive) {
     }
   }
   sync();
+  // Texture slots stay fixed for the lifetime of this renderer, while their
+  // byte counts change as images are resized or released. Reuse the report
+  // row and copy it only for callers requesting a metrics snapshot.
+  const textureSlots=Object.values(R.textures?.stats??{}),usage={};
+  function gpuBytes(){
+    usage.geometry=R.geometry?.capacity??0;
+    usage.patches=(R.patches?.residentBytes??0)+(R.patches?.indexBytes??0);
+    usage.textures=0;
+    for(const slot of textureSlots)usage.textures+=slot.bytes;
+    // R.targetBytes already counts cinema render targets.
+    usage.targets=R.targetBytes??0;
+    usage.cinema=R.cinema?.stats?.bytes??0;
+    usage.cloud=cloud?.stats.bytes??0;
+    usage.storage=compute?.stats.bytes??0;
+    usage.timing=compute?.stats.timingBytes??0;
+    return usage.geometry+usage.patches+usage.textures+usage.targets+
+      usage.cinema+usage.cloud+usage.storage+usage.timing;
+  }
   function metrics(){
-    const bytes={geometry:R.geometry?.capacity??0,targets:R.targetBytes??0,cinema:R.cinema?.stats?.bytes??0,
-      cloud:cloud?.stats.bytes??0,storage:compute?.stats.bytes??0};
-    const gpuKnownBytes=Object.values(bytes).reduce((a,b)=>a+b,0);
+    const gpuKnownBytes=gpuBytes(),bytes={...usage};
     const ordered=history.slice().sort((a,b)=>a-b);
     return {...measure,paused,wasmBytes:prog.mem.buffer.byteLength,jsHeapBytes:performance.memory?.usedJSHeapSize??null,
+      geometryHostBytes:R.geometry?.hostBytes??0,detailPending:prog.sections.detail?.stats.pending??0,
       adapter:{...R.info},gpuKnownBytes,bytes,historySamples:history.length,p95:ordered[Math.max(0,Math.ceil(ordered.length*.95)-1)]??null,
       budget:budget.status(),cloud:cloud?{...cloud.stats}:null,compute:compute?{...compute.stats}:null};
   }
@@ -168,13 +185,16 @@ export async function mountWorld(prog,R,canvas,bridge,adaptive) {
     const load={compute:computeCPU,cloud:cloudCPU,scene:Math.max(0,cpu-computeCPU-cloudCPU-post),post};
     measure.cpuByStage=load;computeCPU=cloudCPU=0;
     if(paused||(!m.observe&&(!adaptive||!config.adaptive)))return false;
-    const bytes=(R.geometry?.capacity??0)+(R.targetBytes??0)+(R.cinema?.stats?.bytes??0)+(cloud?.stats.bytes??0)+(compute?.stats.bytes??0);
+    const bytes=gpuBytes();
     if(m.observe){
       const mb=1048576,h=performance.memory?.usedJSHeapSize,b=budget.status();
       prog.f32.set([interval,cpu,measure.gpu??-1,load.compute,load.cloud,post,
         prog.mem.buffer.byteLength/mb,h==null?-1:h/mb,bytes/mb,
         (compute?.stats.bytes??0)/mb,(cloud?.stats.bytes??0)/mb,
-        b.scale,b.density,b.level,wait,cloud?.stats.contactOverflow??-1],m.observe>>2);
+        b.scale,b.density,b.level,wait,cloud?.stats.contactOverflow??-1,
+        compute?.stats.tickGpuMs??-1,compute?.stats.frameGpuMs??-1,
+        (R.geometry?.active??0)/mb,usage.geometry/mb,(R.geometry?.hostBytes??0)/mb,
+        prog.sections.detail?.stats.pending??0,usage.textures/mb,usage.patches/mb],m.observe>>2);
     }
     if(!adaptive||!config.adaptive||!budget.update({cpu,interval,gpu:measure.gpu,bytes,load}))return false;
     const b=budget.status();
@@ -190,8 +210,8 @@ export async function mountWorld(prog,R,canvas,bridge,adaptive) {
     return saved;
   }
   async function capture(){
-    const saved={schema,budget:budget.save(),lod:prog.f32[opt],story:prog.story?.capture(),cinema:R.cinema?.save(),paused,track,clock:bridge.save(),ports:prog.inputs?.save(),lineage:lineage.snapshot(),ticks:measure.ticks};
-    [saved.compute,saved.cloud]=await Promise.all([compute?.snapshot(),cloud?.snapshot()]);
+    const saved={schema,budget:budget.save(),lod:prog.f32[opt],story:prog.story?.capture(),paused,track,clock:bridge.save(),ports:prog.inputs?.save(),lineage:lineage.snapshot(),ticks:measure.ticks};
+    [saved.compute,saved.cloud,saved.cinema]=await Promise.all([compute?.snapshot(),cloud?.snapshot(),R.cinema?.snapshot()]);
     return saved;
   }
   function restore(s,internal=false){
@@ -201,6 +221,7 @@ export async function mountWorld(prog,R,canvas,bridge,adaptive) {
     if(!Number.isFinite(s.lod))throw Error('Invalid detail threshold');
     if(s.checkpoint&&s.checkpoint.schema!==schema)throw Error('Invalid saved checkpoint');
     compute?.validate(s.compute);
+    if(s.cinema)R.cinema?.validate(s.cinema);
     const checked=createLineage();checked.restore(s.lineage);
     bridge.validate(s.clock);
     cloud?.restore(s.cloud);compute?.restore(s.compute);sync();
