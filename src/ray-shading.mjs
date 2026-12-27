@@ -74,7 +74,7 @@ export function emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,h
     for(const id of m.textures??[])textures.add(id);
   }
   if(mediaFns)for(const fn of mediaFns)for(const {name,sp,value} of uses.get(fn).mediumWrites??[]){
-    if((volumes&&name==='boundary')||rayMediumFields.has(name)||disabledControl(name,value,mediaLets))continue;
+    if((volumes&&name==='boundary')||(prog.cinema.rayRoughSamples&&name==='rough')||rayMediumFields.has(name)||disabledControl(name,value,mediaLets))continue;
     const effect=name==='scattering'?'uses Medium.scattering only for extinction, without in-scattered light':
       'ignores Medium.'+name;
     diags.warn('W0307',sp,'cinema.rayMedia '+effect+' on reflected rays',

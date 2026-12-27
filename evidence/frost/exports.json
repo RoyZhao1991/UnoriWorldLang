@@ -1,0 +1,22 @@
+{
+  "WorldLang_雾帘.html": {
+    "source": "examples/veil/main.wl",
+    "bytes": 259256,
+    "sha256": "25e7d081cdcbbd5bdb99dd9c2b613801b2136ae095729cff9ba34d55848b1c85"
+  },
+  "WorldLang_雾帘.wl": {
+    "source": "examples/veil/main.wl",
+    "bytes": 6141,
+    "sha256": "f46668030b0f3711b35d7a15740d4703e3aa0a1915f70a28cae84b931574a70b"
+  },
+  "WorldLang_磨砂光路.html": {
+    "source": "acceptance/07/mirror-frost.wl",
+    "bytes": 256984,
+    "sha256": "aa61e309c1f31d016c936bbee44ece78c612b9da8a964a463b26d67166fd690f"
+  },
+  "WorldLang_磨砂光路.wl": {
+    "source": "acceptance/07/mirror-frost.wl",
+    "bytes": 2377,
+    "sha256": "1330f9b9ce17fd49cb32cef2dcd5f0837b64bd51ec96aea6442b6e1c288acbd1"
+  }
+}

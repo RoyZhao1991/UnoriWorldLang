@@ -332,12 +332,13 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     publishGeometry(list,rows,corners);
   }
 
-  function resize(w,h,all,depth,hdrView,z){
+  function resize(w,h,all,depth,hdrView,z/*reuse:start*/,hdrTiles/*reuse:end*/){
     reset();
     const grid=lightClusters(w,h),tiles=storage(grid.indices.byteLength);
     all.push(tiles);
     stats.bytes=tiles.size+prior.size+priorObjects.size+params.size+lamps.size+geometryBuffer.size+(attributesBuffer?.size??0)+(deform?.bytes??0);
-    stats.targetBytes=0;
+    stats.targetBytes=0;/*reuse:start*/
+    stats.reusedTargetBytes=0;/*reuse:end*/
     function make(format=hdr,ms=1,retain=null){
       const o=retain?{usage:X.TEXTURE_BINDING|X.COPY_SRC|X.COPY_DST}:ms===4?{ms,usage:X.TRANSIENT_ATTACHMENT??0}:{};
       const t=tex(w,h,format,o);
@@ -346,9 +347,17 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
       stats.targetBytes+=w*h*(format===hdr?8:format==='r16float'?2:4)*ms;
       return t.createView();
     }
-    function aux(formats){
+    function aux(formats){/*reuse:start*/
+      // Each pass clears, resolves to its own texture and discards the tile.
+      // A tile can serve the next pass but never two slots in the same pass.
+      let cursor=0;
+      function borrow(f){
+        if(f!==hdr||!hdrTiles||cursor>=hdrTiles.length)return;
+        stats.reusedTargetBytes+=w*h*8*4;
+        return hdrTiles[cursor++];
+      }/*reuse:end*/
       const resolved=formats.map(f=>make(f));
-      const colorAttachments=formats.map((f,i)=>({view:make(f,4),resolveTarget:resolved[i],
+      const colorAttachments=formats.map((f,i)=>({view:/*reuse:start*/borrow(f)??/*reuse:end*/make(f,4),resolveTarget:resolved[i],
         loadOp:'clear',clearValue:[0,0,0,0],storeOp:'discard'}));
       return {resolved,pass:{colorAttachments,depthStencilAttachment:{view:depth.createView(),depthReadOnly:true}}};
     }
@@ -903,7 +912,7 @@ fn trace(origin:vec3f,dir:vec3f,z:f32,rough:f32)->vec4f {
     if(h.w==0.0){hit=trace(startRay,r,z,rough);}`:path?`// Screen-space radiance already flattened any further reflections.
     // Resolve geometry first when the author requested additional transport.
     ${footprint}
-    var hit=reflectedPath(startRay,r,c);
+    var hit=reflectedPath(startRay,r,c/*rough:start*/${cfg.rayRoughSamples?',view,n,rough,z,p':''}/*rough:end*/);
     if(hit.w==0.0){hit=trace(startRay,r,z,rough);}`:`
     var hit=trace(startRay,r,z,rough);
     if(hit.w<1.0){

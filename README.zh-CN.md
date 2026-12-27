@@ -1,5 +1,7 @@
 # UnoriWorldLang
 
+[《雾帘》源码](examples/veil/main.wl) · [磨砂光路实验](acceptance/07/mirror-frost.wl) · [粗糙反射和折射实测](docs/FROST.zh-CN.md)
+
 [《凝光》源码](examples/lucid/main.wl) · [嵌套玻璃](acceptance/07/mirror-volumes.wl) · [临界角实验](acceptance/07/mirror-prism.wl) · [嵌套介质与全反射实测](docs/VOLUMES.zh-CN.md)
 
 [《星仪》源码](examples/syzygy/main.wl) · [多次分光和环境光](docs/RAY-INSTANCES.md#多次分光与环境光) · [光学、性能与稳定性实测](docs/BRANCHES.zh-CN.md) · [70 项复核](docs/PROGRESS70.zh-CN.md)

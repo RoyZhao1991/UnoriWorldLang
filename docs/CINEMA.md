@@ -44,7 +44,8 @@ Set mirror path limits in the main module with unitless integer literals. They s
 | `reflectionBounces` | 1–8 | 1 | Reflection segments starting at the visible surface |
 | `reflectionLayers` | 1–16 | Disabled | Combined `blend` and enabled `medium` hits along each segment, with the count reset at each reflection |
 | `rayMediumDepth` | 1–8 | Sheet model | Maximum number of closed media containing a reflected ray at the same time |
-| `reflectionBranches` | 1–128 | Only the main path can split | Total extra glass reflections per pixel |
+| `reflectionBranches` | 1–128 | Only the main path can split | Total extra glass reflections per path sample |
+| `rayRoughSamples` | 2–64 | Single direction | Path samples per eligible pixel for rough reflection and refraction |
 
 With `rayMedia:true`, a full-coverage finite `medium` also uses the layer budget. The option defaults to false and requires an explicit positive layer count.
 
@@ -57,9 +58,24 @@ The [layer example](../acceptance/07/mirror-layers.wl) uses a separate budget fo
 - `material Film blend` is visible from the front. Add `two_sided` for both faces. A closed two-sided shell can use two hits.
 - Layers use front-to-back straight alpha. Each layer contributes its lit color times `Surface.opacity` times the remaining weight. It passes the unabsorbed fraction straight through. Transparent sheets do not launch extra reflected or refracted branches. On a secondary sun, local light or light array shadow ray, each accepted sheet multiplies the incoming light by one minus its opacity. Light arrays also apply the contact strength. Sheets beyond the same per-ray limit are skipped but opaque blockers still stop light. The diffuse bounce query ignores the sheets. Primary raster shadow maps remain opaque-only.
 - Explicit `radiance vec3(...)` on a placement overrides its material for these rays and behaves as an opaque hit. Without a layer budget, automatic secondary `blend` shading is rejected. Finite refracting interfaces also require `rayMedia:true`.
-- Without secondary media, at most `reflectionBounces × (reflectionLayers + 1)` path intersections are queried per eligible pixel, counting the opaque backing and treating omitted layers as zero. Shading, texture filtering and light visibility have additional costs.
+- Without secondary media, at most `reflectionBounces × (reflectionLayers + 1)` path intersections are queried per sample, counting the opaque backing and treating omitted layers as zero. Shading, texture filtering and light visibility have additional costs.
 
 Use `node wl.mjs catalog reflectionBounces` and `node wl.mjs catalog reflectionLayers` for the syntax. [Compiler tests](../tests/reflection-options.test.mjs) check types, limits and preserved release metadata.
+
+### Rough reflections and frosted glass
+
+```wl
+cinema {reflection:1.0,rayMaterials:true,reflectionBounces:2,rayRoughSamples:8}
+material Satin {
+  surface(f){return Surface{normal:f.normal,albedo:vec3(0.9),metal:1.0,rough:0.28}}
+}
+```
+
+`rayRoughSamples` accepts a unitless integer literal from 2 to 64. Enable `rayMaterials:true` and set either `reflectionBounces` to 2–8 or `reflectionLayers` to 1–16. A scene containing only opaque mirrors can use the first form above. The second form also works with a single reflection segment.
+
+`Surface.rough` controls the spread of local reflections at the visible surface and at later opaque mirrors. For [frosted glass seen in a mirror](../acceptance/07/mirror-frost.wl), add `rayMedia:true` and a layer budget. Set `Medium.rough` on the glass to spread its secondary reflected and refracted rays. Use `rough:0.0` to retain the smooth direction at a particular hit. The same option supports a sheet and a closed solid with `rayMediumDepth`. Direct visibility toward a light still follows the straight connection.
+
+The sample count controls the number of paths. The material controls their angular spread. Each sample starts with independent segment, layer, medium depth and branch budgets. For a conservative per-pixel bound, multiply the per-sample traversal bounds below by `rayRoughSamples`. Omitting the option retains the original single direction for local geometry. See `node wl.mjs catalog rayRoughSamples` and the [compiler tests](../tests/rough-samples.test.mjs).
 
 ## 08 · Lens and history
 
@@ -85,7 +101,7 @@ The default sheet model starts in air. It applies Snell refraction and unpolariz
 
 With one segment, only the transmitted fraction contributes at the glass. With a remaining segment, the main path can also trace a reflected child, weighted by Fresnel and reflection strength. Each child gets a fresh layer counter and the remaining segment budget. With the branch count omitted, this child cannot split again. It can transmit through glass or bounce off a mirror. Its background defaults to black. For B segments and L layers a path takes at most B × (2L + 1) intersection queries including possible exits. With no explicit branch limit the main path can launch up to (B − 1) × L children. Light visibility and texture work are additional.
 
-Deep media and partial coverage are rejected by E0266. W0307 identifies explicit settings that are inactive on this secondary path, including rough refraction, dispersion and foam. Scattering contributes only to extinction. The primary view retains its settings. See [measurements and limits](PRISM.zh-CN.md).
+Deep media and partial coverage are rejected by E0266. W0307 identifies explicit settings that are inactive on this secondary path, including dispersion, foam and, when `rayRoughSamples` is omitted, rough refraction. Scattering contributes only to extinction. The primary view retains its settings. See [measurements and limits](PRISM.zh-CN.md).
 
 ### Closed media in a mirror
 
@@ -114,6 +130,6 @@ cinema {reflection:1.0,rayMaterials:true,rayMedia:true,rayEnvironment:true,
         reflectionBounces:3,reflectionLayers:1,reflectionBranches:2}
 ```
 
-In this configuration two successive glass reflections can resolve three independent targets. `reflectionBranches` is a literal integer from 1 to 128. It requires `rayMedia:true` and at least two segments. It limits the total number of extra reflected glass paths per pixel. Trace the nearest positive reflection first, then resume its transmission. Zero-power children cost no branch. A mirror turn consumes a segment, a transparent hit consumes a layer, and neither resets the branch budget. After exhaustion the transmitted power remains weighted by Fresnel. The stack holds at most min(K, B − 1) pending transmissions for K branches and B segments. A conservative traversal bound is (K + 1) × B × (2L + 1) queries before shading and visibility. See the [three targets](../acceptance/07/mirror-branches.wl) and [integrated scene](../examples/syzygy/main.wl).
+In this configuration two successive glass reflections can resolve three independent targets. `reflectionBranches` is a literal integer from 1 to 128. It requires `rayMedia:true` and at least two segments. It limits the total number of extra reflected glass paths within each sample. Trace the nearest positive reflection first, then resume its transmission. Zero-power children cost no branch. A mirror turn consumes a segment, a transparent hit consumes a layer, and neither resets the branch budget. After exhaustion the transmitted power remains weighted by Fresnel. The stack holds at most min(K, B − 1) pending transmissions for K branches and B segments. A conservative traversal bound is (K + 1) × B × (2L + 1) queries per sample before shading and visibility. See the [three targets](../acceptance/07/mirror-branches.wl) and [integrated scene](../examples/syzygy/main.wl).
 
-`rayEnvironment:true` uses the existing environment probe, integrated GGX table and optional irradiance and transfer volumes for secondary surfaces. It requires material rays but does not require glass. Glass paths that miss sample the lighting sky in their outgoing direction. In an unbounded medium, channels with positive extinction have zero transmittance at infinity. A layer cutoff is distinct from a miss. This option needs two additional image bindings plus one per baked volume. The compiler reports W0305 if more than 16 simultaneous image slots are required. See the [direct and unfolded views](../acceptance/07/mirror-environment.wl). Local geometry still uses a single specular direction, even when the sky response uses a roughness-dependent filter.
+`rayEnvironment:true` uses the existing environment probe, integrated GGX table and optional irradiance and transfer volumes for secondary surfaces. It requires material rays but does not require glass. Glass paths that miss sample the lighting sky in their outgoing direction. In an unbounded medium, channels with positive extinction have zero transmittance at infinity. A layer cutoff is distinct from a miss. This option needs two additional image bindings plus one per baked volume. The compiler reports W0305 if more than 16 simultaneous image slots are required. See the [direct and unfolded views](../acceptance/07/mirror-environment.wl). The sky filter is independent of `rayRoughSamples`. With the sample count omitted, local geometry retains a single specular direction.

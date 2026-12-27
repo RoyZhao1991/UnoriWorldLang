@@ -93,6 +93,12 @@ programBytes.catch(()=>{});`;
   // from programs that use the original sheet model.
   code=meta.cinema?.rayMediumDepth?code.replace(/\/\*volume:(?:start|end)\*\//g,''):
     code.replace(/\/\*volume:start\*\/[\s\S]*?\/\*volume:end\*\//g,'');
+  for(const tag of ['rough','reuse']){
+    const mark='\\/\\*'+tag+':';
+    const end='\\*\\/';
+    code=meta.cinema?.rayRoughSamples?code.replace(new RegExp(mark+'(?:start|end)'+end,'g'),''):
+      code.replace(new RegExp(mark+'start'+end+'[\\s\\S]*?'+mark+'end'+end,'g'),'');
+  }
   if (release) {
     if (shaders.length) shaders[0] = releaseShader(shaders[0]);
     code = minify ? minify(code) : compactRuntime(code);

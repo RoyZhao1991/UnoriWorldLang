@@ -13,13 +13,14 @@ import {ROOT} from './util.mjs';
 import {launch} from './browser.mjs';
 const digest=b=>createHash('sha256').update(b).digest('hex');
 const width=+(process.env.WIDTH??1280),height=width*9/16;
-const volume=process.argv.includes('--volume');
-const lighting=process.argv.includes('--lighting'),traversal=volume||process.argv.includes('--traversal');
+const volume=process.argv.includes('--volume'),frost=process.argv.includes('--frost');
+assert.ok(!volume||!frost);
+const lighting=process.argv.includes('--lighting'),traversal=frost||volume||process.argv.includes('--traversal');
 const solstice=process.argv.includes('--solstice');
 assert.ok(!(lighting&&traversal),'--lighting and --traversal are mutually exclusive');
 assert.ok(!solstice||traversal,'--solstice requires --traversal');
-assert.ok(!volume||!solstice);
-const source=volume?'examples/lucid/main.wl':solstice?'examples/solstice/main.wl':'examples/periscope/main.wl',file=join(ROOT,source);
+assert.ok(!(volume||frost)||!solstice);
+const source=frost?'examples/veil/main.wl':volume?'examples/lucid/main.wl':solstice?'examples/solstice/main.wl':'examples/periscope/main.wl',file=join(ROOT,source);
 const started=performance.now();
 const c=compile(file,{portable:true,verify:validate});
 assert.ok(c.proof.ok);
@@ -59,7 +60,16 @@ if(lighting){
     '    const firstBuildStart=performance.now();\n    const tris=[];\n    let faces=0;');
   const publish='    publishGeometry(list,rows,corners);';
   page=swap(page,publish,publish+'\n    stats.firstBuildMs??=performance.now()-firstBuildStart;');
-  if(volume){
+  if(frost){
+    assert.equal(c.meta.cinema.rayRoughSamples,12);
+    // Same Wasm, roughness, strata and path budgets. The reference
+    // retraces the identical initial segment and allocates its own tile.
+    const gate='if(rough==0.){rayFirst=';
+    assert.equal(c.meta.rayShader.split(gate).length,2);
+    const original='cinemaShader(meta.rayShader,';
+    reference=swap(page,original,"cinemaShader(meta.rayShader.replace('"+gate+"','if(false){rayFirst='),");
+    reference=swap(reference,'meta.cinema?.rayRoughSamples?colors','false?colors');
+  }else if(volume){
     reference=block(page,'    // For a refractive surface','    function flatten(set,depth=0){','');
     reference=block(reference,'      if(!mid&&costs&&','      if(mid===0){','');
     assert.ok(!reference.includes('splitByArea'));
@@ -86,11 +96,11 @@ if(lighting){
       set.sort((a,b)=>a.lo[axis]+a.hi[axis]-b.lo[axis]-b.hi[axis]);
 `);
 }
-const cfg={width,height,frames:40,warmup:8,triangles:volume?220:solstice?868:7126};
-const comparison=volume?'volume-area':lighting?'lighting':traversal?'traversal':'partition';
+const cfg={width,height,frames:40,warmup:8,triangles:frost?144:volume?220:solstice?868:7126};
+const comparison=frost?'first-hit-and-msaa':volume?'volume-area':lighting?'lighting':traversal?'traversal':'partition';
 const report={...cfg,source,sourceSHA256:digest(readFileSync(file)),wasmSHA256:digest(c.wasm),
   compileAndVerifyMs,wasmBytes:c.wasm.byteLength,comparison,traversal,
-  ...(volume?{traversalBaseline:'median',rayEnvironment:true,concurrent:process.env.CONCURRENT??'unspecified'}:traversal?{traversalBaseline:'9b058f3',rayEnvironment:false}:{}),
+  ...(frost?{samples:c.meta.cinema.rayRoughSamples,concurrent:process.env.CONCURRENT??'unspecified'}:volume?{traversalBaseline:'median',rayEnvironment:true,concurrent:process.env.CONCURRENT??'unspecified'}:traversal?{traversalBaseline:'9b058f3',rayEnvironment:false}:{}),
   host:cpus()[0].model,html:[digest(reference),digest(page)],runs:[],
   lighting,scope:'ms per WL tick plus render and queue fence. No readbacks in timings. Only the '+comparison+' policy changes, ABBA order. Fresh untimed replay for all states.'};
 async function run({width,height,frames,warmup,triangles},round,verify){
@@ -132,6 +142,7 @@ async function run({width,height,frames,warmup,triangles},round,verify){
   const m=wl.world.metrics();
   const resources={geometryHostBytes:m.geometryHostBytes,rayCacheBytes:c.rayCacheBytes,wasmMemory:m.wasmBytes};
   return {adapter,firstFrameMs:wl.firstFrameMs,startup,browser:navigator.userAgent,bytes:m.gpuKnownBytes,
+    ...(c.reusedTargetBytes!==undefined?{borrowed:c.reusedTargetBytes,targets:c.targetBytes,transient:GPUTextureUsage.TRANSIENT_ATTACHMENT??0}:{}),
     resources,jsHeapBytes:m.jsHeapBytes,results};
 }
 function summary(series){
@@ -154,8 +165,15 @@ try{
       await p.ready(45000);await p.settle();
       const r=await p.ev('('+run.toString()+')('+JSON.stringify(cfg)+','+round+','+verify+')',180000);
       assert.deepEqual(p.errors(),[]);
+      if(frost)assert.equal(r.borrowed,policy*width*height*32);
       if(report.runs.length){
-        for(const key of ['adapter','browser','bytes','resources'])assert.deepEqual(r[key],report.runs[0][key]);
+        const a=report.runs[0];
+        for(const key of ['adapter','browser','resources'])assert.deepEqual(r[key],a[key]);
+        if(frost){
+          assert.equal(r.transient,a.transient);
+          assert.equal(r.targets+r.borrowed,a.targets);
+          assert.equal(r.bytes+r.borrowed,a.bytes);
+        }else assert.equal(r.bytes,a.bytes);
       }
       if(traversal){
         assert.equal(r.startup.triangles,cfg.triangles);
@@ -169,7 +187,7 @@ try{
         const h=[...r.results[1].hashes,...r.results[4].hashes];
         assert.equal(new Set(h).size,cfg.frames*2);
         report.frameHashes??=h;
-        if(volume)(report.replay??=[]).push({policy,hashes:h});
+        if(volume||frost)(report.replay??=[]).push({policy,hashes:h});
         for(const [i,hash] of h.entries())assert.equal(hash,report.frameHashes[i],'replay frame '+i);
         for(const k of [1,4])assert.equal(r.results[k].refits,report.runs[policy].results[k].refits);
       }else{

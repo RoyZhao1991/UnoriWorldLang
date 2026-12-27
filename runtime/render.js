@@ -366,7 +366,10 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
     }
     const hw=Math.max(1,w>>1),hh=Math.max(1,h>>1),half=!emptyDepth&&tex(hw,hh,aoFormat),blur=!emptyDepth&&tex(hw,hh,aoFormat);
     const mips=Math.max(1,Math.min(6,1+Math.floor(Math.log2(Math.max(hw,hh))))),bloom=tex(hw,hh,rgb,{mips});
-    const graded=cinema?cinema.resize(w,h,all,depth,hdr,z):hdr;
+    const graded=cinema?cinema.resize(w,h,all,depth,hdr,z/*reuse:start*/,
+      // After the last optical interface only resolved colours and MSAA
+      // depth remain live. Borrow colour tiles of exactly the required format.
+      meta.cinema?.rayRoughSamples?colors.filter((_,i)=>outputs[i].format===HDR).map(a=>a.view):null/*reuse:end*/):hdr;
     const bv=Array.from({length:mips},(_,i)=>bloom.createView({baseMipLevel:i,mipLevelCount:1})),down=[graded,...bv].map(x=>pg(x));
     if(!emptyDepth)all.push(half,blur);
     all.push(bloom);

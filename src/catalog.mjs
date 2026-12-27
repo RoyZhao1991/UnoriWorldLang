@@ -75,6 +75,7 @@ function fieldsOf(type,source,schema={}){
 
 const branchUse='cinema {reflection:1.0,rayMaterials:true,rayMedia:true,reflectionLayers:2,reflectionBounces:3,reflectionBranches:4}';
 const mediumDepthUse='cinema {reflection:1.0,rayMaterials:true,rayMedia:true,reflectionLayers:4,reflectionBounces:2,rayMediumDepth:2}';
+const roughSamplesUse='cinema {reflection:1.0,rayMaterials:true,rayMedia:true,reflectionLayers:2,reflectionBounces:2,rayRoughSamples:8}';
 const environmentUse='cinema {reflection:1.0,rayMaterials:true,rayEnvironment:true}';
 const scenes={
   camera:['eye:vec3(0.0,0.0,2.0),look:vec3(0.0)','Camera pose and lens · 相机'],
@@ -115,7 +116,7 @@ export function catalog(search='') {
   }];
   if(['reflectionbranches','cinema.reflectionbranches','reflection branches','glass branches','多重分光','镜中分光','反射分支','分光预算'].includes(query))return [{
     id:'cinema.reflectionBranches',stage:'compile time',
-    description:'Limit the total extra reflections launched at glass interfaces per pixel. Requires rayMedia:true and reflectionBounces in 2..8. 每像素共享一个分光预算，按深度优先顺序先处理近处反光，再继续透射。',
+    description:'Limit the extra glass reflections per pixel by default, or per sample with rayRoughSamples. Requires rayMedia:true and reflectionBounces in 2..8. 每个样本独立计算分光预算，按深度优先顺序先处理近处反光，再继续透射。',
     use:branchUse,example:'acceptance/07/mirror-branches.wl',
     fields:{reflectionBranches:{type:'i32',default:'omitted',minimum:1,maximum:128,help:'Integer literal from 1 to 128. Trace the nearest reflected branch depth first, then resume transmission. Transmission costs no branches and continues alone when the budget runs out. Omit to allow only the main path to split.'}}
   }];
@@ -125,11 +126,17 @@ export function catalog(search='') {
     use:mediumDepthUse,example:'acceptance/07/mirror-volumes.wl',
     fields:{rayMediumDepth:{type:'i32',default:'omitted',minimum:1,maximum:8,help:'Unitless integer literal from 1 to 8. Each entry and exit uses one reflectionLayers slot shared with blend sheets. Total internal reflection uses a reflection segment and no reflectionBranches slot. Omit to keep the sheet model.'}}
   }];
+  if(['rayroughsamples','cinema.rayroughsamples','rough samples','rough reflection','rough refraction','frosted glass','粗糙采样','粗糙反射','粗糙折射','磨砂玻璃'].includes(query))return [{
+    id:'cinema.rayRoughSamples',stage:'compile time',
+    description:'Sample rough reflection at Surface hits and rough secondary reflection and refraction at Medium interfaces. Requires rayMaterials:true and either reflectionBounces in 2..8 or reflectionLayers in 1..16. 镜中磨砂玻璃需要 rayMedia:true。每个样本独立计算路径预算。',
+    use:roughSamplesUse,example:'acceptance/07/mirror-frost.wl',
+    fields:{rayRoughSamples:{type:'i32',default:'omitted',minimum:2,maximum:64,help:'Unitless integer literal from 2 to 64. Surface.rough and Medium.rough control the spread. Zero roughness keeps the smooth direction. Each sample has separate segment, layer and branch budgets. Omit for the original single direction.'}}
+  }];
   if(['raymedia','cinema.raymedia','secondary refraction','镜中介质','镜中折射','有色透射'].includes(query))return [{
     id:'cinema.rayMedia',stage:'compile time',
     description:'Refract reflected rays through finite Medium interfaces. Enable rayMaterials and set reflectionLayers to 1..16. 镜中折射与透明薄片共用每段层数。',
     use:'cinema {reflection:1.0,rayMaterials:true,reflectionLayers:2,rayMedia:true}',example:'acceptance/07/mirror-medium.wl',
-    fields:{rayMedia:{type:'bool',default:false,help:'Use a medium material with full coverage. Deep media and coverage masks are unsupported. Keep rayTriangles positive. Explicit radiance overrides transmission. For nested media see rayMediumDepth. For repeated glass reflections see reflectionBranches.'}}
+    fields:{rayMedia:{type:'bool',default:false,help:'Use a medium material with full coverage. Deep media and coverage masks are unsupported. Keep rayTriangles positive. Explicit radiance overrides transmission. For nested media see rayMediumDepth. For repeated glass reflections see reflectionBranches. For rough refraction see rayRoughSamples.'}}
   }];
   if(['rayenvironment','cinema.rayenvironment','secondary environment','environment probe','镜中环境光','次级环境光','环境探针','镜中天空'].includes(query))return [{
     id:'cinema.rayEnvironment',stage:'compile time',
@@ -184,7 +191,7 @@ export function catalog(search='') {
       {signature:'cinema {taa:0.6,reflection:0.3}'},
       {signature:'cinema {reflection:1.0,rayMaterials:true,reflectionBounces:2,reflectionLayers:4}'},
       {signature:'cinema {reflection:1.0,rayMaterials:true,reflectionLayers:2,rayMedia:true}'},
-      {signature:branchUse},{signature:mediumDepthUse},{signature:environmentUse}]
+      {signature:branchUse},{signature:mediumDepthUse},{signature:environmentUse},{signature:roughSamplesUse}]
   }];
   if(query&&['presentation','story','演示','图表','叙事','章节','ledger','账本','汇报'].includes(query))return [{
     id:'presentation',version:1,stage:'build / fixed tick / view',description:'离线章节、图表、精确数据与可控叙事',
@@ -222,11 +229,11 @@ export function catalog(search='') {
     example:'docs/FLOW.md',exports:[{name:'sample_field',kind:'intrinsic',signature:'sample_field(data,12,uv:vec2) -> vec4'}]
   }];
   if(['medium','refraction','介质','折射'].includes(query))return [{
-    id:'Medium',stage:'surface',description:'Layered optical interfaces, far to near · linear coefficients per metre · 多层透光. For a finite interface seen in a mirror see cinema.rayMedia. For nested solids see cinema.rayMediumDepth.',
+    id:'Medium',stage:'surface',description:'Layered optical interfaces, far to near · linear coefficients per metre · 多层透光. For a finite interface seen in a mirror see cinema.rayMedia. For nested solids see cinema.rayMediumDepth. For rough refraction see cinema.rayRoughSamples.',
     use:'material Pane medium layer 1 { surface(f) { return Medium{normal:f.normal,ior:1.52,thickness:0.01} } }',
     example:'examples/optics/main.wl',fields:surfaceSchema('Medium',mediumControls)
   }];
-  if(query==='surface')return [{id:'Surface',stage:'surface',description:'Lighting inputs · 材质参数',use:'Surface{albedo:#808080,normal:f.normal}',example:'docs/AI-GUIDE.md',fields:surfaceSchema()}];
+  if(query==='surface')return [{id:'Surface',stage:'surface',description:'Lighting inputs · 材质参数. For rough reflections of local geometry see cinema.rayRoughSamples.',use:'Surface{albedo:#808080,normal:f.normal}',example:'docs/AI-GUIDE.md',fields:surfaceSchema()}];
   const rows=[];
   for (const [name,[alias,description,stage,example]] of Object.entries(modules)) {
     if(Object.hasOwn(modules,query)?name!==query:Object.values(modules).some(([a])=>a===query)&&alias!==query)continue;

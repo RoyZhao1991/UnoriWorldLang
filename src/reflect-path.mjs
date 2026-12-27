@@ -1,3 +1,4 @@
+import {roughWGSL,roughPath} from './ray-rough.mjs';
 import {volumeSteps} from './ray-volumes.mjs';
 import {branchSteps} from './ray-branches.mjs';
 import {rayMediaWGSL,mediumSteps} from './ray-media.mjs';
@@ -8,7 +9,8 @@ import {rayMediaWGSL,mediumSteps} from './ray-media.mjs';
 export function reflectionPath(cinema,materials,roots,gradients,media,lazy,volumes=false){
   const bounces=cinema.reflectionBounces??1,layers=cinema.reflectionLayers??0;
   if(bounces===1&&!layers)return '';
-  const nested=volumes?volumeSteps(cinema,gradients):null;
+  const rough=cinema.rayRoughSamples;
+  const nested=(volumes||rough&&media)?volumeSteps(cinema,gradients):null;
   const tree=!nested&&media&&cinema.reflectionBranches?branchSteps(cinema.reflectionBranches,bounces,gradients,cinema.rayEnvironment):null;
   const split=media&&bounces>1&&!tree&&!nested;
   const sky=media&&cinema.rayEnvironment;
@@ -21,7 +23,7 @@ fn rayLayerMode(id:u32)->u32{
     default:{return 0u;}
   }
 }
-${media?rayMediaWGSL(layers,gradients,volumes&&cinema.rayMediumDepth):`// Shadow rays need the authored opacity only. Never call the recursive
+${media?rayMediaWGSL(layers,gradients,volumes?cinema.rayMediumDepth:0,rough):`// Shadow rays need the authored opacity only. Never call the recursive
 // lighting path here. Beyond the sheet budget retain all opaque blockers.
 fn rayTransmission(p:vec3f,d:vec3f,limit:f32)->f32{
   var after=.0001;
@@ -43,19 +45,19 @@ fn rayTransmission(p:vec3f,d:vec3f,limit:f32)->f32{
   const query=layers?'rayHitSegment(p,d,1e12,false,after,true,previous)':'rayReflectedHit(p,d,1e12,false,previous)';
   const response=`
 fn rayResponse(s:S_core_Surface,n:vec3f,d:vec3f)->vec3f{
-  let rough=saturate(s.rough_);
+  let rough=saturate(s.rough_);${rough?'rayGloss=rough;':''}
   if(rough>=.85||s.scene_reflection_>0.0||dot(n,n)<.5){return vec3f(0.0);}
   let f0=mix(vec3f(.04),saturate(s.albedo_),saturate(s.metal_));
   let fr=mix(f0,vec3f(1.0),pow(1.0-saturate(-dot(n,d)),5.0));
   return Q.light.y*(1.0-smoothstep(.15,.85,rough))*fr;
 }
 `;
-  // Without an explicit branching budget keep the stack-free path.
-  // Its reflected child can transmit or bounce, but cannot split again.
+  // The original sheet model without an explicit branching budget keeps
+  // the stack-free path. Its reflected child cannot split again.
   const trace=child=>{
     const steps=nested??(media?mediumSteps(gradients,child?0:bounces,tree,sky):{});
     const signature=child?'rayRebound(origin:vec3f,direction:vec3f,start:u32,skip:u32)':
-      'reflectedPath(origin:vec3f,direction:vec3f,original:vec3f)';
+      (rough?'reflectedSample':'reflectedPath')+'(origin:vec3f,direction:vec3f,original:vec3f)';
     return `fn ${signature}->vec4f{
   var p=origin;
   var d=direction;
@@ -71,7 +73,8 @@ fn rayResponse(s:S_core_Surface,n:vec3f,d:vec3f)->vec3f{
   // An extra intersection per segment admits the opaque backing after
   // exactly the permitted number of sheets. Further sheets truncate here.
   for(var i=0u;i<${bounces*((media?2:1)*layers+1)}u;i++){
-    let h=${query};
+    ${rough?`var h=rayFirst;
+    if(i!=0u||${nested?.branching?'leaf!=0u||':''}h.x<0.){h=${query};}`:`let h=${query};`}
     ${steps.advance??''}
     if(h.w<=0.0){
       ${sky?`if(throughGlass){
@@ -113,11 +116,19 @@ fn rayResponse(s:S_core_Surface,n:vec3f,d:vec3f)->vec3f{
     // At large coordinates the offset below may round to zero in f32.
     // Do not exclude the instance or any face from earlier segments.
     previous=u32(h.x);
-    d=reflect(d,a.normal);
+    ${rough?`var mirrorNormal=a.normal;
+    if(rayGloss>0.){
+      let alpha=rayGloss*rayGloss;
+      mirrorNormal=rayFacet(d,a.normal,alpha,${layers?'segment*17u+sheets':'segment*17u'});
+      let visibility=raySmith(-dot(d,a.normal),dot(reflect(d,mirrorNormal),a.normal),alpha);
+      scale*=visibility;
+      if(visibility<=0.){break;}
+    }
+    `:''}d=reflect(d,${rough?'mirrorNormal':'a.normal'});
     p=x+d*.0002;
     ${gradients?`rayTravel+=h.w+.0002;
-    raySpreadX=reflect(raySpreadX,a.normal);
-    raySpreadY=reflect(raySpreadY,a.normal);`:''}
+    raySpreadX=reflect(raySpreadX,${rough?'mirrorNormal':'a.normal'});
+    raySpreadY=reflect(raySpreadY,${rough?'mirrorNormal':'a.normal'});`:''}
     ${layers?'after=.0001; sheets=0u;':''}
     ${media?nested?.turn??`exitAt=0.;loss=vec3f(0.);travelled=0.;
     ${gradients?'rayShiftX=reflect(rayShiftX,a.normal);rayShiftY=reflect(rayShiftY,a.normal);':''}`:''}
@@ -132,5 +143,5 @@ fn rayResponse(s:S_core_Surface,n:vec3f,d:vec3f)->vec3f{
 }
 `;
   };
-  return classify+response+(nested?.fields??tree?.fields??'')+(split?trace(true):'')+trace(false);
+  return (rough?roughWGSL(rough):'')+classify+response+(nested?.fields??tree?.fields??'')+(split?trace(true):'')+trace(false)+(rough?roughPath(rough,gradients,media,layers):'');
 }

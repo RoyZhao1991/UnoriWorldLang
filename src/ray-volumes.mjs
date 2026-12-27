@@ -1,13 +1,13 @@
-// Generated only for reachable two-sided Medium boundaries with an explicit
-// depth budget. A continuation owns the volume state on the transmitted side.
+// Shared by nested solids and sampled glass. Depth zero keeps only the
+// ambient entry for sheets. A continuation owns the transmitted state.
 // The reflected side keeps the incident state, including on internal bounces.
-export function volumeWGSL(depth,layers,gradients){
+export function volumeWGSL(depth,layers,gradients,rough){
   return `
 struct RayInterior { loss:vec3f, index:f32, owner:u32 }
 struct RayStack { values:array<RayInterior,${depth+1}>, level:u32 }
 // Direct rays leaving a shaded point start in its incident medium.
 var<private> rayOccupants:RayStack;
-fn rayCross(stack:ptr<function,RayStack>,m:RayInterface,d:vec3f,h:vec4f)->RayInterface{
+fn rayCross(stack:ptr<function,RayStack>,m:RayInterface,d:vec3f,h:vec4f${rough?',event:u32':''})->RayInterface{
   var v=m;
   let node=rayScene[u32(h.x)];
   let id=u32(abs(node.color.z));
@@ -29,12 +29,20 @@ fn rayCross(stack:ptr<function,RayStack>,m:RayInterface,d:vec3f,h:vec4f)->RayInt
     nextIndex=max(1.,(*stack).values[level-1u].index);
   }
   v.eta=current/nextIndex;
-  var ci=saturate(-dot(v.n,d));
+  ${rough?`let meanNormal=v.n;
+  let varied=event!=0u&&v.alpha>0.&&v.eta!=1.;
+  if(varied){v.n=rayFacet(d,meanNormal,v.alpha,event);}
+  var reflectedMask=1.;
+  if(varied){
+    let outgoing=reflect(d,v.n);
+    reflectedMask=select(0.,raySmith(-dot(meanNormal,d),dot(outgoing,meanNormal),v.alpha),dot(v.ng,outgoing)>0.);
+  }
+  `:''}var ci=saturate(-dot(v.n,d));
   var k=1.-v.eta*v.eta*(1.-ci*ci);
   // A perturbed normal can send a nominal transmission back across the
   // incident hemisphere near critical incidence. Re-evaluate both paths
   // on the actual face before deciding whether this is a stack transition.
-  if(v.change!=0&&k>0.&&dot(v.ng,v.eta*d+(v.eta*ci-sqrt(k))*v.n)>=0.){
+  if(${rough?'!varied&&':''}v.change!=0&&k>0.&&dot(v.ng,v.eta*d+(v.eta*ci-sqrt(k))*v.n)>=0.){
     v.n=v.ng;
     ci=saturate(-dot(v.n,d));
     k=1.-v.eta*v.eta*(1.-ci*ci);
@@ -42,7 +50,7 @@ fn rayCross(stack:ptr<function,RayStack>,m:RayInterface,d:vec3f,h:vec4f)->RayInt
   // A critical encounter has no propagating transmission. Do not
   // generate a zero-length refracted ray or modify the incident stack.
   if(k<=0.&&v.eta>1.){
-    v.reflectance=1.;
+    v.reflectance=${rough?'reflectedMask':'1.'};
     v.internal=true;
     return v;
   }
@@ -54,7 +62,12 @@ fn rayCross(stack:ptr<function,RayStack>,m:RayInterface,d:vec3f,h:vec4f)->RayInt
   let ratio=(a-b)/max(a+b,vec2f(1e-7));
   v.reflectance=select(saturate(.5*dot(ratio,ratio)),0.,v.eta==1.);
   v.inside=select(unit(v.eta*d+(v.eta*ci-ct)*v.n),d,v.eta==1.);
-  if(m.change==0){
+  ${rough?`v.passWeight=1.-v.reflectance;
+  if(varied){
+    v.reflectance*=reflectedMask;
+    v.passWeight*=select(0.,raySmith(-dot(meanNormal,d),-dot(v.inside,meanNormal),v.alpha),dot(v.ng,v.inside)<0.);
+  }
+  `:''}if(m.change==0){
     v.distance=max(0.,m.distance)/max(.001,-dot(m.ng,v.inside));
   }else{
     v.distance=0.;
@@ -94,7 +107,7 @@ fn rayTransmission(p:vec3f,d:vec3f,limit:f32)->vec3f{
     ${gradients?'let saved=rayTravel; rayTravel=0.;':''}
     if(mode>=3u){
       let surfaceHit=rayInterfaceAt(h,p+d*h.w,d,tag);
-      let m=rayCross(&stack,surfaceHit,d,h);
+      let m=rayCross(&stack,surfaceHit,d,h${rough?',0u':''});
       if(m.eta==0.||m.internal){trans=vec3f(0.);}
       else{
         trans*=1.-m.reflectance;
@@ -119,6 +132,7 @@ fn rayTransmission(p:vec3f,d:vec3f,limit:f32)->vec3f{
 // work list uses the legacy single-split rule if no branch count was set.
 export function volumeSteps(cinema,gradients){
   const {reflectionBounces:B=1,reflectionLayers:L,reflectionBranches:K,rayEnvironment:sky}=cinema;
+  const rough=cinema.rayRoughSamples;
   const limit=K??B*L;
   const branching=B>1;
   const capacity=K?Math.min(B-1,K):1;
@@ -162,7 +176,7 @@ struct RayVolumeResume {
     let tag=rayScene[u32(h.x)].color;
     if(tag.w>=2.&&rayLayerMode(u32(tag.x))>=3u){
       let surfaceHit=rayInterfaceAt(h,x,d,tag);
-      let m=rayCross(&stack,surfaceHit,d,h);
+      let m=rayCross(&stack,surfaceHit,d,h${rough?',1u+(segment-1u)*17u+sheets':''});
       // Zero eta marks overflow, underflow or a non-LIFO owner exit.
       // A critical encounter remains inside the last admitted layer.
       if(m.eta==0.||(sheets==${L}u&&!m.internal)){scale=vec3f(0.);break;}
@@ -174,7 +188,7 @@ struct RayVolumeResume {
       after=.0001;travelled=0.;
       if(!m.internal){
         ${gradients?'rayTurn(m,d,h.w);':''}
-        let transmitted=scale*(1.-m.reflectance);
+        let transmitted=scale*${rough?'m.passWeight':'(1.-m.reflectance)'};
         ${branching?`if(remaining>0u&&segment<${B}u&&${K?'':'pending==0u&&'}any(reflectWeight>vec3f(0.))){
           // Copy only at a real fork. The local stack is still incident.
           var next=stack;
@@ -207,7 +221,7 @@ struct RayVolumeResume {
     }
     rayOccupants=stack;`;
   const turn=`exitAt=0.;loss=stack.values[stack.level].loss;travelled=-.0002;
-    ${gradients?'rayShiftX=reflect(rayShiftX,a.normal);rayShiftY=reflect(rayShiftY,a.normal);':''}`;
+    ${gradients?`rayShiftX=reflect(rayShiftX,${rough?'mirrorNormal':'a.normal'});rayShiftY=reflect(rayShiftY,${rough?'mirrorNormal':'a.normal'});`:''}`;
   const finish=`
   sum+=scale*fallback;
   ${branching?`if(pending==0u){break;}

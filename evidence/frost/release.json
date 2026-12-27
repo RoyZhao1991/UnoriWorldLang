@@ -1,0 +1,22 @@
+[
+  {
+    "label": "雾帘",
+    "changed": 163928,
+    "residual": 0,
+    "before": "5f924c52fbdd01ae5ca58a46838eb049cb284af3cc4386c07e24a70930dc4564",
+    "after": "2afc592bb9bb2574dad0cf4d6d31f130d485b6a65c1a9117f80181bce403ecfe",
+    "restored": "5f924c52fbdd01ae5ca58a46838eb049cb284af3cc4386c07e24a70930dc4564",
+    "hidden": true,
+    "release": true
+  },
+  {
+    "label": "磨砂光路",
+    "changed": 921495,
+    "residual": 0,
+    "before": "26545e552589b3155f4e4a1a6bf12ff181fe722db4b308d3d607c31cc7a5f77e",
+    "after": "2b41077552e68765758b06095603a5c1fde8eec337219cc3d37bee7887a7a2c6",
+    "restored": "26545e552589b3155f4e4a1a6bf12ff181fe722db4b308d3d607c31cc7a5f77e",
+    "hidden": true,
+    "release": true
+  }
+]
