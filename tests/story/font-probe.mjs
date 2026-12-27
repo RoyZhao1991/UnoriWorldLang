@@ -10,6 +10,7 @@ import {promisify} from 'node:util';
 import {gunzipSync} from 'node:zlib';
 import {release} from 'node:os';
 import assert from 'node:assert/strict';
+import {png} from '../../src/image.mjs';
 import {launch} from '../../src/chrome.mjs';
 
 const html=resolve(process.argv[2]), file=readFileSync(html);
@@ -105,13 +106,65 @@ async function measure(samples) {
     inspect(chapter+'Title','.screen h1');
     for(const [key,selector] of Object.entries(blocks))inspect(key,selector);
   }
-  return {ua:navigator.userAgent,view:[innerWidth,innerHeight,devicePixelRatio],faces,widths,lines,clipped,scrollable};
+  // Detached WebKit views may keep CSS entrance animations suspended.
+  get('.meter button').click();
+  await until(()=>get('.screen')?.dataset.chapter==='tide');
+  await wait();
+  for(const anim of get('.intro').getAnimations())anim.finish();
+  await wait();
+  if(+getComputedStyle(get('.intro')).opacity!==1)throw Error('Intro still fading');
+  const boxes={};
+  for(const [key,selector] of [['title','.intro h1'],['body','.intro p']]){
+    const el=get(selector),{x,y,width,height}=el.getBoundingClientRect();
+    boxes[key]={css:[x,y,width,height],fontPx:parseFloat(getComputedStyle(el).fontSize)};
+  }
+  return {boxes,ua:navigator.userAgent,view:[innerWidth,innerHeight,devicePixelRatio],faces,widths,lines,clipped,scrollable};
+}
+
+// Native compositor output at the measured DPR, without resampling. Quantiles
+// reject isolated specks. Adjacent samples expose doubled or blurred pixels.
+function raster(bytes,{view:[w,h,d],boxes}){
+  const {width,height,rgba}=png(bytes);
+  assert.deepEqual([width,height],[w*d,h*d]);
+  const linear=v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4;
+  const round=x=>+x.toFixed(3);
+  const samples={};
+  for(const [key,{css:[x,y,a,b],fontPx}] of Object.entries(boxes)){
+    const left=Math.ceil(x*d),top=Math.ceil(y*d),right=Math.floor((x+a)*d),bottom=Math.floor((y+b)*d);
+    assert(left>=0&&top>=0&&right<=width&&bottom<=height);
+    const values=[],jumps=[],within=[];
+    const col=right-left;
+    for(let j=top;j<bottom;j++)for(let i=left;i<right;i++){
+      const k=4*(j*width+i);
+      assert.equal(rgba[k+3],255);
+      const L=.2126*linear(rgba[k]/255)+.7152*linear(rgba[k+1]/255)+.0722*linear(rgba[k+2]/255);
+      const delta=(n,offset)=>{
+        const jump=Math.abs(L-values[values.length-n]);
+        jumps.push(jump);
+        if(offset%d!==0)within.push(jump);
+      };
+      if(i>left)delta(1,i);
+      if(j>top)delta(col,j);
+      values.push(L);
+    }
+    values.sort((a,b)=>a-b);
+    const ink=values[Math.floor(values.length*.01)],paper=values[Math.floor(values.length*.95)];
+    const span=paper-ink;
+    const edge=jumps.filter(v=>v>.1*span).sort((a,b)=>a-b);
+    const contrast=(paper+.05)/(ink+.05);
+    const p90=edge[Math.floor(edge.length*.9)]/span;
+    const detail=within.filter(v=>v>.1*span).length;
+    samples[key]={fontPx,rectPx:[left,top,right-left,bottom-top],contrast:round(contrast),
+      edgePairs:edge.length,edgeP90:round(p90),withinCssPixelEdges:d>1?detail:null};
+  }
+  return {pngPx:[width,height],...samples};
 }
 
 const expression='('+measure+')('+JSON.stringify(samples)+')';
 const out={os:'macOS '+execFileSync('sw_vers',['-productVersion'],{encoding:'utf8'}).trim(),darwin:release(),
   htmlSHA256:createHash('sha256').update(file).digest('hex'),
-  scope:'One Mac, local file. Desktop CSS viewports with CDP and hidden NSWindow scale emulation. Static headings and prose in three chapters. DOM line breaks and layout box clipping, not raster pixels or physical mobile devices.',
+  scope:'One Mac, local file. Desktop CSS viewports with CDP and hidden NSWindow scale emulation. Static headings and prose in three chapters, plus first chapter PNGs. No physical mobile devices or other operating systems.',
+  rasterMethod:'After the entrance animation finishes, decode native screenshot PNGs and read title/body rectangles at the verified DPR. Contrast uses sRGB relative luminance p95 and p01. Edge pairs are adjacent horizontal/vertical pixels differing by over 10% of that luminance span. Edge p90 is the 90th percentile normalized difference of those pairs. At 2x, also count edges inside 2x2 CSS pixel cells. These are sampled sharpness indicators, not a readability certification.',
   fonts:fonts.map(({coverage,...rest})=>rest),samples,order:'DOM widths in CSS px at 32px, sample order at weight 400 then 700',
   engines:{},results:[]};
 const tmp=mkdtempSync(join(dirname(html),'probe-')),wk=join(tmp,'webkit');
@@ -128,14 +181,18 @@ try {
       await p.cdp('Page.navigate',{url:pathToFileURL(html).href});
       await p.ready();
       const value=await p.ev(expression);
+      value.raster=raster(await p.shot(),value);
       assert.deepEqual(p.errors(),[]);
       return value;
     }finally{await p.close();}
   }
   async function webkit(view){
-    const run=promisify(execFile)(wk,[html,...view.map(String)],{timeout:30000});
+    const shot=join(tmp,'snap.png');
+    const run=promisify(execFile)(wk,[html,...view.map(String),shot],{timeout:30000});
     run.child.stdin.end('return JSON.stringify(await '+expression+');');
-    return JSON.parse((await run).stdout);
+    const value=JSON.parse((await run).stdout);
+    value.raster=raster(readFileSync(shot),value);
+    return value;
   }
   for(const view of sizes){
     const pair=await Promise.all([chrome(view),webkit(view)]);
@@ -160,6 +217,20 @@ for (const p of pages){
 }
 out.summary={
   views:pages.length,
+  raster:Object.fromEntries(['title','body'].map(key=>{
+    const rects=pages.map(p=>p.raster[key]);
+    const doubles=pages.filter(p=>p.view[2]===2);
+    const ratios=doubles.map(p=>{
+      const base=pages.find(q=>q.engine===p.engine&&q.view[0]===p.view[0]&&q.view[2]===1);
+      return p.raster[key].edgePairs/base.raster[key].edgePairs;
+    });
+    return [key,{
+      minContrast:Math.min(...rects.map(r=>r.contrast)),
+      minEdgeP90:Math.min(...rects.map(r=>r.edgeP90)),
+      minEdgeCountRatio2xTo1x:+Math.min(...ratios).toFixed(3),
+      minWithinCellEdgeFraction2x:+Math.min(...doubles.map(p=>p.raster[key].withinCssPixelEdges/p.raster[key].edgePairs)).toFixed(3)
+    }];
+  })),
   maxWidthDeltaPx:Math.max(...pages.flatMap(p=>p.widths.map((w,i)=>Math.abs(w-pages[0].widths[i])))),
   clipped:pages.reduce((n,p)=>n+p.clipped.length,0),
   dprBreakDifferences:pages.filter(p=>p.view[2]===2).flatMap(p=>{
@@ -173,11 +244,16 @@ out.summary={
 };
 const {results,summary,...meta}=out;
 console.log(JSON.stringify({...meta,summary,results},null,2));
+// Fixture-specific regression thresholds. A nearest-neighbor 1x enlargement
+// fails the within-cell check; severe blur lowers the normalized edge jumps.
+for(const [key,sample] of Object.entries(summary.raster)){
+  assert(sample.minContrast>=(key==='body'?4.5:3),key+' contrast');
+  assert(sample.minEdgeP90>=.5,key+' edge strength');
+  assert(sample.minEdgeCountRatio2xTo1x>=1.5,key+' edge count');
+  assert(sample.minWithinCellEdgeFraction2x>=.25,key+' independent 2x samples');
+}
 assert.equal(summary.clipped,0);
 assert.deepEqual(summary.dprBreakDifferences,[]);
 assert.equal(summary.maxWidthDeltaPx,0);
-for(const [i,{differentLineCounts}] of summary.engineComparison.entries()){
-  assert.deepEqual(differentLineCounts,[]);
-  const a=pages[2*i].lines,b=pages[2*i+1].lines;
-  for(const key of Object.keys(a))assert.equal(a[key].join('').replace(/\s/g,''),b[key].join('').replace(/\s/g,''));
-}
+for(const {view,differentBreaks} of summary.engineComparison)
+  assert.deepEqual(differentBreaks,[],view.join('x')+' browser line breaks');

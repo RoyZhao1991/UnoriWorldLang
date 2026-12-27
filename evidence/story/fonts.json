@@ -1,8 +1,9 @@
 {
   "os": "macOS 26.2",
   "darwin": "25.2.0",
-  "htmlSHA256": "d3f64501d86dcac38c2f74fa59182554d28d044bf906f3bd62aaf445c6414cc6",
-  "scope": "One Mac, local file. Desktop CSS viewports with CDP and hidden NSWindow scale emulation. Static headings and prose in three chapters. DOM line breaks and layout box clipping, not raster pixels or physical mobile devices.",
+  "htmlSHA256": "8849bb08b72b02a6cc44a298faed1ef05ddb84cae004eac522cc581a24db9036",
+  "scope": "One Mac, local file. Desktop CSS viewports with CDP and hidden NSWindow scale emulation. Static headings and prose in three chapters, plus first chapter PNGs. No physical mobile devices or other operating systems.",
+  "rasterMethod": "After the entrance animation finishes, decode native screenshot PNGs and read title/body rectangles at the verified DPR. Contrast uses sRGB relative luminance p95 and p01. Edge pairs are adjacent horizontal/vertical pixels differing by over 10% of that luminance span. Edge p90 is the 90th percentile normalized difference of those pairs. At 2x, also count edges inside 2x2 CSS pixel cells. These are sampled sharpness indicators, not a readability certification.",
   "fonts": [
     {
       "family": "Tide SC",
@@ -27,6 +28,20 @@
   },
   "summary": {
     "views": 12,
+    "raster": {
+      "title": {
+        "minContrast": 11.555,
+        "minEdgeP90": 0.881,
+        "minEdgeCountRatio2xTo1x": 2.011,
+        "minWithinCellEdgeFraction2x": 0.494
+      },
+      "body": {
+        "minContrast": 5.116,
+        "minEdgeP90": 0.868,
+        "minEdgeCountRatio2xTo1x": 2.033,
+        "minWithinCellEdgeFraction2x": 0.494
+      }
+    },
     "maxWidthDeltaPx": 0,
     "clipped": 0,
     "dprBreakDifferences": [],
@@ -37,10 +52,7 @@
           844,
           1
         ],
-        "differentBreaks": [
-          "body",
-          "finding"
-        ],
+        "differentBreaks": [],
         "differentLineCounts": []
       },
       {
@@ -49,10 +61,7 @@
           844,
           2
         ],
-        "differentBreaks": [
-          "body",
-          "finding"
-        ],
+        "differentBreaks": [],
         "differentLineCounts": []
       },
       {
@@ -61,9 +70,7 @@
           720,
           1
         ],
-        "differentBreaks": [
-          "body"
-        ],
+        "differentBreaks": [],
         "differentLineCounts": []
       },
       {
@@ -72,9 +79,7 @@
           720,
           2
         ],
-        "differentBreaks": [
-          "body"
-        ],
+        "differentBreaks": [],
         "differentLineCounts": []
       },
       {
@@ -83,9 +88,7 @@
           1080,
           1
         ],
-        "differentBreaks": [
-          "body"
-        ],
+        "differentBreaks": [],
         "differentLineCounts": []
       },
       {
@@ -94,9 +97,7 @@
           1080,
           2
         ],
-        "differentBreaks": [
-          "body"
-        ],
+        "differentBreaks": [],
         "differentLineCounts": []
       }
     ]
@@ -104,6 +105,26 @@
   "results": [
     {
       "engine": "Chrome",
+      "boxes": {
+        "title": {
+          "css": [
+            23.390625,
+            232.5,
+            343.21875,
+            38.390625
+          ],
+          "fontPx": 32
+        },
+        "body": {
+          "css": [
+            23.390625,
+            296.203125,
+            343.21875,
+            51.59375
+          ],
+          "fontPx": 15
+        }
+      },
       "view": [
         390,
         844,
@@ -163,10 +184,62 @@
         ]
       },
       "clipped": [],
-      "scrollable": []
+      "scrollable": [],
+      "raster": {
+        "pngPx": [
+          390,
+          844
+        ],
+        "title": {
+          "fontPx": 32,
+          "rectPx": [
+            24,
+            233,
+            342,
+            37
+          ],
+          "contrast": 11.555,
+          "edgePairs": 4471,
+          "edgeP90": 0.881,
+          "withinCssPixelEdges": null
+        },
+        "body": {
+          "fontPx": 15,
+          "rectPx": [
+            24,
+            297,
+            342,
+            50
+          ],
+          "contrast": 5.116,
+          "edgePairs": 8314,
+          "edgeP90": 0.899,
+          "withinCssPixelEdges": null
+        }
+      }
     },
     {
       "engine": "WKWebView",
+      "boxes": {
+        "title": {
+          "css": [
+            23.390625,
+            233.578125,
+            343.21875,
+            38
+          ],
+          "fontPx": 32
+        },
+        "body": {
+          "css": [
+            23.390625,
+            296.890625,
+            343.21875,
+            50
+          ],
+          "fontPx": 15
+        }
+      },
       "view": [
         390,
         844,
@@ -197,8 +270,8 @@
           "一座码头的两道水线"
         ],
         "body": [
-          "退潮后，桥墩露出一道深色的水印。把它和此",
-          "刻的水面连起来，就能读出刚刚过去的潮汐。"
+          "退潮后，桥墩露出一道深色的水印。把它和此刻的",
+          "水面连起来，就能读出刚刚过去的潮汐。"
         ],
         "multilingual": [
           "南汊口    /    Estuary Station    ·    Marée"
@@ -218,18 +291,70 @@
           "六月的潮差有多大？"
         ],
         "finding": [
-          "本月最大潮差为 184 厘米。拖动",
-          "滑块，可比较不同假设。"
+          "本月最大潮差为 184 厘米。拖动滑块，可",
+          "比较不同假设。"
         ],
         "source": [
           "月度潮差为示范数据，单位为厘米。"
         ]
       },
       "clipped": [],
-      "scrollable": []
+      "scrollable": [],
+      "raster": {
+        "pngPx": [
+          390,
+          844
+        ],
+        "title": {
+          "fontPx": 32,
+          "rectPx": [
+            24,
+            234,
+            342,
+            37
+          ],
+          "contrast": 11.555,
+          "edgePairs": 4427,
+          "edgeP90": 0.894,
+          "withinCssPixelEdges": null
+        },
+        "body": {
+          "fontPx": 15,
+          "rectPx": [
+            24,
+            297,
+            342,
+            49
+          ],
+          "contrast": 5.116,
+          "edgePairs": 8589,
+          "edgeP90": 0.87,
+          "withinCssPixelEdges": null
+        }
+      }
     },
     {
       "engine": "Chrome",
+      "boxes": {
+        "title": {
+          "css": [
+            23.390625,
+            232.5,
+            343.21875,
+            38.390625
+          ],
+          "fontPx": 32
+        },
+        "body": {
+          "css": [
+            23.390625,
+            296.203125,
+            343.21875,
+            51.59375
+          ],
+          "fontPx": 15
+        }
+      },
       "view": [
         390,
         844,
@@ -289,10 +414,62 @@
         ]
       },
       "clipped": [],
-      "scrollable": []
+      "scrollable": [],
+      "raster": {
+        "pngPx": [
+          780,
+          1688
+        ],
+        "title": {
+          "fontPx": 32,
+          "rectPx": [
+            47,
+            465,
+            686,
+            76
+          ],
+          "contrast": 11.555,
+          "edgePairs": 9072,
+          "edgeP90": 0.921,
+          "withinCssPixelEdges": 4599
+        },
+        "body": {
+          "fontPx": 15,
+          "rectPx": [
+            47,
+            593,
+            686,
+            102
+          ],
+          "contrast": 5.116,
+          "edgePairs": 18614,
+          "edgeP90": 0.924,
+          "withinCssPixelEdges": 9353
+        }
+      }
     },
     {
       "engine": "WKWebView",
+      "boxes": {
+        "title": {
+          "css": [
+            23.390625,
+            233.578125,
+            343.21875,
+            38
+          ],
+          "fontPx": 32
+        },
+        "body": {
+          "css": [
+            23.390625,
+            296.890625,
+            343.21875,
+            50
+          ],
+          "fontPx": 15
+        }
+      },
       "view": [
         390,
         844,
@@ -323,8 +500,8 @@
           "一座码头的两道水线"
         ],
         "body": [
-          "退潮后，桥墩露出一道深色的水印。把它和此",
-          "刻的水面连起来，就能读出刚刚过去的潮汐。"
+          "退潮后，桥墩露出一道深色的水印。把它和此刻的",
+          "水面连起来，就能读出刚刚过去的潮汐。"
         ],
         "multilingual": [
           "南汊口    /    Estuary Station    ·    Marée"
@@ -344,18 +521,70 @@
           "六月的潮差有多大？"
         ],
         "finding": [
-          "本月最大潮差为 184 厘米。拖动",
-          "滑块，可比较不同假设。"
+          "本月最大潮差为 184 厘米。拖动滑块，可",
+          "比较不同假设。"
         ],
         "source": [
           "月度潮差为示范数据，单位为厘米。"
         ]
       },
       "clipped": [],
-      "scrollable": []
+      "scrollable": [],
+      "raster": {
+        "pngPx": [
+          780,
+          1688
+        ],
+        "title": {
+          "fontPx": 32,
+          "rectPx": [
+            47,
+            468,
+            686,
+            75
+          ],
+          "contrast": 11.555,
+          "edgePairs": 9216,
+          "edgeP90": 0.891,
+          "withinCssPixelEdges": 4576
+        },
+        "body": {
+          "fontPx": 15,
+          "rectPx": [
+            47,
+            594,
+            686,
+            99
+          ],
+          "contrast": 5.116,
+          "edgePairs": 19622,
+          "edgeP90": 0.87,
+          "withinCssPixelEdges": 9798
+        }
+      }
     },
     {
       "engine": "Chrome",
+      "boxes": {
+        "title": {
+          "css": [
+            70.390625,
+            272.265625,
+            430.078125,
+            122.875
+          ],
+          "fontPx": 51.2
+        },
+        "body": {
+          "css": [
+            70.390625,
+            416.734375,
+            430.078125,
+            56.625
+          ],
+          "fontPx": 16.4634
+        }
+      },
       "view": [
         1280,
         720,
@@ -416,10 +645,62 @@
         ]
       },
       "clipped": [],
-      "scrollable": []
+      "scrollable": [],
+      "raster": {
+        "pngPx": [
+          1280,
+          720
+        ],
+        "title": {
+          "fontPx": 51.2,
+          "rectPx": [
+            71,
+            273,
+            429,
+            122
+          ],
+          "contrast": 11.555,
+          "edgePairs": 7272,
+          "edgeP90": 0.894,
+          "withinCssPixelEdges": null
+        },
+        "body": {
+          "fontPx": 16.4634,
+          "rectPx": [
+            71,
+            417,
+            429,
+            56
+          ],
+          "contrast": 5.116,
+          "edgePairs": 9465,
+          "edgeP90": 0.902,
+          "withinCssPixelEdges": null
+        }
+      }
     },
     {
       "engine": "WKWebView",
+      "boxes": {
+        "title": {
+          "css": [
+            70.390625,
+            272.515625,
+            430.078125,
+            122
+          ],
+          "fontPx": 51.200001
+        },
+        "body": {
+          "css": [
+            70.390625,
+            416.109375,
+            430.078125,
+            56
+          ],
+          "fontPx": 16.46336
+        }
+      },
       "view": [
         1280,
         720,
@@ -451,8 +732,8 @@
           "两道水线"
         ],
         "body": [
-          "退潮后，桥墩露出一道深色的水印。把它和此刻",
-          "的水面连起来，就能读出刚刚过去的潮汐。"
+          "退潮后，桥墩露出一道深色的水印。把它和此刻的水面连起",
+          "来，就能读出刚刚过去的潮汐。"
         ],
         "multilingual": [
           "南汊口    /    Estuary Station    ·    Marée"
@@ -480,10 +761,62 @@
         ]
       },
       "clipped": [],
-      "scrollable": []
+      "scrollable": [],
+      "raster": {
+        "pngPx": [
+          1280,
+          720
+        ],
+        "title": {
+          "fontPx": 51.200001,
+          "rectPx": [
+            71,
+            273,
+            429,
+            121
+          ],
+          "contrast": 11.555,
+          "edgePairs": 7052,
+          "edgeP90": 0.921,
+          "withinCssPixelEdges": null
+        },
+        "body": {
+          "fontPx": 16.46336,
+          "rectPx": [
+            71,
+            417,
+            429,
+            55
+          ],
+          "contrast": 5.116,
+          "edgePairs": 9678,
+          "edgeP90": 0.868,
+          "withinCssPixelEdges": null
+        }
+      }
     },
     {
       "engine": "Chrome",
+      "boxes": {
+        "title": {
+          "css": [
+            70.390625,
+            272.265625,
+            430.078125,
+            122.875
+          ],
+          "fontPx": 51.2
+        },
+        "body": {
+          "css": [
+            70.390625,
+            416.734375,
+            430.078125,
+            56.625
+          ],
+          "fontPx": 16.4634
+        }
+      },
       "view": [
         1280,
         720,
@@ -544,10 +877,62 @@
         ]
       },
       "clipped": [],
-      "scrollable": []
+      "scrollable": [],
+      "raster": {
+        "pngPx": [
+          2560,
+          1440
+        ],
+        "title": {
+          "fontPx": 51.2,
+          "rectPx": [
+            141,
+            545,
+            859,
+            245
+          ],
+          "contrast": 11.555,
+          "edgePairs": 14623,
+          "edgeP90": 0.912,
+          "withinCssPixelEdges": 7505
+        },
+        "body": {
+          "fontPx": 16.4634,
+          "rectPx": [
+            141,
+            834,
+            859,
+            112
+          ],
+          "contrast": 5.116,
+          "edgePairs": 20423,
+          "edgeP90": 0.924,
+          "withinCssPixelEdges": 10085
+        }
+      }
     },
     {
       "engine": "WKWebView",
+      "boxes": {
+        "title": {
+          "css": [
+            70.390625,
+            272.515625,
+            430.078125,
+            122
+          ],
+          "fontPx": 51.200001
+        },
+        "body": {
+          "css": [
+            70.390625,
+            416.109375,
+            430.078125,
+            56
+          ],
+          "fontPx": 16.46336
+        }
+      },
       "view": [
         1280,
         720,
@@ -579,8 +964,8 @@
           "两道水线"
         ],
         "body": [
-          "退潮后，桥墩露出一道深色的水印。把它和此刻",
-          "的水面连起来，就能读出刚刚过去的潮汐。"
+          "退潮后，桥墩露出一道深色的水印。把它和此刻的水面连起",
+          "来，就能读出刚刚过去的潮汐。"
         ],
         "multilingual": [
           "南汊口    /    Estuary Station    ·    Marée"
@@ -608,10 +993,62 @@
         ]
       },
       "clipped": [],
-      "scrollable": []
+      "scrollable": [],
+      "raster": {
+        "pngPx": [
+          2560,
+          1440
+        ],
+        "title": {
+          "fontPx": 51.200001,
+          "rectPx": [
+            141,
+            546,
+            859,
+            243
+          ],
+          "contrast": 11.555,
+          "edgePairs": 14533,
+          "edgeP90": 0.909,
+          "withinCssPixelEdges": 7183
+        },
+        "body": {
+          "fontPx": 16.46336,
+          "rectPx": [
+            141,
+            833,
+            859,
+            111
+          ],
+          "contrast": 5.116,
+          "edgePairs": 21512,
+          "edgeP90": 0.874,
+          "withinCssPixelEdges": 10728
+        }
+      }
     },
     {
       "engine": "Chrome",
+      "boxes": {
+        "title": {
+          "css": [
+            105.59375,
+            418.390625,
+            645.125,
+            184.3125
+          ],
+          "fontPx": 76.8
+        },
+        "body": {
+          "css": [
+            105.59375,
+            635.09375,
+            645.125,
+            84.90625
+          ],
+          "fontPx": 24.695
+        }
+      },
       "view": [
         1920,
         1080,
@@ -671,10 +1108,62 @@
         ]
       },
       "clipped": [],
-      "scrollable": []
+      "scrollable": [],
+      "raster": {
+        "pngPx": [
+          1920,
+          1080
+        ],
+        "title": {
+          "fontPx": 76.8,
+          "rectPx": [
+            106,
+            419,
+            644,
+            183
+          ],
+          "contrast": 11.555,
+          "edgePairs": 11020,
+          "edgeP90": 0.907,
+          "withinCssPixelEdges": null
+        },
+        "body": {
+          "fontPx": 24.695,
+          "rectPx": [
+            106,
+            636,
+            644,
+            84
+          ],
+          "contrast": 5.116,
+          "edgePairs": 15171,
+          "edgeP90": 0.912,
+          "withinCssPixelEdges": null
+        }
+      }
     },
     {
       "engine": "WKWebView",
+      "boxes": {
+        "title": {
+          "css": [
+            105.59375,
+            418.28125,
+            645.125,
+            184
+          ],
+          "fontPx": 76.800003
+        },
+        "body": {
+          "css": [
+            105.59375,
+            634.671875,
+            645.125,
+            84
+          ],
+          "fontPx": 24.69504
+        }
+      },
       "view": [
         1920,
         1080,
@@ -706,8 +1195,8 @@
           "两道水线"
         ],
         "body": [
-          "退潮后，桥墩露出一道深色的水印。把它和此刻的水",
-          "面连起来，就能读出刚刚过去的潮汐。"
+          "退潮后，桥墩露出一道深色的水印。把它和此刻的水面连起",
+          "来，就能读出刚刚过去的潮汐。"
         ],
         "multilingual": [
           "南汊口    /    Estuary Station    ·    Marée"
@@ -734,10 +1223,62 @@
         ]
       },
       "clipped": [],
-      "scrollable": []
+      "scrollable": [],
+      "raster": {
+        "pngPx": [
+          1920,
+          1080
+        ],
+        "title": {
+          "fontPx": 76.800003,
+          "rectPx": [
+            106,
+            419,
+            644,
+            183
+          ],
+          "contrast": 11.555,
+          "edgePairs": 10876,
+          "edgeP90": 0.914,
+          "withinCssPixelEdges": null
+        },
+        "body": {
+          "fontPx": 24.69504,
+          "rectPx": [
+            106,
+            635,
+            644,
+            83
+          ],
+          "contrast": 5.116,
+          "edgePairs": 15729,
+          "edgeP90": 0.879,
+          "withinCssPixelEdges": null
+        }
+      }
     },
     {
       "engine": "Chrome",
+      "boxes": {
+        "title": {
+          "css": [
+            105.59375,
+            418.390625,
+            645.125,
+            184.3125
+          ],
+          "fontPx": 76.8
+        },
+        "body": {
+          "css": [
+            105.59375,
+            635.09375,
+            645.125,
+            84.90625
+          ],
+          "fontPx": 24.695
+        }
+      },
       "view": [
         1920,
         1080,
@@ -797,10 +1338,62 @@
         ]
       },
       "clipped": [],
-      "scrollable": []
+      "scrollable": [],
+      "raster": {
+        "pngPx": [
+          3840,
+          2160
+        ],
+        "title": {
+          "fontPx": 76.8,
+          "rectPx": [
+            212,
+            837,
+            1289,
+            368
+          ],
+          "contrast": 11.555,
+          "edgePairs": 22394,
+          "edgeP90": 0.897,
+          "withinCssPixelEdges": 11275
+        },
+        "body": {
+          "fontPx": 24.695,
+          "rectPx": [
+            212,
+            1271,
+            1289,
+            169
+          ],
+          "contrast": 5.116,
+          "edgePairs": 31174,
+          "edgeP90": 0.919,
+          "withinCssPixelEdges": 15584
+        }
+      }
     },
     {
       "engine": "WKWebView",
+      "boxes": {
+        "title": {
+          "css": [
+            105.59375,
+            418.28125,
+            645.125,
+            184
+          ],
+          "fontPx": 76.800003
+        },
+        "body": {
+          "css": [
+            105.59375,
+            634.671875,
+            645.125,
+            84
+          ],
+          "fontPx": 24.69504
+        }
+      },
       "view": [
         1920,
         1080,
@@ -832,8 +1425,8 @@
           "两道水线"
         ],
         "body": [
-          "退潮后，桥墩露出一道深色的水印。把它和此刻的水",
-          "面连起来，就能读出刚刚过去的潮汐。"
+          "退潮后，桥墩露出一道深色的水印。把它和此刻的水面连起",
+          "来，就能读出刚刚过去的潮汐。"
         ],
         "multilingual": [
           "南汊口    /    Estuary Station    ·    Marée"
@@ -860,7 +1453,39 @@
         ]
       },
       "clipped": [],
-      "scrollable": []
+      "scrollable": [],
+      "raster": {
+        "pngPx": [
+          3840,
+          2160
+        ],
+        "title": {
+          "fontPx": 76.800003,
+          "rectPx": [
+            212,
+            837,
+            1289,
+            367
+          ],
+          "contrast": 11.555,
+          "edgePairs": 22126,
+          "edgeP90": 0.909,
+          "withinCssPixelEdges": 11007
+        },
+        "body": {
+          "fontPx": 24.69504,
+          "rectPx": [
+            212,
+            1270,
+            1289,
+            167
+          ],
+          "contrast": 5.116,
+          "edgePairs": 31984,
+          "edgeP90": 0.899,
+          "withinCssPixelEdges": 16022
+        }
+      }
     }
   ]
 }

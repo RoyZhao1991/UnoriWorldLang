@@ -1,0 +1,866 @@
+{
+  "os": "macOS 26.2",
+  "darwin": "25.2.0",
+  "htmlSHA256": "d3f64501d86dcac38c2f74fa59182554d28d044bf906f3bd62aaf445c6414cc6",
+  "scope": "One Mac, local file. Desktop CSS viewports with CDP and hidden NSWindow scale emulation. Static headings and prose in three chapters. DOM line breaks and layout box clipping, not raster pixels or physical mobile devices.",
+  "fonts": [
+    {
+      "family": "Tide SC",
+      "weight": 400,
+      "sha256": "d8c0ed4da1267501ab2fdb9766eff9be6acf6c61a068aa3cc6a655820da96259"
+    },
+    {
+      "family": "Tide SC",
+      "weight": 700,
+      "sha256": "439f837b8089b9e1b2cff67442c610985b76e284b9783cef2d2cfc74292fcd76"
+    }
+  ],
+  "samples": [
+    "潮汐手记河口观测站",
+    "Estuary Station · Marée",
+    "南汊口 184 厘米"
+  ],
+  "order": "DOM widths in CSS px at 32px, sample order at weight 400 then 700",
+  "engines": {
+    "Chrome": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "WKWebView": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)"
+  },
+  "summary": {
+    "views": 12,
+    "maxWidthDeltaPx": 0,
+    "clipped": 0,
+    "dprBreakDifferences": [],
+    "engineComparison": [
+      {
+        "view": [
+          390,
+          844,
+          1
+        ],
+        "differentBreaks": [
+          "body",
+          "finding"
+        ],
+        "differentLineCounts": []
+      },
+      {
+        "view": [
+          390,
+          844,
+          2
+        ],
+        "differentBreaks": [
+          "body",
+          "finding"
+        ],
+        "differentLineCounts": []
+      },
+      {
+        "view": [
+          1280,
+          720,
+          1
+        ],
+        "differentBreaks": [
+          "body"
+        ],
+        "differentLineCounts": []
+      },
+      {
+        "view": [
+          1280,
+          720,
+          2
+        ],
+        "differentBreaks": [
+          "body"
+        ],
+        "differentLineCounts": []
+      },
+      {
+        "view": [
+          1920,
+          1080,
+          1
+        ],
+        "differentBreaks": [
+          "body"
+        ],
+        "differentLineCounts": []
+      },
+      {
+        "view": [
+          1920,
+          1080,
+          2
+        ],
+        "differentBreaks": [
+          "body"
+        ],
+        "differentLineCounts": []
+      }
+    ]
+  },
+  "results": [
+    {
+      "engine": "Chrome",
+      "view": [
+        390,
+        844,
+        1
+      ],
+      "faces": [
+        [
+          "Tide SC",
+          400,
+          "loaded"
+        ],
+        [
+          "Tide SC",
+          700,
+          "loaded"
+        ]
+      ],
+      "widths": [
+        288,
+        363.9375,
+        227.625,
+        288,
+        383.875,
+        231.171875
+      ],
+      "lines": {
+        "tideTitle": [
+          "一座码头的两道水线"
+        ],
+        "body": [
+          "退潮后，桥墩露出一道深色的水印。把它和此刻的",
+          "水面连起来，就能读出刚刚过去的潮汐。"
+        ],
+        "multilingual": [
+          "南汊口    /    Estuary Station    ·    Marée"
+        ],
+        "notesTitle": [
+          "潮水怎样进入河口"
+        ],
+        "columns": [
+          "南汊口。清晨六点，风停了。栈桥下",
+          "的第一层石阶消失在水里，系在铁环",
+          "上的缆绳慢慢绷直。半小时后，再来",
+          "看，褐色的水草已经没入水中。",
+          "At the river mouth, two high tides rarely rise ",
+          "to the same mark."
+        ],
+        "dataTitle": [
+          "六月的潮差有多大？"
+        ],
+        "finding": [
+          "本月最大潮差为 184 厘米。拖动滑块，可",
+          "比较不同假设。"
+        ],
+        "source": [
+          "月度潮差为示范数据，单位为厘米。"
+        ]
+      },
+      "clipped": [],
+      "scrollable": []
+    },
+    {
+      "engine": "WKWebView",
+      "view": [
+        390,
+        844,
+        1
+      ],
+      "faces": [
+        [
+          "Tide SC",
+          400,
+          "loaded"
+        ],
+        [
+          "Tide SC",
+          700,
+          "loaded"
+        ]
+      ],
+      "widths": [
+        288,
+        363.9375,
+        227.625,
+        288,
+        383.875,
+        231.171875
+      ],
+      "lines": {
+        "tideTitle": [
+          "一座码头的两道水线"
+        ],
+        "body": [
+          "退潮后，桥墩露出一道深色的水印。把它和此",
+          "刻的水面连起来，就能读出刚刚过去的潮汐。"
+        ],
+        "multilingual": [
+          "南汊口    /    Estuary Station    ·    Marée"
+        ],
+        "notesTitle": [
+          "潮水怎样进入河口"
+        ],
+        "columns": [
+          "南汊口。清晨六点，风停了。栈桥下",
+          "的第一层石阶消失在水里，系在铁环",
+          "上的缆绳慢慢绷直。半小时后，再来",
+          "看，褐色的水草已经没入水中。",
+          "At the river mouth, two high tides rarely rise ",
+          "to the same mark."
+        ],
+        "dataTitle": [
+          "六月的潮差有多大？"
+        ],
+        "finding": [
+          "本月最大潮差为 184 厘米。拖动",
+          "滑块，可比较不同假设。"
+        ],
+        "source": [
+          "月度潮差为示范数据，单位为厘米。"
+        ]
+      },
+      "clipped": [],
+      "scrollable": []
+    },
+    {
+      "engine": "Chrome",
+      "view": [
+        390,
+        844,
+        2
+      ],
+      "faces": [
+        [
+          "Tide SC",
+          400,
+          "loaded"
+        ],
+        [
+          "Tide SC",
+          700,
+          "loaded"
+        ]
+      ],
+      "widths": [
+        288,
+        363.9375,
+        227.625,
+        288,
+        383.875,
+        231.171875
+      ],
+      "lines": {
+        "tideTitle": [
+          "一座码头的两道水线"
+        ],
+        "body": [
+          "退潮后，桥墩露出一道深色的水印。把它和此刻的",
+          "水面连起来，就能读出刚刚过去的潮汐。"
+        ],
+        "multilingual": [
+          "南汊口    /    Estuary Station    ·    Marée"
+        ],
+        "notesTitle": [
+          "潮水怎样进入河口"
+        ],
+        "columns": [
+          "南汊口。清晨六点，风停了。栈桥下",
+          "的第一层石阶消失在水里，系在铁环",
+          "上的缆绳慢慢绷直。半小时后，再来",
+          "看，褐色的水草已经没入水中。",
+          "At the river mouth, two high tides rarely rise ",
+          "to the same mark."
+        ],
+        "dataTitle": [
+          "六月的潮差有多大？"
+        ],
+        "finding": [
+          "本月最大潮差为 184 厘米。拖动滑块，可",
+          "比较不同假设。"
+        ],
+        "source": [
+          "月度潮差为示范数据，单位为厘米。"
+        ]
+      },
+      "clipped": [],
+      "scrollable": []
+    },
+    {
+      "engine": "WKWebView",
+      "view": [
+        390,
+        844,
+        2
+      ],
+      "faces": [
+        [
+          "Tide SC",
+          400,
+          "loaded"
+        ],
+        [
+          "Tide SC",
+          700,
+          "loaded"
+        ]
+      ],
+      "widths": [
+        288,
+        363.9375,
+        227.625,
+        288,
+        383.875,
+        231.171875
+      ],
+      "lines": {
+        "tideTitle": [
+          "一座码头的两道水线"
+        ],
+        "body": [
+          "退潮后，桥墩露出一道深色的水印。把它和此",
+          "刻的水面连起来，就能读出刚刚过去的潮汐。"
+        ],
+        "multilingual": [
+          "南汊口    /    Estuary Station    ·    Marée"
+        ],
+        "notesTitle": [
+          "潮水怎样进入河口"
+        ],
+        "columns": [
+          "南汊口。清晨六点，风停了。栈桥下",
+          "的第一层石阶消失在水里，系在铁环",
+          "上的缆绳慢慢绷直。半小时后，再来",
+          "看，褐色的水草已经没入水中。",
+          "At the river mouth, two high tides rarely rise ",
+          "to the same mark."
+        ],
+        "dataTitle": [
+          "六月的潮差有多大？"
+        ],
+        "finding": [
+          "本月最大潮差为 184 厘米。拖动",
+          "滑块，可比较不同假设。"
+        ],
+        "source": [
+          "月度潮差为示范数据，单位为厘米。"
+        ]
+      },
+      "clipped": [],
+      "scrollable": []
+    },
+    {
+      "engine": "Chrome",
+      "view": [
+        1280,
+        720,
+        1
+      ],
+      "faces": [
+        [
+          "Tide SC",
+          400,
+          "loaded"
+        ],
+        [
+          "Tide SC",
+          700,
+          "loaded"
+        ]
+      ],
+      "widths": [
+        288,
+        363.9375,
+        227.625,
+        288,
+        383.875,
+        231.171875
+      ],
+      "lines": {
+        "tideTitle": [
+          "一座码头的",
+          "两道水线"
+        ],
+        "body": [
+          "退潮后，桥墩露出一道深色的水印。把它和此刻的水面连起",
+          "来，就能读出刚刚过去的潮汐。"
+        ],
+        "multilingual": [
+          "南汊口    /    Estuary Station    ·    Marée"
+        ],
+        "notesTitle": [
+          "潮水怎样进入河口"
+        ],
+        "columns": [
+          "南汊口。清晨六点，风停了。",
+          "栈桥下的第一层石阶消失在水",
+          "里，系在铁环上的缆绳慢慢绷",
+          "直。半小时后，再来看，褐色的水草已经没",
+          "入水中。",
+          "At the river mouth, two high tides rarely ",
+          "rise to the same mark."
+        ],
+        "dataTitle": [
+          "六月的潮差有多大？"
+        ],
+        "finding": [
+          "本月最大潮差为 184 厘米。拖动滑块，可比较不同假设。"
+        ],
+        "source": [
+          "月度潮差为示范数据，单位为厘米。"
+        ]
+      },
+      "clipped": [],
+      "scrollable": []
+    },
+    {
+      "engine": "WKWebView",
+      "view": [
+        1280,
+        720,
+        1
+      ],
+      "faces": [
+        [
+          "Tide SC",
+          400,
+          "loaded"
+        ],
+        [
+          "Tide SC",
+          700,
+          "loaded"
+        ]
+      ],
+      "widths": [
+        288,
+        363.9375,
+        227.625,
+        288,
+        383.875,
+        231.171875
+      ],
+      "lines": {
+        "tideTitle": [
+          "一座码头的",
+          "两道水线"
+        ],
+        "body": [
+          "退潮后，桥墩露出一道深色的水印。把它和此刻",
+          "的水面连起来，就能读出刚刚过去的潮汐。"
+        ],
+        "multilingual": [
+          "南汊口    /    Estuary Station    ·    Marée"
+        ],
+        "notesTitle": [
+          "潮水怎样进入河口"
+        ],
+        "columns": [
+          "南汊口。清晨六点，风停了。",
+          "栈桥下的第一层石阶消失在水",
+          "里，系在铁环上的缆绳慢慢绷",
+          "直。半小时后，再来看，褐色的水草已经没",
+          "入水中。",
+          "At the river mouth, two high tides rarely ",
+          "rise to the same mark."
+        ],
+        "dataTitle": [
+          "六月的潮差有多大？"
+        ],
+        "finding": [
+          "本月最大潮差为 184 厘米。拖动滑块，可比较不同假设。"
+        ],
+        "source": [
+          "月度潮差为示范数据，单位为厘米。"
+        ]
+      },
+      "clipped": [],
+      "scrollable": []
+    },
+    {
+      "engine": "Chrome",
+      "view": [
+        1280,
+        720,
+        2
+      ],
+      "faces": [
+        [
+          "Tide SC",
+          400,
+          "loaded"
+        ],
+        [
+          "Tide SC",
+          700,
+          "loaded"
+        ]
+      ],
+      "widths": [
+        288,
+        363.9375,
+        227.625,
+        288,
+        383.875,
+        231.171875
+      ],
+      "lines": {
+        "tideTitle": [
+          "一座码头的",
+          "两道水线"
+        ],
+        "body": [
+          "退潮后，桥墩露出一道深色的水印。把它和此刻的水面连起",
+          "来，就能读出刚刚过去的潮汐。"
+        ],
+        "multilingual": [
+          "南汊口    /    Estuary Station    ·    Marée"
+        ],
+        "notesTitle": [
+          "潮水怎样进入河口"
+        ],
+        "columns": [
+          "南汊口。清晨六点，风停了。",
+          "栈桥下的第一层石阶消失在水",
+          "里，系在铁环上的缆绳慢慢绷",
+          "直。半小时后，再来看，褐色的水草已经没",
+          "入水中。",
+          "At the river mouth, two high tides rarely ",
+          "rise to the same mark."
+        ],
+        "dataTitle": [
+          "六月的潮差有多大？"
+        ],
+        "finding": [
+          "本月最大潮差为 184 厘米。拖动滑块，可比较不同假设。"
+        ],
+        "source": [
+          "月度潮差为示范数据，单位为厘米。"
+        ]
+      },
+      "clipped": [],
+      "scrollable": []
+    },
+    {
+      "engine": "WKWebView",
+      "view": [
+        1280,
+        720,
+        2
+      ],
+      "faces": [
+        [
+          "Tide SC",
+          400,
+          "loaded"
+        ],
+        [
+          "Tide SC",
+          700,
+          "loaded"
+        ]
+      ],
+      "widths": [
+        288,
+        363.9375,
+        227.625,
+        288,
+        383.875,
+        231.171875
+      ],
+      "lines": {
+        "tideTitle": [
+          "一座码头的",
+          "两道水线"
+        ],
+        "body": [
+          "退潮后，桥墩露出一道深色的水印。把它和此刻",
+          "的水面连起来，就能读出刚刚过去的潮汐。"
+        ],
+        "multilingual": [
+          "南汊口    /    Estuary Station    ·    Marée"
+        ],
+        "notesTitle": [
+          "潮水怎样进入河口"
+        ],
+        "columns": [
+          "南汊口。清晨六点，风停了。",
+          "栈桥下的第一层石阶消失在水",
+          "里，系在铁环上的缆绳慢慢绷",
+          "直。半小时后，再来看，褐色的水草已经没",
+          "入水中。",
+          "At the river mouth, two high tides rarely ",
+          "rise to the same mark."
+        ],
+        "dataTitle": [
+          "六月的潮差有多大？"
+        ],
+        "finding": [
+          "本月最大潮差为 184 厘米。拖动滑块，可比较不同假设。"
+        ],
+        "source": [
+          "月度潮差为示范数据，单位为厘米。"
+        ]
+      },
+      "clipped": [],
+      "scrollable": []
+    },
+    {
+      "engine": "Chrome",
+      "view": [
+        1920,
+        1080,
+        1
+      ],
+      "faces": [
+        [
+          "Tide SC",
+          400,
+          "loaded"
+        ],
+        [
+          "Tide SC",
+          700,
+          "loaded"
+        ]
+      ],
+      "widths": [
+        288,
+        363.9375,
+        227.625,
+        288,
+        383.875,
+        231.171875
+      ],
+      "lines": {
+        "tideTitle": [
+          "一座码头的",
+          "两道水线"
+        ],
+        "body": [
+          "退潮后，桥墩露出一道深色的水印。把它和此刻的水面连起",
+          "来，就能读出刚刚过去的潮汐。"
+        ],
+        "multilingual": [
+          "南汊口    /    Estuary Station    ·    Marée"
+        ],
+        "notesTitle": [
+          "潮水怎样进入河口"
+        ],
+        "columns": [
+          "南汊口。清晨六点，风停了。栈桥",
+          "下的第一层石阶消失在水里，系在",
+          "铁环上的缆绳慢慢绷直。半小时后，再来",
+          "看，褐色的水草已经没入水中。",
+          "At the river mouth, two high tides rarely ",
+          "rise to the same mark."
+        ],
+        "dataTitle": [
+          "六月的潮差有多大？"
+        ],
+        "finding": [
+          "本月最大潮差为 184 厘米。拖动滑块，可比较不同假设。"
+        ],
+        "source": [
+          "月度潮差为示范数据，单位为厘米。"
+        ]
+      },
+      "clipped": [],
+      "scrollable": []
+    },
+    {
+      "engine": "WKWebView",
+      "view": [
+        1920,
+        1080,
+        1
+      ],
+      "faces": [
+        [
+          "Tide SC",
+          400,
+          "loaded"
+        ],
+        [
+          "Tide SC",
+          700,
+          "loaded"
+        ]
+      ],
+      "widths": [
+        288,
+        363.9375,
+        227.625,
+        288,
+        383.875,
+        231.171875
+      ],
+      "lines": {
+        "tideTitle": [
+          "一座码头的",
+          "两道水线"
+        ],
+        "body": [
+          "退潮后，桥墩露出一道深色的水印。把它和此刻的水",
+          "面连起来，就能读出刚刚过去的潮汐。"
+        ],
+        "multilingual": [
+          "南汊口    /    Estuary Station    ·    Marée"
+        ],
+        "notesTitle": [
+          "潮水怎样进入河口"
+        ],
+        "columns": [
+          "南汊口。清晨六点，风停了。栈桥",
+          "下的第一层石阶消失在水里，系在",
+          "铁环上的缆绳慢慢绷直。半小时后，再来",
+          "看，褐色的水草已经没入水中。",
+          "At the river mouth, two high tides rarely ",
+          "rise to the same mark."
+        ],
+        "dataTitle": [
+          "六月的潮差有多大？"
+        ],
+        "finding": [
+          "本月最大潮差为 184 厘米。拖动滑块，可比较不同假设。"
+        ],
+        "source": [
+          "月度潮差为示范数据，单位为厘米。"
+        ]
+      },
+      "clipped": [],
+      "scrollable": []
+    },
+    {
+      "engine": "Chrome",
+      "view": [
+        1920,
+        1080,
+        2
+      ],
+      "faces": [
+        [
+          "Tide SC",
+          400,
+          "loaded"
+        ],
+        [
+          "Tide SC",
+          700,
+          "loaded"
+        ]
+      ],
+      "widths": [
+        288,
+        363.9375,
+        227.625,
+        288,
+        383.875,
+        231.171875
+      ],
+      "lines": {
+        "tideTitle": [
+          "一座码头的",
+          "两道水线"
+        ],
+        "body": [
+          "退潮后，桥墩露出一道深色的水印。把它和此刻的水面连起",
+          "来，就能读出刚刚过去的潮汐。"
+        ],
+        "multilingual": [
+          "南汊口    /    Estuary Station    ·    Marée"
+        ],
+        "notesTitle": [
+          "潮水怎样进入河口"
+        ],
+        "columns": [
+          "南汊口。清晨六点，风停了。栈桥",
+          "下的第一层石阶消失在水里，系在",
+          "铁环上的缆绳慢慢绷直。半小时后，再来",
+          "看，褐色的水草已经没入水中。",
+          "At the river mouth, two high tides rarely ",
+          "rise to the same mark."
+        ],
+        "dataTitle": [
+          "六月的潮差有多大？"
+        ],
+        "finding": [
+          "本月最大潮差为 184 厘米。拖动滑块，可比较不同假设。"
+        ],
+        "source": [
+          "月度潮差为示范数据，单位为厘米。"
+        ]
+      },
+      "clipped": [],
+      "scrollable": []
+    },
+    {
+      "engine": "WKWebView",
+      "view": [
+        1920,
+        1080,
+        2
+      ],
+      "faces": [
+        [
+          "Tide SC",
+          400,
+          "loaded"
+        ],
+        [
+          "Tide SC",
+          700,
+          "loaded"
+        ]
+      ],
+      "widths": [
+        288,
+        363.9375,
+        227.625,
+        288,
+        383.875,
+        231.171875
+      ],
+      "lines": {
+        "tideTitle": [
+          "一座码头的",
+          "两道水线"
+        ],
+        "body": [
+          "退潮后，桥墩露出一道深色的水印。把它和此刻的水",
+          "面连起来，就能读出刚刚过去的潮汐。"
+        ],
+        "multilingual": [
+          "南汊口    /    Estuary Station    ·    Marée"
+        ],
+        "notesTitle": [
+          "潮水怎样进入河口"
+        ],
+        "columns": [
+          "南汊口。清晨六点，风停了。栈桥",
+          "下的第一层石阶消失在水里，系在",
+          "铁环上的缆绳慢慢绷直。半小时后，再来",
+          "看，褐色的水草已经没入水中。",
+          "At the river mouth, two high tides rarely ",
+          "rise to the same mark."
+        ],
+        "dataTitle": [
+          "六月的潮差有多大？"
+        ],
+        "finding": [
+          "本月最大潮差为 184 厘米。拖动滑块，可比较不同假设。"
+        ],
+        "source": [
+          "月度潮差为示范数据，单位为厘米。"
+        ]
+      },
+      "clipped": [],
+      "scrollable": []
+    }
+  ]
+}
