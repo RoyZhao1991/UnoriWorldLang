@@ -27,6 +27,12 @@ const modules = {
   plume: ['plume','Advect fuel, heat, velocity and density on a projected gas sheet. 烟雾、气体、火焰、燃料、热量','tick / surface','examples/inlet/main.wl'],
   waves: ['waves','Gravity waves and filtered slopes. Gerstner 波浪、分层法线、毛细波、波峰、波谷、水面、波纹、位移、透光','mesh / displace / surface','examples/optics/main.wl'],
   noise: ['n','Generate repeatable spatial variation. 噪声、纹理','pure','examples/courtyard/main.wl'],
+  geometry: ['geometry','Cubic Bézier, tapered sweep and loft. 三次贝塞尔、曲线切向、变径圆管、椭圆截面放样','mesh / pure','examples/district/main.wl'],
+  finishes: ['palette','Fifteen material samples, blended surfaces and physical response. 材料切换、半透明、皮革、玻璃、质量、阻力、弹性','pure / surface / tick','examples/district/main.wl'],
+  effects: ['fx','Seekable particle effects. 雨雪、风沙、碎屑、烟火、数据流、能量脉冲、拖尾、爆散、溶解与重构','part / pure','examples/effects/main.wl'],
+  gears: ['gears','Spur gears and contact tests. 齿轮、啮合、齿数、分度圆、射线拾取','mesh / pure','examples/mechanism/main.wl'],
+  mechanics: ['mech','Joint dynamics and 3D picking. 旋转关节、弹簧、碰撞、三维拾取、遮挡','pure / tick','examples/mechanism/main.wl'],
+  oscillator: ['osc','Analytic damped oscillator. 阻尼振子、衰减、固有频率、能量','pure / tick','examples/oscillator/main.wl'],
   random: ['rng','Advance a seeded random stream. 有状态随机数','simulation','lib/random.wl']
 };
 

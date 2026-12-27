@@ -260,12 +260,14 @@ on view(_a){
   }
   let particles=1.0-smoothstep(0.55,1.0,max(textAmount,solid))
   if particles>0.0{
+    // Ten full brightness cycles across the seven chapters close the loop.
+    let pulse=TAU*fract(t*10.0/7.0)
     let total=clamp(budget,128,art.COUNT)
     for k in 0..total{
       let i=morph.slot(k,total,art.COUNT)
       let p=point(i,t,body)
       let a=n.hash(i+107)
-      let lightness=0.57+0.43*sin(0.31*f32(i)+t*8.6)
+      let lightness=0.57+0.43*sin(0.31*f32(i)+pulse)
       let gold=mix(vec3(2.7,1.52,0.42),vec3(2.89,2.2,1.45),a)
       let hue=if a>0.80{vec3(0.61,1.67,2.51)}else{gold}
       let graph=smoothstep(5.4,5.7,t)*(1.0-smoothstep(6.01,6.36,t))

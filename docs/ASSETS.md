@@ -82,3 +82,7 @@ wl.io.write({seek:-1, motion:true, speed:.5})         // 从累计时间继续
 | Manifold 3.3.2 | Apache-2.0。复用布尔和截面内核，补充路径移动、放样、轴向约束及拓扑报告。 |
 
 这些库只在转换时加载。离线作品仍由原引擎打包，无需安装转换器。再分发作者工具或原生库时保留对应许可证与声明。原始资产使用权须另行核对。输入的 `asset.copyright` 和 `--notice FILE` 会存入清单、生成的 `NOTICE.txt` 及蒙皮文件。发布时带上 `node wl.mjs web OUT/main.wl --notice OUT/NOTICE.txt -o asset.html`，尤其是无蒙皮的资源。
+
+### 高度图驱动的顶点位移
+
+`node toolkits/assets/height.mjs source.png -o relief.wl 32` 将 PNG 红通道作为线性高度，分区平均到每轴最多 32 个样本，连同归一化坐标差分梯度写成独立的可编译 .wl。采样上限可选 2 至 64。默认方形地块沿局部 Y 位移，`amount` 为 −0.4 至 0.4 个场景单位，默认为 0.21。顶点以 `sample_field` 双线性读取高度，片段从同一网格重建法线。细于网格的纹理细节会丢失。普通贴图的颜色、切线法线和 ORM 通道使用单独的导入流程。
