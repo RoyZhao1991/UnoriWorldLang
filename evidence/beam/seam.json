@@ -1,0 +1,77 @@
+[
+  {
+    "name": "ordinaryOld",
+    "holes": 19,
+    "hdr": "adb34385889667171409992c004e6ab530eb0a424cb2c5525820143312014dbb",
+    "rgba": "de911931b851d5780fb73089d7c2fe63ac72dd163015f05b76e895fea1ee5c31"
+  },
+  {
+    "name": "ordinary",
+    "holes": 0,
+    "hdr": "d395528282169bc61c86593e18f32406bb3795ec5e9c93d6688cd03e44887218",
+    "rgba": "ac2f865cf2e83e8a931c03992e101bf592ac958718328fccd319c94f889f2979"
+  },
+  {
+    "name": "ordinary",
+    "n": 172800,
+    "max": 0.004595790459612559,
+    "mean": 0.002492249555504044,
+    "codes": 1,
+    "displayMean": 1.1014451674478476e-7,
+    "hdrMax": 0,
+    "hdrMean": 0
+  },
+  {
+    "name": "explicitOld",
+    "holes": 28,
+    "hdr": "449bad887942fcb99c6396905d12a0a30c14a2d25710d50aa9eb8009cd7f573e",
+    "rgba": "e87ec7df0a0ef45f0b735aa65ca9ac8a200bed29ff1e7b2b1e236f4f8ddf7eb1"
+  },
+  {
+    "name": "explicit",
+    "holes": 0,
+    "hdr": "d395528282169bc61c86593e18f32406bb3795ec5e9c93d6688cd03e44887218",
+    "rgba": "ac2f865cf2e83e8a931c03992e101bf592ac958718328fccd319c94f889f2979"
+  },
+  {
+    "name": "explicit",
+    "n": 172800,
+    "max": 0.004595790459612559,
+    "mean": 0.002492249555504044,
+    "codes": 1,
+    "displayMean": 1.1014451674478476e-7,
+    "hdrMax": 0,
+    "hdrMean": 0
+  },
+  {
+    "name": "varyingOld",
+    "holes": 19,
+    "hdr": "42655d068a49056cf7cfaee174a9556306bbe4ffe62cf69b704a6e5234eba81d",
+    "rgba": "cbf86107207b7478188ed2eacde22521e92ca51933067da983aa229df7093d9f"
+  },
+  {
+    "name": "varying",
+    "holes": 0,
+    "hdr": "6d1e887bb58f63d13d0088bbe6cec87d75babb8832b0282a6a7b95312958a008",
+    "rgba": "34290d4fe8fcb0036414c80c30c81b8b4d9d2b42c987fb1af2524f60fbf0db69"
+  },
+  {
+    "name": "varying",
+    "n": 172800,
+    "max": 0.004595790459612559,
+    "mean": 0.0024964402928504183,
+    "codes": 1,
+    "displayMean": 0.000012704861038767877,
+    "hdrMax": 0.00048828125,
+    "hdrMean": 0.000012490307843243634,
+    "where": {
+      "x": 73,
+      "y": 0,
+      "k": 1,
+      "code": 225,
+      "q": 225,
+      "radiance": 0.74951171875,
+      "ref": 0.75
+    }
+  }
+]

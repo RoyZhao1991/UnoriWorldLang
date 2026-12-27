@@ -140,10 +140,17 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
   // in Wasm, including restart, playback and device reconstruction.
   const fields=meta.fields?.map(f=>({...f,span:new WordSpan()}));
   const fieldBuffer=fields && buf(fields.reduce((n,f)=>n+4*f.words,0),G.STORAGE);
-  function syncFields(){
-    let dirty=false;
+  /*rayfields:start*/if(meta.rayFields||meta.rayDeform?.fields)B.fields=fieldBuffer;
+  /*rayfields:end*//*gridmotion:start*/const vertexFields=new Set(meta.rayDeform?.fields);
+  const positionFields=new Set(meta.rayDeform?.positionFields);
+  let rayFieldChanged=false,rayPositionChanged=false;
+  /*gridmotion:end*/function syncFields(){
+    let dirty=false;/*gridmotion:start*/
+    rayFieldChanged=rayPositionChanged=false;/*gridmotion:end*/
     for(const {addr,base,span,words} of fields)if(span.update(i32,addr>>2,words)){
-      dev.queue.writeBuffer(fieldBuffer,base*16+span.first*4,span.data,span.first,span.length);
+      /*gridmotion:start*/if(vertexFields.has(base))rayFieldChanged=true;
+      if(positionFields.has(base))rayPositionChanged=true;
+      /*gridmotion:end*/dev.queue.writeBuffer(fieldBuffer,base*16+span.first*4,span.data,span.first,span.length);
       dirty=true;
     }
     return dirty;
@@ -661,7 +668,8 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
   let detailVersion=-1,rayDirty=true;
   const r = {
     clouds:[], output:meta.output??'scene', cinema:cinema?.api,
-    get targetBytes() {
+    /*fieldstats:start*/fieldBytes:fieldBuffer?.size??0,
+    /*fieldstats:end*/get targetBytes() {
       let total=0;
       for(const a of T?.all??[])if(a.format){
         const unit=a.format==='rgba16float'?8:a.format==='r16float'?2:4;
@@ -774,7 +782,8 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
       }
       const begin=d=>e.beginRenderPass(track(d));
       if(painted)bank.encode(begin,()=>e.beginComputePass(track({})));
-      if(rayVerticesChanged&&(rayVerticesChanged()||rayUpdate))cinema.deform.encode(e,track);
+      if(rayVerticesChanged&&(rayVerticesChanged()||rayUpdate/*gridmotion:start*/||rayPositionChanged/*gridmotion:end*/))cinema.deform.encode(e,track);/*gridmotion:start*/
+      else if(rayFieldChanged)cinema.deform.encode(e,track,false);/*gridmotion:end*/
       patches?.prepare(e,track,shadows,reflect);
       const run = ([d, pipe, g, more], rect, vertices=3, instances=1) => {
         const p = begin(rect ? {colorAttachments:[{...d.colorAttachments[0],loadOp:'load'}]} : d);

@@ -1,0 +1,168 @@
+{
+  "sourceMetrics": {
+    "file": "examples/tideglass/main.wl",
+    "sha256": "39afd8c15eb3229776a7df8cbe6404ba0460ed5c0c0adfaf44f9dfac9868b34f",
+    "bytes": 7476,
+    "lines": 192,
+    "nonempty": 189,
+    "o200k_base": 3355
+  },
+  "author": {
+    "firstCompile": false,
+    "code": "E0217",
+    "issue": "vec3 + f32",
+    "repair": "explicit vec3(...) constructor",
+    "compileRepairs": 1,
+    "visualRevisions": 2
+  },
+  "workload": {
+    "width": 1280,
+    "height": 720,
+    "columns": 241,
+    "rows": 169,
+    "stepMetres": 0.08,
+    "depthMetres": 0.7,
+    "cells": 40729,
+    "physicsHz": 60,
+    "prewarmSteps": 50,
+    "fieldBytes": 651664,
+    "wasmBytes": 1703936,
+    "gpuKnownBytes": 237147584,
+    "fieldIncludedInGpuKnownBytes": true,
+    "measurements": [
+      {
+        "tick": 1,
+        "faces": 6,
+        "bvhBuilds": 1,
+        "cinemaPasses": 5,
+        "words": 162916,
+        "renderScale": 1,
+        "errors": []
+      },
+      {
+        "tick": 2,
+        "faces": 6,
+        "bvhBuilds": 1,
+        "cinemaPasses": 5,
+        "words": 162916,
+        "renderScale": 1,
+        "errors": []
+      },
+      {
+        "tick": 61,
+        "faces": 6,
+        "bvhBuilds": 1,
+        "cinemaPasses": 5,
+        "words": 162916,
+        "renderScale": 1,
+        "errors": []
+      },
+      {
+        "tick": 181,
+        "faces": 6,
+        "bvhBuilds": 1,
+        "cinemaPasses": 5,
+        "words": 162916,
+        "renderScale": 1,
+        "errors": []
+      }
+    ]
+  },
+  "interaction": {
+    "width": 320,
+    "height": 180,
+    "test": "tests/tideglass.browser.test.mjs",
+    "testHash": "8d3431e002b7c40c7310e282672c4f094de87ecbb0e017cc2807d659ced62e13",
+    "impact": {
+      "x": 0,
+      "z": 8.869561195373535,
+      "sum": 1.388980308547616e-8,
+      "absolute": 3.9036347837318317,
+      "amp": 0.1068994477391243,
+      "front": 0,
+      "words": 162916
+    },
+    "center": {
+      "x0": 147,
+      "y0": 111,
+      "x1": 172,
+      "y1": 117,
+      "count": 127
+    },
+    "depth": 8.869562398424515,
+    "snapshots": [
+      {
+        "x": 0,
+        "z": 8.869561195373535,
+        "sum": 1.388980308547616e-8,
+        "absolute": 3.9036347837318317,
+        "amp": 0.1068994477391243,
+        "front": 0,
+        "words": 162916
+      },
+      {
+        "x": 0,
+        "z": 8.869561195373535,
+        "sum": -5.128970364226128e-8,
+        "absolute": 24.1293194695521,
+        "amp": 0.03408078849315643,
+        "front": 1.2,
+        "words": 162916
+      },
+      {
+        "x": 0,
+        "z": 8.869561195373535,
+        "sum": 1.4323719289656374e-7,
+        "absolute": 28.86993681141285,
+        "amp": 0.020558835938572884,
+        "front": 2.56,
+        "words": 162916
+      }
+    ],
+    "spread": {
+      "x0": 91,
+      "y0": 101,
+      "x1": 228,
+      "y1": 135,
+      "count": 2161
+    },
+    "initial": {
+      "frame": "cb7030593bf000c5e2aa6a391c0355d913be8cbbb53d0edb2e20b402e59f8c73",
+      "screen": "a880929d57b05e00fc712f6d084ced402256bad330396d87ff0e579a8a918127"
+    },
+    "paused": {
+      "frame": "cb7030593bf000c5e2aa6a391c0355d913be8cbbb53d0edb2e20b402e59f8c73",
+      "screen": "b27b628c62acb19f5e18f0c10f907f50b18a9a05d417d4389aa25e15b0bdcf67"
+    },
+    "hidden": {
+      "frame": "cb7030593bf000c5e2aa6a391c0355d913be8cbbb53d0edb2e20b402e59f8c73",
+      "screen": "59e118ca82f0fd93fd1c7184d5f6f7131104ea1cb4e87b2bbac0a5b8ac58895f"
+    },
+    "flat": "531325691dc10ec5f727ae55376681f7a065ce561af017717ee2e24ee007e726",
+    "ring": "2e2fe0b747fe1aed4a20c930b2f8e1912c8ac6abb9a711aa706dfde0942b7c77",
+    "drag": {
+      "x": 1.2088392972946167,
+      "z": 5.967826843261719,
+      "sum": 1.0608800948830321e-8,
+      "absolute": 8.313441201608384,
+      "amp": 0.05624210461974144,
+      "front": 2.2488392972946167,
+      "words": 162916
+    },
+    "active": {
+      "phase": {
+        "frame": "614153f1677802c0584a3da7a83c0d00db2367c1c7e90e688ad0466ac9ab549d",
+        "screen": "a880929d57b05e00fc712f6d084ced402256bad330396d87ff0e579a8a918127"
+      },
+      "grid": {
+        "x": 0,
+        "z": 0,
+        "sum": 3.318221616668592e-7,
+        "absolute": 86.42920177247127,
+        "amp": 0,
+        "front": 0,
+        "words": 162916
+      }
+    }
+  }
+}

@@ -38,3 +38,22 @@ export function compileArchive(...args){
     '  // spurious nonzero Fresnel term could spend the only available fork.\n';
   return replaceShader(c,s=>s.replace(comments,'').replace(line,'v.eta=current/nextIndex;'));
 }
+
+// Recreate the preceding revision for the original scattering experiments.
+// Remove only the two projection blocks and the index-one shortcut.
+// Published checks also rebuild the release shader with comments stripped.
+export function priorBeam(c){
+  return replaceShader(c,s=>{
+    const before=s.indexOf('fn rayCandidates(');
+    assert.ok(before>=0);
+    const head=s.slice(0,before).replace(/(?:  \/\/ Equal-index solid crossings[^\n]*\n  \/\/ [^\n]*\n  )?if\(v\.change!=0&&v\.eta==1\.\)\{[\s\S]*?return v;\n *\}\n/,'');
+    const tail=s.slice(before)
+      .replace(/(?:  \/\/ Project the lamp triangle[\s\S]*?\n)? *let u=a-lamp;\n[\s\S]*?(?= *let end=u32\(rayScene)/,'')
+      .replace(/(?:        \/\/ Intersection with the beam box[\s\S]*?\n)? *let first=max\(lower,lo\)-lamp;\n[\s\S]*?(?= *let k=j-1u;)/,'');
+    return head+tail;
+  });
+}
+
+export function compileBounded(...args){
+  return priorBeam(compile(...args));
+}

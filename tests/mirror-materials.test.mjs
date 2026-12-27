@@ -93,8 +93,7 @@ test('07.03 secondary sheets reject display and transitive forbidden dependencie
   const cases=[
     ['', 'return f.attr.x'],
     ['', 'return label_mask("A",0,f.uv,0.0)'],
-    ['storage values:[f32;8]', 'return values[0]'],
-    ['state grid:[vec4;4]=[vec4(0.0);4]', 'return sample_field(grid,2,f.uv).w']
+    ['storage values:[f32;8]', 'return values[0]']
   ];
   for(const [declaration,body] of cases){
     const helpers=`${declaration}
@@ -102,6 +101,11 @@ fn inner(f:Fragment)->f32{${body}}
 fn alpha(f:Fragment)->f32{return inner(f)}`;
     rejected(source(layered,helpers+'\n'+sheet.replace('f.tint.w','alpha(f)')),/reflectionLayers/);
   }
+  const field=`state grid:[vec4;4]=[vec4(0.0);4]
+fn inner(f:Fragment)->f32{return sample_field(grid,2,f.uv).w}
+fn alpha(f:Fragment)->f32{return inner(f)}`;
+  const sampled=source(layered,field+'\n'+sheet.replace('f.tint.w','alpha(f)'));
+  assert.deepEqual(payload(compileScene(sampled)).meta.rayFields,[0]);
   rejected(source(layered,sheet.replace(' blend',' display blend')),/reflectionLayers/);
   rejected(source(layered,sheet.replace('opacity:', 'particle:true,opacity:')),/reflectionLayers/);
   rejected(source(layered,sheet.replace(' blend',' two_sided')),/rayMaterials/);
@@ -115,9 +119,11 @@ test('07.03 displaced blend geometry can be shaded, while unsupported ray vertex
   const code=source(layered,mesh+'\n'+deform,placement.replace('s.Panel','Quad'));
   assert.equal(payload(compileScene(code)).meta.rayDeform.displaced.length,1);
   rejected(code.replace('at Transform{}','at Transform{} radiance vec3(1.0)'),/without displacement/);
-  const bad=code.replace('mesh Quad','state grid:[vec4;4]=[vec4(0.0);4]\nmesh Quad')
+  const sampled=code.replace('mesh Quad','state grid:[vec4;4]=[vec4(0.0);4]\nmesh Quad')
     .replace('v.normal*0.1','sample_field(grid,2,v.uv).xyz');
-  rejected(bad,/secondary vertex/);
+  const meta=payload(compileScene(sampled)).meta;
+  assert.deepEqual(meta.rayDeform.fields,[0]);
+  assert.equal(meta.rayFields,undefined);
   const patch='patch Patch(u,v){return vec3(u,v,0.0)}';
   rejected(source(layered,patch+'\n'+sheet,placement.replace('s.Panel','Patch')),/resident indexed/);
 });

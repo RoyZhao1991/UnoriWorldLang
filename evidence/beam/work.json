@@ -1,0 +1,302 @@
+{
+  "examples/lantern/main.wl": {
+    "previous": {
+      "beams": {
+        "sum": 22203,
+        "mean": 0.38546875,
+        "max": 2,
+        "nonzero": 17486,
+        "p95": 2,
+        "p99": 2
+      },
+      "maskBits": {
+        "sum": 132927,
+        "mean": 2.3077604166666665,
+        "max": 16,
+        "nonzero": 17272,
+        "p95": 16,
+        "p99": 16
+      },
+      "fallback": {
+        "sum": 5719,
+        "mean": 0.09928819444444445,
+        "max": 1,
+        "nonzero": 5719,
+        "p95": 1,
+        "p99": 1
+      },
+      "nodeTests": {
+        "sum": 1351094,
+        "mean": 23.456493055555555,
+        "max": 192,
+        "nonzero": 11553,
+        "p95": 167,
+        "p99": 192
+      },
+      "fastBlock": {
+        "sum": 61195,
+        "mean": 1.0624131944444444,
+        "max": 24,
+        "nonzero": 6460,
+        "p95": 12,
+        "p99": 15
+      },
+      "shadowFull": {
+        "sum": 68630,
+        "mean": 1.1914930555555556,
+        "max": 12,
+        "nonzero": 5721,
+        "p95": 12,
+        "p99": 12
+      },
+      "marchNodes": {
+        "sum": 7430838,
+        "mean": 129.00760416666665,
+        "max": 573,
+        "nonzero": 57600,
+        "p95": 519,
+        "p99": 549
+      },
+      "marchTriangles": {
+        "sum": 1949328,
+        "mean": 33.8425,
+        "max": 166,
+        "nonzero": 57600,
+        "p95": 127,
+        "p99": 151
+      },
+      "beamNodes": {
+        "sum": 1017808,
+        "mean": 17.670277777777777,
+        "max": 98,
+        "nonzero": 17486,
+        "p95": 96,
+        "p99": 98
+      }
+    },
+    "current": {
+      "beams": {
+        "sum": 22203,
+        "mean": 0.38546875,
+        "max": 2,
+        "nonzero": 17486,
+        "p95": 2,
+        "p99": 2
+      },
+      "maskBits": {
+        "sum": 28042,
+        "mean": 0.4868402777777778,
+        "max": 6,
+        "nonzero": 11001,
+        "p95": 4,
+        "p99": 4
+      },
+      "fallback": {
+        "sum": 0,
+        "mean": 0,
+        "max": 0,
+        "nonzero": 0,
+        "p95": 0,
+        "p99": 0
+      },
+      "nodeTests": {
+        "sum": 295597,
+        "mean": 5.131892361111111,
+        "max": 72,
+        "nonzero": 11001,
+        "p95": 31,
+        "p99": 48
+      },
+      "fastBlock": {
+        "sum": 76950,
+        "mean": 1.3359375,
+        "max": 24,
+        "nonzero": 8010,
+        "p95": 12,
+        "p99": 15
+      },
+      "shadowFull": {
+        "sum": 3,
+        "mean": 0.00005208333333333334,
+        "max": 1,
+        "nonzero": 3,
+        "p95": 0,
+        "p99": 0
+      },
+      "marchNodes": {
+        "sum": 4925267,
+        "mean": 85.50810763888889,
+        "max": 129,
+        "nonzero": 57600,
+        "p95": 111,
+        "p99": 117
+      },
+      "marchTriangles": {
+        "sum": 1309974,
+        "mean": 22.742604166666666,
+        "max": 38,
+        "nonzero": 57600,
+        "p95": 31,
+        "p99": 32
+      },
+      "beamNodes": {
+        "sum": 1149179,
+        "mean": 19.951024305555556,
+        "max": 98,
+        "nonzero": 17486,
+        "p95": 96,
+        "p99": 98
+      }
+    }
+  },
+  "acceptance/07/mirror-scatter.wl": {
+    "previous": {
+      "beams": {
+        "sum": 26321,
+        "mean": 0.45696180555555554,
+        "max": 2,
+        "nonzero": 24317,
+        "p95": 1,
+        "p99": 2
+      },
+      "maskBits": {
+        "sum": 0,
+        "mean": 0,
+        "max": 0,
+        "nonzero": 0,
+        "p95": 0,
+        "p99": 0
+      },
+      "fallback": {
+        "sum": 0,
+        "mean": 0,
+        "max": 0,
+        "nonzero": 0,
+        "p95": 0,
+        "p99": 0
+      },
+      "nodeTests": {
+        "sum": 0,
+        "mean": 0,
+        "max": 0,
+        "nonzero": 0,
+        "p95": 0,
+        "p99": 0
+      },
+      "fastBlock": {
+        "sum": 0,
+        "mean": 0,
+        "max": 0,
+        "nonzero": 0,
+        "p95": 0,
+        "p99": 0
+      },
+      "shadowFull": {
+        "sum": 0,
+        "mean": 0,
+        "max": 0,
+        "nonzero": 0,
+        "p95": 0,
+        "p99": 0
+      },
+      "marchNodes": {
+        "sum": 3388422,
+        "mean": 58.826770833333335,
+        "max": 61,
+        "nonzero": 57600,
+        "p95": 61,
+        "p99": 61
+      },
+      "marchTriangles": {
+        "sum": 785141,
+        "mean": 13.63092013888889,
+        "max": 14,
+        "nonzero": 57600,
+        "p95": 14,
+        "p99": 14
+      },
+      "beamNodes": {
+        "sum": 342173,
+        "mean": 5.940503472222222,
+        "max": 26,
+        "nonzero": 24317,
+        "p95": 13,
+        "p99": 26
+      }
+    },
+    "current": {
+      "beams": {
+        "sum": 26321,
+        "mean": 0.45696180555555554,
+        "max": 2,
+        "nonzero": 24317,
+        "p95": 1,
+        "p99": 2
+      },
+      "maskBits": {
+        "sum": 0,
+        "mean": 0,
+        "max": 0,
+        "nonzero": 0,
+        "p95": 0,
+        "p99": 0
+      },
+      "fallback": {
+        "sum": 0,
+        "mean": 0,
+        "max": 0,
+        "nonzero": 0,
+        "p95": 0,
+        "p99": 0
+      },
+      "nodeTests": {
+        "sum": 0,
+        "mean": 0,
+        "max": 0,
+        "nonzero": 0,
+        "p95": 0,
+        "p99": 0
+      },
+      "fastBlock": {
+        "sum": 0,
+        "mean": 0,
+        "max": 0,
+        "nonzero": 0,
+        "p95": 0,
+        "p99": 0
+      },
+      "shadowFull": {
+        "sum": 0,
+        "mean": 0,
+        "max": 0,
+        "nonzero": 0,
+        "p95": 0,
+        "p99": 0
+      },
+      "marchNodes": {
+        "sum": 3388422,
+        "mean": 58.826770833333335,
+        "max": 61,
+        "nonzero": 57600,
+        "p95": 61,
+        "p99": 61
+      },
+      "marchTriangles": {
+        "sum": 785141,
+        "mean": 13.63092013888889,
+        "max": 14,
+        "nonzero": 57600,
+        "p95": 14,
+        "p99": 14
+      },
+      "beamNodes": {
+        "sum": 342173,
+        "mean": 5.940503472222222,
+        "max": 26,
+        "nonzero": 24317,
+        "p95": 13,
+        "p99": 26
+      }
+    }
+  }
+}

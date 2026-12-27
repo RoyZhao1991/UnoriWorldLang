@@ -4,7 +4,7 @@ import {mkdtempSync,readFileSync,writeFileSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {pathToFileURL} from 'node:url';
-import {compile} from '../src/compile.mjs';
+import {compileBounded as compile} from './mirror-archive.mjs';
 import {webPage} from '../src/web.mjs';
 import {validate} from '../verify/index.mjs';
 import {ROOT,overlay} from './util.mjs';

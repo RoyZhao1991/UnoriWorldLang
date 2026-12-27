@@ -11,11 +11,13 @@ export async function rayDeformer(dev,B,plan,capacity,nodes,faces,faceType,stats
   const ranges=allocate((depth+1)*stride,G.UNIFORM);
   const bgl=dev.createBindGroupLayout({entries:[
     {type:'storage'},{type:'storage'},{type:'read-only-storage'},{type:'read-only-storage'},
-    {},{},{hasDynamicOffset:true,minBindingSize:16}
+    {},{},{hasDynamicOffset:true,minBindingSize:16}/*rayfields:start*/,
+    ...(plan.fields?[{type:'read-only-storage'}]:[])/*rayfields:end*/
   ].map((buffer,binding)=>({binding,buffer,visibility:GPUShaderStage.COMPUTE}))});
   const group=dev.createBindGroup({layout:bgl,entries:[
     ...[nodes,faces,rest,parents,B.uniforms,B.frame].map((buffer,binding)=>({binding,resource:{buffer}})),
-    {binding:6,resource:{buffer:ranges,size:16}}
+    {binding:6,resource:{buffer:ranges,size:16}}/*rayfields:start*/,
+    ...(plan.fields?[{binding:7,resource:{buffer:B.fields}}]:[])/*rayfields:end*/
   ]});
   const module=dev.createShaderModule({code:plan.code+'\n'+faceType+deformation(plan.varying,endpoints)});
   const layout=dev.createPipelineLayout({bindGroupLayouts:[bgl]});
@@ -46,18 +48,19 @@ export async function rayDeformer(dev,B,plan,capacity,nodes,faces,faceType,stats
       if(indices.length)dev.queue.writeBuffer(parents,0,new Uint32Array(indices));
       dev.queue.writeBuffer(ranges,0,table);
     },
-    encode(e,track){
+    encode(e,track/*gridmotion:start*/,refitBounds=true/*gridmotion:end*/){
       if(!jobs.length)return;
       const p=e.beginComputePass(track({}));
       p.setPipeline(move);
-      for(let i=0;i<jobs.length;i++){
+      for(let i=0;i<jobs.length;i++){/*gridmotion:start*/
+        if(i&&!refitBounds)break;/*gridmotion:end*/
         if(i===1)p.setPipeline(refit);
         p.setBindGroup(0,group,[i*stride]);
         p.dispatchWorkgroups(jobs[i]);
       }
       p.end();
       stats.rayVertexPasses++;
-      if(jobs.length>1)stats.rayRefits++;
+      if(jobs.length>1/*gridmotion:start*/&&refitBounds/*gridmotion:end*/)stats.rayRefits++;
     }
   };
 }

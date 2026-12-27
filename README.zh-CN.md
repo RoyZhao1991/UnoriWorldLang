@@ -1,5 +1,7 @@
 # UnoriWorldLang
 
+[《潮镜》源码](examples/tideglass/main.wl) · [镜中网格](acceptance/07/mirror-field.wl) · [动态网格与光束实测](docs/BEAM.zh-CN.md) · [动态四色六组优化](docs/CHROMA-PROBES.zh-CN.md)
+
 [《灯阙》源码](examples/lantern/main.wl) · [镜中光束实验](acceptance/07/mirror-scatter.wl) · [体积散射与光束加速](docs/SCATTER.zh-CN.md) · [GPU 计时与慢帧](docs/TIMERS.zh-CN.md)
 
 [《环流》源码](examples/gyre/main.wl) · [镜内介质实验](acceptance/07/mirror-origin.wl) · [起点介质、光路加速与逐帧诊断](docs/ORIGIN.zh-CN.md)

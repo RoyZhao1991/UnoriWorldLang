@@ -70,6 +70,23 @@ fn rayCandidates(x0:vec3f,d:vec3f,interval:vec2f,dt:f32,lamp:vec3f)->vec2u{
   let margin=.000008*(vec3f(1.+interval.y)+abs(x0)+abs(lamp));
   let lo=min(min(a,b),lamp)-margin;
   let hi=max(max(a,b),lamp)+margin;
+  // Project the lamp triangle and each intersecting box onto its
+  // normal and the two inward edge normals. Using actual support
+  // values (including both endpoints) also works for nearly collinear
+  // points. Rescale before taking cross products to avoid overflow.
+  let u=a-lamp;
+  let v=b-lamp;
+  let inv=1./max(1.,max(max(hi.x-lo.x,hi.y-lo.y),hi.z-lo.z));
+  let r=u*inv;
+  let s=v*inv;
+  let n=cross(r,s);
+  let p=cross(n,r);
+  let q=cross(s,n);
+  let eps=2.*margin;
+  let p0=min(0.,min(dot(p,u),dot(p,v)))-dot(abs(p),eps);
+  let q0=min(0.,min(dot(q,u),dot(q,v)))-dot(abs(q),eps);
+  let e0=min(0.,min(dot(n,u),dot(n,v)))-dot(abs(n),eps);
+  let e1=max(0.,max(dot(n,u),dot(n,v)))+dot(abs(n),eps);
   let end=u32(rayScene[0].a.x);
   var base=0u;
   var bits=0u;
@@ -83,6 +100,16 @@ fn rayCandidates(x0:vec3f,d:vec3f,interval:vec2f,dt:f32,lamp:vec3f)->vec2u{
       let lower=min(node.a.xyz,min(node.b.xyz,node.c.xyz));
       let upper=max(node.a.xyz,max(node.b.xyz,node.c.xyz));
       if(!any(hi<lower)&&!any(lo>upper)){
+        // Intersection with the beam box bounds the operands even
+        // for a large face near a small beam. A zero axis keeps it.
+        let first=max(lower,lo)-lamp;
+        let last=min(upper,hi)-lamp;
+        let center=(first+last)*.5;
+        let radius=(last-first)*.5;
+        if(dot(center,p)+dot(radius,abs(p))<p0||dot(center,q)+dot(radius,abs(q))<q0){continue;}
+        let proj=dot(center,n);
+        let tol=dot(radius,abs(n));
+        if(proj+tol<e0||proj-tol>e1){continue;}
         let k=j-1u;
         if(bits==0u){base=k;}
         if(k-base>=32u||(node.color.w>=2.&&rayLayerMode(u32(node.color.x))!=0u)){return vec2u(0u,1u);}

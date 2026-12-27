@@ -77,6 +77,7 @@ material Matte {
 | 能力 | 纯 WL 入口 | 验证方式 |
 |---|---|---|
 | 画外动态纹理 | [texture-reflection](../acceptance/07/texture-reflection.wl) | [逐像素与上传计数](../tests/texture-reflection.browser.test.mjs) |
+| 动态格点与镜中吸收、透明度和发光 | [mirror-field](../acceptance/07/mirror-field.wl) | [双线性参考、重放、位移、传输与内存](../tests/ray-field.browser.test.mjs) |
 | 骨骼、姿态与形态目标 | [skinned-reflection](../acceptance/07/skinned-reflection.wl) | [独立投影与颜色参考](RAY-SKIN.md) |
 | 顶点位移和插值 | [displaced-reflection](../acceptance/07/displaced-reflection.wl) | [剪切、移出原包围盒、复位](../tests/displaced-reflection.browser.test.mjs) |
 | 分层反射与动态灯光 | [lighting-reflection](../acceptance/07/lighting-reflection.wl) | [镜像和虚拟相机对照](../tests/surface-reflection.browser.test.mjs) |
@@ -92,9 +93,17 @@ material Matte {
 
 #### 顶点程序
 
-`displace(v)` 在原始放置和骨骼处理之后修改世界位置，随后 `varying(v)` 计算自定义属性。在光线交点通过重心插值读取 `f.attr`。支持纯函数、时间、uniform 及顶点数据。位移网格仍需声明 `displaced(bound,lod_error)`，以便保守剔除。显式导入的外部网格目前不能声明这种位移范围。
+`displace(v)` 在原始放置和骨骼处理之后修改世界位置，随后 `varying(v)` 计算自定义属性。在光线交点通过重心插值读取 `f.attr`。支持纯函数、时间、uniform、顶点数据和 `sample_field`。位移网格仍需声明 `displaced(bound,lod_error)`，以便保守剔除。显式导入的外部网格目前不能声明这种位移范围。
 
 每个使用插值量的场景按三角形容量额外预留 48 字节。存在顶点程序时，另预留每面 48 字节初始位置和索引、4 字节父节点表，以及每层对齐的参数。顶点着色输入未变化时跳过计算。位置变化时从不可变的起点计算，按树深度逆序更新受影响的父节点。只改属性无需调整边界，只改表面参数无需调用顶点程序。
+
+#### 镜中动态场
+
+`sample_field(data,width,uv)` 返回 `vec4`。声明持久的 `state data:[vec4;N]`，按行写入数据，横坐标先变化。编译器要求宽度为能整除 N 的整数常量，行列数均至少为 2。归一化坐标先夹至 [0,1]，再在四个邻点间双线性插值。`vec2(0.0)` 取第一格，`vec2(1.0)` 取最后一格。
+
+`rayMaterials:true` 下，可从 `surface`、`displace`、`varying` 或其调用的函数中采样。薄层和有限介质仍需分别开启 `reflectionLayers` 和 `rayMedia` 等对应选项。[独立程序](../acceptance/07/mirror-field.wl)中，按 1 改玻璃吸收，按 2 改薄层透明度，按 3 改画外发光，按 R 复位。封闭介质沿用入口处得到的吸收系数，沿路径按实际行程衰减。场采样本身不做三维体积分。
+
+主画面、镜中材质和顶点程序共享一份只读快照。每格 16 字节，世界运行时按实际分配容量在 `bytes.fields` 中统计一次。每个发生变化的数组只上传首末变化分量之间的区间。编译器跟踪各阶段依赖的数组。只编辑表面或介质专用数组会跳过顶点计算，只改插值专用数组会重算顶点并跳过包围盒更新。位移数组发生变化时，运行时重新执行次级顶点程序并更新包围盒。重算粒度为整个顶点任务，不逐格筛选顶点。在不同阶段复用同一数组时，任一分量的变化都可能触发该数组关联的全部阶段。
 
 #### 局部光照
 
@@ -110,7 +119,7 @@ material Matte {
 
 ### 适用边界
 
-- 自动路径支持常驻的不透明索引网格、显式启用的薄层混合和有限介质。深介质、粒子专用着色、裁切、未绑定的插值量、直接存储读取和场采样尚未接入。编译器会对这些不支持的路径给出诊断。详见 [反例与可达性检查](../tests/ray-materials.test.mjs)。
+- 自动路径支持常驻的不透明索引网格、显式启用的薄层混合和有限介质。深介质、粒子专用着色、裁切、未绑定的插值量、直接读取 GPU `storage` 尚未接入。编译器会对这些不支持的路径给出诊断。详见 [反例与可达性检查](../tests/ray-materials.test.mjs)。
 - 次级着色覆盖发光、分层直接光、几何遮挡和灯阵漫反射。镜面可按预算逐段反射。可选环境探针和光照体见下文。空间扩散和法线方差过滤尚未完整重现。普通 blend 薄片只做透明合成。有限介质支持有色透射与有限分光，尚未覆盖折射焦散。
 - 法线、几何交点的偏移量和有限方向集影响结果。小光源、极薄间隙及尺度很大的坐标可能漏采。通过两段漫反射验收仅说明 07.02 的核心行为有证据。07.03 的任意物体反射依然保留缺口。
 
@@ -251,6 +260,7 @@ material Mist medium two_sided {
 - 每段有限行程使用当前实体入口处的均匀介质参数。`absorption` 和 `scattering` 按通道取非负值，两者之和决定消光，后者决定入散射强度。`phase` 限制在 −0.95 至 0.95，零表示各向同性，正值偏前向，负值偏后向。初始探针、嵌套、交叠和分光都遵循上面的介质选择规则。经过有厚度的普通平板时暂停外层雾的入散射，出板后恢复。
 - 日光和 `cinema.lights` 点光表共用整段上的等距中点。单独声明的每盏 `light` 将同样数量的中点集中到光源半径内，聚光锥交点稳定时进一步缩小范围。各小段按指数衰减积分视线透过率，在中点计算光照和相位。通往灯的直线计入遮挡、界面透射和 RGB 消光。环境探针不提供入散射光源，当前不计算多次散射或折射焦散。
 - 中点不消耗反射段、穿越层或分光名额。光源、行程和粗糙路径样本越多，检查可见性的成本越高。可从 8 步开始，在窄光束和细阴影处对比 16 与 32 步。见[实测与限制](SCATTER.zh-CN.md)。
+- 点光和聚光的局部遮挡会先用灯与首尾采样点组成的三角形排除不相交的包围盒。剩余遮挡物继续按实际交点求可见性。可能透光、索引跨度过大或命中在边缘附近时回到有序检查。见[两轮实测](BEAM.zh-CN.md)。
 
 ### 多次分光与环境光
 
@@ -291,6 +301,8 @@ material Satin medium two_sided {
 | 入口 | 独立检查 |
 |---|---|
 | [光束](../acceptance/07/mirror-scatter.wl) | [日光与解析解](../tests/scatter-sun.browser.test.mjs)、[局部光束](../tests/scatter-beam.browser.test.mjs)、[灯表](../tests/scatter-table.browser.test.mjs)、[起点、交叠、分光与平板](../tests/scatter-path.browser.test.mjs) |
+| [潮镜](../examples/tideglass/main.wl) | [交互验证](../tests/tideglass.browser.test.mjs)，拖动近处水面，A 切换雨，C 清波，R 复位 |
+| [挡片与光源](../acceptance/07/mirror-shutter.wl) | [移动与擦边](../tests/beam-projection.browser.test.mjs)，通过 `cut` 改变遮挡状态 |
 | [灯阙](../examples/lantern/main.wl) | [光束与挡片](../tests/lantern.browser.test.mjs)，按空格暂停，S 切换散射，B 切换挡片 |
 | [嵌套玻璃](../acceptance/07/mirror-volumes.wl) | [两层折射与错误退出](../tests/mirror-volumes.browser.test.mjs)、[八层嵌套与分光](../tests/volume-stack.browser.test.mjs)、[光源可见度](../tests/volume-shadow.browser.test.mjs)、[放置身份](../tests/volume-identity.test.mjs) |
 | [直角棱镜](../acceptance/07/mirror-prism.wl) | [临界角两侧与全反射](../tests/mirror-prism.browser.test.mjs)、[平滑表面与镜像缩放](../tests/volume-normal.browser.test.mjs) |

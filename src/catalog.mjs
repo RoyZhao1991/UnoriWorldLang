@@ -245,7 +245,7 @@ export function catalog(search='') {
     }
   }];
   if(['sample_field','simulation','模拟场'].includes(query))return [{
-    id:'sample_field',stage:'surface / displace / varying / sky',description:'Bilinear state array sampling in normalized coordinates. Border clamps to the outermost cell.',
+    id:'sample_field',stage:'surface / displace / varying / sky',description:'Bilinear state array sampling in normalized coordinates. Border clamps to the outermost cell. Reflected surface, medium, displace and varying code shares the same state snapshot.',
     use:'state data:[vec4;96]=[vec4(0.0);96]  // 12 columns, 8 rows',
     example:'docs/FLOW.md',exports:[{name:'sample_field',kind:'intrinsic',signature:'sample_field(data,12,uv:vec2) -> vec4'}]
   }];

@@ -2,12 +2,12 @@
 export class Diags {
   constructor() { this.files = []; this.list = []; }
   addFile(path, text) { this.files.push({ path, text }); return this.files.length - 1; }
-  add(sev, code, sp, msg, help, notes) {
+  add(sev, code, sp, msg, help, notes, suggestion) {
     // one report per code+position keeps cascades quiet
     if (this.list.some(d => d.code === code && d.sp[0] === sp[0] && d.sp[1] === sp[1])) return;
-    this.list.push({ sev, code, sp, msg, help, notes });
+    this.list.push({ sev, code, sp, msg, help, notes, suggestion });
   }
-  error(code, sp, msg, help, notes) { this.add('error', code, sp, msg, help, notes); }
+  error(code, sp, msg, help, notes, suggestion) { this.add('error', code, sp, msg, help, notes, suggestion); }
   warn(code, sp, msg, help) { this.add('warning', code, sp, msg, help); }
   get errors() { return this.list.filter(d => d.sev === 'error'); }
   pos(sp) {
@@ -20,6 +20,7 @@ export class Diags {
     return this.list.map(d => {
       const p = this.pos(d.sp), q = this.pos([d.sp[0], d.sp[2], d.sp[2]]);
       return { severity: d.sev, code: d.code, message: d.msg, help: d.help, file: p.path, line: p.line, col: p.col, endLine: q.line, endCol: q.col,
+        ...(d.suggestion && { suggestion: d.suggestion }),
         notes: d.notes?.map(n => ({ message: n.msg, ...this.pos(n.sp) })) };
     });
   }

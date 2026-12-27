@@ -98,10 +98,10 @@ export function emitWgsl(prog, diags, light, kernel=null) {
         if(e.field){
           const {grid,w}=e.field;
           if(!fields.has(grid)){
-            fields.set(grid,{name:grid.mod.name+'.'+grid.name,base:fieldCells});
+            fields.set(grid,{moduleId:grid.mod.id,name:grid.name,base:fieldCells});
             fieldCells+=grid.ty.n;
           }
-          now.field=true;
+          (now.field??=new Set()).add(fields.get(grid).base);
           return `grid_sample(${fields.get(grid).base}u,${w}u,${grid.ty.n/w}u,${ex(e.args[2])})`;
         }
         if(e.image) {
@@ -192,7 +192,8 @@ export function emitWgsl(prog, diags, light, kernel=null) {
     for (const deps of target.arrays) {
       for (const [key, value] of Object.entries(deps)) {
         if (value instanceof Set) {
-          for (const item of value) target[key].add(item);
+          const values=target[key]??=new Set();
+          for (const item of value) values.add(item);
         } else if (key === 'mediumWrites') {
           const writes = target.mediumWrites ??= [];
           for (const field of value) writes.push(field);

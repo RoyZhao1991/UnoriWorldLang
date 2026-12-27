@@ -55,7 +55,7 @@ export function check(entry, readFile, diags, overrides = {}) {
   // ---- modules
   // Plain imports share one module. Each configured import owns its state.
   // Substitute literals in the declaration before the usual type and size checks.
-  function load(path, sp, chain, options, instance) {
+  function load(path, sp, chain, options, instance, route) {
     if (chain.includes(path)) {
       err('E0201', sp, 'modules import each other in a cycle', `cycle: ${[...chain, path].map(p => relative(process.cwd(), p)).join(' -> ')}`);
       return null;
@@ -64,6 +64,7 @@ export function check(entry, readFile, diags, overrides = {}) {
     let text; try { text = readFile(path); } catch { if (sp) err('E0200', sp, `cannot find module \`${relative(process.cwd(), path)}\``, 'use a path relative to this file ending in .wl, or a library module such as "std/noise"'); else throw new Error(`cannot read ${path}`); return null; }
     const file = diags.addFile(relative(process.cwd(), path) || path, text), lib = path.startsWith(LIB);
     const m = { path, file, id: modules.size, lib, name: options ? instance : path.split('/').at(-1).replace(/\.wl$/, ''), syms: new Map() };
+    m.route = route ?? m.name;
     modules.set(options ?? path, m);
     m.decls = lowerRecipes(parse(text, file, diags), text, diags);
     if (options) {
@@ -91,7 +92,7 @@ export function check(entry, readFile, diags, overrides = {}) {
         const src = m.decls.find(x=>x.k==='const' && x.pub && x.attrs.option!==undefined && x.name===a.value.name);
         return src ? {...a, value:{...src.e, sp:a.value.sp}} : a;
       });
-      const dep = load(target, d.psp, [...chain, path], args, m.name + '.' + d.name);
+      const dep = load(target, d.psp, [...chain, path], args, m.name + '.' + d.name, m.route + '.' + d.name);
       define(m, { k: 'module', name: d.name, target: dep, sp: d.nsp });
     }
     order.push(m); return m;
@@ -291,8 +292,11 @@ export function check(entry, readFile, diags, overrides = {}) {
   }
   function bin(e, op, a, b) {
     const x = a.ty, y = b.ty; if (x === T.err || y === T.err) return ['==', '!=', '<', '>', '<=', '>=', '&&', '||'].includes(op) ? T.bool : T.err;
-    const bad = help => err('E0217', e.sp, `\`${op}\` cannot be applied to ${x.name} and ${y.name}`, help);
-    const mixHelp = (x === T.f32 && y === T.i32) || (x === T.i32 && y === T.f32) ? 'there are no implicit conversions; use `f32(...)`, `i32(...)` or a literal like `2.0`' : x.k === 'vec' && y === T.f32 ? `use \`${x.name}(...)\` for the scalar` : null;
+    const bad = (help, sp = e.sp, suggestion) => {
+      diags.error('E0217', sp, `\`${e.op}\` cannot be applied to ${x.name} and ${y.name}`, help, undefined, suggestion);
+      return T.err;
+    };
+    const mixHelp = (x === T.f32 && y === T.i32) || (x === T.i32 && y === T.f32) ? 'there are no implicit conversions; use `f32(...)`, `i32(...)` or a literal like `2.0`' : null;
     if (op === '&&' || op === '||') return x === T.bool && y === T.bool ? T.bool : bad();
     if (op === '==' || op === '!=') return same(x, y) && [T.f32, T.i32, T.bool].includes(x) ? T.bool : bad(mixHelp ?? (x.k === 'vec' ? 'compare a distance instead' : null));
     if (['<', '>', '<=', '>='].includes(op)) return same(x, y) && (x === T.f32 || x === T.i32) ? T.bool : bad(mixHelp);
@@ -307,6 +311,17 @@ export function check(entry, readFile, diags, overrides = {}) {
     if (same(x, y) && isNum(x)) return x;
     if ((op === '*' || op === '/') && x.k === 'vec' && y === T.f32) return x;
     if (op === '*' && x === T.f32 && y.k === 'vec') return y;
+    // Explicit broadcast is one possible intent. Never wrap an assignment target.
+    if ((op === '+' || op === '-') && ((x.k === 'vec' && y === T.f32) || (e.k === 'bin' && x === T.f32 && y.k === 'vec'))) {
+      const [scalar, vector] = x === T.f32 ? [a, y] : [b, x];
+      const sp = scalar.sourceSp ?? scalar.sp;
+      const text = diags.files[sp[0]].text, original = text.slice(sp[1], sp[2]);
+      // A grouped or negated left operand may abut a keyword: return(s)-v.
+      const prefix = /[A-Za-z0-9_]/.test(text[sp[1] - 1] ?? '') ? ' ' : '';
+      const replacement = `${prefix}${vector.name}(${original})`;
+      const example = original.length > 80 || original.includes('\n') ? `${vector.name}(...)` : replacement.trimStart();
+      return bad(`if the scalar should affect every component, use \`${example}\``, sp, { original, replacement });
+    }
     return bad(mixHelp);
   }
   function call(e) {
@@ -593,6 +608,20 @@ export function check(entry, readFile, diags, overrides = {}) {
   // ---- driver
   core = load(resolve(LIB, 'core.wl'), null, []); rt = load(resolve(LIB, 'rt.wl'), null, []);
   const main = load(resolve(entry), null, []);
+  // Keep short debug names unless modules collide. The first import path
+  // identifies a shared module even when reached through several aliases.
+  // Reserve every existing name first (a file may be named main.east.wl).
+  const names = new Set(), duplicates = new Set();
+  for (const m of order) {
+    if (names.has(m.name)) duplicates.add(m.name);
+    names.add(m.name);
+  }
+  for (const m of order) if (m !== main && duplicates.has(m.name)) {
+    let key = m.route;
+    while (names.has(key)) key = '@' + key;
+    names.add(key);
+    m.name = key;
+  }
   const options={},storage=[],kernels=[],readbacks=[],residency=[];
   let presentation = null, program = null, sky = null; const world = [], entries = [];
   for (const m of order) for (const d of m.decls) if (d.nsp && d.name && !['use', 'on'].includes(d.k)) define(m, { k: d.k, name: d.name, pub: d.pub, decl: d, sp: d.nsp, ty: d.k === 'struct' ? { k: 'struct', name: d.name, mod: m, words: 0 } : null });

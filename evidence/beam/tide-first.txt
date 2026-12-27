@@ -1,0 +1,8 @@
+error[E0217]: `+` cannot be applied to vec3 and f32
+    --> examples/tideglass/main.wl:107:10
+    |
+107 |   return c+belt*mist*0.16
+    |          ^^^^^^^^^^^^^^^^
+   = help: use `vec3(...)` for the scalar
+
+1 error(s), 0 warning(s)

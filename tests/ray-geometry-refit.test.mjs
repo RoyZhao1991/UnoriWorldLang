@@ -88,7 +88,7 @@ for(const Index of [Uint16Array,Uint32Array])for(const endpoints of [false,true]
     check(collect());
   });
   for(const layers of (endpoints?[false,true]:[false]))
-  test('130 posed faces match fresh cinema builds after morph, motion and repartition'+label+(layers?' layers only':''),async t=>{
+  test('130 posed faces match fresh cinema builds after morph, motion and repartition ('+Index.name+', '+(layers?'layers only':endpoints?'multiple bounces':'single bounce')+')',async t=>{
     // Exercise the real CPU partitioner and the topology reuse threshold.
     // Record only the data sent to the queue. No shader or GPU is run here.
     for(const key of ['GPUShaderStage','GPUBufferUsage','GPUTextureUsage']){
@@ -105,7 +105,14 @@ for(const Index of [Uint16Array,Uint32Array])for(const endpoints of [false,true]
     const make=async()=>{
       const writes=[];
       const dev={createBuffer:x=>x,createBindGroupLayout(){},createBindGroup(){},createPipelineLayout(){},
-        createRenderPipelineAsync:async()=>({}),createShaderModule:()=>({getCompilationInfo:async()=>({messages:[]})}),
+        createRenderPipelineAsync:async()=>({}),createShaderModule:({code})=>{
+          // Every WL ray query projects shared endpoints. The single-hit
+          // variant still keeps its own traversal and screen-space priority.
+          assert.match(code,/fn rayEdge\(/);
+          assert.equal(code.includes('fn rayReflectedHit('),endpoints&&!layers);
+          assert.equal(code.includes('fn rayHitSegment('),layers);
+          return {getCompilationInfo:async()=>({messages:[]})};
+        },
         queue:{writeBuffer:(_buffer,_at,data)=>writes.push(data.slice())}};
       const cine=await createCinema({meta,dev,B:{insts:{size:count*64}},needed:[],dirty(){}});
       return {stats:cine.api.stats,upload(items){
@@ -143,8 +150,8 @@ for(const Index of [Uint16Array,Uint32Array])for(const endpoints of [false,true]
       assert.deepEqual(actual,fresh);
       const rows=new Float32Array(actual[1].buffer);
       for(let k=16;k<rows.length;k+=16)if(rows[k+15]!==0){
-        // .z of the second vertex is zero for an edge and absolute for an endpoint.
-        assert.equal(rows[k+6],endpoints?2+amount:0);
+        // Both fresh and refitted leaves retain the absolute endpoint.
+        assert.equal(rows[k+6],2+amount);
       }
       return actual;
     };
@@ -159,8 +166,7 @@ for(const Index of [Uint16Array,Uint32Array])for(const endpoints of [false,true]
     await compare(.75,4,2);
 
     // Last two triangles span much more than one sixteenth of the
-    // scene. In an endpoint tree they should share a two-leaf child of
-    // the root. A normal opaque tree still uses the equal median split.
+    // scene. In every WL endpoint tree they share a two-leaf root child.
     for(let i=0;i<count;i++)state[16*i]=i*4;
     for(const i of [count-2,count-1])state[16*i+8]=100;
     const mixed=await make();
@@ -170,8 +176,8 @@ for(const Index of [Uint16Array,Uint32Array])for(const endpoints of [false,true]
       const data=mixed.upload(items);
       assert.deepEqual(data,(await make()).upload(items));
       const rows=new Float32Array(data[1].buffer);
-      assert.equal(rows[2*16+3],endpoints?5:131);
-      if(endpoints)assert.deepEqual([rows[3*16+3],rows[4*16+3]],[128,129]);
+      assert.equal(rows[2*16+3],5);
+      assert.deepEqual([rows[3*16+3],rows[4*16+3]],[128,129]);
     }
     assert.equal(mixed.stats.rayReuses,1);
   });

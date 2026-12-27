@@ -1,0 +1,779 @@
+[
+  {
+    "name": "07.03 dynamic grids drive reflected absorption, opacity and emission without duplicate uploads",
+    "records": [
+      {
+        "gpuKnownBytes": 64822176,
+        "bytes": {
+          "geometry": 336,
+          "patches": 0,
+          "textures": 0,
+          "targets": 64268080,
+          "cinema": 553504,
+          "cloud": 0,
+          "storage": 0,
+          "timing": 0,
+          "fields": 256
+        }
+      },
+      {
+        "stage": 0,
+        "label": "start",
+        "rgba": "a285a49a5c817f470f18845661035bb6c8821484da8749a386165884201b5663",
+        "hdr": "3992832008b61b7ede358e10e41eecdcdc68eb53b8b1eca3afcb32cff98285a3",
+        "n": 172800,
+        "max": 0.007182979977104376,
+        "mean": 0.001454193869235465,
+        "codes": 1,
+        "displayMean": 0.00010679719894346347,
+        "hdrMax": 0.0004881952759719921,
+        "hdrMean": 0.00010800246747655375,
+        "where": {
+          "x": 101,
+          "y": 128,
+          "k": 0,
+          "code": 191,
+          "q": 191,
+          "radiance": 0.51708984375,
+          "ref": 0.517578039025972
+        }
+      },
+      {
+        "stage": 1,
+        "label": "key",
+        "rgba": "fc50d09b614e6ec54a5a568c6867dacfb1fceba1c129550c9a18e6a605ed4640",
+        "hdr": "29cc3075770f05e85d8abc6ac10cb886e1d8bb239086d553423b2940e6aaaaa8",
+        "n": 172800,
+        "max": 0.007182979977104376,
+        "mean": 0.0014537622587997903,
+        "codes": 1,
+        "displayMean": 0.0001098036484641655,
+        "hdrMax": 0.00048815052816120197,
+        "hdrMean": 0.0001071284477987451,
+        "where": {
+          "x": 72,
+          "y": 0,
+          "k": 1,
+          "code": 218,
+          "q": 218,
+          "radiance": 0.70751953125,
+          "ref": 0.7080076817781612
+        }
+      },
+      {
+        "stage": 2,
+        "label": "key",
+        "rgba": "f4f89011dcff6b33152dfd944260cb7ebd8a2ebd5ad6f927cf3657851fffc959",
+        "hdr": "f57dac4f45cd67f62c471eed5d257e740f34dae626210a184f1c6855c2ff2d95",
+        "n": 172800,
+        "max": 0.007194016427523264,
+        "mean": 0.0013896072725712856,
+        "codes": 1,
+        "displayMean": 0.00010141925418499795,
+        "hdrMax": 0.0004881573588956245,
+        "hdrMean": 0.00010172715997300051,
+        "where": {
+          "x": 85,
+          "y": 39,
+          "k": 0,
+          "code": 191,
+          "q": 191,
+          "radiance": 0.52392578125,
+          "ref": 0.5244139386088956
+        }
+      },
+      {
+        "stage": 3,
+        "label": "key",
+        "rgba": "72ba2ebca1c29132411cede08b15f56ef78cefca43559fbd313aca446fb62516",
+        "hdr": "de76d7c830991ec911afda25ea73109924a0c71b51a8a29d223ebb1bb0019db9",
+        "n": 172800,
+        "max": 0.007932074195271976,
+        "mean": 0.0013984323779289648,
+        "codes": 1,
+        "displayMean": 0.00010714801928124104,
+        "hdrMax": 0.0004882921828821551,
+        "hdrMean": 0.00010560315481472365,
+        "where": {
+          "x": 304,
+          "y": 19,
+          "k": 0,
+          "code": 215,
+          "q": 215,
+          "radiance": 0.6845703125,
+          "ref": 0.6850586046828822
+        }
+      },
+      {
+        "transfers": [
+          [
+            64,
+            12
+          ],
+          [
+            156,
+            4
+          ],
+          [
+            240,
+            12
+          ]
+        ]
+      },
+      {
+        "stage": 1,
+        "label": "restore",
+        "rgba": "fc50d09b614e6ec54a5a568c6867dacfb1fceba1c129550c9a18e6a605ed4640",
+        "hdr": "29cc3075770f05e85d8abc6ac10cb886e1d8bb239086d553423b2940e6aaaaa8",
+        "n": 172800,
+        "max": 0.007182979977104376,
+        "mean": 0.0014537622587997903,
+        "codes": 1,
+        "displayMean": 0.0001098036484641655,
+        "hdrMax": 0.00048815052816120197,
+        "hdrMean": 0.0001071284477987451,
+        "where": {
+          "x": 72,
+          "y": 0,
+          "k": 1,
+          "code": 218,
+          "q": 218,
+          "radiance": 0.70751953125,
+          "ref": 0.7080076817781612
+        }
+      },
+      {
+        "stage": 0,
+        "label": "reset",
+        "rgba": "a285a49a5c817f470f18845661035bb6c8821484da8749a386165884201b5663",
+        "hdr": "3992832008b61b7ede358e10e41eecdcdc68eb53b8b1eca3afcb32cff98285a3",
+        "n": 172800,
+        "max": 0.007182979977104376,
+        "mean": 0.001454193869235465,
+        "codes": 1,
+        "displayMean": 0.00010679719894346347,
+        "hdrMax": 0.0004881952759719921,
+        "hdrMean": 0.00010800246747655375,
+        "where": {
+          "x": 101,
+          "y": 128,
+          "k": 0,
+          "code": 191,
+          "q": 191,
+          "radiance": 0.51708984375,
+          "ref": 0.517578039025972
+        }
+      }
+    ]
+  },
+  {
+    "name": "07.03 field-only vertex motion, independent varyings and partial refits (1)",
+    "records": [
+      {
+        "gpuKnownBytes": 62910272,
+        "bytes": {
+          "geometry": 336,
+          "patches": 0,
+          "textures": 0,
+          "targets": 62348240,
+          "cinema": 561472,
+          "cloud": 0,
+          "storage": 0,
+          "timing": 0,
+          "fields": 224
+        }
+      },
+      {
+        "segments": 1,
+        "change": "init",
+        "offset": 0,
+        "shear": 0,
+        "bias": 0,
+        "gain": 1,
+        "rgba": "de25fb450b4bfdf80e7f59070757ba0c6042ec7f1cc1ea3f0f557b1a785ef366",
+        "hdr": "86c0daf8adc961bf1bca77bccc34355b6b9fd895b59db5d992d4ca5789721450",
+        "rayBuilds": 1,
+        "rayRefits": 1,
+        "rayVertexPasses": 1,
+        "n": 15906,
+        "max": 0.007194601375333898,
+        "mean": 0.00022452654396853624,
+        "codes": 1,
+        "displayMean": 0.000024169608440918906,
+        "hdrMax": 0.000540364583333397,
+        "hdrMean": 0.00002567165616830648,
+        "where": {
+          "x": 121,
+          "y": 73,
+          "k": 0,
+          "code": 235,
+          "q": 235,
+          "radiance": 0.82470703125,
+          "ref": 0.8241666666666666
+        }
+      },
+      {
+        "segments": 1,
+        "change": "move",
+        "offset": 2.5,
+        "shear": 0.5,
+        "bias": 0,
+        "gain": 1,
+        "rgba": "10a6c4f099eba3322bfcd5906b536b3f10a1fc5d7733f7b56427b6cbc85f8a76",
+        "hdr": "642842b2829dcc8010762ca091676a430554335f5375889c4f63835ecc7cebdb",
+        "rayBuilds": 1,
+        "rayRefits": 2,
+        "rayVertexPasses": 2,
+        "n": 15930,
+        "max": 0.007867742330748495,
+        "mean": 0.0002155233330139085,
+        "codes": 1,
+        "displayMean": 0.00004267754398598969,
+        "hdrMax": 0.0009494122484519085,
+        "hdrMean": 0.00004039814929607979,
+        "where": {
+          "x": 189,
+          "y": 95,
+          "k": 0,
+          "code": 193,
+          "q": 193,
+          "radiance": 0.53173828125,
+          "ref": 0.5326876934984519
+        }
+      },
+      {
+        "segments": 1,
+        "change": "vary",
+        "offset": 2.5,
+        "shear": 0.5,
+        "bias": 0.0625,
+        "gain": 1,
+        "rgba": "1dc689426c5b7f8c64d1dc036733502a40b3cdba6da2a8785e67dd739c5e210f",
+        "hdr": "4c36158736e97ca14cf5b087cb87b3ece62b549ff5987f386ac4259a66512752",
+        "rayBuilds": 1,
+        "rayRefits": 2,
+        "rayVertexPasses": 3,
+        "n": 15930,
+        "max": 0.007894245603716543,
+        "mean": 0.00020774758572234258,
+        "codes": 1,
+        "displayMean": 0.000042567375025338964,
+        "hdrMax": 0.0009494122484519085,
+        "hdrMean": 0.00004039814929607979,
+        "where": {
+          "x": 189,
+          "y": 95,
+          "k": 0,
+          "code": 193,
+          "q": 193,
+          "radiance": 0.53173828125,
+          "ref": 0.5326876934984519
+        }
+      },
+      {
+        "segments": 1,
+        "change": "glow",
+        "offset": 2.5,
+        "shear": 0.5,
+        "bias": 0.0625,
+        "gain": 0.25,
+        "rgba": "c9c744f170ef6c59c18938a499775d66a63719c3c3fdd2b078bdfcbe24fdf84f",
+        "hdr": "80a5bac6bb0f79a4edc5ee8acf37864e332be2151fea148aab971f683d764952",
+        "rayBuilds": 1,
+        "rayRefits": 2,
+        "rayVertexPasses": 3,
+        "n": 15930,
+        "max": 0.003690466937397441,
+        "mean": 0.00011792123261979324,
+        "codes": 1,
+        "displayMean": 0.000009913401956000654,
+        "hdrMax": 0.00023735306211297713,
+        "hdrMean": 0.000010099537324019947,
+        "where": {
+          "x": 189,
+          "y": 95,
+          "k": 0,
+          "code": 102,
+          "q": 102,
+          "radiance": 0.1329345703125,
+          "ref": 0.13317192337461298
+        }
+      },
+      {
+        "segments": 1,
+        "change": "same",
+        "offset": 2.5,
+        "shear": 0.5,
+        "bias": 0.0625,
+        "gain": 0.25,
+        "rgba": "c9c744f170ef6c59c18938a499775d66a63719c3c3fdd2b078bdfcbe24fdf84f",
+        "hdr": "80a5bac6bb0f79a4edc5ee8acf37864e332be2151fea148aab971f683d764952",
+        "rayBuilds": 1,
+        "rayRefits": 2,
+        "rayVertexPasses": 3,
+        "n": 15930,
+        "max": 0.003690466937397441,
+        "mean": 0.00011792123261979324,
+        "codes": 1,
+        "displayMean": 0.000009913401956000654,
+        "hdrMax": 0.00023735306211297713,
+        "hdrMean": 0.000010099537324019947,
+        "where": {
+          "x": 189,
+          "y": 95,
+          "k": 0,
+          "code": 102,
+          "q": 102,
+          "radiance": 0.1329345703125,
+          "ref": 0.13317192337461298
+        }
+      },
+      {
+        "segments": 1,
+        "change": "move",
+        "offset": 0.75,
+        "shear": -0.4,
+        "bias": 0,
+        "gain": 0.5,
+        "rgba": "266dd39b25f55f05bfa3cb27d78bb2b7161be241083f5674cd407bac6fcf78fb",
+        "hdr": "5be0a21ea0b4c8738d664702baf84d62ae7d7c49d563084bfe6913e896cc273a",
+        "rayBuilds": 1,
+        "rayRefits": 3,
+        "rayVertexPasses": 4,
+        "n": 15930,
+        "max": 0.005347526092359667,
+        "mean": 0.00015570090052381368,
+        "codes": 1,
+        "displayMean": 0.000008324527415926225,
+        "hdrMax": 0.00023434895833335245,
+        "hdrMean": 0.000008405255066420022,
+        "where": {
+          "x": 160,
+          "y": 103,
+          "k": 2,
+          "code": 138,
+          "q": 138,
+          "radiance": 0.251708984375,
+          "ref": 0.25194333333333335
+        }
+      },
+      {
+        "segments": 1,
+        "change": "move",
+        "offset": 0,
+        "shear": 0,
+        "bias": 0,
+        "gain": 1,
+        "rgba": "de25fb450b4bfdf80e7f59070757ba0c6042ec7f1cc1ea3f0f557b1a785ef366",
+        "hdr": "86c0daf8adc961bf1bca77bccc34355b6b9fd895b59db5d992d4ca5789721450",
+        "rayBuilds": 1,
+        "rayRefits": 4,
+        "rayVertexPasses": 5,
+        "n": 15906,
+        "max": 0.007194601375333898,
+        "mean": 0.00022452654396853624,
+        "codes": 1,
+        "displayMean": 0.000024169608440918906,
+        "hdrMax": 0.000540364583333397,
+        "hdrMean": 0.00002567165616830648,
+        "where": {
+          "x": 121,
+          "y": 73,
+          "k": 0,
+          "code": 235,
+          "q": 235,
+          "radiance": 0.82470703125,
+          "ref": 0.8241666666666666
+        }
+      }
+    ]
+  },
+  {
+    "name": "07.03 field-only vertex motion, independent varyings and partial refits (2)",
+    "records": [
+      {
+        "gpuKnownBytes": 62910272,
+        "bytes": {
+          "geometry": 336,
+          "patches": 0,
+          "textures": 0,
+          "targets": 62348240,
+          "cinema": 561472,
+          "cloud": 0,
+          "storage": 0,
+          "timing": 0,
+          "fields": 224
+        }
+      },
+      {
+        "segments": 2,
+        "change": "init",
+        "offset": 0,
+        "shear": 0,
+        "bias": 0,
+        "gain": 1,
+        "rgba": "d6f3850fed4af2c850c03438e3b010e7524b0be8866709ffd56fd91d33cddcfb",
+        "hdr": "f5ae1335622eb9df1536bbae9f224d2024df5fde63a5606885683ce6d8f91ef4",
+        "rayBuilds": 1,
+        "rayRefits": 1,
+        "rayVertexPasses": 1,
+        "n": 15906,
+        "max": 0.007194601375333898,
+        "mean": 0.00022471397175438627,
+        "codes": 1,
+        "displayMean": 0.00002386848738934286,
+        "hdrMax": 0.000540364583333397,
+        "hdrMean": 0.000025657266514343352,
+        "where": {
+          "x": 121,
+          "y": 73,
+          "k": 0,
+          "code": 235,
+          "q": 235,
+          "radiance": 0.82470703125,
+          "ref": 0.8241666666666666
+        }
+      },
+      {
+        "segments": 2,
+        "change": "move",
+        "offset": 2.5,
+        "shear": 0.5,
+        "bias": 0,
+        "gain": 1,
+        "rgba": "10a6c4f099eba3322bfcd5906b536b3f10a1fc5d7733f7b56427b6cbc85f8a76",
+        "hdr": "88c44ffc3c8a28d841a501c62f6b1b18664132506281a817eb7106cc36b3bf95",
+        "rayBuilds": 1,
+        "rayRefits": 2,
+        "rayVertexPasses": 2,
+        "n": 15930,
+        "max": 0.007867742330748495,
+        "mean": 0.0002155233330139085,
+        "codes": 1,
+        "displayMean": 0.00004267754398598969,
+        "hdrMax": 0.0009494122484519085,
+        "hdrMean": 0.00004035600323715009,
+        "where": {
+          "x": 189,
+          "y": 95,
+          "k": 0,
+          "code": 193,
+          "q": 193,
+          "radiance": 0.53173828125,
+          "ref": 0.5326876934984519
+        }
+      },
+      {
+        "segments": 2,
+        "change": "vary",
+        "offset": 2.5,
+        "shear": 0.5,
+        "bias": 0.0625,
+        "gain": 1,
+        "rgba": "1dc689426c5b7f8c64d1dc036733502a40b3cdba6da2a8785e67dd739c5e210f",
+        "hdr": "c68ac4ef69fb62cce9032541dfba34859171a18ed4a4b49081e273fcf60aeff0",
+        "rayBuilds": 1,
+        "rayRefits": 2,
+        "rayVertexPasses": 3,
+        "n": 15930,
+        "max": 0.007894245603716543,
+        "mean": 0.00020774758572234258,
+        "codes": 1,
+        "displayMean": 0.000042567375025338964,
+        "hdrMax": 0.0009494122484519085,
+        "hdrMean": 0.00004035600323715009,
+        "where": {
+          "x": 189,
+          "y": 95,
+          "k": 0,
+          "code": 193,
+          "q": 193,
+          "radiance": 0.53173828125,
+          "ref": 0.5326876934984519
+        }
+      },
+      {
+        "segments": 2,
+        "change": "glow",
+        "offset": 2.5,
+        "shear": 0.5,
+        "bias": 0.0625,
+        "gain": 0.25,
+        "rgba": "a1b002b04dacf27d169b05f61b3506643967bd7ebbafc20355590616f9f142e4",
+        "hdr": "2e46d43d47f6482c3f15891483b7a52c93d5b57feeb7bd388c183ce236bf8d3d",
+        "rayBuilds": 1,
+        "rayRefits": 2,
+        "rayVertexPasses": 3,
+        "n": 15930,
+        "max": 0.003690466937397441,
+        "mean": 0.00011785436003413202,
+        "codes": 1,
+        "displayMean": 0.000009646703840193881,
+        "hdrMax": 0.00023735306211297713,
+        "hdrMean": 0.000010089000809287522,
+        "where": {
+          "x": 189,
+          "y": 95,
+          "k": 0,
+          "code": 102,
+          "q": 102,
+          "radiance": 0.1329345703125,
+          "ref": 0.13317192337461298
+        }
+      },
+      {
+        "segments": 2,
+        "change": "same",
+        "offset": 2.5,
+        "shear": 0.5,
+        "bias": 0.0625,
+        "gain": 0.25,
+        "rgba": "a1b002b04dacf27d169b05f61b3506643967bd7ebbafc20355590616f9f142e4",
+        "hdr": "2e46d43d47f6482c3f15891483b7a52c93d5b57feeb7bd388c183ce236bf8d3d",
+        "rayBuilds": 1,
+        "rayRefits": 2,
+        "rayVertexPasses": 3,
+        "n": 15930,
+        "max": 0.003690466937397441,
+        "mean": 0.00011785436003413202,
+        "codes": 1,
+        "displayMean": 0.000009646703840193881,
+        "hdrMax": 0.00023735306211297713,
+        "hdrMean": 0.000010089000809287522,
+        "where": {
+          "x": 189,
+          "y": 95,
+          "k": 0,
+          "code": 102,
+          "q": 102,
+          "radiance": 0.1329345703125,
+          "ref": 0.13317192337461298
+        }
+      },
+      {
+        "segments": 2,
+        "change": "move",
+        "offset": 0.75,
+        "shear": -0.4,
+        "bias": 0,
+        "gain": 0.5,
+        "rgba": "266dd39b25f55f05bfa3cb27d78bb2b7161be241083f5674cd407bac6fcf78fb",
+        "hdr": "18bbe66d4a877c7b78d2dac440c9d3769eb2cbd1936336b2a1a71b742dcd7926",
+        "rayBuilds": 1,
+        "rayRefits": 3,
+        "rayVertexPasses": 4,
+        "n": 15930,
+        "max": 0.005347526092359667,
+        "mean": 0.00015570090052381368,
+        "codes": 1,
+        "displayMean": 0.000008324527415926225,
+        "hdrMax": 0.00023434895833335245,
+        "hdrMean": 0.000008367419399880865,
+        "where": {
+          "x": 160,
+          "y": 103,
+          "k": 2,
+          "code": 138,
+          "q": 138,
+          "radiance": 0.251708984375,
+          "ref": 0.25194333333333335
+        }
+      },
+      {
+        "segments": 2,
+        "change": "move",
+        "offset": 0,
+        "shear": 0,
+        "bias": 0,
+        "gain": 1,
+        "rgba": "d6f3850fed4af2c850c03438e3b010e7524b0be8866709ffd56fd91d33cddcfb",
+        "hdr": "f5ae1335622eb9df1536bbae9f224d2024df5fde63a5606885683ce6d8f91ef4",
+        "rayBuilds": 1,
+        "rayRefits": 4,
+        "rayVertexPasses": 5,
+        "n": 15906,
+        "max": 0.007194601375333898,
+        "mean": 0.00022471397175438627,
+        "codes": 1,
+        "displayMean": 0.00002386848738934286,
+        "hdrMax": 0.000540364583333397,
+        "hdrMean": 0.000025657266514343352,
+        "where": {
+          "x": 121,
+          "y": 73,
+          "k": 0,
+          "code": 235,
+          "q": 235,
+          "radiance": 0.82470703125,
+          "ref": 0.8241666666666666
+        }
+      }
+    ]
+  },
+  {
+    "name": "07.03 release combines six primary storage inputs, rayEnvironment and a shared field pool",
+    "records": [
+      {
+        "gpuKnownBytes": 64822944,
+        "bytes": {
+          "geometry": 336,
+          "patches": 0,
+          "textures": 0,
+          "targets": 64268080,
+          "cinema": 553504,
+          "cloud": 0,
+          "storage": 768,
+          "timing": 0,
+          "fields": 256
+        }
+      },
+      {
+        "stage": 0,
+        "release": true,
+        "n": 172800,
+        "max": 0.007182979977104376,
+        "mean": 0.001454193869235465,
+        "codes": 1,
+        "displayMean": 0.00010679719894346347,
+        "hdrMax": 0.0004881952759719921,
+        "hdrMean": 0.00010800246747655375,
+        "where": {
+          "x": 101,
+          "y": 128,
+          "k": 0,
+          "code": 191,
+          "q": 191,
+          "radiance": 0.51708984375,
+          "ref": 0.517578039025972
+        }
+      },
+      {
+        "stage": 1,
+        "release": true,
+        "n": 172800,
+        "max": 0.007182979977104376,
+        "mean": 0.0014537622587997903,
+        "codes": 1,
+        "displayMean": 0.0001098036484641655,
+        "hdrMax": 0.00048815052816120197,
+        "hdrMean": 0.0001071284477987451,
+        "where": {
+          "x": 72,
+          "y": 0,
+          "k": 1,
+          "code": 218,
+          "q": 218,
+          "radiance": 0.70751953125,
+          "ref": 0.7080076817781612
+        }
+      }
+    ]
+  },
+  {
+    "name": "07.03 folded secondary rays replay the same grid coordinates and local light",
+    "records": [
+      {
+        "cap": 2,
+        "gain": 0,
+        "recolor": false,
+        "n": 2160,
+        "max": 0.005615787254223181,
+        "mean": 0.0016911559386843498,
+        "codes": 1,
+        "displayMean": 0.00010980676689627546,
+        "hdrMax": 0.00024409981146777948,
+        "hdrMean": 0.00009828803581642654,
+        "where": {
+          "x": 145,
+          "y": 84,
+          "k": 1,
+          "code": 169,
+          "q": 169,
+          "radiance": 0.396728515625,
+          "ref": 0.3969726154364678
+        }
+      },
+      {
+        "cap": 2,
+        "gain": 0,
+        "recolor": true,
+        "n": 2160,
+        "max": 0.005615787254223181,
+        "mean": 0.0016557807029497654,
+        "codes": 1,
+        "displayMean": 0.0001412917602657494,
+        "hdrMax": 0.00024409981146777948,
+        "hdrMean": 0.00012242560701692274,
+        "where": {
+          "x": 145,
+          "y": 84,
+          "k": 1,
+          "code": 169,
+          "q": 169,
+          "radiance": 0.396728515625,
+          "ref": 0.3969726154364678
+        }
+      },
+      {
+        "cap": 3,
+        "gain": 0,
+        "recolor": false,
+        "n": 2160,
+        "max": 0.005615787254223181,
+        "mean": 0.0016911559386843498,
+        "codes": 1,
+        "displayMean": 0.00010980676689627546,
+        "hdrMax": 0.00024409981146777948,
+        "hdrMean": 0.00009828803581642654,
+        "where": {
+          "x": 145,
+          "y": 84,
+          "k": 1,
+          "code": 169,
+          "q": 169,
+          "radiance": 0.396728515625,
+          "ref": 0.3969726154364678
+        }
+      },
+      {
+        "cap": 3,
+        "gain": 0,
+        "recolor": false,
+        "matchedChannels": 2160
+      },
+      {
+        "cap": 3,
+        "gain": 0,
+        "recolor": true,
+        "n": 2160,
+        "max": 0.005615787254223181,
+        "mean": 0.0016557807029497654,
+        "codes": 1,
+        "displayMean": 0.0001412917602657494,
+        "hdrMax": 0.00024409981146777948,
+        "hdrMean": 0.00012242560701692274,
+        "where": {
+          "x": 145,
+          "y": 84,
+          "k": 1,
+          "code": 169,
+          "q": 169,
+          "radiance": 0.396728515625,
+          "ref": 0.3969726154364678
+        }
+      },
+      {
+        "cap": 3,
+        "gain": 0,
+        "recolor": true,
+        "matchedChannels": 2160
+      },
+      {
+        "cap": 3,
+        "gain": 1,
+        "recolor": true,
+        "matchedChannels": 2160
+      }
+    ]
+  }
+]

@@ -54,7 +54,7 @@ export function emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,h
       }
     }
     if((m.medium&&!medium)||m.display||(m.blend&&!sheet)||[...sub].some(f=>{
-      const u=uses.get(f);return (u.cutout&&!sheet)||u.rayExternal||u.field||(u.rayAttribute&&!m.varying);
+      const u=uses.get(f);return (u.cutout&&!sheet)||u.rayExternal||(u.rayAttribute&&!m.varying);
     }))diags.error('E0266',b.autoRay,m.medium?
       'cinema.rayMaterials needs rayMedia:true and a finite Medium without coverage masks, unbound attributes, labels or storage reads':sheet?
       'cinema.reflectionLayers needs a blend Surface without display, unbound attributes, particles, label or storage reads':
@@ -69,8 +69,8 @@ export function emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,h
       if(m.varying)reach(b.mat.fns.varying,stage);
       for(const f of stage){
         const dependency=uses.get(f);
-        if(dependency.rayExternal||dependency.field||dependency.textures.size)
-          diags.error('E0266',b.autoRay,'secondary vertex programs require pure functions of vertex data, uniforms and time');
+        if(dependency.rayExternal||dependency.textures.size)
+          diags.error('E0266',b.autoRay,'secondary vertex programs require pure functions of vertex data, uniforms, time and sample_field');
         vertexFns.add(f);
       }
       drivers.push(i);
@@ -78,6 +78,11 @@ export function emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,h
     for(const f of sub)deps.add(f);
     for(const id of m.textures??[])textures.add(id);
   }
+  // The same grid may be reached from several helpers and stages.
+  // Track grid offsets per stage so fragment edits do not refit geometry.
+  const fieldBases=stage=>[...new Set([...stage].flatMap(f=>[...(uses.get(f).field??[])]))];
+  const sampled=fieldBases(deps);
+  if(sampled.length)module.rayFields=sampled;
   const volumes=solids.length!==0;
   const scatter=[...scattering].some(f=>uses.get(f).mediumWrites?.some(w=>
     w.name==='scattering'&&!disabledControl(w.name,w.value,mediaLets)));
@@ -128,6 +133,13 @@ export function emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,h
     ].join('\n');
     module.rayDeform={ids:drivers,displaced:drivers.filter(i=>module.mats[i].displace),
       varying:drivers.some(i=>module.mats[i].varying),code,...changes(vertexFns)};
+    const moved=fieldBases(vertexFns);
+    if(moved.length){
+      const positions=new Set();
+      for(const i of drivers)if(module.mats[i].displace)reach(roots.get(i).mat.fns.displace,positions);
+      module.rayDeform.fields=moved;
+      module.rayDeform.positionFields=fieldBases(positions);
+    }
   }
   // Only the secondary material dispatch matters. Explicit radiance is
   // returned before dispatch and Medium uses its own boundary evaluator.

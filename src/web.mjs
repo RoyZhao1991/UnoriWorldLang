@@ -8,7 +8,7 @@ const runtime = name => readFileSync(new URL('../runtime/' + name, import.meta.u
 const modules = ['vector.js','quality.js','ports.js','render.js'];
 const entry = '<script type="module" src="host.js"></script>';
 
-export function webPage({ wasm, meta, streaming, notices, report, release = false }, store, { minify, specializeRays = true, projectRays = true } = {}) {
+export function webPage({ wasm, meta, streaming, notices, report, release = false }, store, { minify, specializeRays = true, projectRays = true, watertightRays = true } = {}) {
   const pages=streaming?.();
   const manifest=[], blocks=[];
   if(pages) {
@@ -94,10 +94,13 @@ programBytes.catch(()=>{});`;
   code=meta.cinema?.rayMediumDepth?code.replace(/\/\*volume:(?:start|end)\*\//g,''):
     code.replace(/\/\*volume:start\*\/[\s\S]*?\/\*volume:end\*\//g,'');
   const slabs=projectRays&&meta.cinema?.rayRoughSamples&&meta.cinema.rayMediumDepth&&meta.cinema.reflectionLayers&&!meta.rayDeform;
-  for(const tag of ['rough','reuse','origin','projection']){
+  const rough=meta.cinema?.rayRoughSamples,gridmotion=meta.rayDeform?.fields;
+  // Multi-segment and layered programs already project shared endpoints.
+  const seam=watertightRays&&meta.layout.ray_colors&&!meta.cinema?.reflectionLayers&&!(meta.cinema?.reflectionBounces>1);
+  for(const [tag,keep] of Object.entries({rough,reuse:rough,origin:meta.cinema?.rayOriginSolids,seam,
+    projection:slabs,rayfields:meta.rayFields||gridmotion,gridmotion,fieldstats:meta.fields&&meta.universe})){
     const mark='\\/\\*'+tag+':';
     const end='\\*\\/';
-    const keep=tag==='projection'?slabs:tag==='origin'?meta.cinema?.rayOriginSolids:meta.cinema?.rayRoughSamples;
     code=keep?code.replace(new RegExp(mark+'(?:start|end)'+end,'g'),''):
       code.replace(new RegExp(mark+'start'+end+'[\\s\\S]*?'+mark+'end'+end,'g'),'');
   }

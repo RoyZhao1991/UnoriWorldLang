@@ -1,0 +1,346 @@
+[
+  {
+    "tick": 1,
+    "stats": {
+      "history": 5,
+      "restoredHistory": 0,
+      "historyDownloads": 0,
+      "historyBytes": 0,
+      "historyDrops": 0,
+      "frames": 5,
+      "extraLights": 0,
+      "droppedEntries": 0,
+      "peakTile": 0,
+      "bytes": 1923584,
+      "passes": 5,
+      "oit": false,
+      "peakCandidates": 0,
+      "overflowTiles": 0,
+      "overflowEntries": 0,
+      "lightBins": 0,
+      "lightUploads": 0,
+      "rayPartitions": 1,
+      "rayBuilds": 1,
+      "rayCacheBytes": 0,
+      "rayReuses": 0,
+      "targetBytes": 129024000,
+      "rayTriangles": 6
+    },
+    "metrics": {
+      "ticks": 1,
+      "frames": 2,
+      "cpu": 0,
+      "interval": 0,
+      "gpu": null,
+      "paused": false,
+      "wasmBytes": 1703936,
+      "jsHeapBytes": 17100000,
+      "geometryHostBytes": 8594,
+      "detailPending": 0,
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "description": "",
+        "fallback": false
+      },
+      "gpuKnownBytes": 237147584,
+      "bytes": {
+        "geometry": 336,
+        "patches": 0,
+        "textures": 0,
+        "targets": 234572000,
+        "cinema": 1923584,
+        "cloud": 0,
+        "storage": 0,
+        "timing": 0,
+        "fields": 651664
+      },
+      "historySamples": 0,
+      "p95": null,
+      "budget": {
+        "level": 0,
+        "scale": 1,
+        "density": 1,
+        "lod": 1,
+        "milliseconds": {
+          "scene": 7.636000000000001,
+          "cloud": 4.482000000000001,
+          "compute": 2.8220000000000005,
+          "post": 1.6600000000000001
+        },
+        "average": 0
+      },
+      "cloud": null,
+      "compute": null
+    },
+    "field": {
+      "base": 0,
+      "addr": 678740,
+      "words": 162916,
+      "type": "[vec4; 40729]"
+    },
+    "rayFields": [
+      0
+    ],
+    "renderScale": 1,
+    "errors": []
+  },
+  {
+    "tick": 2,
+    "stats": {
+      "history": 6,
+      "restoredHistory": 0,
+      "historyDownloads": 0,
+      "historyBytes": 0,
+      "historyDrops": 0,
+      "frames": 6,
+      "extraLights": 0,
+      "droppedEntries": 0,
+      "peakTile": 0,
+      "bytes": 1923584,
+      "passes": 5,
+      "oit": false,
+      "peakCandidates": 0,
+      "overflowTiles": 0,
+      "overflowEntries": 0,
+      "lightBins": 0,
+      "lightUploads": 0,
+      "rayPartitions": 1,
+      "rayBuilds": 1,
+      "rayCacheBytes": 0,
+      "rayReuses": 0,
+      "targetBytes": 129024000,
+      "rayTriangles": 6
+    },
+    "metrics": {
+      "ticks": 2,
+      "frames": 3,
+      "cpu": 0,
+      "interval": 0,
+      "gpu": null,
+      "paused": false,
+      "wasmBytes": 1703936,
+      "jsHeapBytes": 17100000,
+      "geometryHostBytes": 8594,
+      "detailPending": 0,
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "description": "",
+        "fallback": false
+      },
+      "gpuKnownBytes": 237147584,
+      "bytes": {
+        "geometry": 336,
+        "patches": 0,
+        "textures": 0,
+        "targets": 234572000,
+        "cinema": 1923584,
+        "cloud": 0,
+        "storage": 0,
+        "timing": 0,
+        "fields": 651664
+      },
+      "historySamples": 0,
+      "p95": null,
+      "budget": {
+        "level": 0,
+        "scale": 1,
+        "density": 1,
+        "lod": 1,
+        "milliseconds": {
+          "scene": 7.636000000000001,
+          "cloud": 4.482000000000001,
+          "compute": 2.8220000000000005,
+          "post": 1.6600000000000001
+        },
+        "average": 0
+      },
+      "cloud": null,
+      "compute": null
+    },
+    "field": {
+      "base": 0,
+      "addr": 678740,
+      "words": 162916,
+      "type": "[vec4; 40729]"
+    },
+    "rayFields": [
+      0
+    ],
+    "renderScale": 1,
+    "errors": []
+  },
+  {
+    "tick": 61,
+    "stats": {
+      "history": 1,
+      "restoredHistory": 0,
+      "historyDownloads": 0,
+      "historyBytes": 0,
+      "historyDrops": 0,
+      "frames": 7,
+      "extraLights": 0,
+      "droppedEntries": 0,
+      "peakTile": 0,
+      "bytes": 1923584,
+      "passes": 5,
+      "oit": false,
+      "peakCandidates": 0,
+      "overflowTiles": 0,
+      "overflowEntries": 0,
+      "lightBins": 0,
+      "lightUploads": 0,
+      "rayPartitions": 1,
+      "rayBuilds": 1,
+      "rayCacheBytes": 0,
+      "rayReuses": 0,
+      "targetBytes": 129024000,
+      "rayTriangles": 6
+    },
+    "metrics": {
+      "ticks": 61,
+      "frames": 4,
+      "cpu": 0,
+      "interval": 0,
+      "gpu": null,
+      "paused": false,
+      "wasmBytes": 1703936,
+      "jsHeapBytes": 17100000,
+      "geometryHostBytes": 8594,
+      "detailPending": 0,
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "description": "",
+        "fallback": false
+      },
+      "gpuKnownBytes": 237147584,
+      "bytes": {
+        "geometry": 336,
+        "patches": 0,
+        "textures": 0,
+        "targets": 234572000,
+        "cinema": 1923584,
+        "cloud": 0,
+        "storage": 0,
+        "timing": 0,
+        "fields": 651664
+      },
+      "historySamples": 0,
+      "p95": null,
+      "budget": {
+        "level": 0,
+        "scale": 1,
+        "density": 1,
+        "lod": 1,
+        "milliseconds": {
+          "scene": 7.636000000000001,
+          "cloud": 4.482000000000001,
+          "compute": 2.8220000000000005,
+          "post": 1.6600000000000001
+        },
+        "average": 0
+      },
+      "cloud": null,
+      "compute": null
+    },
+    "field": {
+      "base": 0,
+      "addr": 678740,
+      "words": 162916,
+      "type": "[vec4; 40729]"
+    },
+    "rayFields": [
+      0
+    ],
+    "renderScale": 1,
+    "errors": []
+  },
+  {
+    "tick": 181,
+    "stats": {
+      "history": 1,
+      "restoredHistory": 0,
+      "historyDownloads": 0,
+      "historyBytes": 0,
+      "historyDrops": 0,
+      "frames": 8,
+      "extraLights": 0,
+      "droppedEntries": 0,
+      "peakTile": 0,
+      "bytes": 1923584,
+      "passes": 5,
+      "oit": false,
+      "peakCandidates": 0,
+      "overflowTiles": 0,
+      "overflowEntries": 0,
+      "lightBins": 0,
+      "lightUploads": 0,
+      "rayPartitions": 1,
+      "rayBuilds": 1,
+      "rayCacheBytes": 0,
+      "rayReuses": 0,
+      "targetBytes": 129024000,
+      "rayTriangles": 6
+    },
+    "metrics": {
+      "ticks": 181,
+      "frames": 5,
+      "cpu": 0,
+      "interval": 0,
+      "gpu": null,
+      "paused": false,
+      "wasmBytes": 1703936,
+      "jsHeapBytes": 17100000,
+      "geometryHostBytes": 8594,
+      "detailPending": 0,
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "description": "",
+        "fallback": false
+      },
+      "gpuKnownBytes": 237147584,
+      "bytes": {
+        "geometry": 336,
+        "patches": 0,
+        "textures": 0,
+        "targets": 234572000,
+        "cinema": 1923584,
+        "cloud": 0,
+        "storage": 0,
+        "timing": 0,
+        "fields": 651664
+      },
+      "historySamples": 0,
+      "p95": null,
+      "budget": {
+        "level": 0,
+        "scale": 1,
+        "density": 1,
+        "lod": 1,
+        "milliseconds": {
+          "scene": 7.636000000000001,
+          "cloud": 4.482000000000001,
+          "compute": 2.8220000000000005,
+          "post": 1.6600000000000001
+        },
+        "average": 0
+      },
+      "cloud": null,
+      "compute": null
+    },
+    "field": {
+      "base": 0,
+      "addr": 678740,
+      "words": 162916,
+      "type": "[vec4; 40729]"
+    },
+    "rayFields": [
+      0
+    ],
+    "renderScale": 1,
+    "errors": []
+  }
+]

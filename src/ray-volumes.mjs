@@ -45,7 +45,15 @@ fn rayCross(stack:ptr<function,RayStack>,m:RayInterface,d:vec3f,h:vec4f${rough?'
   // Reciprocal lowering need not round a/a to one. At equal indices a
   // spurious nonzero Fresnel term could spend the only available fork.
   v.eta=select(current/nextIndex,1.,current==nextIndex);
-  ${rough?`let meanNormal=v.n;
+  ${scatter&&!rough&&!gradients?`// Equal-index solid crossings leave the direction and throughput
+  // intact. Keep owner and capacity checks before bypassing Fresnel.
+  if(v.change!=0&&v.eta==1.){
+    if(v.change>0&&level>=${depth}u){v.eta=0.;}
+    v.inside=d;
+    v.distance=0.;
+    return v;
+  }
+  `:''}${rough?`let meanNormal=v.n;
   let varied=event!=0u&&v.alpha>0.&&v.eta!=1.;
   if(varied){v.n=rayFacet(d,meanNormal,v.alpha,event);}
   var reflectedMask=1.;

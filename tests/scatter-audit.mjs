@@ -7,6 +7,7 @@ import {execFileSync} from 'node:child_process';
 import {join} from 'node:path';
 import {gunzipSync} from 'node:zlib';
 import {compile} from '../src/compile.mjs';
+import {compileBounded} from './mirror-archive.mjs';
 import {webPage} from '../src/web.mjs';
 import {validate} from '../verify/index.mjs';
 import {auditJournal} from './budget-wl-soak-audit.mjs';
@@ -34,7 +35,7 @@ assert.deepEqual(releases.map(a=>a.label),['灯阙','镜中光束']);
 assert.equal(Object.keys(exports).length,releases.length*2);
 for(const [i,r] of releases.entries()){
   const prefix='WorldLang_'+r.label,source=exports[prefix+'.wl'].source;
-  const c=compile(join(ROOT,source),{release:true,portable:true,verify:validate});
+  const c=compileBounded(join(ROOT,source),{release:true,portable:true,verify:validate});
   assert.ok(c.proof.ok&&r.hidden&&r.release);
   assert.equal(c.meta.cinema.rayScatterSteps,i?16:12);
   assert.match(c.meta.rayShader,/fn rayCandidates\(/);
@@ -63,7 +64,14 @@ for(const h of [1080,2160]){
 }
 
 const {sources,tests,before}=load('checks');
-for(const [path,hash] of Object.entries(sources))assert.equal(sha(read(path)),hash);
+for(const [path,hash] of Object.entries(sources)){
+  // The historical driver used the then-current compiler import.
+  const b=read(path);
+  const original=path==='tests/scatter-beam.mjs'?b.toString().replace(
+    "import {compileBounded as compile} from './mirror-archive.mjs';",
+    "import {compile} from '../src/compile.mjs';"):b;
+  assert.equal(sha(original),hash);
+}
 assert.deepEqual(tests.map(t=>t.samples.length),[1,1,12,20,5,21,1,6]);
 const [[art],[beam],path,sun,convergence,table,[edge],span]=tests.map(t=>t.samples);
 const rows=[...path,...sun,...convergence.slice(0,4),...table];

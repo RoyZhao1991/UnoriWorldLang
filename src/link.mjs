@@ -217,8 +217,8 @@ fn coverage_mask(a:f32)->u32 {
   const rigs=prog.meshes.some(m=>m.decl.pose);
   const sb=firstImage+slots+meta.samplers.length;
   const fieldBinding=Math.max(10,sb+(rigs?2:0));
-  const field=meta.fields? `
-@group(0) @binding(${fieldBinding}) var<storage,read> sampled_cells:array<vec4f>;
+  const grid=binding=>`
+@group(0) @binding(${binding}) var<storage,read> sampled_cells:array<vec4f>;
 fn grid_sample(start:u32,width:u32,height:u32,uv:vec2f)->vec4f {
   let extent=vec2u(width-1u,height-1u);
   let p=saturate(uv)*vec2f(extent);
@@ -228,8 +228,13 @@ fn grid_sample(start:u32,width:u32,height:u32,uv:vec2f)->vec4f {
   return mix(mix(sampled_cells[i],sampled_cells[i+1u],t.x),
              mix(sampled_cells[i+width],sampled_cells[i+width+1u],t.x),t.y);
 }
-`:'';
+`;
+  const field=meta.fields?grid(fieldBinding):'';
   if(meta.fields)meta.fieldBinding=fieldBinding;
+  // Bind the original raster snapshot, including the same cell offsets.
+  // Cinema reserves 18..22 for the optional environment and light grids.
+  if(meta.rayFields)meta.rayShader=grid(23)+meta.rayShader;
+  if(meta.rayDeform?.fields)meta.rayDeform.code=grid(7)+meta.rayDeform.code;
   const skin=rigs?skinShader.replace('SKIN_DATA',sb).replace('SKIN_POSE',sb+1):'';
   // Levels 1..4 are reserved for geometric transitions, 7 for rigged vertices.
   const applySkin=rigs?'if(level==7u){let pose=deform(v.collapse>>3u,v.pos,normal);point=pose[0];normal=pose[1];}':'';

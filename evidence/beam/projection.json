@@ -1,0 +1,58 @@
+[
+  {
+    "name": "projected scattering bounds preserve full linear and display frames through moving shutters",
+    "records": [
+      {
+        "steps": 1,
+        "seed": 7439925,
+        "source": "0a6e7d895600c47a51d168fb6c242de7ba7a1d416a5be14b23717fed45e8fa1e",
+        "before": "cc404c4fb34aed566c2ed513791b636c972555add0f547c0ec9faa234c96ea30",
+        "after": "b50a2312dbb1c288e631d6dadecb91bb0a8e9a41c78d3421004131128c83b31a"
+      },
+      {
+        "steps": 32,
+        "seed": 7439925,
+        "source": "15eabebb2d9a523193244f9952d567468032c3f6fd3cf746071d54930f151a5f",
+        "before": "e87753d178032db523364243c9e34a9a59d14ebcb5465069df43bfe32a7ecf88",
+        "after": "3703a4277cdd748d5535e3eb679847e38b7f7f95332fb807f4c385a11634d4b3"
+      },
+      {
+        "rays": 4096,
+        "hits": 3033,
+        "grazes": 397,
+        "pruned": 499,
+        "lost": 0,
+        "byMode": [
+          512,
+          512,
+          512,
+          512,
+          126,
+          347,
+          512,
+          0
+        ]
+      },
+      {
+        "steps": 1,
+        "frames": 28,
+        "distinct": 25,
+        "before": "116d341b8220de19a6e2d5a900e5c2adb18286574e72cd1723538cf5444c598b",
+        "after": "116d341b8220de19a6e2d5a900e5c2adb18286574e72cd1723538cf5444c598b",
+        "clear": 7252.055247724056,
+        "filtered": 4713.217458188534,
+        "opaque": 2461.7981981635094
+      },
+      {
+        "steps": 32,
+        "frames": 28,
+        "distinct": 25,
+        "before": "6cad4519f2863e960331801f706b630cde644026cfd3a40caf6b6b9c78357310",
+        "after": "6cad4519f2863e960331801f706b630cde644026cfd3a40caf6b6b9c78357310",
+        "clear": 6425.53202021122,
+        "filtered": 4092.266729950905,
+        "opaque": 2023.152457356453
+      }
+    ]
+  }
+]

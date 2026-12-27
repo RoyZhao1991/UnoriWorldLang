@@ -343,9 +343,16 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
     if(wgsl.cells)meta.cells=wgsl.cells;
   }
   if(wgsl.fields){
-    meta.fields=wgsl.fields.map(({name,base})=>({base,...L['state:'+name]}));
+    // The final layout is lowered from a fresh check. Match the module
+    // instance, since separate imports can share both file and state names.
+    const modules=new Map(prog.modules.map(m=>[m.id,m]));
+    meta.fields=wgsl.fields.map(({moduleId,name,base})=>{
+      const s=modules.get(moduleId).syms.get(name);
+      return {base,addr:s.addr,words:s.ty.words,type:s.ty.name};
+    });
     meta.fieldBinding=wgsl.fieldBinding;
     if(wgsl.fieldSky)meta.fieldSky=true;
+    if(wgsl.rayFields)meta.rayFields=wgsl.rayFields;
   }
   if (baked.light) meta.lightGrid = baked.light.size;
   if (baked.light?.transport) meta.transport = baked.light.transport;

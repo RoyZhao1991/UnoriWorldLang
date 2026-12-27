@@ -81,8 +81,10 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     });
   });
   const varying=!!meta.rayDeform?.varying;
-  const endpoints=!!(cfg.reflectionBounces>1||cfg.reflectionLayers);
-  const post=dev.createShaderModule({code:'const packedRays='+rays+';\n'+cinemaShader(meta.rayShader,meta.rayGradients,varying,cfg,meta.rayMedia,meta.rayDeferred)});
+/*seam:start*/  // Keep shared endpoints bit-identical at every ray depth. Changing the
+  // intersection test must not change the screen-space fallback order.
+/*seam:end*/  const endpoints=!!(cfg.reflectionBounces>1||cfg.reflectionLayers/*seam:start*/||meta.layout.ray_colors/*seam:end*/);
+  const post=dev.createShaderModule({code:'const packedRays='+rays+';\n'+cinemaShader(meta.rayShader,meta.rayGradients,varying,cfg,meta.rayMedia,meta.rayDeferred/*seam:start*/,endpoints/*seam:end*/)});
   const e=(await post.getCompilationInfo()).messages.filter(w=>w.type==='error');
   if(e.length)throw Error('cinema WGSL: '+e.map(w=>w.lineNum+' '+w.message).join('\n'));
   const schedule=['sources','bounce','transport','temporal','lens'];
@@ -96,7 +98,8 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     ...(meta.rayShader?[{buffer:{type:'read-only-storage'}},{buffer:{}}]:[]),
     ...(environment?[{texture:{}},{sampler:{}},{texture:{}},
       ...environment.slice(3).map(()=>({texture:{viewDimension:'3d'}}))]:[])
-  ].map((r,binding)=>({...r,binding,visibility:frag}))});
+  ].map((r,binding)=>({...r,binding,visibility:frag}))/*rayfields:start*/
+    .concat(meta.rayFields?[{binding:23,buffer:{type:'read-only-storage'},visibility:frag}]:[])/*rayfields:end*/});
   // The material group shares the texture bank's views and samplers
   // with raster passes. Only the reachable secondary union is bound here.
   const refs=meta.rayImages;
@@ -413,7 +416,8 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
       const resources=[binding(B.frame),binding(params),smp,z,src,extra,velocity,normal,base,acc,tau,binding(lamps),binding(tiles),binding(B.lights),binding(prior),binding(geometryBuffer)];
       if(attributesBuffer)resources.push(binding(attributesBuffer),binding(B.uniforms));
       if(environment)resources.push(...environment);
-      const group=dev.createBindGroup({layout,entries:resources.map((resource,binding)=>({resource,binding}))});
+      const group=dev.createBindGroup({layout,entries:resources.map((resource,binding)=>({resource,binding}))/*rayfields:start*/
+        .concat(meta.rayFields?[{binding:23,resource:binding(B.fields)}]:[])/*rayfields:end*/});
       const item=[{colorAttachments:[{view:dst,loadOp:'clear',storeOp:'store',clearValue:[0,0,0,0]}]},effects[name],group,imageGroup];
       if(refs)stages.push(item);
       return item;
@@ -635,7 +639,7 @@ fn rayEdge(a:vec2f,b:vec2f)->f32{
 // HDR texture A is current radiance. Texture B is either direct light or
 // previous radiance with eye-space depth in alpha. All taps use the target
 // resolution, independent of the host device pixel ratio.
-function cinemaShader(materials,gradients,varying,cfg,media,deferred){
+function cinemaShader(materials,gradients,varying,cfg,media,deferred/*seam:start*/,endpoints/*seam:end*/){
   const layers=!!(materials&&cfg.reflectionLayers);
   const geometryFirst=!!(cfg.reflectionBounces>1||cfg.reflectionLayers);
   const path=!!materials&&geometryFirst;/*origin:start*/
@@ -690,7 +694,7 @@ fn screen(q:vec3f)->vec3f {
 }
 struct RayMeshNode { a:vec4f, b:vec4f, c:vec4f, color:vec4f }
 @group(0) @binding(15) var<storage,read> rayScene:array<RayMeshNode>;
-${geometryFirst?projectedEdges:''}
+${geometryFirst/*seam:start*/||endpoints/*seam:end*/?projectedEdges:''}
 fn rayHit(p:vec3f,d:vec3f,limit:f32,anyHit:bool)->vec4f{${layers?`
   return rayHitSegment(p,d,limit,anyHit,.0001,false,0u);
 }
@@ -708,7 +712,7 @@ fn rayReflectedHit(p:vec3f,d:vec3f,limit:f32,anyHit:bool,previous:u32)->vec4f{`:
   var rank=0.0;
   let parallel=d==vec3f(0.0);
   let inv=1.0/select(d,vec3f(1.0),parallel);
-  ${geometryFirst?`let m=abs(d);
+  ${geometryFirst/*seam:start*/||endpoints/*seam:end*/?`let m=abs(d);
   let axis=select(select(2u,1u,m.y>m.z),0u,m.x>max(m.y,m.z));
   let localDir=rayAxes(d,axis);
   let shear=localDir.xy/localDir.z;`:''}
@@ -737,7 +741,7 @@ fn rayReflectedHit(p:vec3f,d:vec3f,limit:f32,anyHit:bool,previous:u32)->vec4f{`:
       if(max(0.0,max(near.x,max(near.y,near.z)))>min(best,min(far.x,min(far.y,far.z)))){k=u32(node.a.w);}
       continue;
     }
-    ${geometryFirst?`${path?'if(k-1u==previous){continue;}':''}/*origin:start*/${locate?`
+    ${geometryFirst/*seam:start*/||endpoints/*seam:end*/?`${path?'if(k-1u==previous){continue;}':''}/*origin:start*/${locate?`
     if(probe&&(node.color.w<2.||!rayOriginEligible(u32(node.color.x)))){continue;}`:''}/*origin:end*/
     let a=rayAxes(node.a.xyz-p,axis);
     let b=rayAxes(node.b.xyz-p,axis);
@@ -782,7 +786,7 @@ fn rayReflectedHit(p:vec3f,d:vec3f,limit:f32,anyHit:bool,previous:u32)->vec4f{`:
   return result;
 }
 
-${materials?rayLighting(materials,gradients,varying,path,layers,media,deferred,cfg.rayEnvironment):''}
+${materials?rayLighting(materials,gradients,varying,path,layers,media,deferred,cfg.rayEnvironment/*seam:start*/,endpoints/*seam:end*/):''}
 fn contact(p:vec3f,toLight:vec3f,z:f32)->f32 {
   if(Q.light.z==0.0){return 0.0;}
   if(rayHit(p,unit(toLight),length(toLight),true).w>0.0){return Q.light.z;}
@@ -1251,7 +1255,7 @@ function rayFaceType(varying){
     ${varying?', va:vec4f, vb:vec4f, vc:vec4f':''}
   }`;
 }
-function rayLighting(materials,gradients,varying,path,layers,media,lazy,environment){
+function rayLighting(materials,gradients,varying,path,layers,media,lazy,environment/*seam:start*/,endpoints/*seam:end*/){
   // Separate surface evaluation from lighting when a shadow ray can
   // evaluate opacity. Keep the opaque shader's original inline code.
   const fragment=`let a=rayFaces[u32(tag.y)];
@@ -1267,7 +1271,7 @@ function rayLighting(materials,gradients,varying,path,layers,media,lazy,environm
   return materials+'\n'+rayFaceType(varying)+`
 @group(0) @binding(16) var<storage,read> rayFaces:array<RayFace>;
 struct RaySample { radiance:vec3f, diffuse:vec3f, normal:vec3f${path?', optics:vec4f':''} }
-${gradients?rayDifferentials(varying,path,media):''}
+${gradients?rayDifferentials(varying,path/*seam:start*/||endpoints/*seam:end*/,media):''}
 ${media?`fn rayInterfaceAt(hit:vec4f,x:vec3f,d:vec3f,tag:vec4f)->RayInterface{
   ${fragment}return rayInterface(rayMedium(u32(tag.x),f),n,d);
 }`:''}

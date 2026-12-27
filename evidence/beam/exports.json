@@ -1,0 +1,42 @@
+{
+  "WorldLang_潮镜.html": {
+    "source": "examples/tideglass/main.wl",
+    "bytes": 246636,
+    "sha256": "db5b602f56bcb4a48f5f4ea5e0c1509c75fd355e9d550bae44a18547658582fa"
+  },
+  "WorldLang_潮镜.wl": {
+    "source": "examples/tideglass/main.wl",
+    "bytes": 7476,
+    "sha256": "39afd8c15eb3229776a7df8cbe6404ba0460ed5c0c0adfaf44f9dfac9868b34f"
+  },
+  "WorldLang_镜中网格.html": {
+    "source": "acceptance/07/mirror-field.wl",
+    "bytes": 247965,
+    "sha256": "d5565c5f88032db2b905d2bfd5a21847458db97f8f0d036ee53264cbd1d9227c"
+  },
+  "WorldLang_镜中网格.wl": {
+    "source": "acceptance/07/mirror-field.wl",
+    "bytes": 2586,
+    "sha256": "10fb736649e5bdb813516f524fb8d5dbb9c795664164971b6ceb9247b8b6b969"
+  },
+  "WorldLang_灯阙_投影加速版.html": {
+    "source": "examples/lantern/main.wl",
+    "bytes": 256757,
+    "sha256": "c59cbe41ace74d9b7316fd39a461326c2c33b23d4c2f16129f90b4071bd2f3a9"
+  },
+  "WorldLang_灯阙_投影加速版.wl": {
+    "source": "examples/lantern/main.wl",
+    "bytes": 5852,
+    "sha256": "b3808d90fa3aba4f918c3e11ac9e4946de91c4413eee73080105b4db4da485d0"
+  },
+  "WorldLang_镜中光束_投影加速版.html": {
+    "source": "acceptance/07/mirror-scatter.wl",
+    "bytes": 251752,
+    "sha256": "734987232e142102802b42ae2694d0c1029423bb003faeb4071d5611d418774f"
+  },
+  "WorldLang_镜中光束_投影加速版.wl": {
+    "source": "acceptance/07/mirror-scatter.wl",
+    "bytes": 2462,
+    "sha256": "0e8275cb8d714a813163f8a2d92ec48fff89960d1f999e575397a4da4bfd8dd2"
+  }
+}

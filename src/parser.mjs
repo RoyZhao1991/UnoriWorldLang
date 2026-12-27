@@ -58,8 +58,13 @@ export function parse(text, file, diags) {
   const header = f => { const o = noStruct; noStruct = true; try { return f(); } finally { noStruct = o; } };
 
   function expr(min = 1) {
+    const first = peek().sp;
     let a = unary();
     for (;;) {
+      // Grouping is transparent in the AST. Keep complete operand bounds for
+      // source edits, even when only one edge of a product is parenthesized.
+      const last = toks[p - 1].sp;
+      if (first[1] !== a.sp[1] || last[2] !== a.sp[2]) a.sourceSp = join(first, last);
       const t = peek(), pr = t.k === 'op' ? PREC[t.v] : 0;
       if (!pr || pr < min) return a;
       next();
