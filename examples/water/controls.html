@@ -1,0 +1,427 @@
+<style>
+#waterUI,#restore{--accent:#ffdb9c;--frost:rgba(10,23,29,.83);--line:rgba(230,242,245,.23);color:#fffdf5;font:500 14px/1.4 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;user-select:none}
+#waterUI{position:fixed;inset:0;z-index:2;pointer-events:none;--pad:clamp(20px,2.3vw,44px)}
+#waterUI *,#restore{box-sizing:border-box}
+#waterUI [hidden],#waterUI[hidden],#restore[hidden]{display:none!important}
+#waterUI svg,#restore svg{display:block;width:19px;height:19px;stroke:currentColor;fill:none;stroke-linejoin:round;stroke-linecap:round;stroke-width:1.7;flex:none}
+#waterUI button,#restore{display:inline-flex;align-items:center;justify-content:center;gap:7px;color:inherit;cursor:pointer;min-width:36px;min-height:37px;white-space:nowrap;font:inherit;pointer-events:auto;touch-action:manipulation}
+#waterUI button{transition:color .15s,background .15s;background:none;border:0;padding:0 11px;border-radius:8px}
+#waterUI button:hover,#restore:hover{background-color:#ffffff22;color:white}
+#waterUI button:focus-visible,#restore:focus-visible,#waterUI input:focus-visible,#divider:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#waterUI .frost,#restore{background:var(--frost);border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 18px #0002;backdrop-filter:blur(16px);pointer-events:auto}
+#waterUI header{position:absolute;inset:var(--pad) var(--pad) auto;display:flex;align-items:center;justify-content:space-between;z-index:3}
+#waterUI .name{display:flex;align-items:center;gap:13px;text-shadow:0 1px 9px #001119d9,0 1px 3px #001119}
+#waterUI .name svg{color:var(--accent);width:43px;height:43px;stroke-width:1.8;filter:drop-shadow(0 2px 4px #07182090)}
+#waterUI h1{margin:0;font-size:23px;line-height:1.21;letter-spacing:.09em;font-weight:640}
+#waterUI .name small{display:block;font:600 10px/1.2 -apple-system,sans-serif;letter-spacing:.217em;margin-top:5px}
+#waterUI nav,#waterUI footer,#waterUI .group{display:flex;gap:3px;align-items:center}
+#waterUI nav,#waterUI footer{padding:5px}
+#waterUI nav button{height:37px;padding:0 14px;gap:9px}
+#waterUI nav button[aria-pressed=true]{color:#14262c;background:#ffedca;font-weight:650}
+#waterUI kbd{padding:0 4px;font:500 11px/16px ui-monospace,monospace;border:1px solid;border-radius:4px;opacity:.74}
+#waterUI footer{position:absolute;z-index:3;bottom:var(--pad);left:50%;transform:translateX(-50%);padding:6px;gap:6px}
+#waterUI footer button,#waterUI .group button{font-weight:550;font-size:14px;height:38px}
+#waterUI aside .sub button[aria-pressed=true],#waterUI footer button[aria-pressed=true],#waterUI .group button[aria-pressed=true],#waterUI button[aria-expanded=true]{color:var(--accent);background:rgba(255,218,150,.13)}
+#waterUI .sep{width:1px;height:19px;background:var(--line);margin:0 2px}
+#waterUI #play{color:var(--accent)}
+#waterUI .tip{position:absolute;margin:0;color:white;opacity:.89;font-size:12px;letter-spacing:.04em;text-shadow:0 1px 6px #000,0 1px 2px #000;bottom:calc(var(--pad) + 18px);left:var(--pad)}
+#waterUI #divider{position:absolute;left:50%;top:0;bottom:0;width:42px;transform:translateX(-50%);touch-action:none;cursor:ew-resize;pointer-events:auto;display:flex;align-items:center;justify-content:center}
+#divider::before{content:"";position:absolute;top:0;bottom:0;width:2px;background:#fffdf1ef;box-shadow:0 0 9px #0009}
+#waterUI #divider i{height:40px;width:40px;display:grid;place-items:center;border:1.5px solid #fffdf5;background:#101f28c7;box-shadow:0 2px 12px #0003;position:relative;border-radius:100%;transition:transform .2s}
+#waterUI #divider:hover i{transform:scale(1.08)}
+#waterUI #divider svg{width:23px;height:23px}
+#waterUI #divider b{position:absolute;bottom:calc(50% + 32px);font-size:12px;background:#0b1824c4;white-space:nowrap;letter-spacing:.02em;padding:5px 11px;font-weight:550;border-radius:6px}
+#divider b:first-child{right:calc(50% + 14px)}
+#divider b:last-child{left:calc(50% + 14px);color:var(--accent)}
+#waterUI aside{position:absolute;z-index:4;bottom:calc(var(--pad) + 68px);right:max(var(--pad),calc(50% - 342px));width:328px;max-width:calc(100% - 24px);max-height:calc(100% - 170px);overflow:auto;padding:17px 20px 18px;background:#091820eb!important;animation:rise .17s ease-out}
+#waterUI .row{display:flex;align-items:center;justify-content:space-between;gap:5px}
+#waterUI h2{font-size:17px;font-weight:600;margin:0;letter-spacing:.04em}
+#waterUI aside .group{justify-content:space-between;margin:8px 0 12px}
+#waterUI aside label{display:grid;grid-template-columns:58px 1fr 37px;gap:10px;align-items:center;min-height:37px;font-size:13px}
+#waterUI input[type=range]{width:100%;min-width:0;margin:0;accent-color:var(--accent);cursor:pointer}
+#waterUI output{font:13px/1.3 ui-monospace,monospace;text-align:right;color:var(--accent)}
+#waterUI aside p{font-size:12px;margin:10px 0 4px;line-height:1.7;color:#d9e3e5}
+#waterUI .sub{border-top:1px solid var(--line);margin-top:14px;padding-top:10px}
+#waterUI aside .sub button{padding:0 8px;font-size:13px}
+#waterUI #reset{color:var(--accent)}
+#restore{position:fixed;z-index:5;bottom:20px;right:20px;padding:0 10px;opacity:.5;border-radius:9px}
+#restore:hover{opacity:1}
+#waterUI .fade{position:absolute;inset:0;background:linear-gradient(to bottom,#08141945,transparent 17%,transparent 81%,#04121e52)}
+#waterUI .mobile{display:none}
+@keyframes rise{from{opacity:0;transform:translateY(5px)}}
+@media(max-width:1240px){#waterUI .tip{display:none}}
+@media(max-width:800px){
+ #waterUI{--pad:15px}#waterUI h1{font-size:18px}#waterUI .name small{font-size:8px}#waterUI .name svg{width:34px;height:34px}#waterUI .name{gap:8px}
+ #waterUI kbd{display:none}#waterUI nav button,#waterUI footer button{padding:0 9px}#waterUI footer{gap:2px}
+}
+@media(max-width:625px){
+ #waterUI{--pad:12px}#waterUI .name svg,#waterUI .extra,#waterUI .desc{display:none}
+ #waterUI h1{font-size:16px}#waterUI .name small{font-size:7px}#waterUI .name{margin-left:3px}
+ #waterUI nav button,#waterUI footer button{padding:0 8px;font-size:13px;min-width:32px}#waterUI nav{padding:3px;gap:0}
+ #waterUI footer{padding:4px;gap:1px}#waterUI .sep{margin:0 1px}#waterUI #shots{gap:0}#waterUI .mobile{display:flex}#waterUI aside{max-height:calc(100% - 140px)}
+ #waterUI footer svg{width:17px;height:17px}
+}
+@media(max-width:380px){#waterUI footer button{padding:0 5px}#waterUI nav button{padding:0 6px}}
+@media(max-height:510px){#waterUI{--pad:9px}#waterUI .tip{display:none}#waterUI aside{max-height:calc(100% - 86px)}}
+@media(prefers-reduced-motion:reduce){#waterUI *{animation:none!important;transition:none!important}}
+
+#waterUI #actions{right:var(--pad);width:264px;padding:12px 15px 15px;bottom:calc(var(--pad) + 69px);max-height:calc(100% - 166px)}
+#waterUI #actions[data-compare=a] #meters{opacity:.55}
+#waterUI #actions h2{font-size:16px;margin-right:auto}
+#waterUI #demo{background:#ffde9c26;color:var(--accent);font-size:13px;min-height:29px;padding:0 10px}
+#waterUI #demo[aria-pressed=true]{background:#ffedca;color:#14262c}
+#waterUI #fold{padding:0 3px;min-width:27px}
+#waterUI .choices{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:7px 0}
+#waterUI .choices button,#waterUI #aa{padding:0 5px;background:#d3eafa12;font-size:13px;min-height:33px}
+#waterUI .choices button:hover,#waterUI #aa:hover{background:#d3eafa34}
+#waterUI .choices button[aria-pressed=true],#waterUI #aa[aria-pressed=true]{color:var(--accent);background:#ffde9c26}
+#waterUI #meters{display:flex;justify-content:space-between;gap:5px;color:#c3d3d9;font-size:11px;margin:6px 0 13px}
+#waterUI #meters b{display:block;color:#fff3d7;font:550 16px/1.7 -apple-system,sans-serif;font-variant-numeric:tabular-nums}
+#waterUI #actions label{min-height:30px;grid-template-columns:54px 1fr 50px;gap:5px}
+#waterUI #actions p{margin:5px 0;font-size:12px}
+#waterUI #prompt{display:flex;align-items:center;border:1px solid var(--line);padding:2px 2px 2px 9px;border-radius:9px;background:#08111b66}
+#waterUI #intent{border:0;background:none;font:inherit;color:white;flex:1;width:0;min-height:29px;font-size:13px;user-select:text}
+#waterUI input::placeholder{color:#b3c1ca}
+#waterUI #prompt button{color:var(--accent);padding:0 5px;min-height:30px;font-size:13px}
+#waterUI .small{font-size:12px;color:#dae7e8}
+#waterUI #physics label{grid-template-columns:62px 1fr 65px}
+#waterUI #physics output,#waterUI #actions output{font-size:12px}
+#waterUI #aa{padding:0 10px;margin:3px 0}
+#waterUI #shots [data-shot="9"]{color:var(--accent)}
+#waterUI #options{color:#e6eff3}
+@media(max-width:1270px){#waterUI .tip{display:none}}
+@media(max-width:720px){#waterUI footer button{padding:0 7px}#waterUI .desc{display:none}}
+@media(max-width:625px){
+ #waterUI #actions{width:calc(100% - 24px);max-height:34%;padding:8px 13px;bottom:67px}
+ #waterUI #actions[data-compare=a] #meters{opacity:.55}
+#waterUI #actions h2{font-size:14px}#waterUI #meters{margin:0 0 4px}#waterUI #meters b{display:inline;margin-left:5px;font-size:14px}
+ #waterUI .choices{grid-template-columns:repeat(6,1fr);gap:3px}
+ #waterUI .choices button{font-size:12px;padding:0;min-width:30px}
+ #waterUI #actions label{min-height:26px}
+ #waterUI .choices button:hover{background:#d3eafa12}
+ #waterUI #actions .row button{min-height:26px}
+ #waterUI #hide{display:none}
+}
+@media(max-width:370px){#waterUI footer button{min-width:26px;padding:0 4px}#waterUI #shots button{font-size:12px}}
+@media(max-height:545px) and (min-width:626px){#waterUI #actions{max-height:calc(100% - 146px)}}
+</style>
+<div id="waterUI" hidden>
+ <div class="fade"></div>
+ <header>
+  <div class="name">
+   <svg viewBox="0 0 44 44" aria-hidden="true"><path d="M10 21a12 12 0 0 1 24 0M3 24q5-4 12 0t14 0q6-4 12 0M3 30q5-4 12 0t14 0q6-4 12 0M9 35q7 6 16 2l8-3"/></svg>
+   <div><h1>余烬与潮汐</h1><small>UNORI　WATER LAB</small></div>
+  </div>
+  <nav class="frost" aria-label="水面版本">
+   <button data-mode="a" title="上版水面（A）"><kbd>A</kbd>上版</button>
+   <button data-mode="d" title="拖动分界线（D）"><svg viewBox="0 0 24 24"><path d="M12 2v20M8 5H4v14h4M16 5h4v14h-4"/></svg>对比</button>
+   <button data-mode="b" title="新版水面（B）"><kbd>B</kbd>新版</button>
+  </nav>
+ </header>
+ <div id="divider" role="slider" aria-label="上版水面占比" aria-valuemin="4" aria-valuemax="96" aria-valuenow="50" tabindex="0" hidden>
+  <b>A　上版</b><i><svg viewBox="0 0 24 24"><path d="m8 8-4 4 4 4m8-8 4 4-4 4"/></svg></i><b>B　新版</b>
+ </div>
+ <p class="tip">拖动环视　滚轮缩放　点击近水处拨水</p>
+ <footer class="frost" aria-label="场景操作">
+  <button id="play" aria-label="暂停" title="暂停（空格）"><svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3.5"/></svg></button>
+  <span class="sep"></span>
+  <div class="group" id="shots" role="group" aria-label="观察机位">
+   <button data-shot="6" title="海湾（6）">海湾</button>
+   <button data-shot="7" title="迎光（7）">迎光</button>
+   <button data-shot="8" title="船边（8）">船边</button>
+   <button data-shot="9" title="推船与投放（9）">交互</button>
+   <button data-shot="0" title="外海（0）">外海</button>
+   <button data-shot="5" title="水下（5）">水下</button>
+  </div>
+  <span class="sep"></span>
+  <button id="rain" class="extra" title="下雨（R）" aria-label="下雨"><svg viewBox="0 0 24 24"><path d="M6 15a4 4 0 0 1-.4-8A6.4 6.4 0 0 1 18 8a3.5 3.5 0 0 1 0 7M10 13l-1 3m6-3-1 3m-2 2-1 3m-4-3-1 3m11-3-1 3"/></svg></button>
+  <button id="options" title="调节水况（W）" aria-label="调节水况" aria-expanded="false" aria-controls="settings"><svg viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.2"/><circle cx="15" cy="17" r="2.2"/></svg><span class="desc">水况</span></button>
+  <button id="hide" title="隐藏界面（H）" aria-label="隐藏界面"><svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/></svg></button>
+ </footer>
+ <aside class="frost" id="actions" aria-label="船与水" hidden>
+  <div class="row"><h2>船与水　<span class="small">新版 B</span></h2><button id="demo" aria-pressed="false">演示</button><button id="fold" aria-label="关闭交互面板"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
+  <div id="meters"><span>吃水<b id="draft"></b></span><span>排水<b id="liters"></b></span><span>航速<b id="speed"></b></span></div>
+  <div class="choices">
+   <button data-act="push">推船</button><button id="freight">装货</button><button data-act="reset">复位</button>
+   <button data-act="buoy">浮标</button><button data-act="crate">木箱</button><button data-act="stone">石块</button>
+  </div>
+  <div id="weights"></div>
+  <p id="hint" aria-live="polite"></p>
+  <form id="prompt"><input id="intent" autocomplete="off" placeholder="如 装载 120 公斤" aria-label="输入水况或操作"><button>执行</button></form>
+ </aside>
+ <aside class="frost" id="settings" hidden aria-label="调节水况">
+  <div class="row"><h2>水况</h2><button id="close" aria-label="收起"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
+  <div class="group" id="presets"></div>
+  <div id="values"></div>
+  <p id="summary"></p>
+  <div class="sub"><div class="row"><span class="small">新版水面法线</span><button id="aa"></button></div>
+    <div id="physics"></div>
+  </div>
+  <div class="row sub"><button id="rain2">下雨</button><button id="ship">舢板</button><button id="mist">鲸雾</button><button id="reset">恢复默认</button></div>
+ </aside>
+</div>
+<button id="restore" aria-label="显示界面" title="显示界面（H）" hidden><svg viewBox="0 0 24 24"><path d="M3 8h5V3m8 0v5h5M3 16h5v5m8 0v-5h5"/></svg></button>
+<script>
+(()=>{
+'use strict';
+/*COMPARE*/
+/*PROFILES*/
+const $=id=>document.getElementById(id);
+const ui=$('waterUI'),rail=$('divider'),settings=$('settings');
+const all=sel=>Array.from(ui.querySelectorAll(sel));
+const press=(b,on)=>b.setAttribute('aria-pressed',String(on));
+let physical=resolvePhysics();
+let mode='b',cut=.5,shot=6,boat=true,drag=null,active=resolveWater();
+function write(patch){wl.io.write(patch)}
+function key(code){
+  for(const type of ['keydown','keyup'])window.dispatchEvent(new KeyboardEvent(type,{code,cancelable:true}));
+}
+function view(v){
+  if(!['a','d','b'].includes(v))throw RangeError('选择 a、d 或 b');
+  mode=v;
+  $('actions').dataset.compare=mode;
+  rail.hidden=mode!=='d';
+  all('[data-mode]').forEach(b=>press(b,b.dataset.mode===mode));
+  write({cut:mode==='a'?2:mode==='b'?-1:cut});
+}
+function move(value){
+  cut=Math.min(.96,Math.max(.04,value));
+  rail.style.left=cut*100+'%';
+  rail.setAttribute('aria-valuenow',Math.round(cut*100));
+  rail.firstElementChild.hidden=cut*innerWidth<110;
+  rail.lastElementChild.hidden=(1-cut)*innerWidth<110;
+  view('d');
+}
+function showOptions(v){if(v)panel(false);settings.hidden=!v;$('options').setAttribute('aria-expanded',String(v))}
+function hide(v){showOptions(false);ui.hidden=v;$('restore').hidden=!v}
+function ship(v){boat=v;press($('ship'),v);write({sampan:v})}
+function camera(n,send=true){
+  shot=n;
+  panel(n===9);if(n===9)ship(true);
+  all('[data-shot]').forEach(b=>press(b,+b.dataset.shot===n));
+  showOptions(false);
+  if(send)key('Digit'+n);
+}
+function apply(intent,overrides={}){
+  const profile=resolveWater(intent,overrides);
+  write(profile.ports);active=profile;
+  if(mode==='a')view('b');
+  const v=active.values;
+  for(const b of all('[data-profile]')){
+    const p=profiles.find(p=>p.id===b.dataset.profile);
+    press(b,fields.every(f=>v[f.id]===p[f.id]));
+  }
+  for(const f of fields){
+    $(f.id).value=v[f.id];
+    $('value-'+f.id).textContent=v[f.id]+'%';
+  }
+  $('summary').textContent='湾内主波高度约 '+profile.primaryHeightCm+' 厘米，两版共用。以下采样设置仅用于新版。'+profile.warnings.join('');
+  return structuredClone(profile);
+}
+const displays={tiling:[.01,'physics'],density:[5,'physics'],drag:[.05,'physics'],currentX:[.01,'physics'],currentZ:[.01,'physics'],shove:[5,'physics'],cargo:[5,'weights'],releaseHeight:[.05,'weights']};
+function panel(on){
+  $('actions').hidden=!on;
+  if(!on&&physical.values.tool)configure({tool:0});
+}
+function configure(patch){
+  const next=resolvePhysics(patch,physical.values);
+  write(next.ports);
+  physical=next;
+  const v=next.values;
+  for(const id of Object.keys(displays)){
+    $(id).value=v[id];
+    $('out-'+id).textContent=Number(v[id].toFixed(2))+properties[id].unit;
+  }
+  $('aa').textContent=v.supersample?'4× 四点采样':'1× 单点采样';
+  press($('aa'),v.supersample);
+  $('freight').textContent=v.cargo>0?'卸货':'装货';
+  press($('freight'),v.cargo>0);
+  all('[data-act]').forEach(b=>press(b,v.tool!==0&&actions[v.tool].id===b.dataset.act));
+  $('hint').textContent=v.tool?'点水面继续投放'+properties.tool.options[v.tool]+'，再按按钮结束。':'点船推动，点水拨水，选物体投放。';
+  return structuredClone(next);
+}
+let sequence=null;
+function stop(){
+  sequence=null;
+  $('demo').textContent='演示';press($('demo'),false);
+}
+function run(steps=demonstration){
+  const jobs=planSequence(steps,physical.values);
+  if(mode==='a')view('b');
+  if(wl.io.read().still)key('KeyU');
+  sequence={jobs,index:0,tick:0};
+  $('demo').textContent='停止';press($('demo'),true);
+  return structuredClone(jobs);
+}
+function playStep(){
+  if(!sequence||(sequence.tick>0&&wl.io.read().still))return;
+  const job=sequence.jobs[sequence.index];
+  if(sequence.tick++<job.tick)return;
+  execute(job.op);
+  sequence.index++;
+  $('hint').textContent=sequence.index+' / '+sequence.jobs.length+'　'+job.op.name+
+    (job.op.id==='load'?' '+job.op.physics.values.cargo+' kg':job.op.density?'入水　'+job.op.density+' kg/m³':'');
+  if(sequence.index===sequence.jobs.length)stop();
+}
+function act(intent,patch={}){
+  const op=planAction(intent,patch,physical.values);
+  stop();
+  return execute(op);
+}
+function execute(op){
+  if(!sequence&&mode==='a')view('b');
+  if(['load','unload','push','reset'].includes(op.id))ship(true);
+  configure(op.physics.values);
+  if(mode==='d'&&shot===9&&op.density&&cut>.23)move(.23);
+  if(wl.io.read().still)key('KeyU');
+  if(op.code)key(op.code);
+  return structuredClone(op);
+}
+function bindPhysics(){
+  for(const [id,[step,parent]] of Object.entries(displays)){
+    const prop=properties[id],el=document.createElement('label'),o=document.createElement('output'),slider=document.createElement('input');
+    slider.type='range';slider.min=prop.min;slider.max=prop.max;slider.step=step;
+    slider.id=id;slider.setAttribute('aria-label',prop.name);
+    slider.oninput=()=>{stop();if(mode==='a')view('b');configure({[id]:Number(slider.value)})};
+    o.id='out-'+id;o.setAttribute('for',id);
+    el.append(prop.name,slider,o);$(parent).append(el);
+  }
+  $('aa').onclick=()=>{stop();if(mode==='a')view('b');configure({supersample:!physical.values.supersample})};
+  $('demo').onclick=()=>{if(sequence){stop();configure({})}else run()};
+  $('fold').onclick=()=>panel(false);
+  $('freight').onclick=()=>act(physical.values.cargo?'unload':'load',{tool:0});
+  all('[data-act]').forEach(b=>b.onclick=()=>{
+    const id=b.dataset.act,tool=[0,'buoy','crate','stone'].indexOf(id);
+    if(tool>0&&physical.values.tool===tool){configure({tool:0});return}
+    const [x,z]=[[-1.73,2.57],[-1.81,3.08],[-2.08,1.83],[-2.65,2.73]][Math.max(0,tool)];
+    act(id,{tool:Math.max(0,tool),x,z});
+  });
+  $('prompt').onsubmit=e=>{
+    e.preventDefault();
+    const text=$('intent').value.trim();
+    try{
+      if(profiles.some(p=>p.words.some(w=>text.toLowerCase().includes(w)))){
+        const name=apply(text).name;$('hint').textContent='已切换到'+name+'。';
+      }else{
+        const op=act(text,{tool:0});
+        $('hint').textContent='已执行 '+op.name+(op.id==='load'?' '+op.physics.values.cargo+' kg':'')+'。';
+      }
+      $('intent').value='';$('intent').blur();
+    }catch(err){$('hint').textContent=err.message}
+  };
+  for(const type of ['keydown','keyup'])$('intent').addEventListener(type,e=>{e.stopPropagation();if(e.code==='Escape')e.target.blur()});
+  configure({});
+}
+
+function bindSettings(){
+  for(const p of profiles){
+    const b=document.createElement('button');
+    b.textContent=p.name;b.dataset.profile=p.id;b.onclick=()=>apply(p.id);
+    $('presets').append(b);
+  }
+  for(const f of fields){
+    const label=document.createElement('label');
+    label.title=f.target;
+    const input=document.createElement('input'),o=document.createElement('output');
+    input.id=f.id;input.type='range';input.min='0';input.max='100';input.setAttribute('aria-label',f.name);
+    input.oninput=()=>apply(active.id,{...active.values,[f.id]:Number(input.value)});
+    o.id='value-'+f.id;o.setAttribute('for',f.id);
+    label.append(f.name,input,o);
+    $('values').append(label);
+  }
+  bindPhysics();
+  $('reset').onclick=()=>{stop();apply('inlet');configure(resolvePhysics().values)};
+  $('options').onclick=()=>showOptions(settings.hidden);
+  $('close').onclick=()=>showOptions(false);
+  $('gpu').addEventListener('pointerdown',()=>showOptions(false));
+  $('rain').onclick=$('rain2').onclick=()=>key('KeyR');
+  $('mist').onclick=()=>key('KeyG');
+  $('ship').onclick=()=>ship(!boat);
+  $('play').onclick=()=>key('Space');
+  $('hide').onclick=()=>hide(true);
+  $('restore').onclick=()=>hide(false);
+  all('[data-mode]').forEach(b=>b.onclick=()=>view(b.dataset.mode));
+  all('[data-shot]').forEach(b=>b.onclick=()=>camera(+b.dataset.shot));
+}
+function refresh(){
+  const out=wl.io.read();
+  const [draft,liters,,speed]=out.hydro;
+  $('draft').textContent=(draft*100).toFixed(1)+' cm';
+  $('liters').textContent=Math.round(liters)+' L';
+  $('speed').textContent=speed.toFixed(2)+' m/s';
+  for(const b of [$('rain'),$('rain2')])press(b,out.rainOn);
+  press($('mist'),out.fogOn);
+  const btn=$('play');
+  if(btn.dataset.paused!==String(out.still)){
+    btn.dataset.paused=String(out.still);
+    const name=out.still?'继续':'暂停';
+    btn.title=name+'（空格）';btn.setAttribute('aria-label',name);
+    btn.innerHTML='<svg viewBox="0 0 24 24">'+(out.still?'<path d="m7 4 12 8-12 8Z" fill="currentColor"/>':'<path d="M8 5v14m8-14v14" stroke-width="3.5"/>')+'</svg>';
+  }
+}
+rail.addEventListener('pointerdown',e=>{
+  e.preventDefault();drag=e.pointerId;rail.setPointerCapture(drag);move(e.clientX/innerWidth);
+});
+window.addEventListener('pointermove',e=>{if(drag===e.pointerId)move(e.clientX/innerWidth)});
+window.addEventListener('pointerup',e=>{if(drag===e.pointerId){move(e.clientX/innerWidth);drag=null}});
+rail.addEventListener('lostpointercapture',()=>drag=null);
+window.addEventListener('blur',()=>drag=null);
+rail.ondblclick=()=>move(.5);
+rail.onkeydown=e=>{
+  const d={ArrowLeft:cut-.02,ArrowRight:cut+.02,Home:.04,End:.96}[e.key];
+  if(d!==undefined){e.preventDefault();move(d)}
+};
+window.addEventListener('keydown',e=>{
+  if(e.target===$('intent'))return;
+  if(!window.wl?.ready||e.altKey||e.ctrlKey||e.metaKey)return;
+  if(e.repeat&&['Space','KeyR','KeyG','KeyP','KeyJ','KeyK','KeyL','KeyX'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation()}
+  if(e.repeat)return;
+  if(/^Key[ABD]$/.test(e.code))view(e.code[3].toLowerCase());
+  if(e.isTrusted&&['KeyP','KeyJ','KeyK','KeyL','KeyX'].includes(e.code)){
+    e.preventDefault();e.stopImmediatePropagation();act(actions.find(a=>a.code===e.code).id);
+  }
+  if(e.code==='KeyH')hide(!ui.hidden);
+  if(e.code==='KeyW'){if(ui.hidden)hide(false);showOptions(settings.hidden)}
+  if(e.code==='Escape')hide(false);
+  if(e.code==='Space'&&e.isTrusted)e.preventDefault();
+  if(/^Digit[0-9]$/.test(e.code)&&e.isTrusted)camera(+e.code[5],false);
+},true);
+function resize(){
+  write({lens:Math.max(1,Math.min(2.48,1.13*innerHeight/innerWidth))});
+  if(mode==='d')move(cut);
+}
+function launchUI(){
+  if(!window.wl?.ready){
+    if($('boot')?.classList.contains('err')){
+      $('boot').textContent='本演示需要 WebGPU。请用启用硬件加速的新版 Chrome 打开此文件。\n\n'+$('boot').textContent;
+      return;
+    }
+    requestAnimationFrame(launchUI);return;
+  }
+  document.title='余烬与潮汐 · 水体实验 | Unori';
+  bindSettings();window.addEventListener('resize',resize);
+  resize();camera(6,false);view('b');apply('inlet');refresh();ui.hidden=false;
+  setInterval(refresh,120);
+  installComparison(wl,$('gpu'),playStep);
+  window.water=Object.freeze({
+    catalog:()=>structuredClone({version:2,profiles,fields,properties,actions,demonstration}),
+    plan:(intent,patch)=>planAction(intent,patch,physical.values),
+    configure:patch=>{const result=configure(patch);stop();return result},
+    act,run,stop,
+    inspect:()=>{
+      const s=wl.io.read();
+      return {time:s.seconds,paused:s.still,running:!!sequence,
+        boat:{massKg:s.vessel[3],xyz:s.vessel.slice(0,3),draftM:s.hydro[0],displacementL:s.hydro[1],buoyancyN:s.hydro[2],weightN:s.weightN,speedMps:s.hydro[3]},
+        objects:s.objects,latest:s.objects?{kind:properties.tool.options[s.immersed[0]],depthM:s.immersed[1],vyMps:s.immersed[2],massKg:s.immersed[3],xyz:s.bodyPosition,aboveBedM:s.localDepth}:null,
+        water:{entries:s.contacts[0],resurfacing:s.contacts[1],lastImpactJ:s.contacts[2],collisions:s.contacts[3],spray:s.particleCount,waveHeightsM:s.waveSample}};
+    },
+    camera:n=>{if(!Number.isInteger(n)||n<0||n>9)throw RangeError('机位为 0 至 9');camera(n)},
+    resolve:resolveWater,
+    set:apply,
+    compare:view,
+    read:()=>structuredClone({mode,cut,shot,boat,playing:!!sequence,profile:active,physics:physical.values,state:wl.io.read(),baseline:wl.baseline()})
+  });
+}
+launchUI();
+})();
+</script>

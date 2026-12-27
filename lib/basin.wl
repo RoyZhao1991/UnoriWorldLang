@@ -1,5 +1,6 @@
 // Rectangular shallow-water grid with closed, reflecting boundaries.
 // All lengths are in metres. The origin is at the centre of the patch.
+use flotation from "std/flotation"
 use motion from "std/motion"
 use waves from "std/waves"
 use noise from "std/noise"
@@ -22,6 +23,33 @@ pub const SIZE:vec2=vec2(f32(NX-1),f32(NZ-1))*DX
 const COUNT:i32=NX*NZ
 state cells:[vec4;COUNT]=[vec4(0.0);COUNT]
 state q:[vec2;COUNT]=[vec2(0.0);COUNT]
+// Static solids are staggered face apertures. Opposite faces share one
+// signed flux so a pile cannot create or destroy liquid in adjoining cells.
+@option(0)
+pub const PILES:i32=0
+// Integer division reserves a single placeholder when disabled. Any positive
+// option enables one shared mask per cell, independent of the number of piles.
+const FACES:i32=1+(COUNT-1)*(1-1/(1+PILES))
+state walls:[i32;FACES]=[0;FACES]
+pub fn clearPiles(){for i in 0..FACES{walls[i]=0}}
+pub fn pile(p:vec2,r:f32){
+  if PILES==0 || r<=0.0{return}
+  let c=cell(p)
+  let span=i32(ceil(r/DX))+2
+  let x=i32(c.x)
+  let z=i32(c.y)
+  for j in max(0,z-span)..min(NZ,z+span+1){
+    for i in max(0,x-span)..min(NX,x+span+1){
+      let d=(vec2(f32(i),f32(j))-c)*DX
+      if dot(d,d)<=r*r{
+        let k=j*NX+i
+        walls[k]=3
+        if i>0{walls[k-1]=walls[k-1]|1}
+        if j>0{walls[k-NX]=walls[k-NX]|2}
+      }
+    }
+  }
+}
 pub fn read(uv:vec2)->vec4{return sample_field(cells,NX,uv)}
 fn cell(p:vec2)->vec2 {return (p+0.5*SIZE)/DX}
 pub fn height(p:vec2)->f32 {
@@ -84,7 +112,8 @@ fn stepGrid(dt:f32,transported:bool,current:vec2){
         if transported && it==0{cells[k].y=advect(k,i,j,drift,flux)}
         let dx=if i==NX-1{0}else{1}
         let vel=flow.flux(s,q[k],cells[k].x,vec2(cells[k+dx].x,cells[k+dz].x))
-        let outflow=vec2(if dx==0{0.0}else{vel.x},if dz==0{0.0}else{vel.y})
+        let mask=if PILES==0{0}else{walls[k]}
+        let outflow=vec2(if dx==0 || (mask&1)!=0{0.0}else{vel.x},if dz==0 || (mask&2)!=0{0.0}else{vel.y})
         let above=if j==0{0.0}else{q[k-NX].y}
         q[k]=outflow
         cells[k].x=flow.surface(s,cells[k].x,outflow,vec2(left,above))
@@ -112,12 +141,15 @@ pub struct Liquid {
   level:f32=0.0, current:vec2=vec2(0.0), wind:vec2=vec2(1.0,0.0),
   frequency:f32=0.0, steepness:f32=0.05, roughness:f32=0.072,
   absorption:vec3=vec3(0.78,0.24,0.146), scattering:vec3=vec3(0.036,0.142,0.153),
-  turbidity:f32=1.0, density:f32=1000.0, drag:f32=1.0, splash:f32=1.0, coupling:f32=12.0, atomization:f32=1.0
+  turbidity:f32=1.0, density:f32=1000.0, drag:f32=1.0, splash:f32=1.0, coupling:f32=12.0, atomization:f32=1.0,
+  transport:vec3=vec3(0.0), resolveImpacts:bool=false
 }
 pub fn wavelength(w:Liquid)->f32{return 9.81/(TAU*max(0.000001,w.frequency*w.frequency))}
+// Integral of the commanded current up to transport.z, continued for swept tests.
+fn driftAt(t:f32,w:Liquid)->vec2{return w.transport.xy+w.current*(t-w.transport.z)}
 fn swell(p:vec2,t:f32,w:Liquid)->vec3{
   if w.frequency<=0.0 || w.steepness<=0.0{return vec3(0.0)}
-  return waves.swell(p-w.current*t,t,w.wind,wavelength(w),w.steepness)
+  return waves.swell(p-driftAt(t,w),t,w.wind,wavelength(w),w.steepness)
 }
 fn boundary(uv:vec2)->f32{return waves.envelope(uv,0.09)}
 fn still(p:vec2,w:Liquid)->f32{
@@ -154,7 +186,8 @@ pub fn optics(f:Fragment,t:f32,w:Liquid)->Medium{
   if w.frequency>0.0 && w.steepness>0.0{
     var v=f
     v.time=t
-    v.world-=vec3(w.current.x,0.0,w.current.y)*t
+    let flow=driftAt(t,w)
+    v.world-=vec3(flow.x,0.0,flow.y)
     // Steer the unresolved wave packets with the local surface slope.
     // Bound compression to a fraction of one simulation cell.
     let slope2=dot(sample.yz,sample.yz)
@@ -171,7 +204,7 @@ pub fn optics(f:Fragment,t:f32,w:Liquid)->Medium{
   if sample.w>0.008 && f.pixelSpan<0.055 {
     // Resolve bubble clusters only on aerated patches. Fade to the same
     // mean coverage when they fall below a pixel.
-    let xy=(f.world.xz-w.current*t)*vec2(31.0,37.0)
+    let xy=(f.world.xz-driftAt(t,w))*vec2(31.0,37.0)
     let detail=1.0-smoothstep(0.008,0.055,f.pixelSpan)
     let froth=noise.value2(xy+sample.yz*0.79)
     let ridges=noise.value2(xy*0.37+vec2(t*0.24,0.0))
@@ -182,15 +215,25 @@ pub fn optics(f:Fragment,t:f32,w:Liquid)->Medium{
 }
 
 // Local velocity at a cell centre from the two staggered faces on each axis.
+fn localFlow(i:i32,j:i32)->vec2{
+  let k=j*NX+i
+  let x=if i>0{q[k-1].x}else{0.0}
+  let z=if j>0{q[k-NX].y}else{0.0}
+  return (q[k]+vec2(x,z))*(0.5/max(DEPTH,DX))
+}
+pub fn smoothVelocity(p:vec2,w:Liquid)->vec2{
+  let c=clamp(cell(p),vec2(0.0),vec2(f32(NX-1),f32(NZ-1)))
+  let i=min(NX-2,i32(c.x))
+  let j=min(NZ-2,i32(c.y))
+  let u=c.x-f32(i)
+  return w.current+mix(mix(localFlow(i,j),localFlow(i+1,j),u),mix(localFlow(i,j+1),localFlow(i+1,j+1),u),c.y-f32(j))
+}
 pub fn velocity(p:vec2,w:Liquid)->vec2 {
   let c=cell(p)
   let i=i32(round(c.x))
   let j=i32(round(c.y))
   if i<0 || j<0 || i>=NX || j>=NZ{return w.current}
-  let k=j*NX+i
-  let x=if i>0{q[k-1].x}else{0.0}
-  let z=if j>0{q[k-NX].y}else{0.0}
-  return w.current+(q[k]+vec2(x,z))*(0.5/max(DEPTH,DX))
+  return w.current+localFlow(i,j)
 }
 pub fn capVolume(radius:f32,depth:f32)->f32 {
   let h=clamp(depth,0.0,2.0*radius)
@@ -269,7 +312,7 @@ fn slab(p:f32,d:f32,h:f32)->f32 {
   if abs(d)<0.000001{return 1.0e9}
   return (sign(d)*h-p)/d
 }
-fn eject(p:vec3,rim:f32,path:vec3,speed:f32,amount:f32,tag:i32,shell:Boundary)->i32 {
+fn eject(p:vec3,rim:f32,path:vec3,speed:f32,amount:f32,tag:i32,shell:Boundary,burst:f32)->i32 {
   if amount<=0.0{return 0}
   let budget=remainder+min(amount,64.0)
   let n=min(i32(budget),mist.CAPACITY-mist.count())
@@ -292,7 +335,8 @@ fn eject(p:vec3,rim:f32,path:vec3,speed:f32,amount:f32,tag:i32,shell:Boundary)->
       span=rim*shell.width/max(0.65,dot(outward,fan))
     }
     let rand=noise.hash(seed+823)
-    let size=0.00145+0.0054*rand*rand*rand
+    // Strong impacts entrain larger parcels in the leading edge of a sheet.
+    let size=0.00145+0.0054*rand*rand*rand+burst*(0.002+0.008*rand)
     let rise=(0.32+noise.hash(seed+47)*1.03)*min(3.3,speed)
     let radial=(0.21+0.71*noise.hash(seed+203))*min(speed,4.2)
     let v=vec3(path.x,0.0,path.z)*0.47+dir*radial+vec3(0.0,rise,0.0)
@@ -328,7 +372,7 @@ fn probe(prev:vec3,pos:vec3,r:f32,weight:f32,shareMass:f32,t:f32,dt:f32,w:Liquid
   if max(edge.x,edge.y)>0.0{return Contact{}}
   let volume=weight*capVolume(r,d1+r)
   let dv=volume-weight*capVolume(r,d0+r)
-  let current=velocity(atPoint.xz,w)
+  let current=if w.resolveImpacts && shareMass>0.0{smoothVelocity(atPoint.xz,w)}else{velocity(atPoint.xz,w)}
   let path=(pos-prev)/dt
   let slip=vec3(path.x-current.x,if immersed{path.y}else{-change/dt},path.z-current.y)
   let density=w.density
@@ -391,7 +435,8 @@ fn probe(prev:vec3,pos:vec3,r:f32,weight:f32,shareMass:f32,t:f32,dt:f32,w:Liquid
     if energy>0.0 && w.splash>0.0 && abs(dv)>0.0{
       let surface=vec3(atPoint.x,mix(y0,y1,u)+0.008,atPoint.z)
       let lift=min(3.6,speed+0.52*sqrt(9.81*rim))
-      emitted=eject(surface,rim,path,lift,energy*abs(dv)*w.splash*365.0,if dv>0.0{1}else{-1},shell)
+      let burst=if w.resolveImpacts && shareMass>0.0 && dv>0.0{smoothstep(0.82,3.72,speed)}else{0.0}
+      emitted=eject(surface,rim,path,lift,energy*abs(dv)*w.splash*365.0,if dv>0.0{1}else{-1},shell,burst)
     }
   }
   return Contact{volume:volume,displaced:dv,impulse:j,emitted:emitted}
@@ -488,4 +533,75 @@ pub fn simulate(t:f32,dt:f32,w:Liquid){
     if land(d.pos,d.velocity,d.radius,t,dt,w){mist.remove(i)}
   }
   stepGrid(dt,true,w.current)
+}
+
+/// Advance a moored, flared hull on this basin. Cargo in kg, push in N·s.
+/// Call before simulate() to apply the reaction to the same flux grid.
+pub fn floatHull(h:flotation.Hull,ship:motion.Body,at:vec2,loadKg:f32,push:vec3,t:f32,dt:f32,w:Liquid)->flotation.Step{
+  if dt<=0.0 || w.density<=0.0 || h.mass<=0.0{return flotation.Step{next:ship,reading:flotation.Reading{}}}
+  var b=ship
+  let kg=h.mass+max(0.0,loadKg)
+  b.mass=kg
+  b.inertia=vec3(1.14,1.24,0.19)*h.mass+vec3(0.49,0.54,0.084)*max(0.0,loadKg)
+  let up=b.rot*vec3(0.0,1.0,0.0)
+  let right=b.rot*vec3(1.0,0.0,0.0)
+  let forward=b.rot*vec3(0.0,0.0,1.0)
+  var force=motion.apply(motion.Impulse{},forward*0.71+up*0.19,push)
+  var displaced=0.0
+  var wake=0.0
+  let ds=h.length/12.0
+  // Four transverse strips at each station preserve righting torque under
+  // asymmetric loads. Use a flared waterplane, truncated at the sheer.
+  for i in 0..12{
+    let u=(f32(i)+0.5)/6.0-1.0
+    let half=flotation.beam(h,u)
+    let floorY= -h.keel+h.rise*u*u
+    let depth=0.369+0.185*u*u+0.105*u*u*u-floorY
+    let keel=forward*(u*h.length*0.5)+up*(floorY-h.center)
+    let breadth=half*(0.62+0.38*saturate(-floorY/depth))
+    for j in 0..4{
+      let side=(f32(j)-1.5)*0.5
+      let arm=keel+right*(side*breadth)
+      let p=b.pos+arm
+      let speed=motion.velocityAt(b,arm)
+      let level=waterline(p.xz,t,w)
+      let wet=clamp((level-p.y)/max(up.y,0.68),0.0,depth)
+      if wet<0.00001{continue}
+      let width=half*(0.62+0.19*wet/depth)
+      let area=width*0.5*ds
+      let volume=area*wet
+      displaced+=volume
+      let flow=smoothVelocity(p.xz,w)
+      let rise=(level-waterline(p.xz,t-dt,w))/dt
+      let relative=speed-vec3(flow.x,rise,flow.y)
+      let normal=relative.y
+      let across=dot(relative,right)
+      let along=dot(relative,forward)
+      let buoy=9.81*w.density*volume
+      let soaking=smoothstep(0.0,0.066,wet)
+      let lift=buoy-clamp(normal*(0.83+0.36*abs(normal))*w.density*area*soaking*w.drag,-2.0*buoy,1.4*buoy)
+      let drag= -w.density*area*soaking*w.drag*(right*across*(0.132+0.24*abs(across))+forward*along*(0.048+0.067*abs(along)))
+      let jolt=(vec3(0.0,lift,0.0)+drag)*dt
+      force=motion.apply(force,arm+up*(0.5*wet),jolt)
+      // Momentum transfer at the hull perimeter. Flux deposits generate
+      // travelling pressure waves while keeping the closed basin's mean.
+      if j==0 || j==3{
+        let rim=sign(side)
+        let edge=p.xz+right.xz*(rim*width*0.34)
+        let slip=across*rim+along*u*0.43
+        let radial=clamp((-normal*1.9+slip*2.7)*dt*soaking,-0.045,0.045)
+        let shear= -drag.xz*(dt/(w.density*0.078))
+        let speed2=abs(slip)+0.55*abs(normal)
+        let churn=smoothstep(0.22,1.02,speed2)*soaking
+        push(edge,0.329,radial,shear,0.86*churn)
+        wake+=abs(radial)
+      }
+    }
+  }
+  force=flotation.moor(b,at,force,dt)
+  let out=motion.integrate(b,force,vec3(0.0,-9.81,0.0),dt)
+  let base=out.pos-out.rot*vec3(0.0,h.center+h.keel,0.0)
+  let draft=max(0.0,waterline(base.xz,t,w)-base.y)
+  let r=flotation.Reading{liters:displaced*1000.0,buoyancy:9.81*w.density*displaced,draft:draft,speed:length(out.velocity.xz),torque:force.angular/dt,wake:wake}
+  return flotation.Step{next:out,reading:r}
 }

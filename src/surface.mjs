@@ -37,6 +37,8 @@ export const mediumControls = {
   scattering:{unit:'1/m',help:'Nonnegative RGB scattering. Increases haze and reduces direct visibility.'},
   thickness:{min:0,unit:'m',help:'Thickness measured along the geometric normal. Zero traces to visible opaque geometry. Use a positive value for a finite sheet.'},
   phase:{min:-0.95,max:0.95,help:'Scattering anisotropy. Zero is isotropic, positive favours light travelling toward the eye.'},
+  crest_path:{min:0,unit:'m',help:'Sun path through a wave crest. Zero disables the additional transmitted sunlight.'},
+  pixel_variance:{min:-1,help:'Local slope variance from subpixel samples. A negative value selects the screen derivative estimate.'},
   slope_variance:{min:0,help:'Unresolved slope variance per tangent axis. std/waves derives this from the pixel footprint. Keep rough for the material finish.'},
   focus_normal:{help:'Low-frequency world normal for a stable focusing footprint. Zero uses the shading normal.'},
   boundary:{help:'Set true on a two-sided free surface enclosing Camera.immersion. Waterline and extinction are shared by std/basin.'},

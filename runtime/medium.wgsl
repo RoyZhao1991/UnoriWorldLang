@@ -12,7 +12,8 @@ fn optical_ray(o:VOut,s:S_core_Medium,v:vec3f)->OpticalRay {
   let travel=refract(-v,n,eta);
   let a=clamp(s.rough_,0.06,1.0);
   let wave=2.0*max(0.0,s.slope_variance_);
-  let total=a*a*a*a+normal_variance(n)+wave;
+  let footprint=select(normal_variance(n),s.pixel_variance_,s.pixel_variance_>=0.);
+  let total=a*a*a*a+footprint+wave;
   let width2=min(1.0,total);
   return OpticalRay(ng,n,travel,eta,sqrt(sqrt(width2)),width2,wave/(a*a*a*a+wave));
 }
@@ -58,8 +59,8 @@ fn incident(o:VOut,s:S_core_Medium,v:vec3f,d:f32,ray:OpticalRay,distance:f32,ref
   let nl=saturate(dot(n,sun));
   let coverage=saturate(s.foam_);
   var visibility=0.0;
-  // All unfoamed direct terms, including focusing, carry nl.
-  if((nl>0.0 || coverage>0.0) && any(F[9].xyz!=vec3f(0.0))){
+  // A backlit crest can receive sunlight through the far face.
+  if((nl>0.0 || coverage>0.0 || s.crest_path_>0.0) && any(F[9].xyz!=vec3f(0.0))){
     visibility=shadow_at(o.world,ng,ign(o.pos.xy));
   }
   let key=F[9].xyz*visibility;
@@ -75,7 +76,15 @@ fn incident(o:VOut,s:S_core_Medium,v:vec3f,d:f32,ray:OpticalRay,distance:f32,ref
   // sky. Use the cosine-weighted hemisphere mean for the diffuse term.
   let diffusePath=1.0+1.5*mu;
   let skyWeight=select((1.0-exp(-tau*diffusePath))/diffusePath,vec3f(1.0/diffusePath),distance<0.0);
-  let volume=albedo*(skyWeight*fill+irradianceWeight*key*(0.25*nl*phase));
+  var volume=albedo*(skyWeight*fill+irradianceWeight*key*(0.25*nl*phase));
+  // Extra forward-scattered sunlight crossing a finite wave crest.
+  // Keep its colour tied to extinction, and its intensity to shadowing.
+  if(s.crest_path_>0.0){
+    let across=select(min(distance,s.crest_path_),s.crest_path_,distance<0.0);
+    let beamTau=loss*across;
+    let forward=smoothstep(0.56,0.96,dot(-v,sun));
+    volume+=key*albedo*(1.0-exp(-beamTau))*exp(-beamTau)*(0.19*forward);
+  }
   let amplitude=(1.0-eta)/(1.0+eta);
   let f0=amplitude*amplitude;
   let fresnel=integrated(vec3f(f0),rough,nv).x;

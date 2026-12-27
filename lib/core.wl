@@ -118,6 +118,7 @@ pub struct Medium {
   normal: vec3, ior: f32 = 1.333, rough: f32 = 0.08,
   absorption: vec3 = vec3(0.0), scattering: vec3 = vec3(0.0),
   thickness: f32 = 0.0, phase: f32 = 0.0, caustics: f32 = 0.0, foam: f32 = 0.0, focus_normal: vec3 = vec3(0.0),
+  crest_path: f32 = 0.0, pixel_variance: f32 = -1.0,
   slope_variance: f32 = 0.0, coverage: f32 = 1.0, boundary: bool = false
 }
 pub struct Surface {

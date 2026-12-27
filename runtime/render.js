@@ -577,7 +577,7 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
     output:meta.output??'scene',
     textures:bank && {update:bank.update,clear:bank.clear,stats:bank.stats},
     joints:skin?.joints, geometry:pool.stats, patches: patches?.stats, errors, gpuTimes: [], device: dev, info: { vendor: adapter.info.vendor, architecture: adapter.info.architecture, description: adapter.info.description, fallback: !!adapter.info.isFallbackAdapter }, get alive() { return alive; }, redraw() { shown = null; }, destroy() { alive = false; bank?.destroy(); dev.destroy(); },
-    frame(time, target, morph) {
+    frame(time, target, morph, gradeRect) {
       if (!alive) return; const w = canvas.width, h = canvas.height; if (!T || T.w !== w || T.h !== h) targets(w, h);
       f32[at('frame') + 19] = meta.clock || f32[at('frame')+47] > 0 ? time : 0;
       const pose = up(B.frame, 'frame');
@@ -751,7 +751,7 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
           const key=T.fogKey??=new Int32Array(L.frame.words);
           if(frameChanged(key) || fogChanged || updateDepth || shadows)run(T.cloud,null,4,fogCount);
         }
-        T.grade[0].colorAttachments[0].view = target ?? ctx.getCurrentTexture().createView(); run(T.grade);
+        T.grade[0].colorAttachments[0].view = target ?? ctx.getCurrentTexture().createView(); run(T.grade,gradeRect);
       }
       if (slot) { e.resolveQuerySet(qs, 0, 2, resolve, 0); e.copyBufferToBuffer(resolve, 0, slot.b, 0, 16); }
       dev.queue.submit([e.finish()]);
