@@ -7,6 +7,7 @@ const $ = id => document.getElementById(id), q = new URLSearchParams(location.se
 const t0 = performance.now(), dec = new TextDecoder(), manual = q.has('manual');
 const dims = q.get('size')?.match(/^(\d{1,4})x(\d{1,4})$/)?.slice(1).map(Number);
 const forced = dims?.every(n => n >= 4 && n <= 4096) && dims[0]*dims[1] <= 8294400 ? dims : null;
+let world;
 let quality, density, vectorOnly, needsSize, request;
 let prog, R, queue = [], acc = 0, last = 0, stopped = null, clock = 0, running = false;
 
@@ -133,7 +134,7 @@ async function load() {
   prog = { mod, meta, sections: { dfg:sec('dfg'), skin:meta.rigs && sec('skin'), wgsl: dec.decode(sec('wgsl')), light: meta.lightGrid && sec('light'), transfer:meta.transport && mesh('transfer',4), parents:mesh('parents',4), vertices: mesh('vertices',32), indices: mesh('indices',meta.indexFormat==='uint16'?2:4) }, files: { post } };
   if(typeof detail!=='undefined' && detail.length) prog.sections.detail=detailCache(detail,prog);
   if(meta.transparent)document.documentElement.style.background=document.body.style.background='transparent';
-  vectorOnly = !prog.meta.batches.length && !prog.meta.sky && !prog.meta.layout.fog_regions;
+  vectorOnly = !prog.meta.universe && !prog.meta.batches.length && !prog.meta.sky && !prog.meta.layout.fog_regions;
   if (!manual && !forced && !vectorOnly && q.get('quality') !== 'native') quality = qualityControl(prog.meta.budget.frame_ms);
   progress('正在初始化图形设备','Starting graphics');
   document.title = prog.meta.title; const t1 = performance.now(); await boot(); size(); const t2 = performance.now(); const rendering=gpu(typeof prewarm!=='undefined'?prewarm:null);
@@ -186,6 +187,18 @@ async function gpu(warm) {
     await gpu();
     /*dev*/ wl.recovered++;
   }, () => progress('正在编译材质与光照','Preparing materials and lighting'),warm);
+  if(prog.meta.universe){
+    world?.destroy();
+    const [from,to]=prog.meta.rewind,mem=new Uint8Array(prog.mem.buffer,from,to-from);
+    const bridge={
+      save:()=>({state:mem.slice(),queue:structuredClone(queue),clock,acc}),
+      validate(s){if(!(s?.state instanceof Uint8Array)||s.state.length!==mem.length||!Array.isArray(s.queue)||
+        !Number.isFinite(s.clock)||!Number.isFinite(s.acc))throw Error('Invalid CPU snapshot');},
+      restore(s){mem.set(s.state);queue=structuredClone(s.queue);clock=s.clock;acc=s.acc;last=performance.now();},
+      resetTime(){last=performance.now();}
+    };
+    world=await mountWorld(prog,R,canvas,bridge,!!quality);wl.world=world.api;
+  }
   /*dev*/ wl.renderer = R;
   /*dev*/ wl.textures=R.textures;
 }
@@ -197,9 +210,21 @@ function guard(f) {
   }
 }
 const deliver = () => { for (const [f, ...a] of queue) guard(() => prog.X[f](...a)); queue = []; };
-const tick = () => { /*story:start*/if(prog.story){if(!guard(()=>prog.story.advance(prog.meta.tick)))return;}else /*story:end*/prog.inputs?.advance(prog.meta.tick);deliver(); if (guard(() => prog.X.tick())) clock += prog.meta.tick; drain(); };
+const tick = () => {
+  if(world?.api.paused){deliver();drain();return;}
+  /*story:start*/if(prog.story){
+    if(!guard(()=>prog.story.advance(prog.meta.tick)))return;
+  }else /*story:end*/prog.inputs?.advance(prog.meta.tick);
+  deliver();
+  if(guard(()=>prog.X.tick())){
+    clock+=prog.meta.tick;
+    if(world)guard(()=>world.tick());
+  }
+  drain();
+};
 function frame(alpha,prepared=false) {
   if (stopped) return false;
+  if(world){if(world.api.paused)alpha=0; if(!guard(()=>world.before()))return false;}
   if (!prepared && !guard(() => prog.X.view(alpha, canvas.width, canvas.height))) return false;
   const morph=prog.sections.detail?.request();
   drain(true);
@@ -207,6 +232,7 @@ function frame(alpha,prepared=false) {
   if(prog.meta.textures)guard(()=>{drawn=R?.frame(clock + alpha * prog.meta.tick,undefined,morph);});
   else drawn=R?.frame(clock + alpha * prog.meta.tick,undefined,morph);
   /*story:start*/prog.storyView?.frame();/*story:end*/
+  world?.after();
   return !!drawn;
 }
 
@@ -275,7 +301,11 @@ canvas.addEventListener('pointerdown',e=>{ /*story:start*/if(prog?.story)return 
 addEventListener('pointerup',e=>{ /*story:start*/if(prog?.story)return endContact(e,false);/*story:end*/ point(2,e); });
 addEventListener('pointercancel',e=>{ /*story:start*/if(prog?.story)return endContact(e,true);/*story:end*/ point(2,e); });
 canvas.addEventListener('wheel', e => { e.preventDefault(); point(3, e, e.deltaY / 100); }, { passive: false }); canvas.addEventListener('contextmenu', e => e.preventDefault());
-const key = down => e => { if (stopped && down && e.code === 'Enter') return restart(); const s = prog?.meta.keys[e.code]; if (s === undefined) return; e.preventDefault(); queue.push(['key', s, down]); };
+const key = down => e => {
+  if(world&&e.code===prog.meta.universe.pauseKey){
+    e.preventDefault();if(down&&!e.repeat)world.api.pause(!world.api.paused);return;
+  }
+  if (stopped && down && e.code === 'Enter') return restart(); const s = prog?.meta.keys[e.code]; if (s === undefined) return; e.preventDefault(); queue.push(['key', s, down]); };
 addEventListener('keydown', key(1)); addEventListener('keyup', key(0)); addEventListener('blur', () => { for (const s of Object.values(prog?.meta.keys ?? {})) queue.push(['key', s, 0]); }); $('restart').onclick = () => restart();
 const restart = async () => { R?.destroy(); await boot(); await gpu(); };
 
@@ -290,7 +320,7 @@ function size() {
     $('stage').style.height = cssHeight + 'px';
   }
   const [w,h] = forced ?? [Math.max(1,cssWidth) * density, Math.max(1,cssHeight) * density];
-  const scale = forced ? 1 : Math.min(1, 4096 / Math.max(w,h), Math.sqrt(8294400 / (w*h))) * (quality?.scale ?? 1);
+  const scale = forced ? 1 : Math.min(1, 4096 / Math.max(w,h), Math.sqrt(8294400 / (w*h))) * (world?.scale ?? quality?.scale ?? 1);
   const width = Math.max(4, Math.round(w*scale)), height = Math.max(4, Math.round(h*scale));
   if (canvas.width !== width || canvas.height !== height) {
     canvas.width = width; canvas.height = height;
@@ -303,13 +333,13 @@ addEventListener('resize', () => { if (running) needsSize = true; else size(); }
 function start() { if (running) return; running = true; last = performance.now(); request = requestAnimationFrame(loop); }
 function loop(now) {
   if (!running) return;
-  /*dev*/ const t = performance.now();
+  const t = performance.now();
   const dt = (now - last) / 1000; last = now; acc += Math.min(Math.max(dt, 0), 0.1); // a long stall slows the clock instead of spiralling
   while (acc >= prog.meta.tick) { tick(); acc -= prog.meta.tick; }
   if (needsSize || density !== devicePixelRatio) size();
   if (!stopped && (vectorOnly || R.alive)) {
     const drawn = frame(acc / prog.meta.tick);
-    if (quality?.update(dt * 1000, R.gpuTimes.at(-1), drawn)) needsSize = true;
+    if (world?world.report(performance.now()-t,dt*1000):quality?.update(dt * 1000, R.gpuTimes.at(-1), drawn)) needsSize = true;
   }
   /*dev*/ wl.cpu.push(performance.now() - t); wl.intervals.push(dt * 1000); if (wl.cpu.length > 4000) { wl.cpu.shift(); wl.intervals.shift(); }
   request = requestAnimationFrame(loop);
@@ -318,9 +348,9 @@ function loop(now) {
 const wl = window.wl = {
   ready: false,
   /*dev:start*/
-  lost: 0, recovered: 0, cpu: [], intervals: [], get prog() { return prog; }, get renderScale() { return quality?.scale ?? 1; }, get trap() { return stopped; }, start, stop() { running = false; cancelAnimationFrame(request); }, step(n) { for (let i = 0; i < n; i++) tick(); }, frame, push: (...e) => queue.push(e), restart,
+  lost: 0, recovered: 0, cpu: [], intervals: [], get prog() { return prog; }, get renderScale() { return world?.scale??quality?.scale ?? 1; }, get trap() { return stopped; }, start, stop() { running = false; cancelAnimationFrame(request); }, step(n) { for (let i = 0; i < n; i++) tick(); }, frame, push: (...e) => queue.push(e), restart,
   opts(o) { const p = prog.meta.layout.opts.addr >> 2; if ('px' in o) prog.f32[p] = o.px; if ('cull' in o) prog.f32[p + 1] = o.cull; if ('lod' in o) prog.f32[p + 2] = o.lod; R?.redraw(); },
-  async pixels(alpha = 0) { if (!R) throw new Error('Vector scenes have no 3D pixels'); guard(() => prog.X.view(alpha, canvas.width, canvas.height)); drain(true); await prog.sections.detail?.request(true); return R.readback(clock + alpha * prog.meta.tick); },
+  async pixels(alpha = 0) { if (!R) throw new Error('Vector scenes have no 3D pixels'); world?.before();guard(() => prog.X.view(alpha, canvas.width, canvas.height)); drain(true); await prog.sections.detail?.request(true); return R.readback(clock + alpha * prog.meta.tick); },
   state(n) { const s = prog.meta.state[n], A = /i32|bool/.test(s.type) ? prog.i32 : prog.f32, v = Array.from(A.subarray(s.addr >> 2, (s.addr >> 2) + s.words)); return v.length === 1 ? v[0] : v; },
   hash() { const [a, b] = prog.meta.stateRange; let h = 2166136261; for (let i = a >> 2; i < b >> 2; i++) h = Math.imul(h ^ prog.i32[i], 16777619); return (h >>> 0).toString(16); },
   stats() { const p = prog.meta.layout.stats.addr >> 2, s = Array.from(prog.i32.subarray(p, p + 20)), v = k => ({ instances: s[k * 4], triangles: s[k * 4 + 1], draws: s[k * 4 + 2], nodes: s[k * 4 + 3] }); const views = prog.meta.output==='direct'?[v(0)]:[0, 1, 2, 3].map(v); if (prog.meta.reflection) views.push(v(4)); return { views, triangles: views.reduce((a,x)=>a+x.triangles,0), draws: views.reduce((a,x)=>a+x.draws,0), dynamic: prog.i32[prog.meta.layout.n_dyn.addr >> 2], lodPx: prog.f32[(prog.meta.layout.opts.addr >> 2) + 3] }; },

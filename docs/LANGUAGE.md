@@ -1,5 +1,7 @@
 # UnoriWorldLang reference
 
+See [GPU arrays, compute stages, clouds and world state](UNIVERSE.md), [spatial and camera libraries](SPATIAL.md) and [cinema controls](CINEMA.md) for optional world features.
+
 For the optional top-level presentation declaration, see the [syntax, types, defaults, units, contracts and migration guide](story/API.md) and [player protocol](story/HOST.md). Ordinary programs keep their existing entry points.
 
 UnoriWorldLang (`.wl`) describes a real-time 3D world: its geometry, materials, simulation, input, camera work and time.

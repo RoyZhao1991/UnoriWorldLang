@@ -349,7 +349,7 @@ export function createStory(spec,{io,ledger,bridge,validate}){
     }
   }
   enter(0);mark('start');
-  return {api,send,spec,clock,advance,get ledger(){return ledger;},get revision(){return revision;},
+  return {api,send,spec,clock,advance,capture,load,get ledger(){return ledger;},get revision(){return revision;},
     get chapter(){return chapters[chapter];},get rate(){return speed;},
     readInputs(keys){const v=io.inputs();return keys.map(k=>v[k]);},
     accepts:t=>alive&&t.generation===generation&&t.revision===revision&&t.branch===branch,

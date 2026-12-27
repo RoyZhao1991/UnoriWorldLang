@@ -1,5 +1,7 @@
 # UnoriWorldLang
 
+[GPU compute and clouds](docs/UNIVERSE.md) · [Space and camera](docs/SPATIAL.md) · [Optics](docs/CINEMA.md) · [Shader studies](docs/SHADERS.md) · [70 capabilities and measurements](docs/WORLD70.zh-CN.md)
+
 [Beijing Data Group demo](examples/beijing/index.html) · [Interactive presentations](docs/story/API.md) · [Delivery and test results](docs/story/ACCEPTANCE.md) · [Host protocol](docs/story/HOST.md)
 
 [简体中文](README.zh-CN.md) · [Language reference](docs/LANGUAGE.md) · [Verification scope](docs/IR.md) · [Measurements](REPORT.md) · [Apache-2.0](LICENSE)

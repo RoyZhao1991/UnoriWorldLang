@@ -1,0 +1,19 @@
+{
+  "node": "v22.22.2",
+  "arch": "arm64",
+  "platform": "darwin",
+  "source": 1048576,
+  "target": 610003,
+  "outputBytes": 15022924,
+  "objects": 100000,
+  "moved": 10000,
+  "visible": 2378,
+  "ms": {
+    "surface": 18.02,
+    "wire": 18.07,
+    "match": 312.02,
+    "insert": 404.8,
+    "relocate": 23.7,
+    "cull": 29.01
+  }
+}

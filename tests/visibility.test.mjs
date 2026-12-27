@@ -301,3 +301,33 @@ test('dynamic instance visibility agrees with a fresh frame through batch, bound
     }
   }
 });
+
+test('single direct batch compaction preserves general culling, cutoff, ordering and counts',()=>{
+  const source=`use s from "std/stock"
+material White display {surface(f){return Surface{normal:f.normal,albedo:vec3(1.0)}}}
+state n:i32=0
+on view(a){
+  camera{eye:vec3(a,0.0,8.0),look:vec3(a,0.0,0.0)}
+  for i in 0..n{
+    let scale=0.0002+f32(i%19)*0.004
+    draw s.Block with White at Transform{pos:vec3(f32(i%73)-36.0,0.0,0.0),scale:vec3(scale)}
+  }
+}`;
+  const make=opt=>{
+    const c=compile(mem,{...src(source),opt}),p=instantiate(c);p.init();
+    assert.equal(c.ir.funcs.some(f=>f.name==='rt.compact_visible'),opt);
+    assert.equal(c.meta.output,'direct');assert.equal(c.prog.batches.filter(b=>b.dynamic).length,1);
+    assert.equal(c.meta.meshes[0].lods.length,1);
+    const o=k=>c.meta.layout[k].addr>>2;
+    return (n,a,cull,px)=>{
+      p.i32[c.meta.state['main.n'].addr>>2]=n;
+      p.f32[o('opts')+1]=cull;p.f32[o('opts')]=px;p.view(a);
+      const v=p.i32[o('n_visible')];
+      const read=(key,size)=>p.i32.slice(o(key),o(key)+size);
+      return [v,read('stats',4),read('visible',v),read('morph',v),read('count',5*c.meta.batches.length),read('first',5*c.meta.batches.length)];
+    };
+  };
+  const fast=make(true),general=make(false);
+  for(const args of [[0,0,1,1],[512,0,1,1],[512,0,1,32],[512,0,0,32],[11,-33,1,1],[4096,10,1,6],[1,55,1,1],[0,0,1,1]])
+    assert.deepEqual(fast(...args),general(...args));
+});

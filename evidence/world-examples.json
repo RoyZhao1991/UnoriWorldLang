@@ -1,0 +1,275 @@
+{
+  "width": 1920,
+  "height": 1080,
+  "units": "ms",
+  "warmup": 12,
+  "frames": 60,
+  "runs": [
+    {
+      "name": "flux",
+      "ms": [
+        7.2,
+        7.5,
+        8.7,
+        6.1,
+        8.1,
+        8,
+        8.4,
+        7.6,
+        6.8,
+        6.9,
+        7.1,
+        7,
+        7.1,
+        6.7,
+        7.1,
+        7.1,
+        6.5,
+        6.7,
+        5.6,
+        7.3,
+        7.4,
+        6.7,
+        6.9,
+        6.6,
+        7,
+        7.4,
+        6.9,
+        7,
+        7,
+        7.3,
+        6.9,
+        7.1,
+        7.3,
+        7.2,
+        7.4,
+        6.7,
+        7.6,
+        6.5,
+        7,
+        8.6,
+        7.1,
+        7.3,
+        7.3,
+        7.9,
+        7.8,
+        7.7,
+        6.8,
+        6.8,
+        7.3,
+        6.8,
+        7.1,
+        6.8,
+        7.5,
+        7.1,
+        7.2,
+        7.2,
+        7.4,
+        7,
+        7.5,
+        7.3
+      ],
+      "device": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "description": "",
+        "fallback": false
+      },
+      "errors": [],
+      "trap": null,
+      "scale": 1,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "bytes": 494011352,
+      "cloud": {
+        "count": 131072,
+        "bytes": 12583312,
+        "steps": 72,
+        "density": 1,
+        "drawn": 131072,
+        "selected": null,
+        "queries": 0
+      },
+      "compute": {
+        "bytes": 12582920,
+        "uploaded": 292,
+        "downloaded": 0,
+        "dispatches": 147,
+        "sortPasses": 0
+      },
+      "geometry": {
+        "views": [
+          {
+            "instances": 1,
+            "triangles": 12,
+            "draws": 1,
+            "nodes": 0
+          },
+          {
+            "instances": 1,
+            "triangles": 12,
+            "draws": 1,
+            "nodes": 0
+          },
+          {
+            "instances": 1,
+            "triangles": 12,
+            "draws": 1,
+            "nodes": 0
+          },
+          {
+            "instances": 1,
+            "triangles": 12,
+            "draws": 1,
+            "nodes": 0
+          }
+        ],
+        "triangles": 48,
+        "draws": 4,
+        "dynamic": 1,
+        "lodPx": 1
+      },
+      "visual": {
+        "mean": 19.77,
+        "std": 32.69,
+        "colours": 2219
+      },
+      "motion": {
+        "meanAbs": 15.127,
+        "pctOver16": 22.679,
+        "max": 254,
+        "psnr": 18.81
+      },
+      "medianMs": 7.1,
+      "p95Ms": 8.1
+    },
+    {
+      "name": "cinema",
+      "ms": [
+        14.7,
+        15.5,
+        15,
+        14.4,
+        14.5,
+        14.8,
+        14.9,
+        16.6,
+        13.4,
+        14.6,
+        14.5,
+        14.6,
+        14.6,
+        12.8,
+        13.4,
+        14.7,
+        14.1,
+        14.1,
+        13.2,
+        13.4,
+        14.4,
+        13.7,
+        14.8,
+        13.7,
+        15.1,
+        14.8,
+        16.1,
+        15.9,
+        15,
+        13.6,
+        13.6,
+        16.4,
+        13.1,
+        17.2,
+        13.3,
+        14.3,
+        15.1,
+        14.3,
+        14.8,
+        13.6,
+        14.7,
+        13.2,
+        14.9,
+        16,
+        14.3,
+        14.7,
+        15.1,
+        14.8,
+        14.5,
+        14.8,
+        14.2,
+        13.8,
+        13.1,
+        13.6,
+        14.1,
+        13.8,
+        16.8,
+        13.3,
+        15,
+        13.8
+      ],
+      "device": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "description": "",
+        "fallback": false
+      },
+      "errors": [],
+      "trap": null,
+      "scale": 1,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "bytes": 730356960,
+      "cloud": null,
+      "compute": null,
+      "geometry": {
+        "views": [
+          {
+            "instances": 35,
+            "triangles": 25284,
+            "draws": 7,
+            "nodes": 7
+          },
+          {
+            "instances": 35,
+            "triangles": 1148,
+            "draws": 3,
+            "nodes": 5
+          },
+          {
+            "instances": 35,
+            "triangles": 1148,
+            "draws": 3,
+            "nodes": 5
+          },
+          {
+            "instances": 13,
+            "triangles": 272,
+            "draws": 3,
+            "nodes": 7
+          }
+        ],
+        "triangles": 27852,
+        "draws": 16,
+        "dynamic": 5,
+        "lodPx": 0.4000000059604645
+      },
+      "visual": {
+        "mean": 56.44,
+        "std": 36.65,
+        "colours": 1753
+      },
+      "motion": {
+        "meanAbs": 26.835,
+        "pctOver16": 32.636,
+        "max": 254,
+        "psnr": 16.11
+      },
+      "medianMs": 14.5,
+      "p95Ms": 16.4
+    }
+  ]
+}

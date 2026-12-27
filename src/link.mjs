@@ -1,6 +1,7 @@
 // Link the exact shader sent to the driver at build time. Names are local
 // to the compilation, never derived from untrusted file names.
 import { readFileSync } from 'node:fs';
+import {cinemaStages} from './cinema.mjs';
 import {lightShader} from './light.mjs';
 const skinShader=readFileSync(new URL('../runtime/rig.wgsl',import.meta.url),'utf8');
 const renderer = readFileSync(new URL('../runtime/spectral.wgsl',import.meta.url),'utf8')+'\n'+readFileSync(new URL('../runtime/render.wgsl',import.meta.url),'utf8');
@@ -110,7 +111,7 @@ function textureLayout(prog,meta,diags,light) {
 }
 
 export function link(prog,meta,diags,light) {
-  if (!meta.mats.length && !meta.sky && !prog.localFog && !meta.patches.length) return meta.code;
+  if (!prog.universe&&!prog.cinema&&!prog.cloud&&!prog.storage?.length && !meta.mats.length && !meta.sky && !prog.localFog && !meta.patches.length) return meta.code;
   const stages=prog.reflection ? ['vs','sh','fs','mv','mf'] : ['vs','sh','fs'];
   // Displacement and user varyings select the vertex program. Share it across
   // different surface finishes, including the entire depth-only pipeline.
@@ -243,13 +244,18 @@ fn grid_sample(start:u32,width:u32,height:u32,uv:vec2f)->vec4f {
     .replace(/\/\*planar\*\/([\s\S]*?)\/\*end-planar\*\//g,prog.reflection?'$1':'')
     .replace(/\/\*background\*\/([\s\S]*?)\/\*end-background\*\//g,meta.mats.some(m=>m.entry.fs && m.medium==='layer')?'$1':'')
     .replace(/\/\*display\*\/([\s\S]*?)\/\*end-display\*\//g,mixed?'$1':''):'';
-  const code = field + optics + lighting + rays + skin + images + pair + labels + lightShader(light) + '\n' + renderer
+  const cinema=prog.cinema && meta.output!=='direct';
+  const cells=(meta.cells??[]).map((b,i)=>{
+    b.binding=fieldBinding+1+i;
+    return '@group(0) @binding('+b.binding+') var<storage,read> '+b.id+':array<'+b.type+'>;\n';
+  }).join('');
+  const code = cells + field + optics + lighting + rays + skin + images + pair + labels + lightShader(light) + '\n' + renderer
     .replace(spotSections,prog.rt.spots?'$1':'')
     .replace(/\/\*particle\*\/([\s\S]*?)\/\*end-particle\*\//g,meta.optical.has('particle')?'$1':'')
-    .replace(/\/\*penumbra\*\/([\s\S]*?)\/\*end-penumbra\*\//g,prog.penumbra?'$1':'').replace(/\/\*mapped\*\/([\s\S]*?)\/\*end-mapped\*\//,meta.mapped?'$1':'').replace('/*deform*/',applySkin).replace('/*attr*/',(attrs?', @location(5) attr: vec4f':'')+(plane?', @location(6) plane: f32':'')).replace('U_COUNT', String(Math.max(1,prog.uniforms.length))) + '\n' + meta.code + patchKernel(meta.patches) + `\nfn user_sky(d: vec3f, lighting: bool) -> vec3f { return ${meta.sky ? meta.sky + (prog.sky.params.length === 2 ? '(d,lighting)' : '(d)') : 'mix(vec3f(0.02), vec3f(0.08, 0.1, 0.14), clamp(d.y * 0.5 + 0.5, 0.0, 1.0))'}; }\n` + vertexCode + meta.mats.filter(m=>m.entry.fs).map(m => `
+    .replace(/\/\*penumbra\*\/([\s\S]*?)\/\*end-penumbra\*\//g,prog.penumbra?'$1':'').replace(/\/\*mapped\*\/([\s\S]*?)\/\*end-mapped\*\//,meta.mapped?'$1':'').replace('/*deform*/',applySkin).replace('/*attr*/',(attrs?', @location(5) attr: vec4f':'')+(plane?', @location(6) plane: f32':'')+(cinema?', @location(7) previous: vec4f':'')).replace('U_COUNT', String(Math.max(1,prog.uniforms.length))) + '\n' + meta.code + patchKernel(meta.patches) + `\nfn user_sky(d: vec3f, lighting: bool) -> vec3f { return ${meta.sky ? meta.sky + (prog.sky.params.length === 2 ? '(d,lighting)' : '(d)') : 'mix(vec3f(0.02), vec3f(0.08, 0.1, 0.14), clamp(d.y * 0.5 + 0.5, 0.0, 1.0))'}; }\n` + vertexCode + meta.mats.filter(m=>m.entry.fs).map(m => `
 @fragment fn ${m.entry.fs}(o: VOut) -> ${meta.output==='direct'?'@location(0) vec4f':m.mask?'Porous':'Layers'} { ${footprint} let ray = F[4].xyz - o.world; let d = length(ray); let v = ray / d; let s = ${surface(m)};
   ${finish(m)}
-}${mirrorStages(m)}`).join('');
+}${mirrorStages(m)}`).join('')+(cinema?cinemaStages({mats:meta.mats,vertex,moved,footprint,surface,oit:prog.cinema.oit,mirrored:prog.reflection}):'');
 
   const error = checkSymbols(code,meta.mats.flatMap(m=>Object.values(m.entry)));
   if (error) diags.error('E0242',prog.materials[0]?.sp ?? [prog.main.file,0,0],error);

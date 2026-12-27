@@ -4,7 +4,8 @@ import { T } from './types.mjs';
 const num = v => { const s = String(Math.fround(v)); return Number.isFinite(v) ? (/[.e]/.test(s) ? s + 'f' : s + '.0f') : '0.0f'; };
 const TY = { f32: 'f32', i32: 'i32', bool: 'bool', vec2: 'vec2f', vec3: 'vec3f', vec4: 'vec4f', quat: 'vec4f' };
 
-export function emitWgsl(prog, diags, light) {
+export function emitWgsl(prog, diags, light, kernel=null) {
+  const reads=new Map();
   // Filtering and addressing are fixed by the declaration. Share a
   // sampler across pages and images, including non-colour channels.
   const samplers=[];
@@ -48,6 +49,10 @@ export function emitWgsl(prog, diags, light) {
       case 'int': return e.v > 2147483647 ? `bitcast<i32>(${e.v >>> 0}u)` : `${e.v}i`; case 'float': return num(e.v); case 'bool': return String(e.v); case 'color': return `vec3f(${e.v.map(num).join(', ')})`;
       case 'name': case 'member': {
         if (e.cv !== undefined) return num(e.cv); const s = e.ref;
+        if (s?.k==='storage') {
+          if(!reads.has(s))reads.set(s,'wl_cell_'+reads.size);
+          return reads.get(s);
+        }
         if (s?.k === 'local') return V(s.name);
         if (s?.k === 'const') { if (s.ty.k !== 'array') return `(${ex(s.decl.e)})`; const n = `c_${s.mod.id}_${s.name}`; if (!consts.has(n)) { consts.set(n, null); consts.set(n, `var<private> ${n}: ${ty(s.ty)} = ${arr(s.decl.e, s.ty)};`); } return n; }
         if (s?.k === 'uniform') { now?.slots.add(s.slot); const w = s.ty.words, b = `U[${s.slot}]${['', '.x', '.xy', '.xyz', ''][w]}`; return s.ty === T.i32 ? `bitcast<i32>(${b})` : s.ty === T.bool ? `(bitcast<i32>(${b}) != 0)` : b; }
@@ -55,7 +60,9 @@ export function emitWgsl(prog, diags, light) {
         if (e.name === 'tint' && e.a.ty.mod === prog.core) now.tint = true;
         return e.swz ? `${ex(e.a)}.${e.name}` : `${ex(e.a)}.${e.name}_`;
       }
-      case 'index': return `${ex(e.a)}[${ex(e.i)}]`;
+      case 'index':
+        if(e.a.ref?.k==='storage')return ex(e.a)+'[clamp('+ex(e.i)+',0i,'+(e.a.ty.n-1)+'i)]';
+        return `${ex(e.a)}[${ex(e.i)}]`;
       case 'un': return `(${e.op}${ex(e.a)})`;
       case 'bin': if (e.opfn) return `${fname(e.opfn)}(${ex(e.a)}, ${ex(e.b)})`; return `(${ex(e.a)} ${e.op} ${e.op === '<<' || e.op === '>>' ? `u32(${ex(e.b)})` : ex(e.b)})`;
       case 'ifx': return e.ty.k === 'struct' ? bad(e.sp, 'GPU `if` expressions cannot produce structs', 'use an `if` statement') : `select(${ex(e.b)}, ${ex(e.a)}, ${ex(e.c)})`;
@@ -165,6 +172,22 @@ export function emitWgsl(prog, diags, light) {
     for(const id of now.textures)args.push('image_'+id+': texture_2d<f32>');
     return `fn ${n}(${args.join(', ')}) -> ${result} ${body}`;
   };
+  if(kernel){
+    const {fn,name,target,rate}=kernel;
+    const call=fname(fn),dst=prog.storage.find(s=>s.name===target);
+    if(reads.size>7)bad(fn.sp,'a compute stage accepts at most seven read buffers');
+    const code=[
+      ...[2,3,4].map(i=>'fn safe_normalize'+i+'(v:vec'+i+'f)->vec'+i+'f{return v*inverseSqrt(max(dot(v,v),1e-37));}'),
+      'struct Stamp { step:i32, dt:f32 }',
+      '@group(0) @binding(0) var<uniform> stamp:Stamp;',
+      '@group(0) @binding(1) var<storage,read_write> dst:array<'+ty(fn.ret)+'>;',
+      ...[...reads].map(([s,id],i)=>'@group(0) @binding('+(2+i)+') var<storage,read> '+id+':array<'+ty(s.ty.el)+'>;'),
+      ...structs.values(), ...consts.values(), ...fns.values(),
+      '@compute @workgroup_size(64) fn run(@builtin(global_invocation_id) id:vec3u){',
+      ' if(id.x<'+dst.count+'u){dst[id.x]='+call+'('+['i32(id.x)','stamp.step','stamp.dt'].slice(0,fn.params.length).join(',')+');}}'
+    ].join('\n');
+    return {name,target,rate,reads:[...reads.keys()].map(s=>s.name),code};
+  }
   const core = n => ty(prog.core.syms.get(n).ty); core('Fragment'); core('Surface'); core('Vertex');
   const mats = prog.materials.map(m => ({ name: m.name, ...(m.decl.layer?{layer:m.decl.layer}:{}), ...(m.decl.medium ? {medium:m.decl.deep?'deep':'layer'}:{}), ...(m.decl.display ? {display:true}:{}), ...(m.fns.varying?{varying:fname(m.fns.varying)}:{}), ...(m.decl.blend ? {blend:true} : {}), ...(m.decl.twoSided ? {twoSided:true} : {}), surface: fname(m.fns.surface), displace: m.fns.displace ? fname(m.fns.displace) : null }));
   const patches = prog.meshes.filter(m=>m.patch).map(m=>({id:m.id, fn:fname(m.patch), indexed:!!m.decl.count}));
@@ -225,7 +248,7 @@ export function emitWgsl(prog, diags, light) {
       motion.local=other.slots;
   }
   const shown=prog.batches.filter(b=>b.reachable).map(b=>b.mat.decl.display);
-  const output=shown.some(Boolean) ? (!prog.sky&&!prog.reflection&&!prog.localFog&&shown.every(Boolean)?'direct':'mixed') : 'scene';
+  const output=shown.some(Boolean) ? (!prog.cloud&&!prog.cinema&&!prog.sky&&!prog.reflection&&!prog.localFog&&shown.every(Boolean)?'direct':'mixed') : 'scene';
   if(prog.program.transparent && output!=='direct' && (shown.length||prog.sky||prog.localFog))
     diags.error('E0242',[prog.main.file,0,1],'transparent output requires display materials without sky or reflection or local fog');
   const module = { optical, output, mapped, samplers, code: out.join('\n'), patches, mats, sky, skySlots, motion, clock, labels };
@@ -233,6 +256,20 @@ export function emitWgsl(prog, diags, light) {
     module.fields=[...fields.values()];
     if(prog.sky && readsField(reach(prog.sky)))module.fieldSky=true;
   }
+  if(prog.kernels?.length){
+    module.jobs=prog.kernels.map(k=>emitWgsl(prog,diags,light,k));
+    const byRate=new Map();
+    for(const [i,j] of module.jobs.entries()){
+      const r=byRate.get(j.target);
+      if(r&&r!==j.rate&&[r,j.rate].includes('frame')&&[r,j.rate].includes('tick'))
+        bad(prog.kernels[i].fn.sp,'simulation and render clocks cannot share an output');
+      if(j.rate==='tick'||j.rate==='frame')byRate.set(j.target,j.rate);
+    }
+    for(const [i,j] of module.jobs.entries())if(j.rate==='tick'&&j.reads.some(b=>byRate.get(b)==='frame'))
+      bad(prog.kernels[i].fn.sp,'a simulation kernel cannot depend on a render frame');
+  }
+  if(reads.size>6)bad(prog.main.decls.at(-1).sp,'surfaces share a maximum of six GPU storage inputs');
+  if(reads.size)module.cells=[...reads].map(([s,id])=>({id,name:s.name,type:ty(s.ty.el)}));
   module.code = link(prog,module,diags,light);
   return module;
 }

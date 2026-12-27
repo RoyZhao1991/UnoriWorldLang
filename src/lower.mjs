@@ -11,7 +11,7 @@ const cmp = (op, a, b) => B(op, 'i32', a, b);
 const LOOP_LIMIT = 1 << 24, EVQ = 256;
 const hasLoad = e => e.o === 'ld' || ['a', 'b', 'c'].some(k => e[k]?.o && hasLoad(e[k]));
 
-export function lower(prog, { bake = false, inspectParts = false } = {}) {
+export function lower(prog, { bake = false, inspectParts = false, compact = false } = {}) {
   const { core, rt } = prog, DT = Math.fround(1 / prog.program.tick_rate);
   const out = { funcs: [], sites: [], layout: {}, exports: {}, stateRange: null };
   // ---- memory layout (bytes)
@@ -142,6 +142,8 @@ export function lower(prog, { bake = false, inspectParts = false } = {}) {
     const c = e.call;
     if (c.k === 'fn') {
       const args = multi(e.args).flat();
+      // One dynamic batch and a single LOD in a camera-only program.
+      if (compact && c.fn===rtFn('cull')) return callFn(rtFn('compact_visible'),args);
       if (!bake || !c.fn.partId) return callFn(c.fn, args);
       // Validate once at the mount site. Component-wise scales are still
       // allowed on leaves, where a descendant cannot introduce shear.

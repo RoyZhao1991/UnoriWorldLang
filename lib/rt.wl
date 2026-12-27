@@ -281,6 +281,32 @@ fn classify(lo: vec3, hi: vec3) -> i32 {
   }
   return inside
 }
+fn compact_visible(_view:i32,lod_px:f32,k:f32,_blur:f32) {
+  // A single dynamic mesh without LODs is already in final draw order.
+  // Compact directly, preserving the same planes and pixel-size cutoff.
+  for j in 0..N_BATCH*LODS { count[j]=0; first[j]=0 }
+  if n_dyn==0 {
+    for j in 0..4 {stats[j]=0}
+    return
+  }
+  let slot=insts[0].batch*LODS
+  let start=n_visible
+  for i in 0..n_dyn {
+    let b=bounds[i]
+    if opts[1]<=0.0 || (sphere_visible(b) && b.w>=max(lod_px*max(length(b.xyz-cam.eye)-b.w,cam.near)/k,0.0)*0.5) {
+      visible[n_visible]=i
+      morph[n_visible]=0.0
+      n_visible+=1
+    }
+  }
+  let size=n_visible-start
+  for j in 0..N_BATCH*LODS {first[j]=if j<=slot {start} else {n_visible}}
+  count[slot]=size
+  stats[0]=size
+  stats[1]=size*lod_tris[batch_mesh[insts[0].batch]*LODS]
+  stats[2]=if size>0 {1} else {0}
+  stats[3]=0
+}
 fn cull(view: i32, lod_px: f32, k: f32, blur: f32) {
   let base = view * N_BATCH * LODS
   var tested = 0

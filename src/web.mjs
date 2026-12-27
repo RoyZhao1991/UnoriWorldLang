@@ -31,7 +31,7 @@ export function webPage({ wasm, meta, streaming, notices, release = false }, sto
     return `<script type="application/octet-stream" id="map-${id}">${bytes.toString('base64')}</script>`+
       (zip?`<script>embeddedImages[${id}]=unzip(inline(document.getElementById("map-${id}")));embeddedImages[${id}].catch(()=>{});</script>`:'');
   });
-  const vectorOnly = !meta.batches.length && !meta.sky && !meta.layout.fog_regions;
+  const vectorOnly = !meta.universe && !meta.batches.length && !meta.sky && !meta.layout.fog_regions;
   let src = runtime('host.js').replace(/^import .* from '\.\/([^']+)';$/gm, (_, name) => {
     if (!modules.includes(name)) throw new Error('Unknown runtime import ' + name);
     return '';
@@ -39,6 +39,7 @@ export function webPage({ wasm, meta, streaming, notices, release = false }, sto
   const scripts = modules.filter(n => (n!=='ports.js'||meta.ports||meta.presentation) && (!vectorOnly||n!=='render.js')).map(runtime);
   if (!vectorOnly) {
     scripts[scripts.length-1]=scripts.at(-1).replace("import {openDevice} from './device.js';",'');
+    scripts[scripts.length-1]=scripts.at(-1).replace("import {createCinema} from './cinema.js';",()=>meta.cinema?runtime('cinema.js'):'');
     const line = "import { patchCache } from './patches.js';";
     if (!scripts.at(-1).includes(line)) throw new Error('Missing patch runtime import');
     scripts[scripts.length-1] = scripts.at(-1).replace(line, () => runtime('patches.js'));
@@ -60,6 +61,11 @@ export function webPage({ wasm, meta, streaming, notices, release = false }, sto
   if(shaders.length && !meta.layout.fog_regions) {
     shaders[0]=shaders[0].replace(/\/\*local-fog\*\/[\s\S]*?\/\*end-local-fog\*\//g,'');
     scripts[scripts.length-1]=scripts.at(-1).replace(/\/\*local-fog-js\*\/[\s\S]*?\/\*end-local-fog-js\*\//,'');
+  }
+  if(meta.universe){
+    scripts.push(runtime('lineage.js'),runtime('spatial.js'),runtime('world.js'));
+    if(meta.compute)scripts.push(runtime('compute.js'));
+    if(meta.cloud)scripts.push(runtime('cloud.js'));
   }
   if(meta.presentation){
     const s=meta.presentation;

@@ -32,7 +32,7 @@ const USAGE = `UnoriWorldLang (wl)
   wl inspect <file.wl> [--ir|--wgsl|--proofs|--meta|--parts] [-O0]   compiler output (default: build report)`;
 
 export function serve(entry, { port = 0, ...options } = {}) {
-  const types = { html: 'text/html', js: 'text/javascript', wgsl: 'text/plain' }, files = { '/': 'index.html', '/host.js': 'host.js', '/quality.js': 'quality.js', '/vector.js': 'vector.js', '/textures.js':'textures.js', '/ink.js':'ink.js', '/ports.js':'ports.js', '/render.js': 'render.js', '/device.js':'device.js', '/rig.js':'rig.js', '/patches.js':'patches.js', '/post.wgsl': 'post.wgsl' };
+  const types = { html: 'text/html', js: 'text/javascript', wgsl: 'text/plain' }, files = { '/cinema.js':'cinema.js', '/': 'index.html', '/host.js': 'host.js', '/quality.js': 'quality.js', '/vector.js': 'vector.js', '/textures.js':'textures.js', '/ink.js':'ink.js', '/ports.js':'ports.js', '/render.js': 'render.js', '/device.js':'device.js', '/rig.js':'rig.js', '/patches.js':'patches.js', '/post.wgsl': 'post.wgsl' };
   // Keep one successful build. Compare content, including transitive
   // imports and external meshes, even after a same-size rapid edit.
   let cached;
@@ -59,7 +59,7 @@ export function serve(entry, { port = 0, ...options } = {}) {
     if(p==='/'){
       try{
         const build=program();
-        if(build.meta.presentation){srv.last=build;return send(200,'text/html; charset=utf-8',previewPage(build));}
+        if(build.meta.presentation||build.meta.universe){srv.last=build;return send(200,'text/html; charset=utf-8',previewPage(build));}
       }catch{/* Keep the existing diagnostic route for invalid source. */}
     }
     if (p === '/program.wasm') { try { const c = program(); srv.last = c; if (c.diags.list.length) console.log(c.diags.render()); return send(200, 'application/wasm', c.wasm); } catch (e) { console.error(e.message); return send(500, 'text/plain; charset=utf-8', e.message); } }

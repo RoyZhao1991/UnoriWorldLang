@@ -1,0 +1,76 @@
+{
+  "headless": {
+    "tests": 362,
+    "pass": 362,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "failures": []
+  },
+  "browser": {
+    "tests": 106,
+    "pass": 105,
+    "fail": 1,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "failures": [
+      "offline assemblies retain exact geometry, respond to input and reassemble in place"
+    ],
+    "detail": "impeller reset differed by at most 2 channel levels in the concurrent run. Two isolated reruns passed the original zero-error assertion."
+  },
+  "assemblyRecheck1": {
+    "tests": 1,
+    "pass": 1,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "failures": []
+  },
+  "assemblyRecheck2": {
+    "tests": 1,
+    "pass": 1,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "failures": []
+  },
+  "releaseChecks": {
+    "flux": {
+      "name": "WorldLang_流形_13万粒子.html",
+      "bytes": 228465,
+      "sha256": "7ee59d711806c11b7cf098a57f2d8f9be0555df8535f7f133b2bf3f0231c2db6",
+      "verified": "11 functions, 50 certificates (62108 clauses, 226 steps) in 63 ms",
+      "webGPUPreflight": true
+    },
+    "cinema": {
+      "name": "WorldLang_光学台.html",
+      "bytes": 291887,
+      "sha256": "0f6c864f4769a14dbfa72aff91817e5bca1a03bd2ec70459f7aa10043c7d88d1",
+      "verified": "14 functions, 51 certificates (67517 clauses, 267 steps) in 60 ms",
+      "webGPUPreflight": true
+    }
+  },
+  "offlineSmoke": [
+    "flux {",
+    "  at: 44,",
+    "  stable: true,",
+    "  frame: 58,",
+    "  native: 1,",
+    "  hit: '[\"参数曲线采样\",67639,0]',",
+    "  offline: true,",
+    "  resources: 0",
+    "} { mean: 33.2, std: 50.39, colours: 2508 }",
+    "cinema {",
+    "  at: 41,",
+    "  stable: true,",
+    "  frame: 53,",
+    "  native: 1,",
+    "  offline: true,",
+    "  resources: 0",
+    "} { mean: 58.28, std: 36.92, colours: 1388 }"
+  ]
+}

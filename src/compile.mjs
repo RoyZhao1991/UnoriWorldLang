@@ -247,8 +247,11 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
 
   // ---- stage 3: final module
   t = performance.now();
+  const dynamic=first.batches.filter(b=>b.dynamic);
+  const compact=opt && wgsl.output==='direct' && !order.length && dynamic.length===1 &&
+    dynamic[0].mesh.count===1 && info.lods[dynamic[0].mesh.id]===1;
   const over = { N_CONES:first.rt.spots?32:0, N_FOG:first.localFog?first.program.draws:0, VIEWS: wgsl.output==='direct'?1:first.reflection ? 5 : 4, N_STATIC: order.length, N_NODES: Math.max(1, nodes.length), N_MESH: N, N_BATCH: Math.max(1, batchMesh.length), BUDGET_TRIS: first.program.triangles, LOD_PX: first.program.lod_px };
-  const d3 = new Diags(), prog = check(entry, readFile, d3, over), fresh = () => lower(prog); let ir = fresh(), proof;
+  const d3 = new Diags(), prog = check(entry, readFile, d3, over), fresh = () => lower(prog,{compact}); let ir = fresh(), proof;
   lap('lower', t); t = performance.now(); if (opt) optimize(ir, passes); else { ir.stats = { irAfter: irSize(ir) }; classify(ir); } lap('optimize', t); t = performance.now();
   if (opt && verify) { // `verify` is supplied by verify/index.mjs; a check it cannot justify is kept, and any other refusal ships the unoptimized code
     const keep = new Set(); for (;;) {
@@ -273,6 +276,14 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
   const cat = (C, list, len) => { const o = new C(len); let p = 0; for (const x of list) { o.set(x, p); p += x.length; } return new Uint8Array(o.buffer); };
   const meta = { title: prog.program.title, aspect: prog.program.aspect, tick: ir.tickSeconds, budget: { frame_ms: prog.program.frame_ms, triangles: prog.program.triangles, draws: prog.program.draws }, lodPx: prog.program.lod_px, keys: Object.fromEntries(prog.keys), strings: prog.strings, materials: wgsl.mats, sky: wgsl.sky, skySlots: wgsl.skySlots, motion: wgsl.motion, clock: wgsl.clock,
     sourceInstances, clusters, nStatic: order.length, nodes: nodes.length, lodLevels: LODS, batches: batchMesh, meshes: table, vertices: nv, layout: pick, state: Object.fromEntries(Object.entries(L).filter(([k]) => k.startsWith('state:')).map(([k, v]) => [k.slice(6), v])), stateRange: ir.stateRange, sites: siteInfo(ir, d3) };
+  if(prog.universe||prog.cloud||prog.cinema||prog.storage.length){
+    meta.universe=prog.universe??{};
+    meta.rewind=ir.stateRange;
+    if(prog.cinema)meta.cinema=prog.cinema;
+    if(prog.cloud)meta.cloud=prog.cloud;
+    if(prog.storage.length)meta.compute={buffers:prog.storage.map(b=>b.source?{...b,addr:L['state:'+b.source].addr}:b),jobs:wgsl.jobs};
+    if(wgsl.cells)meta.cells=wgsl.cells;
+  }
   if(wgsl.fields){
     meta.fields=wgsl.fields.map(({name,base})=>({base,...L['state:'+name]}));
     meta.fieldBinding=wgsl.fieldBinding;

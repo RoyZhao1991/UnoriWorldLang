@@ -2,7 +2,7 @@ import { spline } from './spline.mjs';
 import { lex } from './lexer.mjs';
 
 export const RESERVED = new Set(['use', 'pub', 'const', 'state', 'uniform', 'struct', 'fn', 'on', 'let', 'var', 'if', 'else', 'while', 'for', 'in', 'return', 'break', 'continue', 'true', 'false', 'draw', 'place', 'emit', 'with']);
-const DECLS = new Set(['texture', 'input', 'output', 'use', 'pub', 'const', 'state', 'uniform', 'struct', 'fn', 'event', 'on', 'mesh', 'patch', 'spline', 'part', 'material', 'sky', 'timeline', 'world', 'program', 'presentation', '@']);
+const DECLS = new Set(['storage','compute','cinema','cloud','universe','texture', 'input', 'output', 'use', 'pub', 'const', 'state', 'uniform', 'struct', 'fn', 'event', 'on', 'mesh', 'patch', 'spline', 'part', 'material', 'sky', 'timeline', 'world', 'program', 'presentation', '@']);
 const PREC = { '||': 1, '&&': 2, '==': 3, '!=': 3, '<': 4, '<=': 4, '>': 4, '>=': 4, '|': 5, '^': 6, '&': 7, '<<': 8, '>>': 8, '+': 9, '-': 9, '*': 10, '/': 10, '%': 10 };
 const join = (a, b) => [a[0], a[1], b[2]];
 class Bail extends Error {}
@@ -302,6 +302,17 @@ export function parse(text, file, diags) {
       case 'sky': { const ps = params(false); const d = D({ k: 'sky', params: ps }); d.body = block(); return d; }
       case 'world': { const d = D({ k: 'world', params: [] }); d.body = block(); return d; }
 
+      case 'storage': {
+        const n=ident('storage name'); op(':');
+        const tyx=type(),source=eatId('from')?ident('CPU state').v:null;
+        return D({k:'storage', name:n.v, nsp:n.sp, tyx, source});
+      }
+      case 'compute': {
+        const n=ident('kernel name'),args=params(false),rate=ident('start, tick, frame or manual');
+        op('->');const dest=ident('output buffer');
+        return D({k:'compute',name:n.v,nsp:n.sp,params:args,rate:rate.v,target:dest.v,body:block()});
+      }
+      case 'cinema': case 'cloud': case 'universe':
       case 'presentation': {
         // Only literal values. Keep spans in the compiler for targeted edits and diagnostics.
         const spans=new Map(),units=new Map();
@@ -337,7 +348,7 @@ export function parse(text, file, diags) {
           const v=read();spans.set(path,join(start.sp,toks[p-1].sp));return v;
         }
         const file=eatId('from')?str('a local JSON file').v:null;
-        return D({k:'presentation',file,value:file?null:literal(''),spans,units});
+        return D({k:t.v,file,value:file?null:literal(''),spans,units});
       }
       case 'program': { const n = str('a title'); op('{'); const [fs] = fields(); return D({ k: 'program', title: n.v, fields: fs }); }
       case 'timeline': {

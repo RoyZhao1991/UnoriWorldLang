@@ -6,6 +6,11 @@ import {controls,mediumControls} from './surface.mjs';
 import {Diags} from './diag.mjs';
 
 const modules = {
+  planet: ['planet','Floating origins, nested frames and level of detail · 大世界 浮动原点 跨尺度 精度 资源预算','pure / view','docs/SPATIAL.md'],
+  change: ['change','Reversible C2 trajectories, local breakup and material transitions · 拆解 重组 转换 连续加速度','pure / compute / view','docs/SPATIAL.md'],
+  rigcam: ['cam','Arc length, framing, lens and collision constraints · 摄像机 轨道 取景 自动避障 稳定 对焦','pure / view','examples/flux/main.wl'],
+  layers: ['layers','Layered physical material and absorption · 分层材质 玻璃 透射','pure / surface','docs/CINEMA.md'],
+  shading: ['shade','Pixel footprint filters, distance functions and curl · 像素覆盖 窗格 抗锯齿 距离场 着色器','pure / surface / compute','docs/SHADERS.md'],
   morph: ['morph','Guided particle transitions · 粒子 造型 速度 弹性 混合 形态转换','simulation / view','examples/launch/main.wl'],
   optics: ['optic','Compute conductor reflectance, dielectric Fresnel and absorption. 折射率、金属、透射、吸收、清漆','pure / surface','examples/atelier/gt.wl'],
   light: ['field','Bake a diffuse light volume from static sources, walls and moving lights. 动态漫反射、间接光、色溢、体素、遮挡','world','examples/nightport/main.wl'],
@@ -56,6 +61,13 @@ function fieldsOf(type,source,schema={}){
 
 export function catalog(search='') {
   const query=search.trim().toLowerCase().replace(/^std\//,'');
+  if(['gpu','compute','storage','cloud','universe','cinema','shader','并行计算','粒子场','着色器'].includes(query))return [{
+    id:'compute',stage:'start / tick / frame / manual',description:'GPU stages, shared storage, particle clouds, HDR and record identity. 通用计算 粒子 数据溯源',
+    use:'storage pos:[vec4;1024]',example:'examples/flux/main.wl',
+    exports:[{signature:'compute seed(i) start -> pos {return vec4(f32(i),0.0,0.0,1.0)}'},
+      {signature:'cloud {count:1024,positions:"pos"}'},{signature:'universe {inspect:true,pauseKey:"Space"}'},
+      {signature:'cinema {taa:0.6,reflection:0.3}'}]
+  }];
   if(query&&['presentation','story','演示','图表','叙事','章节','ledger','账本','汇报'].includes(query))return [{
     id:'presentation',version:1,stage:'build / fixed tick / view',description:'离线章节、图表、精确数据与可控叙事',
     use:'presentation {chapters:[{id:"intro",title:"标题",duration:8s}]}',example:'examples/annual/main.wl',
