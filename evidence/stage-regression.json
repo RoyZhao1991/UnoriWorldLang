@@ -1,0 +1,104 @@
+{
+  "summary": "本轮完整回归中，496 项非浏览器测试全部通过，197 项浏览器测试中有 195 项当次通过。离线装配遇到 Chrome 启动超时，单独复验通过。资源预算测试暴露出启动失败后错误信息被设备重建覆盖的问题，运行时修正后通过了 14 项定向复测。最终版本又串行复测了含这两项在内的 16 项浏览器检查，全部通过。未在最后的启动修正后再跑一遍全部 693 项。",
+  "command": "npm test",
+  "fullRunBeforeStartupFix": [
+    {
+      "tests": 496,
+      "pass": 496,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "duration_ms": 76050.048709
+    },
+    {
+      "tests": 197,
+      "pass": 195,
+      "fail": 2,
+      "cancelled": 0,
+      "skipped": 0,
+      "duration_ms": 229336.758208
+    }
+  ],
+  "failures": [
+    {
+      "name": "offline assemblies retain exact geometry, respond to input and reassemble in place",
+      "reason": "Chrome startup timed out before the page was loaded"
+    },
+    {
+      "name": "03.08 live WL receives real patch, texture and indexed geometry allocations and enforces host bytes",
+      "reason": "A renderer retry on prewarm destruction overwrote the original geometryHostBytes error"
+    }
+  ],
+  "retests": [
+    {
+      "testSet": "assembly-alone",
+      "counts": {
+        "tests": 1,
+        "pass": 1,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "duration_ms": 7667.773167
+      },
+      "names": [
+        "offline assemblies retain exact geometry, respond to input and reassemble in place"
+      ]
+    },
+    {
+      "testSet": "fixed-boot",
+      "counts": {
+        "tests": 14,
+        "pass": 14,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "duration_ms": 21115.004792
+      },
+      "names": [
+        "every shot renders a lit, detailed image on a hardware adapter",
+        "the same film time gives the same pixels whether played, paused or sought",
+        "live playback, Space, arrows and the scrub bar work with real input",
+        "a frame whose inputs did not change costs no GPU work and stays on screen; any change draws again",
+        "a trap shows the source position; restarting recovers",
+        "losing the GPU device rebuilds the renderer and keeps the program state",
+        "an even floor shades smoothly at 1080p: occlusion draws no bands on slanted surfaces",
+        "only inputs to displacement invalidate the shadow and depth caches",
+        "per-instance colour keeps depth unless a transform or tint-driven position moves",
+        "animated fog only rebuilds the camera depth passes when it drives shafts",
+        "offline patches on WebGPU, cached levels, folds, reflection, input and device recovery",
+        "crossing each parametric level keeps normals and UV detail continuous on screen",
+        "03.08 live WL receives real patch, texture and indexed geometry allocations and enforces host bytes",
+        "03.08 detail pending excludes a cancelled page, a failed page and an earlier attempt after retry"
+      ]
+    },
+    {
+      "testSet": "settled",
+      "counts": {
+        "tests": 16,
+        "pass": 16,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "duration_ms": 25213.525292
+      },
+      "names": [
+        "offline assemblies retain exact geometry, respond to input and reassemble in place",
+        "Continuum on WebGPU renders at t=0, tracks a clicked sample and replays the checkpoint",
+        "07.06 real GPU shades all 4096 authored lights and never treats 48 inline slots as the cluster limit",
+        "07.06 dense moving lights, visible contact blocker, offscreen source support and replay",
+        "07.06 moving shadow is cast by a WL mesh beyond the screen edge",
+        "04.04 reconstruct both imported meshes, preserve holes, and replay the same phase",
+        "07.03 rays share placed and drawn geometry outside the view and refresh only on change",
+        "07.03 capacity failure is explicit before a clipped scene can be rendered",
+        "07.02 offscreen emission moves, is occluded and persists across a camera change",
+        "a rejected light edit cannot leave stale secondary transforms on the next valid frame",
+        "07.02 a visible card requires both offscreen segments, with independent blocker, material and camera controls",
+        "03.08 live WL receives real patch, texture and indexed geometry allocations and enforces host bytes",
+        "03.08 detail pending excludes a cancelled page, a failed page and an earlier attempt after retry",
+        "07.03 evaluates a WL surface at the reflected intersection using UVs, ray direction, tint, local position and a live uniform",
+        "07.03 emitted WL surface works in an offline release, including private renamed helper functions",
+        "07.03 traced sunlight on a reflected nonemissive material responds to its normal, intensity and a real blocker"
+      ]
+    }
+  ]
+}
