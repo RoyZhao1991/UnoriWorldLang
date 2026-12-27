@@ -1,0 +1,46 @@
+{
+  "name": "经营预算",
+  "key": "id",
+  "source": {"id":"annual-plan","version":1,"asOf":"2025-12-31T00:00:00Z"},
+  "periods": {
+    "prior": ["2025-01-01","2025-12-31"],
+    "budget": ["2026-01-01","2026-12-31"]
+  },
+  "columns": {
+    "id": {"type":"text"},
+    "region": {"type":"text"},
+    "product": {"type":"text"},
+    "priorRevenue": {"type":"decimal","unit":"万元","currency":"CNY","scale":6,"period":"prior","min":"0"},
+    "priorCost": {"type":"decimal","unit":"万元","currency":"CNY","scale":6,"period":"prior","min":"0"},
+    "revenue": {"type":"decimal","unit":"万元","currency":"CNY","scale":6,"period":"budget","min":"0"},
+    "baseCost": {"type":"decimal","unit":"万元","currency":"CNY","scale":6,"period":"budget","min":"0"}
+  },
+  "params": {
+    "rise": {"type":"percent","scale":4,"value":"0","min":"-100","max":"1000"},
+    "settled": {"type":"bool","value":false},
+    "firstShare": {"type":"percent","scale":4,"value":"40","min":"0","max":"100"}
+  },
+  "formulas": {
+    "priorProfit": {"expr":["-","priorRevenue","priorCost"],"scale":6},
+    "baseProfit": {"expr":["-","revenue","baseCost"],"scale":6},
+    "h1Revenue": {"expr":["share","revenue","firstShare"],"scale":6},
+    "h2Revenue": {"expr":["-","revenue","h1Revenue"],"scale":6},
+    "h1Base": {"expr":["share","baseCost","firstShare"],"scale":6},
+    "h2Base": {"expr":["-","baseCost","h1Base"],"scale":6},
+    "h1Cost": {"expr":["if","settled","h1Base",["adjust","h1Base","rise"]],"scale":6},
+    "h2Cost": {"expr":["adjust","h2Base","rise"],"scale":6},
+    "h1Profit": {"expr":["-","h1Revenue","h1Cost"],"scale":6},
+    "h2Profit": {"expr":["-","h2Revenue","h2Cost"],"scale":6},
+    "cost": {"expr":["+","h1Cost","h2Cost"],"scale":6},
+    "profit": {"expr":["-","revenue","cost"],"scale":6},
+    "delta": {"expr":["-","profit","baseProfit"],"scale":6},
+    "margin": {"expr":["ratio","profit","revenue"],"scale":4,"aggregate":"formula","zero":"null"},
+    "growth": {"expr":["growth","profit","priorProfit"],"scale":4,"aggregate":"formula","zero":"null"}
+  },
+  "rows": [
+    {"id":"EA","region":"东区","product":"A","priorRevenue":"400","priorCost":"250","revenue":"500","baseCost":"300"},
+    {"id":"EB","region":"东区","product":"B","priorRevenue":"300","priorCost":"200","revenue":"400","baseCost":"250"},
+    {"id":"WA","region":"西区","product":"A","priorRevenue":"300","priorCost":"200","revenue":"350","baseCost":"250"},
+    {"id":"WB","region":"西区","product":"B","priorRevenue":"200","priorCost":"150","revenue":"250","baseCost":"200"}
+  ]
+}
