@@ -86,3 +86,26 @@ test('all effect paths respect empty input, cap workloads and reuse the same ins
     assert.equal(sample({progress:.4,budget:512}).instances,active.instances);
   }
 });
+
+test('04.01 inward and outward forces, swirl, wind and drag are independently controllable',()=>{
+  const p=run(`use m from "std/morph"
+    use motion from "std/motion"
+    state inward:vec3=vec3(0.0)
+    state outward:vec3=vec3(0.0)
+    state swirl:vec3=vec3(0.0)
+    state end:vec3=vec3(0.0)
+    on start{
+      let origin=vec3(0.0)
+      let a=vec3(1.0,0.0,0.0)
+      let z=vec3(0.0,0.0,1.0)
+      inward=m.field(a,origin,origin,2.0,1.0,origin)
+      outward=m.field(a,origin,origin,-2.0,1.0,origin)
+      swirl=m.field(a,origin,z,0.0,1.0,z)
+      end=m.flight(motion.Point{pos:origin,velocity:a},vec3(0.0,-1.0,0.0),2.0,1.0).velocity
+    }`);
+  assert.deepEqual(p.state('main.inward'),[-1,0,0]);
+  assert.deepEqual(p.state('main.outward'),[1,0,0]);
+  assert.deepEqual(p.state('main.swirl'),[0,.5,1]);
+  assert.ok(Math.abs(p.state('main.end')[0]-Math.exp(-2))<1e-5);
+  assert.ok(p.state('main.end')[1]<0);
+});

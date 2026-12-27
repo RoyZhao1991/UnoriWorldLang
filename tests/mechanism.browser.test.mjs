@@ -86,7 +86,9 @@ test('offline gearbox: depth, capture, cancellation, material, hand-off, branch,
   await ok('jump',{key:'open',at:6.72});
   await ok('pause');
   await ok('set',{changes:{rpm:0},units:{rpm:'rpm'}});
-  await until('o.positions[1]>.97 && o.velocities.every(v=>v===0)');
+  // Pausing narration does not freeze the independent camera spring.
+  // Snapshot only after all four springs have reached their exact targets.
+  await until('o.positions[1]>.97 && o.velocities.every(v=>v===0) && o.cameraSettled');
   await ok('focus',{key:'gear'});
   await ok('select',{key:'gear'});
   await ok('save',{key:'maintenance'});

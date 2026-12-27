@@ -84,6 +84,7 @@ output coverPoint:vec2=vec2(0.0)
 output gearPoint:vec2=vec2(0.0)
 output followerPoint:vec2=vec2(0.0)
 output cameraEye:vec3=vec3(0.0)
+output cameraSettled:bool=false
 output actions:i32=0
 
 fn center(id:i32)->vec3 {
@@ -193,7 +194,9 @@ on tick(dt) {
   let e=if keyboardSplit {1.0} else {saturate(explode)}
   activePart=focus
   let extra=saturate(travel)
-  framing=mech.rail(framing,if focus>0 {1.0} else {e},vec2(0.0,1.0),1.0,120.0,1.0,0.0,dt)
+  let frameGoal=if focus>0 {1.0} else {e}
+  framing=mech.rail(framing,frameGoal,vec2(0.0,1.0),1.0,120.0,1.0,0.0,dt)
+  cameraSettled=framing.y==0.0 && framing.x==frameGoal
   let a=if focus==2 {1.52+0.54*extra} else {1.0*e}
   let b=if focus==3 {1.44+0.62*extra} else {0.62*e}
   let c=if focus==1 {2.50+0.6*extra} else {max(HOME+1.99*e,a+0.70*smoothstep(0.0,1.0,a))}

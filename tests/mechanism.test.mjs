@@ -160,3 +160,16 @@ test('identical input logs reproduce component states across both optimizer sett
   }
   assert.deepEqual(trace(c),trace(compile(scene,{opt:false})));
 });
+
+test('the camera spring settles independently after the parts stop, then remains bit-stable',()=>{
+  const {api,step}=machine();
+  api.write({explode:.995,rpm:0});
+  let early=false,stable=null;
+  for(let i=0;i<400;i++){
+    const r=step();
+    if(!r.cameraSettled && r.velocities.every(v=>v===0)) early=true;
+    if(r.cameraSettled && r.velocities.every(v=>v===0)) {stable=r;break;}
+  }
+  assert.ok(early && stable);
+  assert.deepEqual(step(120).cameraEye,stable.cameraEye);
+});
