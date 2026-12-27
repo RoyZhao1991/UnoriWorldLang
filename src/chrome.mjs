@@ -8,8 +8,11 @@ import { pathToFileURL } from 'node:url';
 const CHROME = process.env.CHROME ?? ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/Applications/Chromium.app/Contents/MacOS/Chromium', '/usr/bin/google-chrome', '/usr/bin/chromium', 'C:/Program Files/Google/Chrome/Application/chrome.exe'].find(existsSync);
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
-export async function launch({ width = 1280, height = 720, software = false, developer = true, flags = [] } = {}) {
-  if (!CHROME) throw new Error('Chrome not found; set CHROME=/path/to/chrome');
+// A competing browser startup can leave Chrome silent before the DevTools
+// endpoint exists. Retry that stage only. Never replay page or scene actions.
+class StartupError extends Error {}
+async function startBrowser(args, timeout) {
+  const {width,height,software,developer,flags} = args;
   const profile = mkdtempSync(join(tmpdir(), 'worldlang-chrome-'));
   const {WL_KEY_PASS, ...env} = process.env;
   const child = spawn(CHROME, ['--headless=new', '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--mute-audio', ...flags, ...(developer ? ['--enable-webgpu-developer-features'] : []), ...(software ? ['--use-webgpu-adapter=swiftshader', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-unsafe-webgpu', '--disable-gpu-watchdog'] : []), `--window-size=${width},${height}`, `--user-data-dir=${profile}`, '--remote-debugging-port=0', 'about:blank'], { env, stdio: ['ignore', 'ignore', 'pipe'] });
@@ -17,20 +20,9 @@ export async function launch({ width = 1280, height = 720, software = false, dev
   // Crash reporting and updater descendants can inherit stderr long after
   // the browser exits. Own the pipe for exactly the browser's lifetime.
   child.once('exit', () => child.stderr.destroy());
-  const base = await new Promise((ok, no) => {
-    let s = '';
-    child.stderr.on('data', d => {
-      if (s === null) return;
-      s = (s + d).slice(-4096);
-      const m = /DevTools listening on ws:\/\/([^/]+)\//.exec(s);
-      if (m) { ok(m[1]); s = null; }
-    });
-    child.once('error',no);
-    child.once('exit', () => { if (s !== null) no(new Error('Chrome exited early: '+s.slice(-500))); });
-  });
   const close = async () => {
     process.off('exit', reap);
-    if (child.exitCode === null && child.signalCode === null) {
+    if (child.pid && child.exitCode === null && child.signalCode === null) {
       const gone = new Promise(r => child.once('exit', r));
       child.kill();
       const timer = setTimeout(() => child.kill('SIGKILL'), 3000);
@@ -40,8 +32,58 @@ export async function launch({ width = 1280, height = 720, software = false, dev
     // A renderer can finish flushing its profile after the browser process exits.
     await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   };
+  try {
+    const base = await new Promise((resolve, reject) => {
+      let tail = '';
+      const finish = (fn, value) => {
+        clearTimeout(timer);
+        child.stderr.off('data', read);
+        child.off('exit', early);
+        child.off('error', fail);
+        child.stderr.resume();
+        fn(value);
+      };
+      const fail = err => finish(reject, err);
+      const early = () => fail(new StartupError('Chrome exited early: ' + tail.slice(-500)));
+      const read = data => {
+        tail = (tail + data).slice(-4096);
+        const match = /DevTools listening on ws:\/\/([^/]+)\//.exec(tail);
+        if (match) finish(resolve, match[1]);
+      };
+      const timer = setTimeout(() => fail(new StartupError(`Chrome did not publish its DevTools endpoint in ${timeout} ms: ${tail.slice(-500)}`)), timeout);
+      child.stderr.on('data', read);
+      child.once('error', fail);
+      child.once('exit', early);
+    });
+    return {base, close};
+  } catch (err) {
+    await close();
+    throw err;
+  }
+}
+
+export async function launch({ width = 1280, height = 720, software = false, developer = true, flags = [], startupTimeout = 20000 } = {}) {
+  if (!CHROME) throw new Error('Chrome not found; set CHROME=/path/to/chrome');
+  const args = {width,height,software,developer,flags};
+  const {base,close} = await startBrowser(args, startupTimeout).catch(err => {
+    if (!(err instanceof StartupError)) throw err;
+    return startBrowser(args, startupTimeout);
+  });
   const page = async url => {
-    const t = await (await fetch(`http://${base}/json/new?about:blank`, { method: 'PUT' })).json(), ws = new WebSocket(t.webSocketDebuggerUrl); await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
+    const response = await fetch(`http://${base}/json/new?about:blank`, {
+      method: 'PUT', signal: AbortSignal.timeout(startupTimeout),
+    });
+    if (!response.ok) throw Error('DevTools target creation returned HTTP ' + response.status);
+    const target = await response.json();
+    const ws = new WebSocket(target.webSocketDebuggerUrl);
+    await new Promise((ok,no) => {
+      const timer = setTimeout(() => {
+        no(Error(`DevTools WebSocket did not open in ${startupTimeout} ms`));
+        ws.close();
+      }, startupTimeout);
+      ws.onopen = () => { clearTimeout(timer); ok(); };
+      ws.onerror = () => { clearTimeout(timer); no(Error('DevTools WebSocket failed to open')); };
+    });
     let id = 0; const pend = new Map(), log = [];
     ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id) { const p = pend.get(d.id); pend.delete(d.id); d.error ? p.no(new Error(d.error.message)) : p.ok(d.result); } else if (d.method === 'Runtime.consoleAPICalled') log.push({ type: d.params.type, text: d.params.args.map(a => a.value ?? a.description).join(' ') }); else if (d.method === 'Runtime.exceptionThrown') log.push({ type: 'exception', text: d.params.exceptionDetails.exception?.description ?? d.params.exceptionDetails.text }); };
     const cdp = (method, params = {}, limit = 30000) => new Promise((ok, no) => {
