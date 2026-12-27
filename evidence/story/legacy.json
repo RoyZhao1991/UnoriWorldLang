@@ -1,0 +1,450 @@
+{
+  "baseline": "178fb66a281f098f6f5b1e0495683ca60458fc34",
+  "kind": "private fixture regression, no model invocation",
+  "node": "v22.22.2",
+  "method": "Original desktop/GPU and original narrow/vector source. Local title and left inset edit per variant. Manual clock, native quality, offline Chrome, DPR 1.",
+  "builds": {
+    "desktop": {
+      "filesEdited": 1,
+      "linesEdited": 1,
+      "objectsEdited": 1,
+      "originalLineBytes": 149,
+      "editedLineBytes": 71,
+      "baseline_original": {
+        "verified": true,
+        "functions": 42,
+        "htmlBytes": 255788,
+        "wasmBytes": 376809
+      },
+      "baseline_edited": {
+        "verified": true,
+        "functions": 42,
+        "htmlBytes": 255808,
+        "wasmBytes": 376834
+      },
+      "candidate_original": {
+        "verified": true,
+        "functions": 43,
+        "htmlBytes": 259293,
+        "wasmBytes": 377012
+      },
+      "candidate_edited": {
+        "verified": true,
+        "functions": 43,
+        "htmlBytes": 259317,
+        "wasmBytes": 377037
+      }
+    },
+    "phone": {
+      "filesEdited": 1,
+      "linesEdited": 1,
+      "objectsEdited": 1,
+      "originalLineBytes": 75,
+      "editedLineBytes": 71,
+      "baseline_original": {
+        "verified": true,
+        "functions": 33,
+        "htmlBytes": 100419,
+        "wasmBytes": 165524
+      },
+      "baseline_edited": {
+        "verified": true,
+        "functions": 33,
+        "htmlBytes": 100435,
+        "wasmBytes": 165520
+      },
+      "baseline_adapted": {
+        "verified": true,
+        "functions": 33,
+        "htmlBytes": 100355,
+        "wasmBytes": 165520
+      },
+      "candidate_original": {
+        "verified": true,
+        "functions": 33,
+        "htmlBytes": 103332,
+        "wasmBytes": 165752
+      },
+      "candidate_edited": {
+        "verified": true,
+        "functions": 33,
+        "htmlBytes": 103344,
+        "wasmBytes": 165748
+      },
+      "candidate_adapted": {
+        "verified": true,
+        "functions": 33,
+        "htmlBytes": 103260,
+        "wasmBytes": 165748
+      }
+    }
+  },
+  "views": {
+    "desktopHD": {
+      "viewport": [
+        1920,
+        1080
+      ],
+      "pointer": "mouse",
+      "events": [
+        "open",
+        "next",
+        "next",
+        "next",
+        "next",
+        "close",
+        "play",
+        "pause",
+        "Digit1",
+        "Digit2",
+        "Digit3"
+      ],
+      "edited": {
+        "stagePx": [
+          1920,
+          1080
+        ],
+        "overview": {
+          "screens": 1,
+          "labels": 65,
+          "minFontPx": 20.71,
+          "medianFontPx": 23.01,
+          "under12px": 0,
+          "outside": 0,
+          "possibleOverlaps": 0
+        },
+        "overviewStdDev": 36.51,
+        "reading": {
+          "screens": 5,
+          "labels": 126,
+          "minFontPx": 25.5,
+          "medianFontPx": 30,
+          "under12px": 0,
+          "outside": 0,
+          "possibleOverlaps": 0
+        },
+        "other": {
+          "screens": 4,
+          "labels": 175,
+          "minFontPx": 20.71,
+          "medianFontPx": 24.9,
+          "under12px": 0,
+          "outside": 0,
+          "possibleOverlaps": 0
+        }
+      },
+      "comparisons": {
+        "baseline_original__candidate_original": {
+          "statesMatched": 10,
+          "changedTitles": 0,
+          "changedTitlePixels": 0,
+          "changedBeyondTitle": 0,
+          "outsideMax": 0,
+          "unchangedFrames": 10,
+          "maxChannelDifference": 0,
+          "maxPercentOver16": 0
+        },
+        "baseline_edited__candidate_edited": {
+          "statesMatched": 10,
+          "changedTitles": 0,
+          "changedTitlePixels": 0,
+          "changedBeyondTitle": 0,
+          "outsideMax": 0,
+          "unchangedFrames": 10,
+          "maxChannelDifference": 0,
+          "maxPercentOver16": 0
+        },
+        "candidate_original__candidate_edited": {
+          "statesMatched": 10,
+          "changedTitles": 2,
+          "changedTitlePixels": 41294,
+          "changedBeyondTitle": 57,
+          "outsideMax": 16,
+          "unchangedFrames": 8,
+          "maxChannelDifference": 0,
+          "maxPercentOver16": 0
+        },
+        "baseline_original__baseline_edited": {
+          "statesMatched": 10,
+          "changedTitles": 2,
+          "changedTitlePixels": 41294,
+          "changedBeyondTitle": 57,
+          "outsideMax": 16,
+          "unchangedFrames": 8,
+          "maxChannelDifference": 0,
+          "maxPercentOver16": 0
+        }
+      }
+    },
+    "desktop": {
+      "viewport": [
+        1280,
+        720
+      ],
+      "pointer": "mouse",
+      "events": [
+        "open",
+        "next",
+        "next",
+        "next",
+        "next",
+        "close",
+        "play",
+        "pause",
+        "Digit1",
+        "Digit2",
+        "Digit3"
+      ],
+      "edited": {
+        "stagePx": [
+          1280,
+          720
+        ],
+        "overview": {
+          "screens": 1,
+          "labels": 65,
+          "minFontPx": 13.81,
+          "medianFontPx": 15.34,
+          "under12px": 0,
+          "outside": 0,
+          "possibleOverlaps": 0
+        },
+        "overviewStdDev": 35.21,
+        "reading": {
+          "screens": 5,
+          "labels": 126,
+          "minFontPx": 17,
+          "medianFontPx": 20,
+          "under12px": 0,
+          "outside": 0,
+          "possibleOverlaps": 0
+        },
+        "other": {
+          "screens": 4,
+          "labels": 175,
+          "minFontPx": 13.81,
+          "medianFontPx": 16.6,
+          "under12px": 0,
+          "outside": 0,
+          "possibleOverlaps": 0
+        }
+      },
+      "comparisons": {
+        "baseline_original__candidate_original": {
+          "statesMatched": 10,
+          "changedTitles": 0,
+          "changedTitlePixels": 0,
+          "changedBeyondTitle": 0,
+          "outsideMax": 0,
+          "unchangedFrames": 10,
+          "maxChannelDifference": 0,
+          "maxPercentOver16": 0
+        },
+        "baseline_edited__candidate_edited": {
+          "statesMatched": 10,
+          "changedTitles": 0,
+          "changedTitlePixels": 0,
+          "changedBeyondTitle": 0,
+          "outsideMax": 0,
+          "unchangedFrames": 10,
+          "maxChannelDifference": 0,
+          "maxPercentOver16": 0
+        },
+        "candidate_original__candidate_edited": {
+          "statesMatched": 10,
+          "changedTitles": 2,
+          "changedTitlePixels": 20660,
+          "changedBeyondTitle": 4,
+          "outsideMax": 1,
+          "unchangedFrames": 8,
+          "maxChannelDifference": 0,
+          "maxPercentOver16": 0
+        },
+        "baseline_original__baseline_edited": {
+          "statesMatched": 10,
+          "changedTitles": 2,
+          "changedTitlePixels": 20660,
+          "changedBeyondTitle": 4,
+          "outsideMax": 1,
+          "unchangedFrames": 8,
+          "maxChannelDifference": 0,
+          "maxPercentOver16": 0
+        }
+      }
+    },
+    "phone": {
+      "viewport": [
+        390,
+        844
+      ],
+      "pointer": "touch",
+      "events": [
+        "open",
+        "next",
+        "next",
+        "next",
+        "next",
+        "close",
+        "play",
+        "pause",
+        "Digit1",
+        "Digit2",
+        "Digit3"
+      ],
+      "edited": {
+        "stagePx": [
+          390,
+          709.08
+        ],
+        "overview": {
+          "screens": 1,
+          "labels": 42,
+          "minFontPx": 9.78,
+          "medianFontPx": 11,
+          "under12px": 27,
+          "outside": 0,
+          "possibleOverlaps": 0
+        },
+        "overviewStdDev": 34.68,
+        "reading": {
+          "screens": 5,
+          "labels": 127,
+          "minFontPx": 13.49,
+          "medianFontPx": 14.77,
+          "under12px": 0,
+          "outside": 0,
+          "possibleOverlaps": 0
+        },
+        "other": {
+          "screens": 4,
+          "labels": 124,
+          "minFontPx": 9.78,
+          "medianFontPx": 12.45,
+          "under12px": 53,
+          "outside": 0,
+          "possibleOverlaps": 0
+        }
+      },
+      "adapted": {
+        "stagePx": [
+          390,
+          709.08
+        ],
+        "overview": {
+          "screens": 1,
+          "labels": 42,
+          "minFontPx": 12.06,
+          "medianFontPx": 12.06,
+          "under12px": 0,
+          "outside": 0,
+          "possibleOverlaps": 0
+        },
+        "overviewStdDev": 37.44,
+        "reading": {
+          "screens": 5,
+          "labels": 127,
+          "minFontPx": 13.49,
+          "medianFontPx": 14.77,
+          "under12px": 0,
+          "outside": 0,
+          "possibleOverlaps": 0
+        },
+        "other": {
+          "screens": 4,
+          "labels": 124,
+          "minFontPx": 12.06,
+          "medianFontPx": 12.45,
+          "under12px": 0,
+          "outside": 0,
+          "possibleOverlaps": 0
+        }
+      },
+      "comparisons": {
+        "baseline_original__candidate_original": {
+          "statesMatched": 10,
+          "changedTitles": 0,
+          "changedTitlePixels": 0,
+          "changedBeyondTitle": 0,
+          "outsideMax": 0,
+          "unchangedFrames": 10,
+          "maxChannelDifference": 0,
+          "maxPercentOver16": 0
+        },
+        "baseline_edited__candidate_edited": {
+          "statesMatched": 10,
+          "changedTitles": 0,
+          "changedTitlePixels": 0,
+          "changedBeyondTitle": 0,
+          "outsideMax": 0,
+          "unchangedFrames": 10,
+          "maxChannelDifference": 0,
+          "maxPercentOver16": 0
+        },
+        "candidate_original__candidate_edited": {
+          "statesMatched": 10,
+          "changedTitles": 2,
+          "changedTitlePixels": 3884,
+          "changedBeyondTitle": 0,
+          "outsideMax": 0,
+          "unchangedFrames": 8,
+          "maxChannelDifference": 0,
+          "maxPercentOver16": 0
+        },
+        "baseline_original__baseline_edited": {
+          "statesMatched": 10,
+          "changedTitles": 2,
+          "changedTitlePixels": 3884,
+          "changedBeyondTitle": 0,
+          "outsideMax": 0,
+          "unchangedFrames": 8,
+          "maxChannelDifference": 0,
+          "maxPercentOver16": 0
+        },
+        "baseline_adapted__candidate_adapted": {
+          "statesMatched": 10,
+          "changedTitles": 0,
+          "changedTitlePixels": 0,
+          "changedBeyondTitle": 0,
+          "outsideMax": 0,
+          "unchangedFrames": 10,
+          "maxChannelDifference": 0,
+          "maxPercentOver16": 0
+        }
+      }
+    }
+  },
+  "candidate": "509062ec99ca0879a47b589486d91164c284c5ca",
+  "limits": "One legacy fixture. Touch emulation only. Reading body equality excludes whitespace and navigation. Overlap uses text boxes (>2 x 3 CSS px), viewport edge tolerance 1 px. 12 CSS px is a screening heuristic.",
+  "archiveMatches": true,
+  "browser": "HeadlessChrome/159.0.0.0",
+  "desktopScaledToPhone": {
+    "stagePx": [
+      390,
+      219.38
+    ],
+    "overview": {
+      "screens": 1,
+      "labels": 65,
+      "minFontPx": 4.21,
+      "medianFontPx": 4.67,
+      "under12px": 65,
+      "outside": 0,
+      "possibleOverlaps": 0
+    },
+    "overviewStdDev": 20.57
+  },
+  "reading": {
+    "pagesMatched": 5,
+    "characters": 1205,
+    "desktopTextRuns": 101,
+    "phoneTextRuns": 102
+  },
+  "phoneAdaptation": {
+    "extraFiles": 0,
+    "furtherLinesEdited": 41,
+    "minimumDesignSize": 12.25
+  },
+  "adaptedContentAndStateMatched": 10,
+  "editControl": "Exact pixel isolation failed in both engines on desktop. Count all differing RGB pixels beyond the title rectangle plus 3px. Require no larger count or maximum than the original engine and a maximum channel delta <=16 with coverage <=0.01% of a frame.",
+  "inputUnchanged": true
+}
