@@ -11,6 +11,8 @@ import {ROOT} from './util.mjs';
 import {instantiate} from '../wl.mjs';
 import {ports} from '../runtime/ports.js';
 import {webPage} from '../src/web.mjs';
+import {createTypography} from '../runtime/typography.js';
+import {createChart} from '../runtime/charts.js';
 
 // A single offline work. The orthographic globe rotates on the simulation clock.
 // Its observer's azimuth combines a story track with a manual drag offset.
@@ -216,4 +218,167 @@ test('05-A2 release preserves the lettering state and changes its trajectory wit
   assert.deepEqual(baseline[0],damped[0]);
   for(const variant of [heavy,damped])assert.ok(Math.abs(variant[2][0]-baseline[2][0])>.01);
   t.diagnostic(JSON.stringify({dt:c.meta.tick,baseline,heavy,damped}));
+});
+
+// Sample the live DOM at known times without real-time timer jitter.
+test('01-A3 real font fallback, paragraph geometry, exact number reflow, word/line staggering and spatial motion',async t=>{
+  const browser=await launch({width:1280,height:720,developer:false});
+  t.after(()=>browser.close());
+  const p=await browser.page('about:blank');
+  const dir=join(ROOT,'examples/typebook');
+  const font=JSON.parse(readFileSync(join(dir,'Tide.json')));
+  const bytes=readFileSync(join(dir,font.src)).toString('base64');
+  const info=await p.ev(`(async()=>{
+    const root=document.body,create=${createTypography};
+    const face=new FontFace('Tide SC','url(data:font/woff2;base64,${bytes})');
+    document.fonts.add(await face.load());
+    root.style.cssText='font:20px/1.5 "Tide SC",sans-serif;background:white;color:black;';
+    const ty=create(root,{fonts:[${JSON.stringify(font)}]});
+    const frame=t=>ty.frame({elapsed:t,time:t,simulation:t,index:0});
+    let value='-1234.5';
+    function add(id,node){
+      const el=document.createElement('div');
+      el.id=id;el.className='text';el.dataset.id=id;root.append(el);
+      const update=ty.mount(el,{id,...node},v=>v==='value'?value:v);
+      update();return {el,update};
+    }
+    add('missing',{text:'潮Ω',flow:{indent:2,leading:1.5},align:'left'});
+    const amount=add('amount',{flow:{transition:1},rich:[
+      {text:'value',format:{minDigits:3,prefix:'¥',suffix:' 元'}},{text:' / A'}
+    ]});
+    add('words',{text:'east west',lang:'en',motion:{unit:'word',duration:1,stagger:.5}});
+    add('lines',{text:'AB\\nCD',motion:{unit:'line',duration:1,stagger:.5}});
+    add('space',{text:'A',motion:{unit:'run',duration:1,path:[[0,0,0],[80,14,8],[120,-6,0]]}});
+    const amounts=()=>amount.el.querySelector('[data-run="0"]').textContent;
+    const neighbor=amount.el.querySelector('[data-run="1"]');
+    const x=()=>neighbor.getBoundingClientRect().x;
+    const position=()=>document.querySelector('#space [data-unit]').style.transform;
+    const opacity=id=>[...document.querySelectorAll('#'+id+' [data-unit]')].map(u=>+u.style.opacity);
+    frame(0);
+    const from=amounts(),start=x();
+    value='-9007199254740993.123456';
+    amount.update();frame(0);
+    const initial=x();
+    frame(.5);
+    const middle=x(),words=opacity('words'),lines=opacity('lines'),path=position();
+    frame(1);
+    const end=x();
+    const missing=ty.diagnose().find(d=>d.code==='MISSING_GLYPH' && d.object==='missing');
+    const block=document.querySelector('#missing p');
+    const indent=block.firstElementChild.getBoundingClientRect().left-block.getBoundingClientRect().left;
+    return {missing,from,to:amounts(),start,initial,middle,end,words,lines,path,finish:position(),indent,
+      leading:getComputedStyle(block).lineHeight,stable:neighbor.isConnected};
+  })()`);
+  assert.deepEqual(info.missing.missing,['Ω']);
+  assert.equal(info.indent,40);assert.equal(info.leading,'30px');
+  assert.equal(info.from,'¥-1,234.500 元');
+  assert.equal(info.to,'¥-9,007,199,254,740,993.123456 元');
+  assert.ok(info.stable && Math.abs(info.initial-info.start)<.1 && info.end>info.start+40);
+  assert.ok(Math.abs(info.middle-(info.start+info.end)/2)<.1);
+  assert.deepEqual(info.words,[.5,0]);assert.deepEqual(info.lines,[.5,.5,0,0]);
+  assert.match(info.path,/translate3d\(80px, 14px, 8px\)/);
+  assert.match(info.finish,/translate3d\(120px, -6px, 0px\)/);
+  await p.cdp('DOM.enable');await p.cdp('CSS.enable');
+  const {root}=await p.cdp('DOM.getDocument');
+  const {nodeId}=await p.cdp('DOM.querySelector',{nodeId:root.nodeId,selector:'#missing [data-run]'});
+  const {fonts}=await p.cdp('CSS.getPlatformFontsForNode',{nodeId});
+  assert.ok(fonts.some(f=>f.isCustomFont && f.glyphCount===1));
+  assert.ok(fonts.some(f=>!f.isCustomFont && f.glyphCount===1));
+  assert.deepEqual(p.errors(),[]);
+  t.diagnostic(JSON.stringify({info,fonts}));
+});
+
+// pre-wrap can hang a trailing space outside a line. Measure the visible words.
+function wordRects(block){
+  const range=document.createRange(),source=block.querySelector('[data-run]').firstChild;
+  const result=[];
+  for(const match of source.data.matchAll(/\S+/g)){
+    range.setStart(source,match.index);
+    range.setEnd(source,match.index+match[0].length);
+    result.push(...range.getClientRects());
+  }
+  return result;
+}
+
+test('01.02.08 live paragraph fragments wrap around an image and chart at two widths',async t=>{
+  const browser=await launch({width:1160,height:920,developer:false});
+  t.after(()=>browser.close());
+  const p=await browser.page('about:blank');
+  const results=await p.ev(`(async()=>{
+    const root=document.body,create=${createTypography},makeChart=${createChart};
+    root.style.cssText='font:16px/1.5 sans-serif;background:white;color:black;';
+    const ty=create(root),rows=[];
+    for(const [id,side] of [['image','left'],['chart','right']]){
+      const block=document.createElement('div');
+      block.className='text';block.dataset.id='body-'+id;
+      const media=document.createElement(id==='image'?'img':'div');
+      media.dataset.id=id;root.append(block,media);
+      if(id==='image'){
+        media.src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="204" height="140" viewBox="0 0 204 140"><circle cx="102" cy="70" r="68"/></svg>');
+        await media.decode();
+      }
+      const avoid=[{id,width:204,height:140,side,margin:8}];
+      ty.mount(block,{id:block.dataset.id,flow:{leading:1.5,avoid},text:'With the tide turning, a new waterline appears. '.repeat(12)},v=>v)();
+      rows.push({block,media,id,side});
+    }
+    const frame=()=>ty.frame({elapsed:0,time:0,simulation:0,index:0});
+    frame();
+    const chart=makeChart(rows[1].media);
+    chart.update({type:'column',rows:[{key:'a',value:3},{key:'b',value:7}]});
+    const readings=[];
+    for(const width of [960,488]){
+      for(const {block} of rows)block.style.width=width+'px';
+      await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+      frame();chart.frame(0);
+      for(const {id,block,media,side} of rows){
+        const m=media.getBoundingClientRect();
+        const lines=(${wordRects})(block);
+        const beside=lines.filter(r=>r.top<m.bottom && r.bottom>m.top);
+        const clear=beside.every(r=>side==='left'?r.left>=m.right:r.right<=m.left);
+        readings.push({id,width,box:[m.width,m.height],lines:new Set(lines.map(r=>r.top)).size,beside:new Set(beside.map(r=>r.top)).size,clear});
+      }
+    }
+    chart.destroy();ty.destroy();
+    return readings;
+  })()`);
+  for(const row of results){
+    assert.deepEqual(row.box,[204,140],JSON.stringify(results));
+    assert.ok(row.beside>=3 && row.clear,JSON.stringify(row));
+    if(row.width===488)assert.ok(row.lines>results.find(r=>r.id===row.id).lines);
+  }
+  t.diagnostic(JSON.stringify(results));
+});
+
+test('01.02.08 a moving projected model rewraps existing text on either side and releases its space',async t=>{
+  const browser=await launch({width:960,height:640,developer:false});
+  t.after(()=>browser.close());
+  const p=await browser.page('about:blank');
+  const results=await p.ev(`(()=>{
+    const root=document.body,create=${createTypography};
+    root.style.cssText='margin:0;width:960px;height:640px;font:18px/1.5 sans-serif';
+    const ty=create(root),block=document.createElement('div');
+    block.dataset.id='report';root.append(block);
+    const text='We use the long shadow of the clock tower to estimate the position of the sun. '.repeat(18);
+    let projected=null;
+    const update=ty.mount(block,{id:'report',text,flow:{leading:1.5,avoid:[{bounds:'outputs.box',margin:8}]}},
+      v=>v,path=>path==='outputs.box'?projected:null);
+    const samples=[];
+    for(const rect of [[.02,.1,.33,.2],[.64,.05,.31,.28],[1.1,.1,.25,.2]]){
+      projected=rect;update();
+      ty.frame({elapsed:0,time:0,simulation:0,index:0});
+      const [x,y,w,h]=rect.map((v,i)=>v*(i%2?640:960));
+      const lines=(${wordRects})(block);
+      const beside=lines.filter(r=>r.top<y+h && r.bottom>y);
+      samples.push({rect,beside:new Set(beside.map(r=>r.top)).size,lines:new Set(lines.map(r=>r.top)).size,
+        left:Math.min(...beside.map(r=>r.left)),right:Math.max(...beside.map(r=>r.right)),
+        clear:beside.every(r=>r.left>=x+w||r.right<=x)});
+    }
+    ty.destroy();
+    return samples;
+  })()`);
+  for(const row of results)assert.ok(row.beside>2 && row.clear,JSON.stringify(results));
+  const [left,right,gone]=results;
+  assert.ok(left.left>=344 && right.right<=607,JSON.stringify(results));
+  assert.ok(gone.left===0 && gone.right>860 && gone.lines<left.lines && gone.lines<right.lines,JSON.stringify(results));
+  t.diagnostic(JSON.stringify(results));
 });
