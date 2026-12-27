@@ -48,6 +48,12 @@ export function checkPresentation(d,m,readFile,diags,ports){
       if(!orig||p.value!==undefined)try{checkValue(name,f,f.value);}catch(e){error(path,e.message);}
     }
     s.controls=controls;
+    const tracked=new Set();
+    for(const [i,t] of (s.tracks??[]).entries()){
+      if(tracked.has(t.control))error('tracks.'+i+'.control','duplicate track for '+t.control);
+      tracked.add(t.control);
+    }
+    const dimensions=new Set();
     const picture=(ref,path)=>{
       if(!ref||typeof ref!=='string')throw Error(path+' expects a local asset');
       const mime={'.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.mp3':'audio/mpeg','.wav':'audio/wav','.ogg':'audio/ogg','.woff2':'font/woff2','.ttf':'font/ttf','.woff':'font/woff'}[extname(ref).toLowerCase()];
@@ -92,6 +98,10 @@ export function checkPresentation(d,m,readFile,diags,ports){
           }
           if(n.kind==='chart'){
             if(!charts.includes(n.type))error(key+'.type','invalid chart type',charts.join(', '));
+            if((n.group||n.dataset||n.drill)&&!data)error(key,'data chart requires a ledger');
+            if(data)for(const field of [...(n.drill??[]),n.group])if(field&&!dimensions.has(field)){
+              try{data.groups(field);dimensions.add(field);}catch(e){error(key,e.message);}
+            }
             if(n.select){
               const def=controls[n.select.control];
               if(!def||def.bind||def.readonly||typeof n.select.field!=='string')error(key+'.select','expected a writable control and a data field');
@@ -108,6 +118,7 @@ export function checkPresentation(d,m,readFile,diags,ports){
       for(const [k,v] of Object.entries(c.set??{})){
         try{
           checkValue(k,controls[k],v);
+          if(tracked.has(k))throw Error('Track controls '+k+'; use a keyframe');
           if(controls[k].bind||controls[k].readonly)throw Error('read only control');
           if(controls[k].domain==='ledger')params[k]=v;
         }catch(e){error(path+'.set.'+k,e.message);}
@@ -130,6 +141,7 @@ export function checkPresentation(d,m,readFile,diags,ports){
         for(const [key,value] of Object.entries(cue.set??{})){
           try{
             checkValue(key,controls[key],value);
+            if(tracked.has(key))throw Error('Track controls '+key+'; use a keyframe');
             if(controls[key].bind||controls[key].readonly)throw Error('Read only cue control '+key);
             if(controls[key].domain==='ledger')params[key]=value;
           }catch(e){error(where+'.'+key,e.message);}
@@ -163,7 +175,7 @@ export function checkPresentation(d,m,readFile,diags,ports){
     if(Object.values(objects).some(o=>o.kind==='chart'))s.chartTypes=charts;
     for(const [i,t] of (s.tracks??[]).entries()){
       const def=controls[t.control];
-      if(def?.domain!=='input'||def.bind||!Array.isArray(t.keys)||!t.keys.length)throw Error('Invalid track '+i);
+      if(def?.domain!=='input'||def.bind||def.readonly||!Array.isArray(t.keys)||!t.keys.length)throw Error('Invalid track '+i);
       if(!['story','simulation'].includes(t.clock??'story')||!['linear','smooth','step'].includes(t.mode??'linear')||(['i32','bool'].includes(def.type)&&t.mode!=='step'))throw Error('Invalid clock or interpolation '+i);
       let last=-1;
       for(const [time,v] of t.keys){

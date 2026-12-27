@@ -81,7 +81,12 @@ export function createStory(spec,{io,ledger,bridge,validate}){
         if('params' in data)fail('FIELD','Use changes for parameters');
       }
       const updates={...data,params};
-      const review=(dimensions.size||baseline||Object.keys(filter).length)?trial=>validateView(trial,filter):undefined;
+      const filtered=Object.keys(filter).length>0;
+      const review=(dimensions.size||baseline||filtered)?trial=>{
+        validateView(trial,filter);
+        // Returning to the unfiltered chapter must stay possible after a feed edit.
+        if(filtered&&(dimensions.size||baseline))validateView(trial,{});
+      }:undefined;
       if(version)ledger.push(version,updates,review);else ledger.update(updates,review);
     }
     write();Object.assign(values,clone(locals));

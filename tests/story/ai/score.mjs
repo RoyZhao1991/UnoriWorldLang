@@ -27,6 +27,18 @@ try{
      const p=await b.page(pathToFileURL(out).href);
      try{
        await p.ready(20000);
+       if(task===1){
+         const alt=join(dir,'attempt'+j,'alternative.wl');
+         const edited=source.replace(/\b500\b/,'517');
+         writeFileSync(alt,edited);
+         const other=compile(alt,{verify:validate,release:true,portable:true});
+         writeFileSync(alt+'.html',webPage(other));
+         const q=await b.page(pathToFileURL(alt+'.html').href);
+         try{
+           await q.ready();
+           r.replaced=!!other.proof?.ok&&await q.ev('document.getElementById("hud").textContent.includes("517")');
+         }finally{await q.close();await p.cdp('Page.bringToFront');}
+       }
        if(task===3){
          r.pause=await p.ev('(async()=>{const w=()=>new Promise(r=>setTimeout(r,160)); const read=()=>wl.io.read();const hold=x=>{if(wl.io.command){const {branch,generation,revision}=wl.io.state();wl.io.command({branch,generation,revision,source:"user",id:crypto.randomUUID(),action:"set",changes:{hold:x},expires:Date.now()+20000})}else wl.io.write({hold:x})};await w(); hold(true);await w();const a=read();await w();const b=read();hold(false);await w();const c=read();return a.elapsed===b.elapsed&&a.pulse<b.pulse&&c.elapsed>b.elapsed})()');
        }
@@ -42,6 +54,9 @@ try{
          r.viewports.push({width,...metrics});await p.shot(f+'.'+width+'.png');
        }
        const labels=r.viewports[0].labels.map(a=>a[0]).join(' ');
+       if(task===4){
+         r.amount=await p.ev(`(async()=>{wl.io.write({amount:257});await new Promise(r=>setTimeout(r,180));return document.getElementById("hud").textContent.includes("257")})()`);
+       }
        if(task===5){
          r.live=await p.ev(`(async()=>{
            const input=document.querySelector('input[type=range]'),button=[...document.querySelectorAll('button')].find(b=>b.textContent.includes('复原'));
@@ -70,9 +85,9 @@ try{
        }
        const fit=r.viewports.every(v=>v.fits&&v.labels.some(([,s])=>s>=24));
        r.passed=!!(p.errors().length===0&&(task===3?r.pause:fit&&(
-         task===1?['年度经营','400','500','万元'].every(k=>labels.includes(k)):
+         task===1?r.replaced&&['年度经营','400','500','万元'].every(k=>labels.includes(k)):
          task===2?source.trim()===file('starter.wl').replace('季度复盘','年度复盘').trim():
-         task===4?r.viewports.every(v=>['季度复盘','123','万元'].every(k=>v.labels.some(([t])=>t.includes(k)))):r.live)));
+         task===4?r.amount&&r.viewports.every(v=>['季度复盘','123','万元'].every(k=>v.labels.some(([t])=>t.includes(k)))):r.live)));
        r.errors=p.errors();
      } finally{await p.close();}
    }catch(e){r.error=e.message.slice(0,550);}

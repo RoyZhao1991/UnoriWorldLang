@@ -129,3 +129,21 @@ test('state subscribers receive changes for commands and advancing tracks, then 
  assert.equal(changes[1].origin,'frame');assert.ok(changes[1].current['values.dolly']>0);
  stop();step(1);await Promise.resolve();assert.equal(changes.length,2);
 });
+test('final review: static track reservations cover duplicate tracks, chapter entries and cues',()=>{
+ const t='{control:"x",keys:[[0,0],[1,1]]}';
+ for(const [tracks,extra,expected] of [[t+','+t,'',/duplicate track/],[t,',set:{x:0.5}',/Track controls/],[t,',cues:[{id:"cue",at:0.1,set:{x:0.5}}]',/Track controls/]]){
+   const src='input x:f32=0.0\npresentation {tracks:['+tracks+'],chapters:[{id:"one",title:"a"'+extra+'}]}';
+   assert.match(JSON.stringify(diagnose(src)),expected);
+ }
+});
+test('final review: filtered feed edits cannot leave invalid hidden regional aggregates',()=>{
+ const path=resolve(ROOT,'examples/annual/ledger.json'),model=JSON.parse(readFileSync(path));
+ model.formulas.growth.zero='error';
+ const {story:{send,api}}=headless(compile(file,{readFile:overlay({[path]:JSON.stringify(model)})}));
+ send('filter',{value:{region:'西区'}});
+ const old=api.state();
+ assert.equal(send('update',{data:{patch:[{id:'EA',priorCost:'500'}]}}).code,'ZERO');
+ assert.deepEqual(api.state(),old);
+ for(const key of ['half','regions'])assert.equal(send('jump',{key}).status,'applied');
+ assert.equal(api.query({op:'groups',key:'region'}).length,2);
+});
