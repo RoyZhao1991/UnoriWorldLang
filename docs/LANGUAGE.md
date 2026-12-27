@@ -305,6 +305,8 @@ GPU code has no such checks. There, out-of-range indexing follows WGSL (some ele
 
 The IR is structured (`if`, `for`, `loop`, no jumps into blocks) and every value is a 32-bit scalar; vectors and structs are split apart. Checks are explicit instructions, and an expression by itself can neither trap nor write. Passes: inlining, constant folding, copy propagation, range proofs and dead-code removal. They must keep every store, trap and result, in order; [IR.md](IR.md) defines that exactly, and `wl verify` checks it for the program at hand with proof certificates. `wl inspect --ir` prints the IR.
 
+For a direct display program, `wl inspect file.wl` includes a `direct` report. `positionOnly` names materials whose checked colour, opacity and displacement need no per-vertex normals or UVs. The compiler keeps mesh seams whenever another reachable material needs them. `visibility` describes how visible indices are produced. When one rigid batch shares enough literal transform components across all draw sites, `transformColumns` lists the variable components and `gpuBytesPerTransform` gives their combined f32 width. The runtime checks each column for changes, so the bytes actually sent can be smaller. `-O0` retains the general path. The Wasm optimizer verifier checks the lowered IR. The shader and the choice of lowering also have separate reference and pixel tests.
+
 ## Standard parts and joints · 0.6
 
 Run `node wl.mjs catalog` for the authoring modules. Add `--json` for a stable list of module IDs, stage hints, imports and examples. Query a module, a public name or a keyword to include declarations parsed from the installed source. [Authoring guide](AI-GUIDE.md) · [working instrument](../examples/fixture/main.wl).

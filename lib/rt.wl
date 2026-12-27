@@ -129,6 +129,19 @@ fn sphere_of(mesh: i32, x: Transform) -> vec4 {
   let s = mesh_sphere[mesh]
   return vec4(transform_point(x, s.xyz), s.w * max(abs(x.scale.x), max(abs(x.scale.y), abs(x.scale.z))))
 }
+// In a regular display batch, centered meshes with no rotation can skip
+// both cross products. Test the scaled center by bits so negative zero
+// and non-finite results take the ordinary quaternion path.
+fn compact_sphere(mesh:i32,x:Transform)->vec4 {
+  let s=mesh_sphere[mesh]
+  let center=s.xyz*x.scale
+  let radius=s.w*max(abs(x.scale.x),max(abs(x.scale.y),abs(x.scale.z)))
+  if x.rot.x==0.0 && x.rot.y==0.0 && x.rot.z==0.0 && x.rot.w==1.0 &&
+     (bits(center.x)|bits(center.y)|bits(center.z))==0 {
+    return vec4(x.pos+vec3(0.0),radius)
+  }
+  return vec4(x.pos+x.rot*center,radius)
+}
 @eff(draw) pub fn draw_inst(batch: i32, x: Transform, tint: vec4) {
   let i = N_STATIC + n_dyn
   let b = sphere_of(batch_mesh[batch], x)
@@ -137,6 +150,14 @@ fn sphere_of(mesh: i32, x: Transform) -> vec4 {
   insts[i] = Inst { pos: x.pos, batch: batch, rot: x.rot, scale: x.scale, pad: 0.0, tint: tint }
   bounds[i] = b
   n_dyn += 1
+}
+
+// Single-LOD constant-colour batches use at most four varying transform
+// components. The compiler fills a separate dense column for each one.
+const STREAM_COLUMNS:i32=0
+@rt @baked state columns:[f32;STREAM_COLUMNS*MAX_DYN+1]=[0;1]
+@eff(draw) fn stream_lane(lane:i32,value:f32) {
+  columns[lane*MAX_DYN+n_dyn-1]=value
 }
 
 // ---- compile-time builders, used by `world` and `mesh`
@@ -291,14 +312,39 @@ fn compact_visible(_view:i32,lod_px:f32,k:f32,_blur:f32) {
   }
   let slot=insts[0].batch*LODS
   let start=n_visible
-  for i in 0..n_dyn {
-    let b=bounds[i]
-    if opts[1]<=0.0 || (sphere_visible(b) && b.w>=max(lod_px*max(length(b.xyz-cam.eye)-b.w,cam.near)/k,0.0)*0.5) {
-      visible[n_visible]=i
-      morph[n_visible]=0.0
-      n_visible+=1
+  var n=start
+  if opts[1]>0.0 {
+    // Keep the six planes in locals to avoid reading the table
+    // after every write to the visible list.
+    let eye=cam.eye
+    let near=cam.near
+    let p0=planes[0]
+    let p1=planes[1]
+    let p2=planes[2]
+    let p3=planes[3]
+    let p4=planes[4]
+    let p5=planes[5]
+    for i in 0..n_dyn {
+      let b=bounds[i]
+      if dot(p0.xyz,b.xyz)+p0.w < -b.w || dot(p1.xyz,b.xyz)+p1.w < -b.w { continue }
+      let outside=dot(p2.xyz,b.xyz)+p2.w < -b.w || dot(p3.xyz,b.xyz)+p3.w < -b.w ||
+                  dot(p4.xyz,b.xyz)+p4.w < -b.w || dot(p5.xyz,b.xyz)+p5.w < -b.w
+      // Preserve the pixel cutoff and floating-point order of add_hit.
+      let tiny=b.w < max(lod_px*max(length(b.xyz-eye)-b.w,near)/k,0.0)*0.5
+      if !(outside || tiny) {
+        visible[n]=i
+        morph[n]=0.0
+        n+=1
+      }
+    }
+  } else {
+    for i in 0..n_dyn {
+      visible[n]=i
+      morph[n]=0.0
+      n+=1
     }
   }
+  n_visible=n
   let size=n_visible-start
   for j in 0..N_BATCH*LODS {first[j]=if j<=slot {start} else {n_visible}}
   count[slot]=size
@@ -356,6 +402,9 @@ fn cull(view: i32, lod_px: f32, k: f32, blur: f32) {
 @rt state seen_draws:i32=0
 @rt state seen: [vec4; 7] = [vec4(0.0); 7]
 @rt state valid_list: bool = false
+// The host can skip rescanning both output arrays after a cache hit.
+// A revision also handles multiple view evaluations between submissions.
+@rt state visibility_revision:i32=0
 fn same_bits4(x:vec4,y:vec4)->bool {
   return bits(x.x)==bits(y.x) && bits(x.y)==bits(y.y) && bits(x.z)==bits(y.z) && bits(x.w)==bits(y.w)
 }
@@ -426,6 +475,7 @@ fn camera_planes(e: vec3, right: vec3, up: vec3, fwd: vec3) {
   frame[9] = vec4(sun.color, f32(n_lights))
   if dot(e,frame[24].xyz)<=frame[24].w {frame[24]=vec4(0.0)}
   if reuse_visibility() { return }
+  if VIEWS==1 { visibility_revision+=1 }
   // cascades: spheres around frustum slices, snapped to shadow texels so edges stay still
   let sr = normalize(cross(if abs(s.y) > 0.99 { vec3(1.0, 0.0, 0.0) } else { vec3(0.0, 1.0, 0.0) }, s))
   let su = cross(s, sr)

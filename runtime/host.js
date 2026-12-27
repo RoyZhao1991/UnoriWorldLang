@@ -187,6 +187,7 @@ async function gpu(warm) {
     await gpu();
     /*dev*/ wl.recovered++;
   }, () => progress('正在编译材质与光照','Preparing materials and lighting'),warm);
+  if(quality && prog.meta.output==='direct')R.gpuSampleInterval=8;
   if(prog.meta.universe){
     world?.destroy();
     const [from,to]=prog.meta.rewind,mem=new Uint8Array(prog.mem.buffer,from,to-from);

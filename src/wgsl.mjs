@@ -1,4 +1,5 @@
 // Checked AST -> WGSL for the functions reachable from material stages and the sky.
+import {solidOutputs} from './direct.mjs';
 import { link } from './link.mjs';
 import { T } from './types.mjs';
 const num = v => { const s = String(Math.fround(v)); return Number.isFinite(v) ? (/[.e]/.test(s) ? s + 'f' : s + '.0f') : '0.0f'; };
@@ -56,6 +57,7 @@ export function emitWgsl(prog, diags, light, kernel=null) {
         if (s?.k === 'local') return V(s.name);
         if (s?.k === 'const') { if (s.ty.k !== 'array') return `(${ex(s.decl.e)})`; const n = `c_${s.mod.id}_${s.name}`; if (!consts.has(n)) { consts.set(n, null); consts.set(n, `var<private> ${n}: ${ty(s.ty)} = ${arr(s.decl.e, s.ty)};`); } return n; }
         if (s?.k === 'uniform') { now?.slots.add(s.slot); const w = s.ty.words, b = `U[${s.slot}]${['', '.x', '.xy', '.xyz', ''][w]}`; return s.ty === T.i32 ? `bitcast<i32>(${b})` : s.ty === T.bool ? `(bitcast<i32>(${b}) != 0)` : b; }
+        if((e.name==='normal'||e.name==='uv') && e.a?.ty===prog.core.syms.get('Vertex').ty)now.vertexDetail=true;
         if (e.name === 'time' && e.a.ty.mod === prog.core) now.clock = true;
         if (e.name === 'tint' && e.a.ty.mod === prog.core) now.tint = true;
         return e.swz ? `${ex(e.a)}.${e.name}` : `${ex(e.a)}.${e.name}_`;
@@ -270,6 +272,7 @@ export function emitWgsl(prog, diags, light, kernel=null) {
   }
   if(reads.size>6)bad(prog.main.decls.at(-1).sp,'surfaces share a maximum of six GPU storage inputs');
   if(reads.size)module.cells=[...reads].map(([s,id])=>({id,name:s.name,type:ty(s.ty.el)}));
+  if(output==='direct')module.solid=solidOutputs(prog,mats,uses,reach,ex);
   module.code = link(prog,module,diags,light);
   return module;
 }

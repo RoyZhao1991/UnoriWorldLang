@@ -1,0 +1,94 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync,writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {compile} from '../src/compile.mjs';
+import {webPage} from '../src/web.mjs';
+import {launch,stats,diff} from './browser.mjs';
+import {mem,src} from './util.mjs';
+
+const scene=`use form from "std/form"
+program "Direct" {transparent:true}
+uniform shift:f32=0.0
+uniform colour:vec3=vec3(0.0)
+mesh Tile {form.box(vec3(0.0),vec3(1.0),NO_ROTATION);displaced(0.4,0.02)}
+mesh Overlay {form.box(vec3(0.0),vec3(1.0),NO_ROTATION)}
+mesh Side {form.box(vec3(0.0),vec3(1.0),NO_ROTATION);displaced(0.2,0.01)}
+fn wave(v:Vertex)->vec3 {return vec3(0.0,v.local.x*v.tint.x*shift,0.0)}
+fn offset(v:Vertex)->vec3 {return v.normal*0.06}
+material Dye display {
+  displace(v){return wave(v)}
+  surface(f){return Surface{normal:f.normal,albedo:colour}}
+}
+material Film display blend {
+  surface(f){return Surface{normal:f.normal,albedo:#df8e35,opacity:0.35+shift}}
+}
+material Detail display {
+  displace(v){return offset(v)}
+  surface(f){return Surface{normal:f.normal,albedo:vec3(0.2,0.9,0.5)}}
+}
+world {
+  place Side with Detail at Transform{pos:vec3(-1.42,0.0,0.0),scale:vec3(0.36)}
+  place Overlay with Film at Transform{pos:vec3(0.7,0.1,1.0),scale:vec3(0.82,0.37,0.05)}
+}
+on view(a){
+  camera {eye:vec3(a-0.4,0.9,4.8),look:vec3(0.0)}
+  colour=vec3(0.03+a*0.2,0.7-a*0.4,0.95)
+  shift=0.3*a
+  draw Tile with Dye at transform(vec3(0.0),yaw(a),vec3(0.68,0.75,0.41)) tint vec4(0.9,0.2,0.1,1.0)
+}`;
+
+const bars=`use s from "std/stock"
+material Band display {surface(f){return Surface{albedo:#598ec4,normal:f.normal}}}
+on view(a){
+  camera{eye:vec3(0.0,0.0,5.0),look:vec3(0.0)}
+  let n=if a>0.5 {18} else {14}
+  for i in 0..n {
+    let x=f32(i)*0.33-2.8
+    let size=0.5+a*0.6+0.25*sin(f32(i))
+    if i%3==2 {
+      draw s.Block with Band at Transform{pos:vec3(100.0,0.0,0.0),scale:vec3(0.12,size,0.2)}
+    } else {
+      draw s.Block with Band at Transform{pos:vec3(x,0.0,0.0),scale:vec3(0.12,size,0.2)}
+    }
+  }
+}`;
+
+for(const [label,code] of [['blending, uniforms, movement and rotation',scene],['changing instance counts, culling and columns',bars]])
+test('optimized display matches unoptimized RGBA with '+label,async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'wl-direct-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const b=await launch({width:320,height:192});
+  t.after(()=>b.close());
+  const reference=[];
+  for(const opt of [false,true]){
+    const c=compile(mem,{...src(code),opt,portable:true});
+    assert.equal(c.meta.output,'direct');
+    assert.deepEqual(c.meta.materials.filter(m=>m.positionOnly).map(m=>m.name),opt?(code===bars?['Band']:['Dye','Film']):[]);
+    assert.equal(!!c.meta.layout.columns,opt&&code===bars);
+    const path=join(dir,opt?'optimized.html':'reference.html');
+    writeFileSync(path,webPage(c));
+    const page=await b.page(pathToFileURL(path).href+'?manual=1&size=320x192');
+    try{
+      await page.ready();
+      await page.settle();
+      assert.equal(await page.ev('wl.renderer.gpuSampleInterval'),64);
+      assert.equal(await page.ev("document.querySelector('canvas').getContext('webgpu').getConfiguration().alphaMode"),'premultiplied');
+      for(let i=0;i<12;i++){
+        const pixels=await page.pixels((i*7%12)/12);
+        if(!opt){
+          assert.ok(stats(pixels).std>10);
+          if(code===scene)assert.ok(pixels.some((x,k)=>k%4===3 && x>0 && x<255),'visible partial alpha');
+          reference.push(pixels);
+        }else{
+          assert.ok(pixels.equals(reference[i]),'RGBA mismatch at sample '+i);
+        }
+      }
+      assert.deepEqual(await page.ev('[wl.trap,wl.renderer.errors]'),[null,[]]);
+      assert.deepEqual(page.errors(),[]);
+    }finally{await page.close();}
+  }
+  assert.ok(diff(reference[0],reference.at(-1)).pctOver16>1,'visible animation');
+});

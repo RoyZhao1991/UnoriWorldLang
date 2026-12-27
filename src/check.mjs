@@ -324,6 +324,9 @@ export function check(entry, readFile, diags, overrides = {}) {
     if (s.k !== 'fn') { A.forEach(a => ex(a)); return err('E0222', f.sp, `\`${s.name}\` is a ${s.k}, not a function`, s.k === 'event' ? `raise it with \`emit ${s.name}(...)\`` : s.k === 'struct' ? `build it with \`${s.name} { field: value }\`` : null); }
     if (!arity(s.params.length, s.name)) return s.ret;
     A.forEach((a, i) => { ex(a, s.params[i].ty); if (!same(a.ty, s.params[i].ty)) { expect(a, s.params[i].ty); } });
+    // A direct runtime call selects a batch by number. Ordinary draw and
+    // place statements have their own checked batch references below.
+    if(s.mod===rt && (s.name==='draw_inst'||s.name==='place_inst'))rt.rawInstances=true;
     e.call = { k: 'fn', fn: s }; callee(s, e.sp); return s.ret;
   }
   function ctor(e, nm) {

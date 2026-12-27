@@ -324,10 +324,40 @@ on view(a){
       p.f32[o('opts')+1]=cull;p.f32[o('opts')]=px;p.view(a);
       const v=p.i32[o('n_visible')];
       const read=(key,size)=>p.i32.slice(o(key),o(key)+size);
-      return [v,read('stats',4),read('visible',v),read('morph',v),read('count',5*c.meta.batches.length),read('first',5*c.meta.batches.length)];
+      return [v,read('bounds',4*n),read('stats',4),read('visible',v),read('morph',v),read('count',5*c.meta.batches.length),read('first',5*c.meta.batches.length)];
     };
   };
   const fast=make(true),general=make(false);
   for(const args of [[0,0,1,1],[512,0,1,1],[512,0,1,32],[512,0,0,32],[11,-33,1,1],[4096,10,1,6],[1,55,1,1],[0,0,1,1]])
     assert.deepEqual(fast(...args),general(...args));
+});
+
+test('direct dynamic batch agrees with general visibility through oblique cuts and mixed scales',()=>{
+  const source=`use s from "std/stock"
+material M display {surface(f){return Surface{normal:f.normal,albedo:vec3(0.8)}}}
+on view(a){
+  let t=a*TAU
+  camera{eye:vec3(9.0*sin(t),2.0,9.0*cos(t)),look:vec3(0.0),near:0.05,range:22.0}
+  for i in 0..1024{
+    let x=f32(i%16)-7.5
+    let y=f32((i/16)%4)-1.5
+    let z=f32(i/64)-7.5
+    let h=0.0001+f32(i%13)*0.012
+    draw s.Block with M at Transform{pos:vec3(x,y,z)*2.0,rot:yaw(x+t),scale:vec3(-h,h*1.3,h)}
+  }
+}`;
+  const paths=[true,false].map(opt=>{
+    const c=compile(mem,{...src(source),opt}),p=instantiate(c);p.init();
+    const o=k=>c.meta.layout[k].addr>>2;
+    const read=(key,size=c.meta.layout[key].words)=>p.i32.slice(o(key),o(key)+size);
+    return (a,w,h,cull,px)=>{
+      p.f32[o('opts')]=px;p.f32[o('opts')+1]=cull;p.view(a,w,h);
+      const n=p.i32[o('n_visible')];
+      return [n,read('bounds',4096),read('visible',n),read('morph',n),read('stats',4),read('count'),read('first')];
+    };
+  });
+  for(let i=0;i<16;i++){
+    const args=[i/16,i%2?400:960,i%2?800:540,i%5===0?0:1,[.25,1,8,32][i%4]];
+    for(let repeat=0;repeat<2;repeat++)assert.deepEqual(paths[0](...args),paths[1](...args));
+  }
 });

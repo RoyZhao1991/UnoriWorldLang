@@ -4,11 +4,15 @@ import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {cpus} from 'node:os';
 import assert from 'node:assert/strict';
-const engines=['world','three','babylon','worldGPU','threeGPU','babylonGPU'];
+const dense=Number(process.env.DENSE??1)>1;
+const engines=dense?['worldGPU','threeGPU','babylonGPU']:['world','three','babylon','worldGPU','threeGPU','babylonGPU'];
+// For three entries use all six permutations, balancing order and neighbours.
+const orders=dense?[[0,1,2],[1,2,0],[2,0,1],[2,1,0],[0,2,1],[1,0,2]]:
+  engines.map((_,r)=>[0,1,5,2,4,3].map(n=>(n+r)%6));
 const rounds=[];
 const path=fileURLToPath(new URL('compare-engines.mjs',import.meta.url));
-for(let r=0;r<engines.length;r++){
-  const order=[0,1,5,2,4,3].map(n=>engines[(n+r)%6]);
+for(const [r,ids] of orders.entries()){
+  const order=ids.map(i=>engines[i]);
   const data=execFileSync(process.execPath,[path,...process.argv.slice(2)],{
     stdio:['ignore','pipe','inherit'],env:{...process.env,ORDER:order.join(',')}});
   const round=JSON.parse(data);
@@ -32,7 +36,7 @@ for(const name of engines){
   results[name]=Object.fromEntries(['endToEnd','submit','batched'].map(k=>[k,summary(rounds.flatMap(r=>r.timings[name][k].ms))]));
 }
 const lead={};
-for(const suffix of ['','GPU']){
+for(const suffix of dense?['GPU']:['','GPU']){
   const row=results['world'+suffix];
   lead[suffix?'vertex':'cpu']={};
   for(const key of ['endToEnd','batched','submit']){

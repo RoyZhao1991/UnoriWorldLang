@@ -14,7 +14,10 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
   const rgb=dev.features.has('rg11b10ufloat-renderable')?'rg11b10ufloat':HDR;
   const { meta, mem, sections } = prog, L = meta.layout, fmt = navigator.gpu.getPreferredCanvasFormat(), ctx = canvas.getContext('webgpu'); let alive = true;
   const direct=meta.output==='direct', mixed=meta.output==='mixed';
-  ctx.configure({ device: dev, format: fmt, alphaMode: meta.transparent?'premultiplied':'opaque' });
+  // Direct solid output clears and writes alpha=1 everywhere. It is
+  // already premultiplied, so the compositor need not force it opaque.
+  const solidCanvas=direct && !meta.materials.some(m=>m.blend);
+  ctx.configure({ device: dev, format: fmt, alphaMode: meta.transparent||solidCanvas?'premultiplied':'opaque' });
   const errors = [];
   dev.lost.then(i => { if (alive) { alive = false; bank?.destroy(); onLost(i); } }); dev.onuncapturederror = e => { errors.push(e.error.message); console.error('WebGPU: ' + e.error.message); };
 
@@ -66,7 +69,7 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
   /*end-local-fog-js*/
   const proxies=volumes && buf(bytes('proxy_rays'),G.UNIFORM);
   const staging=meta.cinema&&!direct?G.COPY_SRC:0;
-  const B = { frame: buf(bytes('frame'), G.UNIFORM|staging), lights: buf(direct?16:bytes('lights') + (L.cones?102:70)*16, G.UNIFORM), uniforms: buf(bytes('uniforms'), G.UNIFORM), insts: buf(bytes('insts'), G.STORAGE|staging), visible: buf(bytes('visible'), G.STORAGE), morph: buf(bytes('morph'), G.STORAGE) };
+  const B = { frame: buf(bytes('frame'), G.UNIFORM|staging), lights: buf(direct?16:bytes('lights') + (L.cones?102:70)*16, G.UNIFORM), uniforms: buf(bytes('uniforms'), G.UNIFORM), insts: buf(L.columns?64:bytes('insts'), G.STORAGE|staging), visible: buf(bytes('visible'), G.STORAGE), morph: buf(bytes(L.columns?'columns':'morph'), G.STORAGE) };
   // What the GPU was last given, by name: unchanged data is not sent again, and a frame whose inputs are all unchanged is not drawn again.
   // Each dynamic instance ends in a tint. Inspect the old draw records
   // only when colours changed and displacement cannot read those colours.
@@ -82,6 +85,19 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
     if(!span.update(source??i32,source?0:at(name)+skip,words))return false;
     if(buffer&&span.length)dev.queue.writeBuffer(buffer,(skip+span.first)*4,span.data,span.first,span.length);
     return true;
+  }
+  // No morph factors exist on a rigid one-level batch. Its binding can
+  // carry the compiler's dense f32 columns, compared independently.
+  const streams=L.columns&&Array.from({length:L.columns.count},()=>new WordSpan());
+  function sendColumns(n){
+    let changed=false;
+    for(const [i,span] of streams.entries()){
+      const first=i*L.columns.stride;
+      if(!span.update(i32,at('columns')+first,n))continue;
+      changed=true;
+      if(span.length)dev.queue.writeBuffer(B.morph,(first+span.first)*4,span.data,span.first,span.length);
+    }
+    return changed;
   }
   if (meta.nStatic) dev.queue.writeBuffer(B.insts, 0, mem.buffer, L.insts.addr, meta.nStatic * 64);
 
@@ -179,7 +195,7 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
       fragment: {module:mod, entryPoint:m.entry.mf, targets:[target(m,HDR)]},
       primitive: {cullMode:m.twoSided?'none':'front'}, depthStencil: {format:'depth32float', depthWriteEnabled:!m.blend, depthCompare:'greater'}
     }),
-    P({ layout: m.medium==='layer'?mediumLayout:mainLayout, vertex: { module: mod, entryPoint: m.entry.vs, buffers: vbl }, fragment: { module: mod, entryPoint: m.entry.fs, targets: outputs(m) }, primitive: { cullMode: m.twoSided?'none':'back' }, depthStencil: { format: 'depth32float', depthWriteEnabled: !m.blend, depthCompare: 'greater' }, multisample: direct?undefined:ms }),
+    P({ layout: m.medium==='layer'?mediumLayout:mainLayout, vertex: { module: mod, entryPoint: m.entry.vs, buffers: m.positionOnly?[{arrayStride:48,attributes:[vbl[0].attributes[0]]}]:vbl }, fragment: { module: mod, entryPoint: m.entry.fs, targets: outputs(m) }, primitive: { cullMode: m.twoSided?'none':'back' }, depthStencil: { format: 'depth32float', depthWriteEnabled: !m.blend, depthCompare: 'greater' }, multisample: direct?undefined:ms }),
     depth.get(m.entry.sh)
   ]).then(([mirror,main,shadow])=>({mirror,main,shadow}))));
 
@@ -341,6 +357,10 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
   // Keep the single-pass path free of a readback fence on most frames.
   // Set renderer.gpuSampleInterval=1 for per-frame profiling.
   let timingFrame=0;
+  // Streaming can substitute a temporary set of morph factors even
+  // when the Wasm visibility pass hits its cache.
+  const reuseLists=!!L.visibility_revision && !sections.detail;
+  let listRevision;
   const qs = timing && dev.createQuerySet({ type: 'timestamp', count: 2 }), resolve = timing && dev.createBuffer({ size: 16, usage: G.QUERY_RESOLVE | G.COPY_SRC }), ring = timing ? Array.from({ length: 4 }, () => ({ b: dev.createBuffer({ size: 16, usage: G.COPY_DST | G.MAP_READ }), busy: false })) : [];
   const i32 = new Int32Array(mem.buffer), f32 = new Float32Array(mem.buffer), at = n => L[n].addr >> 2, LOD = meta.lodLevels, NB = Math.max(1, meta.batches.length), STEP = 3;
   const indexFormat = meta.indexFormat;
@@ -602,7 +622,7 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
       return total;
     },
     textures:bank && {update:bank.update,clear:bank.clear,stats:bank.stats},
-    joints:skin?.joints, geometry:pool.stats, patches: patches?.stats, errors, gpuTimes: [], gpuSampleInterval:direct?8:1, device: dev, info: { vendor: adapter.info.vendor, architecture: adapter.info.architecture, description: adapter.info.description, fallback: !!adapter.info.isFallbackAdapter }, get alive() { return alive; }, redraw() { shown = null; }, destroy() { alive = false; bank?.destroy(); dev.destroy(); },
+    joints:skin?.joints, geometry:pool.stats, patches: patches?.stats, errors, gpuTimes: [], gpuSampleInterval:direct?(meta.universe?8:64):1, device: dev, info: { vendor: adapter.info.vendor, architecture: adapter.info.architecture, description: adapter.info.description, fallback: !!adapter.info.isFallbackAdapter }, get alive() { return alive; }, redraw() { shown = null; }, destroy() { alive = false; bank?.destroy(); dev.destroy(); },
     frame(time, target, morph, gradeRect) {
       if (!alive) return; if(meta.universe)r.postCPU=0; const w = canvas.width, h = canvas.height; if (!T || T.w !== w || T.h !== h) targets(w, h);
       f32[at('frame') + 19] = meta.clock || f32[at('frame')+47] > 0 ? time : 0;
@@ -620,9 +640,12 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
         dev.queue.writeBuffer(B.lights,bytes('lights')+66*16,bounce);
       }
       const uniforms = up(B.uniforms, 'uniforms');
-      const instances = up(B.insts, 'insts', i32[at('n_dyn')] * 16, meta.nStatic * 16);
-      const visible = up(B.visible, 'visible', i32[at('n_visible')]);
-      const shape = up(B.morph, 'morph', i32[at('n_visible')], 0, morph);
+      const instances = streams ? sendColumns(i32[at('n_dyn')]) : up(B.insts, 'insts', i32[at('n_dyn')] * 16, meta.nStatic * 16);
+      const revision = reuseLists && !morph ? i32[at('visibility_revision')] : undefined;
+      const scan = revision===undefined || revision!==listRevision;
+      const visible = scan && up(B.visible, 'visible', i32[at('n_visible')]);
+      const shape = scan && !streams && up(B.morph, 'morph', i32[at('n_visible')], 0, morph);
+      listRevision=revision;
       const version=sections.detail?.stats.ready??0;
       const refined=version!==detailVersion;
       const counts = up(null,'count') || refined;

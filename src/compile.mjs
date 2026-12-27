@@ -13,6 +13,7 @@ import { check } from './check.mjs';
 import { lower } from './lower.mjs';
 import { optimize, classify, irSize } from './opt.mjs';
 import { encode } from './wasm.mjs';
+import {specializeDirect,emitDirect,directReport} from './direct.mjs';
 import { emitWgsl } from './wgsl.mjs';
 import { bakeLight } from './light.mjs';
 import { planPatch } from './patch.mjs';
@@ -167,6 +168,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
       baked.placed.push({i:copy,f});
     }
   }
+  if(opt&&!first.rt.rawInstances)specializeDirect(wgsl,first,plans,batchMesh);
   const N = Math.max(1, plans.length), info = { sphere: new Float32Array(N * 4), lods: new Int32Array(N), err: new Float32Array(N * LODS), tris: new Int32Array(N * LODS) }, verts = [], parents = [], index = [], table = []; let nv = 0, ni = 0;
   for (const [id,plan] of plans.entries()) {
     const {r}=plan;
@@ -248,10 +250,12 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
   // ---- stage 3: final module
   t = performance.now();
   const dynamic=first.batches.filter(b=>b.dynamic);
-  const compact=opt && wgsl.output==='direct' && !order.length && dynamic.length===1 &&
+  const compact=opt && !first.rt.rawInstances && wgsl.output==='direct' && !order.length && dynamic.length===1 &&
     dynamic[0].mesh.count===1 && info.lods[dynamic[0].mesh.id]===1;
-  const over = { N_CONES:first.rt.spots?32:0, N_FOG:first.localFog?first.program.draws:0, VIEWS: wgsl.output==='direct'?1:first.reflection ? 5 : 4, N_STATIC: order.length, N_NODES: Math.max(1, nodes.length), N_MESH: N, N_BATCH: Math.max(1, batchMesh.length), BUDGET_TRIS: first.program.triangles, LOD_PX: first.program.lod_px };
-  const d3 = new Diags(), prog = check(entry, readFile, d3, over), fresh = () => lower(prog,{compact}); let ir = fresh(), proof;
+  const single=compact&&wgsl.mats[dynamic[0].mat.id];
+  const columns=single.positionOnly&&!single.displace?4:0;
+  const over = { STREAM_COLUMNS:columns, N_CONES:first.rt.spots?32:0, N_FOG:first.localFog?first.program.draws:0, VIEWS: wgsl.output==='direct'?1:first.reflection ? 5 : 4, N_STATIC: order.length, N_NODES: Math.max(1, nodes.length), N_MESH: N, N_BATCH: Math.max(1, batchMesh.length), BUDGET_TRIS: first.program.triangles, LOD_PX: first.program.lod_px };
+  const d3 = new Diags(), prog = check(entry, readFile, d3, over), fresh = () => lower(prog,{compact,columns}); let ir = fresh(), proof;
   lap('lower', t); t = performance.now(); if (opt) optimize(ir, passes); else { ir.stats = { irAfter: irSize(ir) }; classify(ir); } lap('optimize', t); t = performance.now();
   if (opt && verify) { // `verify` is supplied by verify/index.mjs; a check it cannot justify is kept, and any other refusal ships the unoptimized code
     const keep = new Set(); for (;;) {
@@ -270,6 +274,9 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
   put('mesh_sphere', info.sphere); put('mesh_lods', info.lods); put('lod_err', info.err); put('lod_tris', info.tris); if (batchMesh.length) put('batch_mesh', Int32Array.from(batchMesh, b => b.mesh));
   if (batchMesh.length) put('shadow_batch', shadowBatch);
   const pick = Object.fromEntries(['insts', 'frame', 'lights', 'uniforms', 'visible', 'morph', 'n_visible', 'first', 'count', 'stats', 'opts', 'cmd', 'cmd_n', 'n_dyn', 'bounds', 'half_box', 'planes', 'cam', 'batch_mesh', 'lod_err', 'mesh_lods', 'lod_tris'].map(k => [k, L[k]]));
+  emitDirect(wgsl,ir.stream,dynamic[0]?.mat.id);
+  if(opt&&wgsl.output==='direct')pick.visibility_revision=L.visibility_revision;
+  if(ir.stream)pick.columns={...L.columns,stride:ir.stream.stride,count:ir.stream.lanes.length};
   if(wgsl.volumes)pick.proxy_rays=L.proxy_rays;
   if(first.localFog)pick.fog_regions=L.fog_regions;
   if(first.rt.spots)pick.cones=L.cones;
@@ -397,6 +404,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
   const user = ir.sites.map((s, i) => ({ ...s, id: i + 1, status: ir.status.get(i + 1), lib: d3.files[s.sp[0]].path.includes('lib/') }));
   return { wasm, streaming, notices, release, meta, ir, proof, prog, parts:baked.parts ?? [], wgsl: wgsl.code, diags, bakeLog: baked.log ?? [], obligations: user, ms,
     report: { ...(prog.presentation?{presentation:{chapters:prog.presentation.chapters.map(c=>c.id),controls:prog.presentation.controls,objects:prog.presentation.objects}}:{}),source: diags.files.filter(f => !/(^|\/)lib\//.test(f.path)).map(f => f.path), ms, wasmBytes: wasm.length, codeBytes: codeSize(wasm), ir: ir.stats, sites: Object.fromEntries(['retained', 'proved', 'eliminated', 'unreachable'].map(k => [k, user.filter(o => o.status === k).length])), meshes: first.meshCount, vertices: nv, trianglesLod0: table.reduce((s, r) => s + r.lods[0][1] / 3, 0), lodTriangles: Array.from({ length: LODS }, (_, k) => table.reduce((s, r) => s + (r.lods[k]?.[1] ?? 0) / 3, 0)), staticInstances: sourceInstances, regionalInstances: order.length, bvhNodes: nodes.length, memoryBytes: ir.memBytes,
+      ...(wgsl.output==='direct'?{direct:directReport(wgsl,ir.stream,compact)}:{}),
       geometry: {
         clusters,
         backingBytes: vertices.byteLength+indices.byteLength+packedParents.byteLength,

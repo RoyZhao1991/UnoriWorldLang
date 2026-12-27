@@ -11,7 +11,7 @@ const cmp = (op, a, b) => B(op, 'i32', a, b);
 const LOOP_LIMIT = 1 << 24, EVQ = 256;
 const hasLoad = e => e.o === 'ld' || ['a', 'b', 'c'].some(k => e[k]?.o && hasLoad(e[k]));
 
-export function lower(prog, { bake = false, inspectParts = false, compact = false } = {}) {
+export function lower(prog, { bake = false, inspectParts = false, compact = false, columns = false } = {}) {
   const { core, rt } = prog, DT = Math.fround(1 / prog.program.tick_rate);
   const out = { funcs: [], sites: [], layout: {}, exports: {}, stateRange: null };
   // ---- memory layout (bytes)
@@ -144,6 +144,7 @@ export function lower(prog, { bake = false, inspectParts = false, compact = fals
       const args = multi(e.args).flat();
       // One dynamic batch and a single LOD in a camera-only program.
       if (compact && c.fn===rtFn('cull')) return callFn(rtFn('compact_visible'),args);
+      if (compact && c.fn===rtFn('sphere_of')) return callFn(rtFn('compact_sphere'),args);
       if (!bake || !c.fn.partId) return callFn(c.fn, args);
       // Validate once at the mount site. Component-wise scales are still
       // allowed on leaves, where a descendant cannot introduce shear.
@@ -313,6 +314,31 @@ export function lower(prog, { bake = false, inspectParts = false, compact = fals
     exp('view', ['f32', 'f32', 'f32'], ([alpha, w, h]) => { callFn(rtFn('view_begin'), [w, h]); for (const v of on('view')) callFn(v.fn, [alpha]); callFn(rtFn('view_end'), []); });
   }
   while (queue.length) user(queue.shift());
+  // Meet all draw sites before inlining. A single disagreement (including
+  // the sign of zero) requires a full-precision lane. Always retain the
+  // canonical instance records for diagnostics, visibility and replay.
+  if(columns){
+    const draw=done.get(rtFn('draw_inst'));
+    let values;
+    function gather(list){
+      for(const s of list){
+        if(s.o==='call'&&s.fn===rtFn('draw_inst')){
+          const xs=s.args.slice(1,11);
+          values=xs.map((e,i)=>e.o==='c'&&Number.isFinite(e.v)&&
+            (!values||Object.is(values[i],e.v))?e.v:null);
+        }
+        for(const k of ['th','el','body'])if(s[k])gather(s[k]);
+      }
+    }
+    for(const f of out.funcs)gather(f.body);
+    const lanes=values?.flatMap((v,i)=>v===null?[i]:[]);
+    if(draw&&lanes?.length&&lanes.length<=columns){
+      out.stream={values,lanes,stride:out.layout.insts.words/16};
+      fn=draw;cur=fn.body;
+      lanes.forEach((i,j)=>callFn(rtFn('stream_lane'),[I(j),L(i+1)]));
+      while(queue.length)user(queue.shift());
+    }
+  }
   const walk = list => { for (const s of list) { if (s.o === 'call') s.fn = done.get(s.fn); for (const k of ['th', 'el', 'body']) if (s[k]) walk(s[k]); } };
   for (const f of out.funcs) walk(f.body);
   out.tickSeconds = DT; return out;

@@ -1,6 +1,6 @@
 # UnoriWorldLang
 
-[70 项能力与实测](docs/WORLD70.zh-CN.md) · [GPU 计算与粒子](docs/UNIVERSE.md) · [空间与镜头](docs/SPATIAL.md) · [渲染与光学](docs/CINEMA.md) · [Shader 研究](docs/SHADERS.md)
+[70 项语言能力复核](docs/LANGUAGE70.zh-CN.md) · [编译器性能实测](docs/DIRECT.zh-CN.md) · [原始实现记录](docs/WORLD70.zh-CN.md) · [GPU 计算与粒子](docs/UNIVERSE.md) · [空间与镜头](docs/SPATIAL.md) · [渲染与光学](docs/CINEMA.md) · [Shader 研究](docs/SHADERS.md)
 
 [北京数据集团演示](examples/beijing/index.html) · [研发与验收](docs/story/ACCEPTANCE.md) · [需求追踪](docs/story/TRACE.md) · [演示语言](docs/story/API.md) · [创作 Skill](.agents/skills/worldlang-story/SKILL.md) · [现场协议](docs/story/HOST.md) · [经营推演](examples/annual/main.wl)
 
