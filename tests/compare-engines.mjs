@@ -1,6 +1,8 @@
 // Optional same-machine benchmark. External engine packages live in a separate
 // directory. No code from either dependency is bundled in WorldLang.
+// WL_CHROMA=1 DENSE=2 (or 4) runs the separate full-colour vertex workload.
 import {createServer} from 'node:http';
+import {createHash} from 'node:crypto';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {resolve,join,sep} from 'node:path';
 import {launch,diff,stats} from './browser.mjs';
@@ -16,7 +18,9 @@ const modules=resolve(process.argv[2]??'node_modules');
 const version=p=>JSON.parse(readFileSync(join(modules,p,'package.json'),'utf8')).version;
 // DENSE scales the camera distance, viewport and grid together. Use the
 // vertex track alone above the dynamic draw capacity of the CPU track.
-const scale=Number(process.env.DENSE??1);
+const chroma=process.env.WL_CHROMA==='1';
+const scale=Number(process.env.DENSE??(chroma?2:1));
+if(chroma)assert.ok(scale===2||scale===4,'WL_CHROMA requires DENSE=2 or 4');
 assert.ok([1,2,4].includes(scale),'DENSE must be 1, 2 or 4');
 const width=960*scale,height=540*scale,X=80*scale,Y=48*scale,count=X*Y,eye=(scale===1?10:12.5)*scale;
 // Exact binary spacing, box extents and phase coefficients for the dense
@@ -27,10 +31,13 @@ const reference=scale===1?'world':'worldGPU';
 const frames=Number(process.env.SAMPLES??120);
 assert.ok(Number.isSafeInteger(frames)&&frames>0);
 const opt=process.env.WL_OPT!=='0',packStatic=process.env.WL_PACK_STATIC!=='0';
+const varyingDirect=process.env.WL_VARYING!=='0';
+const identityDirect=process.env.WL_IDENTITY==='1';
+const transientDepth=process.env.WL_TRANSIENT==='1';
 const source=readFileSync(new URL('./fixtures/direct-grid.wl',import.meta.url),'utf8').trimEnd();
 const buildStats={};
 function compileWL(key,code){
-  const c=compile(mem,{...src(code),portable:true,opt,packStatic});
+  const c=compile(mem,{...src(code),portable:true,opt,packStatic,varyingDirect,identityDirect,transientDepth});
   const html=webPage(c);
   buildStats[key]={compileMs:c.ms.total,sourceBytes:Buffer.byteLength(code),
     wasmBytes:c.wasm.byteLength,htmlBytes:Buffer.byteLength(html),
@@ -41,20 +48,33 @@ function compileWL(key,code){
 const wl=scale===1&&compileWL('world',source);
 // Shader track: bake transforms and use one clock for vertex displacement.
 // The CPU track above and below updates all transforms every frame.
+// Chroma uses raw instance xy, never a CPU-generated colour or phase.
+// The two low bits select yellow, cyan, magenta or green. For these
+// dyadic grid coordinates the spatial keys and palette endpoints are exact.
+const shade=chroma?`varying(v){
+   let key=floor(v.tint.x*2.0)+2.0*floor(v.tint.y*2.0)+floor(timeNow*24.0)
+   let low=fract(key*0.5)*2.0
+   let high=floor(fract(key*0.25)*2.0)
+   let r=1.0-low
+   return vec4(r,1.0-high*r,abs(low-high),1.0)
+ }
+ surface(f){return Surface{albedo:f.attr.xyz,normal:f.normal}}`:
+  'surface(f){return Surface{albedo:vec3(1.0),normal:f.normal}}';
+const material=chroma?'Chroma':'White';
 const procedural=`use f from "std/form"
 program "Procedural grid" {tick_rate:60hz}
 input seconds:f32=0.0
 uniform timeNow:f32=0.0
 mesh Cell {f.box(vec3(0.0),vec3(1.0),NO_ROTATION);displaced(${amp},0.001)}
-material White display {
+material ${material} display {
  displace(v){return vec3(0.0,v.local.y*${sy*amp}*sin(timeNow+v.tint.x*${fx}+v.tint.y*${fy}),0.0)}
- surface(f){return Surface{albedo:vec3(1.0),normal:f.normal}}
+ ${shade}
 }
 world {
  for i in 0..${count}{
    let x=(f32(i%${X})-${(X-1)/2})*${spacing}
    let y=(f32(i/${X})-${(Y-1)/2})*${spacing}
-   place Cell with White at Transform{pos:vec3(x,y,0.0),scale:vec3(${sx},${sy},${sz})} tint vec4(x,y,0.0,1.0)
+   place Cell with ${material} at Transform{pos:vec3(x,y,0.0),scale:vec3(${sx},${sy},${sz})} tint vec4(x,y,0.0,1.0)
  }
 }
 on view(_a){
@@ -62,7 +82,7 @@ on view(_a){
  camera{eye:vec3(0.0,0.0,${eye.toFixed(1)}),look:vec3(0.0),near:0.1,range:100.0,fov:0.927295218}
 }`;
 const wlGPU=compileWL('worldGPU',procedural);
-const setup=async function(engine,count,X,eye,grid,profile) {
+const setup=async function(engine,count,X,eye,grid,profile,chroma) {
   const midX=(X-1)/2,midY=(count/X-1)/2;
   const [spacing,sx,sy,sz,amp,fx,fy]=grid;
   const c=document.querySelector('canvas');
@@ -89,10 +109,25 @@ const setup=async function(engine,count,X,eye,grid,profile) {
     let clock;
     if(vertex){
       const {uniform,positionGeometry,positionLocal,sin,attribute,vec3}=T.TSL;
-      const phase=Float32Array.from({length:count},(_,i)=>matrix[16*i+12]*fx+matrix[16*i+13]*fy);
-      geo.setAttribute('phase',new T.InstancedBufferAttribute(phase,1));
       clock=uniform(0);
-      const dy=positionGeometry.y.mul(amp).mul(sin(clock.add(attribute('phase','float'))));
+      let angle;
+      if(chroma){
+        const {floor,fract,abs,varying}=T.TSL;
+        const coords=new Float32Array(count*2);
+        for(let i=0;i<count;i++){coords[2*i]=matrix[16*i+12];coords[2*i+1]=matrix[16*i+13];}
+        geo.setAttribute('gridXY',new T.InstancedBufferAttribute(coords,2));
+        const xy=attribute('gridXY','vec2');
+        angle=clock.add(xy.x.mul(fx)).add(xy.y.mul(fy));
+        const key=floor(xy.x.mul(2)).add(floor(xy.y.mul(2)).mul(2)).add(floor(clock.mul(24)));
+        const low=fract(key.mul(.5)).mul(2),high=floor(fract(key.mul(.25)).mul(2));
+        const red=low.oneMinus();
+        mat.colorNode=varying(vec3(red,high.mul(red).oneMinus(),abs(low.sub(high))));
+      }else{
+        const phase=Float32Array.from({length:count},(_,i)=>matrix[16*i+12]*fx+matrix[16*i+13]*fy);
+        geo.setAttribute('phase',new T.InstancedBufferAttribute(phase,1));
+        angle=clock.add(attribute('phase','float'));
+      }
+      const dy=positionGeometry.y.mul(amp).mul(sin(angle));
       mat.positionNode=positionLocal.add(vec3(0,dy,0));
     }
     const mesh=new T.InstancedMesh(geo,mat,count);
@@ -117,6 +152,13 @@ const setup=async function(engine,count,X,eye,grid,profile) {
     let mat;
     if(vertex){
       const {ShaderMaterial}=await import('/@babylonjs/core/Materials/shaderMaterial.js');
+      const varying=chroma?'varying vChroma:vec3f;\n':'';
+      const color=chroma?`
+ let key=floor(b.x*2.0)+2.0*floor(b.y*2.0)+floor(uniforms.clock*24.0);
+ let low=fract(key*0.5)*2.0;
+ let high=floor(fract(key*0.25)*2.0);
+ let red=1.0-low;
+ vertexOutputs.vChroma=vec3f(red,1.0-high*red,abs(low-high));`:'';
       const vertexSource=`attribute position:vec3f;
 attribute world0:vec4f;
 attribute world1:vec4f;
@@ -124,14 +166,14 @@ attribute world2:vec4f;
 attribute world3:vec4f;
 uniform viewProjection:mat4x4f;
 uniform clock:f32;
-@vertex fn main(input:VertexInputs)->FragmentInputs {
- let b=input.world3;
+${varying}@vertex fn main(input:VertexInputs)->FragmentInputs {
+ let b=input.world3;${color}
  let a=mat4x4f(input.world0,input.world1,input.world2,b)*vec4f(input.position,1.0);
  let dy=input.position.y*${2*sy*amp}*sin(uniforms.clock+b.x*${fx}+b.y*${fy});
  vertexOutputs.position=uniforms.viewProjection*(a+vec4f(0.0,dy,0.0,0.0));
 }`;
-      const fragmentSource=`@fragment fn main(input:FragmentInputs)->FragmentOutputs {
- fragmentOutputs.color=vec4f(1.0);
+      const fragmentSource=`${varying}@fragment fn main(input:FragmentInputs)->FragmentOutputs {
+ fragmentOutputs.color=${chroma?'vec4f(input.vChroma,1.0)':'vec4f(1.0)'};
 }`;
       mat=new ShaderMaterial('moving',scene,{vertexSource,fragmentSource},{
         attributes:['position'],uniforms:['viewProjection','clock'],shaderLanguage:1});
@@ -150,6 +192,15 @@ uniform clock:f32;
 const other=`<!doctype html><style>body{margin:0}canvas{display:block}</style>
 <canvas width="${width}" height="${height}"></canvas>
 <script type="module">window.setup=${setup}</script>`;
+// Record exact payloads before starting any timers. Include the fixture
+// and driver so a series cannot silently mix different draw schedules.
+const sha=data=>createHash('sha256').update(data).digest('hex');
+const builds={driver:sha(readFileSync(new URL(import.meta.url))),other:sha(other),
+  worldGPU:sha(wlGPU),...(wl?{world:sha(wl)}:{})};
+if(process.argv.includes('--builds')){
+  console.log(JSON.stringify(builds));
+  process.exit(0);
+}
 const srv=createServer((req,res)=>{
   const key=new URL(req.url,'http://localhost').pathname;
   res.setHeader('Cross-Origin-Opener-Policy','same-origin');res.setHeader('Cross-Origin-Embedder-Policy','require-corp');
@@ -165,11 +216,18 @@ const srv=createServer((req,res)=>{
 });
 await new Promise(ok=>srv.listen(0,'127.0.0.1',ok));
 const b=await launch({width,height,developer:profile,flags:profile?['--disable-dawn-features=timestamp_quantization']:[]});
-const report={buildStats,packStatic,setupMs:{},width,height,count,profile,opt,eye,grid,backend:'WebGPU',three:version('three'),babylon:version('@babylonjs/core'),frames,
+const report={builds,buildStats,packStatic,varyingDirect,identityDirect,transientDepth,setupMs:{},width,height,count,profile,opt,eye,grid,backend:'WebGPU',three:version('three'),babylon:version('@babylonjs/core'),frames,
   description:`single unlit white material, ${X}x${Y} dynamic boxes, no MSAA or post, fixed resolution, all visible, one instanced draw per scene`,
   timings:{},quality:{}};
-const shots={};
+const shots={},captureTimes=[.123,1.9,3.87];
+if(chroma){
+  report.chroma=true;
+  report.description=`single unlit dynamic four-colour material, ${X}x${Y} moving boxes, no MSAA or post, fixed resolution, all visible, one instanced draw per scene`;
+  report.palette={rgb:['ffff00','00ffff','ff00ff','00ff00'],captureTimes,
+    index:'(floor(2*x) + 2*floor(2*y) + floor(24*t)) modulo 4, computed in each vertex shader'};
+}
 report.variants={world:'CPU transforms',three:'CPU instance matrices',babylon:'CPU thin instance matrices',worldGPU:'WL baked placement + vertex displacement',threeGPU:'TSL instanced position node',babylonGPU:'WGSL thin instance vertex shader'};
+if(chroma)for(const key of ['worldGPU','threeGPU','babylonGPU'])report.variants[key]+=' + dynamic vertex colour';
 if(scale>1)for(const key of ['world','three','babylon'])delete report.variants[key];
 report.order=process.env.ORDER?.split(',')??Object.keys(report.variants);
 assert.deepEqual(report.order.slice().sort(),Object.keys(report.variants).sort());
@@ -190,7 +248,7 @@ try{
         }
       }else{
         if(!(await page.until('!!window.setup')))throw Error('No setup');
-        await page.ev('window.setup("'+engine+'",'+count+','+X+',' +eye+','+JSON.stringify(grid)+','+profile+').then(v=>{window.ctxBench=v;return true})',60000);
+        await page.ev('window.setup("'+engine+'",'+count+','+X+',' +eye+','+JSON.stringify(grid)+','+profile+','+chroma+').then(v=>{window.ctxBench=v;return true})',60000);
       }
       report.setupMs[engine]=performance.now()-setupStart;
       report.devices??={};
@@ -200,10 +258,15 @@ try{
       report.canvas[engine]=await page.ev(`(()=>{
         const c=document.querySelector('canvas');
         const {format,alphaMode}=c.getContext('webgpu').getConfiguration();
-        return {format,alphaMode,width:c.width,height:c.height};
+        const depthUsage=window.wl?.renderer?.directDepthUsage;
+        const transientBit=GPUTextureUsage.TRANSIENT_ATTACHMENT??0;
+        return {format,alphaMode,width:c.width,height:c.height,...(depthUsage===undefined?{}:
+          {depthUsage,transientBit,transientDepth:!!(depthUsage&transientBit)})};
       })()`);
       assert.equal(report.canvas[engine].width,width);
       assert.equal(report.canvas[engine].height,height);
+      if(engine.startsWith('world'))assert.equal(report.canvas[engine].transientDepth,
+        transientDepth && !!report.canvas[engine].transientBit);
       const run=async n=>{
         const {draw,queue}=window.ctxBench;
         for(let j=0;j<60;j++)draw(j*.057);
@@ -237,7 +300,7 @@ try{
         report.timings[engine].presentation=await page.ev('('+presentation+')()',60000);
       }
       shots[engine]=[];
-      for(const t of [.123,1.9,3.87]){
+      for(const t of captureTimes){
         await page.ev('ctxBench.draw('+t+');ctxBench.queue.onSubmittedWorkDone()');
         await b.wait(85);
         const s=await page.shot(),img=png(s);
@@ -254,8 +317,50 @@ try{
       assert.deepEqual(page.errors(),[]);
     }catch(e){console.error(page.errors().slice(0,4));throw e;}finally{await page.close();}
   }
+  // Test every box independently of the WL screenshot. At 1080p and
+  // 4K the smallest front face is still >2 pixels high. Its projected
+  // centre is inside it for every animation phase.
+  function checkPalette(engine,images){
+    const palette=[[255,255,0],[0,255,255],[255,0,255],[0,255,0]];
+    const histograms=[];
+    const last=new Uint8Array(count);
+    for(const [j,rgba] of images.entries()){
+      const t=captureTimes[j],bins=[0,0,0,0];
+      let changed=0;
+      for(let i=0;i<count;i++){
+        const x=(i%X-(X-1)/2)*spacing,y=(Math.floor(i/X)-(Y-1)/2)*spacing;
+        const u=Math.floor(width/2+height*x/(eye-sz)),v=Math.floor(height/2-height*y/(eye-sz));
+        const k=4*(v*width+u);
+        const id=(Math.floor(2*x)+2*Math.floor(2*y)+Math.floor(24*t))&3;
+        const [r,g,b]=palette[id];
+        if(rgba[k]!==r||rgba[k+1]!==g||rgba[k+2]!==b)
+          throw Error('wrong dynamic colour at '+JSON.stringify({engine,t,i,u,v,id,rgb:Array.from(rgba.slice(k,k+3))}));
+        bins[id]++;
+        if(j&&id!==last[i])changed++;
+        last[i]=id;
+      }
+      assert.ok(bins.every(n=>n===count/4));
+      if(j)assert.equal(changed,count);
+      // Every palette entry has at least one unit channel. Compare
+      // foreground masks separately so a static grid cannot pass by
+      // changing only its colours.
+      let maskChanges=0;
+      if(j){
+        const prev=images[j-1];
+        for(let k=0;k<rgba.length;k+=4){
+          const a=(rgba[k]|rgba[k+1]|rgba[k+2])>127;
+          const b=(prev[k]|prev[k+1]|prev[k+2])>127;
+          if(a!==b)maskChanges++;
+        }
+        assert.ok(maskChanges>width*height*.05,engine+' has insufficient motion');
+      }
+      histograms.push({t,bins,changed,maskChangePct:100*maskChanges/(width*height)});
+    }
+    return histograms;
+  }
   for(const [engine,images] of Object.entries(shots)){
     report.quality[engine]={visual:stats(images[0]),change:diff(images[0],images[1]),frames:images.map((s,j)=>diff(s,shots[reference][j]))};
+    if(chroma)report.quality[engine].palette=checkPalette(engine,images);
   }
   for(const v of Object.values(report.devices))assert.deepEqual(v,report.devices[reference]);
   report.comparable=Object.values(report.quality).every(x=>x.visual.std>50&&x.change.pctOver16>5&&x.frames.every(d=>d.max===0));

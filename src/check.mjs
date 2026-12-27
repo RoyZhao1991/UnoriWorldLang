@@ -507,7 +507,7 @@ export function check(entry, readFile, diags, overrides = {}) {
           if(!options.cinema||options.cinema.rayTriangles===0)
             err('E0266',s.sp,'radiance needs cinema with nonzero rayTriangles capacity');
           if(mesh?.decl.patch||mat?.fns.displace||residency.some(r=>r.mesh===mesh))
-            err('E0266',s.sp,'radiance needs a rigid indexed mesh without displacement or optional residency');
+            err('E0266',s.sp,'radiance needs a resident indexed mesh without displacement or optional residency');
           if(s.batch)s.batch.ray=true;
           options.rayGeometry=true;
         }
@@ -834,8 +834,8 @@ export function check(entry, readFile, diags, overrides = {}) {
   for (const f of fns) if (f.body) body(f);
   for (const [f, c] of entries) checkContext(f, c);
   for(const b of batches.values())if(b.reachable&&b.autoRay){
-    if(b.mesh.decl.patch||b.mat.fns.displace||residency.some(r=>r.mesh===b.mesh))
-      err('E0266',b.autoRay,'cinema.rayMaterials needs resident rigid meshes without displacement');
+    if(b.mesh.decl.patch||residency.some(r=>r.mesh===b.mesh))
+      err('E0266',b.autoRay,'cinema.rayMaterials needs resident indexed meshes');
     options.rayGeometry=b.ray=true;
   }
   if(options.rayGeometry&&rt.rawInstances)err('E0266',[main.file,0,1],'use place and draw instead of numeric instance slots for secondary geometry');

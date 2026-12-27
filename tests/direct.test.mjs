@@ -172,3 +172,21 @@ test('visibility revision follows culling inputs, independent of colour and fram
   assert.deepEqual(take(0.99),side);
   assert.equal(take(0.99,720)[0],side[0]+1);
 });
+
+test('display varying sees the displaced point and only welds vertices if normal and UV are dead',()=>{
+  for(const expr of ['v.local','v.world','v.tint.xyz','v.normal','vec3(v.uv,0.0)']){
+    const source=cell+`
+      fn colour(v:Vertex)->vec3{return ${expr}}
+      material Dye display {
+        displace(v){return v.local*0.01}
+        varying(v){return vec4(colour(v),1.0)}
+        surface(f){return Surface{albedo:f.attr.xyz,normal:f.normal}}
+      }`+place;
+    const simple=!/normal|uv/.test(expr);
+    const c=build(source),base=build(source,{varyingDirect:false});
+    assert.equal(!!c.meta.materials[0].positionOnly,simple,expr);
+    assert.equal(corners(c).unique,simple?8:24);
+    assert.deepEqual(corners(c).xyz,corners(base).xyz);
+    assert.equal(corners(base).unique,24);
+  }
+});

@@ -40,6 +40,8 @@ export function webPage({ wasm, meta, streaming, notices, release = false }, sto
   if (!vectorOnly) {
     scripts[scripts.length-1]=scripts.at(-1).replace("import {openDevice} from './device.js';",'');
     scripts[scripts.length-1]=scripts.at(-1).replace("import {createCinema} from './cinema.js';",()=>meta.cinema?runtime('cinema.js'):'');
+    scripts[scripts.length-1]=scripts.at(-1).replace("import {topologyCache} from './ray-geometry.js';",'');
+    scripts[scripts.length-1]=scripts.at(-1).replace("import {rayDeformer} from './ray-deform.js';",()=>meta.rayDeform?runtime('ray-deform.js'):'');
     scripts[scripts.length-1]=scripts.at(-1).replace("import {instanceRays} from './ray-geometry.js';",()=>meta.layout.ray_colors?runtime('ray-geometry.js'):'');
     const line = "import { patchCache } from './patches.js';";
     if (!scripts.at(-1).includes(line)) throw new Error('Missing patch runtime import');

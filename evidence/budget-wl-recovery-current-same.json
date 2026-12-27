@@ -1,0 +1,123 @@
+{
+  "labels": [
+    "M4-Metal-3-restore",
+    "M4-Metal-3-restore"
+  ],
+  "adapters": [
+    {
+      "vendor": "apple",
+      "architecture": "metal-3",
+      "description": "",
+      "fallback": false
+    },
+    {
+      "vendor": "apple",
+      "architecture": "metal-3",
+      "description": "",
+      "fallback": false
+    }
+  ],
+  "processors": [
+    "Apple M4",
+    "Apple M4"
+  ],
+  "differences": [
+    {
+      "step": 1,
+      "meanAbs": 0,
+      "pctOver16": 0,
+      "max": 0,
+      "psnr": null,
+      "peakTile": 0
+    },
+    {
+      "step": 60,
+      "meanAbs": 0,
+      "pctOver16": 0,
+      "max": 0,
+      "psnr": null,
+      "peakTile": 0
+    },
+    {
+      "step": 1200,
+      "meanAbs": 0,
+      "pctOver16": 0,
+      "max": 0,
+      "psnr": null,
+      "peakTile": 0
+    },
+    {
+      "step": 12000,
+      "meanAbs": 0,
+      "pctOver16": 0,
+      "max": 0,
+      "psnr": null,
+      "peakTile": 0
+    },
+    {
+      "step": 24012,
+      "meanAbs": 0,
+      "pctOver16": 0,
+      "max": 0,
+      "psnr": null,
+      "peakTile": 0
+    }
+  ],
+  "timings": [
+    {
+      "frames": 12000,
+      "medianMs": 1.7000000476837158,
+      "p95Ms": 3,
+      "p99Ms": 3.399999976158142
+    },
+    {
+      "frames": 12000,
+      "medianMs": 1.7000000476837158,
+      "p95Ms": 3,
+      "p99Ms": 3.399999976158142
+    }
+  ],
+  "profiles": [
+    {
+      "sampleMs": 23223.499999642372,
+      "first": {
+        "frames": 1200,
+        "medianMs": 1.7000000476837158,
+        "p95Ms": 3.100000023841858,
+        "p99Ms": 3.699999988079071
+      },
+      "last": {
+        "frames": 1200,
+        "medianMs": 1.699999988079071,
+        "p95Ms": 3,
+        "p99Ms": 3.300000011920929
+      },
+      "overBudget": 2
+    },
+    {
+      "sampleMs": 23223.499999642372,
+      "first": {
+        "frames": 1200,
+        "medianMs": 1.7000000476837158,
+        "p95Ms": 3.100000023841858,
+        "p99Ms": 3.699999988079071
+      },
+      "last": {
+        "frames": 1200,
+        "medianMs": 1.699999988079071,
+        "p95Ms": 3,
+        "p99Ms": 3.300000011920929
+      },
+      "overBudget": 2
+    }
+  ],
+  "visualPass": true,
+  "hardwareReview": {
+    "eligible": false,
+    "reasons": [
+      "processor models do not establish distinct host profiles",
+      "duplicate timing trace"
+    ]
+  },
+  "physicalDevices": "Requires independent confirmation of the machines used"
+}

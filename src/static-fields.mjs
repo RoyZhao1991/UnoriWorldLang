@@ -25,10 +25,10 @@ export function staticFields(words,withTint){
   return {lanes,fields};
 }
 
-export function staticVertex({lanes,fields}){
+export function staticVertex({lanes,fields},index='visible[id]'){
   const values=fields.map(f=>f.lane===undefined?'bitcast<f32>('+f.bits+'u)':'morph[base+'+f.lane+'u]');
   const vec=(i,n)=>'vec'+n+'f('+values.slice(i,i+n).join(',')+')';
-  return 'let base=visible[id]*'+lanes.length+'u;\n  '+
+  return 'let base='+index+'*'+lanes.length+'u;\n  '+
     (values.length===14?'let instanceTint='+vec(10,4)+';\n  ':'')+
     'var p='+vec(0,3)+'+rot('+vec(3,4)+',local*'+vec(7,3)+');';
 }

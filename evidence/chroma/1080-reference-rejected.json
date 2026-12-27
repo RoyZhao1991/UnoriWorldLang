@@ -1,0 +1,530 @@
+{
+  "buildStats": {
+    "worldGPU": {
+      "compileMs": 131.4,
+      "sourceBytes": 921,
+      "wasmBytes": 1540406,
+      "htmlBytes": 311810,
+      "wasmMemoryBytes": 2240792,
+      "geometryBytes": 936,
+      "layout": {
+        "visibility": "general",
+        "positionOnly": []
+      },
+      "staticUploadBytes": 983040
+    }
+  },
+  "packStatic": true,
+  "varyingDirect": false,
+  "identityDirect": false,
+  "transientDepth": false,
+  "setupMs": {
+    "worldGPU": 291.9036249999999,
+    "threeGPU": 96.02754099999993,
+    "babylonGPU": 233.7513329999997
+  },
+  "width": 1920,
+  "height": 1080,
+  "count": 15360,
+  "profile": false,
+  "opt": true,
+  "eye": 25,
+  "grid": [
+    0.25,
+    0.09375,
+    0.0625,
+    0.0625,
+    0.625,
+    0.5,
+    0.5
+  ],
+  "backend": "WebGPU",
+  "three": "0.180.0",
+  "babylon": "8.30.0",
+  "frames": 10,
+  "description": "single unlit dynamic four-colour material, 160x96 moving boxes, no MSAA or post, fixed resolution, all visible, one instanced draw per scene",
+  "timings": {
+    "worldGPU": {
+      "endToEnd": {
+        "median": 0.71,
+        "p95": 1.465,
+        "p99": 1.465,
+        "ms": [
+          0.62,
+          0.65,
+          0.66,
+          0.67,
+          0.7,
+          0.71,
+          0.745,
+          1,
+          1.105,
+          1.465
+        ]
+      },
+      "submit": {
+        "median": 0.03,
+        "p95": 0.125,
+        "p99": 0.125,
+        "ms": [
+          0.015,
+          0.015,
+          0.02,
+          0.025,
+          0.03,
+          0.03,
+          0.035,
+          0.045,
+          0.06,
+          0.125
+        ]
+      },
+      "batched": {
+        "median": 0.1853,
+        "p95": 0.2422,
+        "p99": 0.2838,
+        "ms": [
+          0.1628,
+          0.1628,
+          0.1647,
+          0.1653,
+          0.1666,
+          0.1687,
+          0.1694,
+          0.18,
+          0.1825,
+          0.1844,
+          0.1853,
+          0.1856,
+          0.1891,
+          0.1894,
+          0.1897,
+          0.19,
+          0.1909,
+          0.1928,
+          0.2422,
+          0.2838
+        ]
+      }
+    },
+    "threeGPU": {
+      "endToEnd": {
+        "median": 0.95,
+        "p95": 1.225,
+        "p99": 1.225,
+        "ms": [
+          0.86,
+          0.935,
+          0.935,
+          0.94,
+          0.945,
+          0.95,
+          0.955,
+          0.96,
+          0.98,
+          1.225
+        ]
+      },
+      "submit": {
+        "median": 0.08,
+        "p95": 0.21,
+        "p99": 0.21,
+        "ms": [
+          0.065,
+          0.065,
+          0.065,
+          0.065,
+          0.075,
+          0.08,
+          0.09,
+          0.095,
+          0.105,
+          0.21
+        ]
+      },
+      "batched": {
+        "median": 0.3156,
+        "p95": 0.3634,
+        "p99": 0.3769,
+        "ms": [
+          0.2937,
+          0.2991,
+          0.3012,
+          0.3013,
+          0.3063,
+          0.3078,
+          0.3094,
+          0.31,
+          0.3109,
+          0.3116,
+          0.3156,
+          0.3175,
+          0.3203,
+          0.3253,
+          0.3294,
+          0.3331,
+          0.3341,
+          0.3375,
+          0.3634,
+          0.3769
+        ]
+      }
+    },
+    "babylonGPU": {
+      "endToEnd": {
+        "median": 0.715,
+        "p95": 1.41,
+        "p99": 1.41,
+        "ms": [
+          0.63,
+          0.64,
+          0.67,
+          0.67,
+          0.67,
+          0.715,
+          0.735,
+          0.735,
+          1.34,
+          1.41
+        ]
+      },
+      "submit": {
+        "median": 0.06,
+        "p95": 0.23,
+        "p99": 0.23,
+        "ms": [
+          0.025,
+          0.025,
+          0.045,
+          0.045,
+          0.06,
+          0.06,
+          0.06,
+          0.08,
+          0.09,
+          0.23
+        ]
+      },
+      "batched": {
+        "median": 0.1928,
+        "p95": 0.2459,
+        "p99": 0.2813,
+        "ms": [
+          0.1706,
+          0.1728,
+          0.1737,
+          0.1803,
+          0.1806,
+          0.1872,
+          0.1875,
+          0.19,
+          0.1909,
+          0.1925,
+          0.1928,
+          0.1941,
+          0.1947,
+          0.1984,
+          0.2003,
+          0.2006,
+          0.2387,
+          0.2391,
+          0.2459,
+          0.2813
+        ]
+      }
+    }
+  },
+  "quality": {
+    "worldGPU": {
+      "visual": {
+        "mean": 82.78,
+        "std": 96.26,
+        "colours": 5
+      },
+      "change": {
+        "meanAbs": 153.363,
+        "pctOver16": 60.142,
+        "max": 255,
+        "psnr": 4.2
+      },
+      "frames": [
+        {
+          "meanAbs": 0,
+          "pctOver16": 0,
+          "max": 0,
+          "psnr": null
+        },
+        {
+          "meanAbs": 0,
+          "pctOver16": 0,
+          "max": 0,
+          "psnr": null
+        },
+        {
+          "meanAbs": 0,
+          "pctOver16": 0,
+          "max": 0,
+          "psnr": null
+        }
+      ],
+      "palette": [
+        {
+          "t": 0.123,
+          "bins": [
+            3840,
+            3840,
+            3840,
+            3840
+          ],
+          "changed": 0,
+          "maskChangePct": 0
+        },
+        {
+          "t": 1.9,
+          "bins": [
+            3840,
+            3840,
+            3840,
+            3840
+          ],
+          "changed": 15360,
+          "maskChangePct": 24.65133101851852
+        },
+        {
+          "t": 3.87,
+          "bins": [
+            3840,
+            3840,
+            3840,
+            3840
+          ],
+          "changed": 15360,
+          "maskChangePct": 26.391493055555557
+        }
+      ]
+    },
+    "threeGPU": {
+      "visual": {
+        "mean": 82.78,
+        "std": 96.26,
+        "colours": 5
+      },
+      "change": {
+        "meanAbs": 153.363,
+        "pctOver16": 60.142,
+        "max": 255,
+        "psnr": 4.2
+      },
+      "frames": [
+        {
+          "meanAbs": 0,
+          "pctOver16": 0,
+          "max": 0,
+          "psnr": null
+        },
+        {
+          "meanAbs": 0,
+          "pctOver16": 0,
+          "max": 0,
+          "psnr": null
+        },
+        {
+          "meanAbs": 0,
+          "pctOver16": 0,
+          "max": 255,
+          "psnr": 64.93
+        }
+      ],
+      "palette": [
+        {
+          "t": 0.123,
+          "bins": [
+            3840,
+            3840,
+            3840,
+            3840
+          ],
+          "changed": 0,
+          "maskChangePct": 0
+        },
+        {
+          "t": 1.9,
+          "bins": [
+            3840,
+            3840,
+            3840,
+            3840
+          ],
+          "changed": 15360,
+          "maskChangePct": 24.65133101851852
+        },
+        {
+          "t": 3.87,
+          "bins": [
+            3840,
+            3840,
+            3840,
+            3840
+          ],
+          "changed": 15360,
+          "maskChangePct": 26.391541280864196
+        }
+      ]
+    },
+    "babylonGPU": {
+      "visual": {
+        "mean": 82.78,
+        "std": 96.26,
+        "colours": 5
+      },
+      "change": {
+        "meanAbs": 153.363,
+        "pctOver16": 60.142,
+        "max": 255,
+        "psnr": 4.2
+      },
+      "frames": [
+        {
+          "meanAbs": 0,
+          "pctOver16": 0,
+          "max": 0,
+          "psnr": null
+        },
+        {
+          "meanAbs": 0,
+          "pctOver16": 0,
+          "max": 0,
+          "psnr": null
+        },
+        {
+          "meanAbs": 0,
+          "pctOver16": 0,
+          "max": 255,
+          "psnr": 64.93
+        }
+      ],
+      "palette": [
+        {
+          "t": 0.123,
+          "bins": [
+            3840,
+            3840,
+            3840,
+            3840
+          ],
+          "changed": 0,
+          "maskChangePct": 0
+        },
+        {
+          "t": 1.9,
+          "bins": [
+            3840,
+            3840,
+            3840,
+            3840
+          ],
+          "changed": 15360,
+          "maskChangePct": 24.65133101851852
+        },
+        {
+          "t": 3.87,
+          "bins": [
+            3840,
+            3840,
+            3840,
+            3840
+          ],
+          "changed": 15360,
+          "maskChangePct": 26.391541280864196
+        }
+      ]
+    }
+  },
+  "chroma": true,
+  "palette": {
+    "rgb": [
+      "ffff00",
+      "00ffff",
+      "ff00ff",
+      "00ff00"
+    ],
+    "captureTimes": [
+      0.123,
+      1.9,
+      3.87
+    ],
+    "index": "(floor(2*x) + 2*floor(2*y) + floor(24*t)) modulo 4, computed in each vertex shader"
+  },
+  "variants": {
+    "worldGPU": "WL baked placement + vertex displacement + dynamic vertex colour",
+    "threeGPU": "TSL instanced position node + dynamic vertex colour",
+    "babylonGPU": "WGSL thin instance vertex shader + dynamic vertex colour"
+  },
+  "order": [
+    "worldGPU",
+    "threeGPU",
+    "babylonGPU"
+  ],
+  "gpu": {
+    "vendor": "apple",
+    "architecture": "metal-3",
+    "description": "",
+    "fallback": false
+  },
+  "devices": {
+    "worldGPU": {
+      "vendor": "apple",
+      "architecture": "metal-3",
+      "fallback": false
+    },
+    "threeGPU": {
+      "vendor": "apple",
+      "architecture": "metal-3",
+      "fallback": false
+    },
+    "babylonGPU": {
+      "vendor": "apple",
+      "architecture": "metal-3",
+      "fallback": false
+    }
+  },
+  "canvas": {
+    "worldGPU": {
+      "format": "bgra8unorm",
+      "alphaMode": "premultiplied",
+      "width": 1920,
+      "height": 1080,
+      "depthUsage": 20,
+      "transientBit": 32,
+      "transientDepth": false
+    },
+    "threeGPU": {
+      "format": "bgra8unorm",
+      "alphaMode": "opaque",
+      "width": 1920,
+      "height": 1080
+    },
+    "babylonGPU": {
+      "format": "bgra8unorm",
+      "alphaMode": "premultiplied",
+      "width": 1920,
+      "height": 1080
+    }
+  },
+  "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "worldGPUStatistics": {
+    "views": [
+      {
+        "instances": 15360,
+        "triangles": 184320,
+        "draws": 1,
+        "nodes": 1
+      }
+    ],
+    "triangles": 184320,
+    "draws": 1,
+    "dynamic": 0,
+    "lodPx": 1
+  },
+  "comparable": false
+}

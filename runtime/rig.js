@@ -64,16 +64,25 @@ export function poseBank(dev,meta,mem,bytes){
       return {name,parent,position:[component(m),component(m+4),component(m+8)]};
     });
   }
-  return {source,motion,joints,update(){
-    let dirty=false;
+  // The secondary pass shares this exact CPU palette with the vertex
+  // shader uploads, including off-camera rigs. Mesh ownership is stable
+  // across views. Unregistered rigs only invalidate the primary pass.
+  let rayChanged=false,initialized=false;
+  return {source,motion,joints,
+    get palette(){return initialized?palette:null;},
+    get rayChanged(){return rayChanged;},
+    update(){
+    let dirty=false;rayChanged=false;
     for(const {r,pose,weights,prev,last} of bindings){
       if(!changed(pose,prev)&&!(weights&&changed(weights,last)))continue;
       prev.set(pose);if(weights)last.set(weights);
       solvePose(r,pose,weights,palette,tmp);
       const words=12*(r.joints.length+r.twists.length)+r.targets.length;
       dev.queue.writeBuffer(motion,r.base*4,palette,r.base,words);
+      if(meta.meshes[r.mesh].ray)rayChanged=true;
       dirty=true;
     }
+    initialized=true;
     return dirty;
   }};
 }

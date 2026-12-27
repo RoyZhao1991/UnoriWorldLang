@@ -1,3 +1,6 @@
+import {topologyCache} from './ray-geometry.js';
+import {rayDeformer} from './ray-deform.js';
+
 // Optional HDR pipeline, inserted before the stock bloom, atmospheric
 // volumes, display surfaces and output transfer function.
 export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,rays,smp,black,tex,dirty}){
@@ -37,7 +40,8 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
       depthStencil:{format:'depth32float',depthWriteEnabled:false,depthCompare:oit?'greater':'greater-equal'}
     });
   });
-  const post=dev.createShaderModule({code:'const packedRays='+rays+';\n'+cinemaShader(meta.rayShader)});
+  const varying=!!meta.rayDeform?.varying;
+  const post=dev.createShaderModule({code:'const packedRays='+rays+';\n'+cinemaShader(meta.rayShader,meta.rayGradients,varying)});
   const e=(await post.getCompilationInfo()).messages.filter(w=>w.type==='error');
   if(e.length)throw Error('cinema WGSL: '+e.map(w=>w.lineNum+' '+w.message).join('\n'));
   const schedule=['sources','bounce','transport','temporal','lens'];
@@ -50,7 +54,20 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     {buffer:{type:'read-only-storage'}},{buffer:{type:'read-only-storage'}},{buffer:{}},{buffer:{}},{buffer:{type:'read-only-storage'}},
     ...(meta.rayShader?[{buffer:{type:'read-only-storage'}},{buffer:{}}]:[])
   ].map((r,binding)=>({...r,binding,visibility:frag}))});
-  const pipelineLayout=dev.createPipelineLayout({bindGroupLayouts:[layout]});
+  // The material group shares the texture bank's views and samplers
+  // with raster passes. Only the reachable secondary union is bound here.
+  const refs=meta.rayImages;
+  const imageLayout=refs&&dev.createBindGroupLayout({entries:[
+    ...refs.ids.map(()=>({texture:{}})),...refs.filters.map(()=>({sampler:{}}))
+  ].map((r,binding)=>({...r,binding,visibility:frag}))});
+  const activeImages=refs&&new Set();
+  let imageGroup;
+  function bindImages(views,samplers){
+    const resources=[...refs.ids.map(id=>views[id]),...refs.filters.map(id=>samplers[id])];
+    imageGroup=dev.createBindGroup({layout:imageLayout,entries:resources.map((resource,binding)=>({resource,binding}))});
+    if(screen)for(const item of screen.stages)item[3]=imageGroup;
+  }
+  const pipelineLayout=dev.createPipelineLayout({bindGroupLayouts:refs?[layout,imageLayout]:[layout]});
   const effects={};
   for(const name of schedule)ready.push(dev.createRenderPipelineAsync({
     layout:pipelineLayout,vertex:{module:post,entryPoint:'full'},fragment:{module:post,entryPoint:name,targets:[{format:hdr}]}
@@ -62,7 +79,10 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
   const authored=table&&new Float32Array(table.capacity*8);
   let lightRevision=0;
   Object.assign(stats,{peakCandidates:0,overflowTiles:0,overflowEntries:0,lightBins:0,lightUploads:0});
-  const lamps=storage(maxLights*32);
+  // Independent of the camera. Off-screen hits can lie outside every
+  // screen tile even when a lamp contributes to their reflected image.
+  const spaceBins=meta.rayShader&&new Float32Array(8+3*32*(maxLights/32));
+  const lamps=storage(maxLights*32+(spaceBins?.byteLength??0));
   let lightData=new Float32Array(),next=0,lastTime=-Infinity,jitter=[0,0],screen;
   const reset=()=>{stats.history=stats.restoredHistory=0;next=0;lastTime=-Infinity;jitter=[0,0];dirty();};
   function checkPatch(patch){
@@ -79,6 +99,11 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
   function commitLights(data){
     stats.extraLights=data.length/8;
     if(data.length){dev.queue.writeBuffer(lamps,0,data);stats.lightUploads++;}
+    if(spaceBins&&data.length>8*32){
+      const bytes=lightSpace(spaceBins,data);
+      dev.queue.writeBuffer(lamps,maxLights*32,spaceBins.buffer,0,bytes);
+      stats.rayLightBins=(stats.rayLightBins??0)+1;
+    }
     lightData=data;lightRevision++;dirty();
   }
   function lights(values){
@@ -132,14 +157,34 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
   // index so rays have a fixed register footprint even for deep hierarchies.
   const capacity=meta.cinema.rayTriangles??8192;
   const geometryBuffer=storage(Math.max(1,2*capacity)*64);
-  const attributesBuffer=meta.rayShader&&storage(capacity*112);
-  let objects=[];
+  const faceWords=varying?40:28;
+  const attributesBuffer=meta.rayShader&&storage(capacity*faceWords*4);
+  const deform=meta.rayDeform&&await rayDeformer(dev,B,meta.rayDeform,capacity,geometryBuffer,attributesBuffer,rayFaceType(varying),stats);
+  const reuseTopology=true;
+  let objects=[],cached,geometryReady=false;
+  stats.rayReuses=stats.rayCacheBytes=stats.rayBuilds=stats.rayPartitions=0;
+  function publishGeometry(list,rows,corners){
+    stats.rayBuilds++;
+    stats.rayTriangles=rows.length>>5;
+    stats.rayCacheBytes=cached?.bytes??0;
+    if(refs){
+      activeImages.clear();
+      for(const obj of list)if(obj.material!=null)
+        for(const id of meta.materials[obj.material].textures??[])activeImages.add(id);
+    }
+    if(corners)dev.queue.writeBuffer(attributesBuffer,0,corners);
+    dev.queue.writeBuffer(geometryBuffer,0,rows);geometryReady=true;dirty();
+  }
   function geometry(list){
     if(meta.layout.ray_colors)throw Error('WL radiance owns secondary geometry');
     syncGeometry(list);
   }
   function syncGeometry(list){
     if(!Array.isArray(list))throw TypeError('Expected an array of ray meshes');
+    if(cached?.update(list)){
+      stats.rayReuses++;
+      return publishGeometry(list,cached.rows,cached.corners);
+    }
     const tris=[];
     let faces=0;
     for(const {positions,indices,radiance,offset=[0,0,0],material,tint,attributes} of list){
@@ -155,7 +200,7 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
       for(let j=0;j<indices.length;j+=3){
         const a=at(indices[j]),b=at(indices[j+1]),c=at(indices[j+2]);
         const lo=a.map((v,i)=>Math.min(v,b[i],c[i])),hi=a.map((v,i)=>Math.max(v,b[i],c[i]));
-        const face={a,b,c,lo,hi,radiance};
+        const face={a,b,c,lo,hi,radiance,rank:tris.length};
         if(material!=null){
           face.detail={material,tint,attributes,indices,j};
           faces++;
@@ -164,21 +209,26 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
       }
     }
     const rows=new Float32Array(Math.max(1,2*tris.length)*16);
-    const corners=faces&&new Float32Array(faces*28);
+    const corners=faces&&new Float32Array(faces*faceWords);
+    const rest=deform&&[],levels=deform&&[];
+    const order=reuseTopology&&meta.layout.ray_colors&&!deform&&tris.length>=128&&new Uint32Array(tris.length);
     let used=1,cursor=0;
-    function flatten(set){
+    function flatten(set,depth=0){
       const pos=16*used++;
       if(set.length===1){
-        const {a,b,c,radiance,detail}=set[0];
-        rows.set([...a,0,...b.map((x,i)=>x-a[i]),0,...c.map((x,i)=>x-a[i]),0,...radiance,1],pos);
+        const {a,b,c,radiance,detail,rank}=set[0];
+        if(order)order[rank]=pos;
+        rows.set([...a,rank,...b.map((x,i)=>x-a[i]),0,...c.map((x,i)=>x-a[i]),0,...radiance,1],pos);
         if(detail){
           const {material,tint,attributes,indices,j}=detail;
           for(let i=0;i<3;i++){
             const start=indices[j+i]*8;
-            corners.set(attributes.subarray(start,start+8),cursor*28+i*8);
+            corners.set(attributes.subarray(start,start+8),cursor*faceWords+i*8);
           }
-          corners.set(tint,cursor*28+24);
+          corners.set(tint,cursor*faceWords+24);
+          if(deform?.movers.has(material))rest.push(...a,pos/16,...b,material,...c,cursor);
           rows.set([material,cursor++,0,2],pos+12);
+          return deform?.shifters.has(material);
         }
         return;
       }
@@ -187,8 +237,13 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
       const axis=[0,1,2].sort((a,b)=>(hi[b]-lo[b])-(hi[a]-lo[a]))[0];
       const mid=set.length>>1;
       set.sort((a,b)=>a.lo[axis]+a.hi[axis]-b.lo[axis]-b.hi[axis]);
-      flatten(set.slice(0,mid));flatten(set.slice(mid));
+      const left=flatten(set.slice(0,mid),depth+1);
+      const right=flatten(set.slice(mid),depth+1);
       rows.set([...lo,used,...hi,0],pos);
+      if(left||right){
+        (levels[depth]??=[]).push(pos/16);
+        return true;
+      }
     }
     if(tris.length)flatten(tris);
     rows[0]=used;
@@ -196,16 +251,17 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     // Derived instances are recreated from restored Wasm placements. Do
     // not clone their entire shared index buffer into each checkpoint.
     objects=meta.layout.ray_colors?[]:structuredClone(list);
-    stats.rayBuilds=(stats.rayBuilds??0)+1;stats.rayTriangles=tris.length;
-    if(corners)dev.queue.writeBuffer(attributesBuffer,0,corners);
-    dev.queue.writeBuffer(geometryBuffer,0,rows);dirty();
+    cached=order?topologyCache(list,rows,corners,order):null;
+    stats.rayPartitions++;
+    deform?.update(rest,levels);
+    publishGeometry(list,rows,corners);
   }
 
   function resize(w,h,all,depth,hdrView,z){
     reset();
     const grid=lightClusters(w,h),tiles=storage(grid.indices.byteLength);
     all.push(tiles);
-    stats.bytes=tiles.size+prior.size+priorObjects.size+params.size+lamps.size+geometryBuffer.size+(attributesBuffer?.size??0);
+    stats.bytes=tiles.size+prior.size+priorObjects.size+params.size+lamps.size+geometryBuffer.size+(attributesBuffer?.size??0)+(deform?.bytes??0);
     stats.targetBytes=0;
     function make(format=hdr,ms=1,retain=null){
       const o=retain?{usage:X.TEXTURE_BINDING|X.COPY_SRC|X.COPY_DST}:ms===4?{ms,usage:X.TRANSIENT_ATTACHMENT??0}:{};
@@ -226,11 +282,14 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     const [velocity,normal,base]=geometry?geometry.resolved:[black,black,black];
     const [acc,tau]=transparent?transparent.resolved:[black,black];
     const scene=make(),diffuse=make(),outgoing=make(),images=[],hist=[make(hdr,1,images),make(hdr,1,images)];
+    const stages=[];
     const stage=(name,src,extra,dst)=>{
       const resources=[binding(B.frame),binding(params),smp,z,src,extra,velocity,normal,base,acc,tau,binding(lamps),binding(tiles),binding(B.lights),binding(prior),binding(geometryBuffer)];
       if(attributesBuffer)resources.push(binding(attributesBuffer),binding(B.uniforms));
       const group=dev.createBindGroup({layout,entries:resources.map((resource,binding)=>({resource,binding}))});
-      return [{colorAttachments:[{view:dst,loadOp:'clear',storeOp:'store',clearValue:[0,0,0,0]}]},effects[name],group];
+      const item=[{colorAttachments:[{view:dst,loadOp:'clear',storeOp:'store',clearValue:[0,0,0,0]}]},effects[name],group,imageGroup];
+      if(refs)stages.push(item);
+      return item;
     };
     // Ping-pong: scene -> diffuse -> outgoing; re-use diffuse after the
     // second bounce and scene after temporal, once their inputs are dead.
@@ -240,7 +299,7 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     const integrate=stage('transport',outgoing,black,diffuse);
     const direct=stage('transport',scene,black,diffuse);
     const history=hist.map((dst,i)=>[stage('temporal',diffuse,hist[i^1],dst),stage('lens',dst,black,scene)]);
-    screen={...grid,tiles,source,first,second,integrate,direct,history,geometry,transparent,images};
+    screen={...grid,stages,tiles,source,first,second,integrate,direct,history,geometry,transparent,images};
     return scene;
   }
   const samples=[[.5,1/3],[.25,2/3],[.75,1/9],[.125,4/9],[.625,7/9],[.375,2/9],[.875,5/9],[.0625,8/9]];
@@ -339,42 +398,87 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     }finally{transfer.destroy();}
   }
   function validate(data){
-    if(!data?.patch||!Array.isArray(data.list)||data.list.length>maxLights||
+    if(!data?.patch||!Object.keys(limits).every(k=>Object.hasOwn(data.patch,k))||
+       !Array.isArray(data.list)||data.list.length>maxLights||
        (data.objects!==undefined&&!Array.isArray(data.objects)))throw Error('Invalid cinema controls');
     checkPatch(data.patch);
+    // World restore validates before it rewinds Wasm, input and compute
+    // state. Reject bad upload data here, while all of those are intact.
+    const vector=v=>Array.isArray(v)||ArrayBuffer.isView(v);
+    const finite=x=>Number.isFinite(x)&&Number.isFinite(Math.fround(x));
+    const triple=(v,valid)=>vector(v)&&v.length===3&&valid(v[0])&&valid(v[1])&&valid(v[2]);
+    for(const lamp of data.list){
+      if(!triple(lamp?.position,finite)||!triple(lamp.color,x=>finite(x)&&x>=0)||
+        !finite(lamp.radius)||Math.fround(lamp.radius)<=0)throw Error('Invalid cinema light checkpoint');
+    }
+    // WL-owned triangles are always rebuilt from the restored placements.
+    // Only the host geometry API serializes a list of indexed meshes.
+    let triangles=0;
+    for(const item of data.objects??[]){
+      const {positions,indices,radiance,offset=[0,0,0]}=item??{};
+      if(meta.layout.ray_colors||item?.material!=null||
+        !vector(positions)||!positions.length||positions.length%3||
+        !vector(indices)||!indices.length||indices.length%3||
+        !triple(radiance,x=>Number.isFinite(x)&&x>=0&&x<=62000)||!triple(offset,finite))
+        throw Error('Invalid cinema geometry checkpoint');
+      triangles+=indices.length/3;
+      if(triangles>capacity)throw Error('Invalid cinema geometry checkpoint capacity');
+      for(const i of indices){
+        if(!Number.isInteger(i)||i<0||i>=positions.length/3)throw Error('Invalid cinema geometry checkpoint index');
+        for(let d=0;d<3;d++){
+          const x=positions[i*3+d];
+          if(!Number.isFinite(x)||Math.abs(x+offset[d])>=1e15)throw Error('Invalid cinema geometry checkpoint vertex');
+        }
+      }
+    }
     const t=data.temporal;
     if(t===undefined)return;
     const size=n=>Number.isSafeInteger(n)&&n>0&&n<=dev.limits.maxTextureDimension2D;
     if(!t||!size(t.w)||!size(t.h)||!Number.isFinite(t.time)||
        !Number.isSafeInteger(t.age)||t.age<1||t.next!==(t.age&1)||
-       !Array.isArray(t.jitter)||t.jitter.length!==2||!t.jitter.every(v=>Number.isFinite(v)&&Math.abs(v)<=.5)||
+       !Array.isArray(t.jitter)||t.jitter.length!==2||![...t.jitter].every(v=>Number.isFinite(v)&&Math.abs(v)<=.5)||
        !Number.isInteger(t.slots)||t.slots<0||t.slots>dynamicCapacity/64||
        !(t.poses instanceof Uint8Array)||t.poses.byteLength!==64+t.slots*64||
-       !Object.keys(limits).every(k=>Object.hasOwn(data.patch,k))||!(data.patch.taa||data.patch.shutter)||
+       !(data.patch.taa||data.patch.shutter)||
        (data.patch.taa>0?!(t.image instanceof Uint8Array)||t.image.byteLength!==t.w*t.h*8:t.image!==undefined))
       throw Error('Invalid temporal checkpoint');
+    // A pose buffer starts with four camera rows. Only position, rotation
+    // and scale in each following instance are floating-point motion data.
+    const pose=new DataView(t.poses.buffer,t.poses.byteOffset,t.poses.byteLength);
+    for(let i=0;i<pose.byteLength;i+=4){
+      const field=(i>>2)&15;
+      if(i>=64&&(field===3||field>10))continue;
+      if(!Number.isFinite(pose.getFloat32(i,true)))throw Error('Invalid temporal checkpoint pose');
+    }
   }
   function load(data){
     validate(data);
-    set(data.patch);if(!table)lights(data.list);syncGeometry(data.objects??[]);if(meta.layout.ray_colors)stats.rayBuilds=0;reset();
+    set(data.patch);if(!table)lights(data.list);
+    if(meta.layout.ray_colors){
+      geometryReady=false;
+      cached=null;
+      stats.rayCacheBytes=0;
+    }else syncGeometry(data.objects??[]);
+    reset();
     const t=data.temporal;
-    if(!t)return;
-    if(!screen||t.w!==screen.w||t.h!==screen.h){
-      stats.historyDrops++;
-      return;
-    }
+    const compatible=t&&screen&&t.w===screen.w&&t.h===screen.h;
     const q=dev.queue;
-    // Slots beyond the saved high-water mark did not exist at capture.
-    // Discard later poses before reusing these indices on the replay.
-    const savedBytes=t.slots*64;
-    if(dynamicBytes>savedBytes||(!warmStatic&&fixedBytes)){
+    // Clear future slots even when no history can be loaded. A dormant
+    // slot might return several frames after the history has warmed up.
+    const savedBytes=compatible?t.slots*64:0;
+    const copyStatic=compatible&&!warmStatic&&fixedBytes;
+    if(dynamicBytes>savedBytes||copyStatic){
       const e=dev.createCommandEncoder();
-      if(!warmStatic&&fixedBytes)e.copyBufferToBuffer(B.insts,0,priorObjects,0,fixedBytes);
+      if(copyStatic)e.copyBufferToBuffer(B.insts,0,priorObjects,0,fixedBytes);
       if(dynamicBytes>savedBytes)e.clearBuffer(priorObjects,fixedBytes+savedBytes,dynamicBytes-savedBytes);
       q.submit([e.finish()]);
-      warmStatic=true;
+      if(copyStatic)warmStatic=true;
     }
     dynamicBytes=savedBytes;
+    if(!compatible){
+      if(t)stats.historyDrops++;
+      return;
+    }
     q.writeBuffer(prior,0,t.poses,0,64);
     if(dynamicBytes)q.writeBuffer(priorObjects,fixedBytes,t.poses,64,dynamicBytes);
     if(t.image)q.writeTexture({texture:screen.images[t.next^1]},t.image,
@@ -382,13 +486,13 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     next=t.next;lastTime=t.time;jitter=[...t.jitter];
     stats.restoredHistory=t.age;
   }
-  return {api:{stats,set,lights,geometry,reset,save,load,snapshot,validate},resize,prepare,encode,hasOIT,syncLights,syncGeometry};
+  return {api:{stats,set,lights,geometry,reset,save,load,snapshot,validate},resize,prepare,encode,hasOIT,syncLights,syncGeometry,bindImages,activeImages,deform,get geometryReady(){return geometryReady;}};
 }
 
 // HDR texture A is current radiance. Texture B is either direct light or
 // previous radiance with eye-space depth in alpha. All taps use the target
 // resolution, independent of the host device pixel ratio.
-function cinemaShader(materials){return `
+function cinemaShader(materials,gradients,varying){return `
 @group(0) @binding(0) var<uniform> F:array<vec4f,28>;
 struct Controls { light:vec4f, lens:vec4f, tone:vec4f, flags:vec4f, jitterSize:vec4f, cluster:vec4f }
 @group(0) @binding(1) var<uniform> Q:Controls;
@@ -402,9 +506,13 @@ struct Controls { light:vec4f, lens:vec4f, tone:vec4f, flags:vec4f, jitterSize:v
 @group(0) @binding(9) var sums:texture_2d<f32>;
 @group(0) @binding(10) var depthSum:texture_2d<f32>;
 struct Light { p:vec4f,c:vec4f }
-@group(0) @binding(11) var<storage,read> extra:array<Light>;
+struct LightStore {
+  items:array<Light,4096>,
+  ${materials?'origin:vec4f, scale:vec4f, bits:array<u32>,':''}
+}
+@group(0) @binding(11) var<storage,read> extra:LightStore;
 @group(0) @binding(12) var<storage,read> tileList:array<u32>;
-@group(0) @binding(13) var<uniform> local:array<Light,32>;
+${materials?'':'@group(0) @binding(13) var<uniform> local:array<Light,32>;'}
 @group(0) @binding(14) var<uniform> prior:array<vec4f,4>;
 
 @vertex fn full(@builtin(vertex_index) id:u32)->@builtin(position) vec4f {
@@ -435,13 +543,17 @@ fn rayHit(p:vec3f,d:vec3f,limit:f32,anyHit:bool)->vec4f{
   var k=1u;
   var result=vec4f(0.0);
   var best=limit;
-  let inv=1.0/select(vec3f(1e-10),d,abs(d)>vec3f(1e-10));
+  var rank=0.0;
+  let parallel=d==vec3f(0.0);
+  let inv=1.0/select(d,vec3f(1.0),parallel);
   while(k<end){
     let node=rayScene[k];
     k++;
     if(node.color.w==0.0){
       let a=(node.a.xyz-p)*inv;let b=(node.b.xyz-p)*inv;
-      let near=min(a,b);let far=max(a,b);
+      if(any(parallel&((p<node.a.xyz)|(p>node.b.xyz)))){k=u32(node.a.w);continue;}
+      let near=select(min(a,b),vec3f(0.0),parallel);
+      let far=select(max(a,b),vec3f(best),parallel);
       if(max(0.0,max(near.x,max(near.y,near.z)))>min(best,min(far.x,min(far.y,far.z)))){k=u32(node.a.w);}
       continue;
     }
@@ -455,7 +567,9 @@ fn rayHit(p:vec3f,d:vec3f,limit:f32,anyHit:bool)->vec4f{
     let t=dot(d,w)/det;
     if(t<0.0||s+t>1.0){continue;}
     let dist=dot(node.c.xyz,w)/det;
-    if(dist>0.0001&&dist<best){
+    // A tie belongs to the earliest authored face, regardless of tree order.
+    if(dist>0.0001&&(dist<best||(dist==best&&node.a.w<rank))){
+      rank=node.a.w;
       best=dist;result=vec4f(${materials?'f32(k-1u),s,t':'node.color.rgb'},dist);
       if(anyHit){return result;}
     }
@@ -463,7 +577,7 @@ fn rayHit(p:vec3f,d:vec3f,limit:f32,anyHit:bool)->vec4f{
   return result;
 }
 
-${materials?rayLighting(materials):''}
+${materials?rayLighting(materials,gradients,varying):''}
 fn contact(p:vec3f,toLight:vec3f,z:f32)->f32 {
   if(Q.light.z==0.0){return 0.0;}
   if(rayHit(p,unit(toLight),length(toLight),true).w>0.0){return Q.light.z;}
@@ -504,7 +618,7 @@ fn incident(l:Light,world:vec3f,n:vec3f,z:f32,albedo:vec3f,subtract:bool)->vec3f
     if(Q.light.z>0.0){
       var loss=vec3f(0.0);
       for(var i=0u;i<min(32u,u32(F[9].w));i++){
-        loss-=incident(local[i],world,n,z,albedo,true);
+        loss-=incident(${materials?'lamps.items':'local'}[i],world,n,z,albedo,true);
       }
       c-=min(c*.9,loss);
     }
@@ -515,7 +629,7 @@ fn incident(l:Light,world:vec3f,n:vec3f,z:f32,albedo:vec3f,subtract:bool)->vec3f
       let count=tileList[first];
       let retained=min(count,48u);
       for(var i=1u;i<=retained;i++){
-        c+=incident(extra[tileList[first+i]],world,n,z,albedo,false);
+        c+=incident(extra.items[tileList[first+i]],world,n,z,albedo,false);
       }
       // Continue in source order immediately after the last inline index.
       // Only oversized clusters read the three compact axis masks.
@@ -534,7 +648,7 @@ fn incident(l:Light,world:vec3f,n:vec3f,z:f32,albedo:vec3f,subtract:bool)->vec3f
           keep=0xffffffffu;
           while(mask!=0u){
             let id=w*32u+firstTrailingBit(mask);
-            c+=incident(extra[id],world,n,z,albedo,false);
+            c+=incident(extra.items[id],world,n,z,albedo,false);
             mask=mask&(mask-1u);
             done++;
           }
@@ -652,6 +766,10 @@ fn trace(origin:vec3f,dir:vec3f,z:f32,rough:f32)->vec4f {
     if(hit.w<1.0){
       let alt=rayHit(startRay,r,1e12,false);
       if(alt.w>0.0){
+        ${gradients?`
+        rayTravel=z*length(dir);
+        raySpreadX=reflect(F[5].xyz,n)*(2.0/(extent().x*length(dir)));
+        raySpreadY=reflect(F[6].xyz,n)*(-2.0/(extent().y*length(dir)));`:''}
         let fallback=${materials?'returnedLight(alt,startRay,r,false,0)':'alt.rgb'};
         hit=vec4f(mix(fallback,hit.rgb,hit.w),1.0);
       }
@@ -815,6 +933,34 @@ fn highlight(uv:vec2f)->vec3f{
 // A cluster has 48 inline indices. Its complete membership is the
 // intersection of its X, Y and depth bit sets, at most 128 words per axis.
 // Reserve by the sum of the axes, never by (clusters * maximum lights).
+// One bit per source on each axis. The adjacent-cell halo covers
+// float32 rounding at boundaries. A degenerate extent uses a single cell.
+export function lightSpace(buffer,data){
+  const words=Math.ceil(data.length/256),end=8+96*words;
+  const bins=new Uint32Array(buffer.buffer,buffer.byteOffset,buffer.length);
+  bins.fill(0,8,end);
+  for(let axis=0;axis<3;axis++){
+    let lo=Infinity,hi=-Infinity;
+    for(let i=0;i<data.length;i+=8){
+      const p=data[i+axis],r=data[i+3];
+      lo=Math.min(lo,p-r);hi=Math.max(hi,p+r);
+    }
+    const origin=buffer[axis]=Math.fround(lo);
+    const factor=Math.fround(32/(hi-lo));
+    const valid=Number.isFinite(origin)&&Number.isFinite(factor)&&Math.abs(origin)<3e38&&hi-lo<3e38;
+    if(!valid)buffer[axis]=0;
+    const scale=buffer[4+axis]=valid?factor:0;
+    const cell=x=>Math.max(0,Math.min(31,Math.floor(x)));
+    for(let i=0;i<data.length;i+=8){
+      const p=data[i+axis]-buffer[axis],radius=data[i+3];
+      const a=cell((p-radius)*scale-1),b=cell((p+radius)*scale+1);
+      const index=i>>3;
+      for(let k=a;k<=b;k++)bins[8+(axis*32+k)*words+(index>>5)]|=1<<(index&31);
+    }
+  }
+  return end*4;
+}
+
 export function lightClusters(w,h){
   const nx=Math.ceil(w/32),ny=Math.ceil(h/32),inline=nx*ny*8*49;
   return {w,h,nx,ny,inline,indices:new Uint32Array(inline+(nx+ny+8)*128),
@@ -889,13 +1035,48 @@ export function fillLightClusters(grid,F,data,stats){
 
 // Only compiled when reachable WL materials participate in world-space
 // transport. Intersection records contain leaf, two barycentrics, distance.
-function rayLighting(materials){
-  return materials+`
-struct RayFace {
-  a:vec4f, na:vec4f, b:vec4f, nb:vec4f, c:vec4f, nc:vec4f, tint:vec4f
+function rayFaceType(varying){
+  return `struct RayFace {
+    a:vec4f, na:vec4f, b:vec4f, nb:vec4f, c:vec4f, nc:vec4f, tint:vec4f
+    ${varying?', va:vec4f, vb:vec4f, vc:vec4f':''}
+  }`;
 }
+function rayLighting(materials,gradients,varying){
+  return materials+'\n'+rayFaceType(varying)+`
 @group(0) @binding(16) var<storage,read> rayFaces:array<RayFace>;
 struct RaySample { radiance:vec3f, diffuse:vec3f, normal:vec3f }
+${gradients?rayDifferentials(varying):''}
+fn rayLamps(world:vec3f,n:vec3f,albedo:vec3f)->vec3f{
+  let count=u32(Q.flags.z);
+  if(count==0u||!any(albedo>vec3f(0.0))){return vec3f(0.0);}
+  var result=vec3f(0.0);
+  let words=(count+31u)/32u;
+  var cells=vec3u(0u);
+  if(count>32u){
+    let pos=(world-extra.origin.xyz)*extra.scale.xyz;
+    cells=(vec3u(clamp(pos,vec3f(0.0),vec3f(31.0)))+vec3u(0u,32u,64u))*words;
+  }
+  for(var w=0u;w<words;w++){
+    var mask=0xffffffffu>>(32u-min(32u,count-w*32u));
+    if(count>32u){mask=extra.bits[cells.x+w]&extra.bits[cells.y+w]&extra.bits[cells.z+w];}
+    while(mask!=0u){
+      let i=w*32u+firstTrailingBit(mask);
+      mask=mask&(mask-1u);
+      let light=extra.items[i];
+      let delta=light.p.xyz-world;
+      let d2=dot(delta,delta);let r2=light.p.w*light.p.w;
+      if(d2>=r2||dot(n,delta)<=0.0){continue;}
+      let direction=unit(delta);
+      let falloff=1.0-d2*d2/(r2*r2);
+      var visibility=1.0;
+      if(Q.light.z>0.0&&rayHit(world+direction*.0002,direction,sqrt(d2)-.0002,true).w>0.0){
+        visibility-=Q.light.z;
+      }
+      result+=light.c.rgb*(max(0.0,dot(n,direction))*falloff*falloff/(.35+d2))*albedo*visibility;
+    }
+  }
+  return result;
+}
 fn sampleRay(hit:vec4f,x:vec3f,d:vec3f)->RaySample{
   let tag=rayScene[u32(hit.x)].color;
   if(tag.w<2.0){return RaySample(tag.xyz,vec3f(0.0),vec3f(0.0));}
@@ -904,20 +1085,15 @@ fn sampleRay(hit:vec4f,x:vec3f,d:vec3f)->RaySample{
   let pt=w*a.a+hit.y*a.b+hit.z*a.c;
   let ns=w*a.na+hit.y*a.nb+hit.z*a.nc;
   let n=unit(ns.xyz);
-  let f=S_core_Fragment(x,pt.xyz,n,-d,a.tint,vec2f(pt.w,ns.w),F[4].w,hit.w,vec4f(0.0),0.0,vec3f(0.0),vec3f(0.0));
-  let s=rayMaterial(u32(tag.x),f);
+  var f=S_core_Fragment(x,pt.xyz,n,-d,a.tint,vec2f(pt.w,ns.w),F[4].w,hit.w,${varying?'w*a.va+hit.y*a.vb+hit.z*a.vc':'vec4f(0.0)'},0.0,vec3f(0.0),vec3f(0.0));
+  ${gradients?'if(rayNeedsGradients(u32(tag.x))){f=rayOffsets(hit,a,d,f,u32(tag.x));}':''}
+  let s=${gradients?'rayFinish(u32(tag.x),rayMaterial(u32(tag.x),f))':'rayMaterial(u32(tag.x),f)'};
   let glow=clamp(s.glow_,vec3f(0.0),vec3f(62000.0));
   if(s.unlit_){return RaySample(glow,vec3f(0.0),n);}
-  // Two-sided diffuse scattering, no recursive specular or environment term.
+  // Face the outgoing hemisphere on either side of the triangle.
   let normal=unit(s.normal_)*select(1.0,-1.0,dot(s.normal_,d)>0.0);
   let rho=saturate(s.albedo_)*(1.0-saturate(s.metal_));
-  var outgoing=glow;
-  let cosine=dot(normal,F[8].xyz);
-  if(cosine>0.0 && any(F[9].rgb>vec3f(0.0))){
-    if(rayHit(x+normal*.0002,F[8].xyz,1e12,true).w==0.0){
-      outgoing+=rho*F[9].rgb*(cosine*.318309886);
-    }
-  }
+  let outgoing=glow+rayDirect(x,normal,-d,s)+rayLamps(x,normal,rho);
   return RaySample(outgoing,rho,normal);
 }
 fn returnedLight(hit:vec4f,p:vec3f,d:vec3f,again:bool,k:i32)->vec3f {
@@ -941,3 +1117,60 @@ fn returnedLight(hit:vec4f,p:vec3f,d:vec3f,again:bool,k:i32)->vec3f {
 }
 `;
 }
+
+// Reflect the two camera ray offsets through the local tangent plane.
+// Extend the hit triangle continuously beyond its edges, exactly as a
+// rasterizer uses helper lanes for derivatives at a primitive boundary.
+function rayDifferentials(varying){return `
+var<private> rayTravel:f32;
+var<private> raySpreadX:vec3f;
+var<private> raySpreadY:vec3f;
+fn rayNeighbour(f:S_core_Fragment,h:vec4f,a:RayFace,d:vec3f,step:vec3f)->S_core_Fragment{
+  let node=rayScene[u32(h.x)];
+  let u=node.b.xyz;let v=node.c.xyz;
+  let dir=d+step;
+  let det=dot(u,cross(dir,v));
+  if(abs(det)<1e-12){return f;}
+  let travel=rayTravel+h.w;
+  let ds=-travel*dot(d,cross(dir,v))/det;
+  let dt=-travel*dot(dir,cross(d,u))/det;
+  let s=h.y+ds;let t=h.z+dt;
+  let pt=(1.0-s-t)*a.a+s*a.b+t*a.c;
+  let ns=(1.0-s-t)*a.na+s*a.nb+t*a.nc;
+  var g=f;
+  g.world_+=ds*u+dt*v;
+  ${varying?'g.attr_=(1.0-s-t)*a.va+s*a.vb+t*a.vc;':''}
+  g.local_=pt.xyz;g.uv_=vec2f(pt.w,ns.w);
+  g.normal_=unit(ns.xyz);g.view_=-unit(dir);
+  g.dist_=length(g.world_-f.world_+h.w*d);
+  return g;
+}
+fn footprint(f:S_core_Fragment)->S_core_Fragment{
+  var g=f;
+  g.worldDx_=rayWorldX;g.worldDy_=rayWorldY;
+  g.pixelSpan_=max(length(rayWorldX),length(rayWorldY));
+  return g;
+}
+fn rayOffsets(hit:vec4f,a:RayFace,d:vec3f,f:S_core_Fragment,id:u32)->S_core_Fragment{
+  var dx=raySpreadX;var dy=raySpreadY;
+  if(rayTravel==0.0){
+    // For a diffuse leg use a cone with the angular width of one camera
+    // pixel. No distinct neighbouring pixel owns the same stochastic path.
+    let axis=select(vec3f(0.,0.,1.),vec3f(0.,1.,0.),abs(d.z)>.95);
+    dx=unit(cross(axis,d))*(2.*length(F[5].xyz)/extent().x);
+    dy=unit(cross(d,dx))*(2.*length(F[6].xyz)/extent().y);
+  }
+  let gx=rayNeighbour(f,hit,a,d,dx);
+  let gy=rayNeighbour(f,hit,a,d,dy);
+  rayWorldX=gx.world_-f.world_;rayWorldY=gy.world_-f.world_;
+  rayNative=vec4f(gx.uv_-f.uv_,gy.uv_-f.uv_);
+  if(rayNeedsOffsets(id)){
+    rayIndex=0u;rayPhase=1u;let sx=rayMaterial(id,footprint(gx));rayLength.x=rayIndex;
+    rayIndex=0u;rayPhase=2u;let sy=rayMaterial(id,footprint(gy));rayLength.y=rayIndex;
+    rayHeightX=vec3f(sx.height_,sx.coat_height_,sx.grain_);
+    rayHeightY=vec3f(sy.height_,sy.coat_height_,sy.grain_);
+    rayIndex=0u;rayPhase=0u;
+  }
+  return footprint(f);
+}
+`;}

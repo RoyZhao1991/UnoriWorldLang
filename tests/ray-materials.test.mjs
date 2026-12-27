@@ -12,7 +12,12 @@ const draw='world{place s.Panel with Card at Transform{}}';
 test('secondary ray type, reachability and explicit override are checked before emission',()=>{
   assert.throws(()=>build(head.replace('true','1')+pure+draw),/E0260/);
   assert.throws(()=>build(head.replace('true','true,rayTriangles:0')+pure+draw),/E0260/);
-  for(const expr of ['f.worldDx','vec3(f.pixelSpan)','f.attr.xyz']){
+  for(const expr of ['f.worldDx','f.worldDy','vec3(f.pixelSpan)']){
+    const c=build(head+pure.replace('f.tint.xyz',expr)+draw);
+    assert.equal(c.meta.rayGradients,true);
+    assert.match(c.meta.rayShader,/fn rayNeedsOffsets.*return false;/);
+  }
+  for(const expr of ['f.attr.xyz']){
     const code=head+pure.replace('f.tint.xyz',expr);
     assert.throws(()=>build(code+draw),/E0266.*opaque procedural/);
     const override=build(code+draw.replace('Transform{}','Transform{} radiance vec3(1.0)'));
@@ -35,4 +40,12 @@ test('static and dynamic WL draws carry automatic material tags under both compi
     for(let i=0;i<slots;i++)assert.equal(p.f32[(L.ray_colors.addr>>2)+4*i+3],2);
     assert.ok(!c.meta.rayShader.includes('surface_Brushed'));
   }
+});
+
+test('secondary stages recognize built-ins by symbol and reject unsupported particle shading',()=>{
+  const helper='fn map_normal(color:vec3)->vec3{return color}\n';
+  const c=build(head+helper+pure.replace('f.tint.xyz','map_normal(f.tint.xyz)')+draw);
+  assert.equal(c.meta.rayGradients,undefined);
+  assert.doesNotMatch(c.meta.rayShader,/fn map_normal\(/);
+  assert.throws(()=>build(head+pure.replace('normal:f.normal','normal:f.normal,particle:true')+draw),/E0266.*particles/);
 });

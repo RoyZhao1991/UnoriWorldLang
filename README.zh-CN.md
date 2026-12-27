@@ -1,5 +1,7 @@
 # UnoriWorldLang
 
+[《回环》运行与操作](examples/filament/README.md) · [完整 .wl 源码](examples/filament/main.wl) · [次级光线材质](docs/RAY-INSTANCES.md) · [动态骨骼反射](docs/RAY-SKIN.md) · [快照验证](docs/BUDGET-VALIDATION.md)
+
 [70 项语言能力复核](docs/PROGRESS70.zh-CN.md) · [同画质性能实测](docs/PERFORMANCE.zh-CN.md) · [综合粒子作品](examples/continuum/README.md) · [AI 编程试用](docs/AI-TRIALS.zh-CN.md) · [历史基线](docs/LANGUAGE70.zh-CN.md) · [原始实现记录](docs/WORLD70.zh-CN.md) · [GPU 计算与粒子](docs/UNIVERSE.md) · [空间与镜头](docs/SPATIAL.md) · [渲染与光学](docs/CINEMA.md) · [Shader 研究](docs/SHADERS.md)
 
 [北京数据集团演示](examples/beijing/index.html) · [研发与验收](docs/story/ACCEPTANCE.md) · [需求追踪](docs/story/TRACE.md) · [演示语言](docs/story/API.md) · [创作 Skill](.agents/skills/worldlang-story/SKILL.md) · [现场协议](docs/story/HOST.md) · [经营推演](examples/annual/main.wl)

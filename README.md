@@ -1,5 +1,7 @@
 # UnoriWorldLang
 
+[《回环》运行与操作](examples/filament/README.md) · [完整 .wl 源码](examples/filament/main.wl) · [次级光线材质](docs/RAY-INSTANCES.md) · [动态骨骼反射](docs/RAY-SKIN.md) · [快照验证](docs/BUDGET-VALIDATION.md)
+
 [原始 70 项复核](docs/PROGRESS70.zh-CN.md) · [同画质性能数据](docs/PERFORMANCE.zh-CN.md) · [AI 首稿试用](docs/AI-TRIALS.zh-CN.md) · [几何采样](docs/SAMPLING.md) · [计算与回放](docs/EXECUTION.md) · [综合示例](examples/continuum/main.wl) · [粒子性能对照](docs/CONTINUUM.zh-CN.md)
 
 [网格驻留与预算](docs/RESIDENT.md) · [等值面](docs/ISOSURFACE.md) · [导入网格重构](docs/MESHFIELD.md) · [GPU 遥测](docs/TELEMETRY.md) · [网格拾取](docs/MESH-PICK.md) · [多层命中](docs/MESH-LAYERS.md) · [离屏几何](docs/RAY-INSTANCES.md) · [密集灯光](docs/DENSE-LIGHTS.md) · [HDR 输出](docs/OUTPUT.md) · [回放](docs/TEMPORAL-REPLAY.md)

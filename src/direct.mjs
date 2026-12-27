@@ -13,16 +13,24 @@ export function solidOutputs(prog,mats,uses,reach,emit){
     return e.k==='bin'&&!e.opfn&&simple(e.a)&&simple(e.b);
   };
   for(const [id,m] of mats.entries()){
-    if(!m.display||m.varying||m.textures)continue;
-    const {surface,displace}=prog.materials[id].fns;
+    // Keep the full interpolation layout for blended varyings. On
+    // Metal removing unused interpolants shifted one alpha code at a seam.
+    if(!m.display||m.textures||(m.varying&&m.blend))continue;
+    const {surface,displace,varying}=prog.materials[id].fns;
+    if(varying&&[...reach(varying)].some(f=>uses.get(f).vertexDetail))continue;
     if(displace&&[...reach(displace)].some(f=>uses.get(f).vertexDetail))continue;
     const body=surface.body.body;
     if(body.length!==1||body[0].k!=='return'||body[0].e?.k!=='struct')continue;
     const fields=body[0].e.fields;
     const get=name=>fields.find(f=>f.name===name)?.value;
     const rgb=get('albedo'),alpha=m.blend&&get('opacity');
-    if(!simple(rgb)||(alpha&&!simple(alpha)))continue;
-    candidates.set(id,{rgb:emit(rgb),alpha:alpha?'saturate('+emit(alpha)+')':'1.0'});
+    // Pass through only swizzles of the actual Fragment parameter.
+    // The author varying still runs *after* the original displacement.
+    const attr=e=>varying&&e?.k==='member'&&e.swz&&e.a.k==='member'&&
+      e.a.name==='attr'&&e.a.a.k==='name'&&e.a.a.name===surface.params[0].name;
+    if(!(simple(rgb)||attr(rgb))||(alpha&&!simple(alpha)))continue;
+    if(varying&&!attr(rgb))continue;
+    candidates.set(id,{rgb:varying?'attributeValue.'+rgb.name:emit(rgb),alpha:alpha?'saturate('+emit(alpha)+')':'1.0'});
   }
   return candidates;
 }
@@ -41,9 +49,10 @@ function weld(mesh,lod){
   return {...lod,idx:lod.idx.map(i=>remap[i])};
 }
 
-export function specializeDirect(wgsl,prog,plans,batches){
+export function specializeDirect(wgsl,prog,plans,batches,varyingDirect){
   const eligible=wgsl.solid;
   if(!eligible?.size)return;
+  if(!varyingDirect)for(const i of eligible.keys())if(wgsl.mats[i].varying)eligible.delete(i);
   const used=new Set(prog.batches.filter(b=>b.reachable).map(b=>b.mat.id));
   const fixed=p=>p.m!=null&&p.lods.length===1&&p.r.rig==null&&!p.r.grids;
   for(const {mesh,mat} of batches)if(!fixed(plans[mesh]))eligible.delete(mat);
@@ -68,6 +77,7 @@ export function directReport(wgsl,stream,compact,packed){
   const names=['pos.x','pos.y','pos.z','rot.x','rot.y','rot.z','rot.w','scale.x','scale.y','scale.z'];
   return {
     ...(packed?{staticFields:packed.lanes,gpuBytesPerStatic:4*packed.lanes.length}:{}),
+    ...(packed&&wgsl.mats.some(m=>m.entry.identity)?{identityDirect:true}:{}),
     visibility:compact?'single-batch':'general',
     positionOnly:wgsl.mats.filter(m=>m.positionOnly).map(m=>m.name),
     ...(stream?{transformColumns:stream.lanes.map(i=>names[i]),
@@ -75,7 +85,7 @@ export function directReport(wgsl,stream,compact,packed){
   };
 }
 
-export function emitDirect(wgsl,stream,streamMaterial,packed){
+export function emitDirect(wgsl,stream,streamMaterial,packed,identityDirect=false){
   for(const [id,{rgb,alpha}] of wgsl.solid??[]){
     const m=wgsl.mats[id];
     if(!m.positionOnly)continue;
@@ -87,13 +97,24 @@ export function emitDirect(wgsl,stream,streamMaterial,packed){
     const move=m.displace?'p+='+m.displace+'(S_core_Vertex(p,local,vec3f(0),'+tint+',F[4].w,vec2f(0)));':'';
     const world=packed?staticVertex(packed):stream&&id===streamMaterial?columnPosition(stream):`let a=insts[visible[id]];
   var p=a.p.xyz+rot(a.rot,local*a.s.xyz);`;
-    wgsl.code+=`
-@vertex fn ${m.entry.vs}(@location(0) local:vec3f,@builtin(instance_index) id:u32)->@builtin(position) vec4f{
-  ${world}
+    const out=m.varying?'DisplayVertex_'+id:'@builtin(position) vec4f';
+    if(m.varying)wgsl.code+='\nstruct '+out+' { @builtin(position) p:vec4f, @location(5) attr:vec4f }\n';
+    const result=m.varying?out+'(project(p),'+m.varying+'(S_core_Vertex(p,local,vec3f(0),'+tint+',F[4].w,vec2f(0))))':'project(p)';
+    const vertex=(name,position)=>`
+@vertex fn ${name}(@location(0) local:vec3f,@builtin(instance_index) id:u32)->${out}{
+  ${position}
   ${move}
-  return project(p);
-}
-@fragment fn ${m.entry.fs}()->@location(0) vec4f{
+  return ${result};
+}`;
+    // Keep the indexed shader for any clipped or reordered list. Both
+    // variants use exactly the same displacement, projection and fragment.
+    wgsl.code+=vertex(m.entry.vs,world);
+    if(packed&&identityDirect){
+      m.entry.identity='solid_identity_vs_'+id;
+      wgsl.code+=vertex(m.entry.identity,staticVertex(packed,'id'));
+    }
+    wgsl.code+=`
+@fragment fn ${m.entry.fs}(${m.varying?'@location(5) attributeValue:vec4f':''})->@location(0) vec4f{
   let c=saturate(${rgb});
   let rgb=select(1.055*pow(c,vec3f(1.0/2.4))-0.055,c*12.92,c<vec3f(0.0031308));
   return vec4f(rgb,${alpha});

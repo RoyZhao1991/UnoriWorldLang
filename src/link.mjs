@@ -1,6 +1,7 @@
 // Link the exact shader sent to the driver at build time. Names are local
 // to the compilation, never derived from untrusted file names.
 import { readFileSync } from 'node:fs';
+import {secondaryDirect} from './ray-shading.mjs';
 import {cinemaStages} from './cinema.mjs';
 import {lightShader} from './light.mjs';
 const skinShader=readFileSync(new URL('../runtime/rig.wgsl',import.meta.url),'utf8');
@@ -242,6 +243,7 @@ fn grid_sample(start:u32,width:u32,height:u32,uv:vec2f)->vec4f {
   meta.volumes=screen && (usesSetter('reflection_box') || usesSetter('reflection_sphere'));
   const lighting=`const LIQUID=${meta.optical.has('film_weight')}; const COATED=${meta.optical.has('clearcoat')}; const BRUSHED=${meta.optical.has('anisotropy')}; const FIBRES=${meta.optical.has('sheen')}; const TRANSLUCENT=${meta.optical.has('scatter')}; const LOCAL_LIGHTS=${usesSetter('set_light')}; const HEIGHT_FOG=${usesSetter('set_fog')};\n`;
   const spotSections=/\/\*spot\*\/([\s\S]*?)\/\*end-spot\*\//g;
+  if(meta.rayShader)meta.rayShader+='\n'+secondaryDirect(lighting,spotSections,prog.rt.spots);
   const optics=interfaces.size?readFileSync(new URL('../runtime/medium.wgsl',import.meta.url),'utf8')
     .replace(spotSections,prog.rt.spots?'$1':'')
     .replace(/\/\*emitters\*\/([\s\S]*?)\/\*end-emitters\*\//g,usesSetter('set_light')?'$1':'')

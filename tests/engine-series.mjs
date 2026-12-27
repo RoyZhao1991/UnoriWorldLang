@@ -4,7 +4,10 @@ import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {cpus} from 'node:os';
 import assert from 'node:assert/strict';
-const dense=Number(process.env.DENSE??1)>1;
+const chroma=process.env.WL_CHROMA==='1';
+const scale=Number(process.env.DENSE??(chroma?2:1));
+if(chroma)assert.ok(scale===2||scale===4,'WL_CHROMA requires DENSE=2 or 4');
+const dense=scale>1;
 const engines=dense?['worldGPU','threeGPU','babylonGPU']:['world','three','babylon','worldGPU','threeGPU','babylonGPU'];
 // For three entries use all six permutations, balancing order and neighbours.
 const orders=dense?[[0,1,2],[1,2,0],[2,0,1],[2,1,0],[0,2,1],[1,0,2]]:
@@ -17,8 +20,14 @@ for(const [r,ids] of orders.entries()){
     stdio:['ignore','pipe','inherit'],env:{...process.env,ORDER:order.join(',')}});
   const round=JSON.parse(data);
   assert.equal(round.comparable,true);
+  if(chroma){
+    assert.equal(round.chroma,true);
+    assert.deepEqual([round.width,round.height,round.count],[960*scale,540*scale,3840*scale*scale]);
+    if(r)assert.deepEqual(round.palette,rounds[0].palette);
+    for(const key of engines)assert.deepEqual(round.quality[key].palette,round.quality.worldGPU.palette);
+  }
   assert.equal(round.gpu.fallback,false);
-  for(const key of ['gpu','browser','three','babylon','width','height','count','frames'])
+  for(const key of ['builds','gpu','browser','three','babylon','width','height','count','frames'])
     if(r)assert.deepEqual(round[key],rounds[0][key],key);
   for(const key of engines) {
     assert.ok(round.quality[key].frames.every(d=>d.max===0));
@@ -46,6 +55,7 @@ for(const suffix of dense?['GPU']:['','GPU']){
 }
 const report={cpu:cpus()[0].model,units:'ms',exactRGB:true,results,
   speedupVsFastestPeer:lead,rounds};
+if(chroma)report.chroma=true;
 console.log(JSON.stringify(report,null,2));
 // Optional acceptance threshold applies independently to both latency and
 // throughput, median and tail, and both execution paths. Never mask failures.

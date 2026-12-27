@@ -138,3 +138,121 @@ test('10.04 a static scene stores no dynamic poses and newly appearing slots can
   assert.ok(replay.every((a,i)=>a.equals(baseline[i])));
   await p.done();
 });
+
+for(const resize of [false,true])test('10.04 dormant poses are cleared after restore with '+(resize?'mismatched dimensions':'no temporal image or poses'),async t=>{
+  const p=await open(t,code=>code.replace(/^  draw .*$/gm,line=>'  if stepNumber>=6 {'+line.trim()+'}'));
+  await p.record(4);
+  if(!resize)await p.ev('wl.world.cinema.set({taa:0,shutter:0});true');
+  const hasHistory=await p.ev('wl.world.snapshot().then(s=>{window.saved=s;return !!s.cinema.temporal;})');
+  assert.equal(hasHistory,resize);
+  if(resize){
+    await p.ev("document.querySelector('canvas').width=315;true");
+    await p.pixels();
+  }
+  await p.ev('wl.world.cinema.set({taa:0,shutter:1});wl.world.cinema.reset();true');
+  const expected=await p.record(6);
+  const slots=()=>p.ev('wl.world.snapshot().then(s=>s.cinema.temporal.slots)');
+  assert.equal(await slots(),2);
+  const dropped=await p.ev(`(()=>{
+    const c=wl.world.cinema,n=c.stats.historyDrops;
+    wl.world.restore(saved);
+    c.set({taa:0,shutter:1});
+    return c.stats.historyDrops-n;
+  })()`);
+  assert.equal(dropped,Number(resize));
+  // Step 5 has no dynamic draws. On step 6 the two slots return with
+  // shutter enabled, so stale transforms would generate a visible trail.
+  const replay=await p.record(1);
+  const dormant=await slots();
+  replay.push(...await p.record(5));
+  const errors=replay.map((img,i)=>diff(img,expected[i]).max);
+  t.diagnostic(JSON.stringify({resize,dormant,errors}));
+  assert.equal(dormant,0);
+  assert.ok(replay.every((img,i)=>img.equals(expected[i])));
+  await p.done();
+});
+
+test('10.04 invalid cinematic coordinates cannot partially rewind the world',async t=>{
+  const p=await open(t);
+  await p.record(3);
+  await p.ev(`(async()=>{
+    const c=wl.world.cinema;
+    c.lights([{position:[0,1,2],radius:3,color:[0.5,0,0]}]);
+    c.geometry([{positions:new Float32Array([0,0,0,1,0,0,0,1,0]),indices:new Uint16Array([0,1,2]),
+      radiance:[1,0,0],offset:[1,0,0]}]);
+    window.saved=await wl.world.snapshot();
+    c.set({exposure:-1});
+  })()`);
+  await p.record(2);
+  const checks=await p.ev(`(()=>{
+    const c=wl.world.cinema;
+    const current=()=>JSON.stringify([wl.io.read(),wl.hash(),c.save(),c.stats.history,c.stats.lightUploads,c.stats.rayBuilds]);
+    const before=current();
+    return [
+      d=>d.list[0].position[1]=NaN,
+      d=>d.list[0].radius=Number.MAX_VALUE,
+      d=>d.list[0].color[2]=-1,
+      d=>d.objects[0].positions[0]=Infinity,
+      d=>d.objects[0].offset[1]=1e15,
+      d=>d.objects[0].indices[1]=3,
+      d=>d.objects[0].radiance[2]=NaN,
+      d=>new DataView(d.temporal.poses.buffer).setFloat32(0,NaN,true),
+      d=>new DataView(d.temporal.poses.buffer).setFloat32(64,Infinity,true)
+    ].map(corrupt=>{
+      const bad=structuredClone(saved);
+      corrupt(bad.cinema);
+      try{wl.world.restore(bad);return 'accepted';}
+      catch(e){return before===current()?e.message:'state changed';}
+    });
+  })()`);
+  for(const result of checks)assert.match(result,/Invalid (cinema (light|geometry)|temporal) checkpoint/);
+  assert.equal(await p.ev('wl.world.restore(saved);wl.io.read().stepNumber'),3);
+  await p.pixels();
+  await p.done();
+});
+
+test('10.04 snapshots without temporal history still require complete cinema controls',async t=>{
+  const p=await open(t);
+  await p.ev('wl.world.cinema.set({taa:0,shutter:0,exposure:.25});true');
+  await p.key('KeyS',true);await p.key('KeyS',false);
+  await p.ev('wl.step(1)');
+  const frame=await p.pixels();
+  assert.deepEqual(await p.ev(`(async()=>{
+    window.saved=await wl.world.snapshot();
+    wl.world.cinema.set({exposure:-1});
+    return [!!saved.cinema,!!saved.checkpoint.cinema,!!saved.cinema.temporal];
+  })()`),[true,true,false]);
+  await p.record(2);
+  const errors=await p.ev(`(()=>{
+    const c=wl.world.cinema;
+    const state=()=>JSON.stringify([wl.io.read(),wl.hash(),c.save(),c.stats.history,c.stats.rayBuilds]);
+    const before=state();
+    return [
+      v=>delete v.cinema,
+      v=>v.cinema=null,
+      v=>delete v.cinema.patch.exposure,
+      v=>delete v.checkpoint.cinema,
+      v=>delete v.checkpoint.cinema.patch.taa
+    ].map(edit=>{
+      const bad=structuredClone(saved);
+      edit(bad);
+      try{wl.world.restore(bad);return 'accepted';}
+      catch(e){return state()===before?e.message:'mutated';}
+    });
+  })()`);
+  assert.deepEqual(errors,Array(5).fill('Invalid cinema controls'));
+  assert.equal(await p.ev('wl.world.restore(saved);wl.world.cinema.save().patch.exposure'),.25);
+  assert.deepEqual(await p.pixels(),frame);
+  await p.done();
+});
+
+test('10.04 a world without cinema rejects unexpected controls before any rollback',async t=>{
+  const p=await open(t,source=>source.replace(/^cinema .*$/m,''));
+  await p.record(2);
+  await p.ev('wl.world.snapshot().then(s=>{window.saved=s;})');
+  await p.record(2);
+  await assert.rejects(p.ev('wl.world.restore({...saved,cinema:{}})'),/Unexpected cinema checkpoint/);
+  assert.equal(await p.ev('wl.io.read().stepNumber'),4);
+  assert.equal(await p.ev('wl.world.restore(saved);wl.io.read().stepNumber'),2);
+  await p.done();
+});

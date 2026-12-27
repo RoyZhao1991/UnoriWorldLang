@@ -202,8 +202,9 @@ export async function textureBank(dev,prog,screen,module) {
   const off=n=>L[n].addr>>2;
   const F=off('frame'),first=off('first'),count=off('count'),visible=off('visible'),bounds=off('bounds'),insts=off('insts');
   const immutable=meta.textures.every(t=>t.kind==='image');
-  function active(t,focal){
-    let present=false,peak=0;
+  function active(t,focal,secondary){
+    let present=secondary?.has(t.id)??false,peak=0;
+    if(secondary)t.metrics.secondary=present;
     const cap=(t.maxScale/focal)**2;
     slots: for(const {index,span} of t.slots)for(let l=0;l<meta.lodLevels;l++){
       const n=i32[count+index+l];if(!n)continue;
@@ -397,7 +398,7 @@ export async function textureBank(dev,prog,screen,module) {
       const t=external(name);release(t);t.stream=t.staging=null;
     },
     get resized(){return resized;},
-    flush(countsChanged=true){
+    flush(countsChanged=true,secondary){
       let changed=false;
       resized=false;
       // Image residency and visibility depend only on the batch counts.
@@ -405,7 +406,7 @@ export async function textureBank(dev,prog,screen,module) {
       if(immutable&&!countsChanged)return false;
       const focal=f32[F+27]/(2*Math.hypot(f32[F+24],f32[F+25],f32[F+26]));
       let growth=0;
-      for(const t of entries.values())growth+=active(t,focal);
+      for(const t of entries.values())growth+=active(t,focal,secondary);
       // Keep hidden high-resolution copies warm until they block a visible
       // request. Do not let material/instance order decide when to evict.
       if(extra+growth>budget)for(const t of entries.values()){

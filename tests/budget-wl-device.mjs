@@ -2,64 +2,31 @@
 // Capture and compare are separate so reports can be moved between machines.
 import assert from 'node:assert/strict';
 import {mkdtempSync,writeFileSync,readFileSync,rmSync} from 'node:fs';
-import {tmpdir} from 'node:os';
+import {tmpdir,cpus} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {deflateSync,inflateSync} from 'node:zlib';
+import {deflateSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 import {compile} from '../src/compile.mjs';
 import {webPage} from '../src/web.mjs';
 import {launch,diff,stats} from './browser.mjs';
 import {ROOT} from './util.mjs';
 import {reference} from './budget-wl-reference.mjs';
+import {width,height,marks,warmup,image,summary,compare,audit} from './budget-wl-audit.mjs';
+export {summary,compare};
 
-const width=320,height=180,marks=[1,60,1200,12000];
-function image(page){
-  const a=inflateSync(Buffer.from(page.rgba,'base64'),{maxOutputLength:width*height*4});
-  assert.equal(a.length,width*height*4);
-  return a;
-}
-export function compare(a,b){
-  for(const r of [a,b]){
-    assert.equal(r.version,1);
-    assert.match(r.program,/^[0-9a-f]{64}$/);
-    assert.equal(r.width,width);assert.equal(r.height,height);
-    assert.deepEqual(r.frames.map(f=>f.output.steps),marks);
-    for(const f of r.frames){
-      const ref=reference(f.output.steps);
-      assert.deepEqual(f.output,ref.totals);
-      assert.deepEqual(f.position,ref.position);
-      assert.deepEqual(f.speed,ref.speed);
-      assert.equal(f.replay.max,0);
-      assert.ok(stats(image(f)).std>5);
-    }
-  }
-  assert.equal(a.program,b.program,'different builds');
-  const differences=a.frames.map((f,i)=>({step:marks[i],...diff(image(f),image(b.frames[i]))}));
-  const timings=[a,b].map(r=>r.measurements?summary(r.measurements):null);
-  return {labels:[a.label,b.label],adapters:[a.adapter,b.adapter],differences,timings,
-    visualPass:differences.every(d=>d.meanAbs<=2&&d.pctOver16<=2),
-    physicalDevices:'Requires independent confirmation of the machines used'};
-}
-
-// Optional, never part of the image/stability gate. Each sample includes
-// one simulation tick, drawing, and waiting for the submitted GPU work.
-// There is no pixel readback or browser protocol round-trip inside a sample.
-export function summary(rows){
-  assert.ok(rows.length>=60&&rows.every(v=>Number.isFinite(v)&&v>=0));
-  const ordered=rows.slice().sort((a,b)=>a-b);
-  const percentile=q=>ordered[Math.ceil(q*rows.length)-1];
-  return {frames:rows.length,medianMs:percentile(.5),p95Ms:percentile(.95),p99Ms:percentile(.99)};
-}
+// One simulation tick, drawing and waiting for the submitted GPU work.
+// No pixel readback or browser protocol round-trip inside a sample.
 async function measure(p,count){
   const rows=[];
-  for(let k=-12;k<count;k+=60){
+  for(let k=-warmup;k<count;k+=60){
     const n=Math.min(60,count-k);
     const part=await p.ev(`(async()=>{
       const results=[];
       for(let i=0;i<${n};i++){
         const begin=performance.now();
-        wl.step(1);wl.frame(0);
+        await wl.step(1);
+        if(!wl.frame(0))throw Error('10.05 timed frame was not drawn');
         await wl.renderer.device.queue.onSubmittedWorkDone();
         results.push(performance.now()-begin);
       }
@@ -68,14 +35,13 @@ async function measure(p,count){
     rows.push(...part.slice(Math.max(0,-k)));
   }
   assert.equal(rows.length,count);
-  assert.deepEqual(await p.ev('wl.io.read()'),reference(12000+12+count).totals);
   return rows;
 }
 export async function capture(label,exercise=false,frames=0){
   assert.ok(Number.isInteger(frames)&&(frames===0||(frames>=60&&frames<=100000)));
   const dir=mkdtempSync(join(tmpdir(),'wl-budget-'));
   let b;
-  const report={version:1,label,width,height,platform:process.platform,arch:process.arch,frames:[]};
+  const report={version:2,label,width,height,requestedFrames:frames,processor:cpus()[0]?.model,platform:process.platform,arch:process.arch,frames:[]};
   async function scene(id,manual=true){
     const file=join(dir,id+'.html');
     const page=webPage(compile(join(ROOT,'acceptance','10',id+'.wl'),{portable:true}));
@@ -118,30 +84,44 @@ export async function capture(label,exercise=false,frames=0){
     }
     const p=await scene('10.05');
     report.adapter=await p.ev('wl.world.metrics().adapter');
+    async function record(delta,step){
+      const data=await p.ev(`(async()=>{
+        await wl.step(${delta});
+        return {position:wl.state("10.05.position"),speed:wl.state("10.05.speed"),totals:wl.io.read()};
+      })()`,90000);
+      assert.deepEqual(data,reference(step));
+      const pixels=await p.pixels();
+      const visual=stats(pixels);
+      assert.ok(visual.std>5);
+      return {output:data.totals,position:data.position,speed:data.speed,visual,rgba:deflateSync(pixels).toString('base64')};
+    }
     for(let repeat=0;repeat<2;repeat++){
       if(repeat){await p.key('KeyR',true);await p.key('KeyR',false);}
       let last=0;
-      for(const steps of marks){
-        const data=await p.ev('wl.step('+(steps-last)+');({position:wl.state("10.05.position"),speed:wl.state("10.05.speed"),totals:wl.io.read()})');
-        last=steps;
-        assert.deepEqual(data,reference(steps));
-        const pixels=await p.pixels();
+      for(const [i,step] of marks.entries()){
+        const frame=await record(step-last,step);
+        last=step;
         if(repeat){
-          const d=diff(image(report.frames[marks.indexOf(steps)]),pixels);
-          assert.equal(d.max,0);
-          report.frames[marks.indexOf(steps)].replay=d;
-        }else{
-          const visual=stats(pixels);
-          assert.ok(visual.std>5);
-          report.frames.push({output:data.totals,position:data.position,speed:data.speed,visual,rgba:deflateSync(pixels).toString('base64')});
-        }
+          const original=report.frames[i];
+          original.repeated=frame;
+          original.replay=diff(image(original),image(frame));
+        }else report.frames.push(frame);
       }
     }
-    assert.ok(diff(image(report.frames[0]),image(report.frames[1])).pctOver16>5);
     if(frames){
+      // Save the complete world at the last checked frame. After the run,
+      // restore that state and re-simulate to the endpoint without timing it.
+      const at=marks.at(-1),end=at+warmup+frames;
+      await p.ev('wl.world.snapshot().then(s=>{window.__savedWorld=s;})');
       report.measurements=await measure(p,frames);
       report.timing=summary(report.measurements);
+      const final=await record(0,end);
+      await p.ev('wl.world.restore(window.__savedWorld);delete window.__savedWorld');
+      const restored=await record(0,at);
+      const replayed=await record(warmup+frames,end);
+      report.recovery={warmup,final,restored,replayed};
     }
+    audit(report);
     await finish(p);
     return report;
   }finally{
@@ -151,11 +131,11 @@ export async function capture(label,exercise=false,frames=0){
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const [mode,a,b]=process.argv.slice(2);
-  if(mode==='compare'&&a&&b){
+  if((mode==='compare'||mode==='cross')&&a&&b){
     const result=compare(...[a,b].map(path=>JSON.parse(readFileSync(path,'utf8'))));
     console.log(JSON.stringify(result,null,2));
-    if(!result.visualPass)process.exitCode=1;
+    if(!result.visualPass||(mode==='cross'&&!result.hardwareReview.eligible))process.exitCode=1;
   }else if(mode==='capture'&&a){
     console.log(JSON.stringify(await capture(a,b==='--exercise',Number(process.env.FRAMES??0)),null,2));
-  }else throw Error('Use capture LABEL [--exercise] or compare FIRST.json SECOND.json');
+  }else throw Error('Use capture LABEL [--exercise] or compare|cross FIRST.json SECOND.json');
 }

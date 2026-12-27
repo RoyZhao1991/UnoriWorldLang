@@ -8,6 +8,14 @@ import {poseBank} from './rig.js';
 import { patchCache } from './patches.js';
 const SHADOW = 2048, HDR = 'rgba16float';
 
+// Inspect the exact WordSpan sent to binding 4. A full count alone does
+// not prove identity: grouping by material can permute the BVH order.
+export function identityOrder({data,words},nStatic) {
+  if(words!==nStatic)return false;
+  for(let i=0;i<words;i++)if(data[i]!==i)return false;
+  return true;
+}
+
 export async function createRenderer(canvas, prog, files, onLost, onCompile, warm) {
   let bank;
   const {adapter,dev}=await (warm ?? openDevice(prog.meta.requiredLimits));
@@ -211,15 +219,25 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
   for (const [i,m] of meta.materials.entries()) if (!direct && needed.has(i) && !m.blend && !m.medium && !depth.has(m.entry.sh)) {
     depth.set(m.entry.sh, P({ layout: shadowLayout, vertex: { module: mod, entryPoint: m.entry.sh, buffers: vbl }, primitive: { cullMode: 'none' }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'less', depthBias: 1, depthBiasSlopeScale: 1.5 } }));
   }
+  const mainSurface=(m,entryPoint)=>P({
+    label:entryPoint===m.entry.identity?entryPoint:'',
+    layout:m.medium==='layer'?mediumLayout:mainLayout,
+    vertex:{module:mod,entryPoint,buffers:m.positionOnly?[{arrayStride:48,attributes:[vbl[0].attributes[0]]}]:vbl},
+    fragment:{module:mod,entryPoint:m.entry.fs,targets:outputs(m)},
+    primitive:{cullMode:m.twoSided?'none':'back'},
+    depthStencil:{format:'depth32float',depthWriteEnabled:!m.blend,depthCompare:'greater'},
+    multisample:direct?undefined:ms
+  });
   const surfaces = Promise.all(meta.materials.map((m,i) => !needed.has(i) || !m.entry.fs ? null : Promise.all([
     meta.reflection && !m.medium && P({
       layout: reflectLayout, vertex: {module:mod, entryPoint:m.entry.mv, buffers:vbl},
       fragment: {module:mod, entryPoint:m.entry.mf, targets:[target(m,HDR)]},
       primitive: {cullMode:m.twoSided?'none':'front'}, depthStencil: {format:'depth32float', depthWriteEnabled:!m.blend, depthCompare:'greater'}
     }),
-    P({ layout: m.medium==='layer'?mediumLayout:mainLayout, vertex: { module: mod, entryPoint: m.entry.vs, buffers: m.positionOnly?[{arrayStride:48,attributes:[vbl[0].attributes[0]]}]:vbl }, fragment: { module: mod, entryPoint: m.entry.fs, targets: outputs(m) }, primitive: { cullMode: m.twoSided?'none':'back' }, depthStencil: { format: 'depth32float', depthWriteEnabled: !m.blend, depthCompare: 'greater' }, multisample: direct?undefined:ms }),
-    depth.get(m.entry.sh)
-  ]).then(([mirror,main,shadow])=>({mirror,main,shadow}))));
+    mainSurface(m,m.entry.vs),
+    depth.get(m.entry.sh),
+    m.entry.identity && mainSurface(m,m.entry.identity)
+  ]).then(([mirror,main,shadow,identity])=>({mirror,main,shadow,identity}))));
 
   const skyState = { depthStencil: { format: 'depth32float', depthWriteEnabled: false, depthCompare: 'greater-equal' }, multisample: ms };
   const skyTargets = [{ format: rgb },...(emptyDepth?[]:[{format:depthFormat,writeMask:0}]),...(rays?[{format:HDR,writeMask:0}]:[]),...(mixed?[{format:'rgba8unorm-srgb',writeMask:0}]:[])];
@@ -292,7 +310,11 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
   function targets(w, h) {
     if (T) for (const t of T.all) t.destroy();
     if(direct){
-      const depth=tex(w,h,'depth32float');
+      // Only used inside this pass. If the transient bit is unavailable,
+      // tex() keeps the original usage and the experiment reports it.
+      const usage=meta.transientDepth?X.TRANSIENT_ATTACHMENT:undefined;
+      const depth=tex(w,h,'depth32float',{usage});
+      r.directDepthUsage=depth.usage;
       T={w,h,all:[depth],main:{...onto(null,{clearValue:[0,0,0,meta.transparent?0:1]}),
         depthStencilAttachment:{view:depth.createView(),depthClearValue:0,depthLoadOp:'clear',depthStoreOp:'discard'}}};
       return;
@@ -384,7 +406,8 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
   // Streaming can substitute a temporary set of morph factors even
   // when the Wasm visibility pass hits its cache.
   const reuseLists=!!L.visibility_revision && !sections.detail;
-  let listRevision;
+  const identityDirect=direct && L.staticFields && meta.batches.every(b=>meta.materials[b.mat].entry.identity);
+  let listRevision, mainKind='main';
   const qs = timing && dev.createQuerySet({ type: 'timestamp', count: 2 }), resolve = timing && dev.createBuffer({ size: 16, usage: G.QUERY_RESOLVE | G.COPY_SRC }), ring = timing ? Array.from({ length: 4 }, () => ({ b: dev.createBuffer({ size: 16, usage: G.COPY_DST | G.MAP_READ }), busy: false })) : [];
   const i32 = new Int32Array(mem.buffer), f32 = new Float32Array(mem.buffer), at = n => L[n].addr >> 2, LOD = meta.lodLevels, NB = Math.max(1, meta.batches.length), STEP = 3;
   const indexFormat = meta.indexFormat;
@@ -489,6 +512,7 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
   }
   const mirrorMotion=meta.motion.mirror;
   const mirrorChanged=mirrorMotion && watch(mirrorMotion.slots,mirrorMotion.clock);
+  const rayVerticesChanged=meta.rayDeform&&watch(meta.rayDeform.slots,meta.rayDeform.clock);
   const verticesChanged=watch(meta.motion.slots,meta.motion.clock);
   const casterMotion=meta.motion.casters;
   const castersChanged=casterMotion && watch(casterMotion.slots,casterMotion.clock);
@@ -671,6 +695,9 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
       const revision = reuseLists && !morph ? i32[at('visibility_revision')] : undefined;
       const scan = revision===undefined || revision!==listRevision;
       const visible = scan && up(B.visible, 'visible', i32[at('n_visible')]);
+      // instance_index includes drawIndexed's firstInstance. Verify the
+      // whole list, including later batches, on each visibility revision.
+      if(scan && identityDirect)mainKind=identityOrder(sent.visible,meta.nStatic)?'identity':'main';
       const shape = scan && !streams && !L.staticFields && up(B.morph, 'morph', i32[at('n_visible')], 0, morph);
       listRevision=revision;
       const version=sections.detail?.stats.revision??sections.detail?.stats.ready??0;
@@ -678,13 +705,29 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
       const counts = up(null,'count') || refined;
       detailVersion=version;
       B.ib=B.vb=pool.prepare(counts);
-      const geometry = skin?.update() || visible || counts || shape || (instances && (meta.motion.tint || sent.insts.significant));
-      const painted=bank?.flush(counts || !data);
+      const skinChanged=skin?.update();
+      if(L.ray_colors&&skin?.rayChanged)rayDirty=true;
+      const geometry = skinChanged || visible || counts || shape || (instances && (meta.motion.tint || sent.insts.significant));
+      let rayUpdate=false;
+      if(meta.cinemaLights)cinema.syncLights(f32,i32);
+      if(L.ray_colors){
+        const n=meta.nStatic+i32[at('n_dyn')];
+        const changed=up(null,'ray_colors',n*4);
+        if(changed||rayDirty||!cinema.geometryReady){
+          // Preserve dirty state across a rejected upload. The instance
+          // spans already carry the candidate state, including its pose.
+          rayDirty=true;
+          cinema.syncGeometry(instanceRays(meta,sections,f32,i32,n,skin));
+          rayDirty=false;rayUpdate=true;
+        }
+      }
+      const painted=bank?.flush(counts || !data || rayUpdate,cinema?.activeImages);
       if(meta.cells&&meta.cells.some(({name},i)=>storageViews?.[i]!==r.compute.buffer(name))){
         data=null;storageViews=meta.cells.map(({name})=>r.compute.buffer(name));
       }
       if(!data || bank?.resized){
         const images=bank?.resources??[];
+        if(meta.rayImages)cinema.bindImages(images,bank.samplers);
         if(pages){
           groups=pages.map(page=>bind(Array.from({length:slots},(_,i)=>images[page[i]??page[0]])));
           data=groups[0];
@@ -692,19 +735,7 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
         if(envPasses.length)envPasses[0][2]=data;
       }
       const fieldChanged=fields && syncFields();
-      if(meta.cinemaLights)cinema.syncLights(f32,i32);
-      if(L.ray_colors){
-        const n=meta.nStatic+i32[at('n_dyn')];
-        const changed=up(null,'ray_colors',n*4);
-        if(changed||rayDirty||!cinema.api.stats.rayBuilds){
-          // The word spans above are already current even if building
-          // the ray hierarchy fails. Retry until the complete upload succeeds.
-          rayDirty=true;
-          cinema.syncGeometry(instanceRays(meta,sections,f32,i32,n));
-          rayDirty=false;
-        }
-      }
-      const changed=fogChanged || fieldChanged || pose || volumeChanged || lights || uniforms || instances || geometry || painted;
+      const changed=rayUpdate || fogChanged || fieldChanged || pose || volumeChanged || lights || uniforms || instances || geometry || painted;
       if (!meta.cells && !r.clouds.length && !changed && shown === T && !target) return;
       cinema?.prepare(f32.subarray(at('frame'),at('frame')+L.frame.words),time,i32[at('n_dyn')]);
       shown = target ? null : T;
@@ -737,6 +768,7 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
       }
       const begin=d=>e.beginRenderPass(track(d));
       if(painted)bank.encode(begin,()=>e.beginComputePass(track({})));
+      if(rayVerticesChanged&&(rayVerticesChanged()||rayUpdate))cinema.deform.encode(e,track);
       patches?.prepare(e,track,shadows,reflect);
       const run = ([d, pipe, g, more], rect, vertices=3, instances=1) => {
         const p = begin(rect ? {colorAttachments:[{...d.colorAttachments[0],loadOp:'load'}]} : d);
@@ -814,7 +846,7 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
       if(clip)p.setScissorRect(...clip);
       p.setBindGroup(0, data);
       if(!direct)p.setBindGroup(1, T.primary);
-      p.setVertexBuffer(0, B.vb); p.setIndexBuffer(B.ib, indexFormat); drawView(p, 0, 'main');
+      p.setVertexBuffer(0, B.vb); p.setIndexBuffer(B.ib, indexFormat); drawView(p, 0, mainKind);
       if(deep){
         p.setVertexBuffer(0,B.vb);p.setIndexBuffer(B.ib,indexFormat);
         drawView(p,0,'main',deep);
@@ -831,7 +863,7 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
         p.setVertexBuffer(0,B.vb);p.setIndexBuffer(B.ib,indexFormat);
         drawView(p,0,'main',active[i]);
       }
-      if (blended.length) { p.setVertexBuffer(0,B.vb); p.setIndexBuffer(B.ib,indexFormat); drawView(p,0,'main',blended); }
+      if (blended.length) { p.setVertexBuffer(0,B.vb); p.setIndexBuffer(B.ib,indexFormat); drawView(p,0,mainKind,blended); }
       for(const cloud of r.clouds)if(!cinema?.hasOIT||cloud.additive)cloud.draw(p,{frame:f32.subarray(at('frame'),at('frame')+16),width:w,height:h,
         formats:direct?[fmt]:skyTargets.map(t=>t.format),samples:direct?1:4,depth:direct||emptyDepth?null:T.z});
       p.end();

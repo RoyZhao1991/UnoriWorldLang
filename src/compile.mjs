@@ -81,7 +81,7 @@ export function checkOnly(entry, { readFile = defaultRead,readImage=readFileSync
 export function trapMessage(sites, id, fallback) { const s = sites[id - 1]; return s ? `${s.msg} at ${s.path}:${s.line}:${s.col}` : fallback; }
 const siteInfo = (ir, diags) => ir.sites.map(s => ({ msg: s.msg, ...diags.pos(s.sp) }));
 
-export function compile(entry, { readFile = defaultRead, readImage=readFileSync, opt = true, packStatic = true, emptyDepth = true, passes, noLod = false, verify, portable = false, inspectParts = false, assetNotices = [], release = false } = {}) {
+export function compile(entry, { readFile = defaultRead, readImage=readFileSync, opt = true, packStatic = true, varyingDirect = true, identityDirect = false, transientDepth = false, emptyDepth = true, passes, noLod = false, verify, portable = false, inspectParts = false, assetNotices = [], release = false } = {}) {
   const T0 = performance.now(), ms = {}, lap = (k, t) => { ms[k] = +(performance.now() - t).toFixed(1); };
   let t = performance.now(); const diags = new Diags(), first = check(entry, readFile, diags); if (diags.errors.length) throw new CompileError(diags); lap('check', t);
 
@@ -175,7 +175,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
       baked.placed.push({i:copy,f,ray:baked.placed[j].ray});
     }
   }
-  if(opt&&!first.rt.rawInstances)specializeDirect(wgsl,first,plans,batchMesh);
+  if(opt&&!first.rt.rawInstances)specializeDirect(wgsl,first,plans,batchMesh,varyingDirect);
   const N = Math.max(1, plans.length), info = { sphere: new Float32Array(N * 4), lods: new Int32Array(N), err: new Float32Array(N * LODS), tris: new Int32Array(N * LODS) }, verts = [], parents = [], index = [], table = []; let nv = 0, ni = 0;
   for (const [id,plan] of plans.entries()) {
     const {r}=plan;
@@ -260,7 +260,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
   const compact=opt && !first.rt.rawInstances && wgsl.output==='direct' && !order.length && dynamic.length===1 &&
     dynamic[0].mesh.count===1 && info.lods[dynamic[0].mesh.id]===1;
   const single=compact&&wgsl.mats[dynamic[0].mat.id];
-  const columns=single.positionOnly&&!single.displace?4:0;
+  const columns=single.positionOnly&&!single.displace&&!single.varying?4:0;
   const over = { STREAM_COLUMNS:columns, N_CONES:first.rt.spots?32:0, N_FOG:first.localFog?first.program.draws:0, VIEWS: wgsl.output==='direct'?1:first.reflection ? 5 : 4, N_STATIC: order.length, N_NODES: Math.max(1, nodes.length), N_MESH: N, N_BATCH: Math.max(1, batchMesh.length), BUDGET_TRIS: first.program.triangles, LOD_PX: first.program.lod_px };
   const d3 = new Diags(), prog = check(entry, readFile, d3, over), fresh = () => lower(prog,{compact,columns,staticCount:order.length}); let ir = fresh(), proof;
   lap('lower', t); t = performance.now(); if (opt) optimize(ir, passes); else { ir.stats = { irAfter: irSize(ir) }; classify(ir); } lap('optimize', t); t = performance.now();
@@ -291,7 +291,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
     nodes.forEach((n, k) => { nd.set(n.lo, k * 9); ndi[k * 9 + 3] = n.skip; nd.set(n.hi, k * 9 + 4); ndi[k * 9 + 7] = n.first; ndi[k * 9 + 8] = n.count; });
     if(opt&&packStatic&&wgsl.output==='direct'&&!first.rt.rawInstances&&!dynamic.length&&
        batchMesh.length&&batchMesh.every(b=>wgsl.mats[b.mat].positionOnly)){
-      packed=staticFields(ii,batchMesh.some(b=>wgsl.mats[b.mat].displace));
+      packed=staticFields(ii,batchMesh.some(b=>wgsl.mats[b.mat].displace||wgsl.mats[b.mat].varying));
     }
     if(prog.rayGeometry){
       const rays=new Float32Array(order.length*4);
@@ -303,7 +303,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
   put('mesh_sphere', info.sphere); put('mesh_lods', info.lods); put('lod_err', info.err); put('lod_tris', info.tris); if (batchMesh.length) put('batch_mesh', Int32Array.from(batchMesh, b => b.mesh));
   if (batchMesh.length) put('shadow_batch', shadowBatch);
   const pick = Object.fromEntries(['insts', 'frame', 'lights', 'uniforms', 'visible', 'morph', 'n_visible', 'first', 'count', 'stats', 'opts', 'cmd', 'cmd_n', 'n_dyn', 'bounds', 'half_box', 'planes', 'cam', 'batch_mesh', 'lod_err', 'mesh_lods', 'lod_tris'].map(k => [k, L[k]]));
-  emitDirect(wgsl,ir.stream,dynamic[0]?.mat.id,packed);
+  emitDirect(wgsl,ir.stream,dynamic[0]?.mat.id,packed,identityDirect);
   if(packed)pick.staticFields=packed.lanes;
   if(opt&&wgsl.output==='direct')pick.visibility_revision=L.visibility_revision;
   if(ir.stream)pick.columns={...L.columns,stride:ir.stream.stride,count:ir.stream.lanes.length};
@@ -321,10 +321,6 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
         for(const k of clusters.find(c=>c.mesh===id)?.regions??[id]){
           if(!table[k].lods[0][1]){
             diags.error('E0266',b.mesh.sp,'radiance needs at least one nondegenerate triangle');
-            throw new CompileError(diags);
-          }
-          if(table[k].rig!=null){
-            diags.error('E0266',b.mesh.sp,'radiance needs rigid geometry without skinning');
             throw new CompileError(diags);
           }
           table[k].ray=true;
@@ -356,6 +352,12 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
     if(prog.observe)meta.observe=prog.observe.addr;
     if(prog.checkpoint)meta.checkpoint={save:prog.checkpoint.save.addr,load:prog.checkpoint.load.addr};
     if(prog.cinema)meta.cinema=prog.cinema;
+    if(wgsl.rayGradients)meta.rayGradients=true;
+    if(wgsl.rayDeform){
+      const d=wgsl.rayDeform;
+      meta.rayDeform=release?{...d,code:releaseShader(d.code)}:d;
+    }
+    if(wgsl.rayImages)meta.rayImages=wgsl.rayImages;
     if(wgsl.rayShader)meta.rayShader=release?releaseShader(wgsl.rayShader):wgsl.rayShader;
     if(prog.cinemaLights){
       const {data,count,capacity}=prog.cinemaLights;
@@ -388,6 +390,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
   if(wgsl.texturePages)meta.texturePages=wgsl.texturePages;
   if(wgsl.requiredLimits)meta.requiredLimits=wgsl.requiredLimits;
   if(wgsl.output!=='scene')meta.output=wgsl.output;
+  if(transientDepth && meta.output==='direct')meta.transientDepth=true;
   if(prog.program.transparent)meta.transparent=true;
   if(prog.presentation){meta.presentation=prog.presentation;meta.rewind=ir.stateRange;}
   const ports=prog.states.filter(s=>s.decl.port);

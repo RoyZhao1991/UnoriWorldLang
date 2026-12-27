@@ -1,0 +1,46 @@
+{
+  "headless": {
+    "tests": 521,
+    "pass": 521,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "failures": [],
+    "durationMs": 79630.413209
+  },
+  "browser": {
+    "tests": 226,
+    "pass": 225,
+    "fail": 1,
+    "skipped": 0,
+    "cancelled": 0,
+    "failures": [
+      "02.05 overloaded clusters reject the entire collision pass, report and restore the latch"
+    ],
+    "durationMs": 258610.440292
+  },
+  "retry": {
+    "tests": 8,
+    "pass": 8,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "failures": [],
+    "durationMs": 7673.118292
+  },
+  "refit": {
+    "tests": 1,
+    "pass": 1,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "failures": [],
+    "durationMs": 5059.153708
+  },
+  "notes": [
+    "The browser run timed out before Chrome published a DevTools endpoint for the overload rejection case. Re-ran the entire collision WL test file serially. No thresholds changed.",
+    "The GPU refit regression was added after suite discovery and ran separately. Before the correction, the same test read zero hit, zero shadow distance, min x=0 and max x=33554432.",
+    "An earlier parallel run saw a 6-code maximum RGB difference after device recovery in the parametric surface example. Three isolated repeats and this final parallel run passed without relaxing the exact check. Cause unknown.",
+    "The optional large rig test reads a local motion export when available. The distribution omits this optional asset."
+  ]
+}

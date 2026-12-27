@@ -214,6 +214,12 @@ export async function mountWorld(prog,R,canvas,bridge,adaptive) {
     [saved.compute,saved.cloud,saved.cinema]=await Promise.all([compute?.snapshot(),cloud?.snapshot(),R.cinema?.snapshot()]);
     return saved;
   }
+  function validateCinema(saved){
+    // A compatible cinema snapshot always includes controls, even when
+    // TAA and shutter are off. A scene without cinema has no such payload.
+    if(R.cinema)R.cinema.validate(saved.cinema);
+    else if(saved.cinema!=null)throw Error('Unexpected cinema checkpoint');
+  }
   function restore(s,internal=false){
     if(pending)throw Error('Wait for the current GPU tick before restoring');
     if(!s||s.schema!==schema)throw Error('Snapshot belongs to another world');
@@ -221,7 +227,8 @@ export async function mountWorld(prog,R,canvas,bridge,adaptive) {
     if(!Number.isFinite(s.lod))throw Error('Invalid detail threshold');
     if(s.checkpoint&&s.checkpoint.schema!==schema)throw Error('Invalid saved checkpoint');
     compute?.validate(s.compute);
-    if(s.cinema)R.cinema?.validate(s.cinema);
+    validateCinema(s);
+    if(s.checkpoint)validateCinema(s.checkpoint);
     const checked=createLineage();checked.restore(s.lineage);
     bridge.validate(s.clock);
     cloud?.restore(s.cloud);compute?.restore(s.compute);sync();
@@ -230,7 +237,7 @@ export async function mountWorld(prog,R,canvas,bridge,adaptive) {
     if(!internal)checkpoint=s.checkpoint?structuredClone(s.checkpoint):null;
     budget.restore(s.budget);prog.f32[opt]=s.lod;
     track=s.track;request++;measure.ticks=s.ticks;paused=s.paused;
-    show(null);if(s.cinema)R.cinema.load(s.cinema);else R.cinema?.reset();R.redraw();
+    show(null);R.cinema?.load(s.cinema);R.redraw();
   }
   const api=Object.freeze({lineage,spatial,compute,cloud,cinema:R.cinema,pick,identify,pause,resume:()=>pause(false),
     get paused(){return paused;},snapshot,restore:s=>restore(s),metrics});

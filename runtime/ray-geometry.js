@@ -1,11 +1,11 @@
 // Secondary geometry follows authored placements, including culled objects.
 // Use source LOD 0, independent of camera detail and GPU buffer relocation.
-export function instanceRays(meta,sections,f32,i32,count){
+export function instanceRays(meta,sections,f32,i32,count,skin){
   const L=meta.layout,start=L.insts.addr>>2,base=L.ray_colors.addr>>2;
   const I=meta.indexFormat==='uint16'?Uint16Array:Uint32Array;
   const indices=new I(sections.indices),points=new Float32Array(sections.vertices);
   const cap=meta.cinema.rayTriangles??8192,objects=[];
-  let total=0;
+  let total=0,posed;
   for(let i=0;i<count;i++){
     const c=base+4*i;
     if(!f32[c+3])continue;
@@ -18,11 +18,25 @@ export function instanceRays(meta,sections,f32,i32,count){
     const corners=indices.subarray(first,first+n);
     let size=0;
     for(const j of corners)size=Math.max(size,j+1);
+    let shape;
+    if(mesh.rig!=null){
+      if(!skin?.palette||!sections.skin?.byteLength)
+        throw Error('Secondary mesh needs skin weights and an updated pose palette');
+      // Instances of the same mesh share the authored bone and morph
+      // channels. Reuse their deformed vertices only for this traversal.
+      posed??=new Map();
+      shape=posed.get(mesh.rig);
+      if(!shape||(useMaterial&&!shape.normals)){
+        shape=deformVertices(mesh,size,points,sections.skin,skin.palette,useMaterial);
+        posed.set(mesh.rig,shape);
+      }
+    }
     const positions=new Float32Array(3*size);
     const a=f32[k+4],b=f32[k+5],d=f32[k+6],s=f32[k+7];
+    const src=shape?.positions??points,stride=shape?3:8,offset=shape?0:8*mesh.base;
     for(let j=0;j<size;j++){
-      const p=(mesh.base+j)*8;
-      const x=points[p]*f32[k+8],y=points[p+1]*f32[k+9],z=points[p+2]*f32[k+10];
+      const p=offset+j*stride;
+      const x=src[p]*f32[k+8],y=src[p+1]*f32[k+9],z=src[p+2]*f32[k+10];
       const u=2*(b*z-d*y),v=2*(d*x-a*z),w=2*(a*y-b*x);
       positions[3*j]=f32[k]+x+s*u+b*w-d*v;
       positions[3*j+1]=f32[k+1]+y+s*v+d*u-a*w;
@@ -32,7 +46,7 @@ export function instanceRays(meta,sections,f32,i32,count){
     if(useMaterial){
       object.material=batch.mat;
       object.tint=Array.from(f32.subarray(k+12,k+16));
-      object.attributes=secondaryAttributes(points,mesh.base,size,f32,k);
+      object.attributes=secondaryAttributes(points,mesh.base,size,f32,k,shape?.normals);
     }
     objects.push(object);
   }
@@ -41,27 +55,157 @@ export function instanceRays(meta,sections,f32,i32,count){
 
 // Mirror geometryPages.endpoint and vertex_base at LOD 0. The source
 // section stores float32 UVs but the raster normal takes an octahedral
-// snorm16x2 round trip. Only material-bearing rigid meshes need this data.
-function secondaryAttributes(points,base,size,inst,k){
-  const out=new Float32Array(size*8),f=Math.fround;
+// snorm16x2 round trip. Normalize before adding any morph normal deltas.
+function octNormal(points,p,out,k){
+  const nx=points[p+3],ny=points[p+4],nz=points[p+5],f=Math.fround;
+  const scale=32767/(Math.abs(nx)+Math.abs(ny)+Math.abs(nz)||1);
+  const packedX=Math.round(nz>=0?nx*scale:(nx<0?-1:1)*(32767-Math.abs(ny)*scale));
+  const packedY=Math.round(nz>=0?ny*scale:(ny<0?-1:1)*(32767-Math.abs(nx)*scale));
+  const ox=f(packedX/32767),oy=f(packedY/32767),z=f(f(1-Math.abs(ox))-Math.abs(oy));
+  const fold=Math.min(0,z);
+  const x=f(ox+(ox>=0?fold:-fold)),y=f(oy+(oy>=0?fold:-fold));
+  const inv=1/Math.sqrt(x*x+y*y+z*z);
+  out[k]=x*inv;out[k+1]=y*inv;out[k+2]=z*inv;
+}
+
+// Match deform() in rig.wgsl. Indices in the skin stream are absolute
+// word offsets. Morph in bind space, then blend the 3x4 palette matrices.
+function deformVertices(mesh,size,points,bytes,palette,withNormals){
+  const data=ArrayBuffer.isView(bytes)?new Uint32Array(bytes.buffer,bytes.byteOffset,bytes.byteLength/4):new Uint32Array(bytes);
+  const values=new Float32Array(data.buffer,data.byteOffset,data.length);
+  const positions=new Float32Array(size*3),normals=withNormals?new Float32Array(size*3):null;
+  const blend=new Float32Array(12),f=Math.fround;
+  for(let j=0;j<size;j++){
+    const offset=mesh.rig+2*j,p=(mesh.base+j)*8,k=j*3;
+    const first=data[offset],counts=data[offset+1],end=first+2*(counts&65535);
+    const stop=end+7*(counts>>>16);
+    if(!(end>first)||stop>data.length)throw Error('Invalid secondary vertex influences');
+    let x=points[p],y=points[p+1],z=points[p+2];
+    if(normals)octNormal(points,p,normals,k);
+    for(let t=end;t<stop;t+=7){
+      const weight=palette[data[t]];
+      x=f(x+values[t+1]*weight);y=f(y+values[t+2]*weight);z=f(z+values[t+3]*weight);
+      if(normals){
+        normals[k]+=values[t+4]*weight;normals[k+1]+=values[t+5]*weight;normals[k+2]+=values[t+6]*weight;
+      }
+    }
+    let m=palette,at=data[first];
+    if(end!==first+2||values[first+1]!==1){
+      blend.fill(0);
+      for(let t=first;t<end;t+=2){
+        const base=data[t],weight=values[t+1];
+        for(let l=0;l<12;l++)blend[l]+=palette[base+l]*weight;
+      }
+      m=blend;at=0;
+    }
+    const a=m[at],b=m[at+1],c=m[at+2],d=m[at+4],e=m[at+5],g=m[at+6];
+    const u=m[at+8],v=m[at+9],w=m[at+10];
+    positions[k]=a*x+b*y+c*z+m[at+3];
+    positions[k+1]=d*x+e*y+g*z+m[at+7];
+    positions[k+2]=u*x+v*y+w*z+m[at+11];
+    if(!normals)continue;
+    // The cofactor transforms normals through a blended matrix, which
+    // generally isn't a rotation. Preserve the shader's singular fallback.
+    const nx=normals[k],ny=normals[k+1],nz=normals[k+2];
+    const X=(e*w-g*v)*nx+(g*u-d*w)*ny+(d*v-e*u)*nz;
+    const Y=(v*c-w*b)*nx+(w*a-u*c)*ny+(u*b-v*a)*nz;
+    const Z=(b*g-c*e)*nx+(c*d-a*g)*ny+(a*e-b*d)*nz;
+    if(X*X+Y*Y+Z*Z>1e-10){
+      normals[k]=X;normals[k+1]=Y;normals[k+2]=Z;
+    }else{
+      normals[k]=a*nx+b*ny+c*nz;normals[k+1]=d*nx+e*ny+g*nz;normals[k+2]=u*nx+v*ny+w*nz;
+    }
+  }
+  return {positions,normals};
+}
+
+function secondaryAttributes(points,base,size,inst,k,normals){
+  const out=new Float32Array(size*8);
   const inverse=s=>Math.sign(s)/Math.max(Math.abs(s),1e-5);
   const sx=inverse(inst[k+8]),sy=inverse(inst[k+9]),sz=inverse(inst[k+10]);
   const a=inst[k+4],b=inst[k+5],d=inst[k+6],s=inst[k+7];
   for(let j=0;j<size;j++){
     const p=(base+j)*8,r=j*8;
-    const nx=points[p+3],ny=points[p+4],nz=points[p+5];
-    const scale=32767/(Math.abs(nx)+Math.abs(ny)+Math.abs(nz)||1);
-    const packedX=Math.round(nz>=0?nx*scale:(nx<0?-1:1)*(32767-Math.abs(ny)*scale));
-    const packedY=Math.round(nz>=0?ny*scale:(ny<0?-1:1)*(32767-Math.abs(nx)*scale));
-    const ox=f(packedX/32767),oy=f(packedY/32767),oz=f(f(1-Math.abs(ox))-Math.abs(oy));
-    const fold=Math.min(0,oz);
-    // The final normalization absorbs the initial length of oct_dir.
-    const x=f(ox+(ox>=0?fold:-fold))*sx,y=f(oy+(oy>=0?fold:-fold))*sy,z=oz*sz;
+    if(!normals)octNormal(points,p,out,r+4);
+    const n=normals??out,start=normals?3*j:r+4;
+    const x=n[start]*sx,y=n[start+1]*sy,z=n[start+2]*sz;
     const u=2*(b*z-d*y),v=2*(d*x-a*z),w=2*(a*y-b*x);
     const X=x+s*u+b*w-d*v,Y=y+s*v+d*u-a*w,Z=z+s*w+a*v-b*u;
     const inv=1/(Math.sqrt(X*X+Y*Y+Z*Z)||1);
+    // vertex_base sets local and UV before deforming point and normal.
     out[r]=points[p];out[r+1]=points[p+1];out[r+2]=points[p+2];out[r+3]=points[p+6];
     out[r+4]=X*inv;out[r+5]=Y*inv;out[r+6]=Z*inv;out[r+7]=points[p+7];
   }
   return out;
+}
+
+// Preserve each face's authored ordinal across spatial sorts. Leaf bounds
+// are stored apart from the triangle edges, so cancellation in (b-a)+a
+// cannot shrink the bounds. The cache owns no pointers into Wasm memory.
+export function topologyCache(list,rows,corners,order){
+  const boxes=new Float32Array(order.length*6);
+  const counts=list.map(m=>m.indices.length*(m.material==null?-1:1));
+  function area(k){
+    const x=rows[k+4]-rows[k],y=rows[k+5]-rows[k+1],z=rows[k+6]-rows[k+2];
+    return x*y+x*z+y*z;
+  }
+  function cost(){
+    let sum=0;
+    for(let k=16;k<rows.length;k+=16)if(rows[k+15]===0)sum+=area(k);
+    return sum;
+  }
+  // Large relative motion can separate triangles that used to be near
+  // neighbours. Repartition on the next edit when traversal cost grows.
+  const limit=cost()*1.7;
+  let stale=false;
+  function update(items){
+    if(stale||items.length!==counts.length)return false;
+    for(let i=0;i<items.length;i++){
+      const m=items[i];
+      if(m.offset!=null||m.indices.length*(m.material==null?-1:1)!==counts[i])return false;
+    }
+    let face=0;
+    for(const {positions:p,indices:index,material,tint,attributes,radiance} of items){
+      if(material==null&&!radiance.every(x=>Number.isFinite(x)&&x>=0&&x<=62000))
+        throw RangeError('Invalid ray geometry or capacity exceeded');
+      for(let j=0;j<index.length;j+=3,face++){
+        const k=order[face],s=face*6;
+        const ai=index[j],bi=index[j+1],ci=index[j+2];
+        for(let d=0;d<3;d++){
+          const a=p[ai*3+d],b=p[bi*3+d],c=p[ci*3+d];
+          if(!(Math.abs(a)<1e15&&Math.abs(b)<1e15&&Math.abs(c)<1e15))throw RangeError('Invalid vertex');
+          rows[k+d]=a;rows[k+d+4]=b-a;rows[k+d+8]=c-a;
+          boxes[s+d]=Math.min(a,b,c);boxes[s+3+d]=Math.max(a,b,c);
+        }
+        if(material==null)rows.set(radiance,k+12);
+        else{
+          rows[k+12]=material;
+          const start=rows[k+13]*28;
+          for(let v=0;v<3;v++){
+            const source=index[j+v]*8;
+            for(let d=0;d<8;d++)corners[start+v*8+d]=attributes[source+d];
+          }
+          corners.set(tint,start+24);
+        }
+      }
+    }
+    // Children always follow their parent in the flattened preorder.
+    let sum=0;
+    for(let k=rows.length-16;k>=16;k-=16){
+      if(rows[k+15]!==0)continue;
+      const left=k+16,leaf=rows[left+15]!==0;
+      const right=leaf?left+16:rows[left+3]*16,other=rows[right+15]!==0;
+      const a=leaf?boxes:rows,b=other?boxes:rows;
+      const i=leaf?rows[left+3]*6:left,j=other?rows[right+3]*6:right;
+      const u=i+(leaf?3:4),v=j+(other?3:4);
+      for(let d=0;d<3;d++){
+        rows[k+d]=Math.min(a[i+d],b[j+d]);
+        rows[k+d+4]=Math.max(a[u+d],b[v+d]);
+      }
+      sum+=area(k);
+    }
+    stale=sum>limit;
+    return true;
+  }
+  return {update,rows,corners,bytes:boxes.byteLength+order.byteLength+rows.byteLength+(corners?.byteLength??0)};
 }

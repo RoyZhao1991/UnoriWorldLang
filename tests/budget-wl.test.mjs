@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {spawnSync} from 'node:child_process';
 import {join} from 'node:path';
+import {deflateSync} from 'node:zlib';
+import {stats} from './browser.mjs';
+import {compare,summary,image,audit} from './budget-wl-audit.mjs';
 import {compile} from '../src/compile.mjs';
 import {instantiate} from '../wl.mjs';
 import {ports} from '../runtime/ports.js';
@@ -193,30 +198,91 @@ test('10.05 every cell and emitted transform agree with independent integer traj
   t.diagnostic(JSON.stringify(a.api.read()));
 });
 
-test('10.05 offline report comparison flags changed frames, trajectories, builds and invalid timings',async()=>{
-  const {compare,summary}=await import('./budget-wl-device.mjs');
-  const {deflateSync}=await import('node:zlib');
-  const grid=Buffer.alloc(320*180*4);
-  for(let y=0;y<180;y++)grid.fill(y,320*4*y,320*4*(y+1));
-  const rgba=deflateSync(grid).toString('base64');
-  function fixture(label){
-    return {
-      version:1,label,width:320,height:180,program:'1'.repeat(64),
-      frames:[1,60,1200,12000].map(k=>{
-        const {totals,position,speed}=reference(k);
-        return {output:totals,position,speed,rgba,replay:{max:0}};
-      })
-    };
+// Use the two committed same-host captures. All corruptions below are
+// in-memory negative cases only. These tests never create device reports.
+const evidence=name=>join(ROOT,'evidence','budget-wl-'+name+'.json');
+const recorded=name=>JSON.parse(readFileSync(evidence(name),'utf8'));
+test('10.05 legacy comparison stays useful without counting repeat runs as new machines',()=>{
+  const a=recorded('timed'),b=recorded('12000');
+  const report=compare(a,b);
+  assert.equal(report.visualPass,true);
+  assert.equal(report.hardwareReview.eligible,false);
+  assert.deepEqual(report.timings,[a.timing,b.timing]);
+  assert.equal(report.profiles[1].overBudget,b.measurements.filter(ms=>ms>16.667).length);
+  const same=compare(b,{...b,label:a.label});
+  assert.ok(same.hardwareReview.reasons.includes('duplicate timing trace'));
+  const fallback=compare(a,{...b,adapter:{...b.adapter,fallback:true}});
+  assert.ok(fallback.hardwareReview.reasons.some(r=>r.includes('software fallback')));
+  for(const mode of ['compare','cross']){
+    const result=spawnSync(process.execPath,[join(ROOT,'tests/budget-wl-device.mjs'),mode,
+      evidence('timed'),evidence('12000')],{encoding:'utf8'});
+    assert.equal(result.status,mode==='cross'?1:0,result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout).hardwareReview,report.hardwareReview);
   }
-  const first=fixture('first'),second=fixture('second');
-  assert.equal(compare(first,second).visualPass,true);
-  second.frames[2].rgba=deflateSync(grid.reverse()).toString('base64');
-  assert.equal(compare(first,second).visualPass,false);
-  second.frames[1].speed[20]++;
-  assert.throws(()=>compare(first,second));
-  second.frames[1].speed[20]--;
-  second.program='2'.repeat(64);
-  assert.throws(()=>compare(first,second),/different builds/);
+});
+test('10.05 rejects frozen checkpoints and detects local drift missed by the global RGB threshold',()=>{
+  const a=recorded('timed'),b=recorded('12000'),f=b.frames[2];
+  const pixels=image(f);
+  function invert(width,height){
+    for(let y=0;y<height;y++)for(let x=0;x<width;x++)for(let k=0;k<3;k++)
+      pixels[4*(320*y+x)+k]^=255;
+    f.rgba=deflateSync(pixels).toString('base64');
+    f.visual=stats(pixels);
+  }
+  invert(20,20);
+  const local=compare(a,b);
+  assert.equal(local.visualPass,true);
+  assert.ok(local.hardwareReview.reasons.includes('localized image drift'));
+  invert(320,180);
+  assert.equal(compare(a,b).visualPass,false);
+  f.rgba=b.frames[0].rgba;
+  assert.throws(()=>audit(b),/visual summary differs/);
+  f.visual=b.frames[0].visual;
+  assert.throws(()=>audit(b),/frozen or repeated/);
+});
+test('10.05 rejects stale trajectories, incompatible builds, invalid samples and timing summaries',()=>{
+  const a=recorded('timed'),b=recorded('12000');
+  b.frames[1].speed[20]++;
+  assert.throws(()=>compare(a,b));
+  b.frames[1].speed[20]--;
+  assert.throws(()=>compare(a,recorded('device')),/different builds/);
+  assert.throws(()=>audit({...b,timing:a.timing}),/timing summary/);
+  assert.throws(()=>audit({...b,measurements:undefined}),/missing raw timing/);
   assert.deepEqual(summary(Array.from({length:100},(_,i)=>100-i)),{frames:100,medianMs:50,p95Ms:95,p99Ms:99});
   assert.throws(()=>summary([1,2,3]));
+  for(const v of [0,-1,null,Infinity,NaN])assert.throws(()=>summary([...a.measurements,v]));
+});
+test('10.05 a relabeled legacy report cannot bypass raw replay and snapshot recovery requirements',()=>{
+  const a=recorded('timed'),b=recorded('12000');
+  b.version=2;
+  assert.throws(()=>audit(b),/missing raw replay/);
+  for(let i=0;i<b.frames.length;i++)b.frames[i].repeated=a.frames[i];
+  assert.throws(()=>audit(b),/missing post-run snapshot recovery/);
+  // A checksum over RGB alone misses alpha drift in replay.
+  const f=a.frames[0],pixels=image(f);
+  pixels[3]^=1;
+  f.rgba=deflateSync(pixels).toString('base64');
+  assert.throws(()=>audit(b),/non-opaque alpha/);
+});
+test('10.05 authentic recovery rejects matching transparent frames and one-pixel post-run motion',()=>{
+  const r=recorded('recovery');
+  const result=audit(r);
+  assert.equal(result.timing.frames,r.requestedFrames);
+  assert.ok(result.post);
+  const first=r.frames[0],good=first.rgba;
+  const transparent=image(first);
+  transparent[3]=0;
+  first.rgba=first.repeated.rgba=deflateSync(transparent).toString('base64');
+  assert.throws(()=>audit(r),/non-opaque alpha/);
+  first.rgba=first.repeated.rgba=good;
+  // Keep the endpoint integers intact. A frozen image with a one-pixel
+  // edit remains invalid even when its replay and visual summary agree.
+  const frozen=image(r.frames.at(-1));
+  frozen[0]^=255;
+  const rgba=deflateSync(frozen).toString('base64');
+  for(const frame of [r.recovery.final,r.recovery.replayed]){
+    frame.rgba=rgba;
+    frame.visual=stats(frozen);
+  }
+  assert.throws(()=>audit(r),/frozen post-run image/);
 });

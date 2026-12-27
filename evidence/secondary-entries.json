@@ -1,0 +1,74 @@
+[
+  {
+    "file": "acceptance/07/texture-reflection.wl",
+    "wasm": 78476,
+    "htmlBytes": 263385,
+    "proof": true,
+    "ms": 358.2,
+    "wasmSHA256": "6739875a44aa96d17afd96a3d0e2adaef2aed9098ba6e2889f7c7553c6a2bcc6",
+    "htmlSHA256": "bda6eca52750dcdf399354c95d0f1c8d23fd30203f0cd9e6e6f09afac9c0d66c"
+  },
+  {
+    "file": "acceptance/07/displaced-reflection.wl",
+    "wasm": 78558,
+    "htmlBytes": 238993,
+    "proof": true,
+    "ms": 188.7,
+    "wasmSHA256": "654d2c95c3217b1b724f485215f09ae71456c03a2e23e0dd902024e1bf48ce72",
+    "htmlSHA256": "dce39440ebe7ba9f73e246d1885de01ec4c02ca097b319164324456a95851dcb"
+  },
+  {
+    "file": "acceptance/07/lighting-reflection.wl",
+    "wasm": 79887,
+    "htmlBytes": 235917,
+    "proof": true,
+    "ms": 460.1,
+    "wasmSHA256": "8fb0456f9d4047ad82c9ae6da7519beb7d525549225f30d8da499f38cd508d07",
+    "htmlSHA256": "6883e4872344101d3b0015afab7b9d2dc6f5fabd8eb50ab5edce18ef1a9152c2"
+  },
+  {
+    "file": "acceptance/07/skinned-reflection.wl",
+    "wasm": 80806,
+    "htmlBytes": 239239,
+    "proof": true,
+    "ms": 502.8,
+    "wasmSHA256": "1c44acf41e14e8040025112fac901f47da5e3fed81eacfc08b7a69654e35a8e8",
+    "htmlSHA256": "ea84863a551d9b113311f829b37921b6764ef41a6b036682421744c51ac3dd2a"
+  },
+  {
+    "file": "acceptance/07/moving-mesh.wl",
+    "wasm": 91125,
+    "htmlBytes": 244957,
+    "proof": true,
+    "ms": 484.9,
+    "wasmSHA256": "c80fa5f1b75c1c1d6f55b3fea369b3aca6443d594703ab98a6cc8ee6668a3349",
+    "htmlSHA256": "f2912f9f2edcccc4edaea27e329dbb5ec4c6176c8af36874c43ed2a48e53f67a"
+  },
+  {
+    "file": "examples/filament/main.wl",
+    "wasm": 404472,
+    "htmlBytes": 403729,
+    "proof": true,
+    "ms": 898,
+    "wasmSHA256": "3b22b6c82b07a98b8083bc2f5c7a941a796b8be874b90d7c118c4ce1b116a326",
+    "htmlSHA256": "40263c8c7f94885280eaba06c6df2b2b722818a8ac29f1802980c6a1e6a84810"
+  },
+  {
+    "file": "trials/telemetry/attempt1.wl",
+    "wasm": 66869,
+    "htmlBytes": 148835,
+    "proof": true,
+    "ms": 562.1,
+    "wasmSHA256": "255b9c383e461e275e075e1179af646c667de7a7bb78a6cb58b905c00352d12e",
+    "htmlSHA256": "f3fa3ebcd28aa1fdd097bd51d26395c9e7627008bc2601c8dec7b8f292e3ea0a"
+  },
+  {
+    "file": "trials/telemetry/stdlib.wl",
+    "wasm": 66923,
+    "htmlBytes": 149251,
+    "proof": true,
+    "ms": 290.7,
+    "wasmSHA256": "776dc9c160415ca1c66896b8ba1563bfce7ab459ca03dcc583050c3db6e9523c",
+    "htmlSHA256": "d2b389c840ed1d1db0b0f694674ba5aaed1e8abac0b71ee5d9ba76810a8b58ad"
+  }
+]
