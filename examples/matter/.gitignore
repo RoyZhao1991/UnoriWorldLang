@@ -1,0 +1,5 @@
+/dist/
+/evidence/*
+!/evidence/vision-samples.json
+!/evidence/vision-fit.json
+!/evidence/look-fit.json

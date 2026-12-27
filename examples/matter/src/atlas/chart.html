@@ -1,0 +1,31 @@
+<style>
+#chart{--unit:min(calc(100vw / 10.56),calc(100vh / 7.56));--gold:#efbc86;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font:500 calc(var(--unit)*.109)/1.4 "PingFang SC",system-ui,sans-serif;opacity:0;transition:opacity .3s;color:#f6f5f2}
+#chart *{box-sizing:border-box}
+#chart header,#chart article,#chart section,#chart a,#chart button{display:flex}
+#chart header{position:absolute;top:calc(var(--unit)*-.57);height:calc(var(--unit)*.52);left:0;right:0;align-items:center;padding:0 .7em;gap:.9em}
+#chart h1{font-size:1.46em;letter-spacing:.06em;margin:0}
+#chart small{font:500 .83em ui-monospace,monospace;letter-spacing:.16em;color:var(--gold);margin-right:auto}
+#chart button,#chart header a{font:inherit;font-size:.94em;background:#ffffff08;border:1px solid #ffffff2e;line-height:2.32;border-radius:.48em;color:inherit;text-decoration:none;padding:0 1.1em;cursor:pointer}
+#chart section{width:var(--unit);flex-direction:column;align-items:stretch;justify-content:flex-end;border-right:1px solid #ffffff0e}
+#chart section:last-child{border-right:0}
+#chart h2{font-size:.94em;color:#ccc;font-weight:500;text-align:center;margin:0;height:calc(.46*var(--unit));line-height:calc(.46*var(--unit));border-top:1px solid #ffffff19}
+#chart article a{width:var(--unit);height:var(--unit);justify-content:center;align-items:flex-end;background:radial-gradient(ellipse 32% 4% at 50% 76%,#04050953,transparent);position:relative;border-radius:.65em;border:1px solid transparent;color:inherit;text-decoration:none}
+#chart article a span{height:19%;font-size:.9em;display:flex;align-items:center;gap:.55em}
+#chart article b{font:500 1.06em ui-monospace,monospace;color:var(--gold)}
+#chart a:hover,#chart button:hover,#chart button[aria-pressed=true]{background-color:#ffdcaa0e;color:var(--gold);border-color:#ffdcaa55}
+#chart .guide{position:absolute;top:calc(100% + .7em);right:0;color:#ffffff9c;font-size:.89em}
+#boot.err{z-index:2}
+</style>
+<div id="chart">
+<header><h1>材质周期表</h1><small>UNORI MATTER   /   60</small><button aria-pressed="false" id="rotate">自转</button><a href="atlas.html">单样片 ↗</a><a href="inlet.html">余烬与潮汐 ↗</a></header>
+<article><!-- CELLS --></article>
+<div class="guide">点选样片查看参数与物理实验</div>
+</div>
+<script>
+(function ready(){
+ if(!window.wl?.ready){requestAnimationFrame(ready);return}
+ document.getElementById('chart').style.opacity=1
+ const r=document.getElementById('rotate')
+ r.onclick=()=>{const spin=r.getAttribute('aria-pressed')!=='true';r.setAttribute('aria-pressed',String(spin));wl.io.write({spin})}
+})()
+</script>

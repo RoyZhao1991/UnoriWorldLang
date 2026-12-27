@@ -1,0 +1,171 @@
+<style>
+:root{--gold:#efbc86;--mute:#9b9e9f;--border:#ffffff17;--edge:clamp(272px,24.5vw,354px);--fill:#191b1e;--mono:"SFMono-Regular",Consolas,monospace}
+#boot.err{z-index:10;background:#14161d;padding:22px}
+#lab button:disabled{opacity:.48;cursor:default}#gpu{cursor:grab}#gpu:active{cursor:grabbing}
+#lab{position:fixed;inset:0;pointer-events:none;color:#edede9;font:14px/1.5 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;opacity:0;transition:opacity .3s}
+#lab.live{opacity:1}
+#lab *{box-sizing:border-box}
+#lab [hidden]{display:none!important}
+#lab header,#lab aside,#lab nav,#lab dialog,#lab .mobile{pointer-events:auto}
+#lab svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#lab button,#lab select,#lab a,#lab input{font:inherit;color:inherit}
+#lab button,#lab a,#lab select{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;text-decoration:none;border:1px solid var(--border);background:#ffffff07;border-radius:7px;padding:0 12px;white-space:nowrap;height:34px;font-size:13px}
+#lab button:hover,#lab a:hover,#lab select:hover{background:#ffffff13;color:white}
+#lab button[aria-pressed=true]{color:var(--gold);background:#efbc8612}
+#lab button:focus-visible,#lab input:focus-visible,#lab a:focus-visible{outline:1px solid var(--gold);outline-offset:2px}
+#lab h1,#lab h2,#lab h3,#lab p{margin:0}
+#lab small,#lab .dim{color:var(--mute);font-size:12px}
+#lab header{background:#15171af5;display:grid;align-items:center;grid-template-columns:var(--edge) 1fr var(--edge);height:70px;border-bottom:1px solid var(--border)}
+#lab h1{display:flex;align-items:center;gap:12px;padding-left:23px;font-size:17px;font-weight:600;letter-spacing:.06em}
+#lab h1 svg{width:32px;height:36px;color:var(--gold);stroke-width:1.3}
+#lab h1 small{display:block;font:10px/1.6 var(--mono);letter-spacing:.17em}
+#lab form{display:flex;align-items:center;margin:0 38px;border-radius:8px;background:#242629;border:1px solid #ffffff15;padding:0 6px 0 13px;height:40px;gap:9px;color:#aeafb0;position:relative}
+#lab form:focus-within{border-color:var(--gold)}
+#lab form input{flex:1;min-width:0;background:none;border:none;outline:none;padding:0;color:#f2f0ed}
+#lab form button{height:27px;padding:0 8px;color:#eec28f;font-size:12px}
+#lab #message{position:absolute;top:44px;z-index:5;background:#30261f;color:#ffcd9a;padding:10px 14px;left:0;border-radius:6px;font-size:13px;box-shadow:0 8px 22px #0005}
+#lab .links{display:flex;justify-content:flex-end;gap:10px;padding-right:20px}
+#lab .links a{border:none;background:none;padding:0 4px}
+#lab .primary{color:#231a13;background:var(--gold);border:none;font-weight:600}
+#lab .primary:hover{background:#ffd6a7;color:#241b11}
+#lab aside{position:absolute;top:70px;bottom:0;background:var(--fill);width:var(--edge);overflow:auto;scrollbar-width:thin;scrollbar-color:#ffffff24 transparent}
+#lab #table{left:0;border-right:1px solid var(--border);padding:18px 17px 15px}
+#lab #edit{right:0;border-left:1px solid var(--border);padding:18px 22px}
+#lab h2,#lab h3,#lab .line{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#lab h2{font-size:15px;font-weight:600;margin-bottom:14px}
+#lab h3{font-size:13px;font-weight:600;margin:0 0 13px}
+#lab h2 small{font:11px var(--mono);font-weight:400}
+#lab .family{margin:0 0 clamp(8px,1.25vh,16px)}
+#lab .family p{color:#babbbd;font-size:11px;line-height:17px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+#lab .family p:after{content:"";height:1px;background:#ffffff0b;flex:1}
+#lab .cells{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+#lab .cells button{position:relative;flex-direction:column;height:clamp(41px,5.5vh,57px);padding:1px 0;gap:2px;font-size:10px;letter-spacing:-.025em;border-radius:5px;line-height:1.2;background:color-mix(in srgb,var(--chip) 8%,#202225);border-color:color-mix(in srgb,var(--chip) 14%,#222427);color:#c4c5c5}
+#lab .cells button b{font:500 15px/1.1 var(--mono);color:color-mix(in srgb,var(--chip) 68%,white)}
+#lab .cells button:hover{border-color:var(--chip);color:white}
+#lab .cells button[aria-pressed=true]{background:var(--gold);color:#332619;border-color:#ffdab4}
+#lab .cells button[aria-pressed=true] b{color:#332619;font-weight:600}
+#lab .hero{position:absolute;left:calc(var(--edge) + 33px);top:98px;right:calc(var(--edge) + 33px);display:flex;align-items:flex-start;justify-content:space-between;text-shadow:0 1px 8px #0007}
+#lab #title{font-size:26px;line-height:1.15;letter-spacing:.05em;font-weight:550}
+#lab #title span{font:400 30px var(--mono);color:var(--gold);margin-right:13px;letter-spacing:-.025em}
+#lab #subtitle{font-size:12px;margin-top:5px;color:#b6b8b8}
+#lab #sim{font:11px/1.6 var(--mono);color:#bfc1c1;text-align:right}
+#lab nav{position:absolute;bottom:clamp(12px,3.5vh,40px);left:50%;transform:translateX(-50%);display:flex;gap:2px;align-items:center;border:1px solid #ffffff1c;background:#1b1c1eef;border-radius:12px;padding:5px}
+#lab nav button{border:0;background:none;height:34px;padding:0 11px}
+#lab nav i{border-left:1px solid #ffffff23;height:16px;margin:0 3px}
+#lab #tabs{border-bottom:1px solid var(--border);display:flex;gap:15px;margin-bottom:17px}
+#lab #tabs button{border:0;border-radius:0;padding:0 0 11px;background:none;color:var(--mute);height:32px;font-weight:500;font-size:14px}
+#lab #tabs button[aria-pressed=true]{color:#f5f2ed;border-bottom:2px solid var(--gold)}
+#lab #tabs #clear{margin-left:auto;color:#aaa}
+#lab .section{padding:17px 0;border-top:1px solid var(--border)}
+#lab .section:first-child{padding-top:0;border-top:0}
+#lab .section:last-child{padding-bottom:0}
+#lab #tint{width:40px;height:24px;border:0;padding:0;cursor:pointer;background:none}
+#lab #tint::-webkit-color-swatch-wrapper{padding:0}
+#lab #tint::-webkit-color-swatch{border:0;border-radius:4px}
+#lab .line{font-size:13px}
+#lab .line small,#lab output{font-family:var(--mono);color:#dddddb;font-size:12px}
+#lab label.line{margin:3px 0 12px;justify-content:flex-start;gap:11px}
+#lab label.line small{margin-left:auto}
+#lab label.slider{display:grid;grid-template-columns:65px 1fr 44px;align-items:center;font-size:12px;height:32px;color:#d5d5d3;gap:5px}
+#lab output{text-align:right;color:#ccc}
+#lab input[type=range]{appearance:none;width:100%;min-width:0;padding:0;height:3px;margin:0;background:linear-gradient(to right,var(--gold) var(--progress),#3c4043 var(--progress));border-radius:2px;cursor:pointer}
+#lab input[type=range]::-webkit-slider-thumb{appearance:none;width:11px;height:11px;border-radius:50%;background:#f2e7d7;box-shadow:0 0 0 1px #0002}
+#lab .toggles{display:flex;gap:7px;margin-bottom:7px}
+#lab .toggles button,#lab #drop{flex:1;width:100%}
+#lab .dim{font-size:12px;line-height:1.75}
+#lab #mix{height:29px;padding:0 6px;width:104px;background:#26282b}
+#lab details{margin-top:8px}
+#lab summary{cursor:pointer;color:#d5d5d3;font-size:12px}
+#lab .hint{font-size:12px;line-height:1.75;color:var(--gold);margin:9px 0}
+#lab #physics .line,#lab #thermal .line{height:31px}
+#lab dialog{margin:auto;background:#1b1d21;color:#eee;width:min(560px,93vw);border:1px solid #ffffff25;border-radius:12px;padding:23px}
+#lab dialog::backdrop{background:#050607b0;backdrop-filter:blur(4px)}
+#lab pre{background:#0d0f12;color:#f1c795;font:13px/1.75 var(--mono);padding:16px;border-radius:7px;white-space:pre-wrap;word-break:break-word;max-height:40vh;overflow:auto;user-select:text}
+#lab .mobile{display:none}
+@media(min-width:1000px) and (min-height:800px){#lab .family{margin-bottom:calc((100vh - 70px - 85px)/10 - 21px - clamp(41px,5.5vh,57px))}}
+@media(max-width:1100px){#lab .hero{top:87px;left:calc(var(--edge) + 21px);right:calc(var(--edge) + 21px)}#lab form{margin:0 15px}#lab #table{padding:16px 11px}#lab #edit{padding:17px}#lab nav button{padding:0 8px}}
+@media(max-width:955px){
+ #lab{--edge:310px}
+ #lab header{display:flex;justify-content:space-between;height:60px}
+ #lab form{flex:1;margin:0 15px}
+ #lab h1{padding-left:14px;font-size:15px}
+ #lab h1 small{font-size:9px}
+ #lab .links{padding-right:12px}
+ #lab .mobile{display:flex;justify-content:space-between;position:absolute;top:72px;left:14px;right:14px;pointer-events:none}
+ #lab .mobile button{pointer-events:auto;background:#212325}
+ #lab .hero{left:18px;right:18px;top:126px}
+ #lab aside{display:none;top:113px;z-index:3;box-shadow:0 14px 38px #0005}
+ #lab aside.open{display:block}
+ #lab nav button{padding:0 10px}
+}
+@media(max-width:670px){
+ #lab header{height:108px;align-items:flex-start;padding-top:10px}
+ #lab form{position:absolute;top:57px;left:0;right:0;height:38px}
+ #lab .links a{font-size:12px}
+ #lab .mobile{top:122px}
+ #lab .hero{top:176px}
+ #lab aside{top:165px;max-width:96vw}
+ #lab nav{bottom:22px}
+ #lab nav button{font-size:12px;padding:0 8px;gap:5px}
+ #lab #title{font-size:21px}
+ #lab #title span{font-size:24px}
+ #lab h1{gap:7px}
+ #lab h1 svg{width:26px}
+}
+@media(max-height:640px){#lab .hero{top:85px}#lab #subtitle,#lab #sim{display:none}#lab nav{bottom:10px}#lab #title{font-size:18px}}
+@media(max-height:640px) and (max-width:955px){#lab .hero{display:none}}
+@media(min-width:956px) and (max-height:860px){
+ #lab .section{padding:12px 0}#lab h3{margin-bottom:8px}
+ #lab label.slider{height:29px}#lab #tabs{margin-bottom:12px}
+ #lab .cells button{height:clamp(38px,5vh,43px)}
+ #lab .family{margin-bottom:clamp(5px,calc((100vh - 154px)/10 - 21px - clamp(38px,5vh,43px)),12px)}
+}
+</style>
+<div id="lab">
+ <header>
+  <h1><svg viewBox="0 0 32 36"><path d="M16 2 30 10v16l-14 8-14-8V10zM2 10l14 8 14-8M16 18v16M9 6l14 8v8l-7 4-7-4v-8l14-8"/></svg><div>物质图谱<small>UNORI MATTER</small></div></h1>
+  <form id="ask"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg><input id="phrase" aria-label="材质描述" placeholder="试试「风化松木」或「轻微氧化的拉丝铜」" maxlength="120"><button>应用 ↵</button><div id="message" role="alert" hidden></div></form>
+  <div class="links"><a href="inlet.html">余烬与潮汐 <svg viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></svg></a><button class="primary" id="export">导出 WL</button></div>
+ </header>
+ <div class="mobile"><button data-open="table">材质周期表</button><button data-open="edit">参数与实验</button></div>
+ <div class="hero"><div><div id="title"></div><p id="subtitle"></p></div><div id="sim"></div></div>
+ <nav aria-label="样片控制">
+  <button id="baseline" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 2v20M9 5H3v14h6M15 5h6v14h-6"/></svg>原材</button><i></i>
+  <button id="spin" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20 14a8.1 8.1 0 1 1-1.1-6M19 3v5h-5"/></svg>自转</button>
+  <button id="light"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>换光</button>
+  <button id="center"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/></svg>复位</button>
+ </nav>
+ <aside id="table"><h2>材质周期表 <a href="chart.html" style="height:24px;font-size:11px;color:#efbc86;padding:0 8px">60 种同屏 ↗</a></h2><div id="families"></div></aside>
+ <aside id="edit">
+  <div id="tabs"><button data-tab="look" aria-pressed="true">表面</button><button data-tab="physics">物理</button><button data-tab="thermal">响应</button><button data-tab="explain">推导</button><button id="clear" title="重置编辑与环境">重置</button></div>
+  <div id="look">
+   <section class="section"><h3>视觉校正 <small>60 种基材</small></h3>
+    <div class="toggles"><button id="distort">误配样本</button><button id="repair" style="color:var(--gold)">AI 校正</button><button id="revertLook" disabled>对照</button></div>
+    <p class="dim" id="lookInfo" role="status" style="margin-top:8px"></p>
+   </section>
+   <section class="section"><h3 id="baseLabel">基材</h3><label class="line">底色<input type="color" id="tint"><small id="hex"></small></label><div id="appearance"></div><details><summary>更多光学属性</summary><div id="moreOpt"></div></details></section>
+   <section class="section"><h3>表面状态</h3><div id="statusFields"></div></section>
+   <section class="section" id="mixSection"><h3>复合材质<select id="mix" aria-label="第二基材"></select></h3><div id="mixField"></div></section>
+   <section class="section"><h3>环境实验 <small>加速演化</small></h3><div class="toggles"><button id="rainfall" aria-pressed="false">降雨</button><button id="aging" aria-pressed="false">老化</button><button id="dry">清除</button></div><p id="weather" class="dim"></p></section>
+   <p class="hint warning"></p>
+  </div>
+  <div id="physics" hidden>
+   <section class="section"><h3>力学参数</h3><div class="toggles"><button data-physics="1">跟随材质</button><button data-physics="0">手动设置</button></div><div id="customFields" hidden></div><div id="bulk"></div></section>
+   <section class="section"><h3>落球实验 <small>0.24 倍速</small></h3><button class="primary" id="drop">释放样球</button><div id="motion"></div><p class="dim">半径 13 cm 的均质实心球，从 9.8 cm 高处释放。水平施加 1.27 N·s 冲量，初速上限 0.38 m/s。以材料密度估算质量。液体也按等效刚体演示。</p></section>
+   <p class="dim">参数用于交互预览，未经工程测定。</p>
+  </div>
+  <div id="thermal" hidden>
+    <section class="section"><h3>单一基材 · 热力响应</h3>
+    <p class="dim" id="testNote">选择加热、冷却或保温。图形按状态近似变形。</p>
+    <div class="toggles" style="margin-top:13px"><button id="hot">加热</button><button id="hold">保温</button><button id="cool">冷却</button></div>
+    <div id="compressCtrl"></div>
+    <div id="inspection"></div><button id="clearResponse" style="width:100%;margin-top:12px">恢复初始状态</button></section>
+    <section class="section"><h3>响应参数</h3><div id="parameters"></div><p class="dim">压强按基材抗压强度的倍数设置。试验以单位质量计，时间已加速。数值仅供渲染预览。</p></section>
+  </div>
+  <div id="explain" hidden>
+   <section class="section"><h3>描述解析</h3><p id="source" class="dim"></p><pre id="trace"></pre><p class="warning hint"></p></section>
+   <section class="section"><h3>材质声明</h3><pre id="code"></pre><p class="dim">优先采用手动参数，其次按关键词修饰基材。此处显示编辑值，导出可包含当前环境状态。</p></section>
+  </div>
+ </aside>
+ <dialog id="sheet"><h2>WorldLang 材质声明<button id="close">关闭</button></h2><p class="dim">已冻结当前表面和风化状态。热力实验、载荷和形变不随材质声明导出。适用于随附的独立版编译器。</p><pre id="result"></pre><div class="line"><a id="download" download="finish.wl">下载 .wl</a><button class="primary" id="copy">复制代码</button></div></dialog>
+</div>

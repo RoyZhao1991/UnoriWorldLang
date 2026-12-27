@@ -1,0 +1,100 @@
+{
+  "trained": {
+    "total": 2160,
+    "hits": 2137,
+    "tn": 1080,
+    "fp": 0,
+    "fn": 23,
+    "tp": 1057
+  },
+  "heldOut": {
+    "total": 720,
+    "hits": 714,
+    "tn": 360,
+    "fp": 0,
+    "fn": 6,
+    "tp": 354
+  },
+  "groups": {
+    "metals": {
+      "total": 72,
+      "hits": 72,
+      "tn": 36,
+      "fp": 0,
+      "fn": 0,
+      "tp": 36
+    },
+    "alloy": {
+      "total": 72,
+      "hits": 72,
+      "tn": 36,
+      "fp": 0,
+      "fn": 0,
+      "tp": 36
+    },
+    "stone": {
+      "total": 72,
+      "hits": 71,
+      "tn": 36,
+      "fp": 0,
+      "fn": 1,
+      "tp": 35
+    },
+    "aggregate": {
+      "total": 72,
+      "hits": 72,
+      "tn": 36,
+      "fp": 0,
+      "fn": 0,
+      "tp": 36
+    },
+    "ceramic": {
+      "total": 72,
+      "hits": 70,
+      "tn": 36,
+      "fp": 0,
+      "fn": 2,
+      "tp": 34
+    },
+    "polymer": {
+      "total": 72,
+      "hits": 71,
+      "tn": 36,
+      "fp": 0,
+      "fn": 1,
+      "tp": 35
+    },
+    "wood": {
+      "total": 72,
+      "hits": 72,
+      "tn": 36,
+      "fp": 0,
+      "fn": 0,
+      "tp": 36
+    },
+    "organic": {
+      "total": 72,
+      "hits": 70,
+      "tn": 36,
+      "fp": 0,
+      "fn": 2,
+      "tp": 34
+    },
+    "textile": {
+      "total": 72,
+      "hits": 72,
+      "tn": 36,
+      "fp": 0,
+      "fn": 0,
+      "tp": 36
+    },
+    "medium": {
+      "total": 72,
+      "hits": 72,
+      "tn": 36,
+      "fp": 0,
+      "fn": 0,
+      "tp": 36
+    }
+  }
+}

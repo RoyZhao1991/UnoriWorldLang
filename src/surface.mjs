@@ -1,6 +1,9 @@
 // A single source for the authoring catalog and constant-range diagnostics.
 // Bounds on vector channels apply per component. HDR emission has no ceiling.
 export const controls = {
+  spectrum:{min:0,max:6,help:'Optical sample index 1..6 for Cu Fe Ag Au Ti Al. Zero selects RGB reflectance.'},
+  diffusion:{unit:'m',help:'RGB scatter radii in world units. Set scatter and wall thickness too.'},
+  wall:{min:0,unit:'m',help:'Thickness for thin tissue transmission.'},
   albedo: {help:'Linear RGB, hex colours decode from sRGB. Use glow for emission.'},
   normal: {help:'World-space unit normal. Start with f.normal.'},
   rough: {min:0,max:1,help:'Base lobe width. Smooth 0.12, satin 0.4, matte 0.8. Effective minimum 0.06.'},
@@ -33,6 +36,7 @@ export const controls = {
 
 export const mediumControls = {
   normal:controls.normal, ior:controls.ior, rough:controls.rough,
+  abbe:{min:0,help:'Abbe number for six-wavelength finite refraction, zero disables splitting.'},
   absorption:{unit:'1/m',help:'Nonnegative RGB absorption. Larger red values remove red first. Use linear coefficients.'},
   scattering:{unit:'1/m',help:'Nonnegative RGB scattering. Increases haze and reduces direct visibility.'},
   thickness:{min:0,unit:'m',help:'Thickness measured along the geometric normal. Zero traces to visible opaque geometry. Use a positive value for a finite sheet.'},

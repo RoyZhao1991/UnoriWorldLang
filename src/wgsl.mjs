@@ -60,6 +60,7 @@ export function emitWgsl(prog, diags, light) {
       case 'bin': if (e.opfn) return `${fname(e.opfn)}(${ex(e.a)}, ${ex(e.b)})`; return `(${ex(e.a)} ${e.op} ${e.op === '<<' || e.op === '>>' ? `u32(${ex(e.b)})` : ex(e.b)})`;
       case 'ifx': return e.ty.k === 'struct' ? bad(e.sp, 'GPU `if` expressions cannot produce structs', 'use an `if` statement') : `select(${ex(e.b)}, ${ex(e.a)}, ${ex(e.c)})`;
       case 'struct':
+        if(e.ty===surface && e.fields.some(f=>f.name==='opacity' && f.value.v!==1))now.cutout=true;
         if(e.ty===medium && e.fields.some(f=>f.name==='coverage' && f.value.v!==1))now.mask=true;
         if(e.ty===surface){
           inspectCopy(e);
@@ -145,6 +146,7 @@ export function emitWgsl(prog, diags, light) {
         return `${I}${s.mut ? 'var' : 'let'} ${V(s.name)}: ${ty(s.v.ty)} = ${ex(s.e)};\n`;
       }
       case 'assign':
+        if(s.target.k==='member' && s.target.name==='opacity' && s.target.a.ty===surface)now.cutout=true;
         if(s.target.k==='member' && s.target.name==='coverage' && s.target.a.ty===medium)now.mask=true;
         if(s.target.k==='member' && s.target.a.ty===surface)optical.add(s.target.name);
         if(s.target.k==='member' && s.target.name==='scene_reflection' && s.target.a.ty===surface)now.reflect=true;
@@ -204,6 +206,7 @@ export function emitWgsl(prog, diags, light) {
   mats.forEach((m,i)=>{
     const deps=[...reach(prog.materials[i].fns.surface)].map(f=>uses.get(f));
     if(m.medium && deps.some(d=>d.mask))m.mask=true;
+    if(!m.medium && !m.blend && m.twoSided && !m.display && deps.some(d=>d.cutout))m.mask=true;
     if(!m.medium && !m.display && deps.some(d=>d.reflect))m.reflect=true;
     if(!m.medium && !m.display && deps.some(d=>d.bump))m.bump=true;
     if(prog.reflection && !m.display && deps.some(d=>d.sharpMirror))m.sharpMirror=true;

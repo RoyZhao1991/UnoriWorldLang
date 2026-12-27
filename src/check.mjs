@@ -3,6 +3,7 @@ import { dirname, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { controls, mediumControls } from './surface.mjs';
 import { checkPresentation } from './presentation.mjs';
+import { lowerRecipes } from './recipes.mjs';
 import { parse } from './parser.mjs';
 import { CompileError, suggest } from './diag.mjs';
 import { T, BUILTIN_TYPES, vecOf, arrayOf, same, isNum, isFloaty } from './types.mjs';
@@ -58,7 +59,7 @@ export function check(entry, readFile, diags, overrides = {}) {
     const file = diags.addFile(relative(process.cwd(), path) || path, text), lib = path.startsWith(LIB);
     const m = { path, file, id: modules.size, lib, name: options ? instance : path.split('/').at(-1).replace(/\.wl$/, ''), syms: new Map() };
     modules.set(options ?? path, m);
-    m.decls = parse(text, file, diags);
+    m.decls = lowerRecipes(parse(text, file, diags), text, diags);
     if (options) {
       const params = new Map(m.decls.filter(d => d.k === 'const' && d.pub && d.attrs.option !== undefined).map(d => [d.name, d]));
       if (!params.size) { err('E0211', sp, 'this module exports no configurable constants'); return null; }

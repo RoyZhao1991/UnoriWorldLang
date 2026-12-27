@@ -1,0 +1,106 @@
+<style>
+#lab #experiments{position:absolute;left:30px;top:47%;transform:translateY(-50%);flex-direction:column;gap:4px;width:73px}
+#lab #experiments button{flex-direction:column;gap:5px;width:100%;height:57px;font-size:12px;letter-spacing:.05em}
+#lab #experiments button[aria-pressed=true],#lab #bench button[aria-pressed=true]{background:#ffd5961f;color:var(--warm)}
+#lab #experiments svg{height:22px;width:22px;stroke-width:1.5}
+#lab #bench{pointer-events:auto;position:absolute;left:114px;top:47%;transform:translateY(-50%);width:235px;padding:15px 16px;display:block;background:rgba(13,20,24,.87);box-shadow:0 6px 28px #0002}
+#lab #bench header{position:static;flex-direction:row;gap:0;display:flex;justify-content:space-between;margin:0 0 12px}
+#lab #bench strong{font-size:16px;font-weight:600;letter-spacing:.04em}
+#lab #bench button{background:#ffffff10;border:1px solid #ffffff16;border-radius:7px;font-size:13px;padding:0 10px;height:33px}
+#lab #bench button:hover{background:#ffffff26}
+#lab #bench header button{border:0;background:none;padding:0;height:22px;width:24px}
+#lab #bench .pair{display:flex;gap:6px;margin-top:9px}
+#lab #bench .pair button{flex:1}
+#lab #bench .accent{background:var(--warm);color:#2a241c;font-weight:600}
+#lab #bench .accent:hover{background:#ffdfb6}
+#lab #bench p{font-size:12px;line-height:1.68;color:#dbdee0;margin:0 0 12px}
+#lab #bench .values{font:12px/1.86 "SFMono-Regular","PingFang SC",monospace;color:var(--warm);padding:9px 0;border-top:1px solid var(--line);margin-top:6px;white-space:pre-line;font-variant-numeric:tabular-nums}
+#lab #bench label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}
+#lab #bench input{accent-color:var(--warm);width:104px}
+#lab #bench select{background:#2d3439;border:1px solid #fff3;color:white;padding:4px 8px;border-radius:6px;width:105px}
+#lab #bench .back{margin:7px 0 0;color:#ffdcaa;cursor:pointer;display:block}
+#lab #bench #resultText{max-height:132px;overflow:auto}
+#lab #bench button:disabled{opacity:.45}
+#lab #bench #status{display:block;white-space:normal;margin:8px 0 0;font:12px/1.6 "PingFang SC",sans-serif;color:var(--warm)}
+#lab #more .row select{height:29px;font-size:12px;width:100%}
+#lab.busy{cursor:progress}
+#lab.busy *{pointer-events:none!important}
+@media(max-width:1000px) and (min-width:801px){
+ #lab #experiments{left:14px;width:62px}
+ #lab #bench{left:83px;width:213px;padding:12px}
+}
+@media(max-width:800px),(max-height:530px){
+ #lab #experiments{top:68px;left:50%;transform:translateX(-50%);flex-direction:row;gap:2px;width:auto}
+ #lab #experiments button{height:33px;flex-direction:row;font-size:12px;padding:0 9px}
+ #lab #experiments svg{width:16px;height:16px}
+ #lab #bench{left:15px;top:auto;bottom:70px;transform:none;max-height:calc(100vh - 201px);overflow-y:auto;width:220px;padding:12px}
+}
+@media(max-width:640px) and (orientation:portrait){
+ #lab #experiments{top:119px}
+ #lab #experiments button{padding:0 8px;gap:4px}
+ #lab #bench{left:50%;transform:translateX(-50%);bottom:118px;max-height:31vh;width:min(340px,92vw);padding:10px 14px}
+ #lab #bench .values{font-size:11px;line-height:1.47;white-space:normal}
+ #lab #bench header,#lab #bench p{margin-bottom:5px}
+ #lab #bench p{line-height:1.4}
+ #lab #bench header strong{font-size:14px}
+ #lab #bench .pair{margin-top:5px}
+ #lab #bench .pair button{height:29px}
+ #lab #bench input,#lab #bench select{width:70%}
+}
+@media(max-width:380px){#lab #experiments svg{display:none}}
+#lab #specimen{max-width:142px}
+#lab #plateControls label{height:30px}
+#lab #intentional,#lab #woodHelp{margin:10px 0 6px}
+#lab #bench .climate button[aria-pressed=true]{box-shadow:inset 0 0 0 1px #ffcf8675;background:#ffb8511d;color:#ffd292}
+#lab #bench .climate{margin-top:5px}
+#lab #bench .climate button{height:30px}
+#lab #bench .values{font-variant-numeric:tabular-nums}
+#lab #bench #status:empty{display:none}
+#lab #bench .pair button{padding:0 5px}
+@media(min-width:801px) and (min-height:531px){#lab #bench{max-height:calc(100vh - 172px);overflow:auto}}
+</style>
+<div id="experiments" role="group" class="glass" aria-label="材质实验">
+ <button data-trial="1"><svg viewBox="0 0 24 24"><path d="M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3M4 11l3-2-1-4M18 19l-1-4 3-2M4 13l3 2-1 4M18 5l-1 4 3 2"/></svg>冰封</button>
+ <button data-trial="2"><svg viewBox="0 0 24 24"><path d="M12 2c0 7-6 7-4 12-2-1-3-3-3-5-5 13 12 18 15 7 1-4-1-7-2-8 0 2-1 4-2 4 0-5-1-7-4-10Z"/><path d="M13 14c0 3-4 3-2 7 5 0 5-4 2-7Z"/></svg>炉火</button>
+ <button data-trial="3"><svg viewBox="0 0 24 24"><path d="M4 17 9 9h6l5 8-8 3zM9 9l3 11 3-11M12 2v4m-2-2 2 2 2-2M2 22h20"/></svg>承重</button>
+ <button data-trial="4"><svg viewBox="0 0 24 24"><path d="M5 9h14L16 6H8zM6 9l1 9-2 3h14l-2-3 1-9M7 18h10M9 6V5a3 3 0 0 1 6 0v1M12 12v3"/></svg>铜灯</button>
+ <button data-trial="5"><svg viewBox="0 0 24 24"><path d="M10 4c0 6-2 8-8 8 6 0 8 2 8 8 0-6 2-8 8-8-6 0-8-2-8-8ZM19 2v6m-3-3h6m-3 11v5m-2.5-2.5h5"/></svg>校正</button>
+</div>
+<section id="bench" class="glass" hidden>
+ <header><strong id="trialName"></strong><button id="endTrial" aria-label="退出实验"><svg viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></svg></button></header>
+ <div data-body="1">
+  <p>调节气温，观察水面凝固、消融和枝叶积雪。</p>
+  <label>气温 <output id="degrees"></output><input type="range" id="air" min="-32" max="32" value="-24"></label>
+  <div class="pair"><button id="cold">降温结冰</button><button id="warm">升温融冰</button></div>
+ </div>
+ <div data-body="2">
+  <p>水分蒸发会带走热量。熄火后继续加热，先烘干，再重新点燃。</p>
+  <div class="pair"><button id="douse">浇水</button><button id="relight">加热</button></div>
+ </div>
+ <div data-body="3">
+  <p>调整横板载荷。木材吸水后承载力下降，断裂后需要换板。</p>
+  <label>木种<select id="beamType"></select></label>
+  <label style="margin-top:9px">载荷 <output id="newtons"></output><input id="force" type="range" min="0" max="3600" step="20" value="440"></label>
+  <div class="pair"><button id="soak">浸湿</button><button id="overload">加至 2 kN</button></div>
+ </div>
+ <div data-body="4">
+  <p>切换表面状态。用相同氧化量对比干锈与水膜，按 D 拖动查看新旧材质。</p>
+  <div class="pair climate"><button data-climate="polish">裸铜</button><button data-climate="spot">斑驳</button></div>
+  <div class="pair climate"><button data-climate="flake">干锈</button><button data-climate="film">锈上水膜</button></div>
+  <div class="pair"><button id="spectral">六波段</button><button id="corrode">动态淋雨</button></div>
+  <div class="pair"><button id="lampPower">熄灯 · 冷却凝固</button><button id="macro">看细节</button></div>
+ </div>
+ <div data-body="5">
+  <label>基材<select id="specimen" aria-label="校正材料"><option value="pier">原景 · 裸木</option></select></label>
+  <p id="woodHelp" hidden>定格木纤维，检测误加的清漆。</p>
+  <p id="intentional"></p>
+  <div id="plateControls">
+   <label id="vAgeLabel">氧化 <output id="vAgeNum">0%</output><input type="range" min="0" max="100" value="0" id="vAge"></label>
+   <label id="vWetLabel">水膜 <output id="vWetNum">0%</output><input type="range" min="0" max="100" value="0" id="vWet"></label>
+  </div>
+  <div class="pair"><button id="fault">误配样本</button><button id="solve" class="accent">AI 校正</button></div>
+  <output id="status" role="status"></output>
+ </div>
+ <div class="values" id="resultText"></div>
+ <div class="pair"><button id="resetTrial">重置</button><button id="focus">回到机位</button></div>
+</section>

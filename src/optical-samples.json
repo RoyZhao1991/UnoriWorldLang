@@ -1,0 +1,187 @@
+{
+  "wavelengthsNm": [
+    440,
+    480,
+    520,
+    560,
+    610,
+    660
+  ],
+  "license": "CC0, linearly interpolated from refractiveindex.info",
+  "data": {
+    "Cu": {
+      "url": "https://raw.githubusercontent.com/polyanskiy/refractiveindex.info-database/master/database/data/main/Cu/nk/Johnson.yml",
+      "nk": [
+        [
+          1.245343,
+          2.347843
+        ],
+        [
+          1.239469,
+          2.511433
+        ],
+        [
+          1.18144,
+          2.606416
+        ],
+        [
+          0.911104,
+          2.620218
+        ],
+        [
+          0.378386,
+          3.106821
+        ],
+        [
+          0.219889,
+          3.752089
+        ]
+      ]
+    },
+    "Fe": {
+      "url": "https://raw.githubusercontent.com/polyanskiy/refractiveindex.info-database/master/database/data/main/Fe/nk/Johnson.yml",
+      "nk": [
+        [
+          2.5295,
+          2.737
+        ],
+        [
+          2.6952,
+          2.8416
+        ],
+        [
+          2.8552,
+          2.9088
+        ],
+        [
+          2.946667,
+          2.95
+        ],
+        [
+          2.892,
+          3.038
+        ],
+        [
+          2.918667,
+          3.102
+        ]
+      ]
+    },
+    "Ag": {
+      "url": "https://raw.githubusercontent.com/polyanskiy/refractiveindex.info-database/master/database/data/main/Ag/nk/Johnson.yml",
+      "nk": [
+        [
+          0.04,
+          2.552809
+        ],
+        [
+          0.05,
+          2.947629
+        ],
+        [
+          0.05,
+          3.315684
+        ],
+        [
+          0.056597,
+          3.678561
+        ],
+        [
+          0.05804,
+          4.094386
+        ],
+        [
+          0.049889,
+          4.486944
+        ]
+      ]
+    },
+    "Au": {
+      "url": "https://raw.githubusercontent.com/polyanskiy/refractiveindex.info-database/master/database/data/main/Au/nk/Johnson.yml",
+      "nk": [
+        [
+          1.417402,
+          1.932167
+        ],
+        [
+          1.215224,
+          1.843384
+        ],
+        [
+          0.63512,
+          2.072072
+        ],
+        [
+          0.382358,
+          2.593842
+        ],
+        [
+          0.225677,
+          3.19185
+        ],
+        [
+          0.139889,
+          3.701511
+        ]
+      ]
+    },
+    "Ti": {
+      "url": "https://raw.githubusercontent.com/polyanskiy/refractiveindex.info-database/master/database/data/main/Ti/nk/Johnson.yml",
+      "nk": [
+        [
+          2.237,
+          3.0235
+        ],
+        [
+          2.3344,
+          3.1324
+        ],
+        [
+          2.4368,
+          3.2956
+        ],
+        [
+          2.56,
+          3.48
+        ],
+        [
+          2.656,
+          3.692
+        ],
+        [
+          2.762222,
+          3.842667
+        ]
+      ]
+    },
+    "Al": {
+      "url": "https://raw.githubusercontent.com/polyanskiy/refractiveindex.info-database/main/database/data/main/Al/nk/Rakic.yml",
+      "nk": [
+        [
+          0.599691,
+          5.332809
+        ],
+        [
+          0.739271,
+          5.814631
+        ],
+        [
+          0.887834,
+          6.281041
+        ],
+        [
+          1.057644,
+          6.742697
+        ],
+        [
+          1.314341,
+          7.295734
+        ],
+        [
+          1.627027,
+          7.80423
+        ]
+      ]
+    }
+  }
+}

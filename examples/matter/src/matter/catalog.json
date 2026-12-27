@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "units": {"coordinate":"metre","rough":"perceptual roughness","ior":"ratio","wet":"absorbed moisture, 0–1","coverage":"free liquid coverage, 0–1"},
+  "classes": [
+    {"id":"LF","family":"lignocellulose","structure":"longitudinal","name":"纵向木纤维","aliases":["木材","木","原木","木纹","木质","wood","timber","grain"],"rough":[0.615,0.925],"ior":1.46,"metal":0,"clearcoat":0,"function":"fiber","input":"f, acrossAlongM, pigment, wear, wet, coverage"},
+    {"id":"EC","family":"lignocellulose","structure":"transverse","name":"横切木纤维","aliases":["端面","横断面","木材","年轮","end grain","wood"],"rough":[0.73,0.95],"ior":1.45,"metal":0,"clearcoat":0,"function":"section","input":"f, radialM, pigment, wet, coverage"},
+    {"id":"CK","family":"suberized tissue","structure":"fissured","name":"木栓组织","aliases":["树皮","木栓","粗皮","树干","bark","cork"],"rough":[0.805,0.985],"ior":1.41,"metal":0,"clearcoat":0,"function":"cork","input":"f, localM, pigment, wet, coverage"},
+    {"id":"CT","family":"chlorophyll-bearing tissue","structure":"thin","name":"含叶绿素薄组织","aliases":["叶片","针叶","叶肉","叶","foliage","needle","leaf"],"rough":[0.53,0.84],"ior":1.39,"metal":0,"clearcoat":0,"function":"tissue","input":"f, alongSideUV, pigment, density, coverage, m.sampleCluster(alongSideUV)"},
+    {"id":"W","family":"water","structure":"film","name":"液态水膜","aliases":["水","湿润","水膜","薄膜","water","wet","film"],"rough":[0.105,0.24],"ior":1.33333,"metal":0,"clearcoat":0,"function":"water","input":"base, coverage, breakup"}
+  ]
+}

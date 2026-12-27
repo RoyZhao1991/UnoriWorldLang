@@ -119,7 +119,7 @@ pub struct Medium {
   absorption: vec3 = vec3(0.0), scattering: vec3 = vec3(0.0),
   thickness: f32 = 0.0, phase: f32 = 0.0, caustics: f32 = 0.0, foam: f32 = 0.0, focus_normal: vec3 = vec3(0.0),
   crest_path: f32 = 0.0, pixel_variance: f32 = -1.0,
-  slope_variance: f32 = 0.0, coverage: f32 = 1.0, boundary: bool = false
+  slope_variance: f32 = 0.0, coverage: f32 = 1.0, boundary: bool = false, abbe: f32 = 0.0
 }
 pub struct Surface {
   albedo: vec3, normal: vec3, rough: f32 = 0.8, metal: f32 = 0.0,
@@ -130,5 +130,5 @@ pub struct Surface {
   film_weight: f32 = 0.0, film_rough: f32 = 0.0, film_normal: vec3 = vec3(0.0), film_depth: vec3 = vec3(0.0),
   coat_depth: vec3 = vec3(0.0), scene_reflection: f32 = 0.0,
   anisotropy: f32 = 0.0, tangent: vec3 = vec3(0.0), grain: f32 = 0.0,
-  particle: bool = false, phase: f32 = 0.0
+  spectrum:f32=0.0, diffusion:vec3=vec3(0.0), wall:f32=0.0, particle: bool = false, phase: f32 = 0.0
 }

@@ -53,7 +53,7 @@ export function parse(text, file, diags) {
     while (!isOp(close)) { out.push(item()); if (!eatOp(',') && peek().k !== 'nl' && !isOp(close) && !(signedRows && isOp('-') && text.slice(toks[p-1].sp[2],peek().sp[1]).includes('\n'))) fail(`expected \`,\` or \`${close}\`, found ${show(peek())}`); nls(); }
     return [out, next()];
   }
-  const fields = () => list('}', () => { const n = ident('a field name'); op(':', `after field \`${n.v}\``); return { name: n.v, sp: n.sp, value: free(expr) }; });
+  const fields = (recipe=false) => list('}', () => { const n = recipe && isId('emit') ? next() : ident('a field name'); op(':', `after field \`${n.v}\``); return { name: n.v, sp: n.sp, value: free(expr) }; });
   const free = f => { const o = noStruct; noStruct = false; try { return f(); } finally { noStruct = o; } };
   const header = f => { const o = noStruct; noStruct = true; try { return f(); } finally { noStruct = o; } };
 
@@ -279,7 +279,14 @@ export function parse(text, file, diags) {
         const d = D({ k: 'mesh', name: n.v, nsp: n.sp, count, params: ps }); d.body = block(); return d;
       }
       case 'material': {
-        const n = ident('a material name'), medium=!!eatId('medium'), deep=medium&&!!eatId('deep');
+        const n = ident('a material name');
+        if (eatId('from')) {
+          const f=str('a material intent');
+          let options=[];
+          if (eatId('with')) {op('{');[options]=fields(true)}
+          return D({k:'recipe',name:n.v,nsp:n.sp,intent:f.v,psp:f.sp,options});
+        }
+        const medium=!!eatId('medium'), deep=medium&&!!eatId('deep');
         let layer=0;
         if(medium && eatId('layer')){
           if(deep || peek().k!=='int' || peek().v<0 || !Number.isSafeInteger(peek().v))

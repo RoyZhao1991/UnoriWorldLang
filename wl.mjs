@@ -13,6 +13,7 @@ const ROOT = dirname(fileURLToPath(import.meta.url));
 const USAGE = `UnoriWorldLang (wl)
   wl outline <text> -o path.wl [--count N] [--font family]   bake closed contours for offline use
   node toolkits/assets/import.mjs model.glb -o NEW_DIRECTORY    after npm ci --prefix toolkits/assets --ignore-scripts
+  wl matter "轻微氧化的拉丝铜" [--with JSON]               resolve and explain a physical material
   wl catalog [module or term] [--json]                find standard modules, signatures and source examples
   wl check   <file.wl> [--json]                       type, effect and shader link checks
   wl web     <file.wl> [-o page.html] [--verify] [--gpu-check] [--stream] offline HTML or HTTP detail pages
@@ -84,6 +85,17 @@ async function main([cmd, file, ...rest]) {
       throw Error(name+' requires exactly one value');
     return value;
   };
+  if (cmd === 'matter' || (cmd === 'catalog' && file==='matter')) {
+    const {resolveMatter,searchMatter,pack,declaration,units,limits,lawUnits} = await import('./src/matter.mjs');
+    if (cmd === 'catalog') {
+      const items=searchMatter(arg('--find',''));
+      console.log(flag('--json')?JSON.stringify({items,units,limits,lawUnits},null,2):items.map(m=>[m.id,m.group,m.name,m.structure].join('  ')).join('\n'));
+      return;
+    }
+    const recipe=resolveMatter(file,JSON.parse(flag('--with')?required('--with'):'{}'));
+    console.log(JSON.stringify({...recipe,packet:pack(recipe.profile),source:declaration(recipe.profile),units,lawUnits},null,2));
+    return;
+  }
   if (cmd === 'outline') {
     for(let i=0;i<rest.length;i+=2){
       if (!['-o','--count','--font'].includes(rest[i])) throw Error('Unknown outline option '+rest[i]);

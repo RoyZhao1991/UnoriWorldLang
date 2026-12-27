@@ -197,7 +197,12 @@ fn integrated(f0:vec3f,rough:f32,nv:f32)->vec4f {
 // Rotate and stretch the view once per surface. The projected light and
 // half vector share the same two dot products for every area or point light.
 struct Liquid { n:vec3f, nv:f32, coverage:f32, rough:f32, depth:vec3f }
-struct LayersBRDF { water:Liquid, top:vec3f, tv:f32, u:vec3f, b:vec3f, view:vec2f, scale:vec2f, v2:f32, extinction:vec3f, grazing:vec3f, view5:f32 }
+fn measured(index:f32,mu:f32)->vec3f{
+  let a=clamp(mu,0.0,1.0)*16.0;
+  let i=17u*(u32(clamp(index,1.0,6.0))-1u)+u32(floor(a));
+  return mix(materialSpectra[i],materialSpectra[min(i+1u,101u)],fract(a));
+}
+struct LayersBRDF { response:vec2f, water:Liquid, top:vec3f, tv:f32, u:vec3f, b:vec3f, view:vec2f, scale:vec2f, v2:f32, extinction:vec3f, grazing:vec3f, view5:f32 }
 fn brushed_lobe(a:f32,l:vec3f,invH:f32,nv:f32,nl:f32,nh:f32,m:LayersBRDF)->f32 {
   let a2=a*a;
   let xy=vec2f(dot(m.u,l),dot(m.b,l));
@@ -226,7 +231,12 @@ fn brdf(n:vec3f,v:vec3f,l:vec3f,nv:f32,cosine:f32,diffuse:vec3f,f0:vec3f,rough:f
   let invH=invLen*invLen;
   let nh=saturate(dot(n,sum)*invLen); let vh=saturate(dot(v,sum)*invLen);
   let grazing=pow5(1.0-vh);
-  let f=fma(layers.grazing,vec3f(grazing),f0);
+  var f=fma(layers.grazing,vec3f(grazing),f0);
+  if(layers.response.x>0.0 && layers.response.y>0.0){
+    let baseline=measured(layers.response.x,1.0);
+    let schlick=mix(baseline,vec3f(1.0),grazing);
+    f=saturate(f+(measured(layers.response.x,vh)-schlick)*layers.response.y);
+  }
   // Per-channel diffuse wrap only. Specular never leaks behind the light.
   let projected=max(vec3f(cosine)+wrap,vec3f(0.0));
   let edge=2.0*vh*vh*rough-0.5;
@@ -362,7 +372,10 @@ fn shade(o: VOut, s: S_core_Surface, v: vec3f, distanceToEye: f32, variance:f32)
   let a=clamp(s.coat_rough_,0.0,1.0);
   let scatter=coatWeight*(2.0/9.0)*a*a*a*a;
   let rough=filtered_width(s.rough_,variance+scatter+extra);
-  let metal=saturate(s.metal_); let f0 = mix(vec3f(dielectric), s.albedo_, metal); let ng = normalize(o.normal);
+  let metal=saturate(s.metal_);
+  var spec=s.albedo_;
+  if(s.spectrum_>0.0 && metal>0.0){spec=mix(spec,measured(s.spectrum_,1.0),0.78);}
+  let f0 = mix(vec3f(dielectric), spec, metal); let ng = normalize(o.normal);
   let wrap=select(vec3f(0.0),saturate(s.scatter_)*(1.0-metal),TRANSLUCENT); let fringe=max(wrap.x,max(wrap.y,wrap.z));
   let fuzz=select(0.0,saturate(s.sheen_)*(1.0-metal),FIBRES); let diffuse=s.albedo_*(1.0-metal); let lambert=diffuse*0.318309886/((1.0+wrap)*(1.0+wrap));
   let nv=saturate(dot(n,v)); let viewCos=max(nv,1e-3);
@@ -376,7 +389,7 @@ fn shade(o: VOut, s: S_core_Surface, v: vec3f, distanceToEye: f32, variance:f32)
   let scale=select(vec2f(ratio,1.0/ratio),vec2f(1.0/ratio,ratio),strength<0.0);
   let wn=select(top,safe_normalize3(s.film_normal_),dot(s.film_normal_,s.film_normal_)>0.0);
   let water=Liquid(wn,max(dot(wn,v),1e-3),wet,filtered_width(slope,variance),max(s.film_depth_,vec3f(0.0)));
-  let layers=LayersBRDF(water,top,tv,axisU,axisV,viewXY,scale,dot(viewXY*viewXY,scale.yx),max(s.coat_depth_,vec3f(0.0)),(1.0-f0)*saturate(50.0*max(f0.r,max(f0.g,f0.b))),pow5(1.0-viewCos));
+  let layers=LayersBRDF(vec2f(s.spectrum_,metal),water,top,tv,axisU,axisV,viewXY,scale,dot(viewXY*viewXY,scale.yx),max(s.coat_depth_,vec3f(0.0)),(1.0-f0)*saturate(50.0*max(f0.r,max(f0.g,f0.b))),pow5(1.0-viewCos));
   // A single direction for the distant field, tilted toward the view
   // along the broader axis. Local sources use the full elliptical lobe.
   var bent=n;
@@ -454,6 +467,31 @@ fn shade(o: VOut, s: S_core_Surface, v: vec3f, distanceToEye: f32, variance:f32)
   if ((nl > -fringe || (coatWeight>0.0 && dot(top,sun)>0.0) || (wet>0.0 && dot(wn,sun)>0.0)) && dot(F[9].xyz, vec3f(1.0)) > 0.0) {
     let visibility=shadow_at(o.world,ng,ign(o.pos.xy));
     if(visibility>0.0){ c += brdf(n, v, sun, viewCos, nl, lambert, f0, rough, coatWeight, finish, 0.0, wrap, fuzz, layers) * F[9].xyz * 3.14159265 * visibility; }
+  }
+  // Tangent-plane quadrature: two diffusion lengths and an unscattered
+  // central sample. Exchange diffuse energy only, leaving glints sharp.
+  let radius=clamp(s.diffusion_,vec3f(0.0),vec3f(0.12));
+  let reach=max(radius.r,max(radius.g,radius.b));
+  if(TRANSLUCENT && fringe>0.0 && reach>0.0 && distanceToEye<21.0){
+    let noise=ign(o.pos.xy);
+    let ax=select(vec3f(1,0,0),vec3f(0,1,0),abs(ng.y)<0.8);
+    let tangentD=normalize(cross(ax,ng));
+    let binormal=cross(ng,tangentD);
+    let center=shadow_at(o.world,ng,noise);
+    var spill=vec3f(center);
+    if(reach>distanceToEye*0.00026 && nl>0.0){
+      let a=tangentD*reach;
+      let b=binormal*reach*2.8;
+      let nearD=0.5*(shadow_at(o.world+a,ng,noise)+shadow_at(o.world-a,ng,noise));
+      let farD=0.5*(shadow_at(o.world+b,ng,noise)+shadow_at(o.world-b,ng,noise));
+      let len=max(radius,vec3f(0.000001));
+      let shortD=exp(-vec3f(reach)/len);
+      let longD=exp(-vec3f(reach*2.8)/(3.0*len));
+      spill=(vec3f(center)+shortD*nearD+longD*farD)/(1.0+shortD+longD);
+    }
+    let transmitted=exp(-max(0.0,s.wall_)/max(radius,vec3f(0.000001)))*saturate(-nl)*center;
+    let part=wrap*diffuse*(1.0-fr);
+    c=max(vec3f(0.0),c+F[9].xyz*part*((spill-center)*saturate(nl)*0.52+transmitted*0.52));
   }
   let nLights = u32(F[9].w);
   // Each bit represents a conservative light box. Coalesce all lanes

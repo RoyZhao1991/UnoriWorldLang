@@ -37,6 +37,8 @@ const modules = {
   gears: ['gears','Spur gears and contact tests. 齿轮、啮合、齿数、分度圆、射线拾取','mesh / pure','examples/mechanism/main.wl'],
   mechanics: ['mech','Joint dynamics and 3D picking. 旋转关节、弹簧、碰撞、三维拾取、遮挡','pure / tick','examples/mechanism/main.wl'],
   oscillator: ['osc','Analytic damped oscillator. 阻尼振子、衰减、固有频率、能量','pure / tick','examples/oscillator/main.wl'],
+  matter: ['matter','Material recipes, surface layers, corrosion and optics. 基材、材质配方、铜绿、铁锈、干湿分层','surface / tick','examples/matter/examples/recipes.wl'],
+  response: ['response','Thermal and mechanical response, contact, fracture and phase changes. 热量、压力、相变、燃烧、断裂','pure / tick','examples/matter/examples/response.wl'],
   random: ['rng','Advance a seeded random stream. 有状态随机数','simulation','lib/random.wl']
 };
 

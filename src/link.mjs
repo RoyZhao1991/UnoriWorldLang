@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import {lightShader} from './light.mjs';
 const skinShader=readFileSync(new URL('../runtime/rig.wgsl',import.meta.url),'utf8');
-const renderer = readFileSync(new URL('../runtime/render.wgsl',import.meta.url),'utf8');
+const renderer = readFileSync(new URL('../runtime/spectral.wgsl',import.meta.url),'utf8')+'\n'+readFileSync(new URL('../runtime/render.wgsl',import.meta.url),'utf8');
 
 // Patch functions are ordinary checked WL functions, lowered to WGSL. A grid
 // cache entry belongs to one device, surface, variant and resolution.
@@ -156,6 +156,7 @@ ${prog.reflection ? emit('mv','project_mirror(o.world)') : ''}`;
   let eye = mirrored(F[4].xyz); let ray = eye - o.world;
   let d = length(ray); let v = ray / d;
   let s = ${surface(m)};
+  ${m.mask?'if(s.opacity_<0.38){discard;}':''}
   return vec4f(${m.display?'s.albedo_':'shade(o, s, v, d, variance).rgb'}, saturate(s.opacity_));
 }` : '';
   const labels = meta.labels.length ? `
@@ -205,7 +206,7 @@ fn coverage_mask(a:f32)->u32 {
     const coupling=veil?`rayWeight*${opacity},-z`:`${m.reflect?'rayWeight':'vec3f(0.0)'},${opacity}`;
     return body+`
   let z=clamp(1.0/max(o.pos.w,0.000016),0.0,62000.0);
-  ${veil?'if(s.opacity_<=0.0){discard;}':''}return Layers(vec4f(${plane},${opacity}), ${screen?`vec4f(z,${ray}),vec4f(${coupling})`:'vec4f(floor(z),fract(z),0.0,0.0)'}${mixed?', '+ui:''});`;
+  ${veil?'if(s.opacity_<=0.0){discard;}':''}return ${m.mask?'Porous':'Layers'}(vec4f(${plane},${opacity}), ${screen?`vec4f(z,${ray}),vec4f(${coupling})`:'vec4f(floor(z),fract(z),0.0,0.0)'}${mixed?', '+ui:''}${m.mask?',coverage_mask(s.opacity_)':''});`;
   }
   const rigs=prog.meshes.some(m=>m.decl.pose);
   const sb=firstImage+slots+meta.samplers.length;

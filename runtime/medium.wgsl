@@ -410,7 +410,34 @@ fn transmit(o:VOut,s:S_core_Medium,v:vec3f,d:f32,z:f32)->vec3f {
   let focusing=1.0+saturate(s.caustics_)*(clamp(ratio,0.4,2.25)-1.0)*nl*visibility*
     saturate(dot(F[9].xyz,vec3f(0.33333)))*select(0.0,1.0,bottom<61999.0);
   let beamWeight=flux.weight;
-  let ground=textureSampleLevel(backdrop,behindSmp,q,0.0).rgb;
+  var ground=textureSampleLevel(backdrop,behindSmp,q,0.0).rgb;
+  // Reuse the validated central depth. Dispersion is evaluated at the
+  // six wavelengths used by the conductor tables. Reject foreground taps.
+  if(s.abbe_>=1.0 && distance>0.00001 && bottom<61999.0 && ray.rough<0.68){
+    let lambda=array<f32,6>(0.44,0.48,0.52,0.56,0.61,0.66);
+    let bias=array<f32,6>(0.54,0.46,0.43,0.57,0.55,0.45);
+    let nD=max(1.0,s.ior_);
+    let B=(nD-1.0)/(s.abbe_*(1.0/(0.48613*0.48613)-1.0/(0.65627*0.65627)));
+    var resolved=vec3f(0.0);
+    let path=min(distance,18.0);
+    let centerOffset=delta.xy*path/max(0.01,z+path*delta.z);
+    for(var i=0u;i<6u;i++){
+      let etaI=1.0/max(1.0,nD+B*(1.0/(lambda[i]*lambda[i])-1.0/(0.58756*0.58756)));
+      let deltaI=image_delta(refract(-v,n,etaI),uv);
+      let change=deltaI.xy*path/max(0.01,z+path*deltaI.z)-centerOffset;
+      let sampleUV=q+clamp(change,vec2f(-0.014),vec2f(0.014));
+      let channel=2u-i/2u;
+      var amount=ground[channel];
+      if(border(sampleUV)>0.0 && background_z(sampleUV)>z){
+        amount=textureSampleLevel(backdrop,behindSmp,sampleUV,0.0)[channel];
+      }
+      let fi=dielectric(saturate(dot(n,v)),etaI);
+      let original=dielectric(saturate(dot(n,v)),eta);
+      let ft=clamp((1.0-fi)/max(0.001,1.0-original),0.92,1.08);
+      resolved[channel]+=bias[i]*(amount*ft+reflected[channel]*(1.0-ft));
+    }
+    ground=mix(ground,resolved,1.0-smoothstep(0.16,0.68,ray.rough));
+  }
   /*display*/
   let display=textureSampleLevel(behindDisplay,behindSmp,q,0.0);
   passedDisplay=vec4f(display.rgb*beamWeight,display.a*max(beamWeight.r,max(beamWeight.g,beamWeight.b)));
