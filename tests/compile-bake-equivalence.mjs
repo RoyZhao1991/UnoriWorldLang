@@ -99,8 +99,19 @@ function build(tool,entry,text,options,covered){
   const c=tool.compile(entry,{...options,readFile});
   assert.ok(covered(c.meta),'missing bake coverage for '+entry);
   const html=tool.webPage(c);
+  // Only the historical replay needs the earlier single-bounce layout.
+  // Check both complete pages, never substitute a stored hash for output.
+  let replay=html;
+  if(check&&entry===resolve(root,'tests/generated/clustered-light.wl')){
+    const edge=json('evidence/beam/bake-seam.json');
+    assert.equal(sha(html),edge.htmlSHA256);
+    assert.equal(Buffer.byteLength(html),edge.htmlBytes);
+    assert.equal(sha(c.wasm),edge.wasmSHA256);
+    replay=tool.webPage(c,undefined,{watertightRays:false});
+    assert.notEqual(replay,html);
+  }
   return {instances:c.meta.nStatic,batches:c.meta.batches.length,clusters:c.meta.clusters.length,
-    wasmBytes:c.wasm.byteLength,wasmSHA256:sha(c.wasm),htmlBytes:Buffer.byteLength(html),htmlSHA256:sha(html)};
+    wasmBytes:c.wasm.byteLength,wasmSHA256:sha(c.wasm),htmlBytes:Buffer.byteLength(replay),htmlSHA256:sha(replay)};
 }
 const results=[];
 for(const [id,source,covered,extra] of cases){
