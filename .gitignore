@@ -4,3 +4,7 @@ node_modules/
 *.log
 coverage/
 *.wlp
+__pycache__/
+*.npz
+examples/motion/performer.wlrig
+.venv/

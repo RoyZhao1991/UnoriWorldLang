@@ -13,7 +13,7 @@ const modules = {
   profile: ['p','Shape a profile or match endpoint derivatives. 轮廓、波形、曲率、曲面连续性','pure','examples/nightport/main.wl'],
   form: ['form','Build indexed sections, caps, sweeps and bevels. 截面、封口、放样、倒角','mesh','examples/atelier/gt.wl'],
   space: ['space','Compose frames, attach anchors or draw axes. 坐标轴、挂点、变换','pure / HUD','examples/nightport/main.wl'],
-  finish: ['finish','Shade wet ground, brush metal, place recesses and seams. 材质、湿地、拉丝、纵深、接缝、水膜、接触阴影','pure / surface','examples/nightport/main.wl'],
+  finish: ['finish','Shade wet ground, brush metal, place recesses and seams. 材质、湿地、拉丝、纵深、接缝、水膜、接触阴影、多层涂层、斜纹编织、橡胶、颗粒铺面 lacquer twill rubber pavement molded textile diffuseLayer 注塑颗粒、柔光织物、漫反射层','pure / surface','examples/nightport/main.wl'],
   noise: ['n','Generate repeatable spatial variation. 噪声、纹理','pure','examples/courtyard/main.wl'],
   random: ['rng','Advance a seeded random stream. 有状态随机数','simulation','lib/random.wl']
 };

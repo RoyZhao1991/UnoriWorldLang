@@ -259,7 +259,10 @@ export function parse(text, file, diags) {
         d.body = block(); return d;
       }
       case 'mesh': {
-        const n = ident('a mesh name'); if (eatId('from')) { const f = str('an .obj path'); return D({ k: 'mesh', name: n.v, nsp: n.sp, file: f.v, psp: f.sp, params: [] }); }
+        const n = ident('a mesh name'); if (eatId('from')) { const f = str('an .obj or .wlrig path');
+          const pose=eatId('pose')?ident('a rotation-vector state').v:null;
+          const morph=eatId('morph')?ident('a shape-weight state').v:null;
+          return D({ k: 'mesh', name: n.v, nsp: n.sp, file: f.v, pose, morph, psp: f.sp, params: [] }); }
         let count = null, ps = []; if (eatOp('[')) { count = expr(); op(']'); ps = params(false); }
         const d = D({ k: 'mesh', name: n.v, nsp: n.sp, count, params: ps }); d.body = block(); return d;
       }

@@ -131,7 +131,7 @@ async function load() {
     }
     return out.buffer;
   }
-  prog = { mod, meta, sections: { wgsl: dec.decode(sec('wgsl')), light: meta.lightGrid && sec('light'), transfer:meta.transport && mesh('transfer',4), parents:mesh('parents',4), vertices: mesh('vertices',32), indices: mesh('indices',meta.indexFormat==='uint16'?2:4) }, files: { post } };
+  prog = { mod, meta, sections: { skin:meta.rigs && sec('skin'), wgsl: dec.decode(sec('wgsl')), light: meta.lightGrid && sec('light'), transfer:meta.transport && mesh('transfer',4), parents:mesh('parents',4), vertices: mesh('vertices',32), indices: mesh('indices',meta.indexFormat==='uint16'?2:4) }, files: { post } };
   if(typeof detail!=='undefined' && detail.length) prog.sections.detail=detailCache(detail,prog);
   if(meta.transparent)document.documentElement.style.background=document.body.style.background='transparent';
   vectorOnly = !prog.meta.batches.length && !prog.meta.sky;

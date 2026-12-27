@@ -7,7 +7,7 @@ const runtime = name => readFileSync(new URL('../runtime/' + name, import.meta.u
 const modules = ['vector.js','quality.js','ports.js','render.js'];
 const entry = '<script type="module" src="host.js"></script>';
 
-export function webPage({ wasm, meta, streaming }, store) {
+export function webPage({ wasm, meta, streaming, notices }, store) {
   const pages=streaming?.();
   const manifest=[], blocks=[];
   if(pages) {
@@ -30,6 +30,7 @@ export function webPage({ wasm, meta, streaming }, store) {
     const line = "import { patchCache } from './patches.js';";
     if (!scripts.at(-1).includes(line)) throw new Error('Missing patch runtime import');
     scripts[scripts.length-1] = scripts.at(-1).replace(line, () => runtime('patches.js'));
+    scripts[scripts.length-1]=scripts.at(-1).replace("import {poseBank} from './rig.js';",()=>meta.rigs?runtime('rig.js'):'');
     const imp="import {textureBank} from './textures.js';";
     if(!scripts.at(-1).includes(imp))throw Error('Missing texture module');
     scripts[scripts.length-1]=scripts.at(-1).replace(imp,()=>meta.textures ? runtime('textures.js')
@@ -46,7 +47,8 @@ export function webPage({ wasm, meta, streaming }, store) {
   // Ask for an adapter while the browser is still parsing binary data.
   // Pure vector documents must never touch WebGPU.
   const warm=vectorOnly?'':`<script>const prewarm=navigator.gpu?.requestAdapter({powerPreference:'high-performance'}).catch(()=>null)</script>`;
-  return html.replace(entry, () => `${warm}<script type="application/octet-stream" id="program">${bin}</script>${blocks.join('')}
+  const legal=notices?'<template id="world-notices"><pre>'+notices.replaceAll('&','&amp;').replaceAll('<','&lt;')+'</pre></template>':'';
+  return html.replace(entry, () => `${legal}${warm}<script type="application/octet-stream" id="program">${bin}</script>${blocks.join('')}
 <script type="module">
 const embedded = ${data}, detail = ${JSON.stringify(manifest).replaceAll('<', '\\u003c')};
 ${code}

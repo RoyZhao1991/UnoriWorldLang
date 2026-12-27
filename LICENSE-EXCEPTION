@@ -1,0 +1,86 @@
+WorldLang Compiled Output Exception 1.0
+English controlling text
+
+REVIEW DRAFT — NOT IN EFFECT. No additional permission is granted by
+publishing this proposal. The Apache License, Version 2.0 in LICENSE
+remains the operative code license. Adoption requires legal review and
+documented authorization from the relevant rightsholders. If adopted,
+only a release expressly marked as carrying this exception can confer it.
+
+1. Scope
+
+This is an additional permission to the Apache License, Version 2.0
+(the "License"). Capitalized terms not defined here have the meanings in
+the License. The License text is unchanged. Each granting rightsholder
+gives this permission only for rights that rightsholder can grant.
+
+"Covered Code" means a portion of the WorldLang runtime, standard library,
+compiler support code or related implementation distributed under the
+License and expressly made subject to this exception by its rightsholder
+through a release designation or an applicable contribution grant.
+Possession of an Apache-licensed copy alone does not establish coverage.
+
+"Output" means an application, work or other end product generated from
+a creator's inputs by a compiler or other build tool, including a modified
+tool. A work may be interactive or static, comprise one or more files,
+or be incorporated in a larger product.
+
+"Embedded Code" means Covered Code automatically incorporated by the
+build process to execute, render, display or interact with the Output,
+including its automatically transformed, linked, selected, bundled,
+minified or inlined forms. It includes readable Source form as well as
+Object form. Examples include JavaScript, WebAssembly, WebGPU/WGSL
+shaders, standard library routines, rendering, physics, animation and
+interaction implementations. The permission is independent of file
+format, technology, target platform and packaging, including future ones.
+
+2. Permission
+
+Subject to the limits below, each granting rightsholder gives You a
+perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+copyright permission to reproduce and distribute Embedded Code as part
+of the Output, directly or through downstream recipients, without
+complying with any of the conditions of Section 4(a), 4(b), 4(c) or 4(d)
+of the License for that Embedded Code. Specifically, no separate license
+copy, marking of modifications, retention of source notices or reproduction
+of NOTICE attributions is required for that Embedded Code, even when
+readable as source. Nor is a copy of this exception required in the Output.
+A tool may preserve nonvisual notices automatically.
+
+You and downstream recipients may distribute the Output free or for a
+fee, commercially or noncommercially, under terms of your choice for
+your own work, including proprietary terms. This permission requires no
+publication of the creator's .wl files or other sources, visible credit,
+branding, logo, watermark, network check, payment to Unori or further
+authorization from the granting rightsholders. Terms chosen for an
+Output do not revoke rights in Covered Code granted to others.
+
+3. Limits
+
+This exception does not cover the compiler, toolchain, library or runtime
+distributed as such, including in a fork, modified version, other language,
+engine, SDK, development tool or commercial integration. Copying project
+source into a product, or extracting, modifying or redistributing the
+runtime as a standalone or reusable component, remains governed by the
+License without this exception. Calling a distribution an Output or
+putting it into an HTML file, archive, installer or other container does
+not change its function. A supporting file serving a particular Output
+can qualify even if separately readable. A reusable runtime or toolkit
+offered for independent use does not qualify. If a package contains both,
+evaluate each portion separately.
+
+No permission is granted for third-party material outside Covered Code,
+including dependencies, models, data, fonts and assets, or for brands,
+trademarks, character artwork, services or other independently licensed
+items. Their own terms continue to apply. This exception gives no rights
+in the creator's own work to the project or to anyone else.
+
+4. Preservation
+
+Only the Section 4 conditions specified above are relaxed. All other
+License provisions continue to apply, including its patent grant and
+patent termination rules, trademark limits, disclaimers and limitations
+of liability. No additional patent or trademark license is granted.
+You may always rely on the License alone. This exception does not
+restrict, replace or withdraw any permission already granted for any
+version, including earlier releases.

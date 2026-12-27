@@ -1,3 +1,4 @@
+import {readRig} from './rig.mjs';
 import {png} from './image.mjs';
 // Driver: check -> bake (compile-time Wasm run of mesh and world blocks) -> assets -> final module with embedded data.
 import { readFileSync } from 'node:fs';
@@ -16,6 +17,7 @@ import { planPatch } from './patch.mjs';
 import { parseObj, finish, surfaceSpan, regions, buildLods, meshBounds, buildBvh, LODS } from './mesh.mjs';
 
 const BAKE = { BAKE_V: 262144, BAKE_T: 1572864, BAKE_P: 65536, FIELD_BOXES: 1025 };
+const terms=['NOTICE','LICENSE'].map(f=>readFileSync(new URL('../'+f,import.meta.url),'utf8')).join('\n');
 export const defaultRead = p => readFileSync(p, 'utf8');
 
 // Unchanged meshes keep their LODs while this process lives, so `wl run` recompiles logic edits quickly.
@@ -47,13 +49,23 @@ function loadImages(prog,diags,readImage){
   return images;
 }
 
+function loadRigs(prog,readFile,diags,raw){
+  const pack={rigs:[],floats:0,words:[],notices:new Set()};
+  for(const m of prog.meshes)if(m.file?.endsWith('.wlrig')||m.decl.pose||m.decl.morph){
+    try {raw.set(m.id,readRig(readFile(m.file),m,prog,pack));}
+    catch(e){diags.error('E0251',m.decl.psp,'invalid rig '+m.name+': '+e.message);}
+  }
+  if(diags.errors.length)throw new CompileError(diags);
+  return pack;
+}
+
 export function checkOnly(entry, { readFile = defaultRead,readImage=readFileSync } = {}) {
-  const diags = new Diags(); try { const prog = check(entry, readFile, diags);loadImages(prog,diags,readImage); emitWgsl(prog, diags); } catch (e) { if (!(e instanceof CompileError)) throw e; } return diags;
+  const diags = new Diags(); try { const prog = check(entry, readFile, diags);loadImages(prog,diags,readImage); loadRigs(prog,readFile,diags,new Map()); emitWgsl(prog, diags); } catch (e) { if (!(e instanceof CompileError)) throw e; } return diags;
 }
 export function trapMessage(sites, id, fallback) { const s = sites[id - 1]; return s ? `${s.msg} at ${s.path}:${s.line}:${s.col}` : fallback; }
 const siteInfo = (ir, diags) => ir.sites.map(s => ({ msg: s.msg, ...diags.pos(s.sp) }));
 
-export function compile(entry, { readFile = defaultRead, readImage=readFileSync, opt = true, passes, noLod = false, verify, portable = false, inspectParts = false } = {}) {
+export function compile(entry, { readFile = defaultRead, readImage=readFileSync, opt = true, passes, noLod = false, verify, portable = false, inspectParts = false, assetNotices = [] } = {}) {
   const T0 = performance.now(), ms = {}, lap = (k, t) => { ms[k] = +(performance.now() - t).toFixed(1); };
   let t = performance.now(); const diags = new Diags(), first = check(entry, readFile, diags); if (diags.errors.length) throw new CompileError(diags); lap('check', t);
 
@@ -61,7 +73,8 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
   // ---- stage 1: run `mesh` and `world` blocks at compile time
   t = performance.now();
   const needBake = first.meshes.some(m => m.fn || m.patch) || first.world.length; let baked = { placed: [] }; const raw = new Map();
-  for (const m of first.meshes) if (m.file) { let txt; try { txt = readFile(m.file); } catch { diags.error('E0250', m.decl.psp, `cannot read mesh file \`${relative(process.cwd(), m.file)}\``, 'the path is relative to this source file'); throw new CompileError(diags); } try { raw.set(m.id, { ...parseObj(txt), crease: 0.6981317, seal: 0, pad: 0, loss: 0 }); } catch (e) { diags.error('E0251', m.decl.psp, `cannot import mesh: ${e.message}`); throw new CompileError(diags); } }
+  const pack=loadRigs(first,readFile,diags,raw);
+  for (const m of first.meshes) if (m.file && !raw.has(m.id)) { let txt; try { txt = readFile(m.file); } catch { diags.error('E0250', m.decl.psp, `cannot read mesh file \`${relative(process.cwd(), m.file)}\``, 'the path is relative to this source file'); throw new CompileError(diags); } try { raw.set(m.id, { ...parseObj(txt), crease: 0.6981317, seal: 0, pad: 0, loss: 0 }); } catch (e) { diags.error('E0251', m.decl.psp, `cannot import mesh: ${e.message}`); throw new CompileError(diags); } }
   if (needBake) {
     const d2 = new Diags(), p2 = check(entry, readFile, d2, { ...BAKE, TRACE_SIZE:inspectParts ? BAKE.BAKE_P : 1, N_MESH: Math.max(1, first.meshCount), N_BATCH: 1 }), ir = lower(p2, { bake: true, inspectParts }); optimize(ir);
     const { exports: X } = new WebAssembly.Instance(new WebAssembly.Module(encode(ir, { memBytes: ir.memBytes }))), L = ir.layout, sites = siteInfo(ir, d2);
@@ -124,6 +137,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
   const siblings=new Map();
   for (let id=0;id<first.meshCount;id++) {
     const r=raw.get(id);
+    if(r.rig!=null){plans[id]={r,m:r,lods:[{idx:r.idx,err:0}]};continue;}
     if (r.grids) {plans[id]={r}; continue;}
     const parts=processed(r,noLod,!noLod && !fixed.has(id));
     plans[id]={r,...parts[0]};
@@ -159,6 +173,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
     const { m, lods } = plan, {sphere:s,half}=meshBounds(m.pos,r.pad), rad=s[3];
     plan.half=half;
     info.sphere.set([s[0], s[1], s[2], rad], id * 4); info.lods[id] = lods.length; const row = { base: nv, lods: [] };
+    if(r.rig!=null) row.rig=r.rig;
     lods.forEach((l, k) => { info.err[id * LODS + k] = k ? (l.err + r.loss) / rad : 0; info.tris[id * LODS + k] = l.idx.length / 3; row.lods.push([ni, l.idx.length]); index.push(l.idx); ni += l.idx.length; });
     const n = m.pos.length / 3, b = new Float32Array(n * 8); for (let i = 0; i < n; i++) b.set([m.pos[i * 3], m.pos[i * 3 + 1], m.pos[i * 3 + 2], m.nrm[i * 3], m.nrm[i * 3 + 1], m.nrm[i * 3 + 2], m.uv[i * 2], m.uv[i * 2 + 1]], i * 8);
     verts.push(b); parents.push(lods[0].parent ?? new Uint32Array(n)); nv += n; table.push(row);
@@ -241,6 +256,11 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
     if(t.paint&&!t.paint.dynamicPaint)row.constant=true;
     return row;
   });
+  if(pack.rigs.length){
+    meta.rigs=pack.rigs;
+    meta.skinFloats=pack.floats;
+    images['world.skin']=new Uint8Array(Uint32Array.from(pack.words).buffer);
+  }
   if (wgsl.labels.length) meta.labels = wgsl.labels;
   if (wgsl.patches.length) meta.patches = wgsl.patches;
   if (prog.reflection) meta.reflection = true;
@@ -270,6 +290,9 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
     return out;
   }
   const enc = new TextEncoder();
+  const notices=[...new Set([...pack.notices,...assetNotices,terms])].join('\n\n');
+  // An HTML transport has one readable copy in the enclosing page.
+  if (!portable) images['world.notices']=enc.encode(notices);
   const packedParents=cat(Uint32Array,parents,nv);
   function moduleWith(v,i,p,mask) {
     return encode(ir,{memBytes:ir.memBytes,data,custom:{
@@ -299,7 +322,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
   } : null;
   lap('encode', t); ms.total = +(performance.now() - T0).toFixed(1);
   const user = ir.sites.map((s, i) => ({ ...s, id: i + 1, status: ir.status.get(i + 1), lib: d3.files[s.sp[0]].path.includes('lib/') }));
-  return { wasm, streaming, meta, ir, proof, prog, parts:baked.parts ?? [], wgsl: wgsl.code, diags, bakeLog: baked.log ?? [], obligations: user, ms,
+  return { wasm, streaming, notices, meta, ir, proof, prog, parts:baked.parts ?? [], wgsl: wgsl.code, diags, bakeLog: baked.log ?? [], obligations: user, ms,
     report: { source: diags.files.filter(f => !/(^|\/)lib\//.test(f.path)).map(f => f.path), ms, wasmBytes: wasm.length, codeBytes: codeSize(wasm), ir: ir.stats, sites: Object.fromEntries(['retained', 'proved', 'eliminated', 'unreachable'].map(k => [k, user.filter(o => o.status === k).length])), meshes: first.meshCount, vertices: nv, trianglesLod0: table.reduce((s, r) => s + r.lods[0][1] / 3, 0), lodTriangles: Array.from({ length: LODS }, (_, k) => table.reduce((s, r) => s + (r.lods[k]?.[1] ?? 0) / 3, 0)), staticInstances: sourceInstances, regionalInstances: order.length, bvhNodes: nodes.length, memoryBytes: ir.memBytes,
       geometry: {
         clusters,

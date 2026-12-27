@@ -14,13 +14,14 @@ const USAGE = `UnoriWorldLang (wl)
   wl check   <file.wl> [--json]                       type, effect and shader link checks
   wl web     <file.wl> [-o page.html] [--verify] [--gpu-check] [--stream] offline HTML or HTTP detail pages
   wl build   <file.wl> [-o out.wasm] [-O0] [--verify] one self-contained .wasm (code, shaders, meshes, spatial index)
+  --notice <file>   append author-provided legal text to web/build (repeatable)
   wl run     <file.wl> [--port 8420] [-O0]            serve locally; rebuild on input changes
   wl exec    <file.wl> [--ticks 600] [-O0]            run the simulation headless and print its state
   wl verify  <file.wl> [--json]                       prove the optimized code equivalent; list every check site
   wl inspect <file.wl> [--ir|--wgsl|--proofs|--meta|--parts] [-O0]   compiler output (default: build report)`;
 
 export function serve(entry, { port = 0, ...options } = {}) {
-  const types = { html: 'text/html', js: 'text/javascript', wgsl: 'text/plain' }, files = { '/': 'index.html', '/host.js': 'host.js', '/quality.js': 'quality.js', '/vector.js': 'vector.js', '/textures.js':'textures.js', '/ink.js':'ink.js', '/ports.js':'ports.js', '/render.js': 'render.js', '/patches.js':'patches.js', '/post.wgsl': 'post.wgsl' };
+  const types = { html: 'text/html', js: 'text/javascript', wgsl: 'text/plain' }, files = { '/': 'index.html', '/host.js': 'host.js', '/quality.js': 'quality.js', '/vector.js': 'vector.js', '/textures.js':'textures.js', '/ink.js':'ink.js', '/ports.js':'ports.js', '/render.js': 'render.js', '/rig.js':'rig.js', '/patches.js':'patches.js', '/post.wgsl': 'post.wgsl' };
   // Keep one successful build. Compare content, including transitive
   // imports and external meshes, even after a same-size rapid edit.
   let cached;
@@ -69,7 +70,14 @@ async function main([cmd, file, ...rest]) {
   if (cmd === 'check') { const d = checkOnly(file); if (flag('--json')) console.log(JSON.stringify(d.json(), null, 2)); else console.log(d.list.length ? d.render() + `\n\n${d.errors.length} error(s), ${d.list.length - d.errors.length} warning(s)` : 'ok'); process.exit(d.errors.length ? 1 : 0); }
   if (cmd === 'run') { const s = await serve(file, { port: +arg('--port', 8420), opt }); console.log(`${file} at ${s.url}  (edit the source and reload; Ctrl+C stops)`); return; }
   if (!['web', 'build', 'exec', 'inspect', 'verify'].includes(cmd)) { console.error(`unknown command ${cmd}\n${USAGE}`); process.exit(2); }
-  const proof = cmd === 'verify' || flag('--verify') ? await import('./verify/index.mjs') : null, c = compile(file, { opt, verify: proof?.validate, portable: cmd === 'web', inspectParts: cmd === 'inspect' && flag('--parts') }); if (c.diags.list.length) console.error(c.diags.render() + '\n');
+  const assetNotices=[];
+  for(let i=0;i<rest.length;i++)if(rest[i]==='--notice'){
+    if(!['build','web'].includes(cmd)||!rest[i+1]||rest[i+1].startsWith('-'))throw Error('--notice requires a file and web or build');
+    const note=readFileSync(rest[++i],'utf8');
+    if(!note.trim())throw Error('Empty notice');
+    assetNotices.push(note);
+  }
+  const proof = cmd === 'verify' || flag('--verify') ? await import('./verify/index.mjs') : null, c = compile(file, { opt, assetNotices, verify: proof?.validate, portable: cmd === 'web', inspectParts: cmd === 'inspect' && flag('--parts') }); if (c.diags.list.length) console.error(c.diags.render() + '\n');
   if (cmd === 'web') {
     if (proof && !c.proof?.ok) throw new Error('Verification failed. No web page written.');
     const out = resolve(arg('-o', file.replace(/\.wl$/, '') + '.html'));

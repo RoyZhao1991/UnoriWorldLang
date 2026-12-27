@@ -340,3 +340,55 @@ texture Live[640,360] linear nearest repeat
 - The compiler selects `direct` if all reachable placements use display materials and there is no custom sky or reflection. This allows `program "Widget" {transparent:true}`. Mixed views keep the HDR pipeline and one additional color/coverage attachment. World-space displays share the depth buffer. Ordinary scenes retain the existing path. Vector-only pages continue to use the SVG renderer.
 
 In the main module an `input gain:f32=1.0` or `output value:f32=0.0` declaration defines a typed port with a required initial value. Supported types are `f32`, `i32`, `bool`, `vec2`, `vec3` and `vec4`. The host writes inputs. WorldLang may read them and update outputs using the normal state rules. The host can read output snapshots. See [the interactive example](../examples/tides/main.wl) and [the port and timeline tests](../tests/targets.test.mjs).
+
+## Skinned geometry and sparse shape targets
+
+A rig is data. The same declaration can animate an articulated mechanism,
+a bending plant or a character. The vertex path is shared with ordinary
+draws and shadow rendering. It is omitted for programs without rigs.
+
+```wl
+state axes:[vec3;2]=[vec3(0.0);2]
+state weights:[f32;1]=[0.0;1]
+mesh Blade from "blade.wlrig" pose axes morph weights
+```
+
+Set axes in the simulation or via an ordinary control. Each vec3 is the
+rotation axis times its angle in radians, in the parent-aligned rest frame.
+Zero denotes the rest rotation. Each morph weight scales one target.
+Omit the morph clause and state when there are no targets. Shape offsets
+are applied before linear blend skinning. The runtime updates only changed
+pose palettes. Instances of a declaration share its pose. Use separate
+declarations for independent poses. A rig currently uses a single geometric
+detail level. Local material coordinates follow the bind geometry and world
+coordinates follow deformation. The optional browser method
+`wl.renderer.joints(meshId)` returns joint positions in mesh space on demand.
+
+A wlrig-1 file is JSON with these fields.
+
+| Field | Data |
+| --- | --- |
+| format | The string `wlrig-1` |
+| positions, normals, uv | Flat floating-point arrays, 3, 3 and 2 components per vertex |
+| indices | Triangle indices starting at zero |
+| joints | Records with unique name, earlier parent index or -1, and a three-component rest pivot in model coordinates |
+| twists | Optional extra skin rows after the joints, each with follow and driver indices, a unit axis and a gain |
+| weights | One list of [row, positive weight] pairs per vertex. The sum must be within 0.002 of one |
+| targets | Optional named records with deltas containing [vertex, dx, dy, dz, dnx, dny, dnz] rows |
+| pad | Positive conservative maximum displacement in model units used for culling |
+| notices | Optional list of license and attribution strings carried to built files |
+
+The compiler checks indices, array lengths, hierarchy order and bindings.
+The author must bound displacement. See [the mechanical fixture](../tests/rig.browser.test.mjs)
+and [the optional body adapter](../toolkits/gnm/README.md).
+
+## Choosing a surface
+
+Use `std/finish` and supply scale in the same space as your sample coordinates.
+Use the projected pixel span for filtering small features. Choose `molded`
+for a granular solid, `textile` for a fabric with fiber sheen, `diffuseLayer`
+for soft wrapped light, `lacquer` for a coated substrate, or `rubber`,
+`twill` and `pavement` for their corresponding microstructures. The renderer
+does not infer a surface from an object name. Sheen and diffuse wrap are
+independent controls. Wrapped diffuse lighting approximates scatter
+without simulating light transport through a volume.

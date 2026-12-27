@@ -1,6 +1,7 @@
 // WebGPU backend: copies the module's frame buffers to the GPU and issues the draws it selected. No per-program knowledge.
 import {WordSpan} from './vector.js';
 import {textureBank} from './textures.js';
+import {poseBank} from './rig.js';
 import { patchCache } from './patches.js';
 const SHADOW = 2048, HDR = 'rgba16float';
 
@@ -57,10 +58,12 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
 
   // ---- layouts and pipelines
   const S = GPUShaderStage, V = S.VERTEX | S.FRAGMENT, bgl = e => dev.createBindGroupLayout({ entries: e.map((x, binding) => ({ binding, ...x })) });
+  const skin=meta.rigs&&poseBank(dev,meta,mem,sections.skin);
   const g0 = bgl([{ visibility: V, buffer: {} }, { visibility: S.FRAGMENT, buffer: {} }, { visibility: V, buffer: {} }, { visibility: S.VERTEX, buffer: { type: 'read-only-storage' } }, { visibility: S.VERTEX, buffer: { type: 'read-only-storage' } },
     { visibility: S.VERTEX, buffer: { type: 'read-only-storage' } },
     ...(meta.labels ? [{ visibility:S.FRAGMENT, texture:{viewDimension:'2d-array'} }, { visibility:S.FRAGMENT, sampler:{} }] : []),
-    ...(meta.textures??[]).flatMap(()=>[{visibility:S.FRAGMENT,texture:{}},{visibility:S.FRAGMENT,sampler:{}}])]);
+    ...(meta.textures??[]).flatMap(()=>[{visibility:S.FRAGMENT,texture:{}},{visibility:S.FRAGMENT,sampler:{}}]),
+    ...(skin?[skin.source,skin.motion].map(()=>({visibility:S.VERTEX,buffer:{type:'read-only-storage'}})):[])]);
   const litBindings = [{ visibility: S.FRAGMENT, texture: { sampleType: 'depth', viewDimension: '2d-array' } }, { visibility: S.FRAGMENT, sampler: { type: 'comparison' } }, { visibility: S.FRAGMENT, texture: {} }, { visibility: S.FRAGMENT, sampler: {} }];
   const indirect = [];
   for(const data of direct?[]:[sections.light,sections.transfer])if(data){
@@ -134,7 +137,7 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
     ...indirect.map((resource,i)=>({binding:6+i,resource}))]});
   bank=meta.textures && textureBank(dev,prog,canvas,mod);
   const common=[b(B.frame),b(B.lights),b(B.uniforms),b(B.insts),b(B.visible),b(B.morph),...(meta.labels?labelAtlas(dev,meta.labels):[])];
-  const bind=()=>bg(g0,...common,...(bank?.resources??[]));
+  const bind=()=>bg(g0,...common,...(bank?.resources??[]),...(skin?[b(skin.source),b(skin.motion)]:[]));
   let data;
   const lit = !direct && lighting(g1), none = bg(empty);
   const casc = (direct?[]:[0, 1, 2]).map(i => { const u = buf(16, G.UNIFORM); dev.queue.writeBuffer(u, 0, new Uint32Array([i, 0, 0, 0])); return bg(g2, b(u)); }), black = !direct && tex(1, 1, HDR).createView(), z1 = !direct && tex(1, 1, 'r32float').createView();
@@ -281,7 +284,7 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
   const r = {
     output:meta.output??'scene',
     textures:bank && {update:bank.update,clear:bank.clear,stats:bank.stats},
-    geometry:pool.stats, patches: patches?.stats, errors, gpuTimes: [], device: dev, info: { vendor: adapter.info.vendor, architecture: adapter.info.architecture, description: adapter.info.description, fallback: !!adapter.info.isFallbackAdapter }, get alive() { return alive; }, redraw() { shown = null; }, destroy() { alive = false; bank?.destroy(); dev.destroy(); },
+    joints:skin?.joints, geometry:pool.stats, patches: patches?.stats, errors, gpuTimes: [], device: dev, info: { vendor: adapter.info.vendor, architecture: adapter.info.architecture, description: adapter.info.description, fallback: !!adapter.info.isFallbackAdapter }, get alive() { return alive; }, redraw() { shown = null; }, destroy() { alive = false; bank?.destroy(); dev.destroy(); },
     frame(time, target, morph) {
       if (!alive) return; const w = canvas.width, h = canvas.height; if (!T || T.w !== w || T.h !== h) targets(w, h);
       f32[at('frame') + 19] = meta.clock || f32[at('frame')+47] > 0 ? time : 0;
@@ -300,7 +303,7 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
       const counts = up(null,'count') || version!==detailVersion;
       detailVersion=version;
       B.ib=B.vb=pool.prepare(counts);
-      const geometry = visible || counts || shape || (instances && (meta.motion.tint || sent.insts.significant));
+      const geometry = skin?.update() || visible || counts || shape || (instances && (meta.motion.tint || sent.insts.significant));
       const painted=bank?.flush();
       if(!data || bank?.resized){
         data=bind();
@@ -458,6 +461,8 @@ export function geometryPages(dev,meta,sections,counts) {
           const code=parents[i]||0, to=code?off+((code&0x7fffffff)>>>3):i, d=dst*12;
           endpoint(d,i,-1);
           endpoint(d+6,code&0x80000000?i:to,code&7,to);
+          const rig=meta.meshes[m.id].rig;
+          if(rig!=null)packed[d+9]=((rig+2*(i-off))<<3)|7;
         }
         local[j]=lookup[i]-1;
       }

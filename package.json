@@ -10,6 +10,7 @@
     "node": ">=22"
   },
   "scripts": {
+    "motion": "node examples/motion/build.mjs",
     "atelier": "node wl.mjs run examples/atelier/main.wl",
     "impeller": "node wl.mjs run examples/impeller/main.wl",
     "gauge": "node wl.mjs run examples/gauge/main.wl",

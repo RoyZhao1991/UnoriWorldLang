@@ -1,5 +1,7 @@
 UnoriWorldLang
 Copyright 2026 Roy Zhao
-
-UnoriWorldLang is an open-source component of Unori.
 https://github.com/RoyZhao1991/UnoriWorldLang
+
+UnoriWorldLang is a component of Unori. The code is distributed under
+the Apache License, Version 2.0. This version changes materials, animation
+and packaging relative to 0.11.0. External assets retain their own terms.

@@ -106,5 +106,6 @@ pub struct Grade { exposure: f32 = 1.0, bloom: f32 = 0.06, vignette: f32 = 0.25,
 
 // ---- GPU stage values
 pub struct Vertex { world: vec3, local: vec3, normal: vec3, tint: vec4, time: f32, uv: vec2 = vec2(0.0) }
-pub struct Fragment { world: vec3, local: vec3, normal: vec3, view: vec3, tint: vec4, uv: vec2, time: f32, dist: f32, attr: vec4 = vec4(0.0) }
-pub struct Surface { albedo: vec3, normal: vec3, rough: f32 = 0.8, metal: f32 = 0.0, glow: vec3 = vec3(0.0), ao: f32 = 1.0, mirror: f32 = 0.0, unlit: bool = false, clearcoat: f32 = 0.0, opacity: f32 = 1.0, ior: f32 = 1.5, coat_rough: f32 = 0.145 }
+// pixelSpan is the larger screen-axis world-space differential at this fragment.
+pub struct Fragment { world: vec3, local: vec3, normal: vec3, view: vec3, tint: vec4, uv: vec2, time: f32, dist: f32, attr: vec4 = vec4(0.0), pixelSpan: f32 = 0.0 }
+pub struct Surface { albedo: vec3, normal: vec3, rough: f32 = 0.8, metal: f32 = 0.0, glow: vec3 = vec3(0.0), ao: f32 = 1.0, mirror: f32 = 0.0, unlit: bool = false, clearcoat: f32 = 0.0, opacity: f32 = 1.0, ior: f32 = 1.5, coat_rough: f32 = 0.145, sheen: f32 = 0.0, scatter: vec3 = vec3(0.0) }

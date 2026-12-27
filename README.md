@@ -4,9 +4,17 @@
 
 **A programming language for building interactive 3D worlds with AI.** Write the scene, materials, motion and controls in `.wl`. The compiler turns them into a single interactive HTML file using WebAssembly and WebGPU. Open it offline without a model, account, server or Unori installation.
 
-[Download Binary Stars · 79 KiB](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/binary/index.html) · [Read the program](examples/binary/main.wl) · [See how the compiler works](docs/LANGUAGE.md#compiler-pipeline)
+[Download Binary Stars](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/binary/index.html) · [Read the program](examples/binary/main.wl) · [See how the compiler works](docs/LANGUAGE.md#compiler-pipeline)
 
 Save the demo as an HTML file and open it in a browser. Drag the mass slider to see both stars change their orbits. This vector example runs without WebGPU. The 3D worlds below require WebGPU.
+
+### Interactive material and motion preview
+
+[Open Mira](examples/motion/index.html) · [Authoring kit](toolkits/gnm/README.md) · [Rig format](docs/LANGUAGE.md#skinned-geometry-and-sparse-shape-targets)
+
+Save the single HTML file and open it offline in a WebGPU browser. Rotate the camera, switch actions and compare fabric with molded plastic in identical lighting. The optional body adapter uses a separately licensed [Google model](toolkits/gnm/NOTICE). The underlying pose, skin and shape controls also animate mechanical assemblies.
+
+![Clothed animated character in the interactive material study](evidence/mira.png)
 
 ### Close-ups and moving cameras · 0.11
 
@@ -218,3 +226,23 @@ node wl.mjs inspect file.wl [--ir | --wgsl | --proofs | --meta | --parts]
 ## License
 
 Copyright 2026 Roy Zhao. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+
+### Commercial works and generated files
+
+You can sell or give away your own work, keep your .wl source private and
+choose terms for your original content. No WorldLang royalties or visible
+credit, logo or watermark are required. The compiler includes the current
+Apache license and attribution in an inert template for HTML or in a
+custom section for standalone WebAssembly. Keep them intact when distributing the file. For default
+offline builds a single HTML file carries the project's notices. Streaming
+builds also need their resource pages.
+
+[Apache-2.0](LICENSE) remains in force for source, forks and standalone
+runtime or SDK distributions. The proposed [compiled output exception](LICENSE-EXCEPTION)
+would waive Apache section 4(a)–(d) for automatically embedded, authorized
+project code, including readable JavaScript and WGSL. **Pending legal review,
+the exception is not in force.** No existing grant is revoked. Third-party
+terms still apply. Supply additional license texts with repeated
+`--notice path/to/file` options on `web` or `build`. The compiler cannot
+infer permissions from an asset. See [brands](TRADEMARKS.md),
+[contributions](CONTRIBUTING.md) and [scope review](docs/OUTPUT-LICENSE-REVIEW.md).

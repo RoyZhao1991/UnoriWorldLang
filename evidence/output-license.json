@@ -1,0 +1,140 @@
+[
+  {
+    "name": "binary",
+    "wasmExtra": 11681,
+    "htmlExtra": 11715,
+    "compileMs": [
+      39.544708000000014,
+      42.32549999999992
+    ],
+    "packageMs": [
+      0.23025000000006912,
+      0.22554199999990487
+    ],
+    "match": true,
+    "screen": {
+      "offline": true,
+      "requests": 0,
+      "brand": false,
+      "errors": [],
+      "trap": null,
+      "adapter": "SVG",
+      "hash": "6da9e5f1749e670d5ad57679944ccc537387bbc889191bd61f48a2b1f02ff48b"
+    }
+  },
+  {
+    "name": "gauge",
+    "wasmExtra": 11681,
+    "htmlExtra": 11715,
+    "compileMs": [
+      35.30654200000026,
+      50.63675000000012
+    ],
+    "packageMs": [
+      0.5907079999997222,
+      0.5612920000003214
+    ],
+    "match": true,
+    "screen": {
+      "offline": true,
+      "requests": 0,
+      "brand": false,
+      "errors": [],
+      "trap": null,
+      "adapter": "apple",
+      "hash": "01388cbb57fa821cd51c372928be85fa97ddaee301cd8fb77357424eee84adb4"
+    }
+  },
+  {
+    "name": "impeller",
+    "wasmExtra": 11681,
+    "htmlExtra": 11715,
+    "compileMs": [
+      59.13829200000055,
+      69.81262500000048
+    ],
+    "packageMs": [
+      73.32583299999988,
+      71.35516699999971
+    ],
+    "match": true,
+    "screen": {
+      "offline": true,
+      "requests": 0,
+      "brand": false,
+      "errors": [],
+      "trap": null,
+      "adapter": "apple",
+      "hash": "4ac1d612e48d36629c2578539e39e780c57b719e4134ca8bb8ec733df2091d50"
+    }
+  },
+  {
+    "name": "tides",
+    "wasmExtra": 11681,
+    "htmlExtra": 11715,
+    "compileMs": [
+      67.8615409999993,
+      63.29133300000012
+    ],
+    "packageMs": [
+      4.626290999999583,
+      4.965708000000632
+    ],
+    "match": true,
+    "screen": {
+      "offline": true,
+      "requests": 0,
+      "brand": false,
+      "errors": [],
+      "trap": null,
+      "adapter": "apple",
+      "hash": "18cf46fbc188d91cbf17ff7b4ce3d7d3674954a87fde6fcb953389086db5be3b"
+    }
+  },
+  {
+    "name": "nightport",
+    "wasmExtra": 11681,
+    "htmlExtra": 11715,
+    "compileMs": [
+      360.8508330000004,
+      383.3960419999985
+    ],
+    "packageMs": [
+      287.02366699999766,
+      290.96329200000037
+    ],
+    "match": true,
+    "screen": {
+      "offline": true,
+      "requests": 0,
+      "brand": false,
+      "errors": [],
+      "trap": null,
+      "adapter": "apple",
+      "hash": "168e35fef76fd37d43c9de7ea7d12bd49001ea93c6c9e81b24fb809786a456da"
+    }
+  },
+  {
+    "name": "motion",
+    "wasmExtra": 13887,
+    "htmlExtra": 13921,
+    "compileMs": [
+      150.07929199999853,
+      148.76720899999782
+    ],
+    "packageMs": [
+      330.81191599999875,
+      340.3052080000016
+    ],
+    "match": true,
+    "screen": {
+      "offline": true,
+      "requests": 0,
+      "brand": false,
+      "errors": [],
+      "trap": null,
+      "adapter": "apple",
+      "hash": "023b9e77744abac244b51fa2599517ca8432ba6123c037f879bc8ff4b8684741"
+    }
+  }
+]

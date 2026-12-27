@@ -2,6 +2,7 @@
 // to the compilation, never derived from untrusted file names.
 import { readFileSync } from 'node:fs';
 import {lightShader} from './light.mjs';
+const skinShader=readFileSync(new URL('../runtime/rig.wgsl',import.meta.url),'utf8');
 const renderer = readFileSync(new URL('../runtime/render.wgsl',import.meta.url),'utf8');
 
 // Patch functions are ordinary checked WL functions, lowered to WGSL. A grid
@@ -83,7 +84,10 @@ export function link(prog,meta,diags,light) {
   const vertex=`${vtx}(o.world, o.local, o.normal, o.tint, F[4].w, o.uv)`;
   const moved = m => m.displace ? `o.world += ${m.displace}(${vertex});` : '';
   const attrs=meta.mats.some(m=>m.varying);
-  const surface = m => `${m.surface}(${frag}(o.world, o.local, normalize(o.normal), v, o.tint, o.uv, F[4].w, d, ${attrs?`o.attr`:`vec4f(0.0)`}))`;
+  // Derivatives need uniform control flow, including before the mirror clip.
+  // No new varying or per-frame uniform. Unused fields can be eliminated.
+  const footprint = 'let pixelSpan = max(length(dpdx(o.world)), length(dpdy(o.world)));';
+  const surface = m => `${m.surface}(${frag}(o.world, o.local, normalize(o.normal), v, o.tint, o.uv, F[4].w, d, ${attrs?`o.attr`:`vec4f(0.0)`}, pixelSpan))`;
   const vertexCode = [...vertices.values()].map(m => {
     const emit = (k,expr) => `@vertex fn ${m.entry[k]}(v: VIn) -> VOut {
   var o = vertex_base(v); ${moved(m)} ${m.varying?`o.attr=${m.varying}(${vertex});`:''} o.pos = project(${expr}); return o;
@@ -96,6 +100,7 @@ ${prog.reflection ? emit('mv','mirrored(o.world)') : ''}`;
   }).join('\n');
   const mirrorStages = m => prog.reflection ? `
 @fragment fn ${m.entry.mf}(o: VOut) -> @location(0) vec4f {
+  ${footprint}
   if (o.world.y <= F[24].x + 0.0001) { discard; }
   let eye = mirrored(F[4].xyz); let ray = eye - o.world;
   let d = length(ray); let v = ray / d;
@@ -128,8 +133,13 @@ fn label_mask(p:vec2f, i:i32, lod:f32) -> f32 {
   let result = ${prog.reflection ? 'coat(o, s, v, base)' : 'base'};`;
     return body+(mixed?`return Layers(vec4f(result.rgb,${opacity}), vec4f(vec3f(0.0),${m.blend?opacity:'0.0'}));`:'return vec4f(result.rgb, saturate(s.opacity_));');
   }
-  const code = images + pair + labels + lightShader(light) + '\n' + renderer.replace('/*attr*/',attrs?', @location(5) attr: vec4f':'').replace('U_COUNT', String(Math.max(1,prog.uniforms.length))) + '\n' + meta.code + patchKernel(meta.patches) + `\nfn user_sky(d: vec3f, lighting: bool) -> vec3f { return ${meta.sky ? meta.sky + (prog.sky.params.length === 2 ? '(d,lighting)' : '(d)') : 'mix(vec3f(0.02), vec3f(0.08, 0.1, 0.14), clamp(d.y * 0.5 + 0.5, 0.0, 1.0))'}; }\n` + vertexCode + meta.mats.map(m => `
-@fragment fn ${m.entry.fs}(o: VOut) -> ${mixed?'Layers':'@location(0) vec4f'} { let ray = F[4].xyz - o.world; let d = length(ray); let v = ray / d; let s = ${surface(m)};
+  const rigs=prog.meshes.some(m=>m.decl.pose);
+  const sb=(meta.labels.length?8:6)+2*prog.textures.length;
+  const skin=rigs?skinShader.replace('SKIN_DATA',sb).replace('SKIN_POSE',sb+1):'';
+  // Levels 1..4 are reserved for geometric transitions, 7 for rigged vertices.
+  const applySkin=rigs?'if(level==7u){let pose=deform(v.collapse>>3u,v.pos,normal);point=pose[0];normal=pose[1];}':'';
+  const code = skin + images + pair + labels + lightShader(light) + '\n' + renderer.replace('/*deform*/',applySkin).replace('/*attr*/',attrs?', @location(5) attr: vec4f':'').replace('U_COUNT', String(Math.max(1,prog.uniforms.length))) + '\n' + meta.code + patchKernel(meta.patches) + `\nfn user_sky(d: vec3f, lighting: bool) -> vec3f { return ${meta.sky ? meta.sky + (prog.sky.params.length === 2 ? '(d,lighting)' : '(d)') : 'mix(vec3f(0.02), vec3f(0.08, 0.1, 0.14), clamp(d.y * 0.5 + 0.5, 0.0, 1.0))'}; }\n` + vertexCode + meta.mats.map(m => `
+@fragment fn ${m.entry.fs}(o: VOut) -> ${mixed?'Layers':'@location(0) vec4f'} { ${footprint} let ray = F[4].xyz - o.world; let d = length(ray); let v = ray / d; let s = ${surface(m)};
   ${finish(m)}
 }${mirrorStages(m)}`).join('');
 

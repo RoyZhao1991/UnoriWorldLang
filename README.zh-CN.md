@@ -8,6 +8,14 @@
 
 将示例保存为 HTML 文件，用浏览器打开。拖动质量比滑块，观察两颗星的轨道如何变化。这个矢量示例无需 WebGPU，下面的三维作品需要 WebGPU。
 
+### 材质与动作交互预览
+
+[打开 Mira](examples/motion/index.html) · [角色制作工具包](toolkits/gnm/README.md) · [骨骼与形变格式](docs/LANGUAGE.md#skinned-geometry-and-sparse-shape-targets)
+
+保存 HTML 后可在支持 WebGPU 的浏览器离线打开。拖动镜头、切换动作、查看骨骼，或在同一灯光下比较织物和注塑材质。人物制作工具使用[独立授权的 Google 模型](toolkits/gnm/NOTICE)。底层骨骼、蒙皮、形变也支持机械装配等非人形对象。
+
+![Mira 交互页实机截图](evidence/mira.png)
+
 ### 推近、行走与细节过渡 · 0.11
 
 [下载《夜港》](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/nightport/index.html) · [下载《潮汐放映社》](https://github.com/RoyZhao1991/UnoriWorldLang/raw/refs/heads/main/examples/tides/index.html) · [同机位画面对比](docs/motion.html) · [实测报告](docs/MOTION.md) · [数据](evidence/motion-11.json)
@@ -185,3 +193,9 @@ node wl.mjs verify examples/skerry/main.wl
 ## 项目
 
 由 [Roy Zhao](https://github.com/RoyZhao1991) 发布，采用 [Apache License 2.0](LICENSE)。
+
+### 商业使用与作品分发
+
+你可以免费或收费发布自己的作品，保留 .wl 源码，自己决定原创内容的授权方式。项目不收版税，无需在画面里展示署名、Logo 或水印。当前编译器在 HTML 的非显示模板或独立 WebAssembly 文件的自定义段内自动附带 Apache 全文与声明。保留这些信息，默认离线构建只分发一个 HTML 即可随附本项目声明，无需另放许可证文件。使用分块加载时要一起部署资源页。
+
+源码、分支、独立运行时与 SDK 等继续采用 [Apache 2.0](LICENSE)。[编译产物例外英文稿](LICENSE-EXCEPTION)拟对自动嵌入作品且获得授权的项目代码免除第 4 条四款义务，覆盖可读 JavaScript 和 WGSL。**草案待法律复核，目前尚未生效。** 旧版已经授出的权利保持有效。第三方资源遵循原许可，可在 `web` 和 `build` 命令中重复使用 `--notice 文件路径` 随附声明。编译器无法自动推断素材权利。另见[品牌边界](TRADEMARKS.md)、[贡献者规则](CONTRIBUTING.md)与[复核记录](docs/OUTPUT-LICENSE-REVIEW.md)。

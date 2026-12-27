@@ -1,0 +1,92 @@
+<style>
+#viewer{position:fixed;inset:0;font:14px/1.5 -apple-system,"Helvetica Neue","PingFang SC",sans-serif;pointer-events:none;color:#142021;--ink:#182223;--orange:#d63813;user-select:none;opacity:0;transition:opacity .45s}
+#viewer.live{opacity:1}
+#viewer *{box-sizing:border-box}
+#viewer button{pointer-events:auto;cursor:pointer;color:inherit;margin:0;border:0;background:none;font:inherit;display:flex;align-items:center;gap:9px;transition:background .2s,color .2s;justify-content:center;padding:0;white-space:nowrap}
+#viewer button:hover{background:#ffffff47}#viewer button:focus-visible{outline:2px solid #bc3715;outline-offset:4px}
+#viewer .mono{font:500 11px/1.45 ui-monospace,monospace;letter-spacing:.09em}
+#viewer header,#viewer footer{position:absolute;left:4.2vw;right:4.2vw;display:flex;justify-content:space-between;align-items:center}
+#viewer header{top:5vh}
+#viewer strong{font-size:20px;font-weight:750;letter-spacing:-.065em;display:flex;align-items:center;gap:10px}
+#viewer header span{display:flex;gap:22px;align-items:center}
+#viewer header em{height:15px;width:1px;background:#15222540}
+#viewer .set{position:absolute;top:29%;left:4.2vw}
+#viewer h1{font:500 clamp(60px,7vw,114px)/1 "Helvetica Neue",Arial,sans-serif;margin:0;letter-spacing:-.075em}
+#viewer h1 i{font:500 17px ui-monospace,monospace;letter-spacing:0;vertical-align:top;margin-left:12px;display:inline-block;margin-top:8px}
+#viewer .info{color:#36443f;margin:12px 0 36px;font-size:13px;letter-spacing:.09em}
+#viewer .act{border-bottom:1px solid #17232130;width:clamp(145px,15vw,210px);height:52px;justify-content:flex-start;border-radius:0;font-weight:500}
+#viewer .act:first-child{border-top:1px solid #17232130}
+#viewer .act:after{content:'↗';margin-left:auto;font-size:16px;opacity:0}
+#viewer .act b{font:11px ui-monospace,monospace;color:#35423c;margin-right:11px}
+#viewer .act[aria-pressed=true]{font-weight:650}
+#viewer .act[aria-pressed=true] b,#viewer .act[aria-pressed=true]:after{color:var(--orange);opacity:1}
+#viewer aside{position:absolute;right:4.2vw;top:36%;display:grid;justify-items:end;gap:14px}
+#viewer .chip{color:#314141;gap:14px;height:42px;border-radius:28px;padding-left:16px}
+#viewer .chip i{background:var(--tone);box-shadow:inset 2px 3px 4px #fff2,inset -4px -6px 9px #0002;border-radius:50%;width:27px;height:27px;margin:4px}
+#viewer .chip[aria-pressed=true] i{outline:1.4px solid #1b211e;outline-offset:4px}
+#viewer .chip[aria-pressed=true]{color:#17221f;font-weight:650}
+#viewer footer{bottom:4.5vh}
+#viewer .playbar{position:absolute;left:50%;bottom:4vh;transform:translateX(-50%);border-radius:60px;display:flex;align-items:center;padding:5px;color:#f7faf6;backdrop-filter:blur(16px);box-shadow:0 7px 30px #18201e24;background:#102024e6}
+#viewer .playbar button{height:40px;padding:0 16px;border-radius:40px;font-size:13px}
+#viewer #play{width:40px;background:#fcfdf8;color:#152321;padding:0;font-size:15px}
+#viewer .playbar button[aria-pressed=true]{background:#ffffff28}
+#viewer #bones[aria-pressed=true]{color:#fff;background:#193433;border-radius:32px}
+#viewer #bones{padding:9px 14px;border:1px solid #17292455;border-radius:35px;font-size:13px}
+#bonesView{position:absolute;inset:0;width:100%;height:100%}
+#gpu{cursor:grab}#gpu:active{cursor:grabbing}
+@media(max-width:760px),(max-height:555px){
+ #viewer .set{top:14%;left:4vw} #viewer h1{font-size:38px}#viewer h1 i,#viewer footer,#viewer .info,#viewer .extra{display:none}
+ #viewer nav{position:fixed;left:0;bottom:77px;width:100%;display:flex;justify-content:center;gap:12px}
+ #viewer .act,#viewer .act:first-child{width:auto;height:38px;padding:0 8px;border-top:none;border-bottom:none;justify-content:center}
+ #viewer .act[aria-pressed=true]{border-bottom:2px solid #b32312} #viewer .act b,#viewer .act:after{display:none}
+ #viewer .chip{font-size:0}#viewer aside{gap:6px;top:18%}#viewer aside .mono{display:none}#viewer .playbar{bottom:16px}#viewer .playbar button{padding:0 13px}
+ #viewer header{top:18px} #viewer strong{font-size:17px}
+}
+</style>
+<section id="viewer" aria-label="角色动作试衣间">
+<canvas id="bonesView" hidden></canvas>
+<header><strong><svg width="35" height="26" viewBox="0 0 35 26" fill="none" stroke="currentColor" stroke-width="4"><path d="M2 21 9 5 17 21 24 5 32 21"/></svg>Motion Atelier</strong><span><small class="mono extra">STUDY 01　 /　 HUMAN MOTION</small><em class="extra"></em><button id="bones" aria-pressed="false"><svg width="15" height="16" viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.6"><circle cx="4" cy="12" r="2.5"/><circle cx="12" cy="4" r="2.5"/><path d="M6 10 10 6"/></svg>骨骼</button></span></header>
+<div class="set"><h1>Mira<i>01</i></h1><div class="info">动作研究　/　176 cm</div>
+<nav><button class="act" data-key="Digit1"><b>01</b>挥手</button><button class="act" data-key="Digit2"><b>02</b>慢跑</button><button class="act" data-key="Digit3"><b>03</b>深蹲</button><button class="act" data-key="Digit4"><b>04</b>休息</button></nav></div>
+<aside><span class="mono">FINISH</span><button class="chip" style="--tone:#ed4b1b" aria-label="朱红织物">朱红织物<i></i></button><button class="chip" style="--tone:#2253b4" aria-label="钴蓝织物">钴蓝织物<i></i></button><button class="chip" style="--tone:#fba928" aria-label="塑料样件">塑料样件<i></i></button></aside>
+<footer><span>拖动旋转　·　滚轮缩放</span><span class="mono">{{joints}} JOINTS　/　{{twists}} TWIST</span></footer>
+<div class="playbar"><button id="play" data-key="Space" aria-label="暂停">Ⅱ</button><button data-key="KeyS">慢放</button><button data-key="KeyB">全身</button><button data-key="KeyF">面部</button></div>
+</section>
+<script type="module">
+const root=document.querySelector('#viewer'),bones=root.querySelector('#bones'),screen=root.querySelector('canvas'),ctx=screen.getContext('2d'),select=s=>[...root.querySelectorAll(s)],read=k=>wl.state('main.'+k);
+const tap=k=>{if(!window.wl?.ready)return;const id=wl.prog.meta.keys[k];wl.push('key',id,1);wl.push('key',id,0)};
+const chips=select('.chip'),modes=select('.act'),ctrl=select('.playbar button');
+select('[data-key]').forEach(b=>b.onclick=()=>tap(b.dataset.key));
+chips.forEach((b,i)=>b.onclick=()=>{const n=(i-read('swatch')+3)%3;for(let j=0;j<n;j++)tap('KeyC')});
+bones.onclick=()=>{screen.hidden=!screen.hidden;bones.setAttribute('aria-pressed',!screen.hidden)};
+function project(){
+ const model=wl.prog,rig=model.meta.rigs[0],poses=wl.renderer.joints(rig.mesh),lift=read('lift');
+ const f=new Float32Array(model.mem.buffer,model.meta.layout.frame.addr,16);
+ const d=Math.min(devicePixelRatio,2),w=innerWidth,h=innerHeight;
+ if(screen.width!==Math.round(w*d)||screen.height!==Math.round(h*d)){screen.width=Math.round(w*d);screen.height=Math.round(h*d)}
+ ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h);
+ const points=poses.map(({position:[x,y,z]})=>{
+  const dot=i=>f[i]*x+f[i+1]*(y+lift)+f[i+2]*z+f[i+3],q=dot(12);
+  return q>0?[(1+dot(0)/q)*w*.5,(1-dot(4)/q)*h*.5]:null;
+ });
+ for(let i=0;i<points.length;i++){
+   const a=points[poses[i].parent],b=points[i];if(!a||!b)continue;
+   const fine=poses[i].name.includes('hand_');
+   ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.strokeStyle='#00181b99';ctx.lineWidth=fine?2.2:5;ctx.stroke();ctx.strokeStyle='#acfff8';ctx.lineWidth=fine?1:2.6;ctx.stroke();
+   ctx.beginPath();ctx.arc(...b,fine?1.6:4,0,Math.PI*2);ctx.fillStyle='#f0ffff';ctx.fill();ctx.lineWidth=1.4;ctx.strokeStyle='#063a3e';ctx.stroke()
+ }
+}
+let old='';
+function draw(){
+ requestAnimationFrame(draw);
+ if(!window.wl?.ready||wl.trap)return;
+ if(!screen.hidden)project();
+ const active=read('playing'),mode=read('mode'),color=read('swatch'),slow=read('rate')<1,view=read('view'),state=[active,mode,color,slow,view].join();
+ if(old===state)return;old=state;root.classList.add('live');
+ const on=(b,x)=>b.setAttribute('aria-pressed',x);
+ modes.forEach((b,i)=>on(b,i===mode));chips.forEach((b,i)=>on(b,i===color));
+ ctrl[0].textContent=active?'Ⅱ':'▶';ctrl[0].setAttribute('aria-label',active?'暂停':'播放');
+ on(ctrl[1],slow);on(ctrl[2],view===0);on(ctrl[3],view===1)
+}
+draw()
+</script>
