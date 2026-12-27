@@ -1,0 +1,22 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {ports} from '../runtime/ports.js';
+import {instantiate} from '../wl.mjs';
+import {build} from './util.mjs';
+test('F01 track held at 25%, disjoint atomic writes, independent time, old handles expire',()=>{
+  const p=instantiate(build('input a:f32=0.0\ninput b:i32=0\ninput c:bool=false\non view(_a){}'));
+  p.init();
+  const io=ports(p),{api}=io,t=api.track('a',{clock:'story'});
+  t.append([[0,0],[4,40]]);
+  io.advance(1);t.pause();api.claim('a','ai');api.claim('a','user');api.write({a:99});
+  for(const f of [()=>api.write({b:1,a:20},'ai'),()=>t.append([[5,0]]),()=>t.seek(2),()=>t.clear(),()=>t.close(),()=>t.resume(),()=>api.release('a','ai'),()=>api.claim('a','ai')])assert.throws(f);
+  assert.deepEqual(io.inputs(),{a:99,b:0,c:false});
+  api.write({b:1},'ai');
+  api.release('a');assert.equal(io.inputs().a,10);assert.equal(t.time,1);
+  assert.ok(t.paused);t.resume();io.advance(30,0);assert.equal(t.time,1);
+  const mark=io.save();io.advance(1);assert.equal(io.inputs().a,20);
+  api.claim('a');io.restore(mark);
+  assert.throws(()=>t.clear(),/Closed/);
+  assert.equal(api.status('a').owner,'auto');io.advance(2);
+  assert.deepEqual(io.inputs(),{a:30,b:1,c:false});
+});

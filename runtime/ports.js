@@ -1,7 +1,7 @@
 // Host and render code never exchange raw addresses. No wall clock or second loop.
 export function ports(prog) {
-  const fields=new Map(), tracks=new Map();
-  for(const {key,name,mode} of prog.meta.ports){
+  const fields=new Map(), tracks=new Map(), owners=new Map();
+  for(const {key,name,mode} of prog.meta.ports??[]){
     const {addr,type,words}=prog.meta.state[key];
     const buffer=type==='bool'||type==='i32'?prog.i32:prog.f32;
     const cell=buffer.subarray(addr>>2,(addr>>2)+words);
@@ -26,8 +26,17 @@ export function ports(prog) {
     if(!Number.isFinite(t)||t<0)throw RangeError('Expected a timestamp in seconds');
     return t;
   }
-  function track(name,{mode='linear',limit=256}={}){
+  function checkOwner(name,actor){
+    const owner=owners.get(name);
+    if(owner && owner!==actor)throw Error(owner+' controls '+name);
+  }
+  function authorize(actor){
+    if(actor!=='user'&&actor!=='ai')throw TypeError('Expected user or ai');
+  }
+  function track(name,{mode='linear',limit=256,clock='simulation'}={}){
     const f=get(name,'input');
+    checkOwner(name);
+    if(!['simulation','story'].includes(clock))throw TypeError('Invalid clock');
     if(!['step','linear','smooth'].includes(mode)|| (f.cell instanceof Int32Array&&mode!=='step'))throw TypeError('Invalid interpolation for '+f.type);
     if(!Number.isInteger(limit)||limit<2||limit>65536)throw RangeError('Invalid track length');
     if(tracks.has(name))throw Error('Clear the previous track with close() before replacing it');
@@ -35,7 +44,7 @@ export function ports(prog) {
     let first=0,length=0,position=0,playing=true;
     const at=i=>keys[(first+i)%limit];
     function reset(){keys.fill(undefined);first=length=0;}
-    function check(){if(tracks.get(name)!==impl)throw Error('Closed track');}
+    function check(){if(tracks.get(name)!==impl)throw Error('Closed track');checkOwner(name);}
     function sample(){
       if(!length)return;
       let lo=0,hi=length;
@@ -47,7 +56,10 @@ export function ports(prog) {
       if(mode==='smooth')u=u*u*(3-2*u);
       for(let i=0;i<p.length;i++)f.cell[i]=p[i]+u*(q[i]-p[i]);
     }
-    const impl={advance(dt){if(playing&&length){position+=dt;sample();}}};
+    const impl={sample,clock,
+      advance(dt){if(playing&&length&&!owners.has(name)){position+=dt;sample();}},
+      status(){return {clock,mode,limit,position,playing,length};},
+      save(){return {...impl.status(),keys:Array.from({length},(_,i)=>{const [t,v]=at(i);return [t,f.type==='bool'?!!v[0]:v.length===1?v[0]:[...v]];})};}};
     tracks.set(name,impl);
     return Object.freeze({
       get time(){return position;},get length(){return length;},get paused(){return !playing;},
@@ -72,18 +84,35 @@ export function ports(prog) {
       close(){check();tracks.delete(name);playing=false;reset();}
     });
   }
-  return {
-    advance(dt){for(const x of tracks.values())x.advance(dt);},
-    api:Object.freeze({track,
-      schema:Object.freeze(Object.fromEntries([...fields].map(([name,{type,mode}])=>[name,Object.freeze({type,mode})]))),
-      write(batch){
-        const values=Object.entries(batch).map(([key,v])=>{
-          const f=get(key,'input');
-          if(tracks.has(key))throw Error('Track controls '+key);
-          return [f.cell,encode(f,v)];
-        });
-        for(const [cell,data] of values)cell.set(data);
+  const inputs=()=>Object.fromEntries([...fields].filter(([,f])=>f.mode==='input').map(([name,{cell,type}])=>
+    [name,type==='bool'?!!cell[0]:cell.length>1?[...cell]:cell[0]]));
+  function prepare(batch,actor){
+    const values=Object.entries(batch).map(([key,v])=>{
+      const f=get(key,'input');
+      checkOwner(key,actor);
+      if(tracks.has(key)&&!owners.has(key))throw Error('Track controls '+key+'; claim before writing');
+      return [f.cell,encode(f,v)];
+    });
+    return ()=>{for(const [cell,data] of values)cell.set(data);};
+  }
+  const api=Object.freeze({track,
+      claim(name,actor='user'){
+        get(name,'input');authorize(actor);
+        if(actor!=='user')checkOwner(name,actor);
+        owners.set(name,actor);
       },
+      release(name,actor='user'){
+        authorize(actor);
+        if(owners.get(name)!==actor)throw Error('No matching claim on '+name);
+        owners.delete(name);tracks.get(name)?.sample();
+      },
+      status(name){
+        get(name,'input');
+        const t=tracks.get(name);
+        return {owner:owners.get(name)??(t?'auto':null),track:t?.status()??null};
+      },
+      schema:Object.freeze(Object.fromEntries([...fields].map(([name,{type,mode}])=>[name,Object.freeze({type,mode})]))),
+      write(batch,actor='user'){authorize(actor);prepare(batch,actor)();},
       read(...names){
         if(!names.length)names=[...fields.values()].filter(f=>f.mode==='output').map(f=>f.name);
         return Object.fromEntries(names.map(key=>{
@@ -91,6 +120,21 @@ export function ports(prog) {
           return [key,type==='bool'?!!cell[0]:cell.length>1?Array.from(cell):cell[0]];
         }));
       }
-    })
+    });
+  return {
+    advance(dt,storyDt=dt){for(const x of tracks.values())x.advance(x.clock==='story'?storyDt:dt);},
+    prepare,inputs,api,
+    save(){return {values:inputs(),tracks:[...tracks].map(([k,t])=>[k,t.save()]),owners:[...owners]};},
+    restore(snapshot){
+      // Only trusted internal snapshots. Invalidate handles, never transfer an old lease.
+      tracks.clear();owners.clear();
+      for(const [name,t] of snapshot.tracks){
+        const next=track(name,t);
+        next.append(t.keys);next.seek(t.position);if(!t.playing)next.pause();
+      }
+      for(const [name,value] of Object.entries(snapshot.values)){
+        const f=get(name,'input');f.cell.set(encode(f,value));
+      }
+    }
   };
 }
