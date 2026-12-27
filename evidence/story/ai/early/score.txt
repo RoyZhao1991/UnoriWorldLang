@@ -1,0 +1,9 @@
+trial-early 40 3952 448 [
+  [ 1, 272, true, true, undefined ],
+  [ 2, 82, true, true, undefined ],
+  [ 3, 84, true, true, undefined ],
+  [ 4, 90, true, true, undefined ],
+  [ 5, 215, true, false, undefined ],
+  [ 5, 297, true, false, undefined ],
+  [ 5, 875, true, true, undefined ]
+]

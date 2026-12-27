@@ -1,0 +1,618 @@
+TAP version 13
+# Subtest: 06-A1: 12 fresh budgets, full and half-year, charts and labels, branch replay, offline reconnect and three viewports
+ok 1 - 06-A1: 12 fresh budgets, full and half-year, charts and labels, branch replay, offline reconnect and three viewports
+  ---
+  duration_ms: 4642.745125
+  type: 'test'
+  ...
+# {"seed":1903817,"substitutions":12,"views":3}
+# Subtest: offline assemblies retain exact geometry, respond to input and reassemble in place
+ok 2 - offline assemblies retain exact geometry, respond to input and reassemble in place
+  ---
+  duration_ms: 25040.042375
+  type: 'test'
+  ...
+# Subtest: offline imported GLB exposes separate part, color, finish, clock, joint and shape inputs
+ok 3 - offline imported GLB exposes separate part, color, finish, clock, joint and shape inputs
+  ---
+  duration_ms: 2048.685667
+  type: 'test'
+  ...
+# Subtest: offline native SVG chart book: all twenty mappings, keyed update, hit, drill and release
+ok 4 - offline native SVG chart book: all twenty mappings, keyed update, hit, drill and release
+  ---
+  duration_ms: 1628.119875
+  type: 'test'
+  ...
+# Subtest: 07-A1 one offline narration: drag, pause, wait, alternate paths, loop and replay media events
+ok 5 - 07-A1 one offline narration: drag, pause, wait, alternate paths, loop and replay media events
+  ---
+  duration_ms: 13648.134291
+  type: 'test'
+  ...
+# {"intervals":{"intro":[0,2],"choice":[0,0.5],"end":[0,1]},"samples":[{"label":"playing","chapter":"intro","time":0.30000001564621925,"at":0.30000001564621925,"voice":0.268191,"limit":0.12,"caption":"观察地球的自转。"},{"label":"paused","chapter":"intro","time":0.3166666831821203,"at":0.3166666831821203,"voice":0.316666,"limit":0.04,"caption":"观察地球的自转。"},{"label":"still","chapter":"intro","time":0.3166666831821203,"at":0.3166666831821203,"voice":0.316666,"limit":0.04,"caption":"观察地球的自转。"},{"label":"seek","chapter":"end","time":4.4,"at":0.4,"voice":0.316666,"limit":0.04,"caption":"核对观测结果。"},{"label":"restored","chapter":"intro","time":0.3166666831821203,"at":0.3166666831821203,"voice":0.316666,"limit":0.04,"caption":"观察地球的自转。"},{"label":"wait","chapter":"choice","time":2.5,"at":0.5,"voice":1.737959,"limit":0.04,"caption":""},{"label":"keep","chapter":"end","time":4.000000039115548,"at":3.91155481338501e-8,"voice":1.737959,"limit":0.12,"caption":"核对观测结果。"},{"label":"loop","chapter":"intro","time":0.03333342634141445,"at":0.03333342634141445,"voice":0.017699,"limit":0.04,"caption":"观察地球的自转。"},{"label":"expand","chapter":"end","time":4.016666706651449,"at":0.016666706651449203,"voice":0.017699,"limit":0.12,"caption":"核对观测结果。"},{"label":"loop","chapter":"intro","time":0.03333342634141445,"at":0.03333342634141445,"voice":0.013658,"limit":0.04,"caption":"观察地球的自转。"},{"label":"keep","chapter":"end","time":4.016666706651449,"at":0.016666706651449203,"voice":0.013658,"limit":0.12,"caption":"核对观测结果。"},{"label":"loop","chapter":"intro","time":0.016666758805513382,"at":0.016666758805513382,"voice":0.018026,"limit":0.04,"caption":"观察地球的自转。"},{"label":"expand","chapter":"end","time":4.016666706651449,"at":0.016666706651449203,"voice":0.018026,"limit":0.12,"caption":"核对观测结果。"},{"label":"loop","chapter":"intro","time":0.03333342634141445,"at":0.03333342634141445,"voice":0.012891,"limit":0.04,"caption":"观察地球的自转。"}],"signals":["start","end"],"paths":{"keep":[["intro","point","choice","keep","end","intro"],[["summary","start"],["summary","end"],["words","start"],["voice","start"]]],"expand":[["intro","point","choice","expand","end","intro"],[["summary","start"],["summary","end"],["words","start"],["voice","start"]]]}}
+# Subtest: 05-A2 release preserves the lettering state and changes its trajectory with mass and damping
+ok 6 - 05-A2 release preserves the lettering state and changes its trajectory with mass and damping
+  ---
+  duration_ms: 2125.8925
+  type: 'test'
+  ...
+# {"dt":0.01666666753590107,"baseline":[[0.5411620140075684,0.7627285122871399],[0.5456238985061646,0.2677147686481476],[-0.06962290406227112,-0.27827897667884827]],"heavy":[[0.5640841722488403,2.496293067932129],[0.6013980507850647,2.2388312816619873],[0.28616172075271606,-2.027050256729126]],"damped":[[0.5411620140075684,0.7627285122871399],[0.5450014472007751,0.23036710917949677],[0.14134517312049866,-0.49385151267051697]]}
+# Subtest: 01-A3 real font fallback, paragraph geometry, exact number reflow, word/line staggering and spatial motion
+ok 7 - 01-A3 real font fallback, paragraph geometry, exact number reflow, word/line staggering and spatial motion
+  ---
+  duration_ms: 1289.003417
+  type: 'test'
+  ...
+# {"info":{"missing":{"code":"MISSING_GLYPH","object":"missing","reason":"包含替换字符或内嵌子集没有覆盖的字符","help":"补齐字库子集或声明备用字体","bounds":[48,8,35.56,29],"chapter":0,"time":1,"missing":["Ω"]},"from":"¥-1,234.500 元","to":"¥-9,007,199,254,740,993.123456 元","start":139.75,"initial":139.75,"middle":234.125,"end":328.484375,"words":[0.5,0],"lines":[0.5,0.5,0,0],"path":"perspective(900px) translate3d(80px, 14px, 8px) rotate(0deg) scale(1)","finish":"perspective(900px) translate3d(120px, -6px, 0px) rotate(0deg) scale(1)","indent":40,"leading":"30px","stable":true},"fonts":[{"familyName":"Helvetica","postScriptName":"Helvetica","isCustomFont":false,"glyphCount":1},{"familyName":"Tide SC","postScriptName":"TideSC-Regular","isCustomFont":true,"glyphCount":1}]}
+# Subtest: 01.02.08 live paragraph fragments wrap around an image and chart at two widths
+ok 8 - 01.02.08 live paragraph fragments wrap around an image and chart at two widths
+  ---
+  duration_ms: 1851.258625
+  type: 'test'
+  ...
+# [{"id":"image","width":960,"box":[204,140],"lines":6,"beside":6,"clear":true},{"id":"chart","width":960,"box":[204,140],"lines":6,"beside":6,"clear":true},{"id":"image","width":488,"box":[204,140],"lines":12,"beside":6,"clear":true},{"id":"chart","width":488,"box":[204,140],"lines":12,"beside":6,"clear":true}]
+# Subtest: 01.02.08 a moving projected model rewraps existing text on either side and releases its space
+ok 9 - 01.02.08 a moving projected model rewraps existing text on either side and releases its space
+  ---
+  duration_ms: 1169.002667
+  type: 'test'
+  ...
+# [{"rect":[0.02,0.1,0.33,0.2],"beside":5,"lines":15,"left":344,"right":945.03125,"clear":true},{"rect":[0.64,0.05,0.31,0.28],"beside":7,"lines":16,"left":0,"right":601.03125,"clear":true},{"rect":[1.1,0.1,0.25,0.2],"beside":5,"lines":12,"left":0,"right":949.21875,"clear":true}]
+# Subtest: V05 offline city route, structural replacement, lighting, optical media and shared lettering / particle finish
+ok 10 - V05 offline city route, structural replacement, lighting, optical media and shared lettering / particle finish
+  ---
+  duration_ms: 6221.0915
+  type: 'test'
+  ...
+# V05 [{"chapter":"bay","eye":[35,31,77],"annotation":true,"instances":506,"triangles":61862,"draws":24,"nodes":93,"trianglesTotal":156784,"medianMs":7.1,"maxMs":12.8},{"chapter":"terrace","eye":[-21,12,45],"annotation":false,"instances":392,"triangles":48910,"draws":24,"nodes":85,"trianglesTotal":165504,"medianMs":5.5,"maxMs":12.1},{"chapter":"foyer","eye":[0,2.549999952316284,18],"annotation":true,"instances":268,"triangles":28600,"draws":22,"nodes":93,"trianglesTotal":143886,"medianMs":4.9,"maxMs":12.9},{"chapter":"detail","eye":[0,2.3399999141693115,7.829999923706055],"annotation":true,"instances":210,"triangles":29440,"draws":23,"nodes":75,"trianglesTotal":113176,"medianMs":5,"maxMs":11.9}]
+# route repeat mean absolute pixel delta [0,0,0,0] GPU arena bytes 630720,630720,630720,630720
+# 03-A5 {"model":13893,"text":675,"beads":216}
+# Subtest: film: source edits alone change simulation and picture
+ok 11 - film: source edits alone change simulation and picture
+  ---
+  duration_ms: 7130.278041
+  type: 'test'
+  ...
+# Subtest: game: source edits alone change simulation and picture
+ok 12 - game: source edits alone change simulation and picture
+  ---
+  duration_ms: 7315.924875
+  type: 'test'
+  ...
+# Subtest: M5 isolated local compilation, late result, invalid ABI, asset, contract, rollback and repeated switches
+ok 13 - M5 isolated local compilation, late result, invalid ABI, asset, contract, rollback and repeated switches
+  ---
+  duration_ms: 4620.906375
+  type: 'test'
+  ...
+# [{"status":"applied","id":"2b3764bc-5dc1-4605-90c4-041ebaa4b892","revision":1,"step":40,"output":{"count":3}},{"revision":1,"active":"经营预算关系","workers":1,"previous":null,"pending":null,"lastFailure":null,"output":{"count":3},"migrated":{"t":0.6666667014360428,"a0":1500,"a1":1200,"a2":300}},[]]
+# {"compileTicks":26,"certificates":50,"counts":[2,2,2,2,2,2,2,2,2,2],"restored":{"revision":14,"active":null,"workers":0,"previous":null,"pending":null,"lastFailure":null}}
+# Subtest: every shot renders a lit, detailed image on a hardware adapter
+ok 14 - every shot renders a lit, detailed image on a hardware adapter
+  ---
+  duration_ms: 11171.541209
+  type: 'test'
+  ...
+# Subtest: the same film time gives the same pixels whether played, paused or sought
+ok 15 - the same film time gives the same pixels whether played, paused or sought
+  ---
+  duration_ms: 937.685166
+  type: 'test'
+  ...
+# Subtest: live playback, Space, arrows and the scrub bar work with real input
+ok 16 - live playback, Space, arrows and the scrub bar work with real input
+  ---
+  duration_ms: 1367.941833
+  type: 'test'
+  ...
+# Subtest: a frame whose inputs did not change costs no GPU work and stays on screen; any change draws again
+ok 17 - a frame whose inputs did not change costs no GPU work and stays on screen; any change draws again
+  ---
+  duration_ms: 1790.497042
+  type: 'test'
+  ...
+# Subtest: a trap shows the source position; restarting recovers
+ok 18 - a trap shows the source position; restarting recovers
+  ---
+  duration_ms: 642.408125
+  type: 'test'
+  ...
+# Subtest: losing the GPU device rebuilds the renderer and keeps the program state
+ok 19 - losing the GPU device rebuilds the renderer and keeps the program state
+  ---
+  duration_ms: 835.327125
+  type: 'test'
+  ...
+# Subtest: an even floor shades smoothly at 1080p: occlusion draws no bands on slanted surfaces
+ok 20 - an even floor shades smoothly at 1080p: occlusion draws no bands on slanted surfaces
+  ---
+  duration_ms: 925.911041
+  type: 'test'
+  ...
+# Subtest: only inputs to displacement invalidate the shadow and depth caches
+ok 21 - only inputs to displacement invalidate the shadow and depth caches
+  ---
+  duration_ms: 1109.218833
+  type: 'test'
+  ...
+# Subtest: per-instance colour keeps depth unless a transform or tint-driven position moves
+ok 22 - per-instance colour keeps depth unless a transform or tint-driven position moves
+  ---
+  duration_ms: 902.47025
+  type: 'test'
+  ...
+# Subtest: animated fog only rebuilds the camera depth passes when it drives shafts
+ok 23 - animated fog only rebuilds the camera depth passes when it drives shafts
+  ---
+  duration_ms: 868.936875
+  type: 'test'
+  ...
+# Subtest: keys roll the ball, dragging turns the camera, the wheel zooms, a click pulses
+ok 24 - keys roll the ball, dragging turns the camera, the wheel zooms, a click pulses
+  ---
+  duration_ms: 6934.312625
+  type: 'test'
+  ...
+# Subtest: a player that steers toward whatever mote is nearest scores points
+ok 25 - a player that steers toward whatever mote is nearest scores points
+  ---
+  duration_ms: 4079.263709
+  type: 'test'
+  ...
+# Subtest: R restores the opening state exactly
+ok 26 - R restores the opening state exactly
+  ---
+  duration_ms: 29.805167
+  type: 'test'
+  ...
+# Subtest: sudden camera jumps: culled and unculled frames are pixel-identical in the very next frame
+ok 27 - sudden camera jumps: culled and unculled frames are pixel-identical in the very next frame
+  ---
+  duration_ms: 1678.7935
+  type: 'test'
+  ...
+# Subtest: browser and headless runs agree bit for bit on the same input log
+ok 28 - browser and headless runs agree bit for bit on the same input log
+  ---
+  duration_ms: 480.766375
+  type: 'test'
+  ...
+# Subtest: offline WebGPU samples a baked emitter, occluded by a non-rendered wall, without a mirror pass
+ok 29 - offline WebGPU samples a baked emitter, occluded by a non-rendered wall, without a mirror pass
+  ---
+  duration_ms: 1960.50675
+  type: 'test'
+  ...
+# Subtest: a changing lamp behind a face reaches it through a diffuse reflector and leaves no stale light
+ok 30 - a changing lamp behind a face reaches it through a diffuse reflector and leaves no stale light
+  ---
+  duration_ms: 1451.936042
+  type: 'test'
+  ...
+# Subtest: surface response under analytic lighting, thin contact shadow and signed bump slopes
+ok 31 - surface response under analytic lighting, thin contact shadow and signed bump slopes
+  ---
+  duration_ms: 1738.845542
+  type: 'test'
+  ...
+# [186.3125,186.75,186.75,186.75,162.6875,74.9375,132.625,0,150.125,0,246.75,0]
+# Subtest: local reflections follow a changing emitter, layer attenuation is spectral and the sky remains available
+ok 32 - local reflections follow a changing emitter, layer attenuation is spectral and the sky remains available
+  ---
+  duration_ms: 1512.944833
+  type: 'test'
+  ...
+# [[233,0,13],[0,0,216],[111,111,111],[102,102,102],[0,101,101],[233,0,13],[111,111,111],[0,0,216],[0,0,158],[33,156,255],[233,0,13],[51,53,202]]
+# Subtest: one sheet casts from either side and stays visible in front and reflected views
+ok 33 - one sheet casts from either side and stays visible in front and reflected views
+  ---
+  duration_ms: 721.682208
+  type: 'test'
+  ...
+# Subtest: camera, off-screen ray volumes, nested films and the subpixel slope limit
+ok 34 - camera, off-screen ray volumes, nested films and the subpixel slope limit
+  ---
+  duration_ms: 1591.0705
+  type: 'test'
+  ...
+# [[234,0,13],[0,0,216],[234,0,13],[0,0,0],[132,132,131],[156,132,99],[98,131,154],[255,255,255],[0,0,0],[124,123,123],[0,121,121],[0,0,114],[82,147,0],[180,0,3]]
+# Subtest: a vertical mirror shows geometry behind the camera, respects depth and clears on a plane change
+ok 35 - a vertical mirror shows geometry behind the camera, respects depth and clears on a plane change
+  ---
+  duration_ms: 1241.596042
+  type: 'test'
+  ...
+# [[3844,0,0],[3844,0,1332],[0,0,0],[3844,0,1332]]
+# Subtest: offline gearbox: depth, capture, cancellation, material, hand-off, branch, restore and one subsequent event
+ok 36 - offline gearbox: depth, capture, cancellation, material, hand-off, branch, restore and one subsequent event
+  ---
+  duration_ms: 6296.883416
+  type: 'test'
+  ...
+# Subtest: 07-A1 audio, captions, live feedback, seeking and restore on an offline release
+ok 37 - 07-A1 audio, captions, live feedback, seeking and restore on an offline release
+  ---
+  duration_ms: 6594.743625
+  type: 'test'
+  ...
+# {"live":{"media":{"muted":false,"subtitle":"比较方案","events":[{"event":"start","id":"room","time":0},{"event":"start","id":"voice","time":0}],"tracks":[{"id":"voice","active":true,"blocked":false,"paused":false,"time":0.47523,"peak":0.06855367535901069,"drift":0.05841636114883425,"error":null},{"id":"room","active":true,"blocked":false,"paused":false,"time":0.486754,"peak":0.06778734289491177,"drift":0.046907361148834203,"error":null},{"id":"fx","active":false,"blocked":false,"paused":true,"time":0,"peak":0,"drift":null,"error":null},{"id":"caption","active":false,"blocked":false,"peak":0,"drift":null,"error":null}]},"time":0.5333333611488342},"paused":{"media":{"muted":false,"subtitle":"比较方案","events":[{"event":"start","id":"room","time":0},{"event":"start","id":"voice","time":0}],"tracks":[{"id":"voice","active":true,"blocked":false,"paused":true,"time":0.533333,"peak":0.06855367535901069,"drift":3.6114883428250977e-7,"error":null},{"id":"room","active":true,"blocked":false,"paused":true,"time":0.533333,"peak":0.06778734289491177,"drift":3.6114883428250977e-7,"error":null},{"id":"fx","active":false,"blocked":false,"paused":true,"time":0,"peak":0,"drift":null,"error":null},{"id":"caption","active":false,"blocked":false,"peak":0,"drift":null,"error":null}]},"time":0.5333333611488342},"restored":{"media":{"muted":false,"subtitle":"比较方案","events":[{"event":"start","id":"room","time":0},{"event":"start","id":"voice","time":0},{"event":"start","id":"fx","time":1.5},{"event":"start","id":"caption","time":5.3},{"event":"end","id":"fx","time":5.3},{"event":"end","id":"voice","time":5.3},{"event":"start","id":"spoken","time":5.3},{"event":"end","id":"caption","time":0.5333333611488342},{"event":"start","id":"voice","time":0.5333333611488342}],"tracks":[{"id":"voice","active":true,"blocked":false,"paused":true,"time":0.533333,"peak":0.06855367535901069,"drift":3.6114883428250977e-7,"error":null},{"id":"room","active":true,"blocked":false,"paused":true,"time":0.533333,"peak":0.06778734289491177,"drift":3.6114883428250977e-7,"error":null},{"id":"fx","active":false,"blocked":false,"paused":true,"time":0.5,"peak":0,"drift":0,"error":null},{"id":"caption","active":false,"blocked":false,"peak":0,"drift":null,"error":null}]},"time":0.5333333611488342}}
+# Subtest: single-interface transmission respects distance, refraction, foreground and mixed layers
+ok 38 - single-interface transmission respects distance, refraction, foreground and mixed layers
+  ---
+  duration_ms: 927.467959
+  type: 'test'
+  ...
+# {"white":[[211,211,211],[210,210,210],[198,205,209],[131,176,204],[209,208,207],[0,0,0],[211,211,211]],"card":[44,44,44],"display":[137,160,186],"front":[233,0,13]}
+# Subtest: bounded noncaster movement matches full AO and shafts, even when crossing the near plane
+ok 39 - bounded noncaster movement matches full AO and shafts, even when crossing the near plane
+  ---
+  duration_ms: 1986.240042
+  type: 'test'
+  ...
+# Subtest: a broken interface leaves open samples transparent and keeps intervening depth
+ok 40 - a broken interface leaves open samples transparent and keeps intervening depth
+  ---
+  duration_ms: 1745.709
+  type: 'test'
+  ...
+# Subtest: moving, removed and returning casters leave no shadow outside their bounds
+ok 41 - moving, removed and returning casters leave no shadow outside their bounds
+  ---
+  duration_ms: 1762.36975
+  type: 'test'
+  ...
+# Subtest: eye-segment absorption works without a visible interface, preserves the HUD and clears on exit
+ok 42 - eye-segment absorption works without a visible interface, preserves the HUD and clears on exit
+  ---
+  duration_ms: 1181.687084
+  type: 'test'
+  ...
+# {"near":[134,173,185],"far":[0,111,166],"dry":[192,192,192],"overlay":[149,203,245]}
+# Subtest: underwater exit transmits the sky inside the Snell cone and reflects beyond it
+ok 43 - underwater exit transmits the sky inside the Snell cone and reflects beyond it
+  ---
+  duration_ms: 2436.139375
+  type: 'test'
+  ...
+# {"normal":214,"grazing":0}
+# Subtest: refraction backdrop matches the live shader across sky uniforms, camera changes and cache reuse
+ok 44 - refraction backdrop matches the live shader across sky uniforms, camera changes and cache reuse
+  ---
+  duration_ms: 3086.853083
+  type: 'test'
+  ...
+# Subtest: reflected atmosphere joins the horizon without fogging a clear near field
+ok 45 - reflected atmosphere joins the horizon without fogging a clear near field
+  ---
+  duration_ms: 2418.000959
+  type: 'test'
+  ...
+# {"sky":197,"horizon":197,"near":7}
+# Subtest: a particulate medium scatters toward the viewer with a reversible light direction
+ok 46 - a particulate medium scatters toward the viewer with a reversible light direction
+  ---
+  duration_ms: 1355.321083
+  type: 'test'
+  ...
+# {"forward":162,"backward":12,"positive":255,"negative":255}
+# Subtest: offline type and SVG are actual masks with transparent holes
+ok 47 - offline type and SVG are actual masks with transparent holes
+  ---
+  duration_ms: 2383.91175
+  type: 'test'
+  ...
+# Subtest: V01 real GPU, seven chapters, title swap, physical drag and recovery, lens disassembly and chart data
+ok 48 - V01 real GPU, seven chapters, title swap, physical drag and recovery, lens disassembly and chart data
+  ---
+  duration_ms: 3302.2575
+  type: 'test'
+  ...
+# {"held":{"lettering":[0.7349356412887573,0.015472328290343285,0],"speed":[-0.0650314912199974,-0.0013690722407773137,0],"opened":0,"held":true},"released":{"lettering":[0.7104697823524475,0.014957258477807045,0],"speed":[-0.9399092197418213,-0.01978755183517933,0],"opened":0,"held":false},"rebound":-0.12233226001262665,"light":160,"change":20.343}
+# Subtest: V04 offline: scrub, branch from S0, modify after release, restore, answer twice and compare event order
+ok 49 - V04 offline: scrub, branch from S0, modify after release, restore, answer twice and compare event order
+  ---
+  duration_ms: 3787.856875
+  type: 'test'
+  ...
+# Subtest: offline patches on WebGPU, cached levels, folds, reflection, input and device recovery
+ok 50 - offline patches on WebGPU, cached levels, folds, reflection, input and device recovery
+  ---
+  duration_ms: 6242.491041
+  type: 'test'
+  ...
+# Subtest: crossing each parametric level keeps normals and UV detail continuous on screen
+ok 51 - crossing each parametric level keeps normals and UV detail continuous on screen
+  ---
+  duration_ms: 1523.422917
+  type: 'test'
+  ...
+# Subtest: 05.01.07 + .09: native slider above gearbox routes clicks, double clicks and drags exclusively
+ok 52 - 05.01.07 + .09: native slider above gearbox routes clicks, double clicks and drags exclusively
+  ---
+  duration_ms: 4182.754458
+  type: 'test'
+  ...
+# {"at":[527,331],"events":["pointerdown","pointerup","click"],"path":["field-speed","speed","DIV","SECTION","story","stage","BODY","HTML","\#document","window"],"phases":[1,2,3]}
+# {"at":[527,331],"events":["pointerdown","pointerup","click","pointerdown","pointerup","click","dblclick"],"path":["field-speed","speed","DIV","SECTION","story","stage","BODY","HTML","\#document","window"],"phases":[1,2,3]}
+# {"at":[527,331],"events":["pointerdown","pointermove","pointerup","click"],"path":["field-speed","speed","DIV","SECTION","story","stage","BODY","HTML","\#document","window"],"phases":[1,2,3]}
+# {"at":[527,331],"events":["pointerdown","pointerup","click"],"path":["gpu","stage","BODY","HTML","\#document","window"],"phases":[1,2,3]}
+# {"at":[527,331],"events":["pointerdown","pointermove","pointerup","click"],"path":["gpu","stage","BODY","HTML","\#document","window"],"phases":[1,2,3]}
+# {"at":[527,331],"events":["pointerdown","pointerup","click","pointerdown","pointerup","click","dblclick"],"path":["gpu","stage","BODY","HTML","\#document","window"],"phases":[1,2,3]}
+# {"rpm":30,"reduced":24,"positions":[0.9534507393836975,0,0],"actions":3,"activePart":1}
+# Subtest: signed vector playback accepts keys and public ports without inspector or GPU
+ok 53 - signed vector playback accepts keys and public ports without inspector or GPU
+  ---
+  duration_ms: 1708.055042
+  type: 'test'
+  ...
+# Subtest: signed release draws interactive GPU content and preserves the public surface
+ok 54 - signed release draws interactive GPU content and preserves the public surface
+  ---
+  duration_ms: 5417.251958
+  type: 'test'
+  ...
+# Subtest: independent hinge and extension of a flat mechanical blade change actual GPU pixels offline
+ok 55 - independent hinge and extension of a flat mechanical blade change actual GPU pixels offline
+  ---
+  duration_ms: 1900.635708
+  type: 'test'
+  ...
+# Subtest: P0-04.03 ten bounded effects animate, rewind and remain usable offline
+ok 56 - P0-04.03 ten bounded effects animate, rewind and remain usable offline
+  ---
+  duration_ms: 3752.536291
+  type: 'test'
+  ...
+# 04.03 effect / instances / % changed [["dust",512,12.561],["flame",512,4.705],["rain",512,8.937],["snow",512,11.643],["sand",512,30.937],["shards",512,11.138],["pulse",303,7.595],["blast",1024,40.423],["network",235,0.754],["reform",512,22.468]]
+# Subtest: 04-A1 all seven scene boundaries, source swaps, empty budget rejection, low and high budgets
+ok 57 - 04-A1 all seven scene boundaries, source swaps, empty budget rejection, low and high budgets
+  ---
+  duration_ms: 7012.960625
+  type: 'test'
+  ...
+# 04-A1 endpoint deltas [0,0,0,0,0,0,0]
+# 04-A1 640x360 frame times ms [{"instances":128,"median":4.8,"max":8.5},{"instances":1536,"median":4.7,"max":10.9}]
+# Subtest: 01-A4 offline moving title follows the projected anchor without a second copy
+ok 58 - 01-A4 offline moving title follows the projected anchor without a second copy
+  ---
+  duration_ms: 3315.168542
+  type: 'test'
+  ...
+# Subtest: 03.02.09 a PNG drives real vertex displacement, with flat and bounded reproducible endpoints
+ok 59 - 03.02.09 a PNG drives real vertex displacement, with flat and bounded reproducible endpoints
+  ---
+  duration_ms: 2846.203041
+  type: 'test'
+  ...
+# Subtest: static zero cone and blur omit optional bindings and shaders, invalid spot axis is diagnosed
+ok 60 - static zero cone and blur omit optional bindings and shaders, invalid spot axis is diagnosed
+  ---
+  duration_ms: 387.668667
+  type: 'test'
+  ...
+# Subtest: spot follows its aim while camera focus resolves the same striped surface
+ok 61 - spot follows its aim while camera focus resolves the same striped surface
+  ---
+  duration_ms: 1879.076167
+  type: 'test'
+  ...
+# Subtest: M2 V02 B1-B4 on an offline release with only public operations and visible labels
+ok 62 - M2 V02 B1-B4 on an offline release with only public operations and visible labels
+  ---
+  duration_ms: 1412.657542
+  type: 'test'
+  ...
+# Subtest: release shows first input and dynamic output, clears overrides on restore
+ok 63 - release shows first input and dynamic output, clears overrides on restore
+  ---
+  duration_ms: 1304.662875
+  type: 'test'
+  ...
+# Subtest: 06.04.02 + .07 one selected datum drives geometry, material, particles and text atomically
+ok 64 - 06.04.02 + .07 one selected datum drives geometry, material, particles and text atomically
+  ---
+  duration_ms: 2759.884417
+  type: 'test'
+  ...
+# Subtest: light feature layout never adds a dark scrim under dark navigation and copy
+ok 65 - light feature layout never adds a dark scrim under dark navigation and copy
+  ---
+  duration_ms: 1693.90325
+  type: 'test'
+  ...
+# Subtest: HTTP refinement is demand-driven, tolerant of a missing page and identical to offline
+ok 66 - HTTP refinement is demand-driven, tolerant of a missing page and identical to offline
+  ---
+  duration_ms: 10963.946416
+  type: 'test'
+  ...
+# {"initial":{"total":44,"requested":5,"ready":0,"bytes":0,"failed":0},"refined":{"total":44,"requested":44,"ready":44,"bytes":384805,"failed":0},"htmlBytes":4222327,"offlineBytes":4735374,"detailBytes":384805}
+# {"samples":[{"drawn":true,"max":0},{"drawn":true,"max":0},{"drawn":true,"max":0},{"drawn":true,"max":0},{"drawn":true,"max":0},{"drawn":false,"max":0}],"settled":{"meanAbs":0,"pctOver16":0,"max":0,"psnr":null}}
+# Subtest: colour chart, alpha, coverage behind glass, depth, pass pruning and offline image validation
+ok 67 - colour chart, alpha, coverage behind glass, depth, pass pruning and offline image validation
+  ---
+  duration_ms: 2136.398875
+  type: 'test'
+  ...
+# {"name":"direct","max":0,"mae":0,"alpha":255,"mode":"direct","hud":"UI"}
+# {"name":"mixed","max":1,"mae":0.026041666666666668,"alpha":255,"mode":"mixed","hud":"UI"}
+# {"name":"alpha","max":1,"mae":0.01953125,"alpha":128,"mode":"direct","hud":"UI"}
+# Subtest: shared paint targets, independent updates, external frames, visibility and teardown
+ok 68 - shared paint targets, independent updates, external frames, visibility and teardown
+  ---
+  duration_ms: 2270.051541
+  type: 'test'
+  ...
+# {"out":[[1,1,0],[2,1,0],[3,2,0],[3,2,0],[3,2,1],[3,2,2]],"images":[[1,1,1,1,1,1],[1,1,1,1,1,1],[1,1,1,1,1,1],[1,1,1,1,1,1],[1,1,1,1,1,1],[1,1,1,1,1,1]],"total":7649136,"off":138312497,"on":136286000,"frame":140402960,"restored":136286000,"rejected":3,"freed":true,"unused":0,"allocated":2073600,"sent":2073600,"cleared":[0,2073600]}
+# Subtest: standalone pages work offline, with live controls and no uploads while paused
+ok 69 - standalone pages work offline, with live controls and no uploads while paused
+  ---
+  duration_ms: 3878.058584
+  type: 'test'
+  ...
+# Subtest: resident vectors preserve paint order, update native text only on change and release resources
+ok 70 - resident vectors preserve paint order, update native text only on change and release resources
+  ---
+  duration_ms: 1155.398458
+  type: 'test'
+  ...
+# Subtest: projected density follows the largest visible use and avoids reallocation near the boundary
+ok 71 - projected density follows the largest visible use and avoids reallocation near the boundary
+  ---
+  duration_ms: 2018.628
+  type: 'test'
+  ...
+# Subtest: a hidden magnified canvas yields its budget to the next visible one, in either order
+ok 72 - a hidden magnified canvas yields its budget to the next visible one, in either order
+  ---
+  duration_ms: 1412.250625
+  type: 'test'
+  ...
+# Subtest: dirty RGBA updates merge before display, keep old pixels and never sample stale mips
+ok 73 - dirty RGBA updates merge before display, keep old pixels and never sample stale mips
+  ---
+  duration_ms: 1710.575833
+  type: 'test'
+  ...
+# Subtest: rounded surfaces keep straight corners and upload only changing glyph runs
+ok 74 - rounded surfaces keep straight corners and upload only changing glyph runs
+  ---
+  duration_ms: 2080.961834
+  type: 'test'
+  ...
+# Subtest: GPU query span follows actual work through paint, mip, geometry and single-pass frames
+ok 75 - GPU query span follows actual work through paint, mip, geometry and single-pass frames
+  ---
+  duration_ms: 2090.54625
+  type: 'test'
+  ...
+# Subtest: dynamic paint filters sRGB in linear light and keeps straight alpha down to one pixel
+ok 76 - dynamic paint filters sRGB in linear light and keeps straight alpha down to one pixel
+  ---
+  duration_ms: 1237.066
+  type: 'test'
+  ...
+# Subtest: dirty mip regions match full regeneration at every level of an odd-sized texture
+ok 77 - dirty mip regions match full regeneration at every level of an odd-sized texture
+  ---
+  duration_ms: 1843.029333
+  type: 'test'
+  ...
+# Subtest: canvas and bitmap damage uses matching source and destination origins across hidden frames
+ok 78 - canvas and bitmap damage uses matching source and destination origins across hidden frames
+  ---
+  duration_ms: 1961.303416
+  type: 'test'
+  ...
+# Subtest: subpixel chart marks integrate the pixel footprint at centres and edges
+ok 79 - subpixel chart marks integrate the pixel footprint at centres and edges
+  ---
+  duration_ms: 1783.214875
+  type: 'test'
+  ...
+# Subtest: PBR import keeps data linear and transforms normal maps under UV rotation and reflection
+ok 80 - PBR import keeps data linear and transforms normal maps under UV rotation and reflection
+  ---
+  duration_ms: 1718.286
+  type: 'test'
+  ...
+# [[225,225,237],[136,136,237],[136,225,237],[188,188,255],[225,225,237],[59,203,240],[59,203,240],[188,255,0],[115,41,170],[225,225,237]]
+# Subtest: shared samplers survive changes of texture page across twenty materials
+ok 81 - shared samplers survive changes of texture page across twenty materials
+  ---
+  duration_ms: 779.29675
+  type: 'test'
+  ...
+# [[0,188,0],[13,188,0],[26,188,0],[38,188,0],[51,188,0],[64,188,0],[77,188,0],[89,188,0],[102,188,0],[115,188,0],[128,188,0],[140,188,0],[153,188,0],[166,188,0],[178,188,0],[191,188,0],[204,188,0],[217,188,0],[229,188,0],[242,188,0]]
+# Subtest: a mirror sees the same material pages as the camera, including off-screen textures
+ok 82 - a mirror sees the same material pages as the camera, including off-screen textures
+  ---
+  duration_ms: 1237.417667
+  type: 'test'
+  ...
+# Subtest: wide static maps negotiate device dimensions, preserve split sizes and accept linear base colour
+ok 83 - wide static maps negotiate device dimensions, preserve split sizes and accept linear base colour
+  ---
+  duration_ms: 98.629959
+  type: 'test'
+  ...
+# Subtest: both published material recipes compile and draw without host extensions
+ok 84 - both published material recipes compile and draw without host extensions
+  ---
+  duration_ms: 1347.304791
+  type: 'test'
+  ...
+# Subtest: a minified packed PBR set preserves slope variance, linear masks and its offline restart
+ok 85 - a minified packed PBR set preserves slope variance, linear masks and its offline restart
+  ---
+  duration_ms: 1311.639458
+  type: 'test'
+  ...
+# {"expected":[175,124,156],"rgb":[175,124,156]}
+# {"expected":[175,124,156],"rgb":[175,124,156]}
+# Subtest: successive optical layers, offscreen camera and simulation fields resolve independently
+ok 86 - successive optical layers, offscreen camera and simulation fields resolve independently
+  ---
+  duration_ms: 3786.018541
+  type: 'test'
+  ...
+# layer RGB [[216,216,216],[170,216,215],[145,141,215],[139,139,138],[170,216,215],[216,216,216]]
+# offscreen red pixels [0,0,3022,0,3022]
+# field [[136,0,0],[136,187,0]]
+# independent grids [[224,0,0],[224,224,0]]
+# Subtest: typebook: multilingual paragraphs, embedded type, vertical shaping, curved guide and data-to-chart handoff
+ok 87 - typebook: multilingual paragraphs, embedded type, vertical shaping, curved guide and data-to-chart handoff
+  ---
+  duration_ms: 2025.626417
+  type: 'test'
+  ...
+# {"width":1100,"vertical":"vertical-rl","path":303.8962707519531,"lang":"At the river mouth, two high tides rarely rise to the same mark.","count":10,"codes":[]}
+# {"width":390,"vertical":"vertical-rl","path":303.89434814453125,"lang":"At the river mouth, two high tides rarely rise to the same mark.","count":10,"codes":[]}
+# {"width":1440,"vertical":"vertical-rl","path":344.2369689941406,"lang":"At the river mouth, two high tides rarely rise to the same mark.","count":10,"codes":[]}
+# Subtest: runtime diagnostics cover all nine layout failures and fallback, including a dynamic shift
+ok 88 - runtime diagnostics cover all nine layout failures and fallback, including a dynamic shift
+  ---
+  duration_ms: 1724.524291
+  type: 'test'
+  ...
+# Subtest: volumes on real WebGPU: depth, optical addition, inside, drift, disable, behind camera
+ok 89 - volumes on real WebGPU: depth, optical addition, inside, drift, disable, behind camera
+  ---
+  duration_ms: 2365.558834
+  type: 'test'
+  ...
+# {"red":63,"center":[0,71,108,108,71],"wind":{"meanAbs":14.284,"pctOver16":29.599,"max":156,"psnr":19.68}}
+# Subtest: a vector-only program handles navigation and dragging offline with GPU disabled
+ok 90 - a vector-only program handles navigation and dragging offline with GPU disabled
+  ---
+  duration_ms: 1562.540417
+  type: 'test'
+  ...
+# Subtest: an offline film keeps vector text at the same output size across display scales
+ok 91 - an offline film keeps vector text at the same output size across display scales
+  ---
+  duration_ms: 6423.2015
+  type: 'test'
+  ...
+# Subtest: the packaged game runs locally, takes input and resets
+ok 92 - the packaged game runs locally, takes input and resets
+  ---
+  duration_ms: 4477.971584
+  type: 'test'
+  ...
+# Subtest: Nightport works offline, requires proximity, connects three beacons and restarts
+ok 93 - Nightport works offline, requires proximity, connects three beacons and restarts
+  ---
+  duration_ms: 2823.649708
+  type: 'test'
+  ...
+1..93
+# tests 93
+# suites 0
+# pass 93
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 141587.275292

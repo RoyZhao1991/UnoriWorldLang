@@ -1,0 +1,22 @@
+presentation  [build / fixed tick / view]  离线章节、图表、精确数据与可控叙事
+  presentation {chapters:[{id:"intro",title:"标题",duration:8s}]}    examples/annual/main.wl
+  chapters: chapter[] (required)  unique id, title, duration (0,86400] seconds, nodes, set, wait, next
+  controls: record = {}  input or ledger parameters, min/max/unit or read-only clock binding
+  ledger: file = none  local typed dataset, e.g. "ledger.json"
+  tracks: track[] = []  control, clock (story or simulation), keys [[seconds,value]], mode linear/smooth/step
+  {id,kind:"metric",path:"totals.profit",label,unit}
+  {id,kind:"chart",type:"column",group:"region",measure:"profit",drill:["region","product"]}
+presentation  [build / fixed tick / view]  离线章节、图表、精确数据与可控叙事
+  presentation {chapters:[{id:"intro",title:"标题",duration:8s}]}    examples/annual/main.wl
+  chapters: chapter[] (required)  unique id, title, duration (0,86400] seconds, nodes, set, wait, next
+  controls: record = {}  input or ledger parameters, min/max/unit or read-only clock binding
+  ledger: file = none  local typed dataset, e.g. "ledger.json"
+  tracks: track[] = []  control, clock (story or simulation), keys [[seconds,value]], mode linear/smooth/step
+  {id,kind:"metric",path:"totals.profit",label,unit}
+  {id,kind:"chart",type:"column",group:"region",measure:"profit",drill:["region","product"]}
+No match. Run wl catalog to list modules.
+ok
+No match. Run wl catalog to list modules.
+No match. Run wl catalog to list modules.
+No match. Run wl catalog to list modules.
+ok

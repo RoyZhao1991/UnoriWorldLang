@@ -1,0 +1,1936 @@
+TAP version 13
+# Subtest: adjacent monthly, quarterly, weekly and prior-year growth validate periods before computing
+ok 1 - adjacent monthly, quarterly, weekly and prior-year growth validate periods before computing
+  ---
+  duration_ms: 9.012959
+  type: 'test'
+  ...
+# Subtest: empty table transitions invalidate independent aggregate constants, restore rejects delayed responses
+ok 2 - empty table transitions invalidate independent aggregate constants, restore rejects delayed responses
+  ---
+  duration_ms: 0.343333
+  type: 'test'
+  ...
+# Subtest: every single-column edit matches complete recomputation and leaves unrelated records unchanged
+ok 3 - every single-column edit matches complete recomputation and leaves unrelated records unchanged
+  ---
+  duration_ms: 9.822375
+  type: 'test'
+  ...
+# Subtest: precision and calendar options are checked even before the first data push
+ok 4 - precision and calendar options are checked even before the first data push
+  ---
+  duration_ms: 2.040834
+  type: 'test'
+  ...
+# Subtest: a cross-module assembly produces identical static and moving instances with local transforms
+ok 5 - a cross-module assembly produces identical static and moving instances with local transforms
+  ---
+  duration_ms: 424.433959
+  type: 'test'
+  ...
+# Subtest: hierarchy preserves empty siblings, repeated mounts and object counts without tracing the player
+ok 6 - hierarchy preserves empty siblings, repeated mounts and object counts without tracing the player
+  ---
+  duration_ms: 246.646625
+  type: 'test'
+  ...
+# Subtest: mate aligns displaced sockets, rotated scaled plugs and positions without inverse matrices
+ok 7 - mate aligns displaced sockets, rotated scaled plugs and positions without inverse matrices
+  ---
+  duration_ms: 79.114458
+  type: 'test'
+  ...
+# Subtest: bad mounts fail before shipping, including cycles, effect leaks and lost shear
+ok 8 - bad mounts fail before shipping, including cycles, effect leaks and lost shear
+  ---
+  duration_ms: 245.065583
+  type: 'test'
+  ...
+# Subtest: OBJ preserves split UVs, independently indexed normals and negative references
+ok 9 - OBJ preserves split UVs, independently indexed normals and negative references
+  ---
+  duration_ms: 2.487958
+  type: 'test'
+  ...
+# Subtest: imported hinge simulation advances rigid nodes, skeletal rotation and sparse morph weights independently
+ok 10 - imported hinge simulation advances rigid nodes, skeletal rotation and sparse morph weights independently
+  ---
+  duration_ms: 269.774875
+  type: 'test'
+  ...
+# Subtest: native cubic sweep and loft build indexed caps and reject collapsed paths
+ok 11 - native cubic sweep and loft build indexed caps and reject collapsed paths
+  ---
+  duration_ms: 420.275459
+  type: 'test'
+  ...
+# Subtest: offline material filtering preserves linear energy, flips Y once, and retains variance
+ok 12 - offline material filtering preserves linear energy, flips Y once, and retains variance
+  ---
+  duration_ms: 13.286083
+  type: 'test'
+  ...
+# Subtest: a flared socket meets a saddle with matching tangency and texture coordinates
+ok 13 - a flared socket meets a saddle with matching tangency and texture coordinates
+  ---
+  duration_ms: 351.546125
+  type: 'test'
+  ...
+# Subtest: chart geometry, values and labels: column
+ok 14 - chart geometry, values and labels: column
+  ---
+  duration_ms: 7.911875
+  type: 'test'
+  ...
+# Subtest: chart geometry, values and labels: bar
+ok 15 - chart geometry, values and labels: bar
+  ---
+  duration_ms: 2.397292
+  type: 'test'
+  ...
+# Subtest: chart geometry, values and labels: line
+ok 16 - chart geometry, values and labels: line
+  ---
+  duration_ms: 2.178959
+  type: 'test'
+  ...
+# Subtest: chart geometry, values and labels: area
+ok 17 - chart geometry, values and labels: area
+  ---
+  duration_ms: 0.692333
+  type: 'test'
+  ...
+# Subtest: chart geometry, values and labels: pie
+ok 18 - chart geometry, values and labels: pie
+  ---
+  duration_ms: 0.398666
+  type: 'test'
+  ...
+# Subtest: chart geometry, values and labels: donut
+ok 19 - chart geometry, values and labels: donut
+  ---
+  duration_ms: 0.2035
+  type: 'test'
+  ...
+# Subtest: chart geometry, values and labels: scatter
+ok 20 - chart geometry, values and labels: scatter
+  ---
+  duration_ms: 0.448125
+  type: 'test'
+  ...
+# Subtest: chart geometry, values and labels: bubble
+ok 21 - chart geometry, values and labels: bubble
+  ---
+  duration_ms: 0.981542
+  type: 'test'
+  ...
+# Subtest: chart geometry, values and labels: radar
+ok 22 - chart geometry, values and labels: radar
+  ---
+  duration_ms: 12.183583
+  type: 'test'
+  ...
+# Subtest: chart geometry, values and labels: heatmap
+ok 23 - chart geometry, values and labels: heatmap
+  ---
+  duration_ms: 1.736708
+  type: 'test'
+  ...
+# Subtest: chart geometry, values and labels: waterfall
+ok 24 - chart geometry, values and labels: waterfall
+  ---
+  duration_ms: 3.513542
+  type: 'test'
+  ...
+# Subtest: chart geometry, values and labels: funnel
+ok 25 - chart geometry, values and labels: funnel
+  ---
+  duration_ms: 0.216375
+  type: 'test'
+  ...
+# Subtest: chart geometry, values and labels: sankey
+ok 26 - chart geometry, values and labels: sankey
+  ---
+  duration_ms: 0.921125
+  type: 'test'
+  ...
+# Subtest: chart geometry, values and labels: tree
+ok 27 - chart geometry, values and labels: tree
+  ---
+  duration_ms: 0.514666
+  type: 'test'
+  ...
+# Subtest: chart geometry, values and labels: network
+ok 28 - chart geometry, values and labels: network
+  ---
+  duration_ms: 7.920625
+  type: 'test'
+  ...
+# Subtest: chart geometry, values and labels: flow
+ok 29 - chart geometry, values and labels: flow
+  ---
+  duration_ms: 0.278375
+  type: 'test'
+  ...
+# Subtest: chart geometry, values and labels: timeline
+ok 30 - chart geometry, values and labels: timeline
+  ---
+  duration_ms: 1.971167
+  type: 'test'
+  ...
+# Subtest: chart geometry, values and labels: map
+ok 31 - chart geometry, values and labels: map
+  ---
+  duration_ms: 0.376208
+  type: 'test'
+  ...
+# Subtest: chart geometry, values and labels: table
+ok 32 - chart geometry, values and labels: table
+  ---
+  duration_ms: 0.196583
+  type: 'test'
+  ...
+# Subtest: chart geometry, values and labels: kpi
+ok 33 - chart geometry, values and labels: kpi
+  ---
+  duration_ms: 0.20125
+  type: 'test'
+  ...
+# Subtest: keyed update survives reorders, partial writes, deletion, morph interruptions and drill
+ok 34 - keyed update survives reorders, partial writes, deletion, morph interruptions and drill
+  ---
+  duration_ms: 0.855959
+  type: 'test'
+  ...
+# Subtest: empty data, missing numbers, bad records, cycles and invalid dates leave recoverable state
+ok 35 - empty data, missing numbers, bad records, cycles and invalid dates leave recoverable state
+  ---
+  duration_ms: 1.413792
+  type: 'test'
+  ...
+# Subtest: map with geographic boundaries and filled region uses both layers
+ok 36 - map with geographic boundaries and filled region uses both layers
+  ---
+  duration_ms: 0.641625
+  type: 'test'
+  ...
+# Subtest: Chrome launch recovers once, bounds each stage and reaps only its own temporary profiles
+ok 37 - Chrome launch recovers once, bounds each stage and reaps only its own temporary profiles
+  ---
+  duration_ms: 12747.744583
+  type: 'test'
+  ...
+# Subtest: both example programs check without errors or warnings
+ok 38 - both example programs check without errors or warnings
+  ---
+  duration_ms: 113.726708
+  type: 'test'
+  ...
+# Subtest: rejects: int to float needs a conversion
+ok 39 - rejects: int to float needs a conversion
+  ---
+  duration_ms: 16.250625
+  type: 'test'
+  ...
+# Subtest: rejects: mixed arithmetic
+ok 40 - rejects: mixed arithmetic
+  ---
+  duration_ms: 6.466458
+  type: 'test'
+  ...
+# Subtest: rejects: unknown name with suggestion
+ok 41 - rejects: unknown name with suggestion
+  ---
+  duration_ms: 7.478334
+  type: 'test'
+  ...
+# Subtest: rejects: unknown function
+ok 42 - rejects: unknown function
+  ---
+  duration_ms: 27.588917
+  type: 'test'
+  ...
+# Subtest: rejects: unknown field
+ok 43 - rejects: unknown field
+  ---
+  duration_ms: 35.453625
+  type: 'test'
+  ...
+# Subtest: rejects: missing struct field
+ok 44 - rejects: missing struct field
+  ---
+  duration_ms: 25.974875
+  type: 'test'
+  ...
+# Subtest: rejects: assign to let
+ok 45 - rejects: assign to let
+  ---
+  duration_ms: 8.982375
+  type: 'test'
+  ...
+# Subtest: rejects: assign to parameter
+ok 46 - rejects: assign to parameter
+  ---
+  duration_ms: 24.53025
+  type: 'test'
+  ...
+# Subtest: rejects: shadowing
+ok 47 - rejects: shadowing
+  ---
+  duration_ms: 6.188584
+  type: 'test'
+  ...
+# Subtest: rejects: missing return
+ok 48 - rejects: missing return
+  ---
+  duration_ms: 12.182
+  type: 'test'
+  ...
+# Subtest: rejects: uninitialized variable
+ok 49 - rejects: uninitialized variable
+  ---
+  duration_ms: 5.329167
+  type: 'test'
+  ...
+# Subtest: rejects: constant index out of range
+ok 50 - rejects: constant index out of range
+  ---
+  duration_ms: 5.197791
+  type: 'test'
+  ...
+# Subtest: rejects: array length mismatch
+ok 51 - rejects: array length mismatch
+  ---
+  duration_ms: 12.359209
+  type: 'test'
+  ...
+# Subtest: rejects: constant division by zero
+ok 52 - rejects: constant division by zero
+  ---
+  duration_ms: 3.323292
+  type: 'test'
+  ...
+# Subtest: rejects: view cannot write state
+ok 53 - rejects: view cannot write state
+  ---
+  duration_ms: 10.163
+  type: 'test'
+  ...
+# Subtest: rejects: view cannot write state through a call
+ok 54 - rejects: view cannot write state through a call
+  ---
+  duration_ms: 14.7525
+  type: 'test'
+  ...
+# Subtest: rejects: simulation cannot draw
+ok 55 - rejects: simulation cannot draw
+  ---
+  duration_ms: 5.524125
+  type: 'test'
+  ...
+# Subtest: rejects: GPU code cannot read state
+ok 56 - rejects: GPU code cannot read state
+  ---
+  duration_ms: 29.598875
+  type: 'test'
+  ...
+# Subtest: rejects: GPU code cannot use while
+ok 57 - rejects: GPU code cannot use while
+  ---
+  duration_ms: 7.139875
+  type: 'test'
+  ...
+# Subtest: rejects: GPU code cannot recurse
+ok 58 - rejects: GPU code cannot recurse
+  ---
+  duration_ms: 27.240292
+  type: 'test'
+  ...
+# Subtest: rejects: world cannot read state
+ok 59 - rejects: world cannot read state
+  ---
+  duration_ms: 6.631708
+  type: 'test'
+  ...
+# Subtest: rejects: constants are pure
+ok 60 - rejects: constants are pure
+  ---
+  duration_ms: 5.752792
+  type: 'test'
+  ...
+# Subtest: rejects: constant cycle
+ok 61 - rejects: constant cycle
+  ---
+  duration_ms: 12.048375
+  type: 'test'
+  ...
+# Subtest: rejects: struct contains itself
+ok 62 - rejects: struct contains itself
+  ---
+  duration_ms: 48.114583
+  type: 'test'
+  ...
+# Subtest: rejects: timeline keys must increase
+ok 63 - rejects: timeline keys must increase
+  ---
+  duration_ms: 39.110208
+  type: 'test'
+  ...
+# Subtest: rejects: timeline key past the end
+ok 64 - rejects: timeline key past the end
+  ---
+  duration_ms: 2.57325
+  type: 'test'
+  ...
+# Subtest: rejects: unknown key code
+ok 65 - rejects: unknown key code
+  ---
+  duration_ms: 11.837333
+  type: 'test'
+  ...
+# Subtest: rejects: unknown unit
+ok 66 - rejects: unknown unit
+  ---
+  duration_ms: 24.64325
+  type: 'test'
+  ...
+# Subtest: rejects: wrong argument count
+ok 67 - rejects: wrong argument count
+  ---
+  duration_ms: 12.069958
+  type: 'test'
+  ...
+# Subtest: rejects: mesh used as a value
+ok 68 - rejects: mesh used as a value
+  ---
+  duration_ms: 15.503959
+  type: 'test'
+  ...
+# Subtest: rejects: unknown material
+ok 69 - rejects: unknown material
+  ---
+  duration_ms: 11.116375
+  type: 'test'
+  ...
+# Subtest: rejects: break outside loop
+ok 70 - rejects: break outside loop
+  ---
+  duration_ms: 19.911083
+  type: 'test'
+  ...
+# Subtest: rejects: chained comparison
+ok 71 - rejects: chained comparison
+  ---
+  duration_ms: 5.611833
+  type: 'test'
+  ...
+# Subtest: rejects: unterminated string
+ok 72 - rejects: unterminated string
+  ---
+  duration_ms: 20.411
+  type: 'test'
+  ...
+# Subtest: rejects: event payload mismatch
+ok 73 - rejects: event payload mismatch
+  ---
+  duration_ms: 61.322333
+  type: 'test'
+  ...
+# Subtest: rejects: unknown program setting
+ok 74 - rejects: unknown program setting
+  ---
+  duration_ms: 10.475292
+  type: 'test'
+  ...
+# Subtest: rejects: duplicate definition
+ok 75 - rejects: duplicate definition
+  ---
+  duration_ms: 13.870041
+  type: 'test'
+  ...
+# Subtest: rejects: builtin redefinition
+ok 76 - rejects: builtin redefinition
+  ---
+  duration_ms: 14.118542
+  type: 'test'
+  ...
+# Subtest: rejects: missing module
+ok 77 - rejects: missing module
+  ---
+  duration_ms: 23.275041
+  type: 'test'
+  ...
+# Subtest: rejects: arrays cannot be parameters
+ok 78 - rejects: arrays cannot be parameters
+  ---
+  duration_ms: 16.57075
+  type: 'test'
+  ...
+# Subtest: rejects: library attributes are closed
+ok 79 - rejects: library attributes are closed
+  ---
+  duration_ms: 9.730042
+  type: 'test'
+  ...
+# Subtest: modules: private names, foreign state and import cycles
+ok 80 - modules: private names, foreign state and import cycles
+  ---
+  duration_ms: 74.174334
+  type: 'test'
+  ...
+# Subtest: the parser recovers and reports several independent errors
+ok 81 - the parser recovers and reports several independent errors
+  ---
+  duration_ms: 2.933459
+  type: 'test'
+  ...
+# Subtest: effect errors name the whole call path
+ok 82 - effect errors name the whole call path
+  ---
+  duration_ms: 9.685
+  type: 'test'
+  ...
+# Subtest: warnings: unused locals, unreachable code, ignored results
+ok 83 - warnings: unused locals, unreachable code, ignored results
+  ---
+  duration_ms: 18.045209
+  type: 'test'
+  ...
+# Subtest: the program in docs/LANGUAGE.md compiles without warnings and behaves as described
+ok 84 - the program in docs/LANGUAGE.md compiles without warnings and behaves as described
+  ---
+  duration_ms: 198.596917
+  type: 'test'
+  ...
+# Subtest: a displaced mesh must state its bound
+ok 85 - a displaced mesh must state its bound
+  ---
+  duration_ms: 110.947
+  type: 'test'
+  ...
+# Subtest: compile-time failures in mesh and world blocks point at the source
+ok 86 - compile-time failures in mesh and world blocks point at the source
+  ---
+  duration_ms: 96.248375
+  type: 'test'
+  ...
+# Subtest: the compiler reports what the sky and the shaders can read, through helper functions
+ok 87 - the compiler reports what the sky and the shaders can read, through helper functions
+  ---
+  duration_ms: 228.799625
+  type: 'test'
+  ...
+# Subtest: F01 track held at 25%, disjoint atomic writes, independent time, old handles expire
+ok 88 - F01 track held at 25%, disjoint atomic writes, independent time, old handles expire
+  ---
+  duration_ms: 227.0155
+  type: 'test'
+  ...
+# Subtest: a collapsed entrance is rejected at build time with the actual minimum span and source position
+ok 89 - a collapsed entrance is rejected at build time with the actual minimum span and source position
+  ---
+  duration_ms: 102.268584
+  type: 'test'
+  ...
+# Subtest: structural edits are atomic, move the roof and preserve the parent when the facade changes
+ok 90 - structural edits are atomic, move the roof and preserve the parent when the facade changes
+  ---
+  duration_ms: 6.851375
+  type: 'test'
+  ...
+# Subtest: camera path meets each chapter without jumps and suppresses occluded roof annotations
+ok 91 - camera path meets each chapter without jumps and suppresses occluded roof annotations
+  ---
+  duration_ms: 1.528584
+  type: 'test'
+  ...
+# Subtest: appearance-only, linked and overridden mass, grip, elasticity and drag feed the bead simulation
+ok 92 - appearance-only, linked and overridden mass, grip, elasticity and drag feed the bead simulation
+  ---
+  duration_ms: 3.453792
+  type: 'test'
+  ...
+# Subtest: film: optimized and unoptimized runs are bit-identical under random input
+ok 93 - film: optimized and unoptimized runs are bit-identical under random input
+  ---
+  duration_ms: 6098.12175
+  type: 'test'
+  ...
+# Subtest: game: optimized and unoptimized runs are bit-identical under random input
+ok 94 - game: optimized and unoptimized runs are bit-identical under random input
+  ---
+  duration_ms: 4535.563875
+  type: 'test'
+  ...
+# Subtest: the same seed replays exactly and different input diverges
+ok 95 - the same seed replays exactly and different input diverges
+  ---
+  duration_ms: 921.107958
+  type: 'test'
+  ...
+# Subtest: rendering never changes the simulation
+ok 96 - rendering never changes the simulation
+  ---
+  duration_ms: 1624.042125
+  type: 'test'
+  ...
+# Subtest: physics stays finite, above ground and inside limits for many random players
+ok 97 - physics stays finite, above ground and inside limits for many random players
+  ---
+  duration_ms: 987.109875
+  type: 'test'
+  ...
+# Subtest: flux conserves volume, travels at shallow-water speed and reflects at the closed boundary
+ok 98 - flux conserves volume, travels at shallow-water speed and reflects at the closed boundary
+  ---
+  duration_ms: 294.091333
+  type: 'test'
+  ...
+# Subtest: opposed sources superpose, CFL substeps stay finite at large dt
+ok 99 - opposed sources superpose, CFL substeps stay finite at large dt
+  ---
+  duration_ms: 440.402875
+  type: 'test'
+  ...
+# Subtest: projectiles return to the sampled surface and pause freezes the simulation
+ok 100 - projectiles return to the sampled surface and pause freezes the simulation
+  ---
+  duration_ms: 5770.585125
+  type: 'test'
+  ...
+# Subtest: sampled fields require rectangular grids with bilinear neighbours
+ok 101 - sampled fields require rectangular grids with bilinear neighbours
+  ---
+  duration_ms: 47.961333
+  type: 'test'
+  ...
+# Subtest: gas transports heat, consumes fuel and dissipates without a source
+ok 102 - gas transports heat, consumes fuel and dissipates without a source
+  ---
+  duration_ms: 192.155166
+  type: 'test'
+  ...
+# Subtest: configured modules isolate arrays, dimensions, forcing and independent heat sources
+ok 103 - configured modules isolate arrays, dimensions, forcing and independent heat sources
+  ---
+  duration_ms: 248.48925
+  type: 'test'
+  ...
+# Subtest: a particle stream stays bounded and a second stream can move oppositely
+ok 104 - a particle stream stays bounded and a second stream can move oppositely
+  ---
+  duration_ms: 46.799667
+  type: 'test'
+  ...
+# Subtest: options work on ordinary modules, preserve singleton imports and reject bad inputs
+ok 105 - options work on ordinary modules, preserve singleton imports and reject bad inputs
+  ---
+  duration_ms: 118.034875
+  type: 'test'
+  ...
+# Subtest: 01-A2 metal strokes grow from the particle text and retain two through counters in 星
+ok 106 - 01-A2 metal strokes grow from the particle text and retain two through counters in 星
+  ---
+  duration_ms: 37.440291
+  type: 'test'
+  ...
+# 01-A2 counter areas in scene units squared [0.10465,0.1127]
+# Subtest: 01-A2 solid thickness, recessed front and rear bevels and watertight edges
+ok 107 - 01-A2 solid thickness, recessed front and rear bevels and watertight edges
+  ---
+  duration_ms: 37.169375
+  type: 'test'
+  ...
+# 01-A2 local stroke z layers [-0.039000000804662704,-0.030000001192092896,0.030000001192092896,0.039000000804662704] faces 156 welded edges 234
+# Subtest: 01-A2 all pieces separate and restore the same geometry, counters and material
+ok 108 - 01-A2 all pieces separate and restore the same geometry, counters and material
+  ---
+  duration_ms: 34.006125
+  type: 'test'
+  ...
+# Subtest: 01.04.04 + 05.02.04 letter drag snaps in range, detaches, falls, bounces and returns
+ok 109 - 01.04.04 + 05.02.04 letter drag snaps in range, detaches, falls, bounces and returns
+  ---
+  duration_ms: 1.138208
+  type: 'test'
+  ...
+# {"aligned":[0.25,0.25,0],"released":[0.31999996304512024,0.25,0],"bounce":[-3.388566732406616,1.306774377822876],"returned":[-1.4117107483002655e-10,4.050818291911895e-10,0]}
+# Subtest: catalog lists real public declarations and resolves bilingual queries and aliases
+ok 110 - catalog lists real public declarations and resolves bilingual queries and aliases
+  ---
+  duration_ms: 268.676292
+  type: 'test'
+  ...
+# Subtest: assembly constraints reject bad spacing, diameter, relative pose and non-rigid scale at bake time
+ok 111 - assembly constraints reject bad spacing, diameter, relative pose and non-rigid scale at bake time
+  ---
+  duration_ms: 239.541125
+  type: 'test'
+  ...
+# Subtest: mesh kit rejects thin walls, collapsed sweeps and invalid shoulders
+ok 112 - mesh kit rejects thin walls, collapsed sweeps and invalid shoulders
+  ---
+  duration_ms: 161.370875
+  type: 'test'
+  ...
+# Subtest: quintics reproduce independently sampled 3D polynomials, including second derivatives on both sides of a join
+ok 113 - quintics reproduce independently sampled 3D polynomials, including second derivatives on both sides of a join
+  ---
+  duration_ms: 97.363291
+  type: 'test'
+  ...
+# Subtest: two-axis surface grids keep declared folds, stay ordered and shrink elongated patches
+ok 114 - two-axis surface grids keep declared folds, stay ordered and shrink elongated patches
+  ---
+  duration_ms: 20.709791
+  type: 'test'
+  ...
+# Subtest: manual examples compile, include baked lighting and reject the impossible assembly
+ok 115 - manual examples compile, include baked lighting and reject the impossible assembly
+  ---
+  duration_ms: 1317.455417
+  type: 'test'
+  ...
+# Subtest: annual baseline, S0 rerun, S1 intervention and parallel plan use independent full reference
+ok 116 - annual baseline, S0 rerun, S1 intervention and parallel plan use independent full reference
+  ---
+  duration_ms: 7.963792
+  type: 'test'
+  ...
+# Subtest: all labels, totals, and stable keys agree after replacements, edits, reorder, deletion, insert and undo
+ok 117 - all labels, totals, and stable keys agree after replacements, edits, reorder, deletion, insert and undo
+  ---
+  duration_ms: 2.742833
+  type: 'test'
+  ...
+# Subtest: deterministic replacement series exercises rounding, zero denominators and negative growth
+ok 118 - deterministic replacement series exercises rounding, zero denominators and negative growth
+  ---
+  duration_ms: 18.866959
+  type: 'test'
+  ...
+# Subtest: integer display and decimal text never round-trip through a float
+ok 119 - integer display and decimal text never round-trip through a float
+  ---
+  duration_ms: 1.9325
+  type: 'test'
+  ...
+# Subtest: negative ties, rational intermediates, signed comparisons and cent precision
+ok 120 - negative ties, rational intermediates, signed comparisons and cent precision
+  ---
+  duration_ms: 1.34975
+  type: 'test'
+  ...
+# Subtest: reject unit and period mismatch, cycles, undefined references, invalid dates and type failures before use
+ok 121 - reject unit and period mismatch, cycles, undefined references, invalid dates and type failures before use
+  ---
+  duration_ms: 5.588417
+  type: 'test'
+  ...
+# Subtest: all failures provide a field location and preserve previous data, parameters and version
+ok 122 - all failures provide a field location and preserve previous data, parameters and version
+  ---
+  duration_ms: 1.294542
+  type: 'test'
+  ...
+# Subtest: row and aggregate failures roll back the entire staged transaction
+ok 123 - row and aggregate failures roll back the entire staged transaction
+  ---
+  duration_ms: 0.397958
+  type: 'test'
+  ...
+# Subtest: missing values and empty tables show unavailable results, never fabricated zeroes
+ok 124 - missing values and empty tables show unavailable results, never fabricated zeroes
+  ---
+  duration_ms: 0.45075
+  type: 'test'
+  ...
+# Subtest: CSV quoting, table conversion and JSON import are strict and preserve record identity
+ok 125 - CSV quoting, table conversion and JSON import are strict and preserve record identity
+  ---
+  duration_ms: 1.015959
+  type: 'test'
+  ...
+# Subtest: live data requires contiguous source versions. Offline exploration and guarded resumption do not double count
+ok 126 - live data requires contiguous source versions. Offline exploration and guarded resumption do not double count
+  ---
+  duration_ms: 0.353458
+  type: 'test'
+  ...
+# Subtest: snapshots, branch isolation, diagnostics and delayed responses use only public data
+ok 127 - snapshots, branch isolation, diagnostics and delayed responses use only public data
+  ---
+  duration_ms: 2.8185
+  type: 'test'
+  ...
+# Subtest: a vector page and standalone Wasm retain the same author and project notices
+ok 128 - a vector page and standalone Wasm retain the same author and project notices
+  ---
+  duration_ms: 788.366042
+  type: 'test'
+  ...
+# Subtest: standalone demonstration retains the transformed model and component notices
+ok 129 - standalone demonstration retains the transformed model and component notices
+  ---
+  duration_ms: 11.414416
+  type: 'test'
+  ...
+# Subtest: label_mask masks are surface-only, literal, bounded and interned
+ok 130 - label_mask masks are surface-only, literal, bounded and interned
+  ---
+  duration_ms: 242.383541
+  type: 'test'
+  ...
+# Subtest: all in-range lights survive conservative bins, including bit 31 and coincident centres
+ok 131 - all in-range lights survive conservative bins, including bit 31 and coincident centres
+  ---
+  duration_ms: 9.322875
+  type: 'test'
+  ...
+# Subtest: static visibility reuse observes camera range, shadow activity, resize, reflection and dynamic draws
+ok 132 - static visibility reuse observes camera range, shadow activity, resize, reflection and dynamic draws
+  ---
+  duration_ms: 162.700167
+  type: 'test'
+  ...
+# Subtest: opaque shadow draws share geometry across finishes, but not across displacement or glass
+ok 133 - opaque shadow draws share geometry across finishes, but not across displacement or glass
+  ---
+  duration_ms: 150.995333
+  type: 'test'
+  ...
+# Subtest: stationary volume scatters red across a gap, with absorbing walls and black border
+ok 134 - stationary volume scatters red across a gap, with absorbing walls and black border
+  ---
+  duration_ms: 385.674667
+  type: 'test'
+  ...
+# Subtest: light volume rejects bad stage, order, budget, bounds and negative energy during compilation
+ok 135 - light volume rejects bad stage, order, budget, bounds and negative energy during compilation
+  ---
+  duration_ms: 114.641542
+  type: 'test'
+  ...
+# Subtest: folded environment round trips both hemispheres to within 0.001 texel
+ok 136 - folded environment round trips both hemispheres to within 0.001 texel
+  ---
+  duration_ms: 72.468459
+  type: 'test'
+  ...
+# Subtest: constant zero fog effects can be removed, even through named constants
+ok 137 - constant zero fog effects can be removed, even through named constants
+  ---
+  duration_ms: 94.416
+  type: 'test'
+  ...
+# Subtest: same module basename, struct, material and helper names have distinct final shader symbols
+ok 138 - same module basename, struct, material and helper names have distinct final shader symbols
+  ---
+  duration_ms: 86.343459
+  type: 'test'
+  ...
+# Subtest: a duplicate, or a missing linked stage is rejected without loading the page
+ok 139 - a duplicate, or a missing linked stage is rejected without loading the page
+  ---
+  duration_ms: 0.486375
+  type: 'test'
+  ...
+# Subtest: Surface catalog and physical diagnostics use the declared defaults and bounds
+ok 140 - Surface catalog and physical diagnostics use the declared defaults and bounds
+  ---
+  duration_ms: 132.805625
+  type: 'test'
+  ...
+# Subtest: only shaders using a height expression or mutation need surface derivatives
+ok 141 - only shaders using a height expression or mutation need surface derivatives
+  ---
+  duration_ms: 55.188208
+  type: 'test'
+  ...
+# Subtest: bilinear shadow weights give the interpolated tent for every sub-texel position
+ok 142 - bilinear shadow weights give the interpolated tent for every sub-texel position
+  ---
+  duration_ms: 0.615542
+  type: 'test'
+  ...
+# Subtest: rebuilding a layered material warns about lost channels, preserving its value is silent
+ok 143 - rebuilding a layered material warns about lost channels, preserving its value is silent
+  ---
+  duration_ms: 21.288208
+  type: 'test'
+  ...
+# Subtest: one periodic tube supports independent charts and fibre axes without changing vertices
+ok 144 - one periodic tube supports independent charts and fibre axes without changing vertices
+  ---
+  duration_ms: 371.056083
+  type: 'test'
+  ...
+# Subtest: lighting specialization retains indirect statements and two-sided materials are opt-in
+ok 145 - lighting specialization retains indirect statements and two-sided materials are opt-in
+  ---
+  duration_ms: 190.733708
+  type: 'test'
+  ...
+# Subtest: measured film transmission obeys Beer-Lambert, leaves the base intact and clamps extremes
+ok 146 - measured film transmission obeys Beer-Lambert, leaves the base intact and clamps extremes
+  ---
+  duration_ms: 71.812791
+  type: 'test'
+  ...
+# Subtest: the baked environment response matches independent GGX hemispherical integration
+ok 147 - the baked environment response matches independent GGX hemispherical integration
+  ---
+  duration_ms: 173.0455
+  type: 'test'
+  ...
+# Subtest: spring, gravity and impact conserve direction at one-sided contacts. Revolute ratios use the tooth count
+ok 148 - spring, gravity and impact conserve direction at one-sided contacts. Revolute ratios use the tooth count
+  ---
+  duration_ms: 128.960584
+  type: 'test'
+  ...
+# Subtest: narrow phase resolves tooth tips, gaps and open bores, parallel rays, and rays from inside a box
+ok 149 - narrow phase resolves tooth tips, gaps and open bores, parallel rays, and rays from inside a box
+  ---
+  duration_ms: 46.4775
+  type: 'test'
+  ...
+# Subtest: two intersected parts produce one capture. No rear travel, camera shift, late click or dependence on draw order
+ok 150 - two intersected parts produce one capture. No rear travel, camera shift, late click or dependence on draw order
+  ---
+  duration_ms: 5.214084
+  type: 'test'
+  ...
+# Subtest: fixed travel, gear coupling, assembly transforms and masses survive 2000 mixed input steps
+ok 151 - fixed travel, gear coupling, assembly transforms and masses survive 2000 mixed input steps
+  ---
+  duration_ms: 19.314125
+  type: 'test'
+  ...
+# Subtest: material density changes the drive response while shared components keep their paths
+ok 152 - material density changes the drive response while shared components keep their paths
+  ---
+  duration_ms: 0.674875
+  type: 'test'
+  ...
+# Subtest: identical input logs reproduce component states across both optimizer settings
+ok 153 - identical input logs reproduce component states across both optimizer settings
+  ---
+  duration_ms: 122.3645
+  type: 'test'
+  ...
+# Subtest: the camera spring settles independently after the parts stop, then remains bit-stable
+ok 154 - the camera spring settles independently after the parts stop, then remains bit-stable
+  ---
+  duration_ms: 1.745083
+  type: 'test'
+  ...
+# Subtest: finite, deep and unused media compile to distinct resource sets
+ok 155 - finite, deep and unused media compile to distinct resource sets
+  ---
+  duration_ms: 475.637375
+  type: 'test'
+  ...
+# Subtest: medium catalog, incompatible stages and range diagnostics
+ok 156 - medium catalog, incompatible stages and range diagnostics
+  ---
+  duration_ms: 125.521125
+  type: 'test'
+  ...
+# Subtest: clock-driven noncasters move without invalidating static shadow maps
+ok 157 - clock-driven noncasters move without invalidating static shadow maps
+  ---
+  duration_ms: 140.336292
+  type: 'test'
+  ...
+# Subtest: the agent guide contains compilable examples of both fixed and animated interfaces
+ok 158 - the agent guide contains compilable examples of both fixed and animated interfaces
+  ---
+  duration_ms: 778.773583
+  type: 'test'
+  ...
+# Subtest: wave footprints preserve crosswind detail, rotate with the surface and conserve unresolved power
+ok 159 - wave footprints preserve crosswind detail, rotate with the surface and conserve unresolved power
+  ---
+  duration_ms: 64.041958
+  type: 'test'
+  ...
+# Subtest: wind detail stays continuous and unresolved slope energy survives filtering
+ok 160 - wind detail stays continuous and unresolved slope energy survives filtering
+  ---
+  duration_ms: 154.041208
+  type: 'test'
+  ...
+# Subtest: coverage is an opt-in sample mask, including writes inside a helper
+ok 161 - coverage is an opt-in sample mask, including writes inside a helper
+  ---
+  duration_ms: 349.95125
+  type: 'test'
+  ...
+# Subtest: sheet retracts before detachment across radii, speeds and degenerate contacts
+ok 162 - sheet retracts before detachment across radii, speeds and degenerate contacts
+  ---
+  duration_ms: 283.713333
+  type: 'test'
+  ...
+# Subtest: the spray recipe compiles without adding an optical layer to simulation-only modules
+ok 163 - the spray recipe compiles without adding an optical layer to simulation-only modules
+  ---
+  duration_ms: 491.577167
+  type: 'test'
+  ...
+# Subtest: bubble coverage integrates optical path and vanishes with zero entrainment
+ok 164 - bubble coverage integrates optical path and vanishes with zero entrainment
+  ---
+  duration_ms: 198.225708
+  type: 'test'
+  ...
+# Subtest: the underwater recipe compiles and the static-caster proof distinguishes displaced placed geometry
+ok 165 - the underwater recipe compiles and the static-caster proof distinguishes displaced placed geometry
+  ---
+  duration_ms: 903.682541
+  type: 'test'
+  ...
+# Subtest: pinch-off preserves parcel volume from onset to full separation
+ok 166 - pinch-off preserves parcel volume from onset to full separation
+  ---
+  duration_ms: 209.330125
+  type: 'test'
+  ...
+# Subtest: resolved crest, trough and impact modulate short waves without changing the carrier
+ok 167 - resolved crest, trough and impact modulate short waves without changing the carrier
+  ---
+  duration_ms: 142.814958
+  type: 'test'
+  ...
+# Subtest: scattering is opt-in and cannot accidentally add a refractive capture
+ok 168 - scattering is opt-in and cannot accidentally add a refractive capture
+  ---
+  duration_ms: 264.277833
+  type: 'test'
+  ...
+# Subtest: line, mesh, mask, diagram and data targets preserve extent and area
+ok 169 - line, mesh, mask, diagram and data targets preserve extent and area
+  ---
+  duration_ms: 3.086958
+  type: 'test'
+  ...
+# Subtest: unequal clouds use stable IDs and avoid crossing on mirrored paths
+ok 170 - unequal clouds use stable IDs and avoid crossing on mirrored paths
+  ---
+  duration_ms: 3.397291
+  type: 'test'
+  ...
+# {"before":701250.0706925207,"after":530.9127977839337,"crossings":0}
+# Subtest: endpoint velocities, damped release, collision and budget remapping
+ok 171 - endpoint velocities, damped release, collision and budget remapping
+  ---
+  duration_ms: 243.3275
+  type: 'test'
+  ...
+# Subtest: compiled launch has seven addressable chapters, retained geometry and independent inputs
+ok 172 - compiled launch has seven addressable chapters, retained geometry and independent inputs
+  ---
+  duration_ms: 3229.838959
+  type: 'test'
+  ...
+# Subtest: body impulse uses the impact arm, torque and mass independently of the medium
+ok 173 - body impulse uses the impact arm, torque and mass independently of the medium
+  ---
+  duration_ms: 189.916166
+  type: 'test'
+  ...
+# Subtest: swept entry and exit displace opposite volumes, including a full traversal in one tick
+ok 174 - swept entry and exit displace opposite volumes, including a full traversal in one tick
+  ---
+  duration_ms: 141.416166
+  type: 'test'
+  ...
+# Subtest: buoyancy, rotation, spray retirement and equilibrium for different geometries
+ok 175 - buoyancy, rotation, spray retirement and equilibrium for different geometries
+  ---
+  duration_ms: 327.5745
+  type: 'test'
+  ...
+# Subtest: splash capacity forwarded separately, no state leaks, motion with disabled spray
+ok 176 - splash capacity forwarded separately, no state leaks, motion with disabled spray
+  ---
+  duration_ms: 280.564917
+  type: 'test'
+  ...
+# Subtest: the same current advects foam and the carrier waves, and drags a floating body
+ok 177 - the same current advects foam and the carrier waves, and drags a floating body
+  ---
+  duration_ms: 200.824125
+  type: 'test'
+  ...
+# Subtest: guidance admits natural, damped and strict endpoints, including a moving release
+ok 178 - guidance admits natural, damped and strict endpoints, including a moving release
+  ---
+  duration_ms: 80.709208
+  type: 'test'
+  ...
+# Subtest: baked contours retain holes, separate diagonal islands and wrap independently in either direction
+ok 179 - baked contours retain holes, separate diagonal islands and wrap independently in either direction
+  ---
+  duration_ms: 54.287416
+  type: 'test'
+  ...
+# Subtest: catalog exposes field types and defaults directly from the motion and medium modules
+ok 180 - catalog exposes field types and defaults directly from the motion and medium modules
+  ---
+  duration_ms: 118.122334
+  type: 'test'
+  ...
+# Subtest: the offline sample gathers, locks, releases and replays the very same splash
+ok 181 - the offline sample gathers, locks, releases and replays the very same splash
+  ---
+  duration_ms: 3397.628917
+  type: 'test'
+  ...
+# Subtest: submerged motion couples velocity and depth to conservative surface flux without spray
+ok 182 - submerged motion couples velocity and depth to conservative surface flux without spray
+  ---
+  duration_ms: 88.010292
+  type: 'test'
+  ...
+# Subtest: point contact broad phase matches displaced waterline and extinction follows the same liquid
+ok 183 - point contact broad phase matches displaced waterline and extinction follows the same liquid
+  ---
+  duration_ms: 78.018875
+  type: 'test'
+  ...
+# Subtest: a silent impact sends a pressure wave outward, bounded by available momentum
+ok 184 - a silent impact sends a pressure wave outward, bounded by available momentum
+  ---
+  duration_ms: 104.680959
+  type: 'test'
+  ...
+# Subtest: a tilted cube keeps a roll lever even when the axes have equal length
+ok 185 - a tilted cube keeps a roll lever even when the axes have equal length
+  ---
+  duration_ms: 96.565417
+  type: 'test'
+  ...
+# Subtest: sparse film conserves momentum across cell boundaries, exchanges only local compression and cannot add kinetic energy
+ok 186 - sparse film conserves momentum across cell boundaries, exchanges only local compression and cannot add kinetic energy
+  ---
+  duration_ms: 61.990833
+  type: 'test'
+  ...
+# Subtest: a uniform jet translates without drag from the film grid and only compression is projected
+ok 187 - a uniform jet translates without drag from the film grid and only compression is projected
+  ---
+  duration_ms: 41.716625
+  type: 'test'
+  ...
+# Subtest: re-entry deposits once, interpolates the crossing, then leaves optical mist only
+ok 188 - re-entry deposits once, interpolates the crossing, then leaves optical mist only
+  ---
+  duration_ms: 459.132125
+  type: 'test'
+  ...
+# Subtest: a full mist pool cannot cancel the next ripple or create a second impact
+ok 189 - a full mist pool cannot cancel the next ripple or create a second impact
+  ---
+  duration_ms: 172.214041
+  type: 'test'
+  ...
+# Subtest: rebound follows in-step impact time, rises, settles and never starts a second simulation
+ok 190 - rebound follows in-step impact time, rises, settles and never starts a second simulation
+  ---
+  duration_ms: 143.170417
+  type: 'test'
+  ...
+# Subtest: independent RK4 control across the damping transition, extreme parameters and a change in mid-flight
+ok 191 - independent RK4 control across the damping transition, extreme parameters and a change in mid-flight
+  ---
+  duration_ms: 164.168792
+  type: 'test'
+  ...
+# {"states":648,"maxAbsError":[7.120626520362716e-8,0.0000012937984573690997],"tolerance":[0.000002,0.00002]}
+# Subtest: zero damping conserves energy. Passive damping dissipates energy. Critical and overdamped cases stay positive
+ok 192 - zero damping conserves energy. Passive damping dissipates energy. Critical and overdamped cases stay positive
+  ---
+  duration_ms: 7.504791
+  type: 'test'
+  ...
+# Subtest: piecewise update keeps position and velocity continuous. Scrubbing and play reuse the cached trajectories
+ok 193 - piecewise update keeps position and velocity continuous. Scrubbing and play reuse the cached trajectories
+  ---
+  duration_ms: 1.818834
+  type: 'test'
+  ...
+# Subtest: pure expressions become WGSL with no triangle payload or per-tick sampler
+ok 194 - pure expressions become WGSL with no triangle payload or per-tick sampler
+  ---
+  duration_ms: 549.174542
+  type: 'test'
+  ...
+# Subtest: the lowest-cost grid retains every original break and straight edge
+ok 195 - the lowest-cost grid retains every original break and straight edge
+  ---
+  duration_ms: 125.639125
+  type: 'test'
+  ...
+# Subtest: reject mutable inputs, bad arity, bad spans, degenerate bounds and sampled alias
+ok 196 - reject mutable inputs, bad arity, bad spans, degenerate bounds and sampled alias
+  ---
+  duration_ms: 318.2155
+  type: 'test'
+  ...
+# Subtest: world and local coordinates round-trip under rotation and nonuniform scale
+ok 197 - world and local coordinates round-trip under rotation and nonuniform scale
+  ---
+  duration_ms: 109.513291
+  type: 'test'
+  ...
+# Subtest: overlay axes use the real GPU view projection across drags and window sizes
+ok 198 - overlay axes use the real GPU view projection across drags and window sizes
+  ---
+  duration_ms: 1662.864542
+  type: 'test'
+  ...
+# Subtest: parametric transitions preserve every fold and cover the parent grid once
+ok 199 - parametric transitions preserve every fold and cover the parent grid once
+  ---
+  duration_ms: 21.893083
+  type: 'test'
+  ...
+# Subtest: game: gathering motes scores in chains and the chain expires
+ok 200 - game: gathering motes scores in chains and the chain expires
+  ---
+  duration_ms: 32.708084
+  type: 'test'
+  ...
+# Subtest: game: only tumblers you moved score when they sink; falling in costs time
+ok 201 - game: only tumblers you moved score when they sink; falling in costs time
+  ---
+  duration_ms: 4.692125
+  type: 'test'
+  ...
+# Subtest: game: jump needs ground, keys push relative to the camera, momentum decays
+ok 202 - game: jump needs ground, keys push relative to the camera, momentum decays
+  ---
+  duration_ms: 59.924584
+  type: 'test'
+  ...
+# Subtest: game: equal spheres exchange momentum on impact and never stay overlapped
+ok 203 - game: equal spheres exchange momentum on impact and never stay overlapped
+  ---
+  duration_ms: 5.466875
+  type: 'test'
+  ...
+# Subtest: game: a click pulses where the pointer meets the ground, a drag only turns the camera
+ok 204 - game: a click pulses where the pointer meets the ground, a drag only turns the camera
+  ---
+  duration_ms: 7.712417
+  type: 'test'
+  ...
+# Subtest: game: the round ends, freezes and restarts to the exact opening state
+ok 205 - game: the round ends, freezes and restarts to the exact opening state
+  ---
+  duration_ms: 144.836375
+  type: 'test'
+  ...
+# Subtest: film: pause, seek, scrub, end and replay
+ok 206 - film: pause, seek, scrub, end and replay
+  ---
+  duration_ms: 54.382417
+  type: 'test'
+  ...
+# Subtest: release strips debug names, not diagnostics in the compiler, notices or ABI
+ok 207 - release strips debug names, not diagnostics in the compiler, notices or ABI
+  ---
+  duration_ms: 341.00925
+  type: 'test'
+  ...
+# Subtest: HTML and Wasm have one embedded signature, author trust is external
+ok 208 - HTML and Wasm have one embedded signature, author trust is external
+  ---
+  duration_ms: 288.920166
+  type: 'test'
+  ...
+# Subtest: page mutations, duplicate envelopes, unsupported versions and removed signatures
+ok 209 - page mutations, duplicate envelopes, unsupported versions and removed signatures
+  ---
+  duration_ms: 8.090458
+  type: 'test'
+  ...
+# Subtest: editing binary assets, shader, program or notices invalidates the Wasm signature
+ok 210 - editing binary assets, shader, program or notices invalidates the Wasm signature
+  ---
+  duration_ms: 148.574084
+  type: 'test'
+  ...
+# Subtest: each external detail file is required and checked before trusted status
+ok 211 - each external detail file is required and checked before trusted status
+  ---
+  duration_ms: 3494.961208
+  type: 'test'
+  ...
+# Subtest: offline CLI keys are encrypted, never overwritten and explicit trust is required
+ok 212 - offline CLI keys are encrypted, never overwritten and explicit trust is required
+  ---
+  duration_ms: 2278.469916
+  type: 'test'
+  ...
+# Subtest: development preview reuses only identical inputs including nested imports
+ok 213 - development preview reuses only identical inputs including nested imports
+  ---
+  duration_ms: 276.928
+  type: 'test'
+  ...
+# Subtest: optical functions match normal incidence, refraction and absorption in Wasm
+ok 214 - optical functions match normal incidence, refraction and absorption in Wasm
+  ---
+  duration_ms: 76.919416
+  type: 'test'
+  ...
+# Subtest: reflector declarations reject ambiguous, unbounded and physically invalid sources
+ok 215 - reflector declarations reject ambiguous, unbounded and physically invalid sources
+  ---
+  duration_ms: 137.013417
+  type: 'test'
+  ...
+# Subtest: camera cuts reuse a bounded geometry reserve and an idle view eventually releases it
+ok 216 - camera cuts reuse a bounded geometry reserve and an idle view eventually releases it
+  ---
+  duration_ms: 6.679583
+  type: 'test'
+  ...
+# Subtest: virtual pages share vertices across finishes and pin the mirror and all shadow views Uint16Array
+ok 217 - virtual pages share vertices across finishes and pin the mirror and all shadow views Uint16Array
+  ---
+  duration_ms: 2.598083
+  type: 'test'
+  ...
+# Subtest: virtual pages share vertices across finishes and pin the mirror and all shadow views Uint32Array
+ok 218 - virtual pages share vertices across finishes and pin the mirror and all shadow views Uint32Array
+  ---
+  duration_ms: 2.880792
+  type: 'test'
+  ...
+# Subtest: moving a lamp behind a wall, behind a reflector or out of range extinguishes its bounce
+ok 219 - moving a lamp behind a wall, behind a reflector or out of range extinguishes its bounce
+  ---
+  duration_ms: 124.347625
+  type: 'test'
+  ...
+# Subtest: rest-space transforms compose through a moving parent and a twist follower
+ok 220 - rest-space transforms compose through a moving parent and a twist follower
+  ---
+  duration_ms: 2.54
+  type: 'test'
+  ...
+# Subtest: invalid pose, weights, delta index and cycles fail before page creation
+ok 221 - invalid pose, weights, delta index and cycles fail before page creation
+  ---
+  duration_ms: 336.534916
+  type: 'test'
+  ...
+# Subtest: asset notices are data in both targets, including markup and repeated text
+ok 222 - asset notices are data in both targets, including markup and repeated text
+  ---
+  duration_ms: 195.431167
+  type: 'test'
+  ...
+# Subtest: route path frame is continuous, right-handed in XZ and usable to orient a model
+ok 223 - route path frame is continuous, right-handed in XZ and usable to orient a model
+  ---
+  duration_ms: 581.528
+  type: 'test'
+  ...
+# Subtest: every rewrite the folder performs is proved for all inputs; every deliberately unsound rule is rejected with a replayed witness
+ok 224 - every rewrite the folder performs is proved for all inputs; every deliberately unsound rule is rejected with a replayed witness
+  ---
+  duration_ms: 31790.039708
+  type: 'test'
+  ...
+# Subtest: lib/noise.wl steps by exactly the constants proved above
+ok 225 - lib/noise.wl steps by exactly the constants proved above
+  ---
+  duration_ms: 0.585042
+  type: 'test'
+  ...
+# Subtest: evaluation order, integers, branches, loops and recursion
+ok 226 - evaluation order, integers, branches, loops and recursion
+  ---
+  duration_ms: 143.911
+  type: 'test'
+  ...
+# Subtest: struct values copy, swizzles read, components assign, aliasing is safe
+ok 227 - struct values copy, swizzles read, components assign, aliasing is safe
+  ---
+  duration_ms: 59.278708
+  type: 'test'
+  ...
+# Subtest: float formatting, conversions and defined edge cases
+ok 228 - float formatting, conversions and defined edge cases
+  ---
+  duration_ms: 109.021208
+  type: 'test'
+  ...
+# Subtest: events queue in order, may cascade, and are delivered before the tick ends
+ok 229 - events queue in order, may cascade, and are delivered before the tick ends
+  ---
+  duration_ms: 62.793542
+  type: 'test'
+  ...
+# Subtest: restart resets state, clock and generator, then runs `on start`
+ok 230 - restart resets state, clock and generator, then runs `on start`
+  ---
+  duration_ms: 100.340042
+  type: 'test'
+  ...
+# Subtest: timelines: linear, smooth, spline, step, cut and quaternion tracks
+ok 231 - timelines: linear, smooth, spline, step, cut and quaternion tracks
+  ---
+  duration_ms: 91.522416
+  type: 'test'
+  ...
+# Subtest: maths library accuracy against f64 references
+ok 232 - maths library accuracy against f64 references
+  ---
+  duration_ms: 66.012708
+  type: 'test'
+  ...
+# Subtest: traps carry a source position and a fresh instance recovers
+ok 233 - traps carry a source position and a fresh instance recovers
+  ---
+  duration_ms: 56.342417
+  type: 'test'
+  ...
+# Subtest: runaway `while` loops and event storms stop with a message instead of hanging
+ok 234 - runaway `while` loops and event storms stop with a message instead of hanging
+  ---
+  duration_ms: 161.524042
+  type: 'test'
+  ...
+# Subtest: range proofs remove exactly the checks they can justify
+ok 235 - range proofs remove exactly the checks they can justify
+  ---
+  duration_ms: 70.971959
+  type: 'test'
+  ...
+# Subtest: a trap is an effect: times zero
+ok 236 - a trap is an effect: times zero
+  ---
+  duration_ms: 488.052709
+  type: 'test'
+  ...
+# Subtest: a trap is an effect: unused
+ok 237 - a trap is an effect: unused
+  ---
+  duration_ms: 373.597708
+  type: 'test'
+  ...
+# Subtest: a trap is an effect: zero times
+ok 238 - a trap is an effect: zero times
+  ---
+  duration_ms: 260.326292
+  type: 'test'
+  ...
+# Subtest: a trap is an effect: unused by zero
+ok 239 - a trap is an effect: unused by zero
+  ---
+  duration_ms: 275.261375
+  type: 'test'
+  ...
+# Subtest: a trap is an effect: unused remainder by zero
+ok 240 - a trap is an effect: unused remainder by zero
+  ---
+  duration_ms: 336.657083
+  type: 'test'
+  ...
+# Subtest: a trap is an effect: unused load
+ok 241 - a trap is an effect: unused load
+  ---
+  duration_ms: 217.581333
+  type: 'test'
+  ...
+# Subtest: a trap is an effect: constant operands
+ok 242 - a trap is an effect: constant operands
+  ---
+  duration_ms: 430.883375
+  type: 'test'
+  ...
+# Subtest: a trap is an effect: pure call, result unused
+ok 243 - a trap is an effect: pure call, result unused
+  ---
+  duration_ms: 442.849416
+  type: 'test'
+  ...
+# Subtest: a trap is an effect: inlined call times zero
+ok 244 - a trap is an effect: inlined call times zero
+  ---
+  duration_ms: 470.251167
+  type: 'test'
+  ...
+# Subtest: a trap is an effect: empty if
+ok 245 - a trap is an effect: empty if
+  ---
+  duration_ms: 426.374041
+  type: 'test'
+  ...
+# Subtest: a trap is an effect: empty for
+ok 246 - a trap is an effect: empty for
+  ---
+  duration_ms: 432.440667
+  type: 'test'
+  ...
+# Subtest: a trap is an effect: unused if-expression
+ok 247 - a trap is an effect: unused if-expression
+  ---
+  duration_ms: 380.643125
+  type: 'test'
+  ...
+# Subtest: a trap is an effect: short circuit
+ok 248 - a trap is an effect: short circuit
+  ---
+  duration_ms: 436.351708
+  type: 'test'
+  ...
+# Subtest: a trap is an effect: argument of min
+ok 249 - a trap is an effect: argument of min
+  ---
+  duration_ms: 401.145708
+  type: 'test'
+  ...
+# Subtest: a trap is an effect: inside a loop
+ok 250 - a trap is an effect: inside a loop
+  ---
+  duration_ms: 461.160083
+  type: 'test'
+  ...
+# Subtest: a trap is an effect: unbounded recursion
+ok 251 - a trap is an effect: unbounded recursion
+  ---
+  duration_ms: 181.577
+  type: 'test'
+  ...
+# Subtest: INT_MIN % -1 is 0 and does not trap; an earlier trap wins over a later one
+ok 252 - INT_MIN % -1 is 0 and does not trap; an earlier trap wins over a later one
+  ---
+  duration_ms: 200.310667
+  type: 'test'
+  ...
+# Subtest: sites are proved, eliminated, unreachable or retained, and each has a reason
+ok 253 - sites are proved, eliminated, unreachable or retained, and each has a reason
+  ---
+  duration_ms: 76.984
+  type: 'test'
+  ...
+# Subtest: a check on one copy of an index covers the others until one of them changes
+ok 254 - a check on one copy of an index covers the others until one of them changes
+  ---
+  duration_ms: 59.245709
+  type: 'test'
+  ...
+# Subtest: 01-A4 title keyword leaves once, follows the component, hides its leader behind the cover and returns
+ok 255 - 01-A4 title keyword leaves once, follows the component, hides its leader behind the cover and returns
+  ---
+  duration_ms: 1612.537959
+  type: 'test'
+  ...
+# Subtest: point, segment, triangle, volume and surface emitters obey their supports and seed determinism
+ok 256 - point, segment, triangle, volume and surface emitters obey their supports and seed determinism
+  ---
+  duration_ms: 375.000208
+  type: 'test'
+  ...
+# Subtest: all effect paths respect empty input, cap workloads and reuse the same instance counts
+ok 257 - all effect paths respect empty input, cap workloads and reuse the same instance counts
+  ---
+  duration_ms: 283.864042
+  type: 'test'
+  ...
+# Subtest: 04.01 inward and outward forces, swirl, wind and drag are independently controllable
+ok 258 - 04.01 inward and outward forces, swirl, wind and drag are independently controllable
+  ---
+  duration_ms: 144.207375
+  type: 'test'
+  ...
+# Subtest: 02-A1 restoring the assembly preserves every instance transform and material
+ok 259 - 02-A1 restoring the assembly preserves every instance transform and material
+  ---
+  duration_ms: 568.489208
+  type: 'test'
+  ...
+# 02-A1 {"instances":78,"static":18,"moving":60}
+# Subtest: 02-A3 only the repeated subcomponent changes batch and tint, retaining each parent transform
+ok 260 - 02-A3 only the repeated subcomponent changes batch and tint, retaining each parent transform
+  ---
+  duration_ms: 786.278417
+  type: 'test'
+  ...
+# 02-A3 {"instances":756,"changed":6}
+# Subtest: 03-A3 day and night keep the same camera, record three shadow cascades, lamps and exposure
+ok 261 - 03-A3 day and night keep the same camera, record three shadow cascades, lamps and exposure
+  ---
+  duration_ms: 414.200125
+  type: 'test'
+  ...
+# 03-A3 {"path":0,"hour":0,"pointCount":0,"exposure":0.98,"shadowTriangles":[24,8880,37236]}
+# 03-A3 {"path":0,"hour":1,"pointCount":9,"exposure":1.26,"shadowTriangles":[24,9404,36900]}
+# 03-A3 {"path":3,"hour":0,"pointCount":0,"exposure":0.98,"shadowTriangles":[14314,27482,41940]}
+# 03-A3 {"path":3,"hour":1,"pointCount":9,"exposure":1.26,"shadowTriangles":[15972,31984,43160]}
+# Subtest: 04-A1 live title, camera orbit, finish and speed edits remain operable after a full cycle
+ok 262 - 04-A1 live title, camera orbit, finish and speed edits remain operable after a full cycle
+  ---
+  duration_ms: 3147.786625
+  type: 'test'
+  ...
+# Subtest: 04-A1 chart values set both height and instance counts with stable return
+ok 263 - 04-A1 chart values set both height and instance counts with stable return
+  ---
+  duration_ms: 1677.974042
+  type: 'test'
+  ...
+# 04-A1 {"counts":[1536,1280,1030],"low":82}
+# Subtest: natural non-uniform sections interpolate every knot and join with two derivatives
+ok 264 - natural non-uniform sections interpolate every knot and join with two derivatives
+  ---
+  duration_ms: 25.302
+  type: 'test'
+  ...
+# Subtest: one section definition works in baking, simulation and shader code
+ok 265 - one section definition works in baking, simulation and shader code
+  ---
+  duration_ms: 177.446042
+  type: 'test'
+  ...
+# Subtest: malformed sections reject collapsed knots in actual f32 precision and mismatched ordinates
+ok 266 - malformed sections reject collapsed knots in actual f32 precision and mismatched ordinates
+  ---
+  duration_ms: 89.993917
+  type: 'test'
+  ...
+# Subtest: F02 reject ill-typed authoring before packaging
+ok 267 - F02 reject ill-typed authoring before packaging
+  ---
+  duration_ms: 170.166958
+  type: 'test'
+  ...
+# Subtest: F02 unchanged check catches the first violating step even with valid optimized IR
+ok 268 - F02 unchanged check catches the first violating step even with valid optimized IR
+  ---
+  duration_ms: 996.11625
+  type: 'test'
+  ...
+# Subtest: F01/B5 restored and uninterrupted event streams, inputs, simulation and state agree
+ok 269 - F01/B5 restored and uninterrupted event streams, inputs, simulation and state agree
+  ---
+  duration_ms: 79.311375
+  type: 'test'
+  ...
+# Subtest: F01 atomic local + WASM + ledger writes, wrong dimensions, revoked grants and expiry
+ok 270 - F01 atomic local + WASM + ledger writes, wrong dimensions, revoked grants and expiry
+  ---
+  duration_ms: 129.34425
+  type: 'test'
+  ...
+# Subtest: F02 feature selection in portable output, embedded input never becomes script
+ok 271 - F02 feature selection in portable output, embedded input never becomes script
+  ---
+  duration_ms: 59.803917
+  type: 'test'
+  ...
+# Subtest: review: invariant also checked at command boundaries, cue cannot target clocks
+ok 272 - review: invariant also checked at command boundaries, cue cannot target clocks
+  ---
+  duration_ms: 94.288917
+  type: 'test'
+  ...
+# Subtest: review: compare baseline belongs to a branch; no mutable public vector alias
+ok 273 - review: compare baseline belongs to a branch; no mutable public vector alias
+  ---
+  duration_ms: 348.767875
+  type: 'test'
+  ...
+# Subtest: review: never publish failed group totals, even if company aggregation succeeds
+ok 274 - review: never publish failed group totals, even if company aggregation succeeds
+  ---
+  duration_ms: 104.38925
+  type: 'test'
+  ...
+# Subtest: review: immutable reset point, removal and replacement reconcile data selections
+ok 275 - review: immutable reset point, removal and replacement reconcile data selections
+  ---
+  duration_ms: 158.842917
+  type: 'test'
+  ...
+# Subtest: failed live cue pauses only narration, preserves current data and can resume
+ok 276 - failed live cue pauses only narration, preserves current data and can resume
+  ---
+  duration_ms: 85.736417
+  type: 'test'
+  ...
+# Subtest: object mutation targets only actual writable properties
+ok 277 - object mutation targets only actual writable properties
+  ---
+  duration_ms: 163.976625
+  type: 'test'
+  ...
+# Subtest: state subscribers receive changes for commands and advancing tracks, then unsubscribe
+ok 278 - state subscribers receive changes for commands and advancing tracks, then unsubscribe
+  ---
+  duration_ms: 346.519209
+  type: 'test'
+  ...
+# Subtest: final review: static track reservations cover duplicate tracks, chapter entries and cues
+ok 279 - final review: static track reservations cover duplicate tracks, chapter entries and cues
+  ---
+  duration_ms: 83.78575
+  type: 'test'
+  ...
+# Subtest: final review: filtered feed edits cannot leave invalid hidden regional aggregates
+ok 280 - final review: filtered feed edits cannot leave invalid hidden regional aggregates
+  ---
+  duration_ms: 101.516083
+  type: 'test'
+  ...
+# Subtest: typed host batches are atomic, outputs are copied and tracks follow simulation time
+ok 281 - typed host batches are atomic, outputs are copied and tracks follow simulation time
+  ---
+  duration_ms: 281.911625
+  type: 'test'
+  ...
+# Subtest: reject invalid image, port, paint and stage use before generating shaders
+ok 282 - reject invalid image, port, paint and stage use before generating shaders
+  ---
+  duration_ms: 313.205875
+  type: 'test'
+  ...
+# Subtest: web output omits unused target modules, pure vector stays GPU free
+ok 283 - web output omits unused target modules, pure vector stays GPU free
+  ---
+  duration_ms: 651.487833
+  type: 'test'
+  ...
+# Subtest: subdivision bounds the cubic chord error, including magnification, and rejects cusps
+ok 284 - subdivision bounds the cubic chord error, including magnification, and rejects cusps
+  ---
+  duration_ms: 135.211709
+  type: 'test'
+  ...
+# Subtest: UV spans handle reversed winding, tiling and singular charts without inflating the footprint
+ok 285 - UV spans handle reversed winding, tiling and singular charts without inflating the footprint
+  ---
+  duration_ms: 1.902416
+  type: 'test'
+  ...
+# Subtest: retained word ranges reproduce every bit, including shrink, append, packed NaNs and signed zero
+ok 286 - retained word ranges reproduce every bit, including shrink, append, packed NaNs and signed zero
+  ---
+  duration_ms: 70.291333
+  type: 'test'
+  ...
+# Subtest: constant texture inference follows helpers and excludes view or simulation inputs
+ok 287 - constant texture inference follows helpers and excludes view or simulation inputs
+  ---
+  duration_ms: 117.045375
+  type: 'test'
+  ...
+# Subtest: only the simultaneous material working set requests higher adapter limits
+ok 288 - only the simultaneous material working set requests higher adapter limits
+  ---
+  duration_ms: 298.618792
+  type: 'test'
+  ...
+# Subtest: the written semantics of all operators match real Wasm instructions
+ok 289 - the written semantics of all operators match real Wasm instructions
+  ---
+  duration_ms: 341.167958
+  type: 'test'
+  ...
+# Subtest: the proof checker accepts the solver's refutations and no forged one
+ok 290 - the proof checker accepts the solver's refutations and no forged one
+  ---
+  duration_ms: 159.855542
+  type: 'test'
+  ...
+# Subtest: film: the optimized IR is proved equivalent and the verifier agrees with every site label
+ok 291 - film: the optimized IR is proved equivalent and the verifier agrees with every site label
+  ---
+  duration_ms: 7062.746208
+  type: 'test'
+  ...
+# Subtest: game: the optimized IR is proved equivalent and the verifier agrees with every site label
+ok 292 - game: the optimized IR is proved equivalent and the verifier agrees with every site label
+  ---
+  duration_ms: 6165.581084
+  type: 'test'
+  ...
+# Subtest: nothing that ships, and nothing in the compiler, imports the verifier
+ok 293 - nothing that ships, and nothing in the compiler, imports the verifier
+  ---
+  duration_ms: 86.045416
+  type: 'test'
+  ...
+# Subtest: an optimizer that wrongly claims a proof is refused with a witness, and the check stays
+ok 294 - an optimizer that wrongly claims a proof is refused with a witness, and the check stays
+  ---
+  duration_ms: 972.714667
+  type: 'test'
+  ...
+# Subtest: any other refusal ships the unoptimized code
+ok 295 - any other refusal ships the unoptimized code
+  ---
+  duration_ms: 318.12625
+  type: 'test'
+  ...
+# Subtest: sabotaged optimizer output is always refused
+ok 296 - sabotaged optimizer output is always refused
+  ---
+  duration_ms: 9755.01225
+  type: 'test'
+  ...
+# Subtest: random programs: same outcome with and without optimization, and every optimized build validates
+ok 297 - random programs: same outcome with and without optimization, and every optimized build validates
+  ---
+  duration_ms: 23237.769542
+  type: 'test'
+  ...
+# Subtest: LODs shrink, errors grow, triangles stay valid, sealed borders stay exact
+ok 298 - LODs shrink, errors grow, triangles stay valid, sealed borders stay exact
+  ---
+  duration_ms: 61.112
+  type: 'test'
+  ...
+# Subtest: separate islands meet exactly at the switch without sweeping other charts
+ok 299 - separate islands meet exactly at the switch without sweeping other charts
+  ---
+  duration_ms: 7.252709
+  type: 'test'
+  ...
+# Subtest: equal positive switch distances contract directly to the final list
+ok 300 - equal positive switch distances contract directly to the final list
+  ---
+  duration_ms: 121.404792
+  type: 'test'
+  ...
+# Subtest: smooth surfaces keep UV islands separate at every index level and throughout morphs
+ok 301 - smooth surfaces keep UV islands separate at every index level and throughout morphs
+  ---
+  duration_ms: 68.58125
+  type: 'test'
+  ...
+# Subtest: near parents track the analytical height field without flattening its crests
+ok 302 - near parents track the analytical height field without flattening its crests
+  ---
+  duration_ms: 156.640458
+  type: 'test'
+  ...
+# Subtest: a thin lip contributes to the projected error even when the flat face dominates area
+ok 303 - a thin lip contributes to the projected error even when the flat face dominates area
+  ---
+  duration_ms: 109.106291
+  type: 'test'
+  ...
+# Subtest: measured LOD deviation stays close to the recorded error
+ok 304 - measured LOD deviation stays close to the recorded error
+  ---
+  duration_ms: 37.011208
+  type: 'test'
+  ...
+# Subtest: OBJ import reports broken files
+ok 305 - OBJ import reports broken files
+  ---
+  duration_ms: 0.992042
+  type: 'test'
+  ...
+# Subtest: BVH covers every instance once and every node bounds its range
+ok 306 - BVH covers every instance once and every node bounds its range
+  ---
+  duration_ms: 12.084208
+  type: 'test'
+  ...
+# Subtest: film: visible set equals brute force after 60 random camera teleports
+ok 307 - film: visible set equals brute force after 60 random camera teleports
+  ---
+  duration_ms: 7963.286916
+  type: 'test'
+  ...
+# Subtest: game: visible set equals brute force after 60 random camera teleports
+ok 308 - game: visible set equals brute force after 60 random camera teleports
+  ---
+  duration_ms: 5739.672291
+  type: 'test'
+  ...
+# Subtest: a frame that would exceed the triangle budget is coarsened until it fits
+ok 309 - a frame that would exceed the triangle budget is coarsened until it fits
+  ---
+  duration_ms: 809.544542
+  type: 'test'
+  ...
+# Subtest: spatial regions retain every triangle, weld boundary and exact parent endpoint
+ok 310 - spatial regions retain every triangle, weld boundary and exact parent endpoint
+  ---
+  duration_ms: 239.930125
+  type: 'test'
+  ...
+# Subtest: the same lens distance yields the same morph in either direction
+ok 311 - the same lens distance yields the same morph in either direction
+  ---
+  duration_ms: 95.506333
+  type: 'test'
+  ...
+# Subtest: baked supports enclose rotated thin panels and reject empty space inside their spheres
+ok 312 - baked supports enclose rotated thin panels and reject empty space inside their spheres
+  ---
+  duration_ms: 101.674333
+  type: 'test'
+  ...
+# Subtest: reflection clips submerged static and moving objects without hiding straddlers from either view
+ok 313 - reflection clips submerged static and moving objects without hiding straddlers from either view
+  ---
+  duration_ms: 86.047041
+  type: 'test'
+  ...
+# Subtest: dynamic instance visibility agrees with a fresh frame through batch, bound, tint and count changes
+ok 314 - dynamic instance visibility agrees with a fresh frame through batch, bound, tint and count changes
+  ---
+  duration_ms: 115.761708
+  type: 'test'
+  ...
+# Subtest: density, support, falloff, wind and seed are independent in the particle sampler
+ok 315 - density, support, falloff, wind and seed are independent in the particle sampler
+  ---
+  duration_ms: 168.543875
+  type: 'test'
+  ...
+# Subtest: sampling alone does not include the volume pass, active records restart every view
+ok 316 - sampling alone does not include the volume pass, active records restart every view
+  ---
+  duration_ms: 176.538541
+  type: 'test'
+  ...
+# Subtest: drawing primitives retain coordinates, colours and text in the shared stream
+ok 317 - drawing primitives retain coordinates, colours and text in the shared stream
+  ---
+  duration_ms: 250.742667
+  type: 'test'
+  ...
+# Subtest: standalone application contains data, not executable user text or developer paths
+ok 318 - standalone application contains data, not executable user text or developer paths
+  ---
+  duration_ms: 255.379583
+  type: 'test'
+  ...
+# Subtest: quality adapts to sustained load, tolerates stalls, returns to full on idle
+ok 319 - quality adapts to sustained load, tolerates stalls, returns to full on idle
+  ---
+  duration_ms: 0.92625
+  type: 'test'
+  ...
+1..319
+# tests 319
+# suites 0
+# pass 319
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 77032.712458

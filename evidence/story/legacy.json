@@ -25,13 +25,13 @@
       "candidate_original": {
         "verified": true,
         "functions": 43,
-        "htmlBytes": 259293,
+        "htmlBytes": 258795,
         "wasmBytes": 377012
       },
       "candidate_edited": {
         "verified": true,
         "functions": 43,
-        "htmlBytes": 259317,
+        "htmlBytes": 258819,
         "wasmBytes": 377037
       }
     },
@@ -62,19 +62,19 @@
       "candidate_original": {
         "verified": true,
         "functions": 33,
-        "htmlBytes": 103332,
+        "htmlBytes": 102834,
         "wasmBytes": 165752
       },
       "candidate_edited": {
         "verified": true,
         "functions": 33,
-        "htmlBytes": 103344,
+        "htmlBytes": 102846,
         "wasmBytes": 165748
       },
       "candidate_adapted": {
         "verified": true,
         "functions": 33,
-        "htmlBytes": 103260,
+        "htmlBytes": 102762,
         "wasmBytes": 165748
       }
     }
@@ -413,7 +413,7 @@
       }
     }
   },
-  "candidate": "509062ec99ca0879a47b589486d91164c284c5ca",
+  "candidate": "5ade24dc6574824e0e94311a29d9fdb147a8cdde",
   "limits": "One legacy fixture. Touch emulation only. Reading body equality excludes whitespace and navigation. Overlap uses text boxes (>2 x 3 CSS px), viewport edge tolerance 1 px. 12 CSS px is a screening heuristic.",
   "archiveMatches": true,
   "browser": "HeadlessChrome/159.0.0.0",

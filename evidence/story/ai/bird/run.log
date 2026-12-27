@@ -1,0 +1,1155 @@
+printf 'attempt1 start '; cat started.txt
+date +%s
+cat docs/story/API.md
+cat docs/LEDGER.md
+attempt1 start 1798377385
+1798377391
+# 演示语言与标准库　协议 1
+
+核心表达式、模块、事件、阶段、绘图、相机和几何见 [语言手册](../LANGUAGE.md)。新增的顶层声明只允许在主文件出现一次。它可独立构成作品，也可与原有世界和绘制共存。没有此声明的旧程序不打包演示层。
+
+```wl
+program "小试" {}
+input chapter:i32=0
+presentation {
+  theme:"light",brand:"实验室",accent:#007161,autoplay:false,
+  controls:{chapter:{bind:"index"},level:{type:"i32",min:0,max:100,value:20,unit:"%"}},
+  chapters:[
+    {id:"opening",title:"观察结果",duration:8s,body:"当前水平 {values.level}%",
+     nodes:[{kind:"control",id:"slider",control:"level",label:"试着拖动"}]},
+    {id:"conclusion",title:"复核",duration:4s,wait:true,
+     nodes:[{kind:"action",id:"reset",action:"reset",label:"恢复"}]}
+  ],
+  contracts:[{id:"restore",before:{"values.level":20},steps:[
+    {action:"save",key:"origin"},{action:"set",changes:{level:40},after:{"values.level":40}},
+    {action:"restore",key:"origin",after:{"values.level":20}}
+  ]}]
+}
+```
+
+也可用 `presentation from "story.json"` 引用本地 JSON。路径相对于主文件。内联语法由记录、数组、JSON 转义的双引号字符串、数字、布尔值、null 与六位颜色组成。字段名可省略引号。对象之间优先用逗号，数组里的换行不作分隔。长整数和精确小数用字符串。稳定标识以英文字母或下划线开头，后接英文、数字、下划线或短横线。重复标识只允许在不同章节复用同一种对象。对章节和对象的引用在构建期检查，错误从 E0110 语法或 E0270 声明诊断开始排查。
+
+## 作品和对象
+
+|字段|含义与边界|
+|---|---|
+|version、lang、theme|作品版本默认 1，语言默认 zh-CN，主题为 light 或 dark。brand、subtitle 显示于顶部。accent、foreground 和 background 指定颜色，font 指定字体族。|
+|fonts|本地数组。每项 src、family、weight。构建时内嵌，子集和许可见 [排版说明](../TYPOGRAPHY.md)。|
+|controls|以名字为键。已有 input 自动采用其 Wasm 类型。独立值提供 type 与 value，支持 bool、i32、f32、vec2 至 vec4、text。min、max 含边界，choices 限定取值，unit 用于写入校验，readonly 禁止宿主写入，label 和 step 用于显示和步长。精确类型使用 ledger.params。|
+|bind|仅限输入。index 绑定从零开始的章节索引，paused 绑定布尔值。time、elapsed、simulation 为以秒计的全局、章内和固定步时间。progress 为 0 至 1。aspect 是宽高比。绑定值由时钟维护。|
+|objects|三维或逻辑对象的公开清单。id、kind、parent、controls、position、anchor、visible。声明层级关联，三维几何在 part 和 mount 内执行父子变换。操作目标须经 controls 指向实际输入。|
+|tracks|每项包含 control、keys、mode 和 clock。采样为 [非负秒,值] 的有序数组。线性 linear 为默认，另有 smooth 与 step。整数和布尔用 step。时钟可选 story 或 simulation。|
+|ledger|内嵌对象或本地 JSON 文件名。定义列、主键、来源、版本、公式和参数，参看 [精确数据](../LEDGER.md)。|
+|media|内嵌媒体数组，见下文。空数组也启用现场音频。|
+|extension|默认关闭。true 允许宿主装入隔离、无导入的矢量 Wasm 组件。|
+|toolbar、autoplay、loop|默认分别为 true、false、false。工具栏提供目录、位置、前后、连续播放与全屏。方向键与空格操作，F 键全屏。|
+
+每章需要 id、title。duration 最短 0.001 秒，最长 86400 秒，默认 10 秒。kicker、body、label、focus 分别指定引题、说明、导航短名和焦点对象。layout 取 column、row、grid、split、hero、feature 或 stage。feature 为视觉主体留出右侧，cover 放大标题。stage 把主体交给 .wl 绘制。响应式布局用 columns 和 narrow 指定宽窄屏列数。可换章时用 set 写入一批初始值，clearFilter 清筛选，wait 在末尾等待操作，next 指定目标章，when:{control,equals,then} 满足时覆盖 next。cues 依时序填写 {id,at,set}。显式跳转按目标章入口和游标取样，模拟状态保留，精确还原用书签。
+
+## 节点记录
+
+nodes 是数组，每项有 id 和 kind。if 写状态路径，equals 指定可见条件。tone 可选 accent、note、primary 等。支持字符串中模板 `{values.x}`、`{totals.profit}`、`{outputs.signal}`。普通节点随属性或章节变更刷新。高频运动使用语言绘制和时钟驱动，不逐帧重建 DOM。
+
+|kind|字段|
+|---|---|
+|group|layout 为 row、grid 或列，支持嵌套 nodes、columns、narrow。|
+|text、label|text 和 level，标题可用 2 或 3，size 以 em 计。rich、vertical、motion、flow 或 path 见排版示例 examples/typebook。label 加 position，空间投影标注见 examples/callout。|
+|metric|label、path 或 value、unit、note。原始金额和精确字符串保持一致。|
+|comparison|field 指定合计字段，显示基准、目标和差额。labels 可改 base、target、delta。需先创建平行分支。|
+|action|label、action 及宿主命令字段。actions 顺序执行至首次拒绝。active 加 equals 可显示选中态。动作组的每项独立提交，需要原子性的值放在同一 changes。|
+|control|control 指向参数。布尔用开关，文本用文本框，数字用滑块。min、max、step 可局部覆盖。|
+|chart|type、rows、series、unit、title。可用 fields 从合计中选指标，或用 group、measure、drill 关联层级。点击选择，双击或回车下钻。可用 select:{field:"value",control:"demand"} 将值和选择同时提交，见 examples/linked。映射到 i32 或 f32 的十进制字符串只用于几何投影。20 种映射和事件见 [图表](../CHARTS.md)。|
+|list、source、image|items 和 ordered，或 label、text、url，或本地 src。链接仅在明确点击时打开。|
+
+## 媒体、验证和迁移
+
+media 的 id 互异。kind 为 ambient、voice、effect 或 caption。start 和 end 按秒表示左闭右开区间。可给 chapter 使用局部游标。音频 src 可为 WAV、MP3 或 Ogg。volume 在 0 到 1，loop 可重复播放。text 作为字幕。浏览器负责解码和输出，播放器按叙事时钟纠偏。浏览器可能要求点击才能发声，公开端口可查 blocked。严格采样同步须使用专门音频系统。测试实际口径在 tests/media.browser.test.mjs。
+
+contracts 数组每项由 id、before、invariant、steps 和 after 组成。断言是路径与精确值的映射，支持 `"$unchanged"`、`{equalsPath:"totals.profit"}` 和 events 字符串数组。step 可给 action、ticks、before、after 和 expect。invariant 在每个采样步检查。静态诊断、IR 等价、样本行为与视觉分别报告。缺失路径或无断言记为未知，失败返回源位置、期待值、实际值和首个失败步的回放前缀。
+
+旧作品可保留原有渲染和输入，先在主文件加入声明，再将章节、速度等状态拆为 input。命名端口在 release 保留，内部地址和调试工具不可用。首轮改造可先选 stage 保留原画面，避免导航与旧按键冲突。演示版需要在浏览器内运行，终端 exec 仅运行原 Wasm 仿真，完整回放用 contract 或发布版测试。
+# 精确数据与方案复算
+
+`runtime/ledger.js` 仅导出 `createLedger(spec)`，可直接由浏览器或 Node 加载。一个实例管理一张有主键的表。多张表分别建立实例，跨表关联或统一提交由宿主组织。它不启动网络请求或定时器。离线演示应将数据随作品一起打包。
+
+## 从年初和年中推演
+
+在仓库根目录用 Node 执行以下模块。完整的声明和四条虚构数据见 [ledger.json](../examples/annual/ledger.json)。
+
+```js
+import {readFileSync} from 'node:fs'
+import {createLedger} from './runtime/ledger.js'
+const spec = JSON.parse(readFileSync('examples/annual/ledger.json', 'utf8'))
+const L = createLedger(spec)
+const s0 = L.snapshot()
+const plan = L.fork('plan', s0)
+plan.update({params:{rise:'20'}})
+console.log(L.compare(plan).delta.profit) // -200
+L.update({params:{settled:true}})
+const s1 = L.snapshot()
+L.update({params:{rise:'20'}})
+console.log(L.totals().profit) // 380
+L.restore(s1)
+console.log(L.totals({region:'东区',product:'A'}).profit) // 200
+console.log(L.format('growth', L.totals().growth, {unit:true})) // 25%
+```
+
+预算各行的半年成本、收入均先按 40% 分摊，上半年舍入后用全年减上半年得到下半年。每半年的调价按原预算独立计算。金额单位为万元，六位小数对应人民币分。每行每半年按最接近值舍入，恰好一半时向偶数舍入。百分比按总量重算，保留四位小数。预算年收入 1,500、原利润 500，上年利润 400。下表列出不同起点下的全年利润。
+
+| 涨幅 | 从年初 S0 重算 | 从年中 S1 仅调下半年 |
+| ---: | ---: | ---: |
+| 0% | 500 | 500 |
+| 7% | 430 | 458 |
+| 10% | 400 | 440 |
+| 20% | 300 | 380 |
+
+这里的 `settled` 由作品声明，含义为涨价不追溯上半年。若需更正原始预算或分摊比例，请在专门的修订分支处理。宿主需要限制可写字段，避免把数据修订权限交给现场调参者。
+
+## 声明与计算
+
+- `name`、`key`、`columns`、`source`、`rows` 必填。主键必须是非空文本或整数。输入列、参数和公式共用一套名称，允许中英文、数字和下划线，首字符不能是数字。来源包含 `id`、非负安全整数 `version`、UTC 时间 `asOf`。可在 `periods` 声明命名闭区间，如 `["2026-01-01","2026-12-31"]`。
+- 支持 `text`、`date`、`bool`、`integer`、`decimal`、`percent`。参数在 `params` 中以同样格式声明，附加初始 `value`。百分比用百分数点，字符串 `"20"` 表示 20%。金额用 `unit` 和三位大写 `currency` 标记。输入可带 `{value:"50",unit:"万元",currency:"CNY",period:"budget"}` 逐项核对元数据。日期要求实际存在，声明期间的日期必须在期间内。
+- 从文件或宿主传递十进制字符串。保留最多 38 位有效存储数字，`precision` 包含小数位。整数的 `scale` 为 0，其余数值默认 2，可设 0 至 18 且不能大于精度。安全整数也可直接输入。拒绝带非零多余小数、指数表示、范围外 `min/max`、不安全的 JS 数字及溢出。精确值使用 BigInt 定点存储，中间分数保持精确，只在写入命名公式时舍入。默认 `round:"half-even"`，可选 `half-away` 或 `toward-zero`。
+- 默认拒绝缺失值。`nullable:true` 允许显式 null 或空格数为零的空字符串，仍要求提供列。空表合计、含缺值的该列合计及依赖它的算术结果返回 null。除零默认拒绝，公式可用 `zero:"null"` 返回不可用。格式化 null 输出长横线。
+- `formulas` 的每项声明 `expr`、可选的精度和汇总方式。字段名引用列、参数或其他公式。数字常量用十进制文本或安全整数，文本常量写成 `["text","东区"]`。公式声明顺序不限。依赖循环、未知字段、未定义的单位乘积、币种和期间冲突会在装入时拒绝。每条表达式最多 256 个节点。运行期间无动态脚本求值。
+
+| 表达式 | 含义 |
+| --- | --- |
+| `["+",a,b]`、`["-",a,b]` | 同单位和期间的和、差 |
+| `["*",a,b]`、`["/",a,b]` | 乘标量、除标量或同单位相除 |
+| `["share",a,p]`、`["adjust",a,p]` | 取 a 的 p%，或将 a 调整为 a × (1 + p/100) |
+| `["ratio",a,b]`、`["growth",a,b]` | 100 × a/b、100 × (a−b)/b。growth 允许显式跨期间比较 |
+| `["yoy",a,b]`、`["periodGrowth",a,b]` | 按增长率计算，分别核对去年同期与上一个相邻期间。环比须为连续等天数，或相同月数的连续整月期间。闰年二月以月末核对 |
+| `["if",condition,a,b]` | 只计算被选中的分支。条件可为布尔字段，或由 ==、>、>=、<、<= 组成的二元比较 |
+
+默认 `aggregate:"sum"` 累加已舍入的行值。比率和增长率应设 `aggregate:"formula"`，先汇总其依赖再求比，避免把行比率相加。使用 `L.trace("profit",where)` 查询参与计算的原始行、参数、来源、依赖图、公式、舍入口径与结果。
+
+## 读写、离线与回放
+
+| 调用 | 行为 |
+| --- | --- |
+| `L.totals(where)`、`L.groups("region",where)` | 等值条件组合筛选。分组可传多个维度的数组。读取数值始终得到规范化十进制文本 |
+| `L.rows({where,sort:"profit",desc:true})` | 返回独立记录，排序不改变表和版本。并列按主键排序，缺值在最后。跨图形跟踪使用主键 |
+| `L.format(k,v,{fixed:true,group:true,unit:true})` | 按声明保留尾零、千分位和单位。三个开关默认关闭。仅在投影到几何坐标时才转换为近似浮点数 |
+| `L.update({insert:[row],patch:[{id:"EA",baseCost:"301"}],remove:["WB"],params:{rise:"7"}})` | 各项可选。同一批每个主键只出现一次，部分更新须携带主键。所有行、依赖及全表合计验证成功才提交。返回本地版本 |
+| `L.update({rows:records})` | 按主键整体替换并采用新顺序，不能混用 insert、patch、remove。输入既可为记录数组，又可为 `{format:"json",data:text}`、`{format:"csv",data:text}`、`{format:"table",data:[header,...cells]}`。表头需包含全部列且不重复。CSV 支持双引号、转义引号、嵌入换行和 UTF-8 BOM |
+| `L.source`、`L.disconnect()` | 显示来源、时间、数据版本和 embedded、live 或 offline 状态。断开后保留最后有效数据和离线推演能力 |
+| `L.push({id,version,asOf},batch)` | 供宿主同步投递。要求同一来源、版本连续加一且时间不倒退。乱序、重复及缺号先拒收，按版本补发 |
+| `const t = L.request(id)`、`L.receive(t,batch,nextSource)` | 异步宿主必须保留原票据。每个实例保留最新请求，核对分支、代次、本地版本、来源标识、源版本与序号。省略 nextSource 时应用本地更改。断开、恢复、其他提交、请求被取代都会废止旧票据 |
+| `L.snapshot()`、`L.restore(s)` | 保存 JSON 数据与口径，恢复前核对相同声明并重算。恢复更新本地代次与版本。录入时钟、轨道、指针、控制权等演示状态由外层控制器单独保存 |
+| `L.fork("B",s)`、`L.compare(B,where)` | 从快照或当前状态建立独立分支。对照同一实例族的 base、target 与 target − base。宿主负责分支命名与授权 |
+
+错误对象提供 `code` 与 `path`，例如 `ZERO`、`rows.EA.margin`。失败批次不改变数据、版本和读数。全表总计缓存，行编辑只重算依赖变更的公式，再增减汇总值。参数变化需要检查全部行。筛选和分组在查询时计算。可读取 `L.stats` 的访问行数、变化行数、行公式与汇总公式执行数。
+
+## 复核
+
+年度案例另有[浏览器与独立计算核验记录](../evidence/story/finance.md)，包含批量替换、单行变动、筛选、下钻、离线恢复及大额显示核验。
+
+```sh
+node --test tests/ledger.test.mjs
+node toolkits/ledger/audit.mjs --bench
+node toolkits/ledger/audit.mjs examples/annual/ledger.json 7 10 20 17.385
+```
+
+[独立参考实现](../toolkits/ledger/reference.mjs) 直接从源行读取全年收入、成本，按分和万分之一个百分数点重算。它不读引擎的派生值、依赖图和经舍入的中间结果。核验脚本输出输入声明、参数、各公司与区域和单行的预期结果、实测结果及差异。容差为零，差异使进程以失败退出。替换数据应沿用该年度口径。更换模型时需另写参考计算。
+
+Apple M4、arm64、Node 22.22.2 一次本地运行中，56 组比对差异为零。下表为 5 次预热后 21 次采样的毫秒耗时。单行更新每次访问 1 行、重算 12 个行公式和 2 个汇总公式。完整重建含声明检查、建表与计算。此处不含图表绘制或网络时间。
+
+| 行数 | 单行中位 | 单行 P95 | 重建中位 | 重建 P95 |
+| ---: | ---: | ---: | ---: | ---: |
+| 4 | 0.0205 | 0.0311 | 0.1536 | 0.4107 |
+| 256 | 0.0227 | 0.0380 | 1.6504 | 2.2125 |
+| 4,096 | 0.0316 | 0.0369 | 16.1301 | 18.5349 |
+cat docs/CHARTS.md docs/story/HOST.md
+# 交互图表
+
+`runtime/charts.js` 提供统一的 SVG 绘制与交互接口。图形直接响应宿主的模拟时钟，纯二维使用不需要 WebGPU。所有示例数据见 [20 例图谱](../examples/chartbook/samples.json)。浏览器测试逐个独立装载这些对象，未使用线上字体、底图、服务或脚本。
+
+## 复用决策
+
+现有 `runtime/vector.js` 的 SVG 绘制按指令序号保留元素。数据排序和下钻需要按记录、字段和图形语义保存身份。沿用原生 SVG、增量写属性和统一时间步的做法，把数据映射、比例尺和布局算法集中到一个可内联模块。数据契约与精确计算仍归账本。图表只负责投影、选择与表达。
+
+评估了 [D3 的线性比例尺](https://d3js.org/d3-scale/linear)、[树布局](https://d3js.org/d3-hierarchy/tree)及 [d3-sankey](https://github.com/d3/d3-sankey) 的输入和输出约定。当前布局采用独立实现的线性映射、角度累计、分层有向图、流量比例和等距圆柱投影。沿用数据域到屏幕域的映射和按流量分配带宽的通用方法。这样可直接嵌入发布页，保留精确字符串，省去外部模块加载与第二个调度器。本模块未引入、复制或分发第三方绘图库、字体或地理素材。若需优化大型图交叉或地理投影，可在构建阶段替换布局函数，并在采用前重新核对所选版本、许可与声明。
+
+## 接入
+
+```js
+import {createChart} from './runtime/charts.js';
+const chart = createChart(container, {
+  onSelect(key, row) { scene.focus(key); },
+  onDrill(key, row) { report.enter(key); },
+  onChange(event) { log(event); }
+});
+chart.update({
+  type:'column', title:'营业利润', unit:'万元', duration:0.4,
+  series:[{key:'value',label:'本期'},{key:'prior',label:'上期'}],
+  rows:[
+    {key:'east',label:'东区',value:'350.00',prior:'250.00'},
+    {key:'west',label:'西区',value:'150.00',prior:'150.00'}
+  ]
+});
+chart.select('east');
+chart.update({type:'line'});
+// 在已有的场景帧回调中执行。dt 用秒。暂停时传入 0。
+chart.frame(dt);
+```
+
+容器需有可用宽高。首帧立即可见，之后 `update` 合并顶层属性，传入的数组整体替换。改系列、数据集或图种时请显式清除不再适用的 links、series 等字段。切换图种重置视窗。duration 为 0 时立即呈现。容器尺寸改变后，后续 frame 调用会重新排版。销毁时调用 `chart.destroy()`。
+
+| 图形类型 | 行字段与约定 |
+| --- | --- |
+| column、bar、line、area | 纵柱、横条、折线、面积。多系列成组。缺失点令折线断开。柱与折线点共用图形身份。 |
+| pie、donut | 非负份额。多系列从外至内分环，零总量返回诊断。donut 可设置 centerLabel。 |
+| scatter、bubble | x 为横坐标，系列为纵坐标，气泡面积与非负 size 成比例。 |
+| radar | 至少三行，按输入顺序排列维度。同一数值域比较多个系列。 |
+| heatmap、table | 行为类别，列为数值系列。热力图按最大绝对值归一化，以颜色区分正负。 |
+| waterfall | 单系列变化额。total 为 true 的行从零画到显式合计，后续增减从该值继续。 |
+| funnel | 按输入顺序，用非负值编码阶段宽度。 |
+| tree、flow、network、sankey | 行为节点。用 parent 指向父键或传入 links 数组，每条含 source、target 和可选 value。树要求单父无环，流程图按方向连线，关系图按圆周排布，桑基图要求正流量、有向无环。 |
+| timeline | start 与可选 end 接受同单位数值或 YYYY-MM-DD。单点画里程碑，日期按 UTC。 |
+| map | 用 lon、lat 定位，或给行传入 GeoJSON Polygon、MultiPolygon。features 接受底图多边形数组，bounds 按西南东北京纬度给出。数据和边界由作品提供，不自行请求地图。 |
+| kpi | 按可用宽度分栏的指标卡。 |
+
+行 key 是稳定且唯一的字符串或安全整数，回调中统一为字符串。label 为展示文字。普通图形未注明系列时读取 value。系列可用键名或含 key、label、color、unit 的对象。传入十进制字符串可保留原始小数尾零与精确大数。坐标、面积、几何累计及刻度仅用于视觉投影。账本提供经独立核验的合计，避免从像素、刻度、气泡或流带反推财务金额。读数使用 `snapshot().points` 的 values 和 text。可在创建时注入 format(value, series, row)。theme 可取 dark，labels 为 false 时精简标注。缺值显示破折号，非法数字、重复键和缺失边端点会拒绝整个更新。
+
+## 交互与回归
+
+单击或空格选中，双击或 Enter 发出下钻事件。回调由外层根据键装入对应数据、更新三维对象或建立返回点。空白处点按和 Esc 取消选择。滚轮放大局部后可拖动平移。长表格滚轮滚动，组合 Ctrl 或 Command 缩放。键盘还支持加减号。控制端可调用 select(key)、drill(key)、zoom(1 至 8)、reset()。程序选中默认静默，避免多图相互触发。删除记录清除对应选中状态。
+
+`snapshot()` 返回键、原始值、格式化读数、选中、视窗与动画状态。diagnostics 可包含 missing-value、short-label、zero-sum、scroll 和 out-of-bounds。长标签截断后通过原生提示和辅助功能名称保留全文。超密关系图可能有连线交叉，等距圆柱投影要求预先裁好边界并拆分跨日期变更线的多边形。更新时重新计算布局，DOM 仅写变化属性。动画过程仅访问变化集合，文字读数采用目标值。当前未提供大型图自动避让、表格虚拟化或通用投影库。
+
+运行 `node --test tests/charts.test.mjs tests/charts.browser.test.mjs`。离线 Chrome 测试检查各图的行键、坐标和文字边界，实际派发鼠标点击、双击、滚轮及键盘事件，检查重排后的柱折转换、缩放、静止帧零写入与销毁。
+# D07　演示宿主协议 1
+
+面向可信的同页播放器或由应用管理的 WebView 桥。发布版的入口为 `window.wl.io`。旧作品仍走 [输入输出端口](../TARGETS.md)。声明 presentation 后，通过命令分配控制权，旧的裸写入口不再暴露。直接打开 HTML 后，内置播放、交互和数据推演无需模型或网络。
+
+沧循或其他宿主负责意图理解、授权界面、计划、素材和作品质量。播放器处理确定的动作。source 是宿主提供的角色字段。同页脚本可以模拟用户，故宿主必须隔离不可信内容，鉴别调用者，审查模型计划并控制哪些消息能进入用户通道。请勿将任意外部消息直接透传给播放器。测试宿主在本地代行授权，没有接入生产沧循服务。
+
+## 最小接入
+
+在 V02 的浏览器控制台可以运行以下代码。每次提交重新读取当前修订。真正异步的规划应把**发起规划那一刻**的版本与有效期一同保存，过期后把冲突交给规划端重判。禁止给迟到计划直接换新版本。
+
+```js
+const io = window.wl.io
+function request(action, fields = {}, source = 'user') {
+  const {generation, branch, revision} = io.state()
+  return {...fields, id: crypto.randomUUID(), source, action, generation, branch,
+    revision, expires: Date.now() + 15000}
+}
+function issue(...args) {
+  const result = io.command(request(...args))
+  if (result.status !== 'applied') throw Error(result.reason)
+  return result
+}
+const schema = io.describe().capabilities
+issue('jump', {key:'half', at:1})
+issue('save', {key:'S1'})
+issue('pause')
+issue('grant', {key:'rise'})
+issue('claim', {key:'rise'}, 'ai')
+const estimate = issue('set', {changes:{rise:'20'}, units:{rise:'%'}}, 'ai')
+console.assert(estimate.totals.profit === '380')
+issue('release', {key:'rise'}, 'ai')
+issue('fork', {key:'fullYear', from:'start'})
+issue('set', {changes:{rise:'20'}, units:{rise:'%'}})
+console.assert(io.state().compare.base.profit === '500' && io.state().totals.profit === '300')
+issue('restore', {key:'S1'})
+```
+
+- `describe()` 返回公开状态与 capabilities。包括协议和作品版本、参数定义和单位、对象及父子层级、可直接修改的 writable 字段、三维对象的控制端口、动作、数据列和公式、授权前提、章节及保存点。没有对应的声明就不能发起该操作。可用性还取决于当前所有者、数据源、授权、分支与书签。
+- `state()` 返回当前值、所有者、场景、焦点、选择、覆盖、时钟、轨道、数据版本、合计和比较。时间单位为秒，step 为模拟步。revision 用于命令与离散事件冲突检测，连续运动时读取 step、time 和 simulation。generation 在跨分支、恢复、交换组件和回退等边界更新。
+- `command(m)` 在固定步之间同步校验并生效。id 为 1 至 128 字符的全局唯一请求号，source 为 user 或 ai，expires 为 Unix 毫秒。缺少版本、分支、有效期、适用单位等信息会拒绝。回执给出 status、id、branch、generation、revision、step 和 elapsedMs。applied 含值及可选合计、保存点。rejected 或 cancelled 含 code 和 reason。CONFLICT 标明占用者，STALE 要求重新规划，DENIED 需用户授权。已写入输入的命令可在下一模拟步才更新输出，显示还要等浏览器绘制。
+- `result(id)` 查看最近 2048 个已处理的同步命令，`history()` 和 `events()` 各保留最多 512 条。重复号不会重复生效。长期去重和持久记录由宿主负责。扩展的接收与结果看异步 Promise 和 `extension()`，不进入同步回执表。
+- `read(...names)` 只读输出，空参数读取全部输出。`chart(id)` 返回当前图表快照。`diagnose()` 报告受支持的排版问题。未启用高级排版时结果为空，仍需检查实际画面。
+
+## 动作表
+
+|动作|参数与限制|
+|---|---|
+|pause、resume、next、back、jump、speed|暂停叙事，恢复或通过等待点，前进、后退一章。jump 使用 key 和章内 at 秒，跳转执行目标入口，跳过的提示不补发。speed 的 value 为 0.05 至 8。实时输入和独立模拟继续。|
+|grant、revoke|仅用户设置。key 为控制名、动作、data 或 *。推荐只授予本次计划需要的权限。用户可夺回占用。恢复、切换分支、组件交接时临时授权失效。|
+|claim、release|key 为单个参数。用户优先于获准的 AI，其次是自动轨道。暂停轨道仍有归属。写入有轨道的参数前显式接管，归还后按轨道的保留游标采样。|
+|set、update|changes 为同批键值，units 按字段声明，精确值使用十进制字符串。update 可附 data 的 patch、remove 或 rows，sourceVersion 为可选推送版本。批次非法则整批拒绝。disconnect 标记离线，保留最后快照。详见 [账本](../LEDGER.md)。|
+|select、focus、object、filter|key 为选中键或焦点对象，可用 null 取消。select 可附 changes 原子投影。object 接收公开的样式与位置、普通文字内容或图表类型，三维运动通过命名输入。filter 的 value 为条件对象，空对象清空条件。|
+|save、restore、forget、reset|key 是英文字母或下划线开头的标识，最长 64 字符。含 start 共 32 个保存点。初始点不能覆写或删除。restore 和 reset 清除暂存分支，保留书签。现场拖动在恢复时按取消处理。|
+|fork、switch、drop|key 是分支名，可从 from 指定书签。最多 8 个非当前分支。含账本时 compare 提供创建时的基准、当前方案和差额。switch 保存当前状态，drop 仅删除非当前分支。|
+|cancel、rollback|cancel 的 key 是尚未执行的请求号。rollback 卸下当前扩展并恢复上一可用版本。|
+
+输入先在命令边界做全批校验，再推进故事与轨道、按队列派发输入、执行固定步和绘制。章节提示遇到现场数据造成的非法求值时停住叙事，保留已验证的值，在 issue、events 和提示条中报告失败。可更正后跳回提示之前重试，或继续越过失败提示。空间组件拆合时保留声明的零件 id。替换、删除数据时以主键处理，分裂与合并应在宿主业务层指定新旧键映射，播放器不猜测跨数据集身份。恢复使用内存快照，跨版本持久化需要宿主保存源码、数据与操作序列。
+
+`query({op,key,where,sort,desc})` 支持 totals、rows、groups、trace，未给 where 使用当前筛选，分组或追踪需 key。媒体选项下的 `media()` 返回状态、游标、漂移、字幕与事件，`mute(bool)` 静音。`feedback({generation,branch,revision,id,text,src,duration})` 接受现场字幕或音频 data URI，时长大于 0 且不超过 180 秒。每次替换上一条临时反馈，恢复后清除。浏览器负责解码，用户手势限制见 [媒体说明](../MEDIA.md)。
+
+## L3 新内容的边界
+
+执行以下命令可单独复现 V06。最后一个参数是独立 AI 会话产生的计划。回放程序只进行权限、单位、版本和结果校验，离线 HTML 不包含语音识别或自然语言服务。
+
+```sh
+node wl.mjs web examples/live/main.wl --release --verify --gpu-check -o examples/live/index.html
+node toolkits/host/replay.mjs examples/live/index.html replay-images toolkits/host/timed-plan.json
+node --test tests/extension.browser.test.mjs
+```
+
+1. 仅在 extension 为 true 的作品中可用。示例宿主由 `toolkits/host/component.mjs` 按节点、数值路径和关系生成独立 .wl，在 Node Worker 中编译、验证。该生成器供测试宿主使用，可替换为其他受信创作器。主作不含关系图的生成逻辑。
+2. `await io.extend({...ticket, name, module, bindings, tests, labels})` 使用快照版本和时限，module 为 Base64 Wasm，最长 5,600,000 个字符。bindings 从公开状态路径按类型投影，tests 为输出断言，labels 可绑定原精确字符串。货币值仅在几何层投影成浮点。扩展实例在隔离 Worker 中核对导入、接口、状态映射、首帧指令与断言。
+3. 支持无外部资源的自含矢量逻辑。内存预算 96 MiB，首帧 5 秒，更新 1.5 秒，最多 4096 条绘制指令。原场景和时钟继续，首帧通过才在绘制边界切换。保留当前和一个回退实例，验证期间可另有一个候选。取消、过期、映射不兼容或缺资源时拒绝候选。运行时失败自动回退，替换时终止旧 Worker 并回收对象网址。恢复作品书签会卸载临时扩展。
+4. 迁移范围限于公开状态的兼容映射，不迁移任意私有内存、网格或纹理。宿主应只交付经过审核与本机工具链验证的组件。网络断开后原作仍可独立播放，未预置的新内容需要创作宿主。
+
+## 变化通知
+
+`const stop = io.subscribe(['outputs.captured','values.explode'], onChange)` 在 V03 订阅实际拖动和轨道输入。传入 1 至 64 个当前可用的公开状态路径。每次成功命令和画面提交时比较订阅值，仅变化后用微任务发送 {origin,id,step,branch,generation,revision,previous,current}，无订阅时不取样。帧内多次物理变化以最后一次为准，模拟步级复现请用行为回放。调用 `stop()` 退订。跨代次丢弃过期通知。
+printf 'Setup executed at %s\n' "$(cat started.txt)"
+printf '%s\n' 'date +%s > started.txt && cat .agents/skills/worldlang-story/SKILL.md && cat task.md'
+cat .agents/skills/worldlang-story/SKILL.md && cat task.md
+grep -nE '^(##|# )|view|像素|坐标|svg|circle|ellipse|shape|poly|line|path' docs/LANGUAGE.md
+date +%s
+Setup executed at 1798377385
+date +%s > started.txt && cat .agents/skills/worldlang-story/SKILL.md && cat task.md
+---
+name: worldlang-story
+description: 使用 UnoriWorldLang 创作、局部修改、验证和打包交互演示，或通过 wl.io 介入正在播放的作品。适用于原生 .wl 源码和离线 HTML 交付，传统 PPTX 排版另走相应流程。
+---
+
+在含 wl.mjs 的源码根目录使用 Node 22+。先找到作品入口和素材，分清用户提供的数据、可核查事实与假设。按讲解目的选择章节，给需要在变化后追踪的对象固定英文 id。页面的主题、公式和行为写进作品，不修改引擎来识别样例。
+
+## 创作
+
+- 查真实声明用 `node wl.mjs catalog 演示 --json` 或以用途、模块、符号检索。通用接口见 [演示参考](../../../docs/story/API.md)。普通演示可完全使用原生 presentation 声明。需要逐步模拟或三维镜头时叠加 [语言参考](../../../docs/LANGUAGE.md) 的 input、on tick、on view。绘制阶段只读模拟状态。
+- 最小主文件可以是 `presentation {brand:"品牌", chapters:[{id:"opening",title:"观察结果",body:"说明",duration:8s}]}`。章节数组以逗号分隔。用对象节点组织图、文、指标和操作。需要用户主动改变参数时，给 controls 声明类型、单位、默认值和界限。
+- 金额、计数和精确比率从 [账本](../../../docs/LEDGER.md) 导入。保持十进制字符串，在图形投影边界才转换。图表系列与指标引用相同字段。独立全量复算一次，测试缺失和零分母。公开来源注明日期，标出虚构示例。内嵌的字体和图片需要分发权。
+- 用 `node wl.mjs refs main.wl --id profit` 查影响面。修改内联标题用 `node wl.mjs edit main.wl --id opening --field title --value '"替换标题"' -o revised.wl`。外置 JSON 修改对应字段。保留无关行为、源文件和输入顺序。
+
+## 检验与交付
+
+1. `node wl.mjs check main.wl --json`，先修首个错误位置。`node wl.mjs inspect main.wl` 查端口和对象。用前置、后置、事件序列声明行为契约，执行 `node wl.mjs contract main.wl`。未声明契约时该命令不报告通过。
+2. `node wl.mjs web main.wl --verify --release --gpu-check -o demo.html`。附带第三方资产时加 `--notice 文件`。无 Chrome 环境时记录未测项。优化验证不能证明客户需求或美术质量。
+3. 离线打开交付件，在桌面与窄屏操作。检查金额、文字换行、触控、按钮焦点、暂停后进度和返回书签。更换输入并复验相邻功能。使用浏览器报告的 `wl.io.diagnose()` 辅助定位，人工复看关键帧。
+4. 现场操作参考 [宿主协议](../../../docs/story/HOST.md)。先查询可用能力与授权。区分实时修改、重新推演及平行对照。响应过期时重新读取状态，避免盲目重发。模型只参与理解与规划。
+5. 交付源码、所需数据与可离线打开的单文件，说明操作、设备要求、已验范围和未验证的限制。
+# 保留题 U1 《候鸟环志站》
+面向自然博物馆家庭观众创作一份独立的三章互动讲解。虚构观测数据均在本题提供，禁止追加外部素材。可只用二维，须断网运行。逐章要求如下。
+
+1. opening，以“候鸟环志站”为标题，解释脚环用作识别，清楚标明数据为模拟。使用自己的视觉设计。
+2. records，有可点击的柱图，series 为其对象名。横轴为清晨、午间、黄昏，主键依次 dawn、noon、dusk，纵轴为当日记录数 18、7、12 只。准确显示合计 37 只。选择柱形后以文字显示对应时段数量，使用可写端口 count。操作前默认显示 18 只。
+3. forecast，使用滑块设置剩余观测天数 days，范围 1–7、步进 1，初始 3。假设每日均为上述三时段总数，实时给出后续记录的预计合计和“只次”单位，明确为简单假设。按钮回到开篇并恢复全部初值。请包含至少一条实际通过的行为契约。
+
+桌面 1280×720 和窄屏 390×844 无文字裁切和横向滚动。原始 main.wl 和单个 bird.html 均须可交付。创作期间只读给定 Skill、公开文档和 CLI 正常返回。不可查实现、其他样例、答案或外部资源，不可改工具链，禁止用 JS 或直接改 HTML。首轮限 260 秒，允许额外 3 轮修复。每轮在 check 或其他编译前保留 attemptN.wl，所有命令及输出追加到 run.log 并记录各轮开始结束 Unix 秒。得到独立复测反馈前不要自行改版已通过的作品。
+1:# UnoriWorldLang reference
+8:## A complete program
+49:timeline orbit: 10s { track angle: f32 linear { 0s => 0deg
+54:on view(_alpha) {
+63:## Phases and effects
+65:Every block runs in one phase, and the compiler rejects anything a phase may not do. The check follows calls through functions and modules, and the error lists the call path.
+73:| view | `on view` | once per displayed frame, WebAssembly | read state, set uniforms, `draw`, scene statements, HUD |
+78:## Lexical rules and grammar
+80:Comments start with `//`. A newline or `;` ends a statement. A line continues inside `( )` and `[ ]`, after an operator or comma, and before a line that starts with a binary operator or `.`.
+84:- Colours: `#rrggbb` is an sRGB colour converted to a linear `vec3`.
+89:decl      = [ "pub" ] ( use | const | state | uniform | struct | fn | event | on | mesh | patch | material | sky | timeline | world | program ) ;
+91:const     = "const" NAME ":" type "=" expr ;            state = "state" … ;   uniform = "uniform" … ;   (* same shape *)
+95:on        = "on" ( "start" | "tick" "(" NAME ")" | "view" "(" NAME ")" | "key" STRING ( "down" | "up" )
+104:timeline  = "timeline" NAME ":" expr "{" { "cue" NAME "at" expr | track } "}" ;
+105:track     = "track" NAME ":" type [ "linear" | "smooth" | "spline" | "step" ] "{" { [ "cut" ] expr "=>" expr sep } "}" ;
+124:## Types and values
+136:## Scope and modules
+138:Blocks nest lexically and **shadowing is an error**. Module-level names may be used before their declaration. A file is a module. `use shapes from "../shared/shapes.wl"` imports it under an alias, and only `pub` names are visible as `shapes.ball`. Import cycles are errors. State can be read elsewhere but only written by its own module.
+144:## Time, events and determinism
+146:- The simulation advances in fixed steps of `1 / tick_rate`. `on tick(dt)` receives that constant. `on view(alpha)` receives the fraction of a step since the last tick, for interpolation. `now()` is simulated time.
+152:`timeline` tracks are pure functions of time: `film.eye(t)`. A cue is a constant, `film.sunrise`, as is `film.duration`. Keys must be in order. Before the first key and after the last, the value holds. `cut` starts a new segment at the same or a later instant, without blending. Because a track has no hidden playhead, pausing and seeking are just a change to `t`.
+154:## Geometry, detail and visibility
+164:### Parametric patches
+179:`spans(a,b)` partitions each axis into equal intervals. Both counts must be constant integers in 1…64 and default to 1. Every grid retains the partition boundaries. Both sides have their own normal at a crease. A flat-sided star prism uses ten strips even at its coarsest setting. `std/profile` also provides `polygon(turn,sides)`, `point(turn)`, `wave(turn)` and `zigzag(turn)`. Declare twice as many spans as cycles for sharp triangular waves. Use ordinary arithmetic and pure helper functions to combine profiles into a surface.
+181:The compiler evaluates the same typed body in temporary Wasm and emits WGSL for the device. State, uniforms, drawing and other effects are forbidden in patch bodies. Move instances in `on view`. Use a regular `mesh` with `displaced` bounds for vertex displacement. Up to five grids use at most 128 intervals per axis. Curvature, bounds and projected errors are sample estimates. Very narrow features may be missed. Split high-frequency shapes into smaller domains. Separate patches do not automatically stitch their borders. The verifier checks CPU optimization, with no proof of the WGSL geometry or visual fidelity.
+183:### Coordinate frames
+187:After setting the camera in `on view`, `hud_project(world)` returns the projected HUD coordinates in `xy` and positive camera depth in `z`, or `z = -1` outside the depth range. `space.grid(frame,pitch,radius)` draws an XZ reference grid. `space.axes(frame,length)` draws local RGB directions. Both are SVG guides drawn over the scene. See [Listening to Rain](../examples/courtyard/main.wl) and press G.
+189:## Assemblies and sections
+207:on view(a){camera {eye:vec3(0.3,0.6,1.9),look:vec3(0.3,0.6,0.0)}}
+211:- `world` bakes all placements. `on view` reuses the part code for dynamic instances. It may only mount graphs without build-only effects. `require(condition,"literal diagnostic")` aborts a failing mesh or world build at the call site. It checks the instances generated during baking. The optimizer proof is a separate check.
+213:- `spline profile { -1:[0.4,0.2], 0:[0.5,0.3], 1:[0.4,0.2] }` defines `profile(t:f32)->vec2`. Supply 2–128 strictly increasing f32 abscissas and one to four ordinates of consistent width. A natural cubic interpolates the knots, clamps beyond the domain and may overshoot between knots. Verify clearance where needed. Selection uses a balanced tree, with coefficients shared in meaning across geometry, Wasm and WGSL.
+218:## Scene statements
+229:`surface(f)` receives a `Fragment` (`world`, `local`, `normal`, `view`, `tint`, `uv`, `time`, `dist`, `attr`, `pixelSpan`) and returns a `Surface` (`albedo`, `normal`, `rough`, `metal`, `glow`, `ao`, `mirror`, `unlit`, `clearcoat`, `opacity`, `ior`, `coat_rough`, `sheen`, `scatter`, `height`, `coat_normal`, `coat_height`, `coat_depth`, `film_weight`, `film_normal`, `film_depth`, `film_rough`, `scene_reflection`, `anisotropy`, `tangent`, `grain`). `mirror` defaults to zero. A positive value samples the reflected scene when the camera faces the reflective side of the plane. The half-resolution view clips geometry behind the plane and has no nested reflection. `displace(v)` receives a `Vertex` and returns a world-space offset. `sky(d)` returns the colour in direction `d`, and also lights the scene.
+231:Run `node wl.mjs catalog Surface --json` for defaults, units and bounds. Hex colours decode to linear RGB. Bare conductors tint their reflections. For dielectrics, normal incidence reflectance in air is `((ior-1)/(ior+1))²`. Base and film roughness control separate highlight widths.
+235:Use `material Name two_sided` for sheets. If present, this flag follows `display` and `blend`. It disables face culling in the main and reflected views. Opaque shadow casters already draw both sides. To face the viewer from either side use `if dot(f.normal,f.view)<0.0{-f.normal}else{f.normal}`, or use `finish.leaf` for the parametrized vanes of `kit.pinnae`. The original normal remains available for authors who need distinct front and back appearances.
+237:The sweep frame and material frame are independent. `std/form.arcTube(origin,u,v,begin,end,r,error)` sweeps an open tube along orthogonal ellipse axes. Its chart measures accumulated chord length and distance around the section. `loopTube(origin,u,v,r,error)` closes a turn with coincident seam positions and normals and two unit-period coordinates. `std/finish.axes(uv,angle)` rotates a chart. `winding(uv,period,pitch,angle)` rounds each projected winding count to the nearest integer so periodic patterns meet at both seams. Use a separate continuous coordinate for `grain`. See [Grain](../examples/grain/main.wl).
+239:`std/finish.layer(base,coverage,width,absorption,thickness)` sets one dielectric film over the base. It preserves the base shading channels and overwrites the previous film coverage, roughness and optical depth. `coat_depth` is RGB absorption per metre times thickness in metres. The shader uses two refracted path lengths for direct light and a representative incident cosine for diffuse ambient light. Zero depth is colourless. Thin sheet scattering remains an approximation.
+241:`finish.glaze(base, coverage, width, transmission, thicknessRatio)` describes the same single coat using normal-incidence, one-way linear RGB transmittance through one reference thickness, excluding interface reflections. For example, `vec3(0.8,0.4,1.0)` and a ratio of `2.0` give `vec3(0.64,0.16,1.0)` for one pass. The implementation clamps input components to [0.000001,1] and uses optical depth `-log(transmission) * max(0, thicknessRatio)`. Both helpers replace the coating and keep the substrate. A rough coating also broadens the underlying specular response using an approximate slope variance.
+247:For one real reflected camera per view, use `reflection{height:0.0,normal:vec3(0.0,0.0,1.0)}` and a matching plane with `mirror:1.0,metal:1.0,rough:0.0`. The signed offset is measured along the normalized normal. Default +Y preserves horizontal planes. Point the normal toward the observer. The reflected frustum includes off-camera meshes and clips at the plane. Perturbed normals reproject at one viewing distance. Literal `mirror:1.0,rough:0.0` in a surface constructor selects a full-resolution planar target for the view. Other views with a plane use half width and height. No recursive mirror is rendered.
+249:`scene_reflection` selects a single dominant current-frame lobe on smooth surfaces. A translucent reflector uses only the closest such layer. On a miss, the optional commands `reflection_box(center,halfExtent,radiance)` and `reflection_sphere(center,radius,radiance)` in `on view` describe up to 16 axis-aligned boxes or spheres in world coordinates, with outward linear RGB radiance. Give each positive dimensions. They are bounded proxies, do not light the scene and must be reissued each frame. The nearest eligible volume wins, then the environment. Unused programs omit the GPU volume buffer and lookups. See `examples/lamina`.
+257:`label_mask("岸|港|TIDE", index, uv, lod)` returns coverage in [0,1] inside a material surface. Only the index, UV coordinates and mip level may be expressions. The label list is a literal with up to 64 UTF-16 code units per label. Indexing starts at zero and clamps to the list. UV (0,0) is top left and (1,1) bottom right. Level 0 samples a 256 × 128 coverage layer. Level 7 samples its last mip. A module can contain up to 128 layers with identical lists shared. System fonts are rasterized once per device, so glyph shapes and fallback coverage vary by OS. Use SVG `text` for sharp, accessible HUD labels that stay at screen resolution.
+259:`std/profile.rounded(t, halfSize, radius)` traverses four circular arcs and four straight segments. Use `spans(8,1)` along t. `std/profile.conduit(u, v, a, b, c, radius)` sweeps a circle along an XY quadratic Bézier with monotone control points. `std/finish` includes grain, wet normals and edge tint functions. [Nightport](../examples/nightport/main.wl) uses these functions on lit signs, lacquered bodywork, power lines and wet pavement.
+262:## Drawing vector content
+264:`on view` can draw a retained SVG overlay. Use `hud_size()` for its logical width and height. The height is 720 units. The origin is the upper left, positive y points down, and the width follows the stage. Set `aspect: 1.7777778` in `program` for a fixed 16:9 stage that fits inside the window. Without it the stage fills the viewport.
+270:| `circle(center, radius, color)` | Filled circle |
+271:| `line(a, b, width, color)` | Stroked segment |
+279:## Running in a browser
+288:## Errors
+293:error[E0240]: `on view` cannot call `bump_score`, which writes state `score`
+300:## Compiler pipeline
+306:## Standard parts and joints · 0.6
+311:- `std/parts` generates indexed meshes. `frame` is a hollow rectangle, `hub` is a stepped boss, `pipe` sweeps around a cubic path. `bow` uses a symmetric quintic spine with a horizontal tangent and zero curvature at the ends and center. `bowHeight(x,halfSpan,rise)` returns the ordinate for an attachment. Supply a positive span and an x in the closed interval from −halfSpan to +halfSpan.
+314:- `std/finish` includes `brushed` for grain and oxidation, `seam` for repetitive panel gaps and `recess` for a planar interior layer. Give `recess` a view vector in the coordinates of the pane. This approximation adds no side geometry.
+316:## Static diffuse lighting · 0.7
+318:`use field from "std/light"` provides three static lighting operations and the reflector described below. In `world`, call `field.volume(lo,hi,cell)` once, then populate it with `field.source(center,halfExtents,linearRGB)` and `field.wall(center,halfExtents)`. Arguments use world coordinates. The first box spans the requested bounds, with an exclusive upper edge. Sources may be points. Wall extents must be strictly positive. Completely disjoint boxes are rejected. Cells touched by walls absorb light, including on overlaps. Source energy saturates at 16 per channel.
+320:A bounded six-neighbour solve runs at build time for 16 diffuse steps and four occlusion steps. Changing the cell pitch changes the physical reach. Count `ceil((hi-lo)/cell)+2` cells per axis including a dark border. Limits are 256 per axis, 524288 total cells, 1024 boxes and 8388608 visits while stamping them. The optional `world.light` section stores four bytes per cell. The shader samples it once per lit surface using a normal bias and trilinear filtering. Empty declarations need no grid. Walls have no visible mesh and do not shadow direct lights. They also participate in the optional diffuse transfer below. Moving objects can receive the field but do not update it.
+324:## Resident geometry and lighting · 0.8
+326:The renderer pages indexed meshes by mesh and detail level. A level is needed if at least one material has a nonempty range in any active view. The first request for a level builds a shared vertex prefix from coarse to fine. All levels of a mesh share this prefix. Index ranges point into the current GPU buffer. A miss appends data when the reserve fits, otherwise the buffer is repacked before the next draw. Large underused buffers are trimmed on sustained low demand. This keeps the complete source and remapping storage on the CPU. It does not stream a world from a server or subdivide one large triangle mesh into independently culled clusters. Formula patches keep their own generated buffers.
+328:Inspect `wl.renderer.geometry` for original `backing` bytes, currently pinned `active` bytes, allocated `capacity` bytes, cumulative `uploaded` bytes including padding and the number of `rebuilds`. These numbers exclude textures, formula patches and driver allocations. `wl.navigationMs` measures navigation to the first completed frame, including document parsing. `wl.load` separates source loading and decoding, initialization and GPU setup. The preview server compares all compiler inputs on reload, including imports and mesh files. A changed input or option triggers a fresh build.
+330:In `world`, `field.reflector(center,normal,radius,albedo)` describes a fixed diffuse disk inside the light grid. Supply a nonzero normal, a positive radius and a linear RGB reflectance in [0,1]. Up to four disks share one RGBA8 transfer field. Compile-time samples include the emitting cosine, a softened solid-angle term, a smooth cutoff at eight radii and sampled visibility through the declared walls. At runtime local lights use the same field in reverse to update four RGB weights. Shading looks up the receiver weights at a normal-biased position. This approximates one diffuse bounce without tracing a ray per fragment. The disks do not draw geometry. Moving blockers, multiple scattering between disks and specular transport are outside this approximation.
+338:| `optic.path(d,c,n)` | Refracted distance through a homogeneous layer, `d/sqrt(1-(1-c²)/n²)` with a grazing guard |
+341:An opaque coloured clear layer can use twice the path length for a return trip. A blended shell still uses a scalar opacity. The functions do not trace a refracted background. See [the authoring guide](AI-GUIDE.md) for a complete program.
+343:### Geometric tolerance and regional detail (0.9)
+345:`std/form.circleSteps(radius:f32,error:f32) -> i32` takes two positive lengths in the same units and returns a multiple of four. The inscribed circle's sagitta is `r(1−cos(π/n)) ≤ rπ²/(2n²)`. The helper rounds the sufficient segment count up to whole quadrants. A request over 16,383 quadrants fails the precondition. This controls the authored cross-section. Distance-dependent simplification is a separate, screen-space decision.
+347:The compiler can split a large, static, opaque indexed mesh into regions. Shared welded boundaries stay pinned. At UV seams the simplifier pairs the two corners on each incident face of the collapsing edge. It rejects ambiguous pairings, including those between separate atlas regions with identical normals. Instancing, transforms and material selection use the original placements. Dynamic or alpha-blended uses keep the mesh intact. For parametric patches the compiler orders grid sizes per axis. During a detail transition each row and column converges to a parent grid line. The surviving cells use the parent diagonal, UVs and normals, including the distinct normals on either side of a declared fold. Parent normals use the same packed format as indexed meshes. At runtime each visible region can select a different detail level, and its vertices move toward the next surface before switching indices. No camera-specific mesh variants are required in source. [Authoring example](AI-GUIDE.md) · [Web delivery](WEB.md)
+349:## Images, painted surfaces and data ports · 0.10
+357:texture Live[640,360] linear nearest repeat
+361:- `sample_pbr(Grain,f,uv,strength)` in a surface returns a `Surface`. Base color defaults to sRGB. The tangent-space normal (`normal_gl` or `normal_dx`) and ORM (R occlusion, G roughness, B metallic) stay linear. Filtering defaults to `mipmap repeat`. Opaque equal-sized inputs use two bindings for RGB + AO and tangent XY + roughness + metallic. Otherwise three bindings preserve source resolution and base alpha. Normals use the positive Z hemisphere. The explicit `tangent_normal(f,uv,rg,strength)` takes normalized encoded XY, with positive Y along increasing V. Use the same continuous coordinates as the texture lookup. Evaluate derivatives before any fragment-dependent branching. See [examples](MATERIALS.md).
+362:- A paint block uses the same drawing commands as the HUD, in target pixels from the upper left. It reads state and draws into a transparent sRGB canvas. It cannot change simulation state, control the camera or sample a texture. This also rules out target feedback loops. Screen-space commands still belong in `on view`.
+363:- A sized declaration without a block accepts external frames. [Web bindings](WEB.md) describe frame ownership. Sampler defaults are `srgb smooth clamp`. Other options include `linear` for byte data, `nearest`, `mipmap` for trilinear sampling with up to 2× anisotropy and `repeat`. Evaluate mipmapped samples in uniform fragment control flow for valid derivatives.
+364:- `sample2d(Print,f.uv)` yields linear RGBA, straight alpha, with normalized UV measured from the top left of `std/stock.Panel`. The material can read one or more sources, combine them and apply its own mapping. An optional `varying(v){return vec4(v.uv,0.0,1.0)}` material stage supplies a perspective-interpolated `f.attr` vector to the fragment. It defaults to zero.
+365:- Pick the material at each placement. Standard surfaces can sample color, roughness and emission. Existing `unlit` content remains in scene grading. `material Name display` sends clamped linear `Surface.albedo` to display output, bypassing scene lighting and grading. Add `blend` for straight `opacity`. A display can be occluded and viewed through glass. To cast light on nearby geometry add an explicit light.
+366:- The compiler selects `direct` if all reachable placements use display materials and there is no custom sky or reflection. This allows `program "Widget" {transparent:true}`. Mixed views keep the HDR pipeline and one additional color/coverage attachment. World-space displays share the depth buffer. Ordinary scenes retain the existing path. Vector-only pages continue to use the SVG renderer.
+368:In the main module an `input gain:f32=1.0` or `output value:f32=0.0` declaration defines a typed port with a required initial value. Supported types are `f32`, `i32`, `bool`, `vec2`, `vec3` and `vec4`. The host writes inputs. WorldLang may read them and update outputs using the normal state rules. The host can read output snapshots. See [the interactive example](../examples/tides/main.wl) and [the port and timeline tests](../tests/targets.test.mjs).
+370:## Skinned geometry and sparse shape targets
+373:a bending plant or a character. The vertex path is shared with ordinary
+386:are applied before linear blend skinning. The runtime updates only changed
+411:## Choosing a surface
+423:### Optical interfaces
+425:`material Name medium [deep] [two_sided]` provides a `surface(f)` stage returning `Medium` in place of `Surface`. The usual vertex displacement and varying stages are available. The compiler rejects the combination with `blend` or `display`. Ordinary materials keep their existing pipeline. The optional `deep` selects the optically thick, no-background limit at compile time. A finite interface samples a single immutable opaque background before ordinary blending. It cannot recursively see another finite layer. See [media, waves and authoring examples](MEDIA.md) and `wl catalog medium --json`.
+1798377399
+sed -n '80,143p;262,280p' docs/LANGUAGE.md
+node wl.mjs catalog 演示 --json
+date +%s
+Comments start with `//`. A newline or `;` ends a statement. A line continues inside `( )` and `[ ]`, after an operator or comma, and before a line that starts with a binary operator or `.`.
+
+- Integers: `12`, `0xff`, `1_000`. Floats need a dot or exponent: `1.0`, `2e-3`.
+- Units produce `f32`: `2s`, `250ms` (seconds), `90deg` (radians), `60hz`, `3m`.
+- Colours: `#rrggbb` is an sRGB colour converted to a linear `vec3`.
+- Strings: `"score {score} time {t:.1}"`. They exist only as arguments of `text`, `print` and `key`.
+
+```ebnf
+module    = { decl } ;
+decl      = [ "pub" ] ( use | const | state | uniform | struct | fn | event | on | mesh | patch | material | sky | timeline | world | program ) ;
+use       = "use" NAME "from" STRING ;
+const     = "const" NAME ":" type "=" expr ;            state = "state" … ;   uniform = "uniform" … ;   (* same shape *)
+struct    = "struct" NAME "{" { NAME ":" type [ "=" expr ] sep } "}" ;
+fn        = "fn" NAME "(" [ NAME ":" type { "," NAME ":" type } ] ")" [ "->" type ] block ;
+event     = "event" NAME "(" [ NAME ":" type { "," NAME ":" type } ] ")" ;
+on        = "on" ( "start" | "tick" "(" NAME ")" | "view" "(" NAME ")" | "key" STRING ( "down" | "up" )
+          | "pointer" ( "move" | "down" | "up" | "wheel" ) names | [ NAME "." ] NAME names ) block ;
+names     = "(" [ NAME { "," NAME } ] ")" ;
+mesh      = "mesh" NAME ( block | "[" expr "]" "(" NAME ")" block | "from" STRING ) ;
+patch     = "patch" NAME [ "[" expr "]" ] names [ "spans" "(" expr "," expr ")" ] block ;
+material  = "material" NAME "{" "surface" "(" NAME ")" block [ "displace" "(" NAME ")" block ] "}" ;
+sky       = "sky" "(" NAME ")" block ;
+world     = "world" block ;
+program   = "program" STRING "{" fields "}" ;
+timeline  = "timeline" NAME ":" expr "{" { "cue" NAME "at" expr | track } "}" ;
+track     = "track" NAME ":" type [ "linear" | "smooth" | "spline" | "step" ] "{" { [ "cut" ] expr "=>" expr sep } "}" ;
+
+type      = "f32" | "i32" | "bool" | "vec2" | "vec3" | "vec4" | "quat" | [ NAME "." ] NAME | "[" type ";" expr "]" ;
+block     = "{" { stmt end } "}" ;
+stmt      = ( "let" | "var" ) NAME [ ":" type ] "=" expr
+          | expr ( "=" | "+=" | "-=" | "*=" | "/=" ) expr
+          | "if" expr block [ "else" ( block | if-stmt ) ] | "while" expr block | "for" NAME "in" expr ".." expr block
+          | "break" | "continue" | "return" [ expr ] | "emit" call
+          | ( "draw" | "place" ) NAME [ "[" expr "]" ] "with" NAME "at" expr [ "tint" expr ]
+          | ( "camera" | "sun" | "light" | "fog" | "grade" ) "{" fields "}" | call ;
+expr      = binary operators, loosest first:  ||  &&  == !=  < <= > >=  |  ^  &  << >>  + -  * / %  then unary - !
+primary   = literal | NAME | "(" expr ")" | expr "." NAME | expr "[" expr "]" | expr "(" args ")"
+          | TYPE "{" fields "}" | "if" expr "{" expr "}" "else" ( "{" expr "}" | if-expr )
+          | "[" expr { "," expr } "]" | "[" expr ";" expr "]" ;
+fields    = { NAME ":" expr sep } ;   sep = "," | NEWLINE ;   end = NEWLINE | ";" ;
+```
+
+Comparisons do not chain. `material`, `mesh`, `world` and the other declaration words that are not listed as statements are contextual, so they stay usable as names.
+
+## Types and values
+
+- Scalars `f32`, `i32`, `bool`. Vectors `vec2`, `vec3`, `vec4` with swizzles (`v.zyx`). `quat` rotates with `*`.
+- `struct` values are copied. Fields may have defaults; a missing field without one is an error.
+- Arrays `[T; N]` have a fixed length and exist only as `state` or `const`. Pass an index, not the array.
+- There are **no implicit conversions**. Write `f32(i)`, `i32(x)` (truncates, saturates, NaN gives 0).
+- `i32` arithmetic wraps modulo 2^32. `/` truncates toward zero and stops the program for a zero divisor and for `-2147483648 / -1`; `-2147483648 % -1` is 0. `f32` is IEEE single precision: no trap, division by zero gives an infinity or NaN.
+- Every `const`, `state`, `uniform` and local needs an initial value. Nothing is uninitialised.
+- `let` is immutable, `var` is mutable, parameters and loop variables are immutable.
+
+Operators work on equal types, plus vector with `f32`. `quat * vec3` rotates; `quat * quat` composes.
+
+## Scope and modules
+
+Blocks nest lexically and **shadowing is an error**. Module-level names may be used before their declaration. A file is a module. `use shapes from "../shared/shapes.wl"` imports it under an alias, and only `pub` names are visible as `shapes.ball`. Import cycles are errors. State can be read elsewhere but only written by its own module.
+
+A plain import shares its state across callers. A configured import such as `use tank from "std/basin" with {NX:81,NZ:49,DX:0.1}` creates an independent instance at compile time. Use `with {}` to instantiate defaults. A module opts in with declarations such as `@option(2) pub const NX:i32=65`. The attribute sets the inclusive lower bound, defaulting to zero. The importer supplies nonnegative i32 or f32 literals of matching type. Ordinary dependencies remain shared. See [fields and particles](FLOW.md).
+
+Standard modules: `std/noise` (hash, value, fbm, cells) and `std/random` (a seeded generator held in state, so runs repeat).
+
+## Drawing vector content
+
+`on view` can draw a retained SVG overlay. Use `hud_size()` for its logical width and height. The height is 720 units. The origin is the upper left, positive y points down, and the width follows the stage. Set `aspect: 1.7777778` in `program` for a fixed 16:9 stage that fits inside the window. Without it the stage fills the viewport.
+
+| Operation | Geometry |
+|---|---|
+| `text(pos, size, color, align, string)` | Text at the top edge, aligned by `LEFT`, `CENTER` or `RIGHT` |
+| `rect(pos, size, color, radius)` | Filled rectangle with optional rounding via the last argument |
+| `circle(center, radius, color)` | Filled circle |
+| `line(a, b, width, color)` | Stroked segment |
+| `curve(a, b, c, d, width, color)` | Cubic Bézier from a to d with controls b and c |
+| `radial(center, radius, inner, outer)` | Circle with a radial transition between two colours |
+
+Positions and sizes of rectangles are `vec2`, colours are RGBA `vec4`, radii and widths are `f32`. Shapes follow drawing order. The command buffer holds 8,192 words per frame. Text uses system fonts, so glyph selection can vary between platforms.
+
+Pointer coordinates use the stage centre and half-height as the unit. Positive y points up. On the 16:9 stage, convert to drawing coordinates with `vec2(640.0 + p.x * 360.0, 360.0 - p.y * 360.0)`. The [binary stars example](../examples/binary/main.wl) includes a draggable slider, a projected orbit and keyboard controls.
+
+## Running in a browser
+
+[
+  {
+    "id": "presentation",
+    "version": 1,
+    "stage": "build / fixed tick / view",
+    "description": "离线章节、图表、精确数据与可控叙事",
+    "use": "presentation {chapters:[{id:\"intro\",title:\"标题\",duration:8s}]}",
+    "example": "examples/annual/main.wl",
+    "fields": {
+      "chapters": {
+        "type": "chapter[]",
+        "required": true,
+        "help": "unique id, title, duration (0,86400] seconds, nodes, set, wait, next"
+      },
+      "controls": {
+        "type": "record",
+        "default": "{}",
+        "help": "input or ledger parameters, min/max/unit or read-only clock binding"
+      },
+      "ledger": {
+        "type": "file",
+        "default": "none",
+        "help": "local typed dataset, e.g. \"ledger.json\""
+      },
+      "tracks": {
+        "type": "track[]",
+        "default": "[]",
+        "help": "control, clock (story or simulation), keys [[seconds,value]], mode linear/smooth/step"
+      }
+    },
+    "exports": [
+      {
+        "signature": "{id,kind:\"metric\",path:\"totals.profit\",label,unit}"
+      },
+      {
+        "signature": "{id,kind:\"chart\",type:\"column\",group:\"region\",measure:\"profit\",drill:[\"region\",\"product\"]}"
+      }
+    ]
+  }
+]
+1798377402
+node wl.mjs catalog 账本 --json
+node wl.mjs catalog 图表 --json
+node wl.mjs catalog 控制 --json
+grep -nE 'params|integer|control' docs/story/*.md
+date +%s
+[
+  {
+    "id": "presentation",
+    "version": 1,
+    "stage": "build / fixed tick / view",
+    "description": "离线章节、图表、精确数据与可控叙事",
+    "use": "presentation {chapters:[{id:\"intro\",title:\"标题\",duration:8s}]}",
+    "example": "examples/annual/main.wl",
+    "fields": {
+      "chapters": {
+        "type": "chapter[]",
+        "required": true,
+        "help": "unique id, title, duration (0,86400] seconds, nodes, set, wait, next"
+      },
+      "controls": {
+        "type": "record",
+        "default": "{}",
+        "help": "input or ledger parameters, min/max/unit or read-only clock binding"
+      },
+      "ledger": {
+        "type": "file",
+        "default": "none",
+        "help": "local typed dataset, e.g. \"ledger.json\""
+      },
+      "tracks": {
+        "type": "track[]",
+        "default": "[]",
+        "help": "control, clock (story or simulation), keys [[seconds,value]], mode linear/smooth/step"
+      }
+    },
+    "exports": [
+      {
+        "signature": "{id,kind:\"metric\",path:\"totals.profit\",label,unit}"
+      },
+      {
+        "signature": "{id,kind:\"chart\",type:\"column\",group:\"region\",measure:\"profit\",drill:[\"region\",\"product\"]}"
+      }
+    ]
+  }
+]
+[
+  {
+    "id": "presentation",
+    "version": 1,
+    "stage": "build / fixed tick / view",
+    "description": "离线章节、图表、精确数据与可控叙事",
+    "use": "presentation {chapters:[{id:\"intro\",title:\"标题\",duration:8s}]}",
+    "example": "examples/annual/main.wl",
+    "fields": {
+      "chapters": {
+        "type": "chapter[]",
+        "required": true,
+        "help": "unique id, title, duration (0,86400] seconds, nodes, set, wait, next"
+      },
+      "controls": {
+        "type": "record",
+        "default": "{}",
+        "help": "input or ledger parameters, min/max/unit or read-only clock binding"
+      },
+      "ledger": {
+        "type": "file",
+        "default": "none",
+        "help": "local typed dataset, e.g. \"ledger.json\""
+      },
+      "tracks": {
+        "type": "track[]",
+        "default": "[]",
+        "help": "control, clock (story or simulation), keys [[seconds,value]], mode linear/smooth/step"
+      }
+    },
+    "exports": [
+      {
+        "signature": "{id,kind:\"metric\",path:\"totals.profit\",label,unit}"
+      },
+      {
+        "signature": "{id,kind:\"chart\",type:\"column\",group:\"region\",measure:\"profit\",drill:[\"region\",\"product\"]}"
+      }
+    ]
+  }
+]
+[]
+docs/story/API.md:10:  controls:{chapter:{bind:"index"},level:{type:"i32",min:0,max:100,value:20,unit:"%"}},
+docs/story/API.md:13:     nodes:[{kind:"control",id:"slider",control:"level",label:"试着拖动"}]},
+docs/story/API.md:32:|controls|以名字为键。已有 input 自动采用其 Wasm 类型。独立值提供 type 与 value，支持 bool、i32、f32、vec2 至 vec4、text。min、max 含边界，choices 限定取值，unit 用于写入校验，readonly 禁止宿主写入，label 和 step 用于显示和步长。精确类型使用 ledger.params。|
+docs/story/API.md:34:|objects|三维或逻辑对象的公开清单。id、kind、parent、controls、position、anchor、visible。声明层级关联，三维几何在 part 和 mount 内执行父子变换。操作目标须经 controls 指向实际输入。|
+docs/story/API.md:35:|tracks|每项包含 control、keys、mode 和 clock。采样为 [非负秒,值] 的有序数组。线性 linear 为默认，另有 smooth 与 step。整数和布尔用 step。时钟可选 story 或 simulation。|
+docs/story/API.md:41:每章需要 id、title。duration 最短 0.001 秒，最长 86400 秒，默认 10 秒。kicker、body、label、focus 分别指定引题、说明、导航短名和焦点对象。layout 取 column、row、grid、split、hero、feature 或 stage。feature 为视觉主体留出右侧，cover 放大标题。stage 把主体交给 .wl 绘制。响应式布局用 columns 和 narrow 指定宽窄屏列数。可换章时用 set 写入一批初始值，clearFilter 清筛选，wait 在末尾等待操作，next 指定目标章，when:{control,equals,then} 满足时覆盖 next。cues 依时序填写 {id,at,set}。显式跳转按目标章入口和游标取样，模拟状态保留，精确还原用书签。
+docs/story/API.md:54:|control|control 指向参数。布尔用开关，文本用文本框，数字用滑块。min、max、step 可局部覆盖。|
+docs/story/API.md:55:|chart|type、rows、series、unit、title。可用 fields 从合计中选指标，或用 group、measure、drill 关联层级。点击选择，双击或回车下钻。可用 select:{field:"value",control:"demand"} 将值和选择同时提交，见 examples/linked。映射到 i32 或 f32 的十进制字符串只用于几何投影。20 种映射和事件见 [图表](../CHARTS.md)。|
+docs/story/DEPENDENCIES.md:70:**需离线重建旧示例时，源码 ZIP 可按原路径补入转换后的 `examples/motion/performer.wlrig`，并保留前述声明。** 该文件按 [.gitignore](../../.gitignore) 排除，普通 `git archive` 不含它。播放现成的 [motion/index.html](../../examples/motion/index.html) 以及重建 V01 至 V06 都无需这个额外文件。已备好骨架和 `controls.wl` 时直接执行 `node examples/motion/build.mjs`。
+docs/story/DEPENDENCIES.md:74:**从纯 Git 源码重做骨架**时，遵循 [GNM 工具说明](../../toolkits/gnm/README.md)。下列命令会重写示例目录的 `controls.wl`、骨架和页面。已有匹配原件时，预置到 `.venv/gnm_body.npz` 并跳过 `--fetch`。适配器在本地校验 [固定版本及散列](../../toolkits/gnm/body.py)，不会把原始 NPZ 打进作品。
+docs/story/REVIEW.md:29:  autoplay:true,controls:{t:{bind:"time"}},
+docs/story/STATUS.md:38:- 执行 node --test tests/{story,story.browser,control,ledger,targets,charts.browser,kit,release,web}.test.mjs 产生 evidence/story/first.tap。43 项通过。移除暂停守卫后优化证明仍成立。evidence/story/negative.json 记录第 16 步期望 0.25，实际 0.26666668，修复后两条契约均通过。行为结果为采样，不代表视觉验收。catalog 对 alias 优先精确匹配，避免新增模块中的同名词干扰原查询。
+1798377408
+node wl.mjs catalog vec4 --json
+node wl.mjs catalog circle --json
+date +%s
+[]
+[
+  {
+    "id": "std/form",
+    "description": "Build indexed sections, caps, sweeps and bevels. 截面、封口、放样、倒角、连续弧管、闭环 UV arcTube loopTube",
+    "stage": "mesh",
+    "use": "use form from \"std/form\"",
+    "example": "examples/atelier/gt.wl",
+    "exports": [
+      {
+        "name": "circleSteps",
+        "kind": "fn",
+        "signature": "fn circleSteps(radius:f32,error:f32)->i32",
+        "line": 8
+      }
+    ]
+  }
+]
+1798377421
+cat > main.wl <<'WORLD'
+program "候鸟环志站" {}
+input chapter:i32=0
+
+// 观测站的剪纸插图。暖色脚环与文字提示呼应。
+fn songbird(p:vec2,s:f32) {
+  let ink = vec4(#153D41,1.0)
+  let bay = vec4(#217974,1.0)
+  let reed = vec4(#72A998,1.0)
+  let paper = vec4(#FFFCED,1.0)
+  let amber = vec4(#EF7839,1.0)
+  circle(p+vec2(0.0,-19.0)*s,180.0*s,vec4(#FBE6B2,1.0))
+  circle(p+vec2(104.0,-124.0)*s,38.0*s,vec4(#FFC568,1.0))
+  // 芦苇、枝杈
+  for i in 0..3 {
+    let shift = f32(i)*31.0
+    let tip = p + vec2(-216.0+shift,2.0-shift*1.55)*s
+    let root = p + vec2(-124.0,145.0)*s
+    curve(root,root-vec2(14.0,50.0)*s,tip+vec2(19.0,46.0)*s,tip,3.0*s,reed)
+    line(tip,tip+vec2(9.0,25.0)*s,13.0*s,reed)
+  }
+  curve(p+vec2(-205.0,154.0)*s,p+vec2(-40.0,128.0)*s,p+vec2(38.0,164.0)*s,p+vec2(208.0,114.0)*s,12.0*s,ink)
+  curve(p+vec2(107.0,138.0)*s,p+vec2(140.0,112.0)*s,p+vec2(143.0,88.0)*s,p+vec2(162.0,72.0)*s,6.0*s,ink)
+  line(p+vec2(156.0,78.0)*s,p+vec2(185.0,57.0)*s,19.0*s,bay)
+  line(p+vec2(148.0,86.0)*s,p+vec2(151.0,52.0)*s,12.0*s,reed)
+  // 足趾、跗跖、脚环
+  for j in 0..2 {
+    let base = p + vec2(-39.0+f32(j)*57.0,140.0)*s
+    line(base,base+vec2(16.0,-87.0)*s,7.0*s,ink)
+    line(base,base+vec2(20.0,0.0)*s,7.0*s,ink)
+    line(base,base+vec2(-13.0,5.0)*s,6.0*s,ink)
+  }
+  line(p+vec2(26.0,102.0)*s,p+vec2(23.0,120.0)*s,20.0*s,ink)
+  line(p+vec2(26.0,104.0)*s,p+vec2(23.0,118.0)*s,16.0*s,amber)
+  line(p+vec2(22.0,105.0)*s,p+vec2(20.0,115.0)*s,3.0*s,paper)
+  // 尾羽、胸腹、头与喙
+  line(p+vec2(-69.0,16.0)*s,p+vec2(-175.0,85.0)*s,24.0*s,ink)
+  line(p+vec2(-72.0,30.0)*s,p+vec2(-136.0,102.0)*s,19.0*s,bay)
+  circle(p+vec2(-2.0,1.0)*s,89.0*s,ink)
+  circle(p+vec2(4.0,8.0)*s,80.0*s,paper)
+  line(p+vec2(90.0,-64.0)*s,p+vec2(144.0,-73.0)*s,10.0*s,ink)
+  circle(p+vec2(51.0,-62.0)*s,61.0*s,ink)
+  circle(p+vec2(59.0,-33.0)*s,39.0*s,amber)
+  circle(p+vec2(75.0,-76.0)*s,14.0*s,paper)
+  circle(p+vec2(77.0,-76.0)*s,9.0*s,ink)
+  circle(p+vec2(80.0,-80.0)*s,3.0*s,paper)
+  // 重叠的飞羽
+  circle(p+vec2(-34.0,-10.0)*s,59.0*s,bay)
+  for k in 0..3 {
+    let feather = f32(k)
+    let a = p + vec2(-36.0+feather*19.0,-27.0+feather*13.0)*s
+    let b = p + vec2(-121.0+feather*20.0,40.0+feather*9.0)*s
+    curve(a,a+vec2(-28.0,0.0)*s,b+vec2(27.0,-12.0)*s,b,21.0*s,bay)
+    curve(a,a+vec2(-26.0,3.0)*s,b+vec2(26.0,-12.0)*s,b,4.0*s,reed)
+  }
+}
+
+on view(_alpha) {
+  let width = hud_size().x
+  if chapter == 0 && width > 920.0 {
+    songbird(vec2(width*0.754,363.0),min(width/1330.0,1.14))
+  }
+}
+
+presentation {
+  theme:"light",brand:"自然博物馆",subtitle:"家庭观鸟手记",
+  foreground:#153D41,background:#FFFBF0,accent:#136B64,autoplay:false,
+  controls:{
+    chapter:{bind:"index"},
+    count:{type:"i32",label:"所选时段记录数（只）",value:18,min:0,max:37,step:1}
+  },
+  ledger:{
+    name:"候鸟观测模拟表",key:"key",
+    source:{id:"simulated",version:1,asOf:"2026-12-27T00:00:00Z"},
+    columns:{key:{type:"text"},label:{type:"text"},value:{type:"integer"}},
+    rows:[
+      {key:"dawn",label:"清晨",value:"18"},
+      {key:"noon",label:"午间",value:"7"},
+      {key:"dusk",label:"黄昏",value:"12"}
+    ],
+    params:{days:{type:"integer",value:"3",min:1,max:7,step:1}},
+    formulas:{estimate:{type:"integer",expr:["*","value","days"]}}
+  },
+  chapters:[
+    {id:"opening",label:"认脚环",title:"候鸟环志站",layout:"feature",duration:15s,wait:true,
+     kicker:"模拟观测数据",
+     body:"明年再见，怎么认出同一只鸟？",
+     nodes:[
+       {id:"band",kind:"text",text:"脚环上有独一无二的编号。对照上次的记录，就能认出这位老朋友。"},
+       {id:"visit",kind:"action",tone:"primary",label:"翻开观测记录",action:"next"}
+     ]},
+    {id:"records",label:"看记录",title:"什么时候鸟最多？",duration:25s,wait:true,
+     body:"当日合计 {totals.value} 只。点一点柱子，看看各时段的记录。",
+     nodes:[
+       {id:"series",kind:"chart",type:"column",title:"当日记录数",unit:"只",
+        series:[{key:"value",label:"观测记录",color:#217974}],
+        rows:[
+          {key:"dawn",label:"清晨",value:"18"},
+          {key:"noon",label:"午间",value:"7"},
+          {key:"dusk",label:"黄昏",value:"12"}
+        ],
+        select:{field:"value",control:"count"}},
+       {kind:"text",id:"morning",if:"values.count",equals:18,text:"清晨记录了 {values.count} 只。",tone:"accent"},
+       {kind:"text",id:"midday",if:"values.count",equals:7,text:"午间记录了 {values.count} 只。",tone:"accent"},
+       {kind:"text",id:"evening",if:"values.count",equals:12,text:"黄昏记录了 {values.count} 只。",tone:"accent"}
+     ]},
+    {id:"forecast",label:"算一算",title:"再看几天？",duration:25s,wait:true,
+     body:"做个简单假设，每天都和今天一样，记录 {totals.value} 只。",
+     nodes:[
+       {kind:"control",id:"slider",control:"days",min:1,max:7,step:1,label:"剩余观测天数（天）"},
+       {kind:"metric",id:"prediction",label:"后续预计合计",path:"totals.estimate",unit:"只次",note:"同一只鸟在两天各记录一次，就算两只次。"},
+       {kind:"action",id:"restart",tone:"primary",label:"回到开篇，重新观测",action:"reset"}
+     ]}
+  ],
+  contracts:[
+    {id:"dayTrip",before:{"values.count":18,"totals.value":"37","totals.estimate":"111"},
+     steps:[
+       {action:"next"},
+       {action:"select",key:"noon",changes:{count:7},after:{"values.count":7}},
+       {action:"next"},
+       {action:"set",changes:{days:"1"},after:{"totals.estimate":"37"}},
+       {action:"set",changes:{days:"7"},after:{"totals.estimate":"259"}},
+       {action:"reset",after:{"values.count":18,"totals.estimate":"111"}}
+     ]}
+  ]
+}
+WORLD
+cp main.wl attempt1.wl
+date +%s
+node wl.mjs check main.wl --json
+date +%s
+1798377474
+[
+  {
+    "severity": "error",
+    "code": "E0270",
+    "message": "ledger — params.days.step: unexpected field",
+    "help": "Check local dataset, units, dependencies and keys",
+    "file": "main.wl",
+    "line": 71,
+    "col": 10,
+    "endLine": 82,
+    "endCol": 4
+  }
+]
+1798377474
+printf 'attempt1 end 1798377474\n'
+printf 'attempt2 start '; date +%s
+sed -e 's/value:"3",min:1,max:7,step:1/value:"3",min:1,max:7/' attempt1.wl > main.wl
+cp main.wl attempt2.wl
+node wl.mjs check main.wl --json && node wl.mjs inspect main.wl && node wl.mjs contract main.wl
+date +%s
+attempt1 end 1798377474
+attempt2 start 1798377480
+[
+  {
+    "severity": "error",
+    "code": "E0270",
+    "message": "ledger — formulas.estimate.type: unexpected field",
+    "help": "Check local dataset, units, dependencies and keys",
+    "file": "main.wl",
+    "line": 71,
+    "col": 10,
+    "endLine": 82,
+    "endCol": 4
+  }
+]
+1798377480
+printf 'attempt2 end 1798377480\n'
+printf 'attempt3 start '; date +%s
+sed -e 's/estimate:{type:"integer",expr/estimate:{scale:0,expr/' attempt2.wl > main.wl
+cp main.wl attempt3.wl
+node wl.mjs check main.wl --json && node wl.mjs inspect main.wl && node wl.mjs contract main.wl
+date +%s
+attempt2 end 1798377480
+attempt3 start 1798377484
+[]
+{
+  "presentation": {
+    "chapters": [
+      "opening",
+      "records",
+      "forecast"
+    ],
+    "controls": {
+      "chapter": {
+        "type": "i32",
+        "domain": "input",
+        "bind": "index"
+      },
+      "days": {
+        "type": "integer",
+        "value": "3",
+        "min": 1,
+        "max": 7,
+        "domain": "ledger"
+      },
+      "count": {
+        "type": "i32",
+        "label": "所选时段记录数（只）",
+        "value": 18,
+        "min": 0,
+        "max": 37,
+        "step": 1,
+        "domain": "local"
+      }
+    },
+    "objects": {
+      "band": {
+        "id": "band",
+        "kind": "text",
+        "parent": null,
+        "anchor": [
+          0,
+          0
+        ],
+        "position": [
+          0,
+          0
+        ],
+        "visible": true,
+        "controls": [],
+        "writable": [
+          "visible",
+          "opacity",
+          "position",
+          "angle",
+          "scale",
+          "text"
+        ]
+      },
+      "visit": {
+        "id": "visit",
+        "kind": "action",
+        "parent": null,
+        "anchor": [
+          0,
+          0
+        ],
+        "position": [
+          0,
+          0
+        ],
+        "visible": true,
+        "controls": [],
+        "writable": [
+          "visible",
+          "opacity",
+          "position",
+          "angle",
+          "scale"
+        ]
+      },
+      "series": {
+        "id": "series",
+        "kind": "chart",
+        "parent": null,
+        "anchor": [
+          0,
+          0
+        ],
+        "position": [
+          0,
+          0
+        ],
+        "visible": true,
+        "controls": [],
+        "writable": [
+          "visible",
+          "opacity",
+          "position",
+          "angle",
+          "scale",
+          "type"
+        ]
+      },
+      "morning": {
+        "id": "morning",
+        "kind": "text",
+        "parent": null,
+        "anchor": [
+          0,
+          0
+        ],
+        "position": [
+          0,
+          0
+        ],
+        "visible": true,
+        "controls": [],
+        "writable": [
+          "visible",
+          "opacity",
+          "position",
+          "angle",
+          "scale",
+          "text"
+        ]
+      },
+      "midday": {
+        "id": "midday",
+        "kind": "text",
+        "parent": null,
+        "anchor": [
+          0,
+          0
+        ],
+        "position": [
+          0,
+          0
+        ],
+        "visible": true,
+        "controls": [],
+        "writable": [
+          "visible",
+          "opacity",
+          "position",
+          "angle",
+          "scale",
+          "text"
+        ]
+      },
+      "evening": {
+        "id": "evening",
+        "kind": "text",
+        "parent": null,
+        "anchor": [
+          0,
+          0
+        ],
+        "position": [
+          0,
+          0
+        ],
+        "visible": true,
+        "controls": [],
+        "writable": [
+          "visible",
+          "opacity",
+          "position",
+          "angle",
+          "scale",
+          "text"
+        ]
+      },
+      "slider": {
+        "id": "slider",
+        "kind": "control",
+        "parent": null,
+        "anchor": [
+          0,
+          0
+        ],
+        "position": [
+          0,
+          0
+        ],
+        "visible": true,
+        "controls": [],
+        "writable": [
+          "visible",
+          "opacity",
+          "position",
+          "angle",
+          "scale"
+        ]
+      },
+      "prediction": {
+        "id": "prediction",
+        "kind": "metric",
+        "parent": null,
+        "anchor": [
+          0,
+          0
+        ],
+        "position": [
+          0,
+          0
+        ],
+        "visible": true,
+        "controls": [],
+        "writable": [
+          "visible",
+          "opacity",
+          "position",
+          "angle",
+          "scale"
+        ]
+      },
+      "restart": {
+        "id": "restart",
+        "kind": "action",
+        "parent": null,
+        "anchor": [
+          0,
+          0
+        ],
+        "position": [
+          0,
+          0
+        ],
+        "visible": true,
+        "controls": [],
+        "writable": [
+          "visible",
+          "opacity",
+          "position",
+          "angle",
+          "scale"
+        ]
+      }
+    }
+  },
+  "source": [
+    "main.wl"
+  ],
+  "ms": {
+    "check": 28.9,
+    "bake": 0.8,
+    "assets": 0.1,
+    "lower": 19.6,
+    "optimize": 58,
+    "encode": 24.4,
+    "total": 131.9
+  },
+  "wasmBytes": 45001,
+  "codeBytes": 15611,
+  "ir": {
+    "irBefore": 5479,
+    "irAfter": 5583,
+    "checksBefore": 121,
+    "checksAfter": 64,
+    "funcsAfter": 12
+  },
+  "sites": {
+    "retained": 32,
+    "proved": 80,
+    "eliminated": 0,
+    "unreachable": 10
+  },
+  "meshes": 0,
+  "vertices": 0,
+  "trianglesLod0": 0,
+  "lodTriangles": [
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "staticInstances": 0,
+  "regionalInstances": 0,
+  "bvhNodes": 0,
+  "memoryBytes": 545192,
+  "geometry": {
+    "clusters": [],
+    "backingBytes": 0,
+    "indexPages": 0,
+    "formulaLevels": 0
+  },
+  "lighting": {
+    "cells": 0,
+    "staticBytes": 0,
+    "transferBytes": 0,
+    "reflectors": 0
+  }
+}
+{
+  "compile": "passed",
+  "ir": "proved",
+  "behaviour": [
+    {
+      "id": "dayTrip",
+      "status": "sample-pass",
+      "checks": 8,
+      "failure": null
+    }
+  ],
+  "visual": "unverified",
+  "ok": true
+}
+1798377485
+node wl.mjs web main.wl --verify --release --gpu-check -o bird.html
+printf 'attempt3 end '; date +%s
+date +%s > finished.txt
+cat finished.txt
+WebGPU preflight passed
+<work>/unseen/bird.html  192 KiB offline HTML
+verified: 12 functions, 50 certificates (62108 clauses, 226 steps) in 102 ms
+attempt3 end 1798377490
+1798377490

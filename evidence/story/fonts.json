@@ -1,7 +1,7 @@
 {
   "os": "macOS 26.2",
   "darwin": "25.2.0",
-  "htmlSHA256": "8849bb08b72b02a6cc44a298faed1ef05ddb84cae004eac522cc581a24db9036",
+  "htmlSHA256": "3f9f852efd6b72dac6272739c9449897112de381a243d1adbac08c757d697813",
   "scope": "One Mac, local file. Desktop CSS viewports with CDP and hidden NSWindow scale emulation. Static headings and prose in three chapters, plus first chapter PNGs. No physical mobile devices or other operating systems.",
   "rasterMethod": "After the entrance animation finishes, decode native screenshot PNGs and read title/body rectangles at the verified DPR. Contrast uses sRGB relative luminance p95 and p01. Edge pairs are adjacent horizontal/vertical pixels differing by over 10% of that luminance span. Edge p90 is the 90th percentile normalized difference of those pairs. At 2x, also count edges inside 2x2 CSS pixel cells. These are sampled sharpness indicators, not a readability certification.",
   "fonts": [

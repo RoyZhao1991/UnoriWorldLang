@@ -1,0 +1,268 @@
+{
+  "id": "trial-ref2",
+  "version": "178fb66a281f098f6f5b1e0495683ca60458fc34",
+  "duration": 61,
+  "materials": 4498,
+  "queries": 90,
+  "attempts": [
+    {
+      "task": 1,
+      "round": 1,
+      "code": 341,
+      "compiled": true,
+      "passed": true,
+      "viewports": [
+        {
+          "width": 1280,
+          "labels": [
+            [
+              "年度经营",
+              54,
+              104,
+              104,
+              321,
+              167
+            ],
+            [
+              "全公司上年利润",
+              27,
+              104,
+              276,
+              295,
+              308
+            ],
+            [
+              "400 万元",
+              60,
+              104,
+              340,
+              350,
+              411
+            ],
+            [
+              "全公司预算年利润",
+              27,
+              664,
+              276,
+              883,
+              308
+            ],
+            [
+              "500 万元",
+              60,
+              664,
+              340,
+              908,
+              411
+            ]
+          ],
+          "fits": true
+        }
+      ],
+      "replaced": true,
+      "errors": []
+    },
+    {
+      "task": 2,
+      "round": 1,
+      "code": 82,
+      "compiled": true,
+      "passed": true,
+      "viewports": [
+        {
+          "width": 1280,
+          "labels": [
+            [
+              "年度复盘",
+              52,
+              120,
+              218,
+              329,
+              279
+            ],
+            [
+              "收入 123 万元",
+              30,
+              120,
+              345,
+              305,
+              380
+            ]
+          ],
+          "fits": true
+        }
+      ],
+      "errors": []
+    },
+    {
+      "task": 3,
+      "round": 1,
+      "code": 84,
+      "compiled": true,
+      "passed": true,
+      "viewports": [
+        {
+          "width": 1280,
+          "labels": [
+            [
+              "1.0",
+              32,
+              60,
+              180,
+              102,
+              218
+            ]
+          ],
+          "fits": true
+        }
+      ],
+      "pause": true,
+      "errors": []
+    },
+    {
+      "task": 4,
+      "round": 1,
+      "code": 168,
+      "compiled": true,
+      "passed": true,
+      "viewports": [
+        {
+          "width": 1280,
+          "labels": [
+            [
+              "季度复盘",
+              52,
+              120,
+              218,
+              329,
+              279
+            ],
+            [
+              "收入 123 万元",
+              30,
+              120,
+              345,
+              305,
+              380
+            ]
+          ],
+          "fits": true
+        },
+        {
+          "width": 390,
+          "labels": [
+            [
+              "季度复盘",
+              44.54,
+              28,
+              256,
+              208,
+              308
+            ],
+            [
+              "收入 123 万元",
+              22.27,
+              28,
+              354,
+              167,
+              380
+            ]
+          ],
+          "fits": true
+        }
+      ],
+      "amount": true,
+      "errors": []
+    },
+    {
+      "task": 5,
+      "round": 1,
+      "code": 825,
+      "compiled": false,
+      "passed": false,
+      "viewports": [],
+      "error": "error[E0221]: `on pointer down` provides 2 values, found 1 name\n   --> ../trial-ref2/attempt1/5.wl:13:4\n   |\n13 | on pointer down(p) {\n   |    ^^^^^^^\n   = help: types are (vec2, i32); prefix a name with _ if unused\n\nerror[E0221]: `on pointer move` provides 2 values, found 1 name\n   --> ../trial-ref2/attempt1/5.wl:25:4\n   |\n25 | on pointer move(p) {\n   |    ^^^^^^^\n   = help: types are (vec2, vec2); prefix a name with _ if unused\n\nerror[E0221]: `on pointer up` provides 2 values, found 1 name\n   --> ../trial-ref2/attempt1/5.wl:31:4\n   |\n31 | on "
+    },
+    {
+      "task": 5,
+      "round": 2,
+      "code": 836,
+      "compiled": true,
+      "passed": true,
+      "viewports": [
+        {
+          "width": 1280,
+          "labels": [
+            [
+              "现场预算",
+              50,
+              190,
+              82,
+              391,
+              141
+            ],
+            [
+              "年度原案收入 1500 万元    预算成本 1000 万元",
+              24,
+              190,
+              166,
+              685,
+              194
+            ],
+            [
+              "全年利润 500 万元",
+              46,
+              190,
+              238,
+              573,
+              292
+            ],
+            [
+              "成本涨幅",
+              26,
+              190,
+              355,
+              295,
+              385
+            ],
+            [
+              "0%",
+              26,
+              1051,
+              355,
+              1090,
+              385
+            ],
+            [
+              "0%",
+              21,
+              190,
+              469,
+              222,
+              493
+            ],
+            [
+              "30%",
+              21,
+              1045,
+              469,
+              1090,
+              493
+            ],
+            [
+              "复原",
+              26,
+              979,
+              553,
+              1031,
+              583
+            ]
+          ],
+          "fits": true
+        }
+      ],
+      "live": true,
+      "errors": []
+    }
+  ]
+}

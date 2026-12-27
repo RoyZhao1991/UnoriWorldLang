@@ -1,0 +1,22 @@
+[
+  {
+    "name": "bird",
+    "entry": "examples/bird/main.wl",
+    "path": "examples/bird/index.html",
+    "command": "node wl.mjs web examples/bird/main.wl --release --verify --gpu-check -o examples/bird/index.html",
+    "ms": 4154,
+    "bytes": 196867,
+    "sha256": "891c9cc71b135ea3202e2802be087bf95dcde9830f98f9cf489aebfd0b647bcb",
+    "output": "examples/bird/index.html  192 KiB offline HTML"
+  },
+  {
+    "name": "press",
+    "entry": "examples/press/main.wl",
+    "path": "examples/press/index.html",
+    "command": "node wl.mjs web examples/press/main.wl --release --verify --gpu-check -o examples/press/index.html",
+    "ms": 2688,
+    "bytes": 196767,
+    "sha256": "403a52a67e339d42b15db447e16c7ed88914d52784c28b95041cffa1ab0cecca",
+    "output": "examples/press/index.html  192 KiB offline HTML"
+  }
+]

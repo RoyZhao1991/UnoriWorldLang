@@ -1,0 +1,257 @@
+{
+  "launch": {
+    "samples": [
+      {
+        "count": 0,
+        "before": 1737184,
+        "usedSize": 1325676,
+        "embedderHeapUsedSize": 685608,
+        "nodes": 155,
+        "jsEventListeners": 35,
+        "history": 10,
+        "marks": 2,
+        "branches": 1
+      }
+    ],
+    "gpu": {
+      "buffer": 1862016,
+      "texture": 105550060,
+      "peak": 107417788,
+      "formats": {
+        "rg8unorm": 1,
+        "depth32float": 2,
+        "rgba16float": 2,
+        "r32float": 1,
+        "rg11b10ufloat": 3,
+        "rg16float": 4
+      },
+      "unknown": []
+    }
+  },
+  "mechanism": {
+    "samples": [
+      {
+        "count": 0,
+        "before": 2486068,
+        "usedSize": 1449600,
+        "embedderHeapUsedSize": 686120,
+        "nodes": 119,
+        "jsEventListeners": 29,
+        "history": 7,
+        "marks": 2,
+        "branches": 1
+      }
+    ],
+    "gpu": {
+      "buffer": 1188512,
+      "texture": 108919660,
+      "peak": 110108172,
+      "formats": {
+        "rg8unorm": 1,
+        "depth32float": 3,
+        "rgba16float": 3,
+        "r32float": 1,
+        "rg11b10ufloat": 3,
+        "rg16float": 4
+      },
+      "unknown": []
+    }
+  },
+  "oscillator": {
+    "samples": [
+      {
+        "count": 0,
+        "before": 2198248,
+        "usedSize": 1201868,
+        "embedderHeapUsedSize": 1390752,
+        "nodes": 559,
+        "jsEventListeners": 32,
+        "history": 9,
+        "marks": 2,
+        "branches": 1
+      }
+    ],
+    "gpu": {
+      "buffer": 0,
+      "texture": 0,
+      "peak": 0,
+      "formats": {},
+      "unknown": []
+    }
+  },
+  "district": {
+    "samples": [
+      {
+        "count": 0,
+        "before": 1900692,
+        "usedSize": 1464572,
+        "embedderHeapUsedSize": 658400,
+        "nodes": 119,
+        "jsEventListeners": 29,
+        "history": 7,
+        "marks": 2,
+        "branches": 1
+      }
+    ],
+    "gpu": {
+      "buffer": 1128528,
+      "texture": 121822060,
+      "peak": 123506908,
+      "formats": {
+        "rg8unorm": 1,
+        "depth32float": 3,
+        "rgba16float": 5,
+        "r32float": 1,
+        "rg11b10ufloat": 5,
+        "rg16float": 3
+      },
+      "unknown": []
+    }
+  },
+  "live": {
+    "samples": [
+      {
+        "count": 0,
+        "before": 2647012,
+        "usedSize": 1586336,
+        "embedderHeapUsedSize": 1332624,
+        "nodes": 148,
+        "jsEventListeners": 33,
+        "history": 5,
+        "marks": 2,
+        "branches": 1
+      }
+    ],
+    "gpu": {
+      "buffer": 1008000,
+      "texture": 105550060,
+      "peak": 106558060,
+      "formats": {
+        "rg8unorm": 1,
+        "depth32float": 2,
+        "rgba16float": 2,
+        "r32float": 1,
+        "rg11b10ufloat": 3,
+        "rg16float": 4
+      },
+      "unknown": []
+    }
+  },
+  "annual": {
+    "samples": [
+      {
+        "count": 0,
+        "before": 3126960,
+        "usedSize": 1634620,
+        "embedderHeapUsedSize": 1590280,
+        "nodes": 275,
+        "jsEventListeners": 42,
+        "history": 9,
+        "marks": 2,
+        "branches": 1
+      },
+      {
+        "count": 50,
+        "before": 4162460,
+        "usedSize": 2099416,
+        "embedderHeapUsedSize": 1042248,
+        "nodes": 268,
+        "jsEventListeners": 42,
+        "history": 159,
+        "marks": 2,
+        "branches": 1
+      },
+      {
+        "count": 250,
+        "before": 7535428,
+        "usedSize": 2944964,
+        "embedderHeapUsedSize": 1049720,
+        "nodes": 268,
+        "jsEventListeners": 42,
+        "history": 512,
+        "marks": 2,
+        "branches": 1
+      },
+      {
+        "count": 500,
+        "before": 11431216,
+        "usedSize": 3487548,
+        "embedderHeapUsedSize": 1061688,
+        "nodes": 268,
+        "jsEventListeners": 42,
+        "history": 512,
+        "marks": 2,
+        "branches": 1
+      },
+      {
+        "count": 750,
+        "before": 36938424,
+        "usedSize": 3854580,
+        "embedderHeapUsedSize": 1438808,
+        "nodes": 268,
+        "jsEventListeners": 42,
+        "history": 512,
+        "marks": 2,
+        "branches": 1
+      },
+      {
+        "count": 1000,
+        "before": 10525876,
+        "usedSize": 3914596,
+        "embedderHeapUsedSize": 1445592,
+        "nodes": 268,
+        "jsEventListeners": 42,
+        "history": 512,
+        "marks": 2,
+        "branches": 1
+      },
+      {
+        "count": 1200,
+        "before": 10811060,
+        "usedSize": 3863644,
+        "embedderHeapUsedSize": 1077304,
+        "nodes": 268,
+        "jsEventListeners": 42,
+        "history": 512,
+        "marks": 2,
+        "branches": 1
+      }
+    ],
+    "gpu": {
+      "buffer": 0,
+      "texture": 0,
+      "peak": 0,
+      "formats": {},
+      "unknown": []
+    }
+  },
+  "beijing": {
+    "samples": [
+      {
+        "count": 0,
+        "before": 2214024,
+        "usedSize": 1424784,
+        "embedderHeapUsedSize": 749352,
+        "nodes": 147,
+        "jsEventListeners": 38,
+        "history": 11,
+        "marks": 2,
+        "branches": 1
+      }
+    ],
+    "gpu": {
+      "buffer": 1514976,
+      "texture": 105550060,
+      "peak": 107065036,
+      "formats": {
+        "rg8unorm": 1,
+        "depth32float": 2,
+        "rgba16float": 2,
+        "r32float": 1,
+        "rg11b10ufloat": 3,
+        "rg16float": 4
+      },
+      "unknown": []
+    }
+  }
+}

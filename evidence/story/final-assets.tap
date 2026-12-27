@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: GLB and loose glTF share scene, pose, curve, material and texture data
+ok 1 - GLB and loose glTF share scene, pose, curve, material and texture data
+  ---
+  duration_ms: 289.988709
+  type: 'test'
+  ...
+# Subtest: STEP holds a value, cubic Hermite uses time-scaled tangents, ORM / normal / mask compile
+ok 2 - STEP holds a value, cubic Hermite uses time-scaled tangents, ORM / normal / mask compile
+  ---
+  duration_ms: 88.63975
+  type: 'test'
+  ...
+# Subtest: common raster formats, SVG alpha contour and watertight extrusion
+ok 3 - common raster formats, SVG alpha contour and watertight extrusion
+  ---
+  duration_ms: 344.144209
+  type: 'test'
+  ...
+# Subtest: Boolean, swept, lofted, revolved and array solids preserve analytical volumes and closed edges
+ok 4 - Boolean, swept, lofted, revolved and array solids preserve analytical volumes and closed edges
+  ---
+  duration_ms: 2.948458
+  type: 'test'
+  ...
+# Subtest: corrupt/unsupported assets fail without a partial destination
+ok 5 - corrupt/unsupported assets fail without a partial destination
+  ---
+  duration_ms: 9.319084
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 927.805708

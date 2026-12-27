@@ -1,0 +1,106 @@
+[
+  {
+    "width": 1280,
+    "chapter": "opening",
+    "text": "模拟观测数据\n候鸟环志站\n\n明年再见，怎么认出同一只鸟？\n\n脚环上有独一无二的编号。对照上次的记录，就能认出这位老朋友。\n\n翻开观测记录",
+    "overflow": [
+      0,
+      0
+    ],
+    "errors": 0,
+    "visible": true
+  },
+  {
+    "width": 1280,
+    "chapter": "records",
+    "text": "什么时候鸟最多？\n\n当日合计 37 只。点一点柱子，看看各时段的记录。\n\n当日记录数\n只\n0\n10\n20\n清晨\n18\n午间\n7\n黄昏\n12\n\n清晨记录了 18 只。",
+    "overflow": [
+      0,
+      0
+    ],
+    "errors": 0,
+    "visible": true
+  },
+  {
+    "width": 1280,
+    "chapter": "forecast",
+    "text": "再看几天？\n\n做个简单假设，每天都和今天一样，记录 37 只。\n\n剩余观测天数（天）\n3\n后续预计合计\n111只次\n同一只鸟在两天各记录一次，就算两只次。\n回到开篇，重新观测",
+    "overflow": [
+      0,
+      0
+    ],
+    "errors": 0,
+    "visible": true
+  },
+  {
+    "width": 1280,
+    "samples": [
+      [
+        1,
+        37
+      ],
+      [
+        7,
+        259
+      ],
+      [
+        4,
+        148
+      ]
+    ],
+    "reset": true,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "chapter": "opening",
+    "text": "模拟观测数据\n候鸟环志站\n\n明年再见，怎么认出同一只鸟？\n\n脚环上有独一无二的编号。对照上次的记录，就能认出这位老朋友。\n\n翻开观测记录",
+    "overflow": [
+      0,
+      0
+    ],
+    "errors": 0,
+    "visible": true
+  },
+  {
+    "width": 390,
+    "chapter": "records",
+    "text": "什么时候鸟最多？\n\n当日合计 37 只。点一点柱子，看看各时段的记录。\n\n当日记录数\n只\n0\n5\n10\n15\n20\n清晨\n18\n午间\n7\n黄昏\n12\n\n清晨记录了 18 只。",
+    "overflow": [
+      0,
+      0
+    ],
+    "errors": 0,
+    "visible": true
+  },
+  {
+    "width": 390,
+    "chapter": "forecast",
+    "text": "再看几天？\n\n做个简单假设，每天都和今天一样，记录 37 只。\n\n剩余观测天数（天）\n3\n后续预计合计\n111只次\n同一只鸟在两天各记录一次，就算两只次。\n回到开篇，重新观测",
+    "overflow": [
+      0,
+      0
+    ],
+    "errors": 0,
+    "visible": true
+  },
+  {
+    "width": 390,
+    "samples": [
+      [
+        1,
+        37
+      ],
+      [
+        7,
+        259
+      ],
+      [
+        4,
+        148
+      ]
+    ],
+    "reset": true,
+    "errors": []
+  }
+]

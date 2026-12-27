@@ -1,0 +1,284 @@
+{
+  "id": "trial-old",
+  "version": "178fb66a281f098f6f5b1e0495683ca60458fc34",
+  "duration": 54,
+  "materials": 4498,
+  "queries": 8,
+  "attempts": [
+    {
+      "task": 1,
+      "round": 1,
+      "code": 372,
+      "compiled": true,
+      "passed": true,
+      "viewports": [
+        {
+          "width": 1280,
+          "labels": [
+            [
+              "年度经营",
+              56,
+              120,
+              106,
+              345,
+              172
+            ],
+            [
+              "全公司 · 东区与西区合计",
+              23,
+              120,
+              191,
+              369,
+              218
+            ],
+            [
+              "上年利润",
+              29,
+              120,
+              340,
+              237,
+              374
+            ],
+            [
+              "400 万元",
+              56,
+              120,
+              410,
+              349,
+              476
+            ],
+            [
+              "预算年利润",
+              29,
+              680,
+              340,
+              827,
+              374
+            ],
+            [
+              "500 万元",
+              56,
+              680,
+              410,
+              908,
+              476
+            ]
+          ],
+          "fits": true
+        }
+      ],
+      "replaced": true,
+      "errors": []
+    },
+    {
+      "task": 2,
+      "round": 1,
+      "code": 82,
+      "compiled": true,
+      "passed": true,
+      "viewports": [
+        {
+          "width": 1280,
+          "labels": [
+            [
+              "年度复盘",
+              52,
+              120,
+              218,
+              329,
+              279
+            ],
+            [
+              "收入 123 万元",
+              30,
+              120,
+              345,
+              305,
+              380
+            ]
+          ],
+          "fits": true
+        }
+      ],
+      "errors": []
+    },
+    {
+      "task": 3,
+      "round": 1,
+      "code": 85,
+      "compiled": true,
+      "passed": true,
+      "viewports": [
+        {
+          "width": 1280,
+          "labels": [
+            [
+              "1.0",
+              32,
+              60,
+              180,
+              102,
+              218
+            ]
+          ],
+          "fits": true
+        }
+      ],
+      "pause": true,
+      "errors": []
+    },
+    {
+      "task": 4,
+      "round": 1,
+      "code": 174,
+      "compiled": true,
+      "passed": true,
+      "viewports": [
+        {
+          "width": 1280,
+          "labels": [
+            [
+              "季度复盘",
+              52,
+              120,
+              218,
+              329,
+              279
+            ],
+            [
+              "收入 123 万元",
+              30,
+              120,
+              345,
+              305,
+              380
+            ]
+          ],
+          "fits": true
+        },
+        {
+          "width": 390,
+          "labels": [
+            [
+              "季度复盘",
+              46.89,
+              101,
+              256,
+              289,
+              311
+            ],
+            [
+              "收入 123 万元",
+              23.44,
+              122,
+              377,
+              268,
+              404
+            ]
+          ],
+          "fits": true
+        }
+      ],
+      "amount": true,
+      "errors": []
+    },
+    {
+      "task": 5,
+      "round": 1,
+      "code": 727,
+      "compiled": false,
+      "passed": false,
+      "viewports": [],
+      "error": "error[E0221]: `on pointer down` provides 2 values, found 1 name\n  --> ../trial-old/attempt1/5.wl:5:4\n  |\n5 | on pointer down(p) {\n  |    ^^^^^^^\n   = help: types are (vec2, i32); prefix a name with _ if unused\n\nerror[E0221]: `on pointer move` provides 2 values, found 1 name\n   --> ../trial-old/attempt1/5.wl:14:4\n   |\n14 | on pointer move(p) {\n   |    ^^^^^^^\n   = help: types are (vec2, vec2); prefix a name with _ if unused\n\nerror[E0221]: `on pointer up` provides 2 values, found 1 name\n   --> ../trial-old/attempt1/5.wl:19:4\n   |\n19 | on pointer "
+    },
+    {
+      "task": 5,
+      "round": 2,
+      "code": 807,
+      "compiled": true,
+      "passed": true,
+      "viewports": [
+        {
+          "width": 1280,
+          "labels": [
+            [
+              "现场预算",
+              46,
+              280,
+              72,
+              465,
+              126
+            ],
+            [
+              "原案收入 1500 万元 · 预算成本 1000 万元",
+              24,
+              280,
+              150,
+              721,
+              178
+            ],
+            [
+              "全年利润",
+              40,
+              280,
+              232,
+              441,
+              279
+            ],
+            [
+              "500 万元",
+              60,
+              756,
+              214,
+              1000,
+              285
+            ],
+            [
+              "成本涨幅",
+              26,
+              280,
+              360,
+              385,
+              390
+            ],
+            [
+              "0%",
+              32,
+              953,
+              356,
+              1000,
+              394
+            ],
+            [
+              "0%",
+              21,
+              280,
+              482,
+              312,
+              506
+            ],
+            [
+              "30%",
+              21,
+              955,
+              482,
+              1000,
+              506
+            ],
+            [
+              "复原",
+              28,
+              882,
+              577,
+              938,
+              610
+            ]
+          ],
+          "fits": true
+        }
+      ],
+      "live": true,
+      "errors": []
+    }
+  ]
+}

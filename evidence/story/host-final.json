@@ -1,0 +1,878 @@
+{
+  "passed": 7,
+  "results": [
+    {
+      "utterance": "把视角拉近一点。",
+      "ok": true,
+      "planningWallMs": 4901,
+      "compileMs": 0,
+      "submittedMs": 12.541583000000173,
+      "nextPaintOpportunityMs": 38.73416700000007,
+      "engineMs": 0.5999999642372131,
+      "replies": [
+        {
+          "status": "applied",
+          "values": {
+            "zoom": 1,
+            "azimuth": 0,
+            "explode": 0,
+            "isolate": 0,
+            "chapter": 0,
+            "rise": "0",
+            "settled": false,
+            "firstShare": "40"
+          },
+          "totals": {
+            "priorRevenue": "1200",
+            "priorCost": "800",
+            "revenue": "1500",
+            "baseCost": "1000",
+            "priorProfit": "400",
+            "baseProfit": "500",
+            "h1Revenue": "600",
+            "h2Revenue": "900",
+            "h1Base": "400",
+            "h2Base": "600",
+            "h1Cost": "400",
+            "h2Cost": "600",
+            "h1Profit": "200",
+            "h2Profit": "300",
+            "cost": "1000",
+            "profit": "500",
+            "delta": "0",
+            "margin": "33.3333",
+            "growth": "25"
+          },
+          "point": "origin",
+          "id": "host-2",
+          "branch": "main",
+          "generation": 1,
+          "revision": 2,
+          "step": 0,
+          "elapsedMs": 0.09999996423721313
+        },
+        {
+          "status": "applied",
+          "values": {
+            "zoom": 1,
+            "azimuth": 0,
+            "explode": 0,
+            "isolate": 0,
+            "chapter": 0,
+            "rise": "0",
+            "settled": false,
+            "firstShare": "40"
+          },
+          "totals": {
+            "priorRevenue": "1200",
+            "priorCost": "800",
+            "revenue": "1500",
+            "baseCost": "1000",
+            "priorProfit": "400",
+            "baseProfit": "500",
+            "h1Revenue": "600",
+            "h2Revenue": "900",
+            "h1Base": "400",
+            "h2Base": "600",
+            "h1Cost": "400",
+            "h2Cost": "600",
+            "h1Profit": "200",
+            "h2Profit": "300",
+            "cost": "1000",
+            "profit": "500",
+            "delta": "0",
+            "margin": "33.3333",
+            "growth": "25"
+          },
+          "id": "host-4",
+          "branch": "main",
+          "generation": 1,
+          "revision": 4,
+          "step": 0,
+          "elapsedMs": 0.19999998807907104
+        },
+        {
+          "status": "applied",
+          "values": {
+            "zoom": 1.25,
+            "azimuth": 0,
+            "explode": 0,
+            "isolate": 0,
+            "chapter": 0,
+            "rise": "0",
+            "settled": false,
+            "firstShare": "40"
+          },
+          "totals": {
+            "priorRevenue": "1200",
+            "priorCost": "800",
+            "revenue": "1500",
+            "baseCost": "1000",
+            "priorProfit": "400",
+            "baseProfit": "500",
+            "h1Revenue": "600",
+            "h2Revenue": "900",
+            "h1Base": "400",
+            "h2Base": "600",
+            "h1Cost": "400",
+            "h2Cost": "600",
+            "h1Profit": "200",
+            "h2Profit": "300",
+            "cost": "1000",
+            "profit": "500",
+            "delta": "0",
+            "margin": "33.3333",
+            "growth": "25"
+          },
+          "id": "host-6",
+          "branch": "main",
+          "generation": 1,
+          "revision": 6,
+          "step": 0,
+          "elapsedMs": 0.30000001192092896
+        }
+      ],
+      "state": {
+        "step": 2,
+        "chapter": "product",
+        "values": {
+          "zoom": 1.25,
+          "azimuth": 0,
+          "explode": 0,
+          "isolate": 0,
+          "chapter": 0,
+          "rise": "0",
+          "settled": false,
+          "firstShare": "40"
+        },
+        "branch": "main",
+        "profit": "500",
+        "delta": "0"
+      }
+    },
+    {
+      "utterance": "展示一下内部结构。",
+      "ok": true,
+      "planningWallMs": 3059,
+      "compileMs": 0,
+      "submittedMs": 3.01962500000036,
+      "nextPaintOpportunityMs": 35.001667,
+      "engineMs": 0,
+      "replies": [
+        {
+          "status": "applied",
+          "values": {
+            "zoom": 1.25,
+            "azimuth": 0,
+            "explode": 1,
+            "isolate": 0,
+            "chapter": 0,
+            "rise": "0",
+            "settled": false,
+            "firstShare": "40"
+          },
+          "totals": {
+            "priorRevenue": "1200",
+            "priorCost": "800",
+            "revenue": "1500",
+            "baseCost": "1000",
+            "priorProfit": "400",
+            "baseProfit": "500",
+            "h1Revenue": "600",
+            "h2Revenue": "900",
+            "h1Base": "400",
+            "h2Base": "600",
+            "h1Cost": "400",
+            "h2Cost": "600",
+            "h1Profit": "200",
+            "h2Profit": "300",
+            "cost": "1000",
+            "profit": "500",
+            "delta": "0",
+            "margin": "33.3333",
+            "growth": "25"
+          },
+          "id": "host-9",
+          "branch": "main",
+          "generation": 1,
+          "revision": 9,
+          "step": 18,
+          "elapsedMs": 0
+        }
+      ],
+      "state": {
+        "step": 20,
+        "chapter": "product",
+        "values": {
+          "zoom": 1.25,
+          "azimuth": 0,
+          "explode": 1,
+          "isolate": 0,
+          "chapter": 0,
+          "rise": "0",
+          "settled": false,
+          "firstShare": "40"
+        },
+        "branch": "main",
+        "profit": "500",
+        "delta": "0"
+      }
+    },
+    {
+      "utterance": "把这个零件单独拿出来。",
+      "ok": true,
+      "planningWallMs": 2209,
+      "compileMs": 0,
+      "submittedMs": 1.2815419999997175,
+      "nextPaintOpportunityMs": 20.823167000000012,
+      "engineMs": 0.10000002384185791,
+      "replies": [
+        {
+          "status": "applied",
+          "values": {
+            "zoom": 1.25,
+            "azimuth": 0,
+            "explode": 1,
+            "isolate": 2,
+            "chapter": 0,
+            "rise": "0",
+            "settled": false,
+            "firstShare": "40"
+          },
+          "totals": {
+            "priorRevenue": "1200",
+            "priorCost": "800",
+            "revenue": "1500",
+            "baseCost": "1000",
+            "priorProfit": "400",
+            "baseProfit": "500",
+            "h1Revenue": "600",
+            "h2Revenue": "900",
+            "h1Base": "400",
+            "h2Base": "600",
+            "h1Cost": "400",
+            "h2Cost": "600",
+            "h1Profit": "200",
+            "h2Profit": "300",
+            "cost": "1000",
+            "profit": "500",
+            "delta": "0",
+            "margin": "33.3333",
+            "growth": "25"
+          },
+          "id": "host-10",
+          "branch": "main",
+          "generation": 1,
+          "revision": 10,
+          "step": 34,
+          "elapsedMs": 0.10000002384185791
+        }
+      ],
+      "state": {
+        "step": 36,
+        "chapter": "product",
+        "values": {
+          "zoom": 1.25,
+          "azimuth": 0,
+          "explode": 1,
+          "isolate": 2,
+          "chapter": 0,
+          "rise": "0",
+          "settled": false,
+          "firstShare": "40"
+        },
+        "branch": "main",
+        "profit": "500",
+        "delta": "0"
+      }
+    },
+    {
+      "utterance": "如果明年成本增加 20%，利润会发生什么变化？",
+      "ok": true,
+      "planningWallMs": 5964,
+      "compileMs": 0,
+      "submittedMs": 13.543042000000241,
+      "nextPaintOpportunityMs": 36.13158300000032,
+      "engineMs": 1.1999998092651367,
+      "replies": [
+        {
+          "status": "applied",
+          "values": {
+            "zoom": 1.25,
+            "azimuth": 0,
+            "explode": 1,
+            "isolate": 2,
+            "chapter": 1,
+            "rise": "0",
+            "settled": false,
+            "firstShare": "40"
+          },
+          "totals": {
+            "priorRevenue": "1200",
+            "priorCost": "800",
+            "revenue": "1500",
+            "baseCost": "1000",
+            "priorProfit": "400",
+            "baseProfit": "500",
+            "h1Revenue": "600",
+            "h2Revenue": "900",
+            "h1Base": "400",
+            "h2Base": "600",
+            "h1Cost": "400",
+            "h2Cost": "600",
+            "h1Profit": "200",
+            "h2Profit": "300",
+            "cost": "1000",
+            "profit": "500",
+            "delta": "0",
+            "margin": "33.3333",
+            "growth": "25"
+          },
+          "id": "host-12",
+          "branch": "main",
+          "generation": 1,
+          "revision": 12,
+          "step": 51,
+          "elapsedMs": 0.2999999523162842
+        },
+        {
+          "status": "applied",
+          "values": {
+            "zoom": 1.25,
+            "azimuth": 0,
+            "explode": 1,
+            "isolate": 2,
+            "chapter": 1,
+            "rise": "0",
+            "settled": false,
+            "firstShare": "40"
+          },
+          "totals": {
+            "priorRevenue": "1200",
+            "priorCost": "800",
+            "revenue": "1500",
+            "baseCost": "1000",
+            "priorProfit": "400",
+            "baseProfit": "500",
+            "h1Revenue": "600",
+            "h2Revenue": "900",
+            "h1Base": "400",
+            "h2Base": "600",
+            "h1Cost": "400",
+            "h2Cost": "600",
+            "h1Profit": "200",
+            "h2Profit": "300",
+            "cost": "1000",
+            "profit": "500",
+            "delta": "0",
+            "margin": "33.3333",
+            "growth": "25"
+          },
+          "point": "budget",
+          "id": "host-13",
+          "branch": "main",
+          "generation": 1,
+          "revision": 13,
+          "step": 51,
+          "elapsedMs": 0.09999996423721313
+        },
+        {
+          "status": "applied",
+          "values": {
+            "zoom": 1.25,
+            "azimuth": 0,
+            "explode": 1,
+            "isolate": 2,
+            "chapter": 1,
+            "rise": "0",
+            "settled": false,
+            "firstShare": "40"
+          },
+          "totals": {
+            "priorRevenue": "1200",
+            "priorCost": "800",
+            "revenue": "1500",
+            "baseCost": "1000",
+            "priorProfit": "400",
+            "baseProfit": "500",
+            "h1Revenue": "600",
+            "h2Revenue": "900",
+            "h1Base": "400",
+            "h2Base": "600",
+            "h1Cost": "400",
+            "h2Cost": "600",
+            "h1Profit": "200",
+            "h2Profit": "300",
+            "cost": "1000",
+            "profit": "500",
+            "delta": "0",
+            "margin": "33.3333",
+            "growth": "25"
+          },
+          "id": "host-15",
+          "branch": "higherCost",
+          "generation": 2,
+          "revision": 15,
+          "step": 51,
+          "elapsedMs": 0.3999999761581421
+        },
+        {
+          "status": "applied",
+          "values": {
+            "zoom": 1.25,
+            "azimuth": 0,
+            "explode": 1,
+            "isolate": 2,
+            "chapter": 1,
+            "rise": "20",
+            "settled": false,
+            "firstShare": "40"
+          },
+          "totals": {
+            "priorRevenue": "1200",
+            "priorCost": "800",
+            "revenue": "1500",
+            "baseCost": "1000",
+            "priorProfit": "400",
+            "baseProfit": "500",
+            "h1Revenue": "600",
+            "h2Revenue": "900",
+            "h1Base": "400",
+            "h2Base": "600",
+            "h1Cost": "480",
+            "h2Cost": "720",
+            "h1Profit": "120",
+            "h2Profit": "180",
+            "cost": "1200",
+            "profit": "300",
+            "delta": "-200",
+            "margin": "20",
+            "growth": "-25"
+          },
+          "id": "host-18",
+          "branch": "higherCost",
+          "generation": 2,
+          "revision": 18,
+          "step": 51,
+          "elapsedMs": 0.2999999523162842
+        },
+        {
+          "status": "applied",
+          "values": {
+            "zoom": 1.25,
+            "azimuth": 0,
+            "explode": 1,
+            "isolate": 2,
+            "chapter": 1,
+            "rise": "20",
+            "settled": false,
+            "firstShare": "40"
+          },
+          "totals": {
+            "priorRevenue": "1200",
+            "priorCost": "800",
+            "revenue": "1500",
+            "baseCost": "1000",
+            "priorProfit": "400",
+            "baseProfit": "500",
+            "h1Revenue": "600",
+            "h2Revenue": "900",
+            "h1Base": "400",
+            "h2Base": "600",
+            "h1Cost": "480",
+            "h2Cost": "720",
+            "h1Profit": "120",
+            "h2Profit": "180",
+            "cost": "1200",
+            "profit": "300",
+            "delta": "-200",
+            "margin": "20",
+            "growth": "-25"
+          },
+          "point": "forecast",
+          "id": "host-20",
+          "branch": "higherCost",
+          "generation": 2,
+          "revision": 20,
+          "step": 51,
+          "elapsedMs": 0.09999996423721313
+        }
+      ],
+      "state": {
+        "step": 53,
+        "chapter": "finance",
+        "values": {
+          "zoom": 1.25,
+          "azimuth": 0,
+          "explode": 1,
+          "isolate": 2,
+          "chapter": 1,
+          "rise": "20",
+          "settled": false,
+          "firstShare": "40"
+        },
+        "branch": "higherCost",
+        "profit": "300",
+        "delta": "-200"
+      }
+    },
+    {
+      "utterance": "把两种方案放在一起比较。",
+      "ok": true,
+      "planningWallMs": 3766,
+      "compileMs": 0,
+      "submittedMs": 4.7224999999998545,
+      "nextPaintOpportunityMs": 30.763874999999643,
+      "engineMs": 0.3999999761581421,
+      "replies": [
+        {
+          "status": "applied",
+          "values": {
+            "zoom": 1.25,
+            "azimuth": 0,
+            "explode": 1,
+            "isolate": 2,
+            "chapter": 1,
+            "rise": "0",
+            "settled": false,
+            "firstShare": "40"
+          },
+          "totals": {
+            "priorRevenue": "1200",
+            "priorCost": "800",
+            "revenue": "1500",
+            "baseCost": "1000",
+            "priorProfit": "400",
+            "baseProfit": "500",
+            "h1Revenue": "600",
+            "h2Revenue": "900",
+            "h1Base": "400",
+            "h2Base": "600",
+            "h1Cost": "400",
+            "h2Cost": "600",
+            "h1Profit": "200",
+            "h2Profit": "300",
+            "cost": "1000",
+            "profit": "500",
+            "delta": "0",
+            "margin": "33.3333",
+            "growth": "25"
+          },
+          "id": "host-22",
+          "branch": "scenario",
+          "generation": 3,
+          "revision": 22,
+          "step": 51,
+          "elapsedMs": 0.2999999523162842
+        },
+        {
+          "status": "applied",
+          "values": {
+            "zoom": 1.25,
+            "azimuth": 0,
+            "explode": 1,
+            "isolate": 2,
+            "chapter": 1,
+            "rise": "20",
+            "settled": false,
+            "firstShare": "40"
+          },
+          "totals": {
+            "priorRevenue": "1200",
+            "priorCost": "800",
+            "revenue": "1500",
+            "baseCost": "1000",
+            "priorProfit": "400",
+            "baseProfit": "500",
+            "h1Revenue": "600",
+            "h2Revenue": "900",
+            "h1Base": "400",
+            "h2Base": "600",
+            "h1Cost": "480",
+            "h2Cost": "720",
+            "h1Profit": "120",
+            "h2Profit": "180",
+            "cost": "1200",
+            "profit": "300",
+            "delta": "-200",
+            "margin": "20",
+            "growth": "-25"
+          },
+          "id": "host-25",
+          "branch": "scenario",
+          "generation": 3,
+          "revision": 25,
+          "step": 51,
+          "elapsedMs": 0.10000002384185791
+        }
+      ],
+      "state": {
+        "step": 52,
+        "chapter": "finance",
+        "values": {
+          "zoom": 1.25,
+          "azimuth": 0,
+          "explode": 1,
+          "isolate": 2,
+          "chapter": 1,
+          "rise": "20",
+          "settled": false,
+          "firstShare": "40"
+        },
+        "branch": "scenario",
+        "profit": "300",
+        "delta": "-200"
+      }
+    },
+    {
+      "utterance": "从刚才的位置继续讲。",
+      "ok": true,
+      "planningWallMs": 3085,
+      "compileMs": 0,
+      "submittedMs": 3.9109169999996993,
+      "nextPaintOpportunityMs": 31.222041999999874,
+      "engineMs": 0.19999998807907104,
+      "replies": [
+        {
+          "status": "applied",
+          "values": {
+            "zoom": 1,
+            "azimuth": 0,
+            "explode": 0,
+            "isolate": 0,
+            "chapter": 0,
+            "rise": "0",
+            "settled": false,
+            "firstShare": "40"
+          },
+          "totals": {
+            "priorRevenue": "1200",
+            "priorCost": "800",
+            "revenue": "1500",
+            "baseCost": "1000",
+            "priorProfit": "400",
+            "baseProfit": "500",
+            "h1Revenue": "600",
+            "h2Revenue": "900",
+            "h1Base": "400",
+            "h2Base": "600",
+            "h1Cost": "400",
+            "h2Cost": "600",
+            "h1Profit": "200",
+            "h2Profit": "300",
+            "cost": "1000",
+            "profit": "500",
+            "delta": "0",
+            "margin": "33.3333",
+            "growth": "25"
+          },
+          "id": "host-27",
+          "branch": "main",
+          "generation": 4,
+          "revision": 27,
+          "step": 0,
+          "elapsedMs": 0.19999998807907104
+        },
+        {
+          "status": "applied",
+          "values": {
+            "zoom": 1,
+            "azimuth": 0,
+            "explode": 0,
+            "isolate": 0,
+            "chapter": 0,
+            "rise": "0",
+            "settled": false,
+            "firstShare": "40"
+          },
+          "totals": {
+            "priorRevenue": "1200",
+            "priorCost": "800",
+            "revenue": "1500",
+            "baseCost": "1000",
+            "priorProfit": "400",
+            "baseProfit": "500",
+            "h1Revenue": "600",
+            "h2Revenue": "900",
+            "h1Base": "400",
+            "h2Base": "600",
+            "h1Cost": "400",
+            "h2Cost": "600",
+            "h1Profit": "200",
+            "h2Profit": "300",
+            "cost": "1000",
+            "profit": "500",
+            "delta": "0",
+            "margin": "33.3333",
+            "growth": "25"
+          },
+          "id": "host-29",
+          "branch": "main",
+          "generation": 4,
+          "revision": 29,
+          "step": 0,
+          "elapsedMs": 0
+        }
+      ],
+      "state": {
+        "step": 1,
+        "chapter": "product",
+        "values": {
+          "zoom": 1,
+          "azimuth": 0,
+          "explode": 0,
+          "isolate": 0,
+          "chapter": 0,
+          "rise": "0",
+          "settled": false,
+          "firstShare": "40"
+        },
+        "branch": "main",
+        "profit": "500",
+        "delta": "0"
+      }
+    },
+    {
+      "utterance": "把这些数字变成一幅动态关系图。",
+      "ok": true,
+      "planningWallMs": 4494,
+      "compileMs": 194.66012499999988,
+      "submittedMs": 225.856542,
+      "nextPaintOpportunityMs": 259.7391249999996,
+      "engineMs": 0.20000004768371582,
+      "replies": [
+        {
+          "status": "applied",
+          "values": {
+            "zoom": 1.25,
+            "azimuth": 0,
+            "explode": 1,
+            "isolate": 2,
+            "chapter": 1,
+            "rise": "20",
+            "settled": false,
+            "firstShare": "40"
+          },
+          "totals": {
+            "priorRevenue": "1200",
+            "priorCost": "800",
+            "revenue": "1500",
+            "baseCost": "1000",
+            "priorProfit": "400",
+            "baseProfit": "500",
+            "h1Revenue": "600",
+            "h2Revenue": "900",
+            "h1Base": "400",
+            "h2Base": "600",
+            "h1Cost": "480",
+            "h2Cost": "720",
+            "h1Profit": "120",
+            "h2Profit": "180",
+            "cost": "1200",
+            "profit": "300",
+            "delta": "-200",
+            "margin": "20",
+            "growth": "-25"
+          },
+          "id": "host-31",
+          "branch": "higherCost",
+          "generation": 5,
+          "revision": 31,
+          "step": 51,
+          "elapsedMs": 0.20000004768371582
+        },
+        {
+          "status": "applied",
+          "values": {
+            "zoom": 1.25,
+            "azimuth": 0,
+            "explode": 1,
+            "isolate": 2,
+            "chapter": 1,
+            "rise": "20",
+            "settled": false,
+            "firstShare": "40"
+          },
+          "totals": {
+            "priorRevenue": "1200",
+            "priorCost": "800",
+            "revenue": "1500",
+            "baseCost": "1000",
+            "priorProfit": "400",
+            "baseProfit": "500",
+            "h1Revenue": "600",
+            "h2Revenue": "900",
+            "h1Base": "400",
+            "h2Base": "600",
+            "h1Cost": "480",
+            "h2Cost": "720",
+            "h1Profit": "120",
+            "h2Profit": "180",
+            "cost": "1200",
+            "profit": "300",
+            "delta": "-200",
+            "margin": "20",
+            "growth": "-25"
+          },
+          "id": "host-33",
+          "branch": "higherCost",
+          "generation": 5,
+          "revision": 33,
+          "step": 51,
+          "elapsedMs": 0
+        },
+        {
+          "status": "applied",
+          "id": "host-35",
+          "revision": 5,
+          "step": 65,
+          "output": {
+            "count": 3
+          }
+        }
+      ],
+      "state": {
+        "step": 67,
+        "chapter": "finance",
+        "values": {
+          "zoom": 1.25,
+          "azimuth": 0,
+          "explode": 1,
+          "isolate": 2,
+          "chapter": 1,
+          "rise": "20",
+          "settled": false,
+          "firstShare": "40"
+        },
+        "branch": "higherCost",
+        "profit": "300",
+        "delta": "-200"
+      }
+    }
+  ],
+  "links": [
+    {
+      "source": "program \"明细关系\" {}\ninput t:f32=0.0\ninput a0:f32=0.0\ninput a1:f32=0.0\ninput a2:f32=0.0\noutput count:i32=0\non tick(_dt){count=3}\non view(_a){\nrect(vec2(40.0,66.0),vec2(1200.0,553.0),vec4(#071c2d,1.0),22.0)\ntext(vec2(82.0,106.0),21.0,vec4(#c1e9f4,1.0),LEFT,\"预算构成     /     连线宽度表示金额占比\")\nlet p0=vec2(308.0,345.00+11.0*sin(1.4*t+0.7))\nlet r0=76.0\nlet p1=vec2(788.0,215.00+11.0*sin(1.4*t+1.7))\nlet r1=28.0+40.0*sqrt(abs(a1)/max(abs(a0),1.0))\nlet p2=vec2(788.0,475.00+11.0*sin(1.4*t+2.7))\nlet r2=28.0+40.0*sqrt(abs(a2)/max(abs(a0),1.0))\nline(p0,p1,max(1.0,abs(a1)*16.0/max(1.0,abs(a0))),vec4(#27768a,1.0))\ncircle(mix(p0,p1,fract(t*0.39+1.24)),5.4,vec4(#ffca8c,1.0))\nline(p0,p2,max(1.0,abs(a2)*16.0/max(1.0,abs(a0))),vec4(#27768a,1.0))\ncircle(mix(p0,p2,fract(t*0.39+2.24)),5.4,vec4(#ffca8c,1.0))\ncircle(p0,r0,vec4(#86ead7,1.0))\ncircle(p0,max(1.0,r0-5.0),vec4(#0e3044,1.0))\ntext(p0+vec2(0.0,-15.0),27.0,vec4(#86ead7,1.0),CENTER,\"收入\")\ncircle(p1,r1,vec4(#ffca8c,1.0))\ncircle(p1,max(1.0,r1-5.0),vec4(#0e3044,1.0))\ntext(p1+vec2(0.0,-15.0),27.0,vec4(#ffca8c,1.0),CENTER,\"成本\")\ncircle(p2,r2,vec4(#86ead7,1.0))\ncircle(p2,max(1.0,r2-5.0),vec4(#0e3044,1.0))\ntext(p2+vec2(0.0,-15.0),27.0,vec4(#86ead7,1.0),CENTER,\"利润\")\n}",
+      "bindings": {
+        "t": {
+          "path": "simulation",
+          "type": "f32"
+        },
+        "a0": {
+          "type": "f32",
+          "path": "totals.revenue"
+        },
+        "a1": {
+          "type": "f32",
+          "path": "totals.cost"
+        },
+        "a2": {
+          "type": "f32",
+          "path": "totals.profit"
+        }
+      },
+      "certificates": 50
+    }
+  ],
+  "errors": []
+}

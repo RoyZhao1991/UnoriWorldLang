@@ -1,0 +1,3534 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title></title>
+<style>
+html,body{margin:0;height:100%;background:#050608;overflow:hidden;font:15px/1.5 ui-sans-serif,system-ui,"PingFang SC","Microsoft YaHei",sans-serif;color:#e8e6e1}
+#stage{position:absolute;inset:0;margin:auto;overflow:hidden}canvas,#hud{position:absolute;inset:0;width:100%;height:100%;touch-action:none}#hud{pointer-events:none;font-family:ui-sans-serif,system-ui,"PingFang SC","Microsoft YaHei",sans-serif;font-weight:500;stroke-linecap:round}#hud text{dominant-baseline:text-before-edge;white-space:pre;text-rendering:geometricPrecision}
+#boot,#trap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:min(680px,88vw);white-space:pre-wrap}#boot:not(.err){font-size:13px;letter-spacing:.06em;color:#b1c7d2;text-align:center}
+#boot:not(.err)::after{content:"";display:block;margin:14px auto 0;width:128px;height:2px;background:linear-gradient(90deg,#18242e 12%,#70ddd7,#18242e 88%);background-size:200% 100%;animation:sweep 1.8s ease-in-out infinite alternate}
+@keyframes sweep{from{background-position:0%}to{background-position:100%}}
+@media(prefers-reduced-motion:reduce){#boot:not(.err)::after{animation:none;background-position:50%}}#boot.err{opacity:1;color:#ff9a85;font-family:ui-monospace,monospace}
+#trap{background:#15171c;border:1px solid #4a3230;border-radius:8px;padding:20px 24px}#trap pre{white-space:pre-wrap;color:#ffb3a3;margin:8px 0 16px}#trap[hidden]{display:none}button{font:inherit;padding:6px 14px;border-radius:6px;border:1px solid #666;background:#262a33;color:inherit}
+#story{--h:clamp(48px,6.2vw,118px);--pad:5.5vw;--ink:#162533;--muted:#596a7a;--paper:#f6f5f0;--accent:#007366;--face:ui-sans-serif,system-ui,"PingFang SC","Microsoft YaHei",sans-serif;position:absolute;inset:0;pointer-events:none;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:2.2vh;padding:4.2vh var(--pad) 3.5vh;color:var(--ink);font:400 clamp(15px,1.18vw,26px)/1.56 var(--face);font-variant-numeric:tabular-nums;overflow:hidden;isolation:isolate}
+#story.dark{--ink:#f6f7fa;--paper:#081727;--muted:#bdcbd9;--accent:#8be5df}
+#story *{box-sizing:border-box;min-width:0}
+#story *[hidden]{display:none!important}
+#story :is(button,a,input,select,.interactive){pointer-events:auto;touch-action:manipulation}
+#story button,#story select{font:inherit;font-weight:500;line-height:1.2;color:inherit;background:none;border:0;padding:.48em .68em;border-radius:7px;cursor:pointer;transition:background .16s}
+#story :is(button,a):hover{background:color-mix(in srgb,currentColor 11%,transparent)}
+#story :is(button,input,a):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#story :is(h1,h2,h3,p,ul,ol,figure){margin:0;padding:0;line-break:strict;overflow-wrap:anywhere}
+#story a{color:var(--accent);text-underline-offset:5px}
+#story .brand,#story .nav,#story .row,#story .breadcrumbs{display:flex;align-items:center;gap:1em}
+#story .brand,#story .nav{justify-content:space-between;font-size:clamp(13px,1.02vw,20px);font-weight:570;letter-spacing:.04em}
+#story .brand>span:last-child{color:var(--muted);font-weight:450;letter-spacing:.08em}
+#story .brand>span:first-child{display:flex;gap:.75em;align-items:center}
+#story .brand>span:first-child:not(:empty):before{content:"";display:inline-block;width:1.25em;height:1.25em;background:repeating-linear-gradient(90deg,var(--accent) 0 18%,transparent 18% 39%);transform:skew(-24deg)}
+#story .nav{gap:.7em;white-space:nowrap;line-height:1;align-self:end}
+#story .nav button{display:flex;align-items:center;justify-content:center;min-height:40px;min-width:40px;gap:.55em}
+#story .nav .count{font-weight:440;letter-spacing:.07em}
+#story .nav .position{color:var(--muted);margin-right:auto;overflow:hidden;text-overflow:ellipsis}
+#story .meter{display:flex;gap:5px;width:min(26vw,430px);flex-shrink:0}
+#story .meter button{position:relative;flex:1;padding:0;min-width:0;background:none}
+#story .meter button:after,#story .meter button:before{position:absolute;content:"";height:3px;inset:auto 0;border-radius:2px;background:currentColor;opacity:.22}
+#story .meter button:after{opacity:1;transform:scaleX(var(--fill,0));transform-origin:left;background:var(--accent)}
+#story .meter button:hover:before{opacity:.5}
+#story .nav svg{width:20px;height:20px;position:static;overflow:visible}
+#story .screen{display:flex;flex-direction:column;justify-content:center;gap:clamp(18px,3.5vh,58px);min-height:0;align-self:stretch;grid-row:2}
+#story .intro{max-width:79em;display:flex;flex-direction:column;gap:1.6vh}
+#story .kicker,#story .eyebrow{font-weight:620;font-size:.88em;letter-spacing:.12em;color:var(--accent);line-height:1.4}
+#story h1{font-weight:650;font-size:clamp(32px,min(4vw,7.25vh),82px);line-height:1.2;letter-spacing:-.035em;white-space:pre-line;text-wrap:balance}
+#story .intro p{font-size:1.09em;color:var(--muted);max-width:56em;white-space:pre-line;text-wrap:wrap;line-height:1.72}
+#story .hero h1{font-size:min(7vw,13vh);letter-spacing:-.04em}
+#story .hero .intro{max-width:74vw;gap:2.8vh}
+#story .hero .intro p{max-width:38em;font-size:1.23em}
+#story .split{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:5vw;align-items:center}
+#story .split .intro{gap:3vh}
+#story .split .content{max-height:100%}
+#story .stage{display:block;padding-top:2vh}
+#story .stage .intro,#story .stage .content:empty{display:none}
+#story .content,#story .group{display:flex;flex-direction:column;gap:clamp(12px,2.5vh,36px);min-height:0}
+#story .content:empty,#story .intro:empty{display:none}
+#story .grid{display:grid;grid-template-columns:repeat(var(--columns,3),minmax(0,1fr));gap:2.3vw;align-items:stretch}
+#story .row{flex-direction:row;flex-wrap:wrap}
+#story .row>:is(.metric,.group,.image,.text,.chart){flex:1}
+#story .metric{border-top:1px solid color-mix(in srgb,currentColor 26%,transparent);padding-top:1.6vh;display:flex;gap:.46em;flex-direction:column}
+#story .number{font-weight:560;letter-spacing:-.04em;line-height:1.2;font-size:clamp(32px,min(3.7vw,7vh),82px)}
+#story .metric small{font-size:.41em;letter-spacing:0;margin-left:.4em;font-weight:500}
+#story .caption,#story .note{color:var(--muted);font-size:.89em;line-height:1.55;white-space:pre-line}
+#story .caption{font-weight:500;font-size:.96em}
+#story h2{font-size:1.46em;line-height:1.4;letter-spacing:-.015em}
+#story .text{white-space:pre-line;line-height:1.68}
+#story .accent{color:var(--accent)}
+#story .source,#story .list li{padding-block:.66em;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);list-style-position:inside}
+#story .source a{display:block;font-weight:560}
+#story .chart{position:relative;min-height:160px;height:min(35vh,27vw);max-height:55vh}
+#story .split .chart{height:47vh}
+#story .chart svg{max-width:100%;max-height:100%}
+#story .image img{display:block;width:100%;max-height:42vh;object-fit:contain}
+#story .control{display:flex;align-items:center;gap:1em;font-weight:520}
+#story .control input{accent-color:var(--accent);max-width:100%}
+#story .control input[type=range]{width:clamp(120px,20vw,340px);flex:1}
+#story .control output{font-weight:650;color:var(--accent);min-width:3em}
+#story .action{font-size:.96em;align-self:flex-start;border:1px solid color-mix(in srgb,currentColor 32%,transparent);padding:.68em 1.2em}
+#story .action.primary{background:var(--accent);color:var(--paper);border-color:transparent}
+#story .sheet{pointer-events:auto;position:absolute;inset:auto auto 11vh var(--pad);display:flex;flex-direction:column;max-height:73vh;overflow:auto;gap:.4em;background:var(--paper);padding:1.25em;box-shadow:0 22px 75px #00152d30;border:1px solid color-mix(in srgb,currentColor 20%,transparent);border-radius:14px;min-width:18em;max-width:89vw;z-index:4}
+#story .sheet button{text-align:left}
+#story .sheet [aria-current=true]{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+#story .notice{position:absolute;right:var(--pad);bottom:12vh;padding:.8em 1em;background:var(--paper);border:1px solid currentColor;font-size:.88em}
+#story .label{position:absolute;z-index:2}
+#story .scroll{overflow-y:auto;justify-content:flex-start;pointer-events:auto;overscroll-behavior:contain;scrollbar-width:thin;align-content:start}
+#story .scroll .content{flex-shrink:0}
+#story .subtitle{position:absolute;left:12%;width:76%;bottom:12vh;text-align:center;font-size:1.16em;color:#fff;text-shadow:0 1px 4px #000;background:#001221b8;padding:6px 1em}
+#story .nav{grid-row:3}
+@media (max-aspect-ratio:1/1),(max-width:730px){
+ #story{padding:3.2vh 6vw 2vh;gap:2vh}
+ #story .screen{gap:2.8vh}
+ #story .hero h1{font-size:clamp(38px,10.7vw,78px)}
+ #story .hero .intro{max-width:none}
+ #story .hero .intro p{font-size:1.12em}
+ #story .split{display:flex;align-items:stretch}
+ #story .grid{grid-template-columns:repeat(var(--narrow,1),minmax(0,1fr));gap:2vh}
+ #story .row{gap:.6em}
+ #story .row .metric{flex-basis:28%}
+ #story .number{font-size:clamp(21px,6.2vw,48px)}
+ #story .chart,#story .split .chart{height:32vh;min-height:205px}
+ #story .brand span:last-child,#story .nav .position,#story .nav .expand{display:none}
+ #story .meter{flex:1}
+ #story .nav{gap:.26em}
+ #story .nav button{min-width:36px}
+ #story .meter button{min-width:0}
+ #story .nav .count{margin-right:.5em}
+ #story .intro p{font-size:1em}
+}
+@media (max-height:550px){
+ #story{padding-block:2vh;gap:1vh;font-size:14px}
+ #story .screen{gap:2.5vh}
+ #story h1{font-size:7vh}
+ #story .intro p{line-height:1.4}
+}
+@media(prefers-reduced-motion:no-preference){
+ #story .reveal{animation:story-in .55s cubic-bezier(.18,.67,.22,1) both}
+ @keyframes story-in{from{opacity:0;translate:0 14px}}
+}
+#story.immersive{padding-bottom:1.6vh}
+#story.immersive .nav{color:white;--muted:#e2eaf4;--accent:#88eadb;text-shadow:0 1px 5px #001124;filter:drop-shadow(0 1px 4px #00112480);padding-inline:.65em;border-radius:8px;background:#0113298c}
+#story .feature{width:41vw;gap:4vh}
+#story .feature .intro{gap:2.7vh}
+#story .feature h1{font-size:clamp(34px,min(4.15vw,8vh),92px);line-height:1.22;letter-spacing:-.023em}
+#story .feature .kicker{font-size:.92em;letter-spacing:.16em;font-weight:500}
+#story .feature .intro p{max-width:28em;font-size:1.17em;line-height:1.79;letter-spacing:.02em}
+#story .feature .row{gap:1.35em}
+#story .feature .metric{border:0;padding-top:0}
+#story .feature .metric .number{font-size:min(3.22vw,6vh);letter-spacing:-.025em}
+#story .feature .caption{font-size:.83em}
+#story .feature .action{border-radius:30px;font-size:.88em;letter-spacing:.03em;padding:.83em 1.35em}
+#story .feature.cover h1{font-size:min(6.28vw,11vh);font-weight:620;white-space:nowrap;letter-spacing:.012em}
+#story .feature.cover .intro p{font-size:1.52em;letter-spacing:.1em}
+#story .feature.cover .intro{gap:2.7vh}
+#story .feature.cover .kicker{letter-spacing:.25em}
+@media(max-aspect-ratio:1.05){
+ #story .feature{width:100%;justify-content:flex-start;padding-top:5vh;gap:2vh}
+ #story .feature h1{font-size:clamp(28px,7.6vw,63px)}
+ #story .feature .intro{gap:1.5vh}
+ #story .feature .intro p{font-size:1em;line-height:1.6}
+ #story .feature.cover h1{font-size:11.5vw}
+ #story .feature.cover .intro p{font-size:1.12em}
+ #story .feature .metric .number{font-size:6.3vw}
+ #story .feature .row{gap:.6em}
+}
+#story.dark.featureScene:before{content:"";position:absolute;inset:0;background:linear-gradient(to right,#000c1a45 0%,#00102445 38%,transparent 54%),linear-gradient(0deg,#001326cb,transparent 15%);pointer-events:none;z-index:-1}
+#story .feature .row .action{white-space:nowrap}
+#story .feature .action{padding:.78em 1.17em}
+#story .feature .row{gap:.72em}
+#story .feature .source{padding-block:.45em}
+#story .metric.long .number{font-size:clamp(17px,1.88vw,36px);overflow-wrap:anywhere}
+#story .number{max-width:100%;overflow-wrap:anywhere}
+#story .brand.feed>span:last-child{display:inline;letter-spacing:0;font-size:.91em}
+@media(max-width:760px){
+ #story .row .metric.long{flex-basis:100%}
+ #story .brand.feed{flex-wrap:wrap;gap:.4em}
+ #story .brand.feed span:last-child{font-size:12px}
+}
+#story .group:has(.source){gap:.2em}
+@media(max-aspect-ratio:1.05){
+ #story.dark.featureScene:before{background:linear-gradient(0deg,#00122670,transparent 14%,transparent 30%,#001224b8 44%,#00142985 57%,transparent)}
+ #story .feature .action{padding:.77em .92em}
+ #story .feature .row{gap:.64em}
+ #story .feature .note{font-size:.8em}
+ #story .feature .source{font-size:.87em}
+}
+#story .extension{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;font-family:var(--face);font-weight:500;stroke-linecap:round;stroke-linejoin:round}
+#story .extension text{dominant-baseline:text-before-edge;white-space:pre;text-rendering:geometricPrecision}
+</style></head>
+<body><main id="stage"><canvas id="gpu" aria-label="3D view"></canvas><svg id="hud" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none"></svg></main><div id="boot" role="status">Loading…</div>
+<div id="trap" role="alert" hidden><strong>The program stopped</strong><pre id="trapmsg"></pre><button id="restart">Restart (Enter)</button></div>
+<template id="world-notices"><pre>UnoriWorldLang
+Copyright 2026 Roy Zhao
+https://github.com/RoyZhao1991/UnoriWorldLang
+
+UnoriWorldLang is a component of Unori. The code is distributed under
+the Apache License, Version 2.0. This version changes materials, animation
+and packaging relative to 0.11.0. External assets retain their own terms.
+
+
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright [yyyy] [name of copyright owner]
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+</pre></template><script type="application/octet-stream" id="program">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NTExMDA4LCJ3b3JkcyI6ODE5Mn0sImNtZF9uIjp7ImFkZHIiOjU0Mzc3Niwid29yZHMiOjF9LCJuX2R5biI6eyJhZGRyIjozMjk1NjgsIndvcmRzIjoxfSwiYm91bmRzIjp7ImFkZHIiOjI2MjIwOCwid29yZHMiOjE2Mzg0fSwiaGFsZl9ib3giOnsiYWRkciI6MzI3NzQ0LCJ3b3JkcyI6M30sInBsYW5lcyI6eyJhZGRyIjozMzA0MTYsIndvcmRzIjoyNH0sImNhbSI6eyJhZGRyIjozMjk0MjQsIndvcmRzIjoxOX0sImJhdGNoX21lc2giOnsiYWRkciI6MzI3OTIwLCJ3b3JkcyI6MX0sImxvZF9lcnIiOnsiYWRkciI6MzI3ODQwLCJ3b3JkcyI6NX0sIm1lc2hfbG9kcyI6eyJhZGRyIjozMjc4MjQsIndvcmRzIjoxfSwibG9kX3RyaXMiOnsiYWRkciI6MzI3ODcyLCJ3b3JkcyI6NX19LCJwcmVzZW50YXRpb24iOnsidGhlbWUiOiJsaWdodCIsImJhY2tncm91bmQiOiIjZjhmMGRlIiwiZm9yZWdyb3VuZCI6IiMyMTM2MzEiLCJhY2NlbnQiOiIjYTEyZTIwIiwiZm9udCI6IlNvbmd0aSBTQywgU1RTb25nLCBTaW1TdW4sIHNlcmlmIiwiYnJhbmQiOiLloqjnpr4gIOKImSAg5rS754mI5Y2w5Yi35L2T6aqM6aaGIiwic3VidGl0bGUiOiLmiYvljbDlsI/nrLoiLCJhdXRvcGxheSI6ZmFsc2UsImNvbnRyb2xzIjp7ImNoYXB0ZXIiOnsidHlwZSI6ImkzMiIsImRvbWFpbiI6ImlucHV0IiwiYmluZCI6ImluZGV4In0sImd1ZXN0cyI6eyJ0eXBlIjoiaW50ZWdlciIsIm1pbiI6MSwibWF4Ijo1LCJ2YWx1ZSI6IjIiLCJkb21haW4iOiJsZWRnZXIiLCJsYWJlbCI6IuS9k+mqjOS6uuaVsO+8iOS6uu+8iSIsInN0ZXAiOjF9fSwibGVkZ2VyIjp7Im5hbWUiOiLloqjnpr7ljbDlnYrlgYforr7mjpLmnJ8iLCJrZXkiOiJlZGl0aW9uIiwic291cmNlIjp7ImlkIjoicHJlc3NEZW1vIiwidmVyc2lvbiI6MSwiYXNPZiI6IjIwMjYtMDEtMDFUMDA6MDA6MDBaIn0sImNvbHVtbnMiOnsiZWRpdGlvbiI6eyJ0eXBlIjoidGV4dCJ9LCJhbSI6eyJ0eXBlIjoiaW50ZWdlciIsInVuaXQiOiLkuKoifSwicG0iOnsidHlwZSI6ImludGVnZXIiLCJ1bml0Ijoi5LiqIn0sImV2ZSI6eyJ0eXBlIjoiaW50ZWdlciIsInVuaXQiOiLkuKoifSwicHJpY2UiOnsidHlwZSI6ImludGVnZXIiLCJ1bml0Ijoi5YWDIiwiY3VycmVuY3kiOiJDTlkifX0sInJvd3MiOlt7ImVkaXRpb24iOiJzYW1wbGUiLCJhbSI6IjIiLCJwbSI6IjUiLCJldmUiOiIzIiwicHJpY2UiOiI0NSJ9XSwicGFyYW1zIjp7Imd1ZXN0cyI6eyJ0eXBlIjoiaW50ZWdlciIsIm1pbiI6IjEiLCJtYXgiOiI1IiwidmFsdWUiOiIyIn19LCJmb3JtdWxhcyI6eyJsZWZ0U2VhdHMiOnsiZXhwciI6WyIrIixbIisiLCJhbSIsInBtIl0sImV2ZSJdLCJzY2FsZSI6MH0sInRvdGFsIjp7ImV4cHIiOlsiKiIsInByaWNlIiwiZ3Vlc3RzIl0sInNjYWxlIjowfX19LCJjaGFwdGVycyI6W3siaWQiOiJ3ZWxjb21lIiwia2lja2VyIjoi5aO544CA77yP44CA5YWl5Z2KIiwidGl0bGUiOiLljbDlnYrmjpLmnJ8iLCJsYXlvdXQiOiJmZWF0dXJlIiwid2FpdCI6dHJ1ZSwiYm9keSI6Iuavj+WcuiA4IOS4quW4reS9jeOAguS7peS4i+Wdh+S4uuWBh+iuvuaVsOaNruOAgiIsIm5vZGVzIjpbeyJraW5kIjoidGV4dCIsImlkIjoiY3JhZnQiLCJyaWNoIjpbeyJ0ZXh0IjoiIOaLo+WtlyAiLCJiYWNrZ3JvdW5kIjoiIzIxMzYzMSIsImNvbG9yIjoiI2Y4ZjBkZSIsIndlaWdodCI6NzAwfSx7InRleHQiOiLjgIDCt+OAgCIsImNvbG9yIjoiI2ExMmUyMCJ9LHsidGV4dCI6IiDmjpLniYggIiwiYmFja2dyb3VuZCI6IiMyMTM2MzEiLCJjb2xvciI6IiNmOGYwZGUiLCJ3ZWlnaHQiOjcwMH0seyJ0ZXh0Ijoi44CAwrfjgIAiLCJjb2xvciI6IiNhMTJlMjAifSx7InRleHQiOiIg5ouT5Y2wICIsImJhY2tncm91bmQiOiIjYTEyZTIwIiwiY29sb3IiOiIjZjhmMGRlIiwid2VpZ2h0Ijo3MDB9XX0seyJraW5kIjoiYWN0aW9uIiwiaWQiOiJzZWVTaGlmdHMiLCJhY3Rpb24iOiJuZXh0IiwidG9uZSI6InByaW1hcnkiLCJsYWJlbCI6Iuafpeeci+WcuuasoeS9meS9jeOAgOKGkiJ9XSwiZHVyYXRpb24iOjEwfSx7ImlkIjoic2hpZnRzIiwia2lja2VyIjoi6LSw44CA77yP44CA6YCJ5Zy6IiwidGl0bGUiOiLkuInlnLrkvZnkvY0iLCJsYWJlbCI6IuWcuuasoeS9meS9jSIsIndhaXQiOnRydWUsImJvZHkiOiLkuInlnLrliankvZnlkIjorqEge3RvdGFscy5sZWZ0U2VhdHN9IOS4qiIsIm5vZGVzIjpbeyJraW5kIjoiY2hhcnQiLCJ0eXBlIjoiYmFyIiwiaWQiOiJzZWF0cyIsInRpdGxlIjoi5ZCE5Zy65Ymp5L2Z5bit5L2NIiwidW5pdCI6IuS4qiIsInNlcmllcyI6W3sia2V5IjoidmFsdWUiLCJsYWJlbCI6IuS9meS9jSIsImNvbG9yIjoiI2ExMmUyMCJ9XSwicm93cyI6W3sia2V5IjoiYW0iLCJsYWJlbCI6IuS4iuWNiCIsInZhbHVlIjoiMiJ9LHsia2V5IjoicG0iLCJsYWJlbCI6IuS4i+WNiCIsInZhbHVlIjoiNSJ9LHsia2V5IjoiZXZlIiwibGFiZWwiOiLmmZrpl7QiLCJ2YWx1ZSI6IjMifV19LHsia2luZCI6ImFjdGlvbiIsImlkIjoic2VlUXVvdGUiLCJhY3Rpb24iOiJuZXh0IiwidG9uZSI6InByaW1hcnkiLCJsYWJlbCI6Iuiuoeeul+S9k+mqjOi0ueOAgOKGkiJ9XSwiZHVyYXRpb24iOjEwfSx7ImlkIjoicXVvdGUiLCJraWNrZXIiOiLlj4HjgIDvvI/jgIDorqHku7ciLCJ0aXRsZSI6IuS9k+mqjOi0ueeUqCIsIndhaXQiOnRydWUsImJvZHkiOiLljZXku7cge3RvdGFscy5wcmljZX0g5YWD77yM5oyJ5Lq65pWw6K6h6LS544CCIiwibm9kZXMiOlt7ImtpbmQiOiJjb250cm9sIiwiaWQiOiJndWVzdFNsaWRlciIsImNvbnRyb2wiOiJndWVzdHMiLCJsYWJlbCI6IuS9k+mqjOS6uuaVsO+8iOS6uu+8iSIsIm1pbiI6MSwibWF4Ijo1LCJzdGVwIjoxfSx7ImtpbmQiOiJtZXRyaWMiLCJpZCI6ImFtb3VudCIsImxhYmVsIjoi5oC75Lu3IiwicGF0aCI6InRvdGFscy50b3RhbCIsInVuaXQiOiLlhYMifSx7ImtpbmQiOiJhY3Rpb24iLCJpZCI6InN0YXJ0T3ZlciIsImFjdGlvbiI6InJlc2V0IiwibGFiZWwiOiLlm57liLDlvIDnr4fvvIzmgaLlpI3pu5jorqTkurrmlbAifV0sImR1cmF0aW9uIjoxMH1dLCJvYmplY3RzIjp7ImNyYWZ0Ijp7ImlkIjoiY3JhZnQiLCJraW5kIjoidGV4dCIsInBhcmVudCI6bnVsbCwiYW5jaG9yIjpbMCwwXSwicG9zaXRpb24iOlswLDBdLCJ2aXNpYmxlIjp0cnVlLCJjb250cm9scyI6W10sIndyaXRhYmxlIjpbInZpc2libGUiLCJvcGFjaXR5IiwicG9zaXRpb24iLCJhbmdsZSIsInNjYWxlIl19LCJzZWVTaGlmdHMiOnsiaWQiOiJzZWVTaGlmdHMiLCJraW5kIjoiYWN0aW9uIiwicGFyZW50IjpudWxsLCJhbmNob3IiOlswLDBdLCJwb3NpdGlvbiI6WzAsMF0sInZpc2libGUiOnRydWUsImNvbnRyb2xzIjpbXSwid3JpdGFibGUiOlsidmlzaWJsZSIsIm9wYWNpdHkiLCJwb3NpdGlvbiIsImFuZ2xlIiwic2NhbGUiXX0sInNlYXRzIjp7ImlkIjoic2VhdHMiLCJraW5kIjoiY2hhcnQiLCJwYXJlbnQiOm51bGwsImFuY2hvciI6WzAsMF0sInBvc2l0aW9uIjpbMCwwXSwidmlzaWJsZSI6dHJ1ZSwiY29udHJvbHMiOltdLCJ3cml0YWJsZSI6WyJ2aXNpYmxlIiwib3BhY2l0eSIsInBvc2l0aW9uIiwiYW5nbGUiLCJzY2FsZSIsInR5cGUiXSwiY2hhcnRUeXBlcyI6WyJjb2x1bW4iLCJiYXIiLCJsaW5lIiwiYXJlYSIsInRhYmxlIiwia3BpIiwiaGVhdG1hcCJdfSwic2VlUXVvdGUiOnsiaWQiOiJzZWVRdW90ZSIsImtpbmQiOiJhY3Rpb24iLCJwYXJlbnQiOm51bGwsImFuY2hvciI6WzAsMF0sInBvc2l0aW9uIjpbMCwwXSwidmlzaWJsZSI6dHJ1ZSwiY29udHJvbHMiOltdLCJ3cml0YWJsZSI6WyJ2aXNpYmxlIiwib3BhY2l0eSIsInBvc2l0aW9uIiwiYW5nbGUiLCJzY2FsZSJdfSwiZ3Vlc3RTbGlkZXIiOnsiaWQiOiJndWVzdFNsaWRlciIsImtpbmQiOiJjb250cm9sIiwicGFyZW50IjpudWxsLCJhbmNob3IiOlswLDBdLCJwb3NpdGlvbiI6WzAsMF0sInZpc2libGUiOnRydWUsImNvbnRyb2xzIjpbXSwid3JpdGFibGUiOlsidmlzaWJsZSIsIm9wYWNpdHkiLCJwb3NpdGlvbiIsImFuZ2xlIiwic2NhbGUiXX0sImFtb3VudCI6eyJpZCI6ImFtb3VudCIsImtpbmQiOiJtZXRyaWMiLCJwYXJlbnQiOm51bGwsImFuY2hvciI6WzAsMF0sInBvc2l0aW9uIjpbMCwwXSwidmlzaWJsZSI6dHJ1ZSwiY29udHJvbHMiOltdLCJ3cml0YWJsZSI6WyJ2aXNpYmxlIiwib3BhY2l0eSIsInBvc2l0aW9uIiwiYW5nbGUiLCJzY2FsZSJdfSwic3RhcnRPdmVyIjp7ImlkIjoic3RhcnRPdmVyIiwia2luZCI6ImFjdGlvbiIsInBhcmVudCI6bnVsbCwiYW5jaG9yIjpbMCwwXSwicG9zaXRpb24iOlswLDBdLCJ2aXNpYmxlIjp0cnVlLCJjb250cm9scyI6W10sIndyaXRhYmxlIjpbInZpc2libGUiLCJvcGFjaXR5IiwicG9zaXRpb24iLCJhbmdsZSIsInNjYWxlIl19fSwiY2hhcnRUeXBlcyI6WyJjb2x1bW4iLCJiYXIiLCJsaW5lIiwiYXJlYSIsInBpZSIsImRvbnV0Iiwic2NhdHRlciIsImJ1YmJsZSIsInJhZGFyIiwiaGVhdG1hcCIsIndhdGVyZmFsbCIsImZ1bm5lbCIsInNhbmtleSIsInRyZWUiLCJuZXR3b3JrIiwiZmxvdyIsInRpbWVsaW5lIiwibWFwIiwidGFibGUiLCJrcGkiXX0sInJld2luZCI6WzU0NDE0NCw1NDUxOTJdLCJwb3J0cyI6W3sibmFtZSI6ImNoYXB0ZXIiLCJrZXkiOiIwIiwibW9kZSI6ImlucHV0In1dLCJpbmRleEZvcm1hdCI6InVpbnQxNiIsInN0YXRlIjpbeyJhZGRyIjo1NDUxODgsIndvcmRzIjoxLCJ0eXBlIjoiaTMyIn1dLCJzaXRlcyI6W3sibXNnIjoia2V5IHNsb3QifSx7Im1zZyI6ImluZGV4IG91dCBvZiByYW5nZSBmb3IgW3ZlYzQ7IDI4XSJ9LHsibXNnIjoiaW5kZXggb3V0IG9mIHJhbmdlIGZvciBbdmVjNDsgMV0ifSx7Im1zZyI6ImluZGV4IG91dCBvZiByYW5nZSBmb3IgW3ZlYzQ7IDQ5XSJ9LHsibXNnIjoiZGl2aXNpb24gYnkgemVybyJ9LHsibXNnIjoiaW5kZXggb3V0IG9mIHJhbmdlIGZvciBbdmVjNDsgMjhdIn0seyJtc2ciOiJpbmRleCBvdXQgb2YgcmFuZ2UgZm9yIFt2ZWM0OyAyOF0ifSx7Im1zZyI6ImluZGV4IG91dCBvZiByYW5nZSBmb3IgW3ZlYzQ7IDI4XSJ9LHsibXNnIjoiaW5kZXggb3V0IG9mIHJhbmdlIGZvciBbdmVjNDsgMjhdIn0seyJtc2ciOiJpbmRleCBvdXQgb2YgcmFuZ2UgZm9yIFt2ZWM0OyAyOF0ifSx7Im1zZyI6ImluZGV4IG91dCBvZiByYW5nZSBmb3IgW3ZlYzQ7IDI4XSJ9LHsibXNnIjoiaW5kZXggb3V0IG9mIHJhbmdlIGZvciBbdmVjNDsgMjhdIn0seyJtc2ciOiJpbmRleCBvdXQgb2YgcmFuZ2UgZm9yIFt2ZWM0OyAyOF0ifSx7Im1zZyI6ImluZGV4IG91dCBvZiByYW5nZSBmb3IgW3ZlYzQ7IDI4XSJ9LHsibXNnIjoiaW5kZXggb3V0IG9mIHJhbmdlIGZvciBbdmVjNDsgMjhdIn0seyJtc2ciOiJpbmRleCBvdXQgb2YgcmFuZ2UgZm9yIFt2ZWM0OyAyOF0ifSx7Im1zZyI6ImluZGV4IG91dCBvZiByYW5nZSBmb3IgW3ZlYzQ7IDI4XSJ9LHsibXNnIjoiaW5kZXggb3V0IG9mIHJhbmdlIGZvciBbdmVjNDsgMjhdIn0seyJtc2ciOiJpbmRleCBvdXQgb2YgcmFuZ2UgZm9yIFt2ZWM0OyAyOF0ifSx7Im1zZyI6ImluZGV4IG91dCBvZiByYW5nZSBmb3IgW3ZlYzQ7IDI4XSJ9LHsibXNnIjoiaW5kZXggb3V0IG9mIHJhbmdlIGZvciBbdmVjNDsgMjhdIn0seyJtc2ciOiJpbmRleCBvdXQgb2YgcmFuZ2UgZm9yIFt2ZWM0OyAyOF0ifSx7Im1zZyI6ImluZGV4IG91dCBvZiByYW5nZSBmb3IgW3ZlYzQ7IDI4XSJ9LHsibXNnIjoiaW5kZXggb3V0IG9mIHJhbmdlIGZvciBbdmVjNDsgMjhdIn0seyJtc2ciOiJpbmRleCBvdXQgb2YgcmFuZ2UgZm9yIFt2ZWM0OyAyOF0ifSx7Im1zZyI6ImluZGV4IG91dCBvZiByYW5nZSBmb3IgW3ZlYzQ7IDI4XSJ9LHsibXNnIjoiaW5kZXggb3V0IG9mIHJhbmdlIGZvciBbdmVjNDsgMjhdIn0seyJtc2ciOiJpbmRleCBvdXQgb2YgcmFuZ2UgZm9yIFt2ZWM0OyAyOF0ifSx7Im1zZyI6ImluZGV4IG91dCBvZiByYW5nZSBmb3IgW3ZlYzQ7IDI4XSJ9LHsibXNnIjoiaW5kZXggb3V0IG9mIHJhbmdlIGZvciBbdmVjNDsgMjhdIn0seyJtc2ciOiJpbmRleCBvdXQgb2YgcmFuZ2UgZm9yIFtmMzI7IDRdIn0seyJtc2ciOiJpbmRleCBvdXQgb2YgcmFuZ2UgZm9yIFtpMzI7IDIwXSJ9LHsibXNnIjoiaW5kZXggb3V0IG9mIHJhbmdlIGZvciBbZjMyOyA0XSJ9LHsibXNnIjoiaW5kZXggb3V0IG9mIHJhbmdlIGZvciBbdmVjNDsgMjhdIn0seyJtc2ciOiJpbmRleCBvdXQgb2YgcmFuZ2UgZm9yIFt2ZWM0OyAyOF0ifSx7Im1zZyI6ImluZGV4IG91dCBvZiByYW5nZSBmb3IgW3ZlYzQ7IDI4XSJ9LHsibXNnIjoiaW5kZXggb3V0IG9mIHJhbmdlIGZvciBbdmVjNDsgNl0ifSx7Im1zZyI6ImluZGV4IG91dCBvZiByYW5nZSBmb3IgW2kzMjsgMjBdIn0seyJtc2ciOiJpbmRleCBvdXQgb2YgcmFuZ2UgZm9yIFtpMzI7IDIwXSJ9LHsibXNnIjoiaW5kZXggb3V0IG9mIHJhbmdlIGZvciBbaTMyOyAyMF0ifSx7Im1zZyI6ImluZGV4IG91dCBvZiByYW5nZSBmb3IgW3ZlYzQ7IDI4XSJ9LHsibXNnIjoiaW5kZXggb3V0IG9mIHJhbmdlIGZvciBbdmVjNDsgMjhdIn0seyJtc2ciOiJpbmRleCBvdXQgb2YgcmFuZ2UgZm9yIFt2ZWM0OyAyOF0ifSx7Im1zZyI6ImluZGV4IG91dCBvZiByYW5nZSBmb3IgW3ZlYzQ7IDI4XSJ9LHsibXNnIjoiaW5kZXggb3V0IG9mIHJhbmdlIGZvciBbaTMyOyAyMF0ifSx7Im1zZyI6ImluZGV4IG91dCBvZiByYW5nZSBmb3IgW3ZlYzQ7IDI4XSJ9LHsibXNnIjoiaW5kZXggb3V0IG9mIHJhbmdlIGZvciBbaTMyOyAyMF0ifSx7Im1zZyI6ImluZGV4IG91dCBvZiByYW5nZSBmb3IgW2kzMjsgMjBdIn0seyJtc2ciOiJpbmRleCBvdXQgb2YgcmFuZ2UgZm9yIFtmMzI7IDRdIn0seyJtc2ciOiJpbmRleCBvdXQgb2YgcmFuZ2UgZm9yIFtmMzI7IDRdIn0seyJtc2ciOiJpbmRleCBvdXQgb2YgcmFuZ2UgZm9yIFt2ZWM0OyAyOF0ifSx7Im1zZyI6ImluZGV4IG91dCBvZiByYW5nZSBmb3IgW3ZlYzQ7IDI4XSJ9LHsibXNnIjoiaW5kZXggb3V0IG9mIHJhbmdlIGZvciBbdmVjNDsgMjhdIn0seyJtc2ciOiJpbmRleCBvdXQgb2YgcmFuZ2UgZm9yIFt2ZWM0OyAyOF0ifSx7Im1zZyI6ImluZGV4IG91dCBvZiByYW5nZSBmb3IgW3ZlYzQ7IDI4XSJ9LHsibXNnIjoiaW5kZXggb3V0IG9mIHJhbmdlIGZvciBbdmVjNDsgMjhdIn0seyJtc2ciOiJpbmRleCBvdXQgb2YgcmFuZ2UgZm9yIFtmMzI7IDRdIn0seyJtc2ciOiJpbmRleCBvdXQgb2YgcmFuZ2UgZm9yIFtmMzI7IDRdIn0seyJtc2ciOiJpbmRleCBvdXQgb2YgcmFuZ2UgZm9yIFtmMzI7IDRdIn0seyJtc2ciOiJpbmRleCBvdXQgb2YgcmFuZ2UgZm9yIFtpMzI7IDIwXSJ9LHsibXNnIjoiaW5kZXggb3V0IG9mIHJhbmdlIGZvciBbZjMyOyA0XSJ9LHsibXNnIjoiYHdoaWxlYCByYW4gbW9yZSB0aGFuIDE2Nzc3MjE2IHRpbWVzIn0seyJtc2ciOiJpbmRleCBvdXQgb2YgcmFuZ2UgZm9yIFtOb2RlOyAxXSJ9LHsibXNnIjoiaW5kZXggb3V0IG9mIHJhbmdlIGZvciBbTm9kZTsgMV0ifSx7Im1zZyI6ImluZGV4IG91dCBvZiByYW5nZSBmb3IgW05vZGU7IDFdIn0seyJtc2ciOiJpbmRleCBvdXQgb2YgcmFuZ2UgZm9yIFtOb2RlOyAxXSJ9LHsibXNnIjoiaW5kZXggb3V0IG9mIHJhbmdlIGZvciBbTm9kZTsgMV0ifSx7Im1zZyI6ImluZGV4IG91dCBvZiByYW5nZSBmb3IgW05vZGU7IDFdIn0seyJtc2ciOiJpbmRleCBvdXQgb2YgcmFuZ2UgZm9yIFtOb2RlOyAxXSJ9LHsibXNnIjoiaW5kZXggb3V0IG9mIHJhbmdlIGZvciBbdmVjNDsgNDA5Nl0ifSx7Im1zZyI6ImluZGV4IG91dCBvZiByYW5nZSBmb3IgW2kzMjsgNDA5Nl0ifSx7Im1zZyI6ImluZGV4IG91dCBvZiByYW5nZSBmb3IgW2kzMjsgMjBdIn0seyJtc2ciOiJpbmRleCBvdXQgb2YgcmFuZ2UgZm9yIFtpMzI7IDIwXSJ9LHsibXNnIjoiaW5kZXggb3V0IG9mIHJhbmdlIGZvciBbaTMyOyAyMF0ifSx7Im1zZyI6ImRpdmlzaW9uIGJ5IHplcm8ifSx7Im1zZyI6ImRpdmlzaW9uIG92ZXJmbG93In0seyJtc2ciOiJpbmRleCBvdXQgb2YgcmFuZ2UgZm9yIFtpMzI7IDFdIn0seyJtc2ciOiJkaXZpc2lvbiBieSB6ZXJvIn0seyJtc2ciOiJpbmRleCBvdXQgb2YgcmFuZ2UgZm9yIFtpMzI7IDVdIn0seyJtc2ciOiJpbmRleCBvdXQgb2YgcmFuZ2UgZm9yIFtpMzI7IDIwXSJ9LHsibXNnIjoiaW5kZXggb3V0IG9mIHJhbmdlIGZvciBbaTMyOyA0MDk2XSJ9LHsibXNnIjoiaW5kZXggb3V0IG9mIHJhbmdlIGZvciBbaTMyOyA0MDk2XSJ9LHsibXNnIjoiaW5kZXggb3V0IG9mIHJhbmdlIGZvciBbaTMyOyAyMF0ifSx7Im1zZyI6ImluZGV4IG91dCBvZiByYW5nZSBmb3IgW2kzMjsgMjBdIn0seyJtc2ciOiJpbmRleCBvdXQgb2YgcmFuZ2UgZm9yIFtpMzI7IDE2Mzg0XSJ9LHsibXNnIjoiaW5kZXggb3V0IG9mIHJhbmdlIGZvciBbZjMyOyA0MDk2XSJ9LHsibXNnIjoiaW5kZXggb3V0IG9mIHJhbmdlIGZvciBbaTMyOyAyMF0ifSx7Im1zZyI6ImluZGV4IG91dCBvZiByYW5nZSBmb3IgW2kzMjsgMjBdIn0seyJtc2ciOiJpbmRleCBvdXQgb2YgcmFuZ2UgZm9yIFtmMzI7IDE2Mzg0XSJ9LHsibXNnIjoiaW5kZXggb3V0IG9mIHJhbmdlIGZvciBbaTMyOyAyMF0ifSx7Im1zZyI6ImluZGV4IG91dCBvZiByYW5nZSBmb3IgW2kzMjsgMjBdIn0seyJtc2ciOiJpbmRleCBvdXQgb2YgcmFuZ2UgZm9yIFtpMzI7IDIwXSJ9LHsibXNnIjoiaW5kZXggb3V0IG9mIHJhbmdlIGZvciBbaTMyOyAyMF0ifSx7Im1zZyI6ImluZGV4IG91dCBvZiByYW5nZSBmb3IgW2kzMjsgMjBdIn0seyJtc2ciOiJpbmRleCBvdXQgb2YgcmFuZ2UgZm9yIFt2ZWM0OyA2XSJ9LHsibXNnIjoiaW5kZXggb3V0IG9mIHJhbmdlIGZvciBbZjMyOyA4MTkyXSJ9LHsibXNnIjoiaW5kZXggb3V0IG9mIHJhbmdlIGZvciBbdmVjNDsgN10ifSx7Im1zZyI6ImluZGV4IG91dCBvZiByYW5nZSBmb3IgW3ZlYzQ7IDddIn0seyJtc2ciOiJpbmRleCBvdXQgb2YgcmFuZ2UgZm9yIFt2ZWM0OyA2XSJ9LHsibXNnIjoiaW5kZXggb3V0IG9mIHJhbmdlIGZvciBbdmVjNDsgNDA5Nl0ifSx7Im1zZyI6ImluZGV4IG91dCBvZiByYW5nZSBmb3IgW3ZlYzM7IDFdIn0seyJtc2ciOiJpbmRleCBvdXQgb2YgcmFuZ2UgZm9yIFt2ZWM0OyA2XSJ9LHsibXNnIjoiaW5kZXggb3V0IG9mIHJhbmdlIGZvciBbdmVjNDsgNDA5Nl0ifSx7Im1zZyI6ImluZGV4IG91dCBvZiByYW5nZSBmb3IgW0luc3Q7IDQwOTZdIn0seyJtc2ciOiJpbmRleCBvdXQgb2YgcmFuZ2UgZm9yIFtpMzI7IDFdIn0seyJtc2ciOiJpbmRleCBvdXQgb2YgcmFuZ2UgZm9yIFt2ZWM0OyAyOF0ifSx7Im1zZyI6ImluZGV4IG91dCBvZiByYW5nZSBmb3IgW3ZlYzM7IDFdIn0seyJtc2ciOiJpbmRleCBvdXQgb2YgcmFuZ2UgZm9yIFt2ZWM0OyAyOF0ifSx7Im1zZyI6ImluZGV4IG91dCBvZiByYW5nZSBmb3IgW0luc3Q7IDQwOTZdIn0seyJtc2ciOiJpbmRleCBvdXQgb2YgcmFuZ2UgZm9yIFtpMzI7IDFdIn0seyJtc2ciOiJpbmRleCBvdXQgb2YgcmFuZ2UgZm9yIFtpMzI7IDFdIn0seyJtc2ciOiJpbmRleCBvdXQgb2YgcmFuZ2UgZm9yIFtmMzI7IDRdIn0seyJtc2ciOiJpbmRleCBvdXQgb2YgcmFuZ2UgZm9yIFtmMzI7IDRdIn0seyJtc2ciOiJpbmRleCBvdXQgb2YgcmFuZ2UgZm9yIFt2ZWM0OyA2XSJ9LHsibXNnIjoiaW5kZXggb3V0IG9mIHJhbmdlIGZvciBbaTMyOyAxXSJ9LHsibXNnIjoiaW5kZXggb3V0IG9mIHJhbmdlIGZvciBbZjMyOyA1XSJ9LHsibXNnIjoiaW5kZXggb3V0IG9mIHJhbmdlIGZvciBbaTMyOyAxXSJ9LHsibXNnIjoiaW5kZXggb3V0IG9mIHJhbmdlIGZvciBbZjMyOyA1XSJ9LHsibXNnIjoiaW5kZXggb3V0IG9mIHJhbmdlIGZvciBbZjMyOyA1XSJ9LHsibXNnIjoiaW5kZXggb3V0IG9mIHJhbmdlIGZvciBbaTMyOyA0MDk2XSJ9LHsibXNnIjoiaW5kZXggb3V0IG9mIHJhbmdlIGZvciBbZjMyOyA0MDk2XSJ9LHsibXNnIjoiaW5kZXggb3V0IG9mIHJhbmdlIGZvciBbaTMyOyA0MDk2XSJ9LHsibXNnIjoiaW5kZXggb3V0IG9mIHJhbmdlIGZvciBbdmVjNDsgNl0ifV0sIm1hdGVyaWFscyI6W119AJ8GCndvcmxkLndnc2xzdHJ1Y3QgU19jb3JlX0ZyYWdtZW50IHsgd29ybGRfOiB2ZWMzZiwgbG9jYWxfOiB2ZWMzZiwgbm9ybWFsXzogdmVjM2YsIHZpZXdfOiB2ZWMzZiwgdGludF86IHZlYzRmLCB1dl86IHZlYzJmLCB0aW1lXzogZjMyLCBkaXN0XzogZjMyLCBhdHRyXzogdmVjNGYsIHBpeGVsU3Bhbl86IGYzMiwgd29ybGREeF86IHZlYzNmLCB3b3JsZER5XzogdmVjM2YgfQpzdHJ1Y3QgU19jb3JlX1N1cmZhY2UgeyBhbGJlZG9fOiB2ZWMzZiwgbm9ybWFsXzogdmVjM2YsIHJvdWdoXzogZjMyLCBtZXRhbF86IGYzMiwgZ2xvd186IHZlYzNmLCBhb186IGYzMiwgbWlycm9yXzogZjMyLCB1bmxpdF86IGJvb2wsIGNsZWFyY29hdF86IGYzMiwgb3BhY2l0eV86IGYzMiwgaW9yXzogZjMyLCBjb2F0X3JvdWdoXzogZjMyLCBzaGVlbl86IGYzMiwgc2NhdHRlcl86IHZlYzNmLCBoZWlnaHRfOiBmMzIsIGNvYXRfbm9ybWFsXzogdmVjM2YsIGNvYXRfaGVpZ2h0XzogZjMyLCBmaWxtX3dlaWdodF86IGYzMiwgZmlsbV9yb3VnaF86IGYzMiwgZmlsbV9ub3JtYWxfOiB2ZWMzZiwgZmlsbV9kZXB0aF86IHZlYzNmLCBjb2F0X2RlcHRoXzogdmVjM2YsIHNjZW5lX3JlZmxlY3Rpb25fOiBmMzIsIGFuaXNvdHJvcHlfOiBmMzIsIHRhbmdlbnRfOiB2ZWMzZiwgZ3JhaW5fOiBmMzIsIHBhcnRpY2xlXzogYm9vbCwgcGhhc2VfOiBmMzIgfQpzdHJ1Y3QgU19jb3JlX1ZlcnRleCB7IHdvcmxkXzogdmVjM2YsIGxvY2FsXzogdmVjM2YsIG5vcm1hbF86IHZlYzNmLCB0aW50XzogdmVjNGYsIHRpbWVfOiBmMzIsIHV2XzogdmVjMmYgfQAODXdvcmxkLnBhcmVudHMADw53b3JsZC52ZXJ0aWNlcwAODXdvcmxkLmluZGljZXM=</script>
+<script type="module">
+const embedded = [false], detail = [];
+function inline(node) {
+  const bytes=Uint8Array.fromBase64 ? Uint8Array.fromBase64(node.textContent)
+    : Uint8Array.from(atob(node.textContent), c => c.charCodeAt(0));
+  node.remove();
+  return bytes;
+}
+const unzip=bytes=>new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+
+let programBytes=(async()=>{const b=inline(document.getElementById("program"));return b})();
+programBytes.catch(()=>{});
+
+
+export class WordSpan {
+constructor(affects){this.affects=affects;}
+words=-1;
+data=new Int32Array(0);
+update(src,start,n) {
+const old=this.words, common=Math.min(n,Math.max(0,old));
+this.words=n;
+let lo=0,hi=n;
+while(lo<common&&this.data[lo]===src[start+lo])lo++;
+if(lo===n&&old===n){this.length=0;return false;}
+if(hi<=common)while(hi>lo&&this.data[hi-1]===src[start+hi-1])hi--;
+
+if(this.affects)this.significant=n!==old||this.affects(this.data,src,start,lo,hi);
+if(n>this.data.length){
+const data=new Int32Array(Math.max(n,2*this.data.length));
+data.set(this.data.subarray(0,lo));this.data=data;
+}
+if(hi>lo)this.data.set(src.subarray(start+lo,start+hi),lo);
+this.first=lo;this.length=hi-lo;
+return true;
+}
+}
+
+
+
+export function drainCommands(i32, f32, L, strings, layer) {
+let p = L.cmd.addr >> 2;
+const end = p + i32[L.cmd_n.addr >> 2], prints = [], hud = [];
+i32[L.cmd_n.addr >> 2] = 0;
+let cur = null;
+while (p < end) switch (f32[p++]) {
+case 1: case 8: case 9: case 10: {
+const code = f32[p - 1], shape = code === 1 ? 'rect' : code === 8 ? 'line' : code === 9 ? 'curve' : 'radial';
+const n = code === 9 ? 13 : code === 10 ? 11 : 9;
+if (layer) layer.shape(shape, f32, p, n);
+else hud.push({ [shape]: Array.from(f32.subarray(p, p + n)) });
+p += n; break;
+}
+case 2: cur = { text: '', pos: p }; p += 8; break;
+case 7: cur = { text: '' }; break;
+case 3: cur.text += strings[f32[p++]]; break;
+case 4: cur.text += i32[p++]; break;
+case 5: cur.text += f32[p].toFixed(f32[p + 1]); p += 2; break;
+case 6:
+if (cur.pos === undefined) prints.push(cur.text);
+else if (layer) layer.text(cur.text, f32, cur.pos);
+else hud.push({ text: cur.text, at: Array.from(f32.subarray(cur.pos, cur.pos + 8)) });
+break;
+default: throw new Error('Unknown drawing command');
+}
+layer?.finish();
+return { prints, hud };
+}
+
+export function vectorLayer(svg) {
+const create = tag => document.createElementNS('http://www.w3.org/2000/svg', tag);
+const defs = svg.appendChild(create('defs'));
+let cursor = 1, gradient = 0;
+const cache = [];
+function same(kind, v, p, n) {
+const index = cursor - 1;
+let old = cache[index];
+if (old?.kind === kind) {
+let i = 0;
+while (i < n && old.data[i] === v[p+i]) i++;
+if (i === n) { cursor++; return true; }
+old.data.set(v.subarray(p+i, p+n), i);
+} else cache[index] = { kind, data: v.slice(p,p+n) };
+return false;
+}
+function next(tag) {
+const old = svg.children[cursor++];
+if (old?.localName === tag) return old;
+const el = create(tag);
+if (old) old.replaceWith(el); else svg.append(el);
+return el;
+}
+function attr(el, key, v) {
+const s = String(v);
+if (el.getAttribute(key) !== s) el.setAttribute(key, s);
+}
+const color = (v, p) => `rgba(${v[p]*255},${v[p+1]*255},${v[p+2]*255},${v[p+3]})`;
+return {
+shape(kind, v, p, n) {
+if (kind === 'radial') {
+const id = 'r' + cursor;
+let paint = defs.children[gradient++];
+if (paint?.id !== id) {
+const g = create('radialGradient');
+g.id = id;
+for (const offset of [0,1]) {
+const stop = g.appendChild(create('stop'));
+stop.setAttribute('offset', offset);
+}
+if (paint) paint.replaceWith(g); else defs.append(g);
+paint = g;
+cache[cursor - 1] = undefined;
+same(kind, v, p, n);
+} else if (same(kind, v, p, n)) return;
+const node = next('circle');
+attr(node, 'cx', v[p]); attr(node, 'cy', v[p+1]); attr(node, 'r', Math.max(0,v[p+2]));
+attr(paint.firstElementChild, 'stop-color', color(v,p+3));
+attr(paint.lastElementChild, 'stop-color', color(v,p+7));
+attr(node, 'fill', 'url(#' + id + ')');
+return;
+}
+if (same(kind, v, p, n)) return;
+const e = next(kind === 'curve' ? 'path' : kind);
+if (kind === 'rect') {
+const w = v[p+2], h = v[p+3];
+attr(e, 'x', v[p] + Math.min(w, 0)); attr(e, 'y', v[p+1] + Math.min(h, 0));
+attr(e, 'width', Math.abs(w)); attr(e, 'height', Math.abs(h));
+attr(e, 'fill', color(v,p+4)); attr(e, 'rx', Math.max(0, v[p+8]));
+return;
+}
+if (kind === 'line') {
+attr(e, 'x1', v[p]); attr(e, 'y1', v[p+1]); attr(e, 'x2', v[p+2]); attr(e, 'y2', v[p+3]);
+} else {
+attr(e, 'd', `M${v[p]} ${v[p+1]} C${v[p+2]} ${v[p+3]} ${v[p+4]} ${v[p+5]} ${v[p+6]} ${v[p+7]}`);
+p += 4;
+}
+attr(e, 'fill', 'none'); attr(e, 'stroke-width', Math.max(0, v[p+4])); attr(e, 'stroke', color(v,p+5));
+},
+text(s, v, p) {
+const index = cursor - 1;
+if (same('text', v, p, 8)) {
+const el = svg.children[index + 1];
+if (el.textContent !== s) el.textContent = s;
+return;
+}
+const e = next('text');
+attr(e, 'x', v[p]); attr(e, 'y', v[p+1]); attr(e, 'font-size', v[p+2]);
+attr(e, 'fill', color(v,p+3)); attr(e, 'text-anchor', ['start','middle','end'][v[p+7]*2] ?? 'start');
+if (e.textContent !== s) e.textContent = s;
+},
+finish() {
+while (svg.childElementCount > cursor) svg.lastElementChild.remove();
+while (defs.childElementCount > gradient) defs.lastElementChild.remove();
+cache.length = cursor - 1;
+cursor = 1; gradient = 0;
+},
+};
+}
+
+
+
+const levels = [1, .84, .7, .58, .48];
+export function qualityControl(budget) {
+const target = Math.max(8, budget);
+let level = 0, slow = 0, fast = 0, idle = 0, settling = 0;
+return {
+get scale() { return levels[level]; },
+update(interval, gpu, drawn) {
+if (interval <= 0 || interval > 1000) return false;
+interval = Math.min(100, interval);
+if (!drawn) {
+idle += interval;
+if (!level || idle < 450) return false;
+level = 0;
+} else {
+idle = 0;
+if (settling > 0) { settling -= interval; return false; }
+
+const over = gpu > 0 ? gpu > target * .84 : interval > target * 1.35;
+const spare = interval < target * 1.15 && (!gpu || gpu < target * .54);
+slow = Math.max(0, slow + (over ? interval : -interval * 1.5));
+fast = spare ? fast + interval : 0;
+if (slow >= 300 && level < levels.length - 1) level++;
+else if (fast >= 2500 && level > 0) level--;
+else return false;
+}
+slow = fast = idle = 0; settling = 400;
+return true;
+},
+};
+}
+
+
+export function ports(prog) {
+const fields=new Map(), tracks=new Map(), owners=new Map();
+for(const {key,name,mode} of prog.meta.ports??[]){
+const {addr,type,words}=prog.meta.state[key];
+const buffer=type==='bool'||type==='i32'?prog.i32:prog.f32;
+const cell=buffer.subarray(addr>>2,(addr>>2)+words);
+fields.set(name,{name,type,mode,cell,initial:cell.slice()});
+}
+function get(name,mode){
+const f=fields.get(name);
+if(f?.mode!==mode)throw TypeError('Unknown '+mode+' '+name);
+return f;
+}
+function encode(f,v){
+const values=f.cell.length===1?[v]:v;
+if((!Array.isArray(values)&&!ArrayBuffer.isView(values))||values.length!==f.cell.length)
+throw TypeError(f.name+' expects '+f.type);
+for(const x of values){
+if(f.type==='bool'?typeof x!=='boolean':f.type==='i32'?x!==(x|0):!Number.isFinite(x)||!Number.isFinite(Math.fround(x)))
+throw TypeError(f.name+' expects '+f.type);
+}
+return f.cell.constructor.from(values);
+}
+function time(t){
+if(!Number.isFinite(t)||t<0)throw RangeError('Expected a timestamp in seconds');
+return t;
+}
+function checkOwner(name,actor){
+const owner=owners.get(name);
+if(owner && owner!==actor)throw Error(owner+' controls '+name);
+}
+function authorize(actor){
+if(actor!=='user'&&actor!=='ai')throw TypeError('Expected user or ai');
+}
+function track(name,{mode='linear',limit=256,clock='simulation'}={}){
+const f=get(name,'input');
+checkOwner(name);
+if(!['simulation','story'].includes(clock))throw TypeError('Invalid clock');
+if(!['step','linear','smooth'].includes(mode)|| (f.cell instanceof Int32Array&&mode!=='step'))throw TypeError('Invalid interpolation for '+f.type);
+if(!Number.isInteger(limit)||limit<2||limit>65536)throw RangeError('Invalid track length');
+if(tracks.has(name))throw Error('Clear the previous track with close() before replacing it');
+const keys=new Array(limit);
+let first=0,length=0,position=0,playing=true;
+const at=i=>keys[(first+i)%limit];
+function reset(){keys.fill(undefined);first=length=0;}
+function check(){if(tracks.get(name)!==impl)throw Error('Closed track');checkOwner(name);}
+function sample(){
+if(!length)return;
+let lo=0,hi=length;
+while(lo+1<hi){const mid=(lo+hi)>>1;if(at(mid)[0]<=position)lo=mid;else hi=mid;}
+const [a,p]=at(lo),next=lo+1<length?at(lo+1):null;
+if(!next||position<=a||mode==='step'){f.cell.set(p);return;}
+const [b,q]=next;
+let u=(position-a)/(b-a);
+if(mode==='smooth')u=u*u*(3-2*u);
+for(let i=0;i<p.length;i++)f.cell[i]=p[i]+u*(q[i]-p[i]);
+}
+const impl={sample,clock,
+seek(t){if(!owners.has(name)){position=time(t);sample();}},
+advance(dt){if(playing&&length&&!owners.has(name)){position+=dt;sample();}},
+status(){return {clock,mode,limit,position,playing,length};},
+save(){return {...impl.status(),keys:Array.from({length},(_,i)=>{const [t,v]=at(i);return [t,f.type==='bool'?!!v[0]:v.length===1?v[0]:[...v]];})};}};
+tracks.set(name,impl);
+return Object.freeze({
+get time(){return position;},get length(){return length;},get paused(){return !playing;},
+append(rows){
+check();
+if(!Array.isArray(rows)||rows.length>limit)throw RangeError('Invalid frame batch');
+let prev=length?at(length-1)[0]:-1;
+const batch=rows.map(([t,v])=>{
+if(time(t)<=prev)throw RangeError('Timestamps must increase');
+prev=t;return [t,encode(f,v)];
+});
+for(const pair of batch){
+keys[(first+length)%limit]=pair;
+if(length<limit)length++;
+else first=(first+1)%limit;
+}
+sample();
+},
+pause(){check();playing=false;},resume(){check();playing=true;},
+seek(t){check();position=time(t);sample();},
+clear(){check();position=0;reset();f.cell.set(f.initial);},
+close(){check();tracks.delete(name);playing=false;reset();}
+});
+}
+const inputs=()=>Object.fromEntries([...fields].filter(([,f])=>f.mode==='input').map(([name,{cell,type}])=>
+[name,type==='bool'?!!cell[0]:cell.length>1?[...cell]:cell[0]]));
+function prepare(batch,actor){
+const values=Object.entries(batch).map(([key,v])=>{
+const f=get(key,'input');
+checkOwner(key,actor);
+if(tracks.has(key)&&!owners.has(key))throw Error('Track controls '+key+'; claim before writing');
+return [f.cell,encode(f,v)];
+});
+return ()=>{for(const [cell,data] of values)cell.set(data);};
+}
+const api=Object.freeze({track,
+claim(name,actor='user'){
+get(name,'input');authorize(actor);
+if(actor!=='user')checkOwner(name,actor);
+owners.set(name,actor);
+},
+release(name,actor='user'){
+authorize(actor);
+if(owners.get(name)!==actor)throw Error('No matching claim on '+name);
+owners.delete(name);tracks.get(name)?.sample();
+},
+status(name){
+get(name,'input');
+const t=tracks.get(name);
+return {owner:owners.get(name)??(t?'auto':null),track:t?.status()??null};
+},
+schema:Object.freeze(Object.fromEntries([...fields].map(([name,{type,mode}])=>[name,Object.freeze({type,mode})]))),
+write(batch,actor='user'){authorize(actor);prepare(batch,actor)();},
+read(...names){
+if(!names.length)names=[...fields.values()].filter(f=>f.mode==='output').map(f=>f.name);
+return Object.fromEntries(names.map(key=>{
+const {cell,type}=get(key,'output');
+return [key,type==='bool'?!!cell[0]:cell.length>1?Array.from(cell):cell[0]];
+}));
+}
+});
+return {
+seekStory(t){for(const x of tracks.values())if(x.clock==='story')x.seek(t);},
+advance(dt,storyDt=dt){for(const x of tracks.values())x.advance(x.clock==='story'?storyDt:dt);},
+prepare,inputs,api,
+save(){return {values:inputs(),tracks:[...tracks].map(([k,t])=>[k,t.save()]),owners:[...owners]};},
+restore(snapshot){
+
+tracks.clear();owners.clear();
+for(const [name,t] of snapshot.tracks){
+const next=track(name,t);
+next.append(t.keys);next.seek(t.position);if(!t.playing)next.pause();
+}
+for(const [name,value] of Object.entries(snapshot.values)){
+const f=get(name,'input');f.cell.set(encode(f,value));
+}
+}
+};
+}
+
+
+export function checkValue(name,def,v){
+const fail=why=>{throw Object.assign(Error(name+' '+why),{code:'VALUE',path:name});};
+if(!def)fail('is not writable');
+const {type,min,max,choices}=def;
+if(type==='integer'){
+if(typeof v!=='string'||!/^[-+]?\d{1,80}$/.test(v))fail('expects integer text');
+}else if(type==='bool'){
+if(typeof v!=='boolean')fail('expects bool');
+}else if(type==='text'){
+if(typeof v!=='string'||v.length>65536)fail('expects text');
+}else if(type==='percent'||type==='decimal'){
+if(typeof v!=='string'||!/^[-+]?\d+(\.\d+)?$/.test(v)||v.length>80)fail('expects decimal text');
+
+}else{
+const n=/^vec[234]$/.test(type)?+type.at(-1):1,vs=n===1?[v]:v;
+if(!['i32','f32'].includes(type)&&n===1)fail('has invalid type '+type);
+if(!Array.isArray(vs)||vs.length!==n)fail('expects '+type);
+for(const x of vs){
+if(!Number.isFinite(x)||!Number.isFinite(Math.fround(x))||(type==='i32'&&x!==(x|0)))fail('expects '+type);
+if(min!==undefined&&x<min||max!==undefined&&x>max)fail('outside ['+(min??'−∞')+', '+(max??'∞')+'] '+(def.unit??''));
+}
+}
+if(choices&&!choices.includes(v))fail('expected one of '+choices.join(', '));
+}
+
+
+
+export function createStory(spec,{io,ledger,bridge,validate}){
+const {controls,chapters,objects}=spec;
+const clone=structuredClone, entries=Object.entries;
+const marks=new Map(), branches=new Map(),claims=new Map(),grants=new Set();
+const ids=new Map(),audit=[],events=[],bindings=[],trackControls=new Set();
+const reserved=new Set();
+const subscriptions=new Set();
+let extension;
+const own=(obj,k)=>Object.hasOwn(obj,k);
+const valid=id=>typeof id==='string'&&/^[a-zA-Z_][\w-]{0,63}$/.test(id)&&!(id in Object.prototype);
+const fail=(code,message)=>{throw Object.assign(Error(message),{code});};
+const requireId=id=>{if(!valid(id))fail('ID','Expected identifier');return id;};
+const append=(a,x,n=512)=>{if(a.length>=n)a.shift();a.push(x);};
+const index=id=>{const i=chapters.findIndex(c=>c.id===id);if(i<0)fail('CHAPTER','Unknown chapter '+id);return i;};
+const names=chapters.map(c=>c.id),start=[0];
+for(const c of chapters)start.push(start.at(-1)+c.duration);
+let generation=1,revision=0,serial=0,step=0,elapsed=0,sim=0,chapter=0,paused=!spec.autoplay,speed=1;
+let values={},filter={},focus=null,selected=null,branch='main',baseline,overrides={},lastStep=0;
+let aspect=16/9,blocked=false,alive=true,observer=null,issue=null;
+const playing=()=>!paused&&!blocked;
+const clock=()=>({index:chapter,elapsed,time:start[chapter]+elapsed,simulation:sim,progress:elapsed/chapters[chapter].duration,paused:!playing(),aspect});
+const props=()=>({...io.inputs(),...clone(values),...ledger?.params});
+function validateView(data,where){
+data.totals(where);
+if(baseline)baseline.compare(data,where);
+for(const dimension of dimensions)data.groups(dimension,where);
+}
+const dimensions=new Set();
+function collect(nodes){
+for(const n of nodes??[]){
+if(n.kind==='chart'){
+if(n.group)dimensions.add(n.group);
+for(const k of n.drill??[])dimensions.add(k);
+}
+if(n.nodes)collect(n.nodes);
+}
+}
+for(const c of chapters)collect(c.nodes);
+function sync(){
+if(!bindings.length)return;
+const t=clock(),batch={};
+for(const [key,bind] of bindings)batch[key]=t[bind];
+io.prepare(batch,'auto')();
+}
+for(const [key,f] of entries(controls)){
+if(f.bind)bindings.push([key,f.bind]);
+else if(f.domain==='local')values[key]=f.value;
+else if(f.domain==='input'&&f.value!==undefined)io.api.write({[key]:f.value});
+}
+for(const t of spec.tracks??[]){
+const track=io.api.track(t.control,{limit:Math.max(t.keys.length,256),clock:t.clock??'story',mode:t.mode});
+track.append(t.keys);trackControls.add(t.control);
+}
+const owner=name=>claims.get(name)??(trackControls.has(name)||controls[name]?.bind?'auto':null);
+const owners=()=>Object.fromEntries(Object.keys(controls).map(k=>[k,owner(k)]));
+function check(k,source,claim=false){
+requireId(k);
+const f=controls[k];
+if(!f||f.bind||f.readonly)fail('READ_ONLY',k+' is not writable');
+const current=owner(k);
+if(current&&current!==source&&!(claim&&(source==='user'||current==='auto')))fail('CONFLICT',current+' controls '+k);
+if(source==='ai'&&!grants.has(k)&&!grants.has('*'))fail('DENIED','AI needs a grant for '+k);
+return f;
+}
+function apply(batch,source,units,data,version){
+if(!batch||typeof batch!=='object'||Array.isArray(batch))fail('TYPE','Expected changes');
+const params={},cells={},locals={};
+for(const [k,v] of entries(batch)){
+const f=check(k,source);
+if(f.unit&&source!=='auto'&&units?.[k]!==f.unit)fail('UNIT',k+' expects '+f.unit);
+validate(k,f,v);
+(f.domain==='ledger'?params:f.domain==='input'?cells:locals)[k]=v;
+}
+const write=io.prepare(cells,source);
+if(data||Object.keys(params).length){
+if(!ledger)fail('NO_DATA','No declared dataset');
+if(data){
+if(source==='ai'&&!grants.has('data')&&!grants.has('*'))fail('DENIED','Dataset needs a grant');
+if('params' in data)fail('FIELD','Use changes for parameters');
+}
+const updates={...data,params};
+const filtered=Object.keys(filter).length>0;
+const review=(dimensions.size||baseline||filtered)?trial=>{
+validateView(trial,filter);
+
+if(filtered&&(dimensions.size||baseline))validateView(trial,{});
+}:undefined;
+if(version)ledger.push(version,updates,review);else ledger.update(updates,review);
+}
+write();Object.assign(values,clone(locals));
+}
+function log(type,id){append(events,{type,id,chapter:names[chapter],time:start[chapter]+elapsed});}
+function nextChapter(c){
+const next=c.when&&props()[c.when.control]===c.when.equals?c.when.then:c.next;
+return next?index(next):(chapter+1)%names.length;
+}
+function enter(i,at=0,automatic=false){
+const c=chapters[i];
+if(!c||!Number.isFinite(at)||at<0||at>c.duration)fail('RANGE','Invalid chapter time');
+const batch=Object.fromEntries(entries(c.set??{}).filter(([k])=>!claims.has(k)));
+apply(batch,'auto');
+chapter=i;elapsed=at;blocked=false;selected=null;focus=c.focus??null;issue=null;
+if(!automatic)io.seekStory(start[i]+at);
+if(c.clearFilter)filter={};
+log('enter',c.id);sync();
+}
+function advance(dt){
+if(!alive)return;
+const before=playing()?dt*speed:0;
+let remaining=before;
+++step;sim+=dt;
+while(remaining>0){
+const c=chapters[chapter],old=elapsed;
+const delta=Math.min(remaining,c.duration-elapsed);
+remaining-=delta;elapsed+=delta;
+let target;
+try{
+for(const cue of c.cues??[])if(cue.at>old&&cue.at<=elapsed){
+target=cue.id;
+if(cue.set)apply(Object.fromEntries(entries(cue.set).filter(([k])=>!claims.has(k))),'auto');
+log('cue',cue.id);revision++;
+}
+if(elapsed<c.duration-1e-9)break;
+elapsed=c.duration;revision++;
+if(c.wait){blocked=true;break;}
+const jump=c.when&&props()[c.when.control]===c.when.equals?c.when.then:c.next;
+if(!jump&&!spec.loop&&chapter===names.length-1){paused=true;break;}
+const next=jump?index(jump):(chapter+1)%names.length;
+target=names[next];enter(next,0,true);
+}catch(e){
+
+
+paused=true;revision++;
+issue={target,step,code:e.code??'AUTO',reason:e.message};
+log('rejected',target);break;
+}
+}
+io.advance(dt,before-remaining);
+if(before>0&&elapsed<before)io.seekStory(start[chapter]+elapsed);
+sync();
+}
+function capture(){
+return {version:1,branch,chapter,elapsed,sim,speed,paused,blocked,step,baseline,
+view:clone({values,focus,selected,filter,overrides,events,issue}),data:ledger?.snapshot(),inputs:io.save(),machine:bridge?.save()};
+}
+function load(s,target=s.branch){
+if(s.version!==1)fail('VERSION','Incompatible snapshot');
+const v=clone(s.view);
+if(ledger){
+if(target===ledger.branch)ledger.restore(s.data);
+else ledger=ledger.fork(target,s.data);
+}
+bridge?.restore(s.machine);
+io.restore(s.inputs);claims.clear();grants.clear();
+({chapter,elapsed,sim,speed,paused,blocked,step}=s);
+({values,focus,selected,filter,overrides,issue}=v);
+events.splice(0,events.length,...v.events);
+extension?.reset();baseline=s.baseline;branch=target;generation++;sync();
+}
+function mark(k){
+requireId(k);
+if(marks.size>=32&&!marks.has(k))fail('LIMIT','Remove an old bookmark');
+marks.set(k,capture());
+}
+function get(map,name){if(!map.has(name))fail('MISSING','Unknown point '+name);return map.get(name);}
+function swap(target){
+if(target===branch)return;
+const state=get(branches,target);branches.set(branch,capture());branches.delete(target);
+load(state);
+}
+const state=()=>({version:spec.version??1,protocol:1,revision,generation,branch,step,chapter:names[chapter],...clock(),speed,blocked,
+selected,focus,filter:{...filter},values:props(),outputs:io.api.read(),owners:owners(),overrides:clone(overrides),issue:clone(issue),
+marks:[...marks.keys()],branches:[branch,...branches.keys()],grants:[...grants],
+tracks:Object.fromEntries([...trackControls].map(k=>[k,io.api.status(k).track])),
+source:ledger?.source,dataVersion:ledger?.version,totals:ledger?.totals(filter),
+compare:ledger&&baseline?baseline.compare(ledger,filter):undefined});
+function inspect(){
+return clone({...state(),capabilities:{controls,objects,outputs:io.api.schema,chapters:names,schema:ledger?.schema,actions,
+requires:{ai:'user grant',mutate:'matching revision, branch, generation, id, source and expires, units for measured controls',track:'claim before set',restore:'existing bookmark'}}});
+}
+function setFocus(k){
+if(k!==null&&(!valid(k)||!objects[k]))fail('OBJECT','Unknown object '+k);
+focus=k;
+}
+function reconcileSelection(){
+if(selected==null||!ledger||own(objects,selected))return;
+const text=Object.keys(spec.ledger.columns).filter(k=>spec.ledger.columns[k].type==='text');
+if(!ledger.rows({where:filter}).some(row=>text.some(k=>row[k]===selected)))selected=null;
+}
+const actions=['pause','resume','next','back','jump','speed','claim','release','grant','revoke','set','update','disconnect','select','focus','filter','save','restore','forget','fork','switch','drop','reset','cancel','object'];
+const cancelled=new Set();
+if(spec.extension)actions.push('extend','rollback');
+function execute(m){
+const {action,source,key,value,changes,units}=m;
+if(!actions.includes(action))fail('ACTION','Unsupported action '+action);
+if(source==='ai'&&!['claim','release','set','update'].includes(action)&&!grants.has('*')&&!grants.has(action))fail('DENIED','AI needs permission for '+action);
+switch(action){
+case 'pause':paused=true;break;
+case 'resume':
+if(blocked||elapsed>=chapters[chapter].duration)enter(nextChapter(chapters[chapter]));
+paused=false;issue=null;break;
+case 'next':enter(nextChapter(chapters[chapter]));break;
+case 'back':enter((chapter+names.length-1)%names.length);break;
+case 'jump':enter(index(key),m.at??0);break;
+case 'speed':if(!Number.isFinite(value)||value<0.05||value>8)fail('RANGE','speed 0.05–8');speed=value;break;
+case 'grant':case 'revoke':{
+if(source!=='user'||!(key==='*'||key==='data'||actions.includes(key)||valid(key)&&own(controls,key)))fail('DENIED','Only user grants declared actions');
+if(action==='grant')grants.add(key);
+else{
+if(key==='*')grants.clear();else grants.delete(key);
+for(const [k,a] of claims)if(a==='ai'&&(key==='*'||key===k)){
+if(controls[k].domain==='input')io.api.release(k,a);
+claims.delete(k);
+}
+}
+break;
+}
+case 'claim':
+if(check(key,source,true).domain==='input')io.api.claim(key,source);
+claims.set(key,source);break;
+case 'release':
+if(claims.get(key)!==source)fail('CONFLICT','No matching claim on '+key);
+if(controls[key].domain==='input')io.api.release(key,source);
+claims.delete(key);break;
+case 'set':case 'update':
+if(!changes&&!m.data)fail('TYPE','Expected change list');
+apply(changes??{},source,units,m.data,m.sourceVersion);
+if(m.data)reconcileSelection();
+break;
+case 'disconnect':if(!ledger)fail('NO_DATA','No feed');ledger.disconnect();break;
+case 'focus':setFocus(key);break;
+case 'select':
+if(key!==null&&(typeof key!=='string'||key.length>256))fail('OBJECT','Invalid selection');
+if(changes)apply(changes,source,units);
+selected=key;break;
+case 'object':{
+if(!valid(key)||!objects[key])fail('OBJECT','Unknown object '+key);
+if(!changes||typeof changes!=='object')fail('TYPE','Object changes missing');
+const fields={visible:'bool',opacity:'f32',position:'vec2',angle:'f32',scale:'f32',text:'text',type:'text'};
+for(const [k,v] of entries(changes)){
+if(!own(fields,k)||!objects[key].writable?.includes(k))fail('FIELD','Unsupported property '+key+'.'+k+'; check writable and controls');
+if(k==='type'&&!objects[key].chartTypes?.includes(v))fail('FIELD','Unsupported chart mapping for '+key+'; choose '+objects[key].chartTypes?.join(', '));
+validate(k,{type:fields[k],...k==='opacity'?{min:0,max:1}:k==='scale'?{min:0.001,max:100}:{}},v);
+}
+overrides[key]={...overrides[key],...clone(changes)};break;
+}
+case 'filter':
+if(!ledger)fail('NO_DATA','No dataset');
+validateView(ledger,value);filter={...value};
+reconcileSelection();
+break;
+case 'save':if(key==='start')fail('RESERVED','start is the immutable initial state');mark(key);break;
+case 'restore':case 'reset':{
+const s=get(marks,action==='reset'?'start':key);load(s);branches.clear();break;
+}
+case 'forget':if(key==='start'||!marks.delete(key))fail('MISSING','Unknown or reserved point');break;
+case 'fork':{
+requireId(key);
+if(key===branch||branches.has(key)||branches.size>=8)fail('BRANCH','Choose a new branch, limit 8');
+const s=m.from?get(marks,m.from):capture();
+branches.set(branch,capture());
+const comparison=ledger?.fork('__reference_'+(++serial),s.data);
+load(s,key);baseline=comparison;break;
+}
+case 'switch':swap(key);break;
+case 'drop':if(!branches.delete(key))fail('MISSING','Unknown or active branch');if(!branches.size)baseline=null;break;
+case 'cancel':
+if(reserved.has(key)){extension?.cancel(key);break;}
+if(typeof key!=='string'||!key||ids.has(key))fail('CANCEL','Unknown or already applied');
+if(cancelled.size>=1024)fail('LIMIT','Cancellation limit');
+cancelled.add(key);break;
+case 'extend':fail('PROTOCOL','Use the asynchronous extend method');break;
+case 'rollback':
+extension?.rollback();revokeTemporary();break;
+}
+sync();revision++;
+}
+function command(m){
+const started=performance.now();
+let result,duplicate=false;
+try{
+if(!alive)fail('CLOSED','Retired instance');
+if(!m||typeof m.id!=='string'||!m.id||m.id.length>128||!['user','ai'].includes(m.source))fail('REQUEST','Missing id or source');
+if(m.generation!==generation||m.branch!==branch)fail('STALE','Branch or generation changed');
+if(ids.has(m.id)||reserved.has(m.id)){duplicate=true;fail('DUPLICATE','Already received');}
+if(cancelled.has(m.id))fail('CANCELLED','Cancelled');
+if(!Number.isFinite(m.expires)||Date.now()>m.expires)fail('EXPIRED','Missing or expired deadline');
+if(m.revision!==revision)fail('STALE','State revision changed');
+execute(m);
+result={status:'applied',values:props(),totals:ledger?.totals(filter),point:m.action==='save'?m.key:undefined};
+}catch(e){result={status:e.code==='CANCELLED'?'cancelled':'rejected',code:e.code??'INVALID',reason:e.message};}
+Object.assign(result,{id:m?.id,branch,generation,revision,step,elapsedMs:performance.now()-started});
+if(!duplicate&&typeof m?.id==='string'&&!ids.has(m.id)){
+if(ids.size>=2048)ids.delete(ids.keys().next().value);ids.set(m.id,clone(result));
+}
+append(audit,{request:clone(m),result:clone(result)});
+if(result.status==='applied'){observer?.();notify('command',m.id);}
+return result;
+}
+function send(action,args={}){
+const units=Object.fromEntries(Object.keys(args.changes??{}).map(k=>[k,controls[k]?.unit]));
+return command({source:'user',id:'ui-'+(++serial),branch,generation,revision,action,expires:Date.now()+60000,units,...args});
+}
+function subscribe(paths,callback){
+if(!alive||!Array.isArray(paths)||!paths.length||paths.length>64||typeof callback!=='function')fail('SUBSCRIBE','Supply 1–64 public state paths and a callback');
+const access=paths.map(path=>{
+if(typeof path!=='string')fail('SUBSCRIBE','Invalid path');
+const parts=path.split('.');
+return s=>parts.reduce((v,k)=>v!=null&&own(v,k)?v[k]:undefined,s);
+});
+const sample=s=>Object.fromEntries(access.map((get,i)=>[paths[i],get(s)]));
+const item={sample,callback,last:sample(state())};
+if(Object.values(item.last).includes(undefined))fail('SUBSCRIBE','Unknown or unavailable state path');
+subscriptions.add(item);
+return ()=>subscriptions.delete(item);
+}
+function notify(origin='frame',id){
+if(!subscriptions.size)return;
+const s=state();
+for(const item of subscriptions){
+const current=item.sample(s),previous=item.last;
+if(JSON.stringify(previous)===JSON.stringify(current))continue;
+item.last=current;
+const change=clone({origin,id,previous,current,branch,generation,revision,step});
+queueMicrotask(()=>{
+if(alive&&generation===change.generation&&subscriptions.has(item)){
+try{item.callback(change);}catch(e){console.warn('State subscriber failed',e.message);}
+}
+});
+}
+}
+const api=Object.freeze({describe:inspect,state,command,subscribe,read:io.api.read,schema:io.api.schema,
+result:id=>clone(ids.get(id)),history:()=>clone(audit),events:()=>clone(events),
+query({op='totals',key,where=filter,sort,desc}={}){
+if(!ledger)fail('NO_DATA','No ledger');
+if(op==='totals')return ledger.totals(where);
+if(op==='rows')return ledger.rows({where,sort,desc});
+if(op==='groups')return ledger.groups(key,where);
+if(op==='trace')return ledger.trace(key,where);
+fail('QUERY','Unknown query');
+}});
+function revokeTemporary(){
+generation++;grants.clear();
+for(const [k,a] of claims)if(a==='ai'){
+if(controls[k].domain==='input')io.api.release(k,a);
+claims.delete(k);
+}
+}
+enter(0);mark('start');
+return {api,send,spec,clock,advance,get ledger(){return ledger;},get revision(){return revision;},
+get chapter(){return chapters[chapter];},get rate(){return speed;},
+readInputs(keys){const v=io.inputs();return keys.map(k=>v[k]);},
+accepts:t=>alive&&t.generation===generation&&t.revision===revision&&t.branch===branch,
+attach(slot){extension=slot;},
+reserve(id){
+if(ids.has(id)||reserved.has(id)||cancelled.has(id))return false;
+if(reserved.size>=1024)reserved.delete(reserved.keys().next().value);
+reserved.add(id);return true;
+},
+permitted:(actor,op)=>actor==='user'||actor==='ai'&&(grants.has('*')||grants.has(op)),
+invalidate(){revokeTemporary();revision++;},
+setAspect(n){aspect=n;sync();},
+frameDelta(){const dt=sim-lastStep;lastStep=sim;return Math.max(0,Math.min(dt,0.25));},
+notify,observe(f){observer=f;},destroy(){alive=false;observer=null;subscriptions.clear();marks.clear();branches.clear();}};
+}
+
+
+export function mountPresentation(stage,story){
+const {spec,api,clock}=story,{chapters}=spec;
+const abort=new AbortController(),on=(el,name,f)=>el.addEventListener(name,f,{signal:abort.signal});
+function el(parent,tag,cls,text){
+const x=document.createElement(tag);
+if(cls)x.className=cls;
+if(text!=null)x.textContent=text;
+parent.append(x);return x;
+}
+const root=el(stage,'div',spec.theme??'light');root.id='story';
+root.lang=spec.lang??'zh-CN';root.setAttribute('role','region');root.setAttribute('aria-label',document.title);
+for(const [key,v] of Object.entries({accent:spec.accent,ink:spec.foreground,paper:spec.background,face:spec.font}))if(v)root.style.setProperty('--'+key,v);
+stage.style.backgroundColor=spec.background??(spec.theme==='dark'?'#081727':'#f6f5f0');
+const fonts=(spec.fonts??[]).map(f=>{
+const face=new FontFace(f.family,'url('+f.src+')',{weight:String(f.weight??400)});
+document.fonts.add(face);face.load();return face;
+});
+const head=el(root,'header','brand'),brand=el(head,'span','',spec.brand),tag=el(head,'span','',spec.subtitle);
+const screen=el(root,'section','screen'),nav=el(root,'nav','nav'),sheet=el(root,'aside','sheet'),note=el(root,'div','notice');
+sheet.hidden=note.hidden=true;
+head.hidden=!spec.brand&&!spec.subtitle;
+nav.hidden=spec.toolbar===false;
+const charts=new Map(),records=new Map();
+const media=spec.media?storyMedia(root,story):null;
+const extension=spec.extension?extensionSlot(root,story):null;
+if(extension)story.attach(extension);
+const typography=typeof createTypography==='function'?createTypography(root,spec):null;
+let rev=-1,current,buttons=[],updates=[],active,state,timer,layoutDirty=true,watch=[],watchInputs=[],previousSample;
+const setText=(x,v)=>{const s=String(v??'');if(x.textContent!==s)x.textContent=s;};
+const path=(obj,key)=>String(key).split('.').reduce((o,k)=>o&&Object.hasOwn(o,k)?o[k]:undefined,obj);
+const bind=v=>typeof v!=='string'?v:v.replace(/\{([\w.-]+)\}/g,(_,k)=>path(state,k)??'—');
+const datum=v=>typeof v==='string'&&/^\{[\w.-]+\}$/.test(v)&&path(state,v.slice(1,-1))==null?null:bind(v);
+const button=(parent,label,fn,cls='')=>{
+const b=el(parent,'button',cls,label);b.type='button';b.onclick=fn;return b;
+};
+const show=msg=>{note.hidden=false;setText(note,msg);clearTimeout(timer);timer=setTimeout(()=>note.hidden=true,3000);};
+function send(action,args={}){
+const r=story.send(action,args);
+if(r.status!=='applied')show(r.reason);
+return r.status==='applied';
+}
+function choose(c){
+sheet.hidden=true;
+send('jump',{key:c.id});
+}
+const art={
+menu:'M3 5h18M3 12h18M3 19h18',back:'m15 5-7 7 7 7',next:'m9 5 7 7-7 7',
+resume:'M6 4 20 12 6 20Z',pause:'M8 5v14M16 5v14',expand:'M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5'
+};
+function icon(kind,title,fn){
+const b=button(nav,'',fn,kind),svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),p=document.createElementNS(svg.namespaceURI,'path');
+svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');
+p.setAttribute('d',art[kind]);p.setAttribute('stroke-width','1.8');p.setAttribute('stroke-linecap','round');p.setAttribute('stroke-linejoin','round');
+svg.append(p);b.append(svg);b.title=title;b.setAttribute('aria-label',title);return b;
+}
+const menu=icon('menu','章节目录',()=>sheet.hidden=!sheet.hidden);
+const count=el(nav,'span','count'),position=el(nav,'span','position'),meter=el(nav,'div','meter');
+const pad=n=>String(n).padStart(2,'0');
+const slices=chapters.map((c,i)=>{
+buttons.push(button(sheet,pad(i+1)+'　'+(c.label||c.title||c.id),()=>choose(c)));
+const b=button(meter,'',()=>choose(c));b.title=c.title||c.id;b.setAttribute('aria-label',b.title);return b;
+});
+icon('back','上一章  ←',()=>send('back'));
+const play=icon('resume','播放',()=>send(clock().paused?'resume':'pause'));
+icon('next','下一章  →',()=>send('next'));
+const fullscreen=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.().catch(()=>show('浏览器未允许全屏'));
+icon('expand','全屏  F',fullscreen);
+on(document,'pointerdown',e=>{if(!sheet.contains(e.target)&&!menu.contains(e.target))sheet.hidden=true;});
+on(document,'keydown',e=>{
+if(e.ctrlKey||e.altKey||e.metaKey||e.repeat||e.target.matches('input,select,textarea,[contenteditable]'))return;
+if(e.code==='Escape'){sheet.hidden=true;return;}
+if(e.code==='Space'&&e.target.matches('button'))return;
+const action={ArrowRight:'next',PageDown:'next',ArrowLeft:'back',PageUp:'back',Space:clock().paused?'resume':'pause'}[e.code];
+if(action){e.preventDefault();e.stopPropagation();send(action);}
+if(e.code==='Home')choose(chapters[0]);
+if(e.code==='End')choose(chapters.at(-1));
+if(e.code==='KeyF')fullscreen();
+});
+function renderChart(x,n){
+const drill=(key,row)=>{
+if(n.drill){
+const dimension=n.drill.find(k=>!Object.hasOwn(state.filter,k));
+if(dimension&&row?.[dimension]!=null)send('filter',{value:{...state.filter,[dimension]:row[dimension]}});
+}
+};
+const chart=createChart(x,{onSelect:(key,row)=>{
+const args={key};
+if(n.select&&row&&row[n.select.field]!=null){
+const k=n.select.control,v=row[n.select.field],f=spec.controls[k];
+args.changes={[k]:typeof v==='string'&&v.trim()&&['i32','f32'].includes(f.type)?Number(v):v};
+}
+if(!send('select',args))chart.select(chart.snapshot().points.some(p=>p.key===state.selected)?state.selected:null);
+},onDrill:drill});
+charts.set(n.id,chart);
+let prior,invalid;
+updates.push(()=>{
+const type=state.overrides[n.id]?.type??n.type;
+const group=n.drill?.find(k=>!Object.hasOwn(state.filter,k))??n.group;
+let rows=n.rows;
+if(n.fields)rows=n.fields.map(f=>({key:f.key,label:f.label,value:path(state,f.path??'totals.'+f.key)}));
+else if(n.dataset||group){
+rows=(group?api.query({op:'groups',key:group}):api.query({op:'rows',sort:n.sort,desc:n.desc})).map(r=>({
+...r,key:String(r[group??spec.ledger.key]),label:String(r[group??n.labelKey??spec.ledger.key]),value:r[n.measure]
+}));
+}else rows=rows.map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,datum(v)])));
+const sig=JSON.stringify([type,rows]);
+if(invalid===sig)return;
+if(prior!==sig){
+try{chart.update({...n,type,theme:spec.theme,rows,title:bind(n.title),duration:prior?n.duration??.4:0});}
+catch(e){
+invalid=sig;x.dataset.error=e.message;show(n.id+' · '+e.message);return;
+}
+prior=sig;
+}
+if(invalid){invalid=null;delete x.dataset.error;}
+chart.select(rows.some(r=>r.key===state.selected)?state.selected:null);
+});
+}
+function renderControl(x,n){
+const k=n.control,f=spec.controls[k];
+const l=el(x,'label','',n.label??f.label??k);
+const a=el(x,'input'),val=el(x,'output');
+a.id='field-'+n.id;l.htmlFor=a.id;
+a.type=f.type==='bool'?'checkbox':f.type==='text'?'text':'range';
+a.min=n.min??f.min??0;a.max=n.max??f.max??100;a.step=n.step??f.step??1;
+const get=()=>f.type==='bool'?a.checked:['text','integer','percent','decimal'].includes(f.type)?a.value:a.valueAsNumber;
+a.oninput=()=>{const value=get();if(state.owners[k]!=='user'&&!send('claim',{key:k}))return;send('set',{changes:{[k]:value}});};
+a.onchange=()=>{if(state.owners[k]==='user')send('release',{key:k});};
+updates.push(()=>{
+if(a.type==='checkbox')a.checked=state.values[k];else a.value=state.values[k];
+const v=state.values[k],digits=String(a.step).split('.')[1]?.length??0;
+setText(val,a.type==='range'?(f.type==='f32'?v.toFixed(digits):v)+(f.unit??''):'');
+});
+}
+function layout(x,n){
+if(n.layout==='row'||n.layout==='grid')x.classList.add(n.layout);
+if(n.columns)x.style.setProperty('--columns',n.columns);
+if(n.narrow)x.style.setProperty('--narrow',n.narrow);
+}
+function populate(parent,nodes){
+for(const n of nodes??[]){
+const x=el(parent,n.kind==='action'?'button':'div',n.kind);
+records.set(n.id,x);x.dataset.id=n.id;
+if(n.tone)x.classList.add(n.tone);
+if(n.align)x.style.textAlign=n.align;
+if(n.size)x.style.fontSize=n.size+'em';
+if(n.color)x.style.color=n.color;
+updates.push(()=>{
+const o=state.overrides[n.id]??{};
+x.hidden=!(o.visible??n.visible??true)||!!(n.if&&path(state,n.if)!==(n.equals??true));
+x.style.opacity=o.opacity??'';
+const pos=o.position??n.position;
+x.style.translate=pos?pos[0]+'px '+pos[1]+'px':'';
+x.style.rotate=o.angle!=null?o.angle+'deg':'';
+x.style.scale=o.scale??'';
+});
+const live=(target,v)=>updates.push(()=>setText(target,bind(v)));
+switch(n.kind){
+case 'group':layout(x,n);populate(x,n.nodes);break;
+case 'metric':{
+const caption=el(x,'span','caption'),line=el(x,'div','number'),num=el(line,'span'),suffix=el(line,'small');
+live(caption,n.label);live(suffix,n.unit);
+updates.push(()=>{
+const v=n.path?path(state,n.path):bind(n.value);
+if(x.dataset.value!==String(v))layoutDirty=true;
+setText(num,v??'—');x.dataset.value=String(v);x.classList.toggle('long',String(v).length>7);
+});
+if(n.note)live(el(x,'span','note'),n.note);break;
+}
+case 'source':{
+const link=el(x,n.url?'a':'strong','',n.label);
+if(n.url){link.href=n.url;link.target='_blank';link.rel='noopener noreferrer';}
+if(n.text)el(x,'div','note',n.text);break;
+}
+case 'list':{
+const ul=el(x,n.ordered?'ol':'ul');
+for(const item of n.items)live(el(ul,'li'),item);break;
+}
+case 'action':{
+live(x,n.label);
+if(n.active)updates.push(()=>{const active=path(state,n.active)===n.equals;x.classList.toggle('primary',active);x.setAttribute('aria-pressed',String(active));});
+x.onclick=()=>{for(const a of n.actions??[n])if(!send(a.action,{key:a.key,value:a.value,changes:a.changes,from:a.from,at:a.at}))break;};
+break;
+}
+case 'control':renderControl(x,n);break;
+case 'chart':x.classList.add('interactive');renderChart(x,n);break;
+case 'image':{const img=el(x,'img');img.src=n.src;img.alt=n.label??'';if(n.text)live(el(x,'p','note'),n.text);break;}
+case 'comparison':{
+x.classList.add('grid');
+for(const k of ['base','target','delta']){
+const cell=el(x,'div','metric');el(cell,'span','caption',n.labels?.[k]??{base:'原案',target:'对照',delta:'差额'}[k]);
+const num=el(cell,'div','number');updates.push(()=>setText(num,state.compare?.[k]?.[n.field]??'—'));
+}
+break;
+}
+default:{
+if(n.kind==='text'&&(n.rich||n.path||n.flow||n.motion||n.vertical)){
+updates.push(typography.mount(x,n,bind,k=>path(state,k)));break;
+}
+const tag=n.level===2?'h2':n.level===3?'h3':'p';
+const p=el(x,tag);
+updates.push(()=>setText(p,bind(state.overrides[n.id]?.text??n.text)));
+}
+}
+}
+}
+function compose(c){
+typography?.clear();
+for(const chart of charts.values())chart.destroy();
+records.clear();charts.clear();updates=[];
+screen.replaceChildren();screen.className='screen '+(c.layout??'column');
+screen.dataset.chapter=c.id;screen.classList.toggle('cover',!!c.cover);
+root.classList.toggle('featureScene',c.layout==='feature');
+head.hidden=(!spec.brand&&!spec.subtitle)||c.layout==='stage';
+root.classList.toggle('immersive',c.layout==='stage');
+screen.scrollTop=0;
+const intro=el(screen,'div','intro reveal');
+if(c.kicker)el(intro,'div','kicker',c.kicker);
+const title=el(intro,'h1'),body=c.body?el(intro,'p'):null;
+updates.push(()=>{setText(title,bind(c.title));if(body)setText(body,bind(c.body));});
+const content=el(screen,'div','content');layout(content,c);populate(content,c.nodes);
+const i=chapters.indexOf(c);
+setText(count,pad(i+1)+' / '+pad(chapters.length));setText(position,c.label??(c.layout==='stage'?c.title:''));
+buttons.forEach((b,j)=>{b.setAttribute('aria-current',i===j?'true':'false');slices[j].style.setProperty('--fill',j<i?1:0);});
+current=c;layoutDirty=true;
+const source=JSON.stringify(c);
+watch=Object.entries(api.schema).filter(([name,field])=>field.mode==='output'&&source.includes('outputs.'+name)).map(([name])=>name);
+watchInputs=Object.entries(spec.controls).filter(([name,f])=>source.includes('values.'+name)&&(f.bind||spec.tracks?.some(t=>t.control===name))).map(([name])=>name);
+previousSample=null;
+}
+function draw(){
+const c=story.chapter;
+if(c!==current)compose(c);
+const prev=state;
+state=api.state();
+if(state.issue&&state.issue.step!==prev?.issue?.step)show(state.issue.target+' · '+state.issue.reason);
+if(state.source&&state.source.status!=='embedded'){
+setText(tag,(state.source.status==='offline'?'离线快照':'在线数据')+' · '+state.source.id+' · '+state.source.asOf);
+head.hidden=false;head.classList.add('feed');
+}else if(head.classList.contains('feed')){head.classList.remove('feed');setText(tag,spec.subtitle);}
+if(prev&&prev.generation!==state.generation)media?.resetLive();
+media?.frame();
+for(const f of updates)f();
+const n=state.paused?'resume':'pause';
+if(active!==n){
+play.querySelector('path').setAttribute('d',art[n]);
+play.title=state.paused?'自动播放  Space':'暂停  Space';play.setAttribute('aria-label',play.title);active=n;
+}
+rev=story.revision;
+if(layoutDirty){
+screen.classList.remove('scroll');
+if(screen.scrollHeight>screen.clientHeight+3)screen.classList.add('scroll');
+layoutDirty=false;
+}
+}
+const resize=new ResizeObserver(()=>{layoutDirty=true;});
+resize.observe(root);
+story.observe(draw);
+function frame(){
+extension?.frame();
+if(watch.length||watchInputs.length){
+const sample=JSON.stringify([watch.length&&api.read(...watch),watchInputs.length&&story.readInputs(watchInputs)]);
+if(sample!==previousSample){rev=-1;previousSample=sample;}
+}
+if(rev!==story.revision||layoutDirty)draw();
+const t=clock();
+if(!t.paused||t.progress===0)slices[t.index].style.setProperty('--fill',Math.max(.12,t.progress));
+const dt=story.frameDelta();
+media?.frame();
+typography?.frame(t);
+for(const chart of charts.values())chart.frame(dt);
+story.notify();
+}
+return {frame,api:{...media?.api,...extension?.api,chart:id=>charts.get(id)?.snapshot(),diagnose:()=>typography?.diagnose()??[]},
+destroy(){story.observe(null);media?.destroy();extension?.destroy();clearTimeout(timer);abort.abort();resize.disconnect();
+typography?.destroy();for(const chart of charts.values())chart.destroy();for(const face of fonts)document.fonts.delete(face);root.remove();}};
+}
+
+
+
+export function createLedger(spec) {
+const fail = (code, path, detail) => {
+throw Object.assign(new Error(path + ': ' + detail), {code, path});
+};
+const own = (obj, k) => Object.hasOwn(obj, k);
+const copy = x => structuredClone(x);
+function object(x, path) {
+if (!x || typeof x !== 'object' || Array.isArray(x) ||
+![Object.prototype, null].includes(Object.getPrototypeOf(x)))
+fail('TYPE', path, 'expected a record');
+return x;
+}
+function keys(x, allowed, path) {
+for (const key of Object.keys(object(x, path)))
+if (!allowed.includes(key)) fail('FIELD', path + '.' + key, 'unexpected field');
+}
+function label(s, path) {
+if (typeof s !== 'string' || !s.trim()) fail('TYPE', path, 'expected non-empty text');
+return s;
+}
+function day(s, path) {
+if (typeof s !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(s) ||
+!Number.isFinite(Date.parse(s)) || new Date(s).toISOString().slice(0,10) !== s)
+fail('DATE', path, 'expected a calendar date YYYY-MM-DD');
+return s;
+}
+function source(x) {
+keys(x, ['id','version','asOf'], 'source');
+label(x.id, 'source.id');
+if (!Number.isSafeInteger(x.version) || x.version < 0)
+fail('VERSION', 'source.version', 'expected a nonnegative safe integer');
+if (typeof x.asOf !== 'string' || !/^\d{4}-\d\d-\d\dT([01]\d|2[0-3]):[0-5]\d:[0-5]\d(\.\d{1,3})?Z$/.test(x.asOf))
+fail('DATE', 'source.asOf', 'expected an ISO UTC timestamp');
+day(x.asOf.slice(0,10), 'source.asOf');
+return {...x};
+}
+
+
+
+const numeric = f => ['integer','decimal','percent'].includes(f.type);
+const power = n => 10n ** BigInt(n);
+function bound(f, n, path, checkRange = false) {
+if (n >= f.limit || n <= -f.limit) fail('OVERFLOW', path, 'exceeds ' + f.precision + ' digits');
+if (checkRange && (n < f.min || n > f.max)) fail('RANGE', path, 'outside declared range');
+return n;
+}
+function decimal(f, x, path) {
+if (typeof x === 'number' && Number.isSafeInteger(x)) x = String(x);
+if (typeof x !== 'string' || x.length > 128 || !/^[+-]?\d+(\.\d+)?$/.test(x))
+fail('TYPE', path, 'send an exact decimal string or safe integer');
+const [a,b = ''] = x.split('.');
+if (/[1-9]/.test(b.slice(f.scale))) fail('SCALE', path, 'too many fractional digits');
+return bound(f, BigInt(a + b.slice(0, f.scale).padEnd(f.scale, '0')), path);
+}
+function parse(f, x, path, checkRange = true) {
+if (x && typeof x === 'object') {
+keys(x, ['value','unit','currency','period'], path);
+for (const k of ['unit','currency','period'])
+if (own(x,k) && x[k] !== f[k]) fail(k === 'period' ? 'PERIOD' : 'UNIT', path, k + ' mismatch');
+x = x.value;
+}
+if (x === null || x === '' || x === undefined) {
+if (f.nullable && x !== undefined) return null;
+fail('MISSING', path, 'missing value');
+}
+if (f.type === 'text') return label(x, path);
+if (f.type === 'date') {
+const date = day(x, path), span = periods[f.period];
+if (span && (date < span[0] || date > span[1])) fail('PERIOD', path, 'date outside period');
+return date;
+}
+if (f.type === 'bool') {
+if (typeof x !== 'boolean') fail('TYPE', path, 'expected boolean');
+return x;
+}
+return bound(f, decimal(f, x, path), path, checkRange);
+}
+function show(f, x, fixed = false) {
+if (x == null || !numeric(f)) return x;
+const s = (x < 0n ? -x : x).toString().padStart(f.scale+1, '0');
+const point = s.length - f.scale;
+const frac = fixed ? s.slice(point) : s.slice(point).replace(/0+$/, '');
+return (x < 0n ? '-' : '') + s.slice(0, point) + (frac ? '.' + frac : '');
+}
+function rounded(f, pair, path) {
+if (pair === null) return null;
+let [n,d] = pair;
+n *= f.factor;
+if (d < 0n) { d = -d; n = -n; }
+const q = n / d, twice = 2n * ((n < 0n ? -n : n) % d);
+const up = f.round !== 'toward-zero' &&
+(twice > d || (twice === d && (f.round === 'half-away' || q % 2n !== 0n)));
+return bound(f, up ? q + (n < 0n ? -1n : 1n) : q, path);
+}
+function field(name, desc, path) {
+const f = {...desc, name};
+if (numeric(f)) {
+f.precision ??= 38;
+f.scale ??= f.type === 'integer' ? 0 : 2;
+f.round ??= 'half-even';
+if (!Number.isInteger(f.precision) || f.precision < 1 || f.precision > 38 ||
+!Number.isInteger(f.scale) || f.scale < 0 || f.scale > Math.min(18,f.precision) ||
+(f.type === 'integer' && f.scale !== 0)) fail('SCALE', path, 'invalid precision or scale');
+if (!['half-even','half-away','toward-zero'].includes(f.round)) fail('ROUND', path, 'invalid rounding mode');
+if (f.unit === '%' && f.type !== 'percent') fail('UNIT',path,'use type percent for %');
+if (f.type === 'percent') {
+if (f.currency || (f.unit && f.unit !== '%')) fail('UNIT', path, 'percentages use %');
+f.unit = '%';
+}
+f.factor = power(f.scale);
+f.limit = power(f.precision);
+if (own(f, 'min')) f.min = decimal(f, f.min, path + '.min');
+if (own(f, 'max')) f.max = decimal(f, f.max, path + '.max');
+if (f.min > f.max) fail('RANGE', path, 'minimum exceeds maximum');
+} else {
+if (!['text','date','bool'].includes(f.type)) fail('TYPE', path, 'unknown field type');
+if (['unit','currency','precision','round','scale','min','max'].some(k => own(f,k)))
+fail('TYPE',path,'only numeric columns support units, scale and bounds');
+}
+if (f.period != null && (typeof f.period !== 'string' || !own(periods,f.period)))
+fail('PERIOD', path, 'unknown period');
+if (f.unit != null) label(f.unit, path + '.unit');
+if (f.currency != null && !/^[A-Z]{3}$/.test(f.currency)) fail('UNIT', path, 'expected a currency code');
+if (own(f,'nullable') && typeof f.nullable !== 'boolean') fail('TYPE', path, 'expected nullable boolean');
+return f;
+}
+
+keys(spec,['name','key','periods','columns','params','formulas','source','rows'],'spec');
+const {rows:raw,...metadata} = spec;
+const {name, key, periods = {}, columns, params = {}, formulas = {}} = copy(metadata);
+const origin = source(spec.source);
+label(name,'name');
+for (const [p,span] of Object.entries(object(periods,'periods'))) {
+label(p,'periods');
+if (!Array.isArray(span) || span.length !== 2 || day(span[0],p) > day(span[1],p))
+fail('PERIOD', 'periods.' + p, 'expected [first day, last day]');
+}
+const fields = new Map(), pending = new Set(), order = [];
+const inputs = Object.keys(object(columns,'columns')), knobs = Object.keys(object(params,'params'));
+const options = ['type','scale','precision','round','unit','currency','period','min','max','nullable','label'];
+const names = new Set();
+for (const [kind,defs] of Object.entries({columns,params,formulas})) {
+for (const [k,d] of Object.entries(object(defs,kind))) {
+const path = kind + '.' + k;
+if (!/^[\p{L}_][\p{L}\p{N}_]*$/u.test(k) || k in Object.prototype || names.has(k))
+fail('FIELD', path, 'duplicate or invalid field name');
+names.add(k);
+if (kind === 'formulas') {
+keys(d,['expr','scale','precision','round','aggregate','zero','label'],path);
+} else {
+keys(d,kind === 'params' ? [...options,'value'] : options,path);
+fields.set(k,field(k,d,path));
+}
+}
+}
+if (!own(columns,key) || !['text','integer'].includes(fields.get(key)?.type) || columns[key].nullable)
+fail('KEY','key','expected a required text or integer column');
+const hasParam = k => own(params,k);
+const sums = inputs.filter(k => k !== key && numeric(fields.get(k)));
+
+
+function comparePeriods(op, current, prior, path) {
+const x = periods[current], y = periods[prior];
+if (current == null || prior == null || !x || !y) fail('PERIOD',path,'declare both date ranges');
+const next = d => new Date(Date.parse(d)+86400000).toISOString().slice(0,10);
+const month = d => 12*Number(d.slice(0,4)) + Number(d.slice(5,7));
+const span = a => month(a[1])-month(a[0]);
+const end = d => next(d).endsWith('-01');
+const calendar = a => a[0].endsWith('-01') && end(a[1]);
+if (op === 'yoy') {
+const match = (a,b) => month(a)-month(b)===12 &&
+(a.slice(8)===b.slice(8) || (end(a) && end(b)));
+if (calendar(x)!==calendar(y) || !match(x[0],y[0]) || !match(x[1],y[1]))
+fail('PERIOD',path,'expected the same interval one year earlier');
+} else {
+const days = a => Date.parse(a[1])-Date.parse(a[0]);
+if (next(y[1])!==x[0] || !(days(x)===days(y) || (calendar(x)&&calendar(y)&&span(x)===span(y))))
+fail('PERIOD',path,'expected contiguous equal days or complete calendar periods');
+}
+}
+
+
+function formula(k) {
+if (fields.has(k)) return fields.get(k);
+const path = 'formulas.' + k;
+if (!own(formulas,k)) fail('FIELD', path, 'unknown operand');
+if (pending.has(k)) fail('CYCLE', path, [...pending,k].join(' -> '));
+pending.add(k);
+const d = formulas[k], deps = new Set();
+const aggregate = d.aggregate ?? 'sum';
+if (!['sum','formula'].includes(aggregate) || !['error','null'].includes(d.zero ?? 'error'))
+fail('FORMULA',path,'invalid aggregate or zero policy');
+let count = 0;
+function compile(x) {
+if (++count > 256) fail('FORMULA',path,'expression too large');
+if (typeof x === 'boolean') return {type:'bool',get:()=>x};
+if (typeof x === 'number' || (typeof x === 'string' && /^[+-]?\d/.test(x))) {
+const n = decimal({scale:18,precision:56,limit:power(56)}, x, path);
+const constant = [n,power(18)];
+return {type:'decimal',zeroConstant:n === 0n,get:()=>constant};
+}
+if (typeof x === 'string') {
+const f = formula(x), param = hasParam(x);
+deps.add(x);
+if (aggregate === 'formula' && !param && (!numeric(f) || x === key))
+fail('FORMULA',path,'no group value for ' + x);
+return {...f,get(row,p) {
+const v = (param ? p : row)[x];
+return v === null || !numeric(f) ? v : [v,f.factor];
+}};
+}
+if (!Array.isArray(x)) fail('FORMULA',path,'expected an operator array or field');
+const [op,...args] = x;
+if (op === 'text' && args.length === 1 && typeof args[0] === 'string') return {type:'text',get:()=>args[0]};
+if (args.length !== (op === 'if' ? 3 : 2)) fail('FORMULA',path,'wrong arity');
+const cond = op === 'if' ? compile(args.shift()) : null;
+const [a,b] = args.map(compile);
+if (cond && cond.type !== 'bool') fail('TYPE',path,'condition must be boolean');
+const growth = ['growth','yoy','periodGrowth'].includes(op);
+if (growth && op !== 'growth') comparePeriods(op,a.period,b.period,path);
+if (!growth && a.period && b.period && a.period !== b.period) fail('PERIOD',path,'mixed periods');
+const period = a.period || b.period;
+const same = a.unit === b.unit && a.currency === b.currency && numeric(a) === numeric(b) &&
+(numeric(a) || a.type === b.type);
+const scalar = f => numeric(f) && !f.unit && !f.currency;
+const compare = ['==','>','>=','<','<='].includes(op);
+const both = numeric(a) && numeric(b);
+const matches = same || (both && (a.zeroConstant || b.zeroConstant));
+let {unit,currency} = a.zeroConstant ? b : a;
+if (compare) {
+if (!matches) fail('UNIT',path,'incompatible comparison');
+} else if (!both) fail('TYPE',path,'expected numeric operands');
+else if (growth || ['+','-','if','ratio'].includes(op)) {
+if (!matches) fail('UNIT',path,'incompatible units or currencies');
+if (growth || op === 'ratio') { unit = '%'; currency = undefined; }
+} else if (op === '*' && scalar(a)) { unit = b.unit; currency = b.currency; }
+else if ((op === '*' || op === '/') && scalar(b)) { /* preserve numerator units */ }
+else if (op === '/' && same) { unit = currency = undefined; }
+else if (op === 'share' || op === 'adjust') {
+if (b.type !== 'percent') fail('UNIT',path,'expected a percentage');
+} else fail('FORMULA',path,'unknown operator or unsupported unit product ' + op);
+return {type: compare ? 'bool' : unit === '%' ? 'percent' : 'decimal', unit, currency, period,
+get(row,p,at) {
+if (cond) {
+const yes = cond.get(row,p,at);
+return yes === null ? null : (yes ? a : b).get(row,p,at);
+}
+const v = a.get(row,p,at), w = b.get(row,p,at);
+if (v === null || w === null) return null;
+if (compare) {
+const l = both ? v[0]*w[1] : v, r = both ? w[0]*v[1] : w;
+return op === '==' ? l === r : op === '>' ? l > r : op === '>=' ? l >= r : op === '<' ? l < r : l <= r;
+}
+const [m,n] = v, [u,t] = w;
+if (op === '+') return [m*t + u*n,n*t];
+if (op === '-') return [m*t - u*n,n*t];
+if (op === '*') return [m*u,n*t];
+if (op === 'share') return [m*u,n*t*100n];
+if (op === 'adjust') return [m*(t*100n+u),n*t*100n];
+if (u === 0n) {
+if (d.zero === 'null') return null;
+fail('ZERO',at,'division by zero');
+}
+const value = op === '/' ? m*t : 100n * (growth ? m*t-n*u : m*t);
+return u < 0n ? [-value,-n*u] : [value,n*u];
+}};
+}
+const expr = compile(d.expr);
+if (!numeric(expr)) fail('TYPE',path,'formula result must be numeric');
+const f = field(k,{...d,type:expr.type === 'percent' ? 'percent' : 'decimal',
+unit:expr.unit,currency:expr.currency,period:expr.period},path);
+f.deps = [...deps];
+f.calc = (r,p,at) => rounded(f, expr.get(r,p,at), at);
+f.aggregate = aggregate;
+fields.set(k,f);
+pending.delete(k);
+order.push(f);
+if (aggregate === 'sum') sums.push(k);
+return f;
+}
+for (const k of Object.keys(formulas)) formula(k);
+const measures = [...sums, ...order.filter(f => f.aggregate === 'formula').map(f => f.name)];
+const schema = {name,key,periods,columns,params,formulas,source:origin.id};
+const model = JSON.stringify(schema);
+const initial = Object.fromEntries(knobs.map(k => [k,parse(fields.get(k),params[k].value,'params.'+k)]));
+const display = (row, cols) => Object.fromEntries(cols.map(k => [k,show(fields.get(k),row[k])]));
+const rowFields = [...inputs,...order.map(f => f.name)];
+
+function csv(text) {
+if (typeof text !== 'string') fail('CSV','rows','expected CSV text');
+text = text.replace(/^\uFEFF/,'');
+const list = [];
+let row = [], i = 0;
+while (i < text.length) {
+let cell = '';
+if (text[i] === '"') {
+i++;
+for (;;) {
+const j = text.indexOf('"',i);
+if (j < 0) fail('CSV','rows.' + list.length,'unclosed quote');
+cell += text.slice(i,j); i = j+1;
+if (text[i] !== '"') break;
+cell += '"'; i++;
+}
+} else {
+const start = i;
+while (i < text.length && !',\r\n"'.includes(text[i])) i++;
+cell = text.slice(start,i);
+}
+row.push(cell);
+if (text[i] === ',') { if (++i === text.length) row.push(''); continue; }
+if (i < text.length && !'\r\n'.includes(text[i])) fail('CSV','rows.' + list.length,'unexpected quote or text');
+if (text[i] === '\r') i++;
+if (text[i] === '\n') i++;
+list.push(row); row = [];
+}
+if (row.length) list.push(row);
+return list;
+}
+function table(data) {
+if (Array.isArray(data)) return data;
+keys(data, ['format','data'], 'rows');
+if (data.format === 'json') {
+
+
+let rows;
+try {
+if (typeof data.data !== 'string') throw Error();
+JSON.parse(data.data);
+rows = JSON.parse(data.data.replace(/"(?:[^"\\]|\\.)*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g,
+t => t[0] === '"' ? t : '"' + t + '"'));
+} catch { fail('JSON','rows','invalid JSON'); }
+if (!Array.isArray(rows)) fail('JSON','rows','expected a record array');
+return rows;
+}
+const matrix = data.format === 'csv' ? csv(data.data) : data.format === 'table' ? data.data : null;
+if (!Array.isArray(matrix)) fail('FORMAT','rows','expected csv, json or table');
+const [header,...body] = matrix;
+if (!Array.isArray(header) || header.length !== inputs.length || inputs.some(k => !header.includes(k)))
+fail('FIELD','rows.header','columns must match schema exactly once');
+return body.map((line,i) => {
+if (!Array.isArray(line) || line.length !== header.length) fail('FIELD','rows.' + i,'wrong cell count');
+return Object.fromEntries(header.map((k,j) => {
+const v = line[j];
+return [k,fields.get(k).type === 'bool' && (v === 'true' || v === 'false') ? v === 'true' : v];
+}));
+});
+}
+
+const empty = () => Object.fromEntries(sums.map(k => [k,{value:0n,missing:0}]));
+const blank = () => ({rows:new Map(), params:initial, sums:empty(), total:null});
+function add(acc,k,x,sign) {
+if (x === null) acc[k].missing += sign;
+else acc[k].value += sign > 0 ? x : -x;
+}
+const changed = (f, dirty) => f.deps.some(k => dirty.has(k));
+function total(acc,size,p,old,dirty,stats) {
+const out = {...old};
+for (const k of sums) {
+const a = acc[k];
+const value = size && !a.missing ? bound(fields.get(k),a.value,'totals.'+k) : null;
+if (!old || value !== old[k]) { dirty.add(k); out[k] = value; }
+}
+for (const f of order) if (f.aggregate === 'formula' && (!old || changed(f,dirty))) {
+const k = f.name;
+const value = size ? f.calc(out,p,'totals.'+k) : null;
+if (!old || value !== old[k]) { dirty.add(k); out[k] = value; }
+if (stats) stats.aggregates++;
+}
+return out;
+}
+function predicate(where) {
+const filters = Object.entries(object(where,'where')).map(([k,v]) => {
+if (!rowFields.includes(k)) fail('FIELD','where.'+k,'unknown field');
+return [k,parse(fields.get(k),v,'where.'+k)];
+});
+return row => filters.every(([k,v]) => row[k] === v);
+}
+function summarize(rows,p) {
+const acc = empty();
+for (const row of rows) for (const k of sums) add(acc,k,row[k],1);
+return total(acc,rows.length,p,null,new Set());
+}
+
+
+
+function transact(state, batch) {
+keys(batch,['params','patch','insert','remove','rows'],'batch');
+const rows = state.rows, p = {...state.params}, dirty = new Set();
+if (own(batch,'params')) {
+keys(batch.params,knobs,'params');
+for (const [k,x] of Object.entries(batch.params)) {
+const v = parse(fields.get(k),x,'params.'+k);
+if (p[k] !== v) { p[k] = v; dirty.add(k); }
+}
+}
+const stats = {visited:0,changed:0,formulas:0,aggregates:0};
+const edits = new Map(), replace = own(batch,'rows');
+if (replace && ['insert','patch','remove'].some(k => own(batch,k))) fail('BATCH','rows','cannot combine replacement and edits');
+for (const mode of replace ? ['rows'] : ['insert','patch','remove']) {
+if (!own(batch,mode)) continue;
+const changes = replace ? table(batch.rows) : batch[mode];
+if (!Array.isArray(changes)) fail('TYPE',mode,'expected an array');
+for (let i = 0; i < changes.length; i++) {
+const x = changes[i], path = mode + '.' + i, remove = mode === 'remove';
+if (!remove) keys(x,inputs,path);
+const id = parse(fields.get(key),remove ? x : x[key],path+'.'+key);
+if (edits.has(id) || (mode === 'insert' && rows.has(id))) fail('DUPLICATE',path+'.'+key,'duplicate key ' + id);
+if ((remove || mode === 'patch') && !rows.has(id)) fail('KEY',path,'no record ' + id);
+if (remove) { edits.set(id,null); continue; }
+const r = mode === 'patch' ? {...rows.get(id)} : {};
+for (const k of mode === 'patch' ? Object.keys(x) : inputs) r[k] = parse(fields.get(k),x[k],path+'.'+k);
+edits.set(id,r);
+}
+}
+if (replace || dirty.size) for (const [id,row] of rows)
+if (!edits.has(id)) edits.set(id,replace ? null : {...row});
+
+const acc = Object.fromEntries(sums.map(k => [k,{...state.sums[k]}]));
+let size = rows.size;
+for (const [id,row] of edits) {
+const old = rows.get(id), modified = new Set(dirty);
+stats.visited++;
+if (!old) size++;
+if (!row) size--;
+if (row && old) for (const k of inputs) if (row[k] !== old[k]) modified.add(k);
+if (row) for (const f of order) {
+const k = f.name;
+if (old && !changed(f,modified)) { row[k] = old[k]; continue; }
+stats.formulas++;
+row[k] = f.calc(row,p,'rows.'+id+'.'+k);
+if (!old || row[k] !== old[k]) modified.add(k);
+}
+if (!old || !row || rowFields.some(k => old[k] !== row[k])) stats.changed++;
+for (const k of sums) if (!old || !row || old[k] !== row[k]) {
+if (old) add(acc,k,old[k],-1);
+if (row) add(acc,k,row[k],1);
+}
+}
+const oldTotal = (size===0)===(rows.size===0) ? state.total : null;
+const all = total(acc,size,p,oldTotal,new Set(dirty),stats);
+const target = replace ? new Map() : rows;
+for (const [id,row] of edits) if (row) target.set(id,row); else target.delete(id);
+return {rows:target,params:p,total:all,sums:acc,stats};
+}
+
+let sequence = 0;
+const family = new WeakSet();
+function instance(branch, initialState, feed, status, startVersion) {
+label(branch, 'branch');
+let state = initialState, current = feed, mode = status, version = startVersion;
+let generation = ++sequence, ticket = null;
+const select = where => [...state.rows.values()].filter(predicate(where));
+function update(batch,next = current,connection = mode,preflight) {
+
+
+const proposal = transact(preflight?{...state,rows:new Map(state.rows)}:state,batch);
+if(preflight)preflight(instance(branch,proposal,next,connection,version+1));
+state = proposal;
+current = next; mode = connection; ticket = null;
+return ++version;
+}
+function totals(where = {}) {
+const filtered = Object.keys(object(where,'where')).length;
+return display(filtered ? summarize(select(where),state.params) : state.total, measures);
+}
+function snapshot() {
+return {format:'wl-ledger/1',model,branch,version,source:{...current},status:mode,
+params:display(state.params,knobs),rows:[...state.rows.values()].map(r => display(r,inputs))};
+}
+function readSnapshot(s) {
+if (s?.format !== 'wl-ledger/1' || s.model !== model || s.source?.id !== origin.id ||
+!['embedded','live','offline'].includes(s.status) ||
+!Number.isSafeInteger(s.version) || s.version < 0 || !Array.isArray(s.rows) ||
+!s.params || knobs.some(k => !own(s.params,k)))
+fail('SNAPSHOT','snapshot','incompatible schema or data');
+return {state:transact(blank(),{rows:s.rows,params:s.params}), feed:source(s.source), status:s.status,version:s.version};
+}
+const api = {
+get branch(){return branch;},
+get version(){return version;},
+get generation(){return generation;},
+get params(){return display(state.params,knobs);},
+get schema(){return copy(schema);},
+get source(){return {...current,status:mode};},
+get stats(){return {...state.stats};},
+get size(){return state.rows.size;},
+update(batch,preflight){return update(batch,current,mode,preflight);},
+totals, snapshot,
+rows({where = {},sort,desc = false} = {}) {
+const rows = select(where);
+if (sort !== undefined) {
+if (!rowFields.includes(sort)) fail('FIELD','sort','unknown column');
+rows.sort((a,b) => {
+const u = a[sort], v = b[sort];
+if (u === v) return a[key] < b[key] ? -1 : a[key] === b[key] ? 0 : 1;
+if (u === null || v === null) return u === null ? 1 : -1;
+return (u < v ? -1 : 1) * (desc ? -1 : 1);
+});
+}
+return rows.map(r => display(r,rowFields));
+},
+groups(by,where = {}) {
+const dimensions = Array.isArray(by) ? by : [by];
+if (!dimensions.length || dimensions.some(k => !inputs.includes(k) || measures.includes(k)))
+fail('FIELD','group','expected dimension columns');
+const groups = new Map();
+for (const row of select(where)) {
+const tag = JSON.stringify(display(row,dimensions));
+if (!groups.has(tag)) groups.set(tag, []);
+groups.get(tag).push(row);
+}
+return [...groups.values()].map(g => ({...display(g[0],dimensions),
+...display(summarize(g,state.params),measures)}));
+},
+trace(k,where = {}) {
+if (!measures.includes(k)) fail('FIELD','trace','expected a measure');
+const graph = {};
+function visit(x) {
+const f = fields.get(x);
+if (own(graph,x)) return;
+graph[x] = {type:f.type,unit:f.unit,currency:f.currency,period:f.period,scale:f.scale,
+precision:f.precision,round:f.round,aggregate:f.aggregate,expr:f.expr,deps:f.deps ?? []};
+for (const dep of f.deps ?? []) visit(dep);
+}
+visit(k);
+return copy({branch,version,source:api.source,graph,params:api.params,
+rows:select(where).map(r => display(r,inputs)),value:totals(where)[k]});
+},
+format(k,value,{fixed = false,group = false,unit = false} = {}) {
+const f = fields.get(k);
+if (!f) fail('FIELD','format','unknown field');
+if (value === null) return '—';
+let s = String(show(f,parse(f,value,k,false),fixed));
+if (numeric(f) && group) {
+const [a,b] = s.split('.');
+s = a.replace(/\B(?=(\d{3})+(?!\d))/g,',') + (b ? '.'+b : '');
+}
+return s + (unit ? f.unit || f.currency || '' : '');
+},
+restore(s) {
+const next = readSnapshot(s);
+state = next.state; current = next.feed; mode = next.status;
+generation = ++sequence; ticket = null;
+return ++version;
+},
+fork(id,s) {
+if (id === branch) fail('BRANCH','branch','choose a different branch name');
+const b = s === undefined ?
+{state:{...state,rows:new Map(state.rows)},feed:current,status:mode,version} : readSnapshot(s);
+return instance(id,b.state,b.feed,b.status,b.version);
+},
+compare(other,where = {}) {
+if (!family.has(other)) fail('BRANCH','branch','incompatible ledger');
+const base = totals(where), target = other.totals(where), delta = {};
+for (const k of measures) {
+const f = fields.get(k);
+delta[k] = base[k] === null || target[k] === null ? null :
+show(f,bound(f,decimal(f,target[k],k)-decimal(f,base[k],k),'delta.'+k));
+}
+return {base,target,delta};
+},
+disconnect() {
+mode = 'offline'; ticket = null; generation = ++sequence;
+},
+push(next,batch,preflight) {
+const s = source(next);
+if (s.id !== current.id || s.version !== current.version + 1 || Date.parse(s.asOf) < Date.parse(current.asOf))
+fail('VERSION','source','expected the next version of the active data source');
+return update(batch,s,'live',preflight);
+},
+request(id) {
+ticket = {id:label(id,'request'),branch,generation,version,sourceId:current.id,sourceVersion:current.version,serial:++sequence};
+return {...ticket};
+},
+receive(token,batch,next) {
+if (!ticket || Object.keys(ticket).some(k => token?.[k] !== ticket[k]))
+fail('STALE','request','unknown, superseded or stale request');
+return next === undefined ? update(batch) : api.push(next,batch);
+}
+};
+family.add(api);
+return Object.freeze(api);
+}
+return instance('main',transact(blank(),{rows:raw}),origin,'embedded',0);
+}
+
+
+
+export function createChart(element, options = {}) {
+const doc = element.ownerDocument;
+const make = tag => doc.createElementNS('http://www.w3.org/2000/svg', tag);
+function set(node, name, value) {
+if (value == null) node.removeAttribute(name);
+else if (node.getAttribute(name) !== String(value)) node.setAttribute(name, String(value));
+}
+const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
+const error = message => { throw new TypeError('Chart: ' + message); };
+const stringKey = v => ((typeof v === 'string' && v.length) || Number.isSafeInteger(v)) ? String(v) : error('expected a nonempty row key');
+const number = (v, name) => {
+const n = Number(v);
+if ((typeof v !== 'number' && !(typeof v === 'string' && /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(v))) ||
+!Number.isFinite(n) || Math.abs(n) > 1e100 || (n !== 0 && Math.abs(n) < 1e-100))
+error(name + ' must be a finite number in plotting range');
+return n;
+};
+const types = 'column bar line area pie donut scatter bubble radar heatmap waterfall funnel sankey tree network flow timeline map table kpi'.split(' ');
+const PI = Math.PI, TAU = 2 * PI;
+const svg = make('svg'), plane = make('g'), base = make('g'), marks = make('g');
+const face = 'system-ui,"PingFang SC","Microsoft YaHei",sans-serif';
+const measure = doc.createElement('canvas').getContext('2d');
+set(svg, 'role', 'group');
+set(svg, 'width', '100%');
+set(svg, 'height', '100%');
+set(svg, 'style', 'display:block;overflow:hidden;user-select:none;font-family:'+face+';font-variant-numeric:tabular-nums');
+set(base, 'pointer-events', 'none');
+plane.append(base, marks);
+svg.append(plane);
+element.append(svg);
+const rowsByKey = new Map(), graphics = new Map();
+let spec, layout, selected = null, elapsed = 0, duration = 0, disposed = false;
+let scale = 1, dx = 0, dy = 0, drag, dragged = false, dirty = false;
+const resize = typeof ResizeObserver !== 'undefined' && new ResizeObserver(() => { dirty = true; });
+if (resize) resize.observe(element);
+
+
+
+function plan(s) {
+const type = s.type;
+if (!types.includes(type)) error('unknown type ' + type);
+if (!Array.isArray(s.rows)) error('rows must be an array');
+const W = Math.max(180, element.clientWidth || options.width || 680);
+let H = Math.max(128, element.clientHeight || options.height || 360);
+const dark = s.theme === 'dark';
+const ink = dark ? '#eef4fc' : '#142d40', muted = dark ? '#aabbd1' : '#536a7d';
+const ground = dark ? '#152537' : '#ffffff', grid = dark ? '#33455b' : '#dde6ed';
+const colors = dark ? ['#58d4ca','#8aaeff','#ffb969','#d9a4f6','#ff888e','#c1d877'] :
+['#087d78','#365abc','#bb650a','#8652b5','#c94157','#5c8228'];
+const safeColor = c => /^#[\da-f]{3,4}$|^#[\da-f]{6}([\da-f]{2})?$|^[a-z]+$/i.test(c) ? c : error('use hex or named colors');
+const paint = i => colors[i % colors.length];
+const simple = ['tree','network','flow','sankey','timeline'].includes(type);
+const fields = s.series ?? (simple && !s.rows.some(r => r.value != null) ? [] : [{key:'value',label:s.valueLabel ?? '数值'}]);
+if (!Array.isArray(fields) || (!simple && !fields.length)) error('empty series');
+const series = fields.map((a,j) => {
+const d = typeof a === 'string' ? {key:a} : a;
+return {key:stringKey(d.key), label:String(d.label ?? d.key), color:safeColor(d.color ?? paint(j)), unit:String(d.unit ?? s.unit ?? '')};
+});
+if (new Set(series.map(d => d.key)).size !== series.length) error('duplicate series');
+const map = new Map(), diagnostics = new Set();
+const rows = s.rows.map((row, i) => {
+const key = stringKey(row.key);
+if (map.has(key)) error('duplicate row key ' + key);
+const label = String(row.label ?? key);
+const raw = series.map(d => row[d.key]);
+const vals = raw.map((v,j) => v == null ? null : number(v,key+'.'+series[j].key));
+if (vals.includes(null)) diagnostics.add('missing-value');
+const text = raw.map((v,j) => v == null ? '—' : String(options.format ? options.format(v,series[j],row) : v));
+const description = [label, ...series.map((d,j) => d.label+' '+text[j]+(raw[j] == null ? '' : d.unit))];
+const r = {key, row, i, label, raw, vals, text, description, color:safeColor(row.color ?? paint(i))};
+map.set(key,r);
+return r;
+});
+const N = rows.length, M = series.length;
+const font = clamp(Math.round(Math.min(W/43,H/24)),11,15);
+const width = (str,size=font,weight=450) => {
+measure.font = weight+' '+size+'px '+face;
+return measure.measureText(str).width;
+};
+function fit(str,max,size=font,weight=450) {
+if (width(str,size,weight) <= max) return str;
+diagnostics.add('short-label');
+if (max < size) return '';
+const letters = Array.from(str);
+let a=0, b=letters.length;
+while (b>a+1) {
+const mid=(a+b)>>1;
+if (width(letters.slice(0,mid).join('')+'…',size,weight) <= max) a=mid; else b=mid;
+}
+return letters.slice(0,a).join('')+'…';
+}
+const list = new Map();
+function draw(r,id,tag,attrs,content='',j) {
+const key = JSON.stringify([r?.key,id,j == null ? null : series[j].key]);
+if (j != null) {
+attrs['data-series']=series[j].key;
+attrs['data-value']=r?.raw[j] == null ? null : String(r.raw[j]);
+}
+list.set(key,{r,id,tag,attrs,content});
+}
+const rect=(r,id,x,y,w,h,color,rx=0,j,extra={}) => draw(r,id,'rect',{x,y,width:Math.max(0,w),height:Math.max(0,h),rx,fill:color,...extra},'',j);
+const path=(r,id,d,stroke,sw=1,fill='none',extra={},j) => draw(r,id,'path',{d,stroke,'stroke-width':sw,'stroke-linejoin':'round',fill,...extra},'',j);
+const line=(id,x1,y1,x2,y2,color=grid,sw=1) => draw(null,id,'line',{x1,y1,x2,y2,stroke:color,'stroke-width':sw});
+function text(r,id,x,y,value,max,anchor='middle',color=ink,size=font,weight=450,j) {
+const str=fit(String(value),max,size,weight);
+if (str) draw(r,id,'text',{x,y,fill:color,'text-anchor':anchor,'font-size':size,'font-weight':weight,'dominant-baseline':'central'},str,j);
+}
+const frame = {W,H,map,list,diagnostics,extent:H};
+const pad = Math.round(clamp(W*.025,8,24)), span = W-2*pad;
+let top = 10;
+if (s.title || s.unit) {
+const fs=font+4, uw=s.unit ? Math.min(span*.38,width(String(s.unit))+8) : 0;
+if (s.title) text(null,'title',pad,top+fs*.6,s.title,span-uw,'start',ink,fs,650);
+if (s.unit) text(null,'unit',W-pad,top+fs*.65,s.unit,uw,'end',muted);
+top+=fs+12;
+}
+if (!N) {
+text(null,'empty',W/2,H/2,'暂无数据',span,'middle',muted);
+return frame;
+}
+if (M>1 && !['table','heatmap','kpi'].includes(type)) {
+let x=pad;
+for (const [j,d] of series.entries()) {
+const label = fit(d.label,span-22);
+const w=width(label)+30;
+if (x>pad && x+w>W-pad+10) {top+=font+9;x=pad;}
+rect(null,'swatch'+j,x,top+1,10,10,d.color,3);
+text(null,'legend'+j,x+16,top+6,label,w-15,'start',muted);
+x+=w;
+}
+top+=font+12;
+}
+const expand = height => { if (height>H) {H=height;frame.extent=H;diagnostics.add('scroll');} };
+expand(top+94);
+const pts = ps => 'M'+ps.map(p=>p.join(',')).join('L');
+const polar = (x,y,r,a)=>[x+r*Math.sin(a),y-r*Math.cos(a)];
+const tickText = n => Math.abs(n)>=1e7 || (n!==0 && Math.abs(n)<.0001) ? n.toExponential(2) : String(+n.toPrecision(9));
+function domain(vals, count=5, zero=true) {
+let lo = zero ? 0 : Infinity, hi = zero ? 0 : -Infinity;
+for (const v of vals) if (v!=null) {lo=Math.min(lo,v);hi=Math.max(hi,v);}
+if (!Number.isFinite(lo) || !Number.isFinite(hi)) {lo=0;hi=1;}
+if (lo===hi) {if (lo===0) hi=1; else {lo-=Math.abs(lo)*.05;hi+=Math.abs(hi)*.05;}}
+const step0=(hi-lo)/Math.max(2,count), power=10**Math.floor(Math.log10(step0));
+const step=power*([1,2,2.5,5,10].find(v=>v*power>=step0) ?? 10);
+lo=Math.floor(lo/step)*step;
+const n=Math.ceil((hi-lo)/step-1e-10);
+const ticks=Array.from({length:n+1},(_,i)=>lo+i*step);
+return {ticks, at:v=>(v-lo)/(n*step)};
+}
+const all=rows.flatMap(r=>r.vals).filter(v=>v!=null);
+const maxAbs=all.reduce((m,v)=>Math.max(m,Math.abs(v)),0)||1;
+const bottom = H-pad-font-10;
+const labels=s.labels!==false;
+const oneSeries = () => { if (M!==1) error(type+' expects one series'); };
+function axes() {
+const horizontal=type==='bar', points=type==='scatter'||type==='bubble', falls=type==='waterfall';
+const curve=type==='line'||type==='area';
+if (falls) oneSeries();
+let running=0;
+const values=falls ? rows.flatMap(r=>{
+if (r.vals[0]==null) error('waterfall needs complete data');
+r.before=r.row.total ? 0 : running;
+running=r.after=r.before+r.vals[0];
+return [r.before,r.after];
+}) : all;
+if (horizontal) expand(top+58+N*Math.max(28,M*15));
+const ys=domain(values,Math.floor((horizontal ? span/90 : (bottom-top)/48)));
+const gutter=horizontal ? Math.min(span*.31,rows.reduce((a,r)=>Math.max(a,width(r.label)),0)+12) :
+Math.min(span*.28,Math.max(...ys.ticks.map(v=>width(tickText(v))))+12);
+const l=pad+gutter+(points?16:0), right=W-pad-(points?24:horizontal?36:0), w=right-l;
+const yTop=top+(points?20:font+5), yBot=horizontal ? H-pad-font-10 : bottom-font*.6;
+const h=yBot-yTop, step=(horizontal?h:w)/N;
+const project=v=>horizontal ? l+w*ys.at(v) : yBot-h*ys.at(v);
+for (const [i,v] of ys.ticks.entries()) {
+const p=project(v), c=v===0?muted:grid;
+if (horizontal) {
+line('a'+i,p,yTop,p,yBot,c);
+text(null,'n'+i,p,yBot+font+4,tickText(v),w/(ys.ticks.length-1),'middle',muted);
+} else {
+line('a'+i,l,p,right,p,c);
+text(null,'n'+i,l-10,p,tickText(v),gutter-8,'end',muted);
+}
+}
+if (points) {
+const xs=domain(rows.map(r=>number(r.row.x,r.key+'.x')),Math.floor(w/85),false);
+const radius=Math.min(16,Math.max(5,h/6)), biggest=rows.reduce((m,r)=>{
+const x=number(r.row.size??1,r.key+'.size');
+if(x<0) error('negative bubble size');
+return Math.max(m,x);
+},0)||1;
+for (const [i,n] of xs.ticks.entries()) {
+const x=l+xs.at(n)*w;
+line('x'+i,x,yTop,x,yBot);
+text(null,'xn'+i,x,yBot+font+7,tickText(n),w/(xs.ticks.length-1),'middle',muted);
+}
+for(const r of rows) {
+r.description.push('x '+r.row.x);
+if(type==='bubble') r.description.push('大小 '+(r.row.size??1));
+const x=l+xs.at(+r.row.x)*w;
+const rad=type==='bubble'?Math.max(2,radius*Math.sqrt((r.row.size??1)/biggest)):5;
+r.vals.forEach((v,j)=>{
+if (v==null) return;
+const y=project(v);
+draw(r,'dot','circle',{cx:x,cy:y,r:rad,fill:series[j].color,'fill-opacity':.64,stroke:series[j].color},'',j);
+if(labels && N*M<10) text(r,'name',x,y-rad-9,r.label,Math.min(span/5,x*2-6,(W-x)*2-6),'middle',ink,font-1,500,j);
+});
+}
+return;
+}
+const barW=Math.min(70,.68*step/M), skip=Math.max(1,Math.ceil((horizontal?font+4:font*3)/step));
+const baseline=project(0);
+for(const [j,d] of series.entries()) {
+let section=[];
+function finish(){
+if (section.length>=2) {
+const id='line'+section[0][0];
+const ps=section.map(([,x,y])=>[x,y]);
+if(type==='area') path(null,'area'+id,pts([...ps,[ps.at(-1)[0],baseline],[ps[0][0],baseline]])+'Z','none',0,d.color,{'fill-opacity':.14},j);
+path(null,id,pts(ps),d.color,2.5,'none',{},j);
+}
+section=[];
+}
+for(const r of rows) {
+const center=(horizontal?yTop:l)+(r.i+.5)*step;
+if (j===0 && r.i%skip===0) {
+if(horizontal) text(r,'category',l-10,center,r.label,gutter-10,'end',muted);
+else text(r,'category',center,yBot+font+7,r.label,Math.min(step*skip-4,2*center-8,2*(W-center)-8),'middle',muted);
+}
+const v=r.vals[j];
+if(v==null){if(curve)finish();continue;}
+const x=center+(curve?0:(j-(M-1)/2)*barW);
+const start=falls?project(r.before):baseline, end=project(falls?r.after:v);
+const color=falls ? (r.row.total?paint(1):v<0?paint(4):paint(0)) : r.row.color??d.color;
+const half=curve?4:barW*.435;
+if (falls && r.i && !r.row.total) line('join'+r.i,x-step+half,start,x-half,start,muted);
+if (curve) section.push([r.key,x,end]);
+const a=curve ? [x-half,end-half,2*half,2*half] :
+horizontal ? [Math.min(start,end),x-half,Math.max(1,Math.abs(end-start)),half*2] :
+[x-half,Math.min(start,end),half*2,Math.max(1,Math.abs(end-start))];
+
+rect(r,'mark',...a,color,curve?half:Math.min(4,half*.45),j,
+{stroke:curve?ground:'none','stroke-width':curve?1.6:0});
+if (!labels) continue;
+const str=r.text[j], len=width(str,font,600);
+if (horizontal) {
+const room=v>=0?W-end:end-l;
+const outside=room>len+9;
+if (!outside && Math.abs(end-start)<len+10) continue;
+const offset=(v<0?-1:1)*(outside?1:-1);
+text(r,'number',end+offset*6,x,str,len+2,offset>0?'start':'end',outside?ink:'#fff',font,600,j);
+} else if (len+4<step/M && (!curve || N<22)) {
+const offset=curve && (j%2 || end<yTop+6) ? 16 : (v<0 ? 12 : curve ? -16 : -12);
+text(r,'number',x,end+offset,str,len+2,'middle',ink,font,600,j);
+}
+}
+if(curve)finish();
+}
+}
+function sectors() {
+if (all.some(v=>v<0)) error(type+' does not accept negative weights');
+const side=span>320, sw=side?span*.53:span;
+expand(top+(side?Math.max(125,N*25):180+N*22)+8);
+const radius=Math.min((H-top-(side?0:N*22))/2-6,sw*.46);
+const cx=pad+sw/2, cy=side?(top+H)/2:top+radius+4;
+const inner=type==='donut'?.59:0, step=radius*(1-inner)/M;
+series.forEach((d,j)=>{
+let start=0;
+const total=rows.reduce((sum,r)=>sum+(r.vals[j]??0),0);
+if(!total) {diagnostics.add('zero-sum');return;}
+for(const r of rows) {
+const f=(r.vals[j]??0)/total;
+const end=start+TAU*f, ro=radius-j*step, ri=ro-step;
+if(f>0) draw(r,'sector','path',{arc:[cx,cy,Math.max(ri,0),ro,start,end],stroke:ground,'stroke-width':1.6,fill:r.color},'',j);
+start=end;
+}
+});
+if (type==='donut' && s.centerLabel) text(null,'center',cx,cy,s.centerLabel,radius,'middle',ink,font+2,650);
+const x=side?pad+sw+10:pad, max=W-pad-x, dy=side?Math.min(36,(H-top-8)/N):22;
+const y=side?cy-(N-1)*dy/2:cy+radius+20;
+for(const r of rows) {
+const ty=y+r.i*dy;
+rect(r,'key',x,ty-5,10,10,r.color,3);
+text(r,'label',x+17,ty,r.label,max*.5-18,'start',muted);
+text(r,'value',W-pad,ty,r.text.join(' / '),max*.5,'end',ink,font,600);
+}
+}
+function radar() {
+if(N<3) error('radar needs three or more categories');
+const cx=W/2,cy=(top+H)/2, radius=Math.min((H-top)*.38,span*.33), ys=domain(all,4);
+const at=(i,r)=>polar(cx,cy,radius*r,i*TAU/N);
+for (const [i,v] of ys.ticks.entries()){
+const f=ys.at(v);
+if (f===0) continue;
+path(null,'ring'+i,pts(rows.map(r=>at(r.i,f)))+'Z',grid);
+text(null,'tick'+i,cx+5,cy-radius*f,tickText(v),radius*.46,'start',muted,font-2);
+}
+for(const r of rows){
+const [x,y]=at(r.i,1), [lx,ly]=at(r.i,1+16/radius);
+line('axis'+r.i,cx,cy,x,y);
+text(r,'name',lx,ly,r.label,span*.24,Math.abs(lx-cx)<5?'middle':lx>cx?'start':'end',muted);
+}
+series.forEach((d,j)=>{
+const points=[];
+for(const r of rows) {
+if(r.vals[j]==null) continue;
+const [x,y]=at(r.i,ys.at(r.vals[j]));
+points.push([x,y]);
+draw(r,'dot','circle',{cx:x,cy:y,r:4,fill:d.color,stroke:ground},'',j);
+}
+if(points.length===N)path(null,'mesh',pts(points)+'Z',d.color,2,d.color,{'fill-opacity':.13},j);
+});
+}
+function matrix() {
+const heat=type==='heatmap', col=span/(M+1), nameWidth=Math.min(span*.35,Math.max(col,span*.22));
+const slot=(span-nameWidth)/M, h=heat?34:37;
+expand(top+32+N*h+10);
+const rh=Math.min(heat?72:48,(H-top-40)/N);
+if (!heat) text(null,'label',pad+7,top+12,s.categoryLabel??'项目',nameWidth-12,'start',muted);
+for(const [j,d] of series.entries()){
+const x=pad+nameWidth+j*slot;
+text(null,'header'+j,x+(heat?slot/2:slot-8),top+12,d.label,slot-12,heat?'middle':'end',muted,font,550);
+}
+line('rule',pad,top+27,W-pad,top+27);
+for(const r of rows) {
+const y=top+31+r.i*rh;
+if(!heat) {
+rect(r,'row',pad,y,span,rh,r.i%2?grid:ground,3,undefined,{'fill-opacity':r.i%2?.28:0});
+line('rule'+r.i,pad,y+rh,W-pad,y+rh);
+}
+text(r,'name',pad+7,y+rh/2,r.label,nameWidth-12,'start',ink,font,520);
+r.vals.forEach((v,j)=>{
+const x=pad+nameWidth+slot*j, f=Math.abs(v??0)/maxAbs;
+if(heat) rect(r,'cell',x+2,y+2,slot-4,rh-4,v==null?grid:v<0?paint(4):paint(0),4,j,{'fill-opacity':v==null?.38:.08+.92*f});
+const color=heat && f>.65 ? (dark?'#0c293b':'white') : ink;
+if(!heat || labels) {
+const max=slot-12, size=clamp(max/Math.max(1,width(r.text[j],font,580))*font,10,font);
+text(r,'value',x+(heat?slot/2:slot-8),y+rh/2,r.text[j],max,heat?'middle':'end',color,size,580,j);
+}
+});
+}
+}
+function metrics() {
+const count=Math.max(1,Math.min(N,Math.floor(span/175))), nrows=Math.ceil(N/count);
+const sw=span/count;
+expand(top+nrows*(55+M*40));
+const sh=(H-top)/nrows;
+for(const r of rows) {
+const x=pad+r.i%count*sw, y=top+Math.floor(r.i/count)*sh;
+rect(r,'card',x+3,y+3,sw-6,sh-6,grid,9,undefined,{'fill-opacity':.34});
+rect(r,'flag',x+18,y+16,16,3,r.row.color??paint(0),1.5);
+text(r,'label',x+18,y+37,r.label,sw-35,'start',muted,font,550);
+for (const [j,d] of series.entries()){
+const max=sw-36, h=(sh-54)/M, cy=y+47+(j+.5)*h;
+const val=r.text[j]+(r.raw[j]==null || d.unit===s.unit?'':d.unit);
+const size=clamp(Math.floor(Math.min(h*.55,(max-5)/Math.max(1,width(val,32,660))*31)),11,36);
+if(M>1) text(r,'field',x+18,cy-h*.27,d.label,max,'start',muted,font-1,500,j);
+text(r,'metric',x+18,cy+(M>1?h*.15:0),val,max,'start',d.color,size,660,j);
+}
+}
+}
+function funnel() {
+oneSeries();
+if(all.some(v=>v<0) || all.length!==N) error('funnel requires nonnegative values');
+expand(top+N*32+12);
+const mid=W/2, half=span*.29, step=(H-top-10)/N;
+const extent=r=>half*r.vals[0]/maxAbs;
+for(const r of rows) {
+const a=extent(r), b=extent(rows[r.i+1]??r), y=top+r.i*step;
+path(r,'stage',pts([[mid-a,y],[mid+a,y],[mid+b,y+step-3],[mid-b,y+step-3]])+'Z','none',0,r.color,{},0);
+text(r,'label',mid-half-10,y+step/2,r.label,span*.21-10,'end',muted);
+text(r,'number',mid+half+10,y+step/2,r.text[0],span*.21-10,'start',ink,font,600);
+}
+}
+function timeline() {
+
+const calendar=typeof rows[0].row.start==='string' && rows[0].row.start.includes('-') && !Number.isFinite(+rows[0].row.start);
+function point(v) {
+if (!calendar) return number(v,'time');
+if (typeof v!=='string'|| !/^\d{4}-\d{2}-\d{2}$/.test(v) || !Number.isFinite(Date.parse(v)) ||
+new Date(v).toISOString().slice(0,10)!==v) error('expected YYYY-MM-DD');
+return Date.parse(v);
+}
+let lo=Infinity, hi=-Infinity;
+for (const r of rows){
+r.a=point(r.row.start);r.b=point(r.row.end??r.row.start);
+if (r.a>r.b) error('end precedes start at '+r.key);
+r.description.push(r.row.start+' → '+(r.row.end??r.row.start));
+lo=Math.min(lo,r.a);hi=Math.max(hi,r.b);
+}
+expand(top+N*30+48);
+const x0=pad+span*.24,w=span*.75, step=(H-top-42)/N;
+const at=v=>x0+w*(hi===lo?.5:(v-lo)/(hi-lo));
+const count=lo===hi?0:clamp(Math.floor(w/115),1,8);
+for(let i=0;i<=count;i++){
+const t=lo+(hi-lo)*i/(count||1), x=at(t);
+const label=calendar ? new Date(t).toISOString().slice(0,10) : tickText(t);
+text(null,'time'+i,x,top+9,label,w/Math.max(2,count+1),i===count?'end':i===0?'start':'middle',muted,font-1);
+line('guide'+i,x,top+25,x,H-12);
+}
+for(const r of rows) {
+const x=at(r.a), y=top+28+(r.i+.5)*step, w=at(r.b)-x;
+text(r,'name',x0-10,y,r.label,span*.24-12,'end',ink);
+if (w===0) path(r,'event',pts([[x,y-7],[x+7,y],[x,y+7],[x-7,y]])+'Z','none',0,r.color);
+else {
+rect(r,'range',x,y-9,w,18,r.color,5);
+if(labels && M && width(r.text[0])+12<w) text(r,'number',x+w/2,y,r.text[0],w-10,'middle',dark?'#102535':'white',font-1,600);
+}
+}
+}
+function geography() {
+oneSeries();
+const bounds=s.bounds??[-180,-90,180,90];
+const coord=(v,lat=false)=>{
+const n=number(v,lat?'lat':'lon');
+if(Math.abs(n)>(lat?90:180))error('coordinate out of bounds');
+return n;
+};
+const [west,south,east,north]=bounds.map((v,i)=>coord(v,!!(i%2)));
+if(!(east>west && north>south))error('invalid map bounds');
+const k=Math.min((span-24)/(east-west),(H-top-30)/(north-south));
+const cx=W/2, cy=(H+top)/2;
+const xy=([lon,lat])=>[cx+(coord(lon)-(east+west)/2)*k,cy+((north+south)/2-coord(lat,true))*k];
+const [l,t]=xy([west,north]),[right,b]=xy([east,south]);
+rect(null,'sea',l,t,right-l,b-t,grid,4,undefined,{'fill-opacity':.22});
+for(let i=0;i<=6;i++)line('lon'+i,l+(right-l)*i/6,t,l+(right-l)*i/6,b);
+for(let i=0;i<=4;i++)line('lat'+i,l,t+(b-t)*i/4,right,t+(b-t)*i/4);
+text(null,'west',l,b+8,tickText(west)+'°',60,'start',muted,10);
+text(null,'east',right,b+8,tickText(east)+'°',60,'end',muted,10);
+function polygon(r,g,id,fill,opacity){
+if(g.type==='Feature') g=g.geometry;
+const polygons=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:error('map expects polygons');
+const d=polygons.flatMap(poly=>poly.map(loop=>pts(loop.map(xy))+'Z')).join('');
+path(r,id,d,muted,.65,fill,{'fill-rule':'evenodd','fill-opacity':opacity});
+}
+(s.features??[]).forEach((g,i)=>polygon(null,g,'land'+i,grid,.9));
+rows.forEach(r=>{
+const v=r.vals[0], f=Math.abs(v??0)/maxAbs;
+const color=r.row.color??(v<0?paint(4):paint(0));
+if (r.row.geometry) polygon(r,r.row.geometry,'region',color,.2+.8*f);
+if(!r.row.geometry||r.row.lon!=null){
+const [x,y]=xy([r.row.lon,r.row.lat]);
+r.description.push(r.row.lon+'°, '+r.row.lat+'°');
+if(x<l||x>right||y<t||y>b){diagnostics.add('out-of-bounds');return;}
+const rad=2+Math.sqrt(f)*Math.min(14,(b-t)/8);
+draw(r,'bubble','circle',{cx:x,cy:y,r:rad,fill:color,'fill-opacity':.66,stroke:ground},'',0);
+if(labels && N<15) text(r,'place',x,y+(y-t<rad+15?rad+10:-rad-10),r.label,Math.min(120,2*x-5,2*(W-x)-5),'middle',ink,font-1,600);
+}
+});
+}
+function graph() {
+const network=type==='network', flow=type==='flow', sankey=type==='sankey';
+const links = s.links ?? rows.filter(r=>r.row.parent!=null).map(r=>({source:r.row.parent,target:r.key,value:r.raw[0]}));
+for(const r of rows) Object.assign(r,{in:[],out:[],input:0,output:0,level:0});
+const edges=links.map((e,i)=>{
+const a=map.get(stringKey(e.source)), b=map.get(stringKey(e.target));
+if(!a||!b||a===b)error('invalid edge '+i);
+const v=number(e.value??1,'link.value');
+if (v<0 || (sankey && v===0)) error('expected positive flow');
+if(type==='tree' && b.in.length) error('multiple parents for '+b.key);
+a.out.push(b);b.in.push(a);a.output+=v;b.input+=v;
+return {a,b,v,raw:e.value??1};
+});
+let layers=[[...rows]], nw=0, gap=8;
+if(network) {
+const radius=Math.min(span*.3,(H-top)*.34);
+for(const r of rows){
+[r.x,r.y]=polar(W/2,(H+top)/2,radius,r.i*TAU/N);
+if(N===1){r.x=W/2;r.y=(H+top)/2;}
+r.rad=7+Math.sqrt(Math.abs(r.vals[0]??0)/maxAbs)*Math.min(radius*.22,13);
+}
+} else {
+
+const queue=rows.filter(r=>!r.in.length);
+for(const r of rows)r.degree=r.in.length;
+for(const a of queue)for(const b of a.out){
+b.level=Math.max(b.level,a.level+1);
+if(!--b.degree)queue.push(b);
+}
+if(queue.length<N) {
+if(!flow)error('cyclic '+type);
+rows.forEach((r,i)=>{r.level=i;});
+}
+layers=[];
+for(const r of rows)(layers[r.level]??=[]).push(r);
+const n=layers.length;
+nw=sankey?Math.min(18,span/n*.32):Math.min(140,span/n*.74);
+let maxN=0;
+for(const layer of layers) maxN=Math.max(maxN,layer.length);
+expand(top+maxN*(sankey?32:52)+42);
+let unit=Infinity;
+for(const layer of layers) {
+const sum=layer.reduce((total,r)=>total+Math.max(r.input,r.output,1e-9),0);
+unit=Math.min(unit,(H-top-38-(layer.length-1)*gap)/sum);
+}
+const margin=sankey?Math.min(span*.23,110):0;
+for(const [i,layer] of layers.entries()) {
+const step=(H-top-36)/layer.length;
+if(i && type==='tree') layer.sort((a,b)=>a.in[0].y-b.in[0].y);
+let offset=top+18+(H-top-36-layer.reduce((n,r)=>n+Math.max(r.input,r.output,1e-9)*unit,0)-(layer.length-1)*gap)/2;
+for(const [k,r] of layer.entries()) {
+r.x=n===1?W/2:pad+margin+nw/2+(span-2*margin-nw)*i/(n-1);
+r.height=sankey?Math.max(1,Math.max(r.input,r.output)*unit):Math.min(46,step-6);
+r.y=sankey?offset+r.height/2:top+18+(k+.5)*step;
+if(sankey){
+r.unit=unit; r.from=r.to=offset; offset+=r.height+gap;
+r.description.push('流入 '+tickText(r.input),'流出 '+tickText(r.output));
+}
+}
+}
+}
+edges.forEach(({a,b,v,raw},i)=>{
+const xe=b.x-nw/2,xs=a.x+nw/2, mid=(xs+xe)/2;
+let d,color=grid,sw=1.6,opacity=1;
+if(network) {
+d=pts([[a.x,a.y],[b.x,b.y]]);sw=clamp(Math.sqrt(v),1.3,7);
+color=muted;opacity=.5;
+} else if(sankey) {
+sw=v*a.unit;
+const y=a.from+sw/2, z=b.to+sw/2;
+d='M'+xs+','+y+'C'+mid+','+y+' '+mid+','+z+' '+xe+','+z;
+a.from+=sw;b.to+=sw;
+color=a.color; opacity=.42;
+} else if(flow) {
+const route=a.x<b.x?[[xs,a.y],[mid,a.y],[mid,b.y],[xe,b.y]]:
+[[a.x,a.y-20],[a.x,top+5],[b.x,top+5],[b.x,b.y-20]];
+d=pts(route);color=muted;
+const [x,y]=route.at(-1);
+path(null,'arrow'+i,pts(a.x<b.x?[[x-7,y-4],[x,y],[x-7,y+4]]:[[x-4,y-7],[x,y],[x+4,y-7]])+'Z',color,1,color);
+} else {
+d='M'+xs+','+a.y+'C'+mid+','+a.y+' '+mid+','+b.y+' '+xe+','+b.y;
+color=muted;
+}
+path(null,'edge'+i,d,color,sw,'none',{'stroke-opacity':opacity,'data-source':a.key,'data-target':b.key,'data-value':String(raw)});
+});
+for(const r of rows) {
+const {x,y,label,color}=r, val=labels && M?r.text[0]:'';
+if(network) {
+draw(r,'node','circle',{cx:x,cy:y,r:r.rad,fill:color,stroke:ground,'stroke-width':2});
+const anchor=x>W*.55?'start':x<W*.45?'end':'middle';
+const tx=x+(anchor==='middle'?0:(anchor==='start'?1:-1)*(r.rad+7));
+const ty=anchor==='middle'?y+(y>(H+top)/2?1:-1)*(r.rad+12):y;
+text(r,'name',tx,ty,label,anchor==='middle'?span*.3:Math.min(tx,W-tx)-3,anchor,ink,font,600);
+} else if(sankey) {
+rect(r,'node',x-nw/2,y-r.height/2,nw,r.height,color,2);
+const last=r.level===layers.length-1,first=r.level===0;
+const tx=first?x-nw/2-6:x+nw/2+6;
+const str=label+'  '+(val||tickText(Math.max(r.input,r.output)));
+const w=first||last?Math.min(tx,W-tx)-4:Math.max(28,span*.55/layers.length-nw-6);
+text(r,'name',tx,y,str,w,first?'end':'start',ink,font,600);
+} else {
+const h=r.height;
+rect(r,'node',x-nw/2,y-h/2,nw,h,ground,flow?6:9,undefined,{stroke:color,'stroke-width':1.5});
+text(r,'name',x,y-(val?9:0),label,nw-10,'middle',ink,font,560);
+if(val)text(r,'value',x,y+9,val,nw-10,'middle',color,font-1,600);
+}
+}
+}
+if(['column','bar','line','area','scatter','bubble','waterfall'].includes(type)) axes();
+else if(type==='pie'||type==='donut') sectors();
+else if(type==='radar') radar();
+else if(type==='table'||type==='heatmap') matrix();
+else if(type==='kpi') metrics();
+else if(type==='funnel') funnel();
+else if(type==='timeline') timeline();
+else if(type==='map') geography();
+else graph();
+return frame;
+}
+function arc([cx,cy,inner,outer,a,b]) {
+const at=(r,t)=>[cx+r*Math.sin(t),cy-r*Math.cos(t)].join(',');
+const large=b-a>PI?1:0;
+b=Math.min(b,a+TAU-1e-6);
+const edge=(r,dir,end)=>'A'+r+','+r+' 0 '+large+' '+dir+' '+at(r,end);
+return 'M'+at(outer,a)+edge(outer,1,b)+'L'+at(inner,b)+(inner?edge(inner,0,a):'')+'Z';
+}
+function tween(prev,next) {
+if (typeof prev==='number' && typeof next==='number') return t=>prev+(next-prev)*t;
+if(Array.isArray(prev) && Array.isArray(next))return t=>next.map((v,i)=>prev[i]+(v-prev[i])*t);
+if(typeof prev==='string' && typeof next==='string' && prev.startsWith('M') && next.startsWith('M')) {
+const num=/-?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?/gi;
+const a=prev.match(num),b=next.match(num);
+if (a && b && prev.replace(num,'#')===next.replace(num,'#')) return t=>{
+let i=0;
+return next.replace(num,()=>String(+a[i]+(+b[i]-a[i++])*t));
+};
+}
+return null;
+}
+let moving=[];
+function apply(g,k,v) {
+set(g.node,k==='arc'?'d':k,k==='arc'?arc(v):v);
+g.current[k]=v;
+}
+function animate(t) {
+for(const [g,k,interpolate,target] of moving) apply(g,k,t===1?target:interpolate(t));
+if (t===1) {
+moving=[];
+for(const [id,g] of graphics) if (g.remove) {g.node.remove();graphics.delete(id);}
+}
+}
+function reconcile(next,seconds) {
+elapsed=0;
+duration=layout?seconds:0;
+layout=next;
+moving=[];
+set(svg,'viewBox','0 0 '+next.W+' '+next.H);
+set(svg,'aria-label',spec.title || spec.type);
+set(svg,'data-chart',spec.type);
+for(const [key,g] of rowsByKey) if(!next.map.has(key)) {
+g.remove(); rowsByKey.delete(key);
+}
+for(const r of next.map.values()){
+let group=rowsByKey.get(r.key);
+if(!group){
+group=make('g');
+set(group,'role','button');set(group,'data-key',r.key);set(group,'tabindex',0);
+set(group,'style','cursor:pointer');
+group.append(make('title'));
+marks.append(group);rowsByKey.set(r.key,group);
+}
+const label=r.description.join(' · ');
+set(group,'aria-label',label);
+if(group.firstElementChild.textContent!==label)group.firstElementChild.textContent=label;
+}
+for(const [id,g] of graphics) if(!next.list.has(id)){
+if(duration && (!g.key || next.map.has(g.key))){
+g.remove=true;
+set(g.node,'pointer-events','none');
+moving.push([g,'opacity',tween(g.current.opacity??1,0),0]);
+} else {g.node.remove();graphics.delete(id);}
+}
+for(const [id,item] of next.list){
+const {tag,r,attrs,content}=item;
+let g=graphics.get(id);
+if(g && g.node.localName!==tag){g.node.remove();g=null;}
+if(!g){
+const node=make(tag);
+set(node,'data-mark',item.id);
+(r?rowsByKey.get(r.key):base).append(node);
+graphics.set(id,g={node,key:r?.key,current:{}});
+if(duration)apply(g,'opacity',0);
+}
+if(g.remove){g.remove=false;g.node.removeAttribute('pointer-events');}
+if(g.node.textContent!==content)g.node.textContent=content;
+const target={opacity:1,...attrs};
+for(const k of Object.keys(g.current)) if(!(k in target)) {
+g.node.removeAttribute(k==='arc'?'d':k);
+delete g.current[k];
+}
+for(const [k,v] of Object.entries(target)){
+const old=g.current[k];
+if(old===v || (k==='arc' && String(old)===String(v)))continue;
+const fn=duration && (k==='d'||k==='arc'||typeof v==='number') && tween(old,v);
+if(fn)moving.push([g,k,fn,v]);else apply(g,k,v);
+}
+}
+if(!moving.length)duration=0;
+highlight(); transform();
+}
+function highlight() {
+for(const [key,g] of rowsByKey) {
+const active=key===selected;
+set(g,'aria-pressed',active);
+set(g,'opacity',selected!=null&&!active?.42:1);
+set(g,'filter',active?'drop-shadow(0px 2px 2px rgba(0,80,120,.26))':null);
+}
+for(const g of graphics.values()) if(g.current['data-source']!=null){
+const a=g.current['data-source'],b=g.current['data-target'];
+set(g.node,'opacity',selected===null||selected===a||selected===b?1:.18);
+}
+}
+function transform(){
+if(!layout)return;
+dx=clamp(dx,layout.W*(1-scale),0);
+dy=clamp(dy,layout.H-layout.extent*scale,0);
+set(plane,'transform','translate('+dx+' '+dy+') scale('+scale+')');
+set(svg,'data-zoom',scale);
+svg.style.touchAction=layout.extent>layout.H||scale>1?'none':'manipulation';
+}
+function emit(kind,key) {
+const row=layout.map.get(key)?.row;
+const event={type:kind,key,row,chart:spec.type,selected,zoom:scale,x:dx,y:dy};
+if(kind==='select')options.onSelect?.(key,row);
+if(kind==='drill')options.onDrill?.(key,row);
+options.onChange?.(event);
+}
+function alive(){ if(disposed)error('destroyed'); }
+function update(patch) {
+alive();
+const s={type:'column',rows:[],...spec,...patch};
+if('rows' in patch && Array.isArray(patch.rows))s.rows=patch.rows.map(row=>Object.freeze({...row}));
+if('series' in patch && Array.isArray(patch.series))s.series=patch.series.map(d=>typeof d==='string'?d:{...d});
+const next=plan(s);
+const seconds=number(s.duration??options.duration??.35,'duration');
+if(seconds<0)error('negative duration');
+if('selected' in patch)selected=patch.selected==null?null:stringKey(patch.selected);
+if(!next.map.has(selected))selected=null;
+if(s.type!==spec?.type) {dx=dy=0;scale=1;}
+spec=s;
+reconcile(next,seconds);
+dirty=false;
+return api;
+}
+function frame(dt=0) {
+if(disposed||!layout)return false;
+if(!Number.isFinite(dt)||dt<0)error('invalid time step');
+
+if(dirty||dt===0) {
+dirty=false;
+if(element.clientWidth && (layout.W!==Math.max(180,element.clientWidth)||layout.H!==Math.max(128,element.clientHeight)))
+reconcile(plan(spec),0);
+}
+if(!moving.length)return false;
+elapsed=Math.min(elapsed+dt,duration);
+const p=elapsed/duration;
+animate(p*p*(3-2*p));
+if(p===1)highlight();
+return moving.length>0;
+}
+function select(key,notify=false){
+alive();
+if(key!=null)key=stringKey(key);
+if(key!=null && !layout?.map.has(key))error('unknown selection '+key);
+selected=key;
+highlight();
+if(notify)emit('select',key);
+return api;
+}
+function drill(key=selected) {
+if(key==null)return;
+select(key);
+emit('drill',selected);
+}
+function zoom(k,x=layout.W/2,y=layout.H/2){
+alive();
+const z=clamp(number(k,'zoom'),1,8), ratio=z/scale;
+dx=x+(dx-x)*ratio;dy=y+(dy-y)*ratio;scale=z;transform();
+return api;
+}
+function reset() {
+alive();dx=dy=0;scale=1;transform();select(null);return api;
+}
+function snapshot(){
+alive();
+return {type:spec?.type,selected,zoom:scale,x:dx,y:dy,animating:!!moving.length,
+keys:layout?[...layout.map.keys()]:[],diagnostics:layout?[...layout.diagnostics]:[],
+points:layout?[...layout.map.values()].map(r=>({key:r.key,label:r.label,values:r.raw.slice(),text:r.text.slice()})):[]};
+}
+const handlers=[];
+function on(name,fn,opt){svg.addEventListener(name,fn,opt);handlers.push([name,fn]);}
+const keyOf=e=>{const g=e.target.closest('[data-key]');return g?.parentNode===marks?g.getAttribute('data-key'):null;};
+function cursor(e) {
+const box=svg.getBoundingClientRect();
+return [(e.clientX-box.left)*layout.W/box.width,(e.clientY-box.top)*layout.H/box.height];
+}
+on('click',e=>{
+if(!layout||dragged)return;
+const key=keyOf(e);
+if (key!=null || selected!=null) select(key,true);
+});
+on('dblclick',e=>{
+const key=keyOf(e);
+if(key!=null && !dragged)drill(key);
+});
+on('keydown',e=>{
+const key=keyOf(e);
+if(!layout||key==null)return;
+if (e.key==='Enter')drill(key);
+else if(e.key===' ')select(key,true);
+else if(e.key==='Escape'){reset();emit('select',null);}
+else if(e.key==='+'||e.key==='-'){zoom(scale*(e.key==='+'?1.3:1/1.3));emit('zoom',key);}
+else return;
+e.preventDefault();
+});
+on('wheel',e=>{
+if(!layout)return;
+if(scale===1 && layout.extent>layout.H && !e.ctrlKey && !e.metaKey) {
+const old=dy;
+dy-=e.deltaY;transform();
+if(old===dy)return;
+emit('pan',selected);
+} else {
+if(scale===1 && e.deltaY>=0)return;
+zoom(scale*Math.exp(-e.deltaY*.0018),...cursor(e));emit('zoom',selected);
+}
+e.preventDefault();
+},{passive:false});
+on('pointerdown',e=>{
+if(!layout||!e.isPrimary)return;
+dragged=false;
+if(scale===1 && layout.extent<=layout.H)return;
+const [x,y]=cursor(e);
+drag={x,y,dx,dy,id:e.pointerId};
+});
+on('pointermove',e=>{
+if(!drag||drag.id!==e.pointerId)return;
+const [x,y]=cursor(e);
+if(!dragged && Math.hypot(x-drag.x,y-drag.y)<4)return;
+if(!dragged)svg.setPointerCapture(e.pointerId);
+dragged=true;dx=drag.dx+x-drag.x;dy=drag.dy+y-drag.y;transform();
+});
+function release(e){
+if(drag?.id!==e.pointerId)return;
+drag=null;if(dragged)emit('pan',selected);
+}
+on('pointerup',release);on('pointercancel',release);on('lostpointercapture',release);
+on('focusin',e=>{
+if(!layout)return;
+const group=rowsByKey.get(keyOf(e));
+if(!group)return;
+const box=group.getBBox(), y=box.y*scale+dy, h=box.height*scale;
+if(y<0)dy-=y;
+else if(y+h>layout.H)dy+=layout.H-y-h;
+transform();
+});
+function destroy(){
+if(disposed)return;
+disposed=true;
+if(resize)resize.disconnect();
+for(const [name,fn] of handlers)svg.removeEventListener(name,fn);
+svg.remove();graphics.clear();rowsByKey.clear();moving=[];
+layout=spec=drag=null;
+}
+const api={update,frame,select,drill,zoom,reset,snapshot,destroy};
+return api;
+}
+
+
+
+export function createTypography(root,spec={}) {
+const doc=root.ownerDocument, win=doc.defaultView;
+const svgNS='http://www.w3.org/2000/svg';
+const entries=new Map(), segmenters=new Map(), issues=new Map();
+let now={time:0,elapsed:0,simulation:0,index:0}, serial=0, dirty=true;
+const px=v=>typeof v==='number'?v+'px':v;
+const em=v=>typeof v==='number'?v+'em':v;
+const clamp=t=>Math.min(1,Math.max(0,t));
+const read=e=>win.getComputedStyle(e);
+const box=e=>e.getBoundingClientRect();
+const data=b=>[b.x,b.y,b.width,b.height].map(v=>+v.toFixed(2));
+const node=(p,tag,svg=false)=>{
+const x=svg?doc.createElementNS(svgNS,tag):doc.createElement(tag);
+p.append(x);return x;
+};
+const echoes=doc.createElement('style');
+echoes.textContent='[data-number-copy]::before{content:attr(data-number-copy);position:absolute;inset:0;opacity:var(--echo,0);pointer-events:none}';
+root.append(echoes);
+const sizeChange = new ResizeObserver(()=>{dirty=true;});
+sizeChange.observe(root);
+function parts(value,unit,lang) {
+if(unit==='paragraph')return value.split(/(\n+)/);
+if(!['word','line','char','glyph'].includes(unit))return [value];
+const granularity=unit==='word'?'word':'grapheme';
+if(!Intl.Segmenter)return Array.from(value);
+const key=lang+'|'+granularity;
+if(!segmenters.has(key))segmenters.set(key,new Intl.Segmenter(lang,{granularity}));
+return Array.from(segmenters.get(key).segment(value),item=>item.segment);
+}
+function style(x,n) {
+const s=x.style;
+if(n.color)s.color=n.color;
+if(n.font)s.fontFamily=n.font;
+if(n.weight)s.fontWeight=n.weight;
+if(n.size)s.fontSize=em(n.size);
+if(n.spacing!=null)s.letterSpacing=em(n.spacing);
+if(n.italic)s.fontStyle='italic';
+if(n.underline)s.textDecoration='underline';
+if(n.background)s.backgroundColor=n.background;
+if(n.lang)x.lang=n.lang;
+if(n.dir)x.dir=n.dir;
+if(n.nowrap)s.whiteSpace='nowrap';
+}
+function format(value,options) {
+const str=String(value??'');
+if(!options)return str;
+const match=str.match(/^([+-]?)(\d+)(\.\d+)?$/);
+if(!match)return str;
+
+const integer=options.group===false?match[2]:match[2].replace(/\B(?=(\d{3})+(?!\d))/g,',');
+let f=match[3]?.slice(1)??'';
+if(Number.isInteger(options.minDigits))f=f.padEnd(Math.min(24,options.minDigits),'0');
+return (options.prefix??'')+match[1]+integer+(f?'.'+f:'')+(options.suffix??'');
+}
+function pathLine(x,p){
+if(typeof p==='string')p={d:p};
+const svg=node(x,'svg',true);
+svg.setAttribute('viewBox',p.viewBox??'0 0 600 120');
+Object.assign(svg.style,{width:'100%',height:'auto',display:'block',position:'relative',overflow:'visible'});
+const path=node(svg,'path',true);
+let id;do{id='wl-text-guide-'+(++serial);}while(doc.getElementById(id));
+path.id=id;
+path.setAttribute('d',p.d);
+path.setAttribute('fill','none');
+if(p.stroke){path.setAttribute('stroke',p.stroke);path.setAttribute('stroke-width',p.width??1);}
+const text=node(svg,'text',true);
+text.setAttribute('fill','currentColor');
+text.setAttribute('text-anchor',p.anchor??'middle');
+const track=node(text,'textPath',true);
+track.setAttribute('startOffset',p.offset??'50%');
+track.setAttribute('href','#'+path.id);
+return track;
+}
+function trackOf(item){
+const t=item.motion;
+if(!t?.target)return;
+const chart=root.querySelector('[data-id="'+CSS.escape(t.target)+'"]');
+const group=chart?.querySelector('[data-key="'+CSS.escape(String(t.key))+'"]');
+const q=t.series?'[data-series="'+CSS.escape(t.series)+'"]':'';
+const mark=group?.querySelector('[data-mark="mark"]'+q);
+if(!mark)return;
+const label=group.querySelector('[data-mark="number"]'+q);
+return {mark,label};
+}
+function unitNodes(run,value) {
+const {el,motion,svg}=run;
+el.replaceChildren();
+run.units=[];
+if(!motion){el.textContent=value;return;}
+let i=0;
+for(const str of parts(value,motion.unit,el.lang||root.lang||'zh-CN')){
+if(!str)continue;
+if(/^\s+$/u.test(str)){el.append(doc.createTextNode(str));continue;}
+const part=node(el,svg?'tspan':'span',svg);
+part.textContent=str;
+part.dataset.unit=motion.unit??'run';
+if(!svg)Object.assign(part.style,{display:'inline-block',transformOrigin:'50% 50%'});
+else part.style.transformBox='fill-box';
+run.units.push({el:part,index:i++,last:null});
+}
+}
+function mount(x,n,bind,lookup=()=>null) {
+const flow=n.flow??{};
+const masks=[];
+const guide=n.path;
+const block=guide?pathLine(x,guide):node(x,n.level===2?'h2':n.level===3?'h3':'p');
+if(!guide) {
+Object.assign(block.style,{margin:'0',lineBreak:'strict',overflowWrap:'anywhere',whiteSpace:'pre-wrap',textWrap:'wrap',
+textIndent:em(flow.indent??0),lineHeight:String(flow.leading??n.leading??1.7),
+textAlign:n.align??'start',columnGap:em(flow.gap??1.8),maxWidth:em(flow.width??'100%')});
+if(n.vertical){
+block.style.writingMode=n.vertical==='lr'?'vertical-lr':'vertical-rl';
+block.style.textOrientation='mixed';block.style.height=px(flow.height??'12em');
+block.style.marginInline='auto';block.style.marginBlock='auto';
+}
+if(flow.columns>1){block.style.columnCount=String(flow.columns);block.style.columnWidth=em(flow.minColumn??14);}
+if(flow.balance)block.style.textWrap='balance';
+for(const a of flow.avoid??[]) {
+const zone=node(block,'span');
+if(a.bounds)masks.push({zone,path:a.bounds,gap:a.margin??10});
+zone.dataset.reserve=a.id??'';
+const w=px(a.width??110),h=px(a.height??110);
+Object.assign(zone.style,{display:'grid',placeItems:'center',gridTemplate:'minmax(0,1fr) / minmax(0,1fr)',float:a.side==='right'?'right':'left',
+width:w,height:h,marginBlockStart:px(a.y??0),marginInline:px(a.x??0),
+shapeOutside:a.shape??'inset(0)',shapeMargin:px(a.margin??10),textIndent:'0',
+clipPath:a.shape??'none',backgroundColor:a.background??'transparent',color:a.color??'inherit'});
+if(a.label)zone.textContent=a.label;
+}
+}
+style(block,{...n,size:null});
+const rich=Array.isArray(n.rich)?n.rich:[{text:n.text}];
+const runs=rich.map((value,i)=>{
+const r=typeof value==='string'?{text:value}:value;
+const el=node(block,guide?'tspan':'span',!!guide);
+style(el,r);
+if(guide)el.setAttribute('fill','currentColor');
+el.dataset.run=String(r.id??i);
+const motion=r.motion??n.motion;
+if(motion?.target)Object.assign(el.style,{position:'relative',display:'inline-block',whiteSpace:'nowrap'});
+return {el,text:r.text,format:r.format,motion,svg:!!guide,units:[],value:null};
+});
+const item={x,n,block,runs,masks,lookup};
+entries.set(x,item);sizeChange.observe(x);
+return ()=>{
+for(const m of masks){
+const rect=lookup(m.path);
+const signature=String(rect);
+if(m.signature!==signature){m.signature=signature;dirty=true;}
+}
+let changed=false;
+for(const run of runs){
+const source=bind(run.text);
+const val=format(source,run.format);
+if(val===run.value)continue;
+if(!changed && run.value!==null && x.isConnected) {
+item.previous=box(x);
+item.saved=[];
+
+if(flow.transition>0)for(const other of runs)if(other!==run&&!other.motion) {
+const b=box(other.el);
+if(b.width>0 && other.el.getClientRects().length===1)item.saved.push([other.el,b]);
+}
+}
+run.value=val; run.source=source;
+if(run.motion?.target)run.el.dataset.numberCopy=val;
+unitNodes(run,val);
+changed=true;
+}
+if(changed) {
+x.setAttribute('aria-label',runs.map(r=>r.value).join(''));
+dirty=true;
+}
+};
+}
+function issue(code,x,reason,help,details={}) {
+const target=x.closest('[data-id]')??x;
+const id=target.dataset.id??target.id??'';
+const object=id||target.classList[0]||target.localName;
+return {code,object,reason,help,bounds:data(box(x)),chapter:now.index,time:now.time,...details};
+}
+function refresh(item) {
+const {x,n,runs}=item;
+if(x.hidden)return;
+
+
+
+for(const {zone,path,gap} of item.masks){
+const r=item.lookup(path);
+if(!Array.isArray(r)||r.length!==4||!r.every(Number.isFinite)){zone.hidden=true;zone.style.display='none';continue;}
+const stage=box(root),b=box(item.block);
+const left=stage.left+r[0]*stage.width-b.left,right=left+r[2]*stage.width;
+const top=stage.top+r[1]*stage.height-b.top,bottom=top+r[3]*stage.height;
+zone.hidden=right<=0||left>=b.width||bottom<=0||r[2]<=0||r[3]<=0;
+zone.style.display=zone.hidden?'none':'grid';
+if(zone.hidden)continue;
+const onLeft=left+right<=b.width;
+const width=Math.min(b.width,onLeft?right:b.width-left);
+Object.assign(zone.style,{float:onLeft?'left':'right',height:px(Math.ceil(bottom)),
+width:px(Math.ceil(width)),marginBlockStart:'0',marginInline:onLeft?'0 '+px(gap):px(gap)+' 0',marginBlockEnd:px(gap),
+shapeOutside:'inset('+Math.max(0,Math.floor(top))+'px 0 0 0)'});
+}
+for(const zone of item.block.querySelectorAll('[data-reserve]')){
+const id=zone.dataset.reserve;
+if(!id||zone.children.length)continue;
+const target=root.querySelector('[data-id="'+CSS.escape(id)+'"]');
+if(target && target!==x && !target.contains(zone) && !zone.contains(target)){
+zone.replaceChildren(target);
+Object.assign(target.style,{width:'100%',height:'100%',minWidth:'0',minHeight:'0'});
+}
+}
+if(item.previous) {
+const prev=item.previous,b=box(x);
+const jump=Math.max(Math.abs(prev.x-b.x),Math.abs(prev.y-b.y),Math.abs(prev.height-b.height));
+if(jump>Math.max(8,.55*parseFloat(read(x).fontSize)))issues.set(n.id,issue('LAYOUT_SHIFT',x,'内容更新改变版面位置或高度','预留稳定的数值宽度或分配固定行数',{before:data(prev),delta:jump}));
+if(item.saved?.length) {
+item.reflow=item.saved.map(([el,old])=>{
+const pos=box(el);
+return {el,x:old.x-pos.x,y:old.y-pos.y};
+}).filter(k=>Math.abs(k.x)+Math.abs(k.y)>1);
+item.started=now.simulation;
+}
+item.previous=null;item.saved=null;
+}
+let index=0, line=-1,lastY;
+for(const run of runs)if(run.motion){
+const m=run.motion;
+if(m!==n.motion)index=0;
+run.target=trackOf(run);
+for(const u of run.units) {
+const el=u.el;
+if(m.unit==='line'){
+const at=n.vertical?el.offsetLeft:el.offsetTop;
+if(lastY!==at){lastY=at;line++;}
+u.index=line;
+} else u.index=index++;
+u.last=null;
+if(run.target) {
+el.style.transform='none';
+const b=box(el), end=box(run.target.label??run.target.mark);
+u.dx=end.x+end.width/2-b.x-b.width/2;
+u.dy=run.target.label ? end.y+end.height/2-b.y-b.height/2 : end.y-b.y-b.height;
+}
+}
+}
+}
+function motion(run,t) {
+const m=run.motion;
+const source=m.clock==='simulation'?t.simulation:m.clock==='time'?t.time:t.elapsed;
+const from=m.from??{},to=m.to??{};
+const ease=m.easing==='spring';
+for(const u of run.units) {
+const progress=clamp((source-(m.delay??0)-u.index*(m.stagger??.045))/Math.max(.001,m.duration??.72));
+if(progress===u.last)continue;
+u.last=progress;
+const p=ease && progress<1 ? 1-Math.exp(-(m.damping??6.8)*progress)*Math.cos((m.frequency??11)*progress) :
+progress*progress*(3-2*progress);
+const blend=(a,b)=>a+(b-a)*p;
+let x=blend(from.x??0,to.x??0),y=blend(from.y??0,to.y??0);
+let z=blend(from.z??0,to.z??0);
+let scale=blend(from.scale??1,to.scale??1);
+let opacity=clamp(blend(from.opacity??0,to.opacity??1));
+if (m.path?.length>1) {
+const phase=progress*(m.path.length-1),i=Math.min(m.path.length-2,Math.floor(phase));
+const a=m.path[i],b=m.path[i+1];
+const at=k=>(a[k]??0)+((b[k]??0)-(a[k]??0))*(phase-i);
+x+=at(0);y+=at(1);z+=at(2);
+}
+if(run.target) {
+const {mark,label}=run.target;
+run.el.style.setProperty('--echo',String(clamp((progress-.08)/.18)));
+x+=p*u.dx;y+=p*u.dy;
+scale*=1+(m.peak??1.6)*Math.sin(Math.PI*progress);
+opacity*=clamp((1-progress)/.22);
+mark.style.transformBox='fill-box';
+mark.style.transformOrigin='center bottom';
+mark.style.transform='scaleY('+clamp((p-.2)/.8)+')';
+if(label)label.style.opacity=String(clamp((progress-.78)/.22));
+}
+const s=u.el.style;
+s.opacity=String(opacity);
+s.transform='perspective(900px) translate3d('+x+'px,'+y+'px,'+z+'px) rotate('+blend(from.rotate??0,to.rotate??0)+'deg) scale('+scale+')';
+}
+}
+function frame(t) {
+now=t;
+for(const item of entries.values()){
+if(!root.contains(item.x)){sizeChange.unobserve(item.x);entries.delete(item.x);continue;}
+if(dirty)refresh(item);
+if(item.x.hidden)continue;
+for(const run of item.runs)if(run.motion)motion(run,t);
+if(item.reflow){
+const remain=1-clamp((t.simulation-item.started)/item.n.flow.transition);
+for(const u of item.reflow) {
+u.el.style.position=remain?'relative':'';
+u.el.style.left=remain?u.x*remain+'px':'';
+u.el.style.top=remain?u.y*remain+'px':'';
+}
+if(!remain)item.reflow=null;
+}
+}
+dirty=false;
+}
+function diagnose(){
+const out=[...issues.values()],seen=new Set();
+function add(code,x,reason,help,extra){
+const d=issue(code,x,reason,help,extra);
+const key=JSON.stringify([code,d.object,d.other]);
+if(!seen.has(key)){out.push(d);seen.add(key);}
+}
+const under=(el,selector)=>el.closest(selector);
+const visible=x=>!under(x,'[hidden]')&&x.getClientRects().length>0;
+const candidates=Array.from(root.querySelectorAll('[data-id],h1,.kicker,.intro>p,.brand,.nav')).filter(visible);
+const viewport=box(root);
+const leaves=[];
+const pixel=doc.createElement('canvas').getContext('2d',{willReadFrequently:true});
+function luminance(c){
+pixel.fillStyle=c;
+pixel.clearRect(0,0,1,1);pixel.fillRect(0,0,1,1);
+const rgb=pixel.getImageData(0,0,1,1).data;
+const f=v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4;
+return .2126*f(rgb[0]/255)+.7152*f(rgb[1]/255)+.0722*f(rgb[2]/255);
+}
+function contrast(x,s){
+let bg=spec.background??(spec.theme==='dark'?'#081727':'#f6f5f0');
+for(let p=x;p&&p!==root;p=p.parentElement) {
+const c=read(p).backgroundColor;
+if(c.startsWith('rgb(')){bg=c;break;}
+}
+const l=luminance(s.color),b=luminance(bg);
+return (Math.max(l,b)+.05)/(Math.min(l,b)+.05);
+}
+const head=root.querySelector('h1');
+const headSize=head&&visible(head)?parseFloat(read(head).fontSize):Infinity;
+for(const x of candidates){
+if(x.querySelector('[data-id]'))continue;
+const b=box(x),s=read(x),fs=parseFloat(s.fontSize);
+if(!b.width||!b.height)continue;
+const scroll=under(x,'.scroll');
+if (b.x<viewport.x-2||b.right>viewport.right+2||(!scroll&&(b.y<viewport.y-2||b.bottom>viewport.bottom+2)) || x.scrollWidth>x.clientWidth+2)
+add('OVERFLOW',x,'对象超出可见区域','缩短长词、允许换行或改变列数');
+if(!x.classList.contains('label'))leaves.push([x,b]);
+if(x.matches('h2,h3,.text')&&fs>=headSize&&!x.querySelector('[data-unit]'))
+add('HIERARCHY',x,'正文与主标题字号没有区分','调整标题与正文的字号和字重');
+if(x.matches('.chart,.image,.nav,.brand'))continue;
+const texts=x.querySelectorAll('[data-run]');
+for (const el of texts.length?texts:[x]) {
+const style=read(el),sz=parseFloat(style.fontSize);
+if(!el.textContent.trim()||!(sz>0))continue;
+if(sz<12)add('SMALL_FONT',el,'文字小于 12 CSS 像素','为小屏设置最小可读字号',{px:sz});
+const ratio=contrast(el,style);
+if(ratio<(sz>=24 || sz>=18.66 && +style.fontWeight>=700 ? 3:4.5))
+add('CONTRAST',el,'当前前景与背景的亮度差偏小','加深浅色底上的文字或减弱背景',{ratio:+ratio.toFixed(2)});
+const primary=style.fontFamily.split(',')[0].trim().replace(/["']/g,'');
+const face=spec.fonts?.find(f=>f.family===primary&&f.coverage);
+const missing=face?Array.from(new Set(Array.from(el.textContent).filter(c=>c.trim()&&!face.coverage.includes(c)))):[];
+if(el.textContent.includes('\ufffd')||missing.length)add('MISSING_GLYPH',el,'包含替换字符或内嵌子集没有覆盖的字符','补齐字库子集或声明备用字体',{missing});
+}
+if(x.textContent.length>32 && x.textContent.length*fs*fs>1.18*b.width*b.height)
+add('DENSITY',x,'文字数量与可用区域不匹配','分段、分栏或扩展内容区域');
+if(!x.matches('.text,h1,.intro>p')||x.querySelector('svg')||s.writingMode.startsWith('vertical')) continue;
+
+const walker=doc.createTreeWalker(x,NodeFilter.SHOW_TEXT);
+const range=doc.createRange();
+let last,prev='';
+for(let t=walker.nextNode();t;t=walker.nextNode()){
+if(under(t.parentElement,'[data-reserve]'))continue;
+const str=t.data;
+for(let k=0;k<str.length;){
+const ch=String.fromCodePoint(str.codePointAt(k));
+range.setStart(t,k);k+=ch.length;
+if(!ch.trim())continue;
+range.setEnd(t,k);
+const y=range.getBoundingClientRect().y;
+if(last!==undefined&&Math.abs(y-last)>fs*.7 && (/^[，。！？、：；」』）》】…]/u.test(ch)||/[「『（《【]$/u.test(prev)))
+add('LINE_BREAK',x,'行首或行末出现不合适的标点','使用严格中文断行并保持成对标点与内容相邻');
+last=y;prev=ch;
+}
+}
+}
+for(let i=0;i<leaves.length;i++)for(let j=i+1;j<leaves.length;j++){
+const [x,a]=leaves[i],[y,b]=leaves[j];
+if (x.contains(y)||y.contains(x)||under(x,'.scroll')!==under(y,'.scroll'))continue;
+if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>3 && Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>3)
+add('OVERLAP',x,'两个独立对象意外重叠','调整对齐、外边距或自动布局',{other:y.dataset.id??y.className});
+}
+for(const {x,runs} of entries.values()){
+if(!visible(x))continue;
+for(const run of runs){
+if(run.motion?.target && !run.target)add('TARGET',x,'没有找到目标图表记录','核对图表、行键和系列名');
+if(run.target && String(run.source)!==run.target.mark.dataset.value)
+add('VALUE_MISMATCH',x,'行内数字与图表的源值不一致','令文字与图形绑定到同一字段');
+if(!run.units.length)continue;
+for(const u of run.units){
+if(+u.el.style.opacity<.12)continue;
+const a=box(u.el);
+for(const [y,b] of leaves){
+if(x===y||y.contains(x)||run.target&&y.contains(run.target.mark))continue;
+if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>3&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>3)
+add('OCCLUSION',x,'动画遮挡了相邻内容','调整路径、出现时刻或动画振幅',{other:y.dataset.id??y.className});
+}
+}
+}
+}
+return out;
+}
+function clear(){
+for(const {x} of entries.values())sizeChange.unobserve(x);
+entries.clear();issues.clear();dirty=true;
+}
+function destroy(){clear();sizeChange.disconnect();segmenters.clear();echoes.remove();}
+return {mount,frame,diagnose,clear,destroy};
+}
+
+
+
+
+
+
+const $ = id => document.getElementById(id), q = new URLSearchParams(location.search), canvas = $('gpu'), hud = $('hud'), layer = vectorLayer(hud);
+const t0 = performance.now(), dec = new TextDecoder(), manual = q.has('manual');
+const dims = q.get('size')?.match(/^(\d{1,4})x(\d{1,4})$/)?.slice(1).map(Number);
+const forced = dims?.every(n => n >= 4 && n <= 4096) && dims[0]*dims[1] <= 8294400 ? dims : null;
+let quality, density, vectorOnly, needsSize, request;
+let prog, R, queue = [], acc = 0, last = 0, stopped = null, clock = 0, running = false;
+
+function unplane(a,stride) {
+const out = new Uint8Array(a.length);
+let k=0;
+for (let i=0;i<stride;i++) {
+let value=0;
+for (let j=i;j<a.length;j+=stride) out[j]=value+=a[k++];
+}
+return out;
+}
+async function assets() {
+if (typeof embedded !== 'undefined') {
+const bytes=await programBytes;programBytes=null;
+return [bytes,embedded[1]];
+}
+return Promise.all(['program.wasm', 'post.wgsl'].map(async f => { const r = await fetch(f, { cache: 'no-store' }); if (!r.ok) throw new Error(`${f}: ${await r.text()}`); return f.endsWith('wasm') ? r.arrayBuffer() : r.text(); }));
+}
+function progress(zh,en) {
+const status=$('boot');
+if(status) status.textContent=navigator.language.startsWith('zh') ? zh : en;
+}
+
+
+function detailCache(rows,p) {
+const {meta,sections}=p, L=meta.layout, width=meta.indexFormat==='uint16'?2:4;
+const loaded=new Set(), incoming=new Map(), fading=new Map();
+const v=new Uint32Array(sections.vertices), parents=new Uint32Array(sections.parents);
+const stats={total:rows.length,requested:0,ready:0,bytes:0,failed:0};
+const pages=new Map(rows.map(([id,split,length,url])=>[id,{id,split,length,url,slots:[]}]));
+const stride=meta.batches.length*meta.lodLevels;
+meta.batches.forEach(({mesh},i)=>{
+const page=pages.get(mesh);
+if(page) for(let j=i*meta.lodLevels;j<L.count.words;j+=stride)page.slots.push(j);
+});
+async function read({id,split,length,url}) {
+stats.requested++;
+let bytes;
+if(url) {
+const rsp=await fetch(url);
+if(!rsp.ok)throw Error('HTTP '+rsp.status);
+bytes=new Uint8Array(await rsp.arrayBuffer());
+const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+if(Array.from(digest,x=>x.toString(16).padStart(2,'0')).join('')+'.wlp'!==url)throw Error('geometry hash mismatch');
+} else bytes=inline($('detail-'+id));
+if(bytes.length!==length)throw Error('truncated geometry');
+const raw=new Uint8Array(await unzip(bytes)), [start,n]=meta.meshes[id].lods[0];
+if(raw.length!==split+n*width)throw Error('invalid geometry length');
+const words=new Uint32Array(unplane(raw.subarray(0,split),40).buffer);
+for(let j=0;j<words.length;j+=10){
+const k=words[j]; parents[k]=words[j+1];
+for(let h=0;h<8;h++)v[k*8+h]=words[j+2+h];
+}
+new Uint8Array(sections.indices).set(unplane(raw.subarray(split),width),start*width);
+loaded.add(id);stats.ready++;stats.bytes+=length;
+if(!manual && R)fading.set(id,null);
+}
+function get(page) {
+if(!incoming.has(page.id))incoming.set(page.id,read(page).catch(e=>{
+stats.failed++; console.warn('Keeping coarse geometry',page.id,e.message);
+}));
+return incoming.get(page.id);
+}
+return {stats, available:id=>!pages.has(id)||loaded.has(id),
+all:()=>Promise.all([...pages.values()].map(get)),
+request(wait=false) {
+if(stats.ready+stats.failed===stats.total && !fading.size)return;
+const pending=wait?[]:null, now=performance.now();
+let blend;
+for(const page of pages.values()){
+if(!loaded.has(page.id)){
+if((wait || !incoming.has(page.id)) && page.slots.some(j=>p.i32[(L.count.addr>>2)+j])){
+const job=get(page); if(wait)pending.push(job);
+}
+continue;
+}
+if(wait || !fading.has(page.id))continue;
+const start=fading.get(page.id);
+if(start===null)fading.set(page.id,now);
+const t=(now-(start??now))/160;
+if(t>=1){fading.delete(page.id);continue;}
+
+
+const weight=1-t*t*(3-2*t);
+for(const j of page.slots) {
+const n=p.i32[(L.count.addr>>2)+j];
+if(!n)continue;
+const a=p.i32[(L.first.addr>>2)+j], base=L.morph.addr>>2;
+blend??=p.f32.slice(base,base+p.i32[L.n_visible.addr>>2]);
+for(let k=a;k<a+n;k++)blend[k]+=(1-blend[k])*weight;
+}
+}
+if(wait)return Promise.all(pending);
+if(blend)return new Int32Array(blend.buffer);
+}};
+}
+async function load() {
+progress('正在读取场景','Reading scene');
+const [bin, post] = await assets();
+const mod = await WebAssembly.compile(bin), sec = n => WebAssembly.Module.customSections(mod, 'world.' + n)[0];
+const meta = JSON.parse(dec.decode(sec('meta')));
+const cold=sec('cold');
+function mesh(name,stride) {
+const bytes = sec(name);
+if (!meta.deltaPlanes) return bytes;
+const packed=unplane(new Uint8Array(bytes),stride);
+if(!cold || (name!=='vertices' && name!=='parents'))return packed.buffer;
+const mask=new Uint8Array(cold),out=new Uint32Array(meta.vertices*stride/4);
+const source=new Uint32Array(packed.buffer);
+let k=0;
+for(let i=0;i<mask.length;i++)if(!mask[i]){
+for(let j=i*stride/4;j<(i+1)*stride/4;j++)out[j]=source[k++];
+}
+return out.buffer;
+}
+prog = { mod, meta, sections: { dfg:sec('dfg'), skin:meta.rigs && sec('skin'), wgsl: dec.decode(sec('wgsl')), light: meta.lightGrid && sec('light'), transfer:meta.transport && mesh('transfer',4), parents:mesh('parents',4), vertices: mesh('vertices',32), indices: mesh('indices',meta.indexFormat==='uint16'?2:4) }, files: { post } };
+if(typeof detail!=='undefined' && detail.length) prog.sections.detail=detailCache(detail,prog);
+if(meta.transparent)document.documentElement.style.background=document.body.style.background='transparent';
+vectorOnly = !prog.meta.batches.length && !prog.meta.sky && !prog.meta.layout.fog_regions;
+if (!manual && !forced && !vectorOnly && q.get('quality') !== 'native') quality = qualityControl(prog.meta.budget.frame_ms);
+progress('正在初始化图形设备','Starting graphics');
+document.title = prog.meta.title; const t1 = performance.now(); await boot(); size(); const t2 = performance.now(); const rendering=gpu(typeof prewarm!=='undefined'?prewarm:null);
+if(prog.sections.detail) {
+guard(()=>prog.X.view(0,canvas.width,canvas.height));
+
+prog.sections.detail.request();
+}
+if(typeof embeddedImages!=='undefined'){
+const [,cache]=await Promise.all([rendering,Promise.all(embeddedImages)]);
+embeddedImages.length=0;
+prog.image=id=>cache[id]??=inline($('map-'+id));
+}else await rendering;
+if(typeof prewarm!=='undefined')prewarm=null;
+
+
+progress('正在绘制第一帧','Drawing first frame');
+frame(0,!!prog.sections.detail);
+if (R) await R.device.queue.onSubmittedWorkDone();
+
+
+wl.ready = true;
+$('boot').remove();
+if (!manual) start();
+}
+async function boot() { // fresh memory; also the recovery path after a trap
+const inst = await WebAssembly.instantiate(prog.mod); prog.X = inst.exports; prog.mem = inst.exports.memory; prog.i32 = new Int32Array(prog.mem.buffer); prog.f32 = new Float32Array(prog.mem.buffer);
+stopped = null; $('trap').hidden = true; queue = []; acc = 0; clock = 0; guard(() => prog.X.init());
+if (q.has('lod')) prog.f32[(prog.meta.layout.opts.addr >> 2) + 2] = +q.get('lod');
+if(prog.meta.ports||prog.meta.presentation){prog.inputs=ports(prog);wl.io=prog.inputs.api;}
+/*story:start*/
+if(prog.meta.presentation){
+prog.storyView?.destroy();prog.story?.destroy();
+const [from,to]=prog.meta.rewind,mem=new Uint8Array(prog.mem.buffer,from,to-from),spec=prog.meta.presentation;
+const bridge={
+save:()=>({state:mem.slice(),queue:structuredClone(queue),clock,pointer:capturedPoint()}),
+restore:s=>{mem.set(s.state);queue=structuredClone(s.queue);restoreCapture(s.pointer);clock=s.clock;acc=0;R?.redraw();}
+};
+const story=prog.story=createStory(spec,{io:prog.inputs,ledger:spec.ledger?createLedger(spec.ledger):null,bridge,validate:checkValue});
+const ui=prog.storyView=mountPresentation($('stage'),story);
+wl.io=Object.freeze({...story.api,...ui.api});
+}
+/*story:end*/
+}
+async function gpu(warm) {
+if (vectorOnly) return;
+R = await createRenderer(canvas, prog, prog.files, async info => {
+console.warn('GPU device lost, rebuilding:', info.message);
+
+await gpu();
+
+}, () => progress('正在编译材质与光照','Preparing materials and lighting'),warm);
+
+
+}
+function guard(f) {
+if (stopped) return false;
+try { f(); return true; } catch (e) {
+const s = prog.meta.sites[prog.i32[0] - 1]; stopped = s ? (s.path ? `${s.msg}\n${s.path}:${s.line}:${s.col}` : s.msg) : String(e.message ?? e); console.error('UnoriWorldLang trap: ' + stopped);
+$('trap').hidden = false; $('trapmsg').textContent = stopped; return false;
+}
+}
+const deliver = () => { for (const [f, ...a] of queue) guard(() => prog.X[f](...a)); queue = []; };
+const tick = () => { /*story:start*/if(prog.story){if(!guard(()=>prog.story.advance(prog.meta.tick)))return;}else /*story:end*/prog.inputs?.advance(prog.meta.tick);deliver(); if (guard(() => prog.X.tick())) clock += prog.meta.tick; drain(); };
+function frame(alpha,prepared=false) {
+if (stopped) return false;
+if (!prepared && !guard(() => prog.X.view(alpha, canvas.width, canvas.height))) return false;
+const morph=prog.sections.detail?.request();
+drain(true);
+let drawn;
+if(prog.meta.textures)guard(()=>{drawn=R?.frame(clock + alpha * prog.meta.tick,undefined,morph);});
+else drawn=R?.frame(clock + alpha * prog.meta.tick,undefined,morph);
+/*story:start*/prog.storyView?.frame();/*story:end*/
+return !!drawn;
+}
+
+const lastHud=new WordSpan();
+function drain(draw) {
+const L = prog.meta.layout, { i32, f32 } = prog, a = L.cmd.addr >> 2, count = L.cmd_n.addr >> 2, n = i32[count];
+if (!draw && !n) return;
+if(draw&&!lastHud.update(i32,a,n)){i32[count]=0;return;}
+for (const line of drainCommands(i32, f32, L, prog.meta.strings, draw ? layer : null).prints) console.log(line);
+}
+
+
+const pt = e => { const b = canvas.getBoundingClientRect(), k = 2 / b.height; return [(e.clientX - b.left - b.width / 2) * k, -(e.clientY - b.top - b.height / 2) * k, k]; }; let prev = null;
+const point = (kind, e, dy = 0) => { const [x, y] = pt(e), d = kind === 0 && prev ? [x - prev[0], y - prev[1]] : [0, dy]; prev = [x, y]; queue.push(['pointer', kind, x, y, d[0], d[1], e.button ?? 0]); };
+/*story:start*/
+
+
+const contacts=new Map();
+let primary=null,multi=false;
+function capturedPoint(){
+const active=contacts.get(primary);
+return active?pt(active).slice(0,2):null;
+}
+function restoreCapture(saved){
+for(const id of contacts.keys())if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
+contacts.clear();primary=null;prev=null;multi=false;
+if(saved)queue.push(['pointer',2,...saved,0,0,-1]);
+}
+function beginContact(e){
+if(contacts.has(e.pointerId))return;
+if(!contacts.size&&!e.isPrimary)return;
+canvas.setPointerCapture(e.pointerId);
+contacts.set(e.pointerId,e);
+if(contacts.size===1){
+primary=e.pointerId;multi=false;point(1,e);
+}else multi=true;
+}
+function moveContact(e){
+if(!contacts.has(e.pointerId)){
+if(!contacts.size&&e.isPrimary&&e.target===canvas)point(0,e);
+return;
+}
+const old=contacts.get(e.pointerId);
+contacts.set(e.pointerId,e);
+if(!multi){point(0,e);return;}
+if(contacts.size!==2||primary===null)return;
+const other=[...contacts.values()].find(p=>p.pointerId!==e.pointerId);
+if(e.pointerType!=='touch'||other.pointerType!=='touch')return;
+const distance=p=>Math.max(4,Math.hypot(p.clientX-other.clientX,p.clientY-other.clientY));
+const dy=Math.log(distance(old)/distance(e))*8;
+if(dy)point(3,{clientX:(e.clientX+other.clientX)/2,clientY:(e.clientY+other.clientY)/2},dy);
+}
+function endContact(e,cancel){
+if(!contacts.delete(e.pointerId))return;
+if(e.pointerId===primary){
+point(2,cancel||multi?{clientX:e.clientX,clientY:e.clientY,button:-1}:e);
+primary=null;
+}
+if(!contacts.size)multi=false;
+}
+canvas.addEventListener('lostpointercapture',e=>endContact(e,true));
+addEventListener('blur',()=>{for(const e of contacts.values())endContact(e,true);});
+/*story:end*/
+addEventListener('pointermove',e=>{ /*story:start*/if(prog?.story)return moveContact(e);/*story:end*/ point(0,e); });
+canvas.addEventListener('pointerdown',e=>{ /*story:start*/if(prog?.story)return beginContact(e);/*story:end*/ canvas.setPointerCapture(e.pointerId);point(1,e); });
+addEventListener('pointerup',e=>{ /*story:start*/if(prog?.story)return endContact(e,false);/*story:end*/ point(2,e); });
+addEventListener('pointercancel',e=>{ /*story:start*/if(prog?.story)return endContact(e,true);/*story:end*/ point(2,e); });
+canvas.addEventListener('wheel', e => { e.preventDefault(); point(3, e, e.deltaY / 100); }, { passive: false }); canvas.addEventListener('contextmenu', e => e.preventDefault());
+const key = down => e => { if (stopped && down && e.code === 'Enter') return restart(); const s = prog?.meta.keys[e.code]; if (s === undefined) return; e.preventDefault(); queue.push(['key', s, down]); };
+addEventListener('keydown', key(1)); addEventListener('keyup', key(0)); addEventListener('blur', () => { for (const s of Object.values(prog?.meta.keys ?? {})) queue.push(['key', s, 0]); }); $('restart').onclick = () => restart();
+const restart = async () => { R?.destroy(); await boot(); await gpu(); };
+
+function size() {
+needsSize = false;
+density = devicePixelRatio;
+const aspect = prog?.meta.aspect;
+const cssWidth = aspect ? Math.min(innerWidth, innerHeight * aspect) : innerWidth;
+const cssHeight = aspect ? Math.min(innerHeight, innerWidth / aspect) : innerHeight;
+if (aspect) {
+$('stage').style.width = cssWidth + 'px';
+$('stage').style.height = cssHeight + 'px';
+}
+const [w,h] = forced ?? [Math.max(1,cssWidth) * density, Math.max(1,cssHeight) * density];
+const scale = forced ? 1 : Math.min(1, 4096 / Math.max(w,h), Math.sqrt(8294400 / (w*h))) * (quality?.scale ?? 1);
+const width = Math.max(4, Math.round(w*scale)), height = Math.max(4, Math.round(h*scale));
+if (canvas.width !== width || canvas.height !== height) {
+canvas.width = width; canvas.height = height;
+R?.redraw();
+}
+/*story:start*/prog?.story?.setAspect(width/height);/*story:end*/
+hud.setAttribute('viewBox', `0 0 ${720 * width / height} 720`);
+}
+addEventListener('resize', () => { if (running) needsSize = true; else size(); });
+function start() { if (running) return; running = true; last = performance.now(); request = requestAnimationFrame(loop); }
+function loop(now) {
+if (!running) return;
+
+const dt = (now - last) / 1000; last = now; acc += Math.min(Math.max(dt, 0), 0.1); // a long stall slows the clock instead of spiralling
+while (acc >= prog.meta.tick) { tick(); acc -= prog.meta.tick; }
+if (needsSize || density !== devicePixelRatio) size();
+if (!stopped && (vectorOnly || R.alive)) {
+const drawn = frame(acc / prog.meta.tick);
+if (quality?.update(dt * 1000, R.gpuTimes.at(-1), drawn)) needsSize = true;
+}
+
+request = requestAnimationFrame(loop);
+}
+
+const wl = window.wl = {
+ready: false,
+
+};
+load().catch(e => {
+if(typeof prewarm!=='undefined' && prewarm)prewarm.then(({dev})=>dev.destroy(),()=>{});
+console.error(e); $('boot').textContent = e.message; $('boot').className = 'err'; });
+
+</script></body></html>

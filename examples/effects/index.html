@@ -37,7 +37,7 @@ html,body{margin:0;height:100%;background:#050608;overflow:hidden;font:15px/1.5 
 #story .intro{max-width:79em;display:flex;flex-direction:column;gap:1.6vh}
 #story .kicker,#story .eyebrow{font-weight:620;font-size:.88em;letter-spacing:.12em;color:var(--accent);line-height:1.4}
 #story h1{font-weight:650;font-size:clamp(32px,min(4vw,7.25vh),82px);line-height:1.2;letter-spacing:-.035em;white-space:pre-line;text-wrap:balance}
-#story .intro p{font-size:1.09em;color:var(--muted);max-width:56em;white-space:pre-line;text-wrap:pretty;line-height:1.72}
+#story .intro p{font-size:1.09em;color:var(--muted);max-width:56em;white-space:pre-line;text-wrap:wrap;line-height:1.72}
 #story .hero h1{font-size:min(7vw,13vh);letter-spacing:-.04em}
 #story .hero .intro{max-width:74vw;gap:2.8vh}
 #story .hero .intro p{max-width:38em;font-size:1.23em}
@@ -136,7 +136,7 @@ html,body{margin:0;height:100%;background:#050608;overflow:hidden;font:15px/1.5 
  #story .feature .metric .number{font-size:6.3vw}
  #story .feature .row{gap:.6em}
 }
-#story.featureScene:before{content:"";position:absolute;inset:0;background:linear-gradient(to right,#000c1a45 0%,#00102445 38%,transparent 54%),linear-gradient(0deg,#001326cb,transparent 15%);pointer-events:none;z-index:-1}
+#story.dark.featureScene:before{content:"";position:absolute;inset:0;background:linear-gradient(to right,#000c1a45 0%,#00102445 38%,transparent 54%),linear-gradient(0deg,#001326cb,transparent 15%);pointer-events:none;z-index:-1}
 #story .feature .row .action{white-space:nowrap}
 #story .feature .action{padding:.78em 1.17em}
 #story .feature .row{gap:.72em}
@@ -151,7 +151,7 @@ html,body{margin:0;height:100%;background:#050608;overflow:hidden;font:15px/1.5 
 }
 #story .group:has(.source){gap:.2em}
 @media(max-aspect-ratio:1.05){
- #story.featureScene:before{background:linear-gradient(0deg,#00122670,transparent 14%,transparent 30%,#001224b8 44%,#00142985 57%,transparent)}
+ #story.dark.featureScene:before{background:linear-gradient(0deg,#00122670,transparent 14%,transparent 30%,#001224b8 44%,#00142985 57%,transparent)}
  #story .feature .action{padding:.77em .92em}
  #story .feature .row{gap:.64em}
  #story .feature .note{font-size:.8em}
@@ -1818,6 +1818,7 @@ const clone=structuredClone, entries=Object.entries;
 const marks=new Map(), branches=new Map(),claims=new Map(),grants=new Set();
 const ids=new Map(),audit=[],events=[],bindings=[],trackControls=new Set();
 const reserved=new Set();
+const subscriptions=new Set();
 let extension;
 const own=(obj,k)=>Object.hasOwn(obj,k);
 const valid=id=>typeof id==='string'&&/^[a-zA-Z_][\w-]{0,63}$/.test(id)&&!(id in Object.prototype);
@@ -1829,10 +1830,26 @@ const names=chapters.map(c=>c.id),start=[0];
 for(const c of chapters)start.push(start.at(-1)+c.duration);
 let generation=1,revision=0,serial=0,step=0,elapsed=0,sim=0,chapter=0,paused=!spec.autoplay,speed=1;
 let values={},filter={},focus=null,selected=null,branch='main',baseline,overrides={},lastStep=0;
-let aspect=16/9,blocked=false,alive=true,observer=null;
+let aspect=16/9,blocked=false,alive=true,observer=null,issue=null;
 const playing=()=>!paused&&!blocked;
 const clock=()=>({index:chapter,elapsed,time:start[chapter]+elapsed,simulation:sim,progress:elapsed/chapters[chapter].duration,paused:!playing(),aspect});
-const props=()=>({...io.inputs(),...values,...ledger?.params});
+const props=()=>({...io.inputs(),...clone(values),...ledger?.params});
+function validateView(data,where){
+data.totals(where);
+if(baseline)baseline.compare(data,where);
+for(const dimension of dimensions)data.groups(dimension,where);
+}
+const dimensions=new Set();
+function collect(nodes){
+for(const n of nodes??[]){
+if(n.kind==='chart'){
+if(n.group)dimensions.add(n.group);
+for(const k of n.drill??[])dimensions.add(k);
+}
+if(n.nodes)collect(n.nodes);
+}
+}
+for(const c of chapters)collect(c.nodes);
 function sync(){
 if(!bindings.length)return;
 const t=clock(),batch={};
@@ -1876,9 +1893,15 @@ if(source==='ai'&&!grants.has('data')&&!grants.has('*'))fail('DENIED','Dataset n
 if('params' in data)fail('FIELD','Use changes for parameters');
 }
 const updates={...data,params};
-if(version)ledger.push(version,updates);else ledger.update(updates);
+const filtered=Object.keys(filter).length>0;
+const review=(dimensions.size||baseline||filtered)?trial=>{
+validateView(trial,filter);
+
+if(filtered&&(dimensions.size||baseline))validateView(trial,{});
+}:undefined;
+if(version)ledger.push(version,updates,review);else ledger.update(updates,review);
 }
-write();Object.assign(values,locals);
+write();Object.assign(values,clone(locals));
 }
 function log(type,id){append(events,{type,id,chapter:names[chapter],time:start[chapter]+elapsed});}
 function nextChapter(c){
@@ -1890,7 +1913,7 @@ const c=chapters[i];
 if(!c||!Number.isFinite(at)||at<0||at>c.duration)fail('RANGE','Invalid chapter time');
 const batch=Object.fromEntries(entries(c.set??{}).filter(([k])=>!claims.has(k)));
 apply(batch,'auto');
-chapter=i;elapsed=at;blocked=false;selected=null;focus=c.focus??null;
+chapter=i;elapsed=at;blocked=false;selected=null;focus=c.focus??null;issue=null;
 if(!automatic)io.seekStory(start[i]+at);
 if(c.clearFilter)filter={};
 log('enter',c.id);sync();
@@ -1904,7 +1927,10 @@ while(remaining>0){
 const c=chapters[chapter],old=elapsed;
 const delta=Math.min(remaining,c.duration-elapsed);
 remaining-=delta;elapsed+=delta;
+let target;
+try{
 for(const cue of c.cues??[])if(cue.at>old&&cue.at<=elapsed){
+target=cue.id;
 if(cue.set)apply(Object.fromEntries(entries(cue.set).filter(([k])=>!claims.has(k))),'auto');
 log('cue',cue.id);revision++;
 }
@@ -1913,15 +1939,23 @@ elapsed=c.duration;revision++;
 if(c.wait){blocked=true;break;}
 const jump=c.when&&props()[c.when.control]===c.when.equals?c.when.then:c.next;
 if(!jump&&!spec.loop&&chapter===names.length-1){paused=true;break;}
-enter(jump?index(jump):(chapter+1)%names.length,0,true);
+const next=jump?index(jump):(chapter+1)%names.length;
+target=names[next];enter(next,0,true);
+}catch(e){
+
+
+paused=true;revision++;
+issue={target,step,code:e.code??'AUTO',reason:e.message};
+log('rejected',target);break;
+}
 }
 io.advance(dt,before-remaining);
 if(before>0&&elapsed<before)io.seekStory(start[chapter]+elapsed);
 sync();
 }
 function capture(){
-return {version:1,branch,chapter,elapsed,sim,speed,paused,blocked,step,
-view:clone({values,focus,selected,filter,overrides,events}),data:ledger?.snapshot(),inputs:io.save(),machine:bridge?.save()};
+return {version:1,branch,chapter,elapsed,sim,speed,paused,blocked,step,baseline,
+view:clone({values,focus,selected,filter,overrides,events,issue}),data:ledger?.snapshot(),inputs:io.save(),machine:bridge?.save()};
 }
 function load(s,target=s.branch){
 if(s.version!==1)fail('VERSION','Incompatible snapshot');
@@ -1933,9 +1967,9 @@ else ledger=ledger.fork(target,s.data);
 bridge?.restore(s.machine);
 io.restore(s.inputs);claims.clear();grants.clear();
 ({chapter,elapsed,sim,speed,paused,blocked,step}=s);
-({values,focus,selected,filter,overrides}=v);
+({values,focus,selected,filter,overrides,issue}=v);
 events.splice(0,events.length,...v.events);
-extension?.reset();branch=target;generation++;sync();
+extension?.reset();baseline=s.baseline;branch=target;generation++;sync();
 }
 function mark(k){
 requireId(k);
@@ -1949,7 +1983,7 @@ const state=get(branches,target);branches.set(branch,capture());branches.delete(
 load(state);
 }
 const state=()=>({version:spec.version??1,protocol:1,revision,generation,branch,step,chapter:names[chapter],...clock(),speed,blocked,
-selected,focus,filter:{...filter},values:props(),outputs:io.api.read(),owners:owners(),overrides:clone(overrides),
+selected,focus,filter:{...filter},values:props(),outputs:io.api.read(),owners:owners(),overrides:clone(overrides),issue:clone(issue),
 marks:[...marks.keys()],branches:[branch,...branches.keys()],grants:[...grants],
 tracks:Object.fromEntries([...trackControls].map(k=>[k,io.api.status(k).track])),
 source:ledger?.source,dataVersion:ledger?.version,totals:ledger?.totals(filter),
@@ -1962,6 +1996,11 @@ function setFocus(k){
 if(k!==null&&(!valid(k)||!objects[k]))fail('OBJECT','Unknown object '+k);
 focus=k;
 }
+function reconcileSelection(){
+if(selected==null||!ledger||own(objects,selected))return;
+const text=Object.keys(spec.ledger.columns).filter(k=>spec.ledger.columns[k].type==='text');
+if(!ledger.rows({where:filter}).some(row=>text.some(k=>row[k]===selected)))selected=null;
+}
 const actions=['pause','resume','next','back','jump','speed','claim','release','grant','revoke','set','update','disconnect','select','focus','filter','save','restore','forget','fork','switch','drop','reset','cancel','object'];
 const cancelled=new Set();
 if(spec.extension)actions.push('extend','rollback');
@@ -1973,7 +2012,7 @@ switch(action){
 case 'pause':paused=true;break;
 case 'resume':
 if(blocked||elapsed>=chapters[chapter].duration)enter(nextChapter(chapters[chapter]));
-paused=false;break;
+paused=false;issue=null;break;
 case 'next':enter(nextChapter(chapters[chapter]));break;
 case 'back':enter((chapter+names.length-1)%names.length);break;
 case 'jump':enter(index(key),m.at??0);break;
@@ -2000,30 +2039,33 @@ claims.delete(key);break;
 case 'set':case 'update':
 if(!changes&&!m.data)fail('TYPE','Expected change list');
 apply(changes??{},source,units,m.data,m.sourceVersion);
-if(m.data?.remove?.includes(selected))selected=null;
+if(m.data)reconcileSelection();
 break;
 case 'disconnect':if(!ledger)fail('NO_DATA','No feed');ledger.disconnect();break;
 case 'focus':setFocus(key);break;
 case 'select':
 if(key!==null&&(typeof key!=='string'||key.length>256))fail('OBJECT','Invalid selection');
+if(changes)apply(changes,source,units);
 selected=key;break;
 case 'object':{
 if(!valid(key)||!objects[key])fail('OBJECT','Unknown object '+key);
 if(!changes||typeof changes!=='object')fail('TYPE','Object changes missing');
 const fields={visible:'bool',opacity:'f32',position:'vec2',angle:'f32',scale:'f32',text:'text',type:'text'};
 for(const [k,v] of entries(changes)){
-if(!own(fields,k))fail('FIELD','Unsupported object property '+k);
-if(k==='type'&&(!spec.chartTypes?.includes(v)||objects[key].kind!=='chart'))fail('FIELD','Unsupported chart');
+if(!own(fields,k)||!objects[key].writable?.includes(k))fail('FIELD','Unsupported property '+key+'.'+k+'; check writable and controls');
+if(k==='type'&&!objects[key].chartTypes?.includes(v))fail('FIELD','Unsupported chart mapping for '+key+'; choose '+objects[key].chartTypes?.join(', '));
 validate(k,{type:fields[k],...k==='opacity'?{min:0,max:1}:k==='scale'?{min:0.001,max:100}:{}},v);
 }
 overrides[key]={...overrides[key],...clone(changes)};break;
 }
 case 'filter':
 if(!ledger)fail('NO_DATA','No dataset');
-ledger.totals(value);filter={...value};selected=null;break;
-case 'save':mark(key);break;
+validateView(ledger,value);filter={...value};
+reconcileSelection();
+break;
+case 'save':if(key==='start')fail('RESERVED','start is the immutable initial state');mark(key);break;
 case 'restore':case 'reset':{
-const s=get(marks,action==='reset'?'start':key);load(s);branches.clear();baseline=null;break;
+const s=get(marks,action==='reset'?'start':key);load(s);branches.clear();break;
 }
 case 'forget':if(key==='start'||!marks.delete(key))fail('MISSING','Unknown or reserved point');break;
 case 'fork':{
@@ -2031,8 +2073,8 @@ requireId(key);
 if(key===branch||branches.has(key)||branches.size>=8)fail('BRANCH','Choose a new branch, limit 8');
 const s=m.from?get(marks,m.from):capture();
 branches.set(branch,capture());
-if(ledger)baseline=ledger.fork('__reference_'+(++serial),s.data);
-load(s,key);break;
+const comparison=ledger?.fork('__reference_'+(++serial),s.data);
+load(s,key);baseline=comparison;break;
 }
 case 'switch':swap(key);break;
 case 'drop':if(!branches.delete(key))fail('MISSING','Unknown or active branch');if(!branches.size)baseline=null;break;
@@ -2043,7 +2085,7 @@ if(cancelled.size>=1024)fail('LIMIT','Cancellation limit');
 cancelled.add(key);break;
 case 'extend':fail('PROTOCOL','Use the asynchronous extend method');break;
 case 'rollback':
-extension?.rollback();generation++;grants.clear();break;
+extension?.rollback();revokeTemporary();break;
 }
 sync();revision++;
 }
@@ -2063,17 +2105,45 @@ result={status:'applied',values:props(),totals:ledger?.totals(filter),point:m.ac
 }catch(e){result={status:e.code==='CANCELLED'?'cancelled':'rejected',code:e.code??'INVALID',reason:e.message};}
 Object.assign(result,{id:m?.id,branch,generation,revision,step,elapsedMs:performance.now()-started});
 if(!duplicate&&typeof m?.id==='string'&&!ids.has(m.id)){
-if(ids.size>=2048)ids.delete(ids.keys().next().value);ids.set(m.id,result);
+if(ids.size>=2048)ids.delete(ids.keys().next().value);ids.set(m.id,clone(result));
 }
 append(audit,{request:clone(m),result:clone(result)});
-if(result.status==='applied')observer?.();
+if(result.status==='applied'){observer?.();notify('command',m.id);}
 return result;
 }
 function send(action,args={}){
 const units=Object.fromEntries(Object.keys(args.changes??{}).map(k=>[k,controls[k]?.unit]));
 return command({source:'user',id:'ui-'+(++serial),branch,generation,revision,action,expires:Date.now()+60000,units,...args});
 }
-const api=Object.freeze({describe:inspect,state,command,read:io.api.read,schema:io.api.schema,
+function subscribe(paths,callback){
+if(!alive||!Array.isArray(paths)||!paths.length||paths.length>64||typeof callback!=='function')fail('SUBSCRIBE','Supply 1–64 public state paths and a callback');
+const access=paths.map(path=>{
+if(typeof path!=='string')fail('SUBSCRIBE','Invalid path');
+const parts=path.split('.');
+return s=>parts.reduce((v,k)=>v!=null&&own(v,k)?v[k]:undefined,s);
+});
+const sample=s=>Object.fromEntries(access.map((get,i)=>[paths[i],get(s)]));
+const item={sample,callback,last:sample(state())};
+if(Object.values(item.last).includes(undefined))fail('SUBSCRIBE','Unknown or unavailable state path');
+subscriptions.add(item);
+return ()=>subscriptions.delete(item);
+}
+function notify(origin='frame',id){
+if(!subscriptions.size)return;
+const s=state();
+for(const item of subscriptions){
+const current=item.sample(s),previous=item.last;
+if(JSON.stringify(previous)===JSON.stringify(current))continue;
+item.last=current;
+const change=clone({origin,id,previous,current,branch,generation,revision,step});
+queueMicrotask(()=>{
+if(alive&&generation===change.generation&&subscriptions.has(item)){
+try{item.callback(change);}catch(e){console.warn('State subscriber failed',e.message);}
+}
+});
+}
+}
+const api=Object.freeze({describe:inspect,state,command,subscribe,read:io.api.read,schema:io.api.schema,
 result:id=>clone(ids.get(id)),history:()=>clone(audit),events:()=>clone(events),
 query({op='totals',key,where=filter,sort,desc}={}){
 if(!ledger)fail('NO_DATA','No ledger');
@@ -2083,9 +2153,17 @@ if(op==='groups')return ledger.groups(key,where);
 if(op==='trace')return ledger.trace(key,where);
 fail('QUERY','Unknown query');
 }});
+function revokeTemporary(){
+generation++;grants.clear();
+for(const [k,a] of claims)if(a==='ai'){
+if(controls[k].domain==='input')io.api.release(k,a);
+claims.delete(k);
+}
+}
 enter(0);mark('start');
 return {api,send,spec,clock,advance,get ledger(){return ledger;},get revision(){return revision;},
 get chapter(){return chapters[chapter];},get rate(){return speed;},
+readInputs(keys){const v=io.inputs();return keys.map(k=>v[k]);},
 accepts:t=>alive&&t.generation===generation&&t.revision===revision&&t.branch===branch,
 attach(slot){extension=slot;},
 reserve(id){
@@ -2094,16 +2172,10 @@ if(reserved.size>=1024)reserved.delete(reserved.keys().next().value);
 reserved.add(id);return true;
 },
 permitted:(actor,op)=>actor==='user'||actor==='ai'&&(grants.has('*')||grants.has(op)),
-invalidate(){
-generation++;revision++;grants.clear();
-for(const [k,a] of claims)if(a==='ai'){
-if(controls[k].domain==='input')io.api.release(k,a);
-claims.delete(k);
-}
-},
+invalidate(){revokeTemporary();revision++;},
 setAspect(n){aspect=n;sync();},
 frameDelta(){const dt=sim-lastStep;lastStep=sim;return Math.max(0,Math.min(dt,0.25));},
-observe(f){observer=f;},destroy(){alive=false;observer=null;marks.clear();branches.clear();}};
+notify,observe(f){observer=f;},destroy(){alive=false;observer=null;subscriptions.clear();marks.clear();branches.clear();}};
 }
 
 
@@ -2134,7 +2206,7 @@ const media=spec.media?storyMedia(root,story):null;
 const extension=spec.extension?extensionSlot(root,story):null;
 if(extension)story.attach(extension);
 const typography=typeof createTypography==='function'?createTypography(root,spec):null;
-let rev=-1,current,buttons=[],updates=[],active,state,timer,layoutDirty=true;
+let rev=-1,current,buttons=[],updates=[],active,state,timer,layoutDirty=true,watch=[],watchInputs=[],previousSample;
 const setText=(x,v)=>{const s=String(v??'');if(x.textContent!==s)x.textContent=s;};
 const path=(obj,key)=>String(key).split('.').reduce((o,k)=>o&&Object.hasOwn(o,k)?o[k]:undefined,obj);
 const bind=v=>typeof v!=='string'?v:v.replace(/\{([\w.-]+)\}/g,(_,k)=>path(state,k)??'—');
@@ -2193,11 +2265,15 @@ if(dimension&&row?.[dimension]!=null)send('filter',{value:{...state.filter,[dime
 }
 };
 const chart=createChart(x,{onSelect:(key,row)=>{
-send('select',{key});
-if(n.select&&row&&row[n.select.field]!=null)send('set',{changes:{[n.select.control]:row[n.select.field]}});
+const args={key};
+if(n.select&&row&&row[n.select.field]!=null){
+const k=n.select.control,v=row[n.select.field],f=spec.controls[k];
+args.changes={[k]:typeof v==='string'&&v.trim()&&['i32','f32'].includes(f.type)?Number(v):v};
+}
+if(!send('select',args))chart.select(chart.snapshot().points.some(p=>p.key===state.selected)?state.selected:null);
 },onDrill:drill});
 charts.set(n.id,chart);
-let prior;
+let prior,invalid;
 updates.push(()=>{
 const type=state.overrides[n.id]?.type??n.type;
 const group=n.drill?.find(k=>!Object.hasOwn(state.filter,k))??n.group;
@@ -2209,10 +2285,15 @@ rows=(group?api.query({op:'groups',key:group}):api.query({op:'rows',sort:n.sort,
 }));
 }else rows=rows.map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,datum(v)])));
 const sig=JSON.stringify([type,rows]);
+if(invalid===sig)return;
 if(prior!==sig){
-chart.update({...n,type,theme:spec.theme,rows,title:bind(n.title),duration:prior?n.duration??.4:0});
+try{chart.update({...n,type,theme:spec.theme,rows,title:bind(n.title),duration:prior?n.duration??.4:0});}
+catch(e){
+invalid=sig;x.dataset.error=e.message;show(n.id+' · '+e.message);return;
+}
 prior=sig;
 }
+if(invalid){invalid=null;delete x.dataset.error;}
 chart.select(rows.some(r=>r.key===state.selected)?state.selected:null);
 });
 }
@@ -2224,7 +2305,7 @@ a.id='field-'+n.id;l.htmlFor=a.id;
 a.type=f.type==='bool'?'checkbox':f.type==='text'?'text':'range';
 a.min=n.min??f.min??0;a.max=n.max??f.max??100;a.step=n.step??f.step??1;
 const get=()=>f.type==='bool'?a.checked:['text','integer','percent','decimal'].includes(f.type)?a.value:a.valueAsNumber;
-a.oninput=()=>{if(state.owners[k]!=='user'&&!send('claim',{key:k}))return;send('set',{changes:{[k]:get()}});};
+a.oninput=()=>{const value=get();if(state.owners[k]!=='user'&&!send('claim',{key:k}))return;send('set',{changes:{[k]:value}});};
 a.onchange=()=>{if(state.owners[k]==='user')send('release',{key:k});};
 updates.push(()=>{
 if(a.type==='checkbox')a.checked=state.values[k];else a.value=state.values[k];
@@ -2248,11 +2329,11 @@ if(n.color)x.style.color=n.color;
 updates.push(()=>{
 const o=state.overrides[n.id]??{};
 x.hidden=!(o.visible??n.visible??true)||!!(n.if&&path(state,n.if)!==(n.equals??true));
-if(o.opacity!=null)x.style.opacity=o.opacity;
+x.style.opacity=o.opacity??'';
 const pos=o.position??n.position;
-if(pos)x.style.translate=pos[0]+'px '+pos[1]+'px';
-if(o.angle!=null)x.style.rotate=o.angle+'deg';
-if(o.scale!=null)x.style.scale=o.scale;
+x.style.translate=pos?pos[0]+'px '+pos[1]+'px':'';
+x.style.rotate=o.angle!=null?o.angle+'deg':'';
+x.style.scale=o.scale??'';
 });
 const live=(target,v)=>updates.push(()=>setText(target,bind(v)));
 switch(n.kind){
@@ -2295,7 +2376,7 @@ break;
 }
 default:{
 if(n.kind==='text'&&(n.rich||n.path||n.flow||n.motion||n.vertical)){
-updates.push(typography.mount(x,n,bind));break;
+updates.push(typography.mount(x,n,bind,k=>path(state,k)));break;
 }
 const tag=n.level===2?'h2':n.level===3?'h3':'p';
 const p=el(x,tag);
@@ -2323,12 +2404,17 @@ const i=chapters.indexOf(c);
 setText(count,pad(i+1)+' / '+pad(chapters.length));setText(position,c.label??(c.layout==='stage'?c.title:''));
 buttons.forEach((b,j)=>{b.setAttribute('aria-current',i===j?'true':'false');slices[j].style.setProperty('--fill',j<i?1:0);});
 current=c;layoutDirty=true;
+const source=JSON.stringify(c);
+watch=Object.entries(api.schema).filter(([name,field])=>field.mode==='output'&&source.includes('outputs.'+name)).map(([name])=>name);
+watchInputs=Object.entries(spec.controls).filter(([name,f])=>source.includes('values.'+name)&&(f.bind||spec.tracks?.some(t=>t.control===name))).map(([name])=>name);
+previousSample=null;
 }
 function draw(){
 const c=story.chapter;
 if(c!==current)compose(c);
 const prev=state;
 state=api.state();
+if(state.issue&&state.issue.step!==prev?.issue?.step)show(state.issue.target+' · '+state.issue.reason);
 if(state.source&&state.source.status!=='embedded'){
 setText(tag,(state.source.status==='offline'?'离线快照':'在线数据')+' · '+state.source.id+' · '+state.source.asOf);
 head.hidden=false;head.classList.add('feed');
@@ -2353,6 +2439,10 @@ resize.observe(root);
 story.observe(draw);
 function frame(){
 extension?.frame();
+if(watch.length||watchInputs.length){
+const sample=JSON.stringify([watch.length&&api.read(...watch),watchInputs.length&&story.readInputs(watchInputs)]);
+if(sample!==previousSample){rev=-1;previousSample=sample;}
+}
 if(rev!==story.revision||layoutDirty)draw();
 const t=clock();
 if(!t.paused||t.progress===0)slices[t.index].style.setProperty('--fill',Math.max(.12,t.progress));
@@ -2360,6 +2450,7 @@ const dt=story.frameDelta();
 media?.frame();
 typography?.frame(t);
 for(const chart of charts.values())chart.frame(dt);
+story.notify();
 }
 return {frame,api:{...media?.api,...extension?.api,chart:id=>charts.get(id)?.snapshot(),diagnose:()=>typography?.diagnose()??[]},
 destroy(){story.observe(null);media?.destroy();extension?.destroy();clearTimeout(timer);abort.abort();resize.disconnect();
@@ -2530,8 +2621,8 @@ if(prog.meta.presentation){
 prog.storyView?.destroy();prog.story?.destroy();
 const [from,to]=prog.meta.rewind,mem=new Uint8Array(prog.mem.buffer,from,to-from),spec=prog.meta.presentation;
 const bridge={
-save:()=>({state:mem.slice(),queue:structuredClone(queue),clock}),
-restore:s=>{mem.set(s.state);queue=structuredClone(s.queue);clock=s.clock;acc=0;R?.redraw();}
+save:()=>({state:mem.slice(),queue:structuredClone(queue),clock,pointer:capturedPoint()}),
+restore:s=>{mem.set(s.state);queue=structuredClone(s.queue);restoreCapture(s.pointer);clock=s.clock;acc=0;R?.redraw();}
 };
 const story=prog.story=createStory(spec,{io:prog.inputs,ledger:spec.ledger?createLedger(spec.ledger):null,bridge,validate:checkValue});
 const ui=prog.storyView=mountPresentation($('stage'),story);
@@ -2558,7 +2649,7 @@ $('trap').hidden = false; $('trapmsg').textContent = stopped; return false;
 }
 }
 const deliver = () => { for (const [f, ...a] of queue) guard(() => prog.X[f](...a)); queue = []; };
-const tick = () => { /*story:start*/if(prog.story)prog.story.advance(prog.meta.tick);else /*story:end*/prog.inputs?.advance(prog.meta.tick);deliver(); if (guard(() => prog.X.tick())) clock += prog.meta.tick; drain(); };
+const tick = () => { /*story:start*/if(prog.story){if(!guard(()=>prog.story.advance(prog.meta.tick)))return;}else /*story:end*/prog.inputs?.advance(prog.meta.tick);deliver(); if (guard(() => prog.X.tick())) clock += prog.meta.tick; drain(); };
 function frame(alpha,prepared=false) {
 if (stopped) return false;
 if (!prepared && !guard(() => prog.X.view(alpha, canvas.width, canvas.height))) return false;
@@ -2582,24 +2673,59 @@ for (const line of drainCommands(i32, f32, L, prog.meta.strings, draw ? layer : 
 
 const pt = e => { const b = canvas.getBoundingClientRect(), k = 2 / b.height; return [(e.clientX - b.left - b.width / 2) * k, -(e.clientY - b.top - b.height / 2) * k, k]; }; let prev = null;
 const point = (kind, e, dy = 0) => { const [x, y] = pt(e), d = kind === 0 && prev ? [x - prev[0], y - prev[1]] : [0, dy]; prev = [x, y]; queue.push(['pointer', kind, x, y, d[0], d[1], e.button ?? 0]); };
-let contact=null;
-addEventListener('pointermove',e=>{
-if(prog?.story&&(!e.isPrimary||e.target!==canvas&&!contact))return;
-if(e.pointerId===contact?.pointerId)contact=e;
-point(0,e);
-});
-canvas.addEventListener('pointerdown',e=>{
-if(prog?.story&&(!e.isPrimary||contact))return;
-contact=e;canvas.setPointerCapture(e.pointerId);point(1,e);
-});
-function finishPointer(e,cancel){
-if(prog?.story&&(!e||e.pointerId!==contact?.pointerId))return;
-if(e)point(2,cancel&&prog?.story?{clientX:e.clientX,clientY:e.clientY,button:-1}:e);
-contact=null;
+/*story:start*/
+
+
+const contacts=new Map();
+let primary=null,multi=false;
+function capturedPoint(){
+const active=contacts.get(primary);
+return active?pt(active).slice(0,2):null;
 }
-addEventListener('pointerup',e=>finishPointer(e,false));
-addEventListener('pointercancel',e=>finishPointer(e,true));
-addEventListener('blur',()=>{if(contact&&prog?.story)finishPointer(contact,true);});
+function restoreCapture(saved){
+for(const id of contacts.keys())if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
+contacts.clear();primary=null;prev=null;multi=false;
+if(saved)queue.push(['pointer',2,...saved,0,0,-1]);
+}
+function beginContact(e){
+if(contacts.has(e.pointerId))return;
+if(!contacts.size&&!e.isPrimary)return;
+canvas.setPointerCapture(e.pointerId);
+contacts.set(e.pointerId,e);
+if(contacts.size===1){
+primary=e.pointerId;multi=false;point(1,e);
+}else multi=true;
+}
+function moveContact(e){
+if(!contacts.has(e.pointerId)){
+if(!contacts.size&&e.isPrimary&&e.target===canvas)point(0,e);
+return;
+}
+const old=contacts.get(e.pointerId);
+contacts.set(e.pointerId,e);
+if(!multi){point(0,e);return;}
+if(contacts.size!==2||primary===null)return;
+const other=[...contacts.values()].find(p=>p.pointerId!==e.pointerId);
+if(e.pointerType!=='touch'||other.pointerType!=='touch')return;
+const distance=p=>Math.max(4,Math.hypot(p.clientX-other.clientX,p.clientY-other.clientY));
+const dy=Math.log(distance(old)/distance(e))*8;
+if(dy)point(3,{clientX:(e.clientX+other.clientX)/2,clientY:(e.clientY+other.clientY)/2},dy);
+}
+function endContact(e,cancel){
+if(!contacts.delete(e.pointerId))return;
+if(e.pointerId===primary){
+point(2,cancel||multi?{clientX:e.clientX,clientY:e.clientY,button:-1}:e);
+primary=null;
+}
+if(!contacts.size)multi=false;
+}
+canvas.addEventListener('lostpointercapture',e=>endContact(e,true));
+addEventListener('blur',()=>{for(const e of contacts.values())endContact(e,true);});
+/*story:end*/
+addEventListener('pointermove',e=>{ /*story:start*/if(prog?.story)return moveContact(e);/*story:end*/ point(0,e); });
+canvas.addEventListener('pointerdown',e=>{ /*story:start*/if(prog?.story)return beginContact(e);/*story:end*/ canvas.setPointerCapture(e.pointerId);point(1,e); });
+addEventListener('pointerup',e=>{ /*story:start*/if(prog?.story)return endContact(e,false);/*story:end*/ point(2,e); });
+addEventListener('pointercancel',e=>{ /*story:start*/if(prog?.story)return endContact(e,true);/*story:end*/ point(2,e); });
 canvas.addEventListener('wheel', e => { e.preventDefault(); point(3, e, e.deltaY / 100); }, { passive: false }); canvas.addEventListener('contextmenu', e => e.preventDefault());
 const key = down => e => { if (stopped && down && e.code === 'Enter') return restart(); const s = prog?.meta.keys[e.code]; if (s === undefined) return; e.preventDefault(); queue.push(['key', s, down]); };
 addEventListener('keydown', key(1)); addEventListener('keyup', key(0)); addEventListener('blur', () => { for (const s of Object.values(prog?.meta.keys ?? {})) queue.push(['key', s, 0]); }); $('restart').onclick = () => restart();
