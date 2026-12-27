@@ -7,7 +7,7 @@ const $ = id => document.getElementById(id), q = new URLSearchParams(location.se
 const t0 = performance.now(), dec = new TextDecoder(), manual = q.has('manual');
 const dims = q.get('size')?.match(/^(\d{1,4})x(\d{1,4})$/)?.slice(1).map(Number);
 const forced = dims?.every(n => n >= 4 && n <= 4096) && dims[0]*dims[1] <= 8294400 ? dims : null;
-let world;
+let world, bootFailed=false;
 let quality, density, vectorOnly, needsSize, request;
 let prog, R, queue = [], acc = 0, last = 0, stopped = null, clock = 0, running = false;
 
@@ -36,7 +36,8 @@ async function assets() {
 }
 function progress(zh,en) {
   const status=$('boot');
-  if(status) status.textContent=navigator.language.startsWith('zh') ? zh : en;
+  // A late GPU progress callback must not replace an earlier load error.
+  if(status&&!bootFailed) status.textContent=navigator.language.startsWith('zh') ? zh : en;
 }
 // Only the finest level is optional. Coarser levels are always present,
 // even on a failed HTTP request or while decompressing an offline page.
@@ -254,6 +255,9 @@ async function boot() { // fresh memory; also the recovery path after a trap
 async function gpu(warm) {
   if (vectorOnly) return;
   R = await createRenderer(canvas, prog, prog.files, async info => {
+    // Releasing a failed prewarm device is intentional. Retrying here
+    // would run the same invalid program and overwrite its diagnostic.
+    if(bootFailed)return;
     console.warn('GPU device lost, rebuilding:', info.message);
     /*dev*/ wl.lost++;
     await gpu();
@@ -451,5 +455,6 @@ const wl = window.wl = {
   /*dev:end*/
 };
 load().catch(e => {
+  bootFailed=true;
   if(typeof prewarm!=='undefined' && prewarm)prewarm.then(({dev})=>dev.destroy(),()=>{});
   console.error(e); $('boot').textContent = e.message; $('boot').className = 'err'; });

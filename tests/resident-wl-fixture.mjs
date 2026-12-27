@@ -37,7 +37,7 @@ export async function routeServer(program,delayMs=0) {
     else send();
   });
   await new Promise((ok,fail)=>server.once('error',fail).listen(0,'127.0.0.1',ok));
-  return {pages,files,requests,held,bad,
+  return {port:server.address().port,pages,files,requests,held,bad,
     unblock(){
       held.clear();
       for(const x of pending.splice(0))x.send();

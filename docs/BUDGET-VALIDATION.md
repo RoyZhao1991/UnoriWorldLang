@@ -87,10 +87,12 @@ node tests/budget-wl-device.mjs compare machine-A.json machine-B.json
 - 10.03 把目标设为 1 毫秒以触发反馈，使用实际帧观测，第一档从 512 降至 384 个实例，关闭后恢复为 512。完整多档滞回由 Node 的控制输入验证。
 - 10.05 四个检查点的 1152 个整数分别与闭式参考完全一致。按 R 重放后，四幅画面的 RGB 通道最大偏差均为 0 码。第 12000 步的位置和为 18697165，加权余数为 8397364，速度和为 16741281。
 
-### 600 帧同步计时
+### 同机短测和连续绘制
 
-在同一台 M4 上复测，固定 320 × 180，四个检查点重放一致。600 次同步单帧的中位数为 1.6 毫秒，P95 为 2.6 毫秒，P99 为 3.1 毫秒。[逐帧计时和画面](../evidence/budget-wl-timed.json) 只记作一台实体设备的结果。
+在同一台 M4 上复测，固定 320 × 180，四个检查点重放一致。[600 次同步单帧](../evidence/budget-wl-timed.json)的中位数为 1.7 毫秒，P95 为 3.8 毫秒，P99 为 4.0 毫秒。[12,000 次同步单帧](../evidence/budget-wl-12000.json)的中位数为 1.7 毫秒，P95 为 3.0 毫秒，P99 为 3.5 毫秒。两轮均另预热 12 帧。[同机构建与检查点对照](../evidence/budget-wl-same-device.json)核对构建摘要、四次状态和全图 RGB。两轮的每个检查点最大通道差为 0。计时期间逐帧等 GPU 完成，不逐帧读回图像。未测显示器刷新、热稳态和数小时持续运行。
 
 ```sh
 FRAMES=600 node tests/budget-wl-device.mjs capture M4-Metal-3-current --exercise > timed.json
+FRAMES=12000 node tests/budget-wl-device.mjs capture M4-Metal-3-long > long.json
+node tests/budget-wl-device.mjs compare timed.json long.json
 ```

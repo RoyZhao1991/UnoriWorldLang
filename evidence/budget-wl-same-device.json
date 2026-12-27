@@ -1,0 +1,66 @@
+{
+  "labels": [
+    "M4-Metal-3-current",
+    "M4-Metal-3-long"
+  ],
+  "adapters": [
+    {
+      "vendor": "apple",
+      "architecture": "metal-3",
+      "description": "",
+      "fallback": false
+    },
+    {
+      "vendor": "apple",
+      "architecture": "metal-3",
+      "description": "",
+      "fallback": false
+    }
+  ],
+  "differences": [
+    {
+      "step": 1,
+      "meanAbs": 0,
+      "pctOver16": 0,
+      "max": 0,
+      "psnr": null
+    },
+    {
+      "step": 60,
+      "meanAbs": 0,
+      "pctOver16": 0,
+      "max": 0,
+      "psnr": null
+    },
+    {
+      "step": 1200,
+      "meanAbs": 0,
+      "pctOver16": 0,
+      "max": 0,
+      "psnr": null
+    },
+    {
+      "step": 12000,
+      "meanAbs": 0,
+      "pctOver16": 0,
+      "max": 0,
+      "psnr": null
+    }
+  ],
+  "timings": [
+    {
+      "frames": 600,
+      "medianMs": 1.699999988079071,
+      "p95Ms": 3.799999952316284,
+      "p99Ms": 4
+    },
+    {
+      "frames": 12000,
+      "medianMs": 1.699999988079071,
+      "p95Ms": 3,
+      "p99Ms": 3.5
+    }
+  ],
+  "visualPass": true,
+  "physicalDevices": "Requires independent confirmation of the machines used"
+}

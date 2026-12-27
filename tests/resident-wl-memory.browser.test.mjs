@@ -36,7 +36,15 @@ test('03.08 live WL receives real patch, texture and indexed geometry allocation
   assert.deepEqual([...result.errors,...p.errors()],[]);
   const tooSmall=accounting.replace('geometryHostBytes:1048576','geometryHostBytes:'+(host-1));
   server.pages.set('small',webPage(compile(mem,{...src(tooSmall),portable:true})));
-  await assert.rejects(server.open(b,'small'),new RegExp('requires '+host+' host bytes, geometryHostBytes limit '+(host-1)));
+  const budgetError=new RegExp('requires '+host+' host bytes, geometryHostBytes limit '+(host-1));
+  const rejected=await b.page('http://127.0.0.1:'+server.port+'/small?size=640x360&manual=1');
+  await assert.rejects(rejected.ready(),budgetError);
+  // A failed prewarm destroys its device. Wait for the device-loss
+  // notification and the next browser tasks before checking the message.
+  await rejected.ev('new Promise(done=>setTimeout(()=>done(true),200))');
+  assert.match(await rejected.ev('document.getElementById("boot").textContent'),budgetError);
+  assert.deepEqual(await rejected.ev('[wl.ready,wl.lost,wl.recovered]'),[false,0,0]);
+  assert.equal(rejected.log.some(row=>row.text.includes('GPU device lost, rebuilding')),false);
 });
 
 test('03.08 detail pending excludes a cancelled page, a failed page and an earlier attempt after retry',async t=>{
