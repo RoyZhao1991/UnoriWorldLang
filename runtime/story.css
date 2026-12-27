@@ -27,7 +27,7 @@
 #story .intro{max-width:79em;display:flex;flex-direction:column;gap:1.6vh}
 #story .kicker,#story .eyebrow{font-weight:620;font-size:.88em;letter-spacing:.12em;color:var(--accent);line-height:1.4}
 #story h1{font-weight:650;font-size:clamp(32px,min(4vw,7.25vh),82px);line-height:1.2;letter-spacing:-.035em;white-space:pre-line;text-wrap:balance}
-#story .intro p{font-size:1.09em;color:var(--muted);max-width:56em;white-space:pre-line;text-wrap:pretty;line-height:1.72}
+#story .intro p{font-size:1.09em;color:var(--muted);max-width:56em;white-space:pre-line;text-wrap:wrap;line-height:1.72}
 #story .hero h1{font-size:min(7vw,13vh);letter-spacing:-.04em}
 #story .hero .intro{max-width:74vw;gap:2.8vh}
 #story .hero .intro p{max-width:38em;font-size:1.23em}

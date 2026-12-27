@@ -2,6 +2,7 @@ use s from "std/stock"
 use form from "std/form"
 use m from "std/motion"
 use morph from "std/morph"
+use mech from "std/mechanics"
 use n from "std/noise"
 use art from "./targets.wl"
 use lens from "./optics.wl"
@@ -14,6 +15,8 @@ input shell:i32=0
 input pull:f32=1.0
 input mass:f32=1.2
 input damping:f32=7.0
+input gravity:f32=0.0
+input snapRadius:f32=0.0
 input nearField:i32=92
 input midField:i32=84
 input farField:i32=73
@@ -29,10 +32,11 @@ presentation {
     reverseTitle:{label:"交换标题"}, shell:{label:"镜身材质",min:0,max:2},
     pull:{label:"拆解距离",min:0.15,max:1.25}, budget:{min:128,max:1536},
     nearField:{label:"中心",min:1,max:100}, midField:{label:"中间",min:1,max:100}, farField:{label:"边缘",min:1,max:100},
-    mass:{label:"字重",min:0.25,max:8}, damping:{label:"阻尼",min:0.2,max:24}
+    mass:{label:"字重",min:0.25,max:8}, damping:{label:"阻尼",min:0.2,max:24},
+    gravity:{label:"文字重力",min:0,max:30,unit:"m/s²"},snapRadius:{label:"吸附距离",min:0,max:0.1,unit:"m"}
   },
   objects:[
-    {id:"title",kind:"text",controls:["reverseTitle","mass","damping"]},
+    {id:"title",kind:"text",controls:["reverseTitle","mass","damping","gravity","snapRadius"]},
     {id:"objective",kind:"model",controls:["pull","shell"]},
     {id:"resolution",kind:"chart",controls:["nearField","midField","farField"]}
   ],
@@ -112,7 +116,9 @@ on tick(dt){
   held=drag==1
   let k=if held{940.0}else{51.0}
   let damp=if held{43.0}else{damping}
-  letter=morph.spring(letter,if held{grab}else{vec3(0.0)},max(0.25,mass),k,max(0.2,damp),dt)
+  let aim=if held{vec3(mech.snap(grab.x,0.25,snapRadius),mech.snap(grab.y,0.25,snapRadius),0.0)}else{vec3(0.0)}
+  letter=m.Point{pos:letter.pos,velocity:letter.velocity-vec3(0.0,gravity*dt,0.0)}
+  letter=morph.spring(letter,aim,max(0.25,mass),k,max(0.2,damp),dt)
   letter=morph.collide(letter,vec3(0.0,1.0,0.0),-0.58,0.38)
   lettering=letter.pos
   speed=letter.velocity

@@ -15,7 +15,7 @@ export function headless(c){
   const spec=meta.presentation,[from,to]=meta.rewind,mem=new Uint8Array(buf,from,to-from);
   const story=createStory(spec,{io,validate:checkValue,ledger:spec.ledger?createLedger(spec.ledger):null,
     bridge:{save:()=>mem.slice(),restore:bytes=>mem.set(bytes)}});
-  return {story,step(n){for(let i=0;i<n;i++){story.advance(meta.tick);X.tick();}}};
+  return {story,step(n){for(let i=0;i<n;i++){story.advance(meta.tick);X.tick();story.notify();}}};
 }
 export function author(file,{read=defaultRead}={}){
   const diags=new Diags(),src=read(file);

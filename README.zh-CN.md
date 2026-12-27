@@ -1,5 +1,7 @@
 # UnoriWorldLang
 
+[演示研发与验收](docs/story/STATUS.md) · [演示语言](docs/story/API.md) · [创作 Skill](.agents/skills/worldlang-story/SKILL.md) · [现场协议](docs/story/HOST.md) · [经营推演](examples/annual/main.wl)
+
 [English](README.md) · [语言参考](docs/LANGUAGE.md) · [实测报告](REPORT.md) · [Apache-2.0](LICENSE)
 
 **UnoriWorldLang 是一门为 AI 创作三维交互世界而设计的编程语言。** 用 `.wl` 描述场景、材质、运动和交互，编译器将它们打包成一个使用 WebAssembly 和 WebGPU 的 HTML 文件。接收者用浏览器就能离线演示和交互，无需安装沧循、登录账号、连接服务器或调用模型。

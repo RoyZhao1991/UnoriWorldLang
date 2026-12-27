@@ -166,3 +166,23 @@ test('01-A2 all pieces separate and restore the same geometry, counters and mate
   assert.deepEqual(counters(after),counters(before));
   assert.deepEqual(at(.48),assembled);
 });
+test('01.04.04 + 05.02.04 letter drag snaps in range, detaches, falls, bounces and returns',t=>{
+ const p=instantiate(code);p.init();
+ const {api}=ports(p),step=n=>{for(let i=0;i<n;i++)p.tick();return api.read()};
+ api.write({chapter:1,progress:.43,snapRadius:.04});
+ p.pointer(1,0,0,0,0,0);
+ p.pointer(0,.23/1.69,.27/1.69,.23/1.69,.27/1.69,0);
+ const a=step(80);near(a.lettering[0],.25);near(a.lettering[1],.25);
+ p.pointer(0,.32/1.69,.27/1.69,.09/1.69,0,0);
+ const b=step(80);near(b.lettering[0],.32);near(b.lettering[1],.25);
+ p.pointer(2,0,0,0,0,0);api.write({gravity:9.81,mass:5,damping:1});
+ let old=b,bounce;
+ for(let i=0;i<90;i++){
+   const s=step(1);assert.ok(s.lettering[1]>=-.580001);
+   if(old.speed[1]<0&&s.speed[1]>0&&s.lettering[1]<-.5799){bounce=[old.speed[1],s.speed[1]];break;}
+   old=s;
+ }
+ assert.ok(bounce);api.write({gravity:0,mass:1,damping:8});
+ const end=step(300);near(end.lettering[0],0);near(end.lettering[1],0);
+ t.diagnostic(JSON.stringify({aligned:a.lettering,released:b.lettering,bounce,returned:end.lettering}));
+});

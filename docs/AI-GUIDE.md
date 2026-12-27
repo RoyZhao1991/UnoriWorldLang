@@ -1,5 +1,7 @@
 # UnoriWorldLang 使用手册 · 从任务找到零件
 
+创作分章节演示时，先读 [创作 Skill](../.agents/skills/worldlang-story/SKILL.md) 和 [演示参考](story/API.md)。公开端口见 [宿主协议](story/HOST.md)。先用 catalog 确认签名，再用 refs 确定局部影响，check 与 contract 验证修复，web --release --verify --gpu-check 交付离线 HTML。纯矢量作品无需 WebGPU。
+
 适合让编程智能体在已有仓库里新建或修改一个交互场景。开发机需要 Node.js 22 或更高版本。接收者只需要用支持 WebGPU 的浏览器打开 HTML。
 
 **沿线摆放与运动**　用 `node wl.mjs catalog 路线 --json` 找到 `std/route`。只写一条 XZ 中线，几何、相机、移动物体、小地图都可从它取样。输入四个相邻控制点，参数从 0 到 1 走过中间两点。单位为米，局部负 Z 朝前，偏移正数靠右。

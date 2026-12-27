@@ -1,3 +1,9 @@
+/// 网格对齐。单位与 x 一致，半径不超过半个网格，非正值关闭吸附。
+pub fn snap(x:f32,spacing:f32,radius:f32)->f32 {
+  if spacing<=0.0 || radius<=0.0{return x}
+  let center=round(x/spacing)*spacing
+  return if abs(x-center)<=min(radius,0.5*spacing){center}else{x}
+}
 // Fixed-step prismatic or revolute joint. (position, velocity) may denote
 // metres and m/s, or radians and rad/s with inertia in place of mass.
 pub fn spring(s:vec2,goal:f32,mass:f32,stiffness:f32,damping:f32,accel:f32,dt:f32)->vec2 {

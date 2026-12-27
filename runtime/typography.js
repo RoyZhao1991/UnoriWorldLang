@@ -101,12 +101,13 @@ export function createTypography(root,spec={}) {
       run.units.push({el:part,index:i++,last:null});
     }
   }
-  function mount(x,n,bind) {
+  function mount(x,n,bind,lookup=()=>null) {
     const flow=n.flow??{};
+    const masks=[];
     const guide=n.path;
     const block=guide?pathLine(x,guide):node(x,n.level===2?'h2':n.level===3?'h3':'p');
     if(!guide) {
-      Object.assign(block.style,{margin:'0',lineBreak:'strict',overflowWrap:'anywhere',whiteSpace:'pre-wrap',textWrap:'pretty',
+      Object.assign(block.style,{margin:'0',lineBreak:'strict',overflowWrap:'anywhere',whiteSpace:'pre-wrap',textWrap:'wrap',
         textIndent:em(flow.indent??0),lineHeight:String(flow.leading??n.leading??1.7),
         textAlign:n.align??'start',columnGap:em(flow.gap??1.8),maxWidth:em(flow.width??'100%')});
       if(n.vertical){
@@ -118,9 +119,10 @@ export function createTypography(root,spec={}) {
       if(flow.balance)block.style.textWrap='balance';
       for(const a of flow.avoid??[]) {
         const zone=node(block,'span');
+        if(a.bounds)masks.push({zone,path:a.bounds,gap:a.margin??10});
         zone.dataset.reserve=a.id??'';
         const w=px(a.width??110),h=px(a.height??110);
-        Object.assign(zone.style,{display:'grid',placeItems:'center',float:a.side==='right'?'right':'left',
+        Object.assign(zone.style,{display:'grid',placeItems:'center',gridTemplate:'minmax(0,1fr) / minmax(0,1fr)',float:a.side==='right'?'right':'left',
           width:w,height:h,marginBlockStart:px(a.y??0),marginInline:px(a.x??0),
           shapeOutside:a.shape??'inset(0)',shapeMargin:px(a.margin??10),textIndent:'0',
           clipPath:a.shape??'none',backgroundColor:a.background??'transparent',color:a.color??'inherit'});
@@ -139,9 +141,14 @@ export function createTypography(root,spec={}) {
       if(motion?.target)Object.assign(el.style,{position:'relative',display:'inline-block',whiteSpace:'nowrap'});
       return {el,text:r.text,format:r.format,motion,svg:!!guide,units:[],value:null};
     });
-    const item={x,n,block,runs};
+    const item={x,n,block,runs,masks,lookup};
     entries.set(x,item);sizeChange.observe(x);
     return ()=>{
+      for(const m of masks){
+        const rect=lookup(m.path);
+        const signature=String(rect);
+        if(m.signature!==signature){m.signature=signature;dirty=true;}
+      }
       let changed=false;
       for(const run of runs){
         const source=bind(run.text);
@@ -176,13 +183,31 @@ export function createTypography(root,spec={}) {
   function refresh(item) {
     const {x,n,runs}=item;
     if(x.hidden)return;
+    // A vec4 output supplies the camera projection in normalized stage space.
+    // Reserve the nearer edge up to the far side of the object. A single
+    // native line breaker keeps punctuation, runs and hit boxes together.
+    for(const {zone,path,gap} of item.masks){
+      const r=item.lookup(path);
+      if(!Array.isArray(r)||r.length!==4||!r.every(Number.isFinite)){zone.hidden=true;zone.style.display='none';continue;}
+      const stage=box(root),b=box(item.block);
+      const left=stage.left+r[0]*stage.width-b.left,right=left+r[2]*stage.width;
+      const top=stage.top+r[1]*stage.height-b.top,bottom=top+r[3]*stage.height;
+      zone.hidden=right<=0||left>=b.width||bottom<=0||r[2]<=0||r[3]<=0;
+      zone.style.display=zone.hidden?'none':'grid';
+      if(zone.hidden)continue;
+      const onLeft=left+right<=b.width;
+      const width=Math.min(b.width,onLeft?right:b.width-left);
+      Object.assign(zone.style,{float:onLeft?'left':'right',height:px(Math.ceil(bottom)),
+        width:px(Math.ceil(width)),marginBlockStart:'0',marginInline:onLeft?'0 '+px(gap):px(gap)+' 0',marginBlockEnd:px(gap),
+        shapeOutside:'inset('+Math.max(0,Math.floor(top))+'px 0 0 0)'});
+    }
     for(const zone of item.block.querySelectorAll('[data-reserve]')){
       const id=zone.dataset.reserve;
       if(!id||zone.children.length)continue;
       const target=root.querySelector('[data-id="'+CSS.escape(id)+'"]');
       if(target && target!==x && !target.contains(zone) && !zone.contains(target)){
         zone.replaceChildren(target);
-        target.style.width='100%';target.style.height='100%';
+        Object.assign(target.style,{width:'100%',height:'100%',minWidth:'0',minHeight:'0'});
       }
     }
     if(item.previous) {

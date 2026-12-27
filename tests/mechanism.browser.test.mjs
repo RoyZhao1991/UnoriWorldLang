@@ -44,12 +44,14 @@ test('offline gearbox: depth, capture, cancellation, material, hand-off, branch,
   await ok('set',{changes:{rpm:0},units:{rpm:'rpm'}});
   await until('o.speeds[0]===0 && o.massKg>1.5');
   const base=await state();
+  await p.ev("window.observed=[];window.stopWatch=wl.io.subscribe(['outputs.captured','values.explode'],e=>observed.push(e));true");
   const cover=point(base.outputs.coverPoint);
   const rear=point(base.outputs.followerPoint);
   await p.mouse('mouseMoved',...cover);
   await until('o.hover===1 && o.behind===2');
   await down(cover);
   await until('o.captured===1');
+  assert.ok(await p.ev("observed.some(e=>e.origin==='frame'&&e.current['outputs.captured']===1)"));
   await p.mouse('mouseMoved',cover[0]-110,cover[1]+36,{buttons:1,button:'left'});
   await until('o.positions[0]>.72');
   const moved=await state();
@@ -65,10 +67,14 @@ test('offline gearbox: depth, capture, cancellation, material, hand-off, branch,
   await until('o.captured===0');
   await up(cover);
   assert.equal((await state()).outputs.actions,0);
+  await p.ev("window.ownerId=null;document.querySelector('canvas').addEventListener('gotpointercapture',e=>window.ownerId=e.pointerId,{once:true});true");
   await down(cover);
   await until('o.captured===1');
   await ok('save',{key:'duringDrag'});
-  await p.ev("document.querySelector('canvas').releasePointerCapture(1)");
+  // A down may only have scheduled capture. Move once to commit it.
+  await p.mouse('mouseMoved',cover[0]+1,cover[1],{buttons:1,button:'left'});
+  assert.ok(await p.until('ownerId!==null'));
+  await p.ev("document.querySelector('canvas').releasePointerCapture(ownerId)");
   await p.mouse('mouseMoved',cover[0]+2,cover[1]+1,{buttons:1,button:'left'});
   await until('o.captured===0');
   await up(cover);
@@ -107,6 +113,8 @@ test('offline gearbox: depth, capture, cancellation, material, hand-off, branch,
   await ok('save',{key:'maintenance'});
   const before=await state();
   await ok('resume');
+  assert.ok(await p.until("observed.some(e=>e.origin==='frame'&&e.previous['values.explode']!==e.current['values.explode'])"));
+  await p.ev('stopWatch();true');
   await until('s.chapter==="service"');
   await ok('pause');
   const directEvents=await p.ev('wl.io.events()');

@@ -120,3 +120,12 @@ test('object mutation targets only actual writable properties',()=>{
  assert.equal(send('object',{key:'camera',changes:{opacity:1}}).code,'FIELD');
  assert.equal(send('object',{key:'distribution',changes:{text:'bad'}}).code,'FIELD');assert.deepEqual(api.state(),s);
 });
+test('state subscribers receive changes for commands and advancing tracks, then unsubscribe',async()=>{
+ const {story:{api,send},step}=headless(compile(file));
+ const changes=[],stop=api.subscribe(['values.rise','values.dolly'],event=>changes.push(event));
+ const r=send('set',{changes:{rise:'13'}});
+ send('resume');step(1);await Promise.resolve();
+ assert.equal(changes.length,2);assert.equal(changes[0].id,r.id);assert.equal(changes[0].current['values.rise'],'13');
+ assert.equal(changes[1].origin,'frame');assert.ok(changes[1].current['values.dolly']>0);
+ stop();step(1);await Promise.resolve();assert.equal(changes.length,2);
+});

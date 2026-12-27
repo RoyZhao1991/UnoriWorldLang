@@ -1,5 +1,7 @@
 # UnoriWorldLang reference
 
+For the optional top-level presentation declaration, see the [syntax, types, defaults, units, contracts and migration guide](story/API.md) and [player protocol](story/HOST.md). Ordinary programs keep their existing entry points.
+
 UnoriWorldLang (`.wl`) describes a real-time 3D world: its geometry, materials, simulation, input, camera work and time.
 One source compiles to one self-contained WebAssembly file holding the logic, the generated WGSL shaders, mesh data, parametric surface functions, detail levels, and the spatial index.
 

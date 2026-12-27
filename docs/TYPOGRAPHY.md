@@ -49,3 +49,9 @@ node --test tests/typography.browser.test.mjs
 - 保持项目已有的 DOM、CSS 网格和 SVG 支持，原生换行、浮动避让、竖排和文本路径可直接测量最终字形位置。[Pretext](https://github.com/chenglou/pretext) 的文本测量与预测排版可用于以后批量离屏预排。当前验证需要真实 DOM 行框，未新增独立测量器。
 - [HarfBuzz](https://harfbuzz.github.io/what-is-harfbuzz.html) 可显式获得字形定位。现有浏览器执行塑形，编译期沿用 WorldLang 的轮廓工具。[Yoga](https://www.yogalayout.dev/) 与 [Taffy](https://github.com/DioxusLabs/taffy) 可作为非浏览器宿主布局候选，此处避免重复建立并维护一份布局树。
 - [subset-font](https://github.com/papandreou/subset-font) 提供基于 Wasm 的字体裁剪。选用 [FontTools](https://fonttools.readthedocs.io/en/latest/subset/index.html) 是为了在同一创作脚本内完成字重实例化、裁剪、字体改名与实际字表核查。未来可在相同输入、覆盖率和字重测试下替换。以上候选不作为浏览器运行依赖。
+
+## 模型、图片与图表绕排
+
+flow.avoid 中用 id 指定同章图片或图表，width、height 为占位尺寸，side 默认 left，可设 right。排版引擎把原 DOM 节点放入浮动区，保留图表事件。动态模型用 `flow:{avoid:[{bounds:"outputs.box",margin:8}]}`。作品输出 vec4，对应相机投影的左、上、宽、高，以画面左上为原点，按舞台宽高归一化。绕排器选择较近的一侧，随投影改变重新分配相交行，屏外或零面积时释放空间。当前使用作者或模型计算的保守投影框，不做任意网格的像素分割。避免将文本的自身排版结果反向用于计算相机投影。
+
+正文默认采用浏览器普通换行。相同嵌入字库下，Chrome 与 WKWebView 的 pretty 规则可能在不同字处换行。跨引擎实测在 evidence/story/fonts.json，旧规则在 fonts-before.json。标题可保留 balance。正式工作仍需核对目标系统的字库、缩放与回退。

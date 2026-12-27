@@ -6,6 +6,7 @@ export function createStory(spec,{io,ledger,bridge,validate}){
   const marks=new Map(), branches=new Map(),claims=new Map(),grants=new Set();
   const ids=new Map(),audit=[],events=[],bindings=[],trackControls=new Set();
   const reserved=new Set();
+  const subscriptions=new Set();
   let extension;
   const own=(obj,k)=>Object.hasOwn(obj,k);
   const valid=id=>typeof id==='string'&&/^[a-zA-Z_][\w-]{0,63}$/.test(id)&&!(id in Object.prototype);
@@ -290,14 +291,42 @@ export function createStory(spec,{io,ledger,bridge,validate}){
       if(ids.size>=2048)ids.delete(ids.keys().next().value);ids.set(m.id,clone(result));
     }
     append(audit,{request:clone(m),result:clone(result)});
-    if(result.status==='applied')observer?.();
+    if(result.status==='applied'){observer?.();notify('command',m.id);}
     return result;
   }
   function send(action,args={}){
     const units=Object.fromEntries(Object.keys(args.changes??{}).map(k=>[k,controls[k]?.unit]));
     return command({source:'user',id:'ui-'+(++serial),branch,generation,revision,action,expires:Date.now()+60000,units,...args});
   }
-  const api=Object.freeze({describe:inspect,state,command,read:io.api.read,schema:io.api.schema,
+  function subscribe(paths,callback){
+    if(!alive||!Array.isArray(paths)||!paths.length||paths.length>64||typeof callback!=='function')fail('SUBSCRIBE','Supply 1–64 public state paths and a callback');
+    const access=paths.map(path=>{
+      if(typeof path!=='string')fail('SUBSCRIBE','Invalid path');
+      const parts=path.split('.');
+      return s=>parts.reduce((v,k)=>v!=null&&own(v,k)?v[k]:undefined,s);
+    });
+    const sample=s=>Object.fromEntries(access.map((get,i)=>[paths[i],get(s)]));
+    const item={sample,callback,last:sample(state())};
+    if(Object.values(item.last).includes(undefined))fail('SUBSCRIBE','Unknown or unavailable state path');
+    subscriptions.add(item);
+    return ()=>subscriptions.delete(item);
+  }
+  function notify(origin='frame',id){
+    if(!subscriptions.size)return;
+    const s=state();
+    for(const item of subscriptions){
+      const current=item.sample(s),previous=item.last;
+      if(JSON.stringify(previous)===JSON.stringify(current))continue;
+      item.last=current;
+      const change=clone({origin,id,previous,current,branch,generation,revision,step});
+      queueMicrotask(()=>{
+        if(alive&&generation===change.generation&&subscriptions.has(item)){
+          try{item.callback(change);}catch(e){console.warn('State subscriber failed',e.message);}
+        }
+      });
+    }
+  }
+  const api=Object.freeze({describe:inspect,state,command,subscribe,read:io.api.read,schema:io.api.schema,
     result:id=>clone(ids.get(id)),history:()=>clone(audit),events:()=>clone(events),
     query({op='totals',key,where=filter,sort,desc}={}){
       if(!ledger)fail('NO_DATA','No ledger');
@@ -329,5 +358,5 @@ export function createStory(spec,{io,ledger,bridge,validate}){
     invalidate(){revokeTemporary();revision++;},
     setAspect(n){aspect=n;sync();},
     frameDelta(){const dt=sim-lastStep;lastStep=sim;return Math.max(0,Math.min(dt,0.25));},
-    observe(f){observer=f;},destroy(){alive=false;observer=null;marks.clear();branches.clear();}};
+    notify,observe(f){observer=f;},destroy(){alive=false;observer=null;subscriptions.clear();marks.clear();branches.clear();}};
 }

@@ -191,7 +191,7 @@ export function mountPresentation(stage,story){
         }
         default:{
           if(n.kind==='text'&&(n.rich||n.path||n.flow||n.motion||n.vertical)){
-            updates.push(typography.mount(x,n,bind));break;
+            updates.push(typography.mount(x,n,bind,k=>path(state,k)));break;
           }
           const tag=n.level===2?'h2':n.level===3?'h3':'p';
           const p=el(x,tag);
@@ -265,6 +265,7 @@ export function mountPresentation(stage,story){
     media?.frame();
     typography?.frame(t);
     for(const chart of charts.values())chart.frame(dt);
+    story.notify();
   }
   return {frame,api:{...media?.api,...extension?.api,chart:id=>charts.get(id)?.snapshot(),diagnose:()=>typography?.diagnose()??[]},
     destroy(){story.observe(null);media?.destroy();extension?.destroy();clearTimeout(timer);abort.abort();resize.disconnect();

@@ -86,6 +86,10 @@ export function checkPresentation(d,m,readFile,diags,ports){
           if(n.kind==='chart')obj.writable.push('type');
           if(n.kind==='label'||n.kind==='text'&&!n.rich&&!n.path&&!n.flow&&!n.motion&&!n.vertical)obj.writable.push('text');
           if(n.kind==='image')n.src=picture(n.src,key);
+          for(const a of n.flow?.avoid??[])if(a.bounds){
+            const port=ports.find(p=>p.mode==='output'&&'outputs.'+p.name===a.bounds);
+            if(port?.type!=='vec4'||a.id)error(key+'.flow.avoid','bounds needs a vec4 output and no id');
+          }
           if(n.kind==='chart'){
             if(!charts.includes(n.type))error(key+'.type','invalid chart type',charts.join(', '));
             if(n.select){
