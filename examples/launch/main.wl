@@ -263,6 +263,10 @@ on view(_a){
     // Ten full brightness cycles across the seven chapters close the loop.
     let pulse=TAU*fract(t*10.0/7.0)
     let total=clamp(budget,128,art.COUNT)
+    let graph=smoothstep(5.4,5.7,t)*(1.0-smoothstep(6.01,6.36,t))
+    // Count samples independently for each bar. Keep source IDs on the way
+    // out, and fade the unneeded samples only while the chart is visible.
+    var carry=vec3(99.0)
     for k in 0..total{
       let i=morph.slot(k,total,art.COUNT)
       let p=point(i,t,body)
@@ -270,11 +274,21 @@ on view(_a){
       let lightness=0.57+0.43*sin(0.31*f32(i)+pulse)
       let gold=mix(vec3(2.7,1.52,0.42),vec3(2.89,2.2,1.45),a)
       let hue=if a>0.80{vec3(0.61,1.67,2.51)}else{gold}
-      let graph=smoothstep(5.4,5.7,t)*(1.0-smoothstep(6.01,6.36,t))
+      var shown=1.0
+      if graph>0.0{
+        let j=i32(art.dataAt(i).w)
+        let prev=if j==0{carry.x}else{if j==1{carry.y}else{carry.z}}
+        let amount=prev+f32(score(j))
+        let next=if amount>=100.0{amount-100.0}else{amount}
+        if j==0{carry.x=next}else{if j==1{carry.y=next}else{carry.z=next}}
+        if amount<100.0{shown=1.0-graph}
+      }
       let tone=if i32(art.dataAt(i).w)==select{gold}else{vec3(0.45,1.40,2.2)}
       let col=mix(hue,tone,graph)
       let r=mix(0.026+0.020*a,0.042,graph)*sqrt(f32(art.COUNT)/f32(total))
-      draw s.Panel with morph.Spark at transform(p,cam,vec3(r)) tint vec4(col,particles*(0.67+0.33*lightness))
+      if shown>0.0{
+        draw s.Panel with morph.Spark at transform(p,cam,vec3(r)) tint vec4(col,particles*shown*(0.67+0.33*lightness))
+      }
     }
   }
   caption(t)

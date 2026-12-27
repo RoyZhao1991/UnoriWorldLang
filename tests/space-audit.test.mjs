@@ -220,3 +220,26 @@ test('04-A1 live title, camera orbit, finish and speed edits remain operable aft
   assert.deepEqual(eye(),orbit);
   assert.notDeepEqual(instanceTable(p),metal);
 });
+
+test('04-A1 chart values set both height and instance counts with stable return',t=>{
+  const p=instantiate(compile(join(ROOT,'examples/launch/main.wl')));
+  p.init();
+  const {api}=ports(p);
+  function frame(nearField,budget=1536,chapter=5,progress=.85){
+    api.write({nearField,budget,chapter,progress,midField:100,farField:100});
+    p.tick();p.view();
+    return instanceTable(p);
+  }
+  const full=frame(100),half=frame(50),small=frame(1);
+  assert.equal(full.length,1536);
+  assert.equal(half.length,1280);
+  assert.equal(small.length,1030);
+  const top=table=>Math.max(...table.filter(row=>new Float32Array(row.buffer)[0]<-.5).map(row=>new Float32Array(row.buffer)[1]));
+  assert.ok(top(full)>top(half)&&top(half)>top(small));
+  assert.deepEqual(frame(100),full);
+  const low=frame(1,128);
+  assert.ok(low.length>0&&low.length<128&&Number.isFinite(top(low)));
+  assert.deepEqual(frame(1,128,5,1),frame(1,128,6,0));
+  assert.equal(frame(1,128,6,.5).length,128);
+  t.diagnostic('04-A1 '+JSON.stringify({counts:[full.length,half.length,small.length],low:low.length}));
+});
