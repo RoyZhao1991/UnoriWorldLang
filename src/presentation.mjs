@@ -56,7 +56,7 @@ export function checkPresentation(d,m,readFile,diags,ports){
       if(mime==='image/svg+xml'&&/<script|<foreignObject|(?:href\s*=\s*['"]|url\()['"]?(?:https?:|\/\/)/i.test(bytes.toString()))throw Error('SVG must be self contained');
       return 'data:'+mime+';base64,'+bytes.toString('base64');
     };
-    for(const item of [...s.fonts??[],...s.media??[]])item.src=picture(item.src,'media');
+    for(const item of s.fonts??[])item.src=picture(item.src,'font');
     const objects={},chapters=new Set();
     function add(o,path,parent){
       if(!valid(o?.id))throw Error(path+' needs a stable identifier');
@@ -102,7 +102,34 @@ export function checkPresentation(d,m,readFile,diags,ports){
       }
       if(Object.keys(params).length)try{data.update({params});}catch(e){error(path+'.set',e.message);}
     }
-    for(const c of s.chapters)if(c.next&&!chapters.has(c.next))throw Error('Unknown next chapter '+c.next);
+    for(const c of s.chapters){
+      if(c.focus&&!objects[c.focus])throw Error('Unknown focus '+c.focus);
+      if(c.next&&!chapters.has(c.next))throw Error('Unknown next chapter '+c.next);
+      if(c.when){
+        if(!chapters.has(c.when.then))throw Error('Unknown target '+c.when.then);
+        checkValue(c.when.control,controls[c.when.control],c.when.equals);
+      }
+      let previous=-1;
+      for(const cue of c.cues??[]){
+        if(!valid(cue.id)||!(cue.at>previous&&cue.at>0&&cue.at<=c.duration))throw Error('Invalid cue in '+c.id);
+        previous=cue.at;
+        for(const [key,value] of Object.entries(cue.set??{}))checkValue(key,controls[key],value);
+      }
+    }
+    const resources=new Set(),length=s.chapters.reduce((a,c)=>a+c.duration,0);
+    for(const item of s.media??[]){
+      if(!valid(item.id)||resources.has(item.id))throw Error('Duplicate or invalid media id '+item.id);
+      resources.add(item.id);
+      if(!['voice','ambient','effect','caption'].includes(item.kind))throw Error('Unknown media lane '+item.kind);
+      if(item.chapter&&!chapters.has(item.chapter))throw Error('Missing chapter for '+item.id);
+      if(!Number.isFinite(item.start)||!Number.isFinite(item.end)||item.start<0||item.start>=item.end||
+        item.end>(item.chapter?s.chapters.find(c=>c.id===item.chapter).duration:length))throw Error('Invalid media range '+item.id);
+      if(item.volume!=null&&!(item.volume>=0&&item.volume<=1))throw Error('Invalid volume '+item.id);
+      if(item.kind!=='caption'){
+        item.src=picture(item.src,'audio');
+        if(!item.src.startsWith('data:audio/'))throw Error('Expected an audio clip for '+item.id);
+      }
+    }
     for(const o of Object.values(objects)){
       let p=o.parent;
       const seen=new Set([o.id]);

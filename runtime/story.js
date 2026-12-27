@@ -67,6 +67,10 @@ export function createStory(spec,{io,ledger,bridge,validate}){
     write();Object.assign(values,locals);
   }
   function log(type,id){append(events,{type,id,chapter:names[chapter],time:start[chapter]+elapsed});}
+  function nextChapter(c){
+    const next=c.when&&props()[c.when.control]===c.when.equals?c.when.then:c.next;
+    return next?index(next):(chapter+1)%names.length;
+  }
   function enter(i,at=0,automatic=false){
     const c=chapters[i];
     if(!c||!Number.isFinite(at)||at<0||at>c.duration)fail('RANGE','Invalid chapter time');
@@ -153,9 +157,9 @@ export function createStory(spec,{io,ledger,bridge,validate}){
     switch(action){
       case 'pause':paused=true;break;
       case 'resume':
-        if(blocked||elapsed>=chapters[chapter].duration)enter((chapter+1)%names.length);
+        if(blocked||elapsed>=chapters[chapter].duration)enter(nextChapter(chapters[chapter]));
         paused=false;break;
-      case 'next':enter((chapter+1)%names.length);break;
+      case 'next':enter(nextChapter(chapters[chapter]));break;
       case 'back':enter((chapter+names.length-1)%names.length);break;
       case 'jump':enter(index(key),m.at??0);break;
       case 'speed':if(!Number.isFinite(value)||value<0.05||value>8)fail('RANGE','speed 0.05–8');speed=value;break;
@@ -262,7 +266,9 @@ export function createStory(spec,{io,ledger,bridge,validate}){
     }});
   enter(0);mark('start');
   return {api,send,spec,clock,advance,get ledger(){return ledger;},get revision(){return revision;},
-    get chapter(){return chapters[chapter];},setAspect(n){aspect=n;sync();},
+    get chapter(){return chapters[chapter];},get rate(){return speed;},
+    accepts:t=>alive&&t.generation===generation&&t.revision===revision&&t.branch===branch,
+    setAspect(n){aspect=n;sync();},
     frameDelta(){const dt=sim-lastStep;lastStep=sim;return Math.max(0,Math.min(dt,0.25));},
     observe(f){observer=f;},destroy(){alive=false;observer=null;marks.clear();branches.clear();}};
 }

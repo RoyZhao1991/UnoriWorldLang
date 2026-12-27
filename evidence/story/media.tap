@@ -1,0 +1,74 @@
+TAP version 13
+# Subtest: 07-A1 audio, captions, live feedback, seeking and restore on an offline release
+ok 1 - 07-A1 audio, captions, live feedback, seeking and restore on an offline release
+  ---
+  duration_ms: 3809.358042
+  type: 'test'
+  ...
+# {"live":{"media":{"muted":false,"subtitle":"比较方案","events":[{"event":"start","id":"room","time":0},{"event":"start","id":"voice","time":0}],"tracks":[{"id":"voice","active":true,"blocked":false,"paused":false,"time":0.485128,"peak":0.06666667014360428,"drift":0.047643693612933136,"error":null},{"id":"room","active":true,"blocked":false,"paused":false,"time":0.513346,"peak":0.06666667014360428,"drift":0.017594693612933143,"error":null},{"id":"fx","active":false,"blocked":false,"paused":true,"time":0,"peak":0,"drift":null,"error":null},{"id":"caption","active":false,"blocked":false,"peak":0,"drift":null,"error":null}]},"time":0.5166666936129332},"paused":{"media":{"muted":false,"subtitle":"比较方案","events":[{"event":"start","id":"room","time":0},{"event":"start","id":"voice","time":0}],"tracks":[{"id":"voice","active":true,"blocked":false,"paused":true,"time":0.516665,"peak":0.06666667014360428,"drift":0.0000016936129331179828,"error":null},{"id":"room","active":true,"blocked":false,"paused":true,"time":0.513843,"peak":0.06666667014360428,"drift":0.002823693612933109,"error":null},{"id":"fx","active":false,"blocked":false,"paused":true,"time":0,"peak":0,"drift":null,"error":null},{"id":"caption","active":false,"blocked":false,"peak":0,"drift":null,"error":null}]},"time":0.5166666936129332},"restored":{"media":{"muted":false,"subtitle":"比较方案","events":[{"event":"start","id":"room","time":0},{"event":"start","id":"voice","time":0},{"event":"start","id":"fx","time":1.5},{"event":"start","id":"caption","time":5.3},{"event":"end","id":"fx","time":5.3},{"event":"end","id":"voice","time":5.3},{"event":"start","id":"spoken","time":5.3},{"event":"end","id":"caption","time":0.5166666936129332},{"event":"start","id":"voice","time":0.5166666936129332}],"tracks":[{"id":"voice","active":true,"blocked":false,"paused":true,"time":0.516665,"peak":0.06666667014360428,"drift":6.936129332002494e-7,"error":null},{"id":"room","active":true,"blocked":false,"paused":true,"time":0.516665,"peak":0.06666667014360428,"drift":6.936129332002494e-7,"error":null},{"id":"fx","active":false,"blocked":false,"paused":true,"time":0.5,"peak":0,"drift":0,"error":null},{"id":"caption","active":false,"blocked":false,"peak":0,"drift":null,"error":null}]},"time":0.5166666936129332}}
+# Subtest: V04 offline: scrub, branch from S0, modify after release, restore, answer twice and compare event order
+ok 2 - V04 offline: scrub, branch from S0, modify after release, restore, answer twice and compare event order
+  ---
+  duration_ms: 4135.038084
+  type: 'test'
+  ...
+# Subtest: M2 V02 B1-B4 on an offline release with only public operations and visible labels
+ok 3 - M2 V02 B1-B4 on an offline release with only public operations and visible labels
+  ---
+  duration_ms: 2975.220583
+  type: 'test'
+  ...
+# Subtest: F02 reject ill-typed authoring before packaging
+ok 4 - F02 reject ill-typed authoring before packaging
+  ---
+  duration_ms: 113.017292
+  type: 'test'
+  ...
+# Subtest: F02 unchanged check catches the first violating step even with valid optimized IR
+ok 5 - F02 unchanged check catches the first violating step even with valid optimized IR
+  ---
+  duration_ms: 365.34175
+  type: 'test'
+  ...
+# Subtest: F01/B5 restored and uninterrupted event streams, inputs, simulation and state agree
+ok 6 - F01/B5 restored and uninterrupted event streams, inputs, simulation and state agree
+  ---
+  duration_ms: 59.991041
+  type: 'test'
+  ...
+# Subtest: F01 atomic local + WASM + ledger writes, wrong dimensions, revoked grants and expiry
+ok 7 - F01 atomic local + WASM + ledger writes, wrong dimensions, revoked grants and expiry
+  ---
+  duration_ms: 53.352542
+  type: 'test'
+  ...
+# Subtest: F02 feature selection in portable output, embedded input never becomes script
+ok 8 - F02 feature selection in portable output, embedded input never becomes script
+  ---
+  duration_ms: 54.29275
+  type: 'test'
+  ...
+# Subtest: typebook: multilingual paragraphs, embedded type, vertical shaping, curved guide and data-to-chart handoff
+ok 9 - typebook: multilingual paragraphs, embedded type, vertical shaping, curved guide and data-to-chart handoff
+  ---
+  duration_ms: 2947.42325
+  type: 'test'
+  ...
+# {"width":1100,"vertical":"vertical-rl","path":303.8962707519531,"lang":"At the river mouth, two high tides rarely rise to the same mark.","count":10,"codes":[]}
+# {"width":390,"vertical":"vertical-rl","path":303.89434814453125,"lang":"At the river mouth, two high tides rarely rise to the same mark.","count":10,"codes":[]}
+# {"width":1440,"vertical":"vertical-rl","path":344.2369689941406,"lang":"At the river mouth, two high tides rarely rise to the same mark.","count":10,"codes":[]}
+# Subtest: runtime diagnostics cover all nine layout failures and fallback, including a dynamic shift
+ok 10 - runtime diagnostics cover all nine layout failures and fallback, including a dynamic shift
+  ---
+  duration_ms: 1454.625
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4487.885292

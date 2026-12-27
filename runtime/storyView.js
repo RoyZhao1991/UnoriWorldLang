@@ -22,10 +22,13 @@ export function mountPresentation(stage,story){
   head.hidden=!spec.brand&&!spec.subtitle;
   nav.hidden=spec.toolbar===false;
   const charts=new Map(),records=new Map();
+  const media=spec.media?storyMedia(root,story):null;
+  const typography=typeof createTypography==='function'?createTypography(root,spec):null;
   let rev=-1,current,buttons=[],updates=[],active,state,timer,layoutDirty=true;
   const setText=(x,v)=>{const s=String(v??'');if(x.textContent!==s)x.textContent=s;};
   const path=(obj,key)=>String(key).split('.').reduce((o,k)=>o&&Object.hasOwn(o,k)?o[k]:undefined,obj);
   const bind=v=>typeof v!=='string'?v:v.replace(/\{([\w.-]+)\}/g,(_,k)=>path(state,k)??'—');
+  const datum=v=>typeof v==='string'&&/^\{[\w.-]+\}$/.test(v)&&path(state,v.slice(1,-1))==null?null:bind(v);
   const button=(parent,label,fn,cls='')=>{
     const b=el(parent,'button',cls,label);b.type='button';b.onclick=fn;return b;
   };
@@ -94,7 +97,7 @@ export function mountPresentation(stage,story){
         rows=(group?api.query({op:'groups',key:group}):api.query({op:'rows',sort:n.sort,desc:n.desc})).map(r=>({
           ...r,key:String(r[group??spec.ledger.key]),label:String(r[group??n.labelKey??spec.ledger.key]),value:r[n.measure]
         }));
-      }else rows=rows.map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,bind(v)])));
+      }else rows=rows.map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,datum(v)])));
       const sig=JSON.stringify([type,rows]);
       if(prior!==sig){
         chart.update({...n,type,theme:spec.theme,rows,title:bind(n.title),duration:prior?n.duration??.4:0});
@@ -115,7 +118,8 @@ export function mountPresentation(stage,story){
     a.onchange=()=>{if(state.owners[k]==='user')send('release',{key:k});};
     updates.push(()=>{
       if(a.type==='checkbox')a.checked=state.values[k];else a.value=state.values[k];
-      setText(val,a.type==='range'?state.values[k]+(f.unit??''):'');
+      const v=state.values[k],digits=String(a.step).split('.')[1]?.length??0;
+      setText(val,a.type==='range'?(f.type==='f32'?v.toFixed(digits):v)+(f.unit??''):'');
     });
   }
   function layout(x,n){
@@ -146,7 +150,11 @@ export function mountPresentation(stage,story){
         case 'metric':{
           const caption=el(x,'span','caption'),line=el(x,'div','number'),num=el(line,'span'),suffix=el(line,'small');
           live(caption,n.label);live(suffix,n.unit);
-          updates.push(()=>{const v=n.path?path(state,n.path):bind(n.value);setText(num,v??'—');x.dataset.value=String(v);});
+          updates.push(()=>{
+            const v=n.path?path(state,n.path):bind(n.value);
+            if(x.dataset.value!==String(v))layoutDirty=true;
+            setText(num,v??'—');x.dataset.value=String(v);x.classList.toggle('long',String(v).length>7);
+          });
           if(n.note)live(el(x,'span','note'),n.note);break;
         }
         case 'source':{
@@ -160,6 +168,7 @@ export function mountPresentation(stage,story){
         }
         case 'action':{
           live(x,n.label);
+          if(n.active)updates.push(()=>{const active=path(state,n.active)===n.equals;x.classList.toggle('primary',active);x.setAttribute('aria-pressed',String(active));});
           x.onclick=()=>{for(const a of n.actions??[n])if(!send(a.action,{key:a.key,value:a.value,changes:a.changes,from:a.from,at:a.at}))break;};
           break;
         }
@@ -175,6 +184,9 @@ export function mountPresentation(stage,story){
           break;
         }
         default:{
+          if(n.kind==='text'&&(n.rich||n.path||n.flow||n.motion||n.vertical)){
+            updates.push(typography.mount(x,n,bind));break;
+          }
           const tag=n.level===2?'h2':n.level===3?'h3':'p';
           const p=el(x,tag);
           updates.push(()=>setText(p,bind(state.overrides[n.id]?.text??n.text)));
@@ -183,10 +195,12 @@ export function mountPresentation(stage,story){
     }
   }
   function compose(c){
+    typography?.clear();
     for(const chart of charts.values())chart.destroy();
     records.clear();charts.clear();updates=[];
     screen.replaceChildren();screen.className='screen '+(c.layout??'column');
-    screen.dataset.chapter=c.id;
+    screen.dataset.chapter=c.id;screen.classList.toggle('cover',!!c.cover);
+    root.classList.toggle('featureScene',c.layout==='feature');
     head.hidden=(!spec.brand&&!spec.subtitle)||c.layout==='stage';
     root.classList.toggle('immersive',c.layout==='stage');
     screen.scrollTop=0;
@@ -203,7 +217,14 @@ export function mountPresentation(stage,story){
   function draw(){
     const c=story.chapter;
     if(c!==current)compose(c);
+    const prev=state;
     state=api.state();
+    if(state.source&&state.source.status!=='embedded'){
+      setText(tag,(state.source.status==='offline'?'离线快照':'在线数据')+' · '+state.source.id+' · '+state.source.asOf);
+      head.hidden=false;head.classList.add('feed');
+    }else if(head.classList.contains('feed')){head.classList.remove('feed');setText(tag,spec.subtitle);}
+    if(prev&&prev.generation!==state.generation)media?.resetLive();
+    media?.frame();
     for(const f of updates)f();
     const n=state.paused?'resume':'pause';
     if(active!==n){
@@ -225,9 +246,11 @@ export function mountPresentation(stage,story){
     const t=clock();
     if(!t.paused||t.progress===0)slices[t.index].style.setProperty('--fill',Math.max(.12,t.progress));
     const dt=story.frameDelta();
+    media?.frame();
+    typography?.frame(t);
     for(const chart of charts.values())chart.frame(dt);
   }
-  return {frame,api:{chart:id=>charts.get(id)?.snapshot()},
-    destroy(){story.observe(null);clearTimeout(timer);abort.abort();resize.disconnect();
-      for(const chart of charts.values())chart.destroy();for(const face of fonts)document.fonts.delete(face);root.remove();}};
+  return {frame,api:{...media?.api,chart:id=>charts.get(id)?.snapshot(),diagnose:()=>typography?.diagnose()??[]},
+    destroy(){story.observe(null);media?.destroy();clearTimeout(timer);abort.abort();resize.disconnect();
+      typography?.destroy();for(const chart of charts.values())chart.destroy();for(const face of fonts)document.fonts.delete(face);root.remove();}};
 }
