@@ -169,8 +169,8 @@ async function boot() { // fresh memory; also the recovery path after a trap
     prog.storyView?.destroy();prog.story?.destroy();
     const [from,to]=prog.meta.rewind,mem=new Uint8Array(prog.mem.buffer,from,to-from),spec=prog.meta.presentation;
     const bridge={
-      save:()=>({state:mem.slice(),queue:structuredClone(queue),clock}),
-      restore:s=>{mem.set(s.state);queue=structuredClone(s.queue);clock=s.clock;acc=0;R?.redraw();}
+      save:()=>({state:mem.slice(),queue:structuredClone(queue),clock,pointer:capturedPoint()}),
+      restore:s=>{mem.set(s.state);queue=structuredClone(s.queue);restoreCapture(s.pointer);clock=s.clock;acc=0;R?.redraw();}
     };
     const story=prog.story=createStory(spec,{io:prog.inputs,ledger:spec.ledger?createLedger(spec.ledger):null,bridge,validate:checkValue});
     const ui=prog.storyView=mountPresentation($('stage'),story);
@@ -221,24 +221,59 @@ function drain(draw) {
 // ---- input: queued and delivered at the start of the next tick, in arrival order
 const pt = e => { const b = canvas.getBoundingClientRect(), k = 2 / b.height; return [(e.clientX - b.left - b.width / 2) * k, -(e.clientY - b.top - b.height / 2) * k, k]; }; let prev = null;
 const point = (kind, e, dy = 0) => { const [x, y] = pt(e), d = kind === 0 && prev ? [x - prev[0], y - prev[1]] : [0, dy]; prev = [x, y]; queue.push(['pointer', kind, x, y, d[0], d[1], e.button ?? 0]); };
-let contact=null;
-addEventListener('pointermove',e=>{
-  if(prog?.story&&(!e.isPrimary||e.target!==canvas&&!contact))return;
-  if(e.pointerId===contact?.pointerId)contact=e;
-  point(0,e);
-});
-canvas.addEventListener('pointerdown',e=>{
-  if(prog?.story&&(!e.isPrimary||contact))return;
-  contact=e;canvas.setPointerCapture(e.pointerId);point(1,e);
-});
-function finishPointer(e,cancel){
-  if(prog?.story&&(!e||e.pointerId!==contact?.pointerId))return;
-  if(e)point(2,cancel&&prog?.story?{clientX:e.clientX,clientY:e.clientY,button:-1}:e);
-  contact=null;
+/*story:start*/
+// WorldLang's existing pointer ABI has one active drag. Additional contacts
+// own their own captures and generate zoom without starting another drag.
+const contacts=new Map();
+let primary=null,multi=false;
+function capturedPoint(){
+  const active=contacts.get(primary);
+  return active?pt(active).slice(0,2):null;
 }
-addEventListener('pointerup',e=>finishPointer(e,false));
-addEventListener('pointercancel',e=>finishPointer(e,true));
-addEventListener('blur',()=>{if(contact&&prog?.story)finishPointer(contact,true);});
+function restoreCapture(saved){
+  for(const id of contacts.keys())if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
+  contacts.clear();primary=null;prev=null;multi=false;
+  if(saved)queue.push(['pointer',2,...saved,0,0,-1]);
+}
+function beginContact(e){
+  if(contacts.has(e.pointerId))return;
+  if(!contacts.size&&!e.isPrimary)return;
+  canvas.setPointerCapture(e.pointerId);
+  contacts.set(e.pointerId,e);
+  if(contacts.size===1){
+    primary=e.pointerId;multi=false;point(1,e);
+  }else multi=true;
+}
+function moveContact(e){
+  if(!contacts.has(e.pointerId)){
+    if(!contacts.size&&e.isPrimary&&e.target===canvas)point(0,e);
+    return;
+  }
+  const old=contacts.get(e.pointerId);
+  contacts.set(e.pointerId,e);
+  if(!multi){point(0,e);return;}
+  if(contacts.size!==2||primary===null)return;
+  const other=[...contacts.values()].find(p=>p.pointerId!==e.pointerId);
+  if(e.pointerType!=='touch'||other.pointerType!=='touch')return;
+  const distance=p=>Math.max(4,Math.hypot(p.clientX-other.clientX,p.clientY-other.clientY));
+  const dy=Math.log(distance(old)/distance(e))*8;
+  if(dy)point(3,{clientX:(e.clientX+other.clientX)/2,clientY:(e.clientY+other.clientY)/2},dy);
+}
+function endContact(e,cancel){
+  if(!contacts.delete(e.pointerId))return;
+  if(e.pointerId===primary){
+    point(2,cancel||multi?{clientX:e.clientX,clientY:e.clientY,button:-1}:e);
+    primary=null;
+  }
+  if(!contacts.size)multi=false;
+}
+canvas.addEventListener('lostpointercapture',e=>endContact(e,true));
+addEventListener('blur',()=>{for(const e of contacts.values())endContact(e,true);});
+/*story:end*/
+addEventListener('pointermove',e=>{ /*story:start*/if(prog?.story)return moveContact(e);/*story:end*/ point(0,e); });
+canvas.addEventListener('pointerdown',e=>{ /*story:start*/if(prog?.story)return beginContact(e);/*story:end*/ canvas.setPointerCapture(e.pointerId);point(1,e); });
+addEventListener('pointerup',e=>{ /*story:start*/if(prog?.story)return endContact(e,false);/*story:end*/ point(2,e); });
+addEventListener('pointercancel',e=>{ /*story:start*/if(prog?.story)return endContact(e,true);/*story:end*/ point(2,e); });
 canvas.addEventListener('wheel', e => { e.preventDefault(); point(3, e, e.deltaY / 100); }, { passive: false }); canvas.addEventListener('contextmenu', e => e.preventDefault());
 const key = down => e => { if (stopped && down && e.code === 'Enter') return restart(); const s = prog?.meta.keys[e.code]; if (s === undefined) return; e.preventDefault(); queue.push(['key', s, down]); };
 addEventListener('keydown', key(1)); addEventListener('keyup', key(0)); addEventListener('blur', () => { for (const s of Object.values(prog?.meta.keys ?? {})) queue.push(['key', s, 0]); }); $('restart').onclick = () => restart();
