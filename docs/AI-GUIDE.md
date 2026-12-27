@@ -2,10 +2,28 @@
 
 适合让编程智能体在已有仓库里新建或修改一个交互场景。开发机需要 Node.js 22 或更高版本。接收者只需要用支持 WebGPU 的浏览器打开 HTML。
 
+**沿线摆放与运动**　用 `node wl.mjs catalog 路线 --json` 找到 `std/route`。只写一条 XZ 中线，几何、相机、移动物体、小地图都可从它取样。输入四个相邻控制点，参数从 0 到 1 走过中间两点。单位为米，局部负 Z 朝前，偏移正数靠右。
+
+```wl
+use path from "std/route"
+// a、b、c、d 是连续的 vec2 控制点。以下写在函数里。
+let f=path.segment(a,b,c,d,u)
+let marker=path.pose(f,3.0,0.0)
+let eye=path.point(f,-1.0,2.2)
+let du=path.advance(f,lateral,speed*dt)
+```
+
+小步推进时给参数加 `du`，跨段保留小数部分并移动控制点窗口。闭合线路可直接复用 [course.wl](../examples/wake/course.wl) 的 `at`。曲率右转为正，侧向加速度可用 `f.curvature*speed*speed` 估计。使偏移量小于当地曲率半径。切线退化时前进量为零，检查重复点和急折返。见[逐浪的完整构建与调参](../examples/wake/README.md)。
+
+**雾团与粒子**　用 `node wl.mjs catalog mist.Region --json` 查体积区域参数。先定中心和全尺寸，再调覆盖率和浓度。用 `mist.mask` 控制普通粒子分布，用 `mist.render` 让空间中的雾参与散射。见[雾团与粒子分布](VOLUME.md)。
+
+**受力、流体与造型**　用 `node wl.mjs catalog motion --json` 查惯量、冲量和引导权重，用 `node wl.mjs catalog basin.Liquid --json` 查流速、频率、浑浊度与默认值。文字轮廓由 `wl outline` 预编译。见[配置与边界](FLOW.md)及[水滴、刚体、光点共用示例](../examples/confluence/main.wl)。
+
 **最短路径**　先查用途，再读取命中的声明。找到零件后，只加载相关示例。下面的命令在仓库根目录运行。
 
 ```sh
 node wl.mjs catalog
+node wl.mjs catalog pbr --json
 node wl.mjs catalog 装配约束 --json
 node wl.mjs catalog kit.frame
 node wl.mjs catalog stock.Post --json
@@ -14,8 +32,16 @@ node wl.mjs catalog field.source
 node wl.mjs catalog field.reflector --json
 node wl.mjs catalog 折射率 --json
 node wl.mjs catalog optic.transmission
+node wl.mjs catalog medium --json
+node wl.mjs catalog waves --json
 node wl.mjs inspect examples/nightport/main.wl
 ```
+
+需要连续扰动、粒子、气体或热源时，先读[模拟场与粒子](FLOW.md)。用不同的模块实例独立管理网格、时钟和容量。
+
+需要看见水底、折射或透光厚度时，先读[透光介质与波浪](MEDIA.md)。有可见底面使用 `medium`，只有在水底颜色已经完全衰减时才使用 `medium deep`。薄水膜仍放在基底表面。
+
+要表现锈蚀、木纹、腐朽、潮湿或粗糙塑料，先读[真实材质与贴图](MATERIALS.md)。`catalog pbr --json` 提供输入格式、坐标约定和可调整的起始值。先选物理尺度与分区，再调光，避免把灯光画进颜色图。
 
 无搜索词时只返回模块清单。每项都有 `id`、`description`、`stage`、`use` 和 `example`。查模块或关键词时增加 `exports`，内含公开声明的名字、种类、参数签名和源码行号。目录从本地解析器读取声明，禁止猜测参数顺序。查无结果时 JSON 为 `[]`，退出码为 1。仅列创作库，核心数学与语言内建项见[语言参考](LANGUAGE.md)。
 
@@ -198,3 +224,44 @@ on view(_a) { camera { eye:vec3(1.1,1.2,2.1),look:vec3(0.0,0.29,0.0) } }
 2. 先记录基准几何，再独立测外壳厚度与关节姿态。控制沿法线的间距，避免对同一部位反复扩张。用不同姿态检查轮廓、接缝、穿透和脚底位置。用 `pad` 给出保守的最大形变边界。
 3. 按物理表面选 `std/finish`。织物使用 textile，注塑使用 molded，罩漆使用 lacquer。保持相同几何与灯光分别观察高光宽度、边缘和细节衰减。材质由创作者指定。
 4. [可选人体工具包](../toolkits/gnm/README.md)只参与创作。相同角色的体型可以在编译前确定，常用表情可以先合成，再由作品驱动权重。保留原始参数和数据许可，发布前核对所用资源。机械部件不依赖此工具包。
+
+### 分层表面与纤维方向
+
+1. 用 `node wl.mjs catalog Surface --json` 查询字段、单位、默认值和边界。先选裸金属、电介质或涂层，再定反射宽度 `rough`、磨损分布和局部起伏。十六进制颜色会解码到线性空间。不要给所有物体加清漆。
+2. `height` 表示底层微起伏。以米为单位时，0.0002 表示 0.2 毫米。外层可单独设置 `coat_normal` 或 `coat_height`。需要改变轮廓与投影的细节用几何表达。比像素小的起伏应按 `f.pixelSpan` 衰减。
+3. 拉丝或编织可用 `grain:f.local.x` 指定沿局部 X 增长的连续坐标，也可以直接给世界空间方向 `tangent`。正的 `anisotropy` 沿此方向拉长高光，负值沿垂直方向。退化方向按各向同性处理。
+4. 复用材质时保留整份返回值。只改需要的字段，避免在重建结构时漏掉底层纹理。W0303 提示常量越界，W0304 提示可静态识别的部分复制。可用同一几何、同一颜色和移动光源核对反射差异。
+
+### 让几何、纹理和反射各自取向
+
+- 沿曲线弯折的材料用 `form.arcTube`。它输出以米为单位的 `f.uv`，U 沿弧线，V 绕截面。需要固定在模型上的平面投影可用 `f.local.xy`，跨物体连续的投影可用 `f.world.xz`。
+- `finish.axes(f.uv,30deg)` 独立旋转纹理坐标。高光方向取另一个连续坐标的梯度，例如 `s.grain=f.uv.x`。避免先对 grain 取余。显式设置的非零 tangent 优先。
+- 闭环接缝用 `form.loopTube` 配合 `finish.winding`。给出两个方向的一圈尺寸和目标间距，函数会选择最接近的整数圈数。角度及间距会有小幅偏差。用 `node wl.mjs run examples/grain/main.wl` 分别切换纹理和高光。
+- 已知吸收系数和厚度时用 `finish.layer`，单位分别为每米和米。只有透光率时用 `finish.glaze(base, 1.0, 0.21, vec3(0.8, 0.4, 1.0), 2.0)`。这里给出一层基准厚度的线性 RGB 单程透光率，排除界面反光。两倍厚度下单程透光率变为 `(0.64, 0.16, 1.0)`。引擎处理入射和出射的路径。保留底层法线、起伏和纹理方向。两种接口设置的是同一层，后一次会替换前一次。
+- 让相机移动，灯和物体固定。看同一世界位置时，高光和倒影随视线移动，投影由遮挡物和光源决定。用 `wl catalog Surface` 查询单位。先写出基材，再用 `finish.glaze` 加清漆，最后用 `finish.film` 加液膜。要保留所有层就复制整个 Surface，避免重建时漏字段。
+- 平面镜需要真实角色、遮挡和姿势时，在 `on view` 写 `reflection{normal:vec3(0.0,0.0,1.0),height:0.0}`。把镜面模型放到与之匹配的 Z=0 平面，正面朝 +Z。镜面材质用 `mirror:1.0,metal:1.0,rough:0.0`。声明常量 `mirror:1.0,rough:0.0` 时反射图跟随主视图分辨率。其他情况默认半宽半高。每个视图一个平面，不递归。第一人称也要画出角色模型，镜子只能反射场景中存在的几何。
+- 光滑曲面使用 `scene_reflection:1.0`，按当前帧追踪最强反射方向。画外光板可在 `on view` 用 `reflection_box(center,halfExtent,radiance)` 或 `reflection_sphere(center,radius,radiance)`，总共最多 16 个，每帧重新声明。它们仅为未命中的方向提供近似反射，不照亮场景。其它方向由环境补齐。需要完整镜像时用上面的平面镜。
+- 轮廓要起伏，使用 `finish.ridgeOffset(p,n,axis,pitch,amplitude)` 加到曲面坐标，或从 `displace` 返回并声明位移界限。更细的纹路用 `finish.ridges(base,p,axis,pitch,amplitude,f.pixelSpan)`。方向沿纹路的横截面，周期和振幅与坐标同单位，法线为单位向量。不要在已带解析法线的曲面上再加同频斜率。可运行 `node wl.mjs run examples/lamina/main.wl`，拖动相机，空格关掉画外光板作对照。
+- 用 `kit.pinnae` 生成有空隙的羽状薄片，声明 `material Fronds two_sided` 让两面都可见，只建一次几何。用 `finish.leaf` 指定叶脉、粗糙度和透光。改变轮廓靠几何，表面压纹用 height。
+
+```wl
+use finish from "std/finish"
+use form from "std/form"
+mesh Bend {
+  form.arcTube(vec3(0.0),vec3(0.48,0.0,0.0),vec3(0.0,0.32,0.0),0.0,PI,0.062,0.0003)
+}
+material Fabric {
+  surface(f) {
+    let chart=finish.axes(f.uv,30deg)
+    var s=finish.twill(chart,f.normal,f.pixelSpan,0.006,#526783,0.0)
+    s.grain=f.uv.x
+    s.ao=0.92
+    return finish.layer(s,0.63,0.2,vec3(90.0,40.0,20.0),0.0006)
+  }
+}
+world { place Bend with Fabric at translate(vec3(0.0)) }
+on view(_a) {
+  camera { eye:vec3(0.0,0.25,1.33),look:vec3(0.0,0.16,0.0) }
+  sun { dir:vec3(1.0,1.0,2.0) }
+}
+```

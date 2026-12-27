@@ -145,3 +145,111 @@ pub fn box(c: vec3, h: vec3, turn: quat) {
   quad(first + 6, first + 7, first + 3, first + 2)
   quad(first, first + 1, first + 5, first + 4)
 }
+
+// Elliptical arc swept by a round cross section. The axes span the ellipse
+// plane. UVs are accumulated length and distance around the circumference.
+// One ring per sample and analytic normals preserve highlights at every join.
+pub fn arcTube(origin:vec3,u:vec3,v:vec3,begin:f32,end:f32,r:f32,error:f32) {
+  sweepTube(origin,u,v,begin,end,r,error,false)
+}
+// Closed periodic chart. U is azimuth in turns, V is section angle in
+// turns. Integral windings cross both duplicated seams without phase jumps.
+pub fn loopTube(origin:vec3,u:vec3,v:vec3,r:f32,error:f32){
+  sweepTube(origin,u,v,0.0,TAU,r,error,true)
+}
+fn sweepTube(origin:vec3,u:vec3,v:vec3,begin:f32,end:f32,r:f32,error:f32,periodic:bool) {
+  let major=max(length(u),length(v))
+  let minor=min(length(u),length(v))
+  let turn=end-begin
+  require(minor>0.000001 && abs(dot(u,v))<0.0001*major*minor,"arcTube needs orthogonal nonzero axes")
+  require(turn>0.0 && turn<=2.0*PI && r>0.0 && r*major<minor*minor,"arcTube needs a positive arc and a radius below the minimum bend radius")
+  let steps=max(2,i32(ceil(f32(circleSteps(major+r,error))*turn/(2.0*PI))))
+  let sides=max(8,circleSteps(r,error))
+  let axis=normalize(cross(u,v))
+  var last=origin
+  var previous= -1
+  var distance_=0.0
+  for j in 0..steps+1 {
+    let angle=if j==steps && turn==2.0*PI {begin}else{begin+turn*f32(j)/f32(steps)}
+    let a=cos(angle)
+    let b=sin(angle)
+    let center=origin+u*a+v*b
+    let inward=normalize(cross(axis,v*a-u*b))
+    if j>0 && !periodic{distance_+=distance(center,last)}
+    var ringStart=0
+    for k in 0..sides+1{
+      let f=f32(k)/f32(sides)
+      let t=if k==sides{0.0}else{2.0*PI*f}
+      let normal=inward*cos(t)+axis*sin(t)
+      let uv=if periodic {vec2(f32(j)/f32(steps),f)}else{vec2(distance_,2.0*PI*r*f)}
+      let index=vert_full(center+r*normal,normal,uv)
+      if k==0 {ringStart=index}
+    }
+    if previous>=0{bridge(previous,ringStart,sides+1,false,false)}
+    last=center
+    previous=ringStart
+  }
+}
+
+// Filleted saddle joint for a stem meeting a perpendicular round tube.
+// The centre of a rolling fillet lies on both offset cylinders. The two
+// contact normals meet the stem and the mating tube without a hard ring.
+// 'end' is on the receiving axis. U and V are distances in model units.
+pub fn saddle(start:vec3,end:vec3,guide:vec3,r:f32,receiver:f32,fillet:f32,sides:i32,rows:i32){
+  let h=distance(start,end)
+  require(r>0.0 && receiver>r && fillet>0.0 && h>receiver+fillet,"saddle dimensions must fit both radii")
+  require(sides>=3 && rows>0,"saddle needs a circumference and a blend")
+  let axis=(end-start)/h
+  let y=transverse(axis,guide)
+  let x=cross(y,axis)
+  var prev= -1
+  for j in 0..rows+2{
+    var first=0
+    let mix_=f32(max(0,j-1))/f32(rows)
+    for i in 0..sides+1{
+      let angle=TAU*f32(i%sides)/f32(sides)
+      let radial=x*cos(angle)+y*sin(angle)
+      let lateral=(r+fillet)*sin(angle)
+      let R=receiver+fillet
+      let drop=sqrt(max(0.0,R*R-lateral*lateral))
+      let normal=normalize(mix(radial,(y*lateral-axis*drop)/R,mix_))
+      let origin=end+radial*(r+fillet)-axis*drop
+      let point=if j==0{start+r*radial}else{origin-fillet*normal}
+      let u=if j==0{0.0}else{h-drop+fillet*mix_*PI*0.5}
+      let k=vert_full(point,normal,vec2(u,TAU*r*f32(i)/f32(sides)))
+      if i==0{first=k}
+    }
+    if prev>=0{bridge(prev,first,sides+1,false,false)}
+    prev=first
+  }
+}
+
+fn transverse(axis:vec3,guide:vec3)->vec3{
+  let v=cross(axis,guide)
+  require(length(v)>0.000001,"tube guide must be transverse")
+  return normalize(v)
+}
+// A flared socket, wide at start and tangent to a straight tube at end.
+// Same chart orientation as saddle. End at U=0 for a continuous joint.
+pub fn flare(start:vec3,end:vec3,guide:vec3,r:f32,lip:f32,sides:i32,rows:i32){
+  let h=distance(start,end)
+  require(h>0.000001 && r>0.0 && lip>=0.0 && sides>=3 && rows>=1,"invalid flare dimensions")
+  let axis=(end-start)/h
+  let y=transverse(axis,guide)
+  let x=cross(y,axis)
+  var prev= -1
+  for j in 0..rows+1{
+    let t=1.0-f32(j)/f32(rows)
+    let point=end-(end-start)*t
+    var first=0
+    for i in 0..sides+1{
+      let a=TAU*f32(i%sides)/f32(sides)
+      let radial=x*cos(a)+y*sin(a)
+      let n=normalize(radial+axis*(2.0*lip*t/h))
+      let k=vert_full(point+radial*(r+lip*t*t),n,vec2(-h*t,TAU*r*f32(i)/f32(sides)))
+      if i==0{first=k}
+    }
+    if prev>=0{bridge(prev,first,sides+1,false,false)}
+    prev=first
+  }
+}

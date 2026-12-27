@@ -28,9 +28,8 @@ function unplane(a,stride) {
 }
 async function assets() {
   if (typeof embedded !== 'undefined') {
-    const [compressed,post]=embedded, bytes=inline($('program'));
-    const bin=compressed?await unzip(bytes):bytes;
-    return [bin, post];
+    const bytes=await programBytes;programBytes=null;
+    return [bytes,embedded[1]];
   }
   return Promise.all(['program.wasm', 'post.wgsl'].map(async f => { const r = await fetch(f, { cache: 'no-store' }); if (!r.ok) throw new Error(`${f}: ${await r.text()}`); return f.endsWith('wasm') ? r.arrayBuffer() : r.text(); }));
 }
@@ -131,10 +130,10 @@ async function load() {
     }
     return out.buffer;
   }
-  prog = { mod, meta, sections: { skin:meta.rigs && sec('skin'), wgsl: dec.decode(sec('wgsl')), light: meta.lightGrid && sec('light'), transfer:meta.transport && mesh('transfer',4), parents:mesh('parents',4), vertices: mesh('vertices',32), indices: mesh('indices',meta.indexFormat==='uint16'?2:4) }, files: { post } };
+  prog = { mod, meta, sections: { dfg:sec('dfg'), skin:meta.rigs && sec('skin'), wgsl: dec.decode(sec('wgsl')), light: meta.lightGrid && sec('light'), transfer:meta.transport && mesh('transfer',4), parents:mesh('parents',4), vertices: mesh('vertices',32), indices: mesh('indices',meta.indexFormat==='uint16'?2:4) }, files: { post } };
   if(typeof detail!=='undefined' && detail.length) prog.sections.detail=detailCache(detail,prog);
   if(meta.transparent)document.documentElement.style.background=document.body.style.background='transparent';
-  vectorOnly = !prog.meta.batches.length && !prog.meta.sky;
+  vectorOnly = !prog.meta.batches.length && !prog.meta.sky && !prog.meta.layout.fog_regions;
   if (!manual && !forced && !vectorOnly && q.get('quality') !== 'native') quality = qualityControl(prog.meta.budget.frame_ms);
   progress('正在初始化图形设备','Starting graphics');
   document.title = prog.meta.title; const t1 = performance.now(); await boot(); size(); const t2 = performance.now(); const rendering=gpu(typeof prewarm!=='undefined'?prewarm:null);
@@ -143,13 +142,19 @@ async function load() {
     // Start only the first camera's requests in parallel with compilation.
     prog.sections.detail.request();
   }
-  await rendering; wl.load = { fetchCompile: t1 - t0, boot: t2 - t1, gpu: performance.now() - t2 };
-  wl.coldLoadMs = performance.now() - t0;
+  if(typeof embeddedImages!=='undefined'){
+    const [,cache]=await Promise.all([rendering,Promise.all(embeddedImages)]);
+    embeddedImages.length=0;
+    prog.image=id=>cache[id]??=inline($('map-'+id));
+  }else await rendering;
+  if(typeof prewarm!=='undefined')prewarm=null;
+  /*dev*/ wl.load = { fetchCompile: t1 - t0, boot: t2 - t1, gpu: performance.now() - t2 };
+  /*dev*/ wl.coldLoadMs = performance.now() - t0;
   progress('正在绘制第一帧','Drawing first frame');
   frame(0,!!prog.sections.detail);
   if (R) await R.device.queue.onSubmittedWorkDone();
-  wl.navigationMs = performance.now();
-  wl.firstFrameMs = wl.navigationMs - t0;
+  /*dev*/ wl.navigationMs = performance.now();
+  /*dev*/ wl.firstFrameMs = wl.navigationMs - t0;
   wl.ready = true;
   $('boot').remove();
   if (!manual) start();
@@ -164,17 +169,17 @@ async function gpu(warm) {
   if (vectorOnly) return;
   R = await createRenderer(canvas, prog, prog.files, async info => {
     console.warn('GPU device lost, rebuilding:', info.message);
-    wl.lost++;
+    /*dev*/ wl.lost++;
     await gpu();
-    wl.recovered++;
+    /*dev*/ wl.recovered++;
   }, () => progress('正在编译材质与光照','Preparing materials and lighting'),warm);
-  wl.renderer = R;
-  wl.textures=R.textures;
+  /*dev*/ wl.renderer = R;
+  /*dev*/ wl.textures=R.textures;
 }
 function guard(f) {
   if (stopped) return false;
   try { f(); return true; } catch (e) {
-    const s = prog.meta.sites[prog.i32[0] - 1]; stopped = s ? `${s.msg}\n${s.path}:${s.line}:${s.col}` : String(e.message ?? e); console.error('UnoriWorldLang trap: ' + stopped);
+    const s = prog.meta.sites[prog.i32[0] - 1]; stopped = s ? (s.path ? `${s.msg}\n${s.path}:${s.line}:${s.col}` : s.msg) : String(e.message ?? e); console.error('UnoriWorldLang trap: ' + stopped);
     $('trap').hidden = false; $('trapmsg').textContent = stopped; return false;
   }
 }
@@ -230,23 +235,30 @@ function size() {
 addEventListener('resize', () => { if (running) needsSize = true; else size(); });
 function start() { if (running) return; running = true; last = performance.now(); request = requestAnimationFrame(loop); }
 function loop(now) {
-  if (!running) return; const t = performance.now(), dt = (now - last) / 1000; last = now; acc += Math.min(Math.max(dt, 0), 0.1); // a long stall slows the clock instead of spiralling
+  if (!running) return;
+  /*dev*/ const t = performance.now();
+  const dt = (now - last) / 1000; last = now; acc += Math.min(Math.max(dt, 0), 0.1); // a long stall slows the clock instead of spiralling
   while (acc >= prog.meta.tick) { tick(); acc -= prog.meta.tick; }
   if (needsSize || density !== devicePixelRatio) size();
   if (!stopped && (vectorOnly || R.alive)) {
     const drawn = frame(acc / prog.meta.tick);
     if (quality?.update(dt * 1000, R.gpuTimes.at(-1), drawn)) needsSize = true;
   }
-  wl.cpu.push(performance.now() - t); wl.intervals.push(dt * 1000); if (wl.cpu.length > 4000) { wl.cpu.shift(); wl.intervals.shift(); }
+  /*dev*/ wl.cpu.push(performance.now() - t); wl.intervals.push(dt * 1000); if (wl.cpu.length > 4000) { wl.cpu.shift(); wl.intervals.shift(); }
   request = requestAnimationFrame(loop);
 }
 // Inspection hook for the test and benchmark tools. It can step, sample and read; it cannot change program logic.
 const wl = window.wl = {
-  ready: false, lost: 0, recovered: 0, cpu: [], intervals: [], get prog() { return prog; }, get renderScale() { return quality?.scale ?? 1; }, get trap() { return stopped; }, start, stop() { running = false; cancelAnimationFrame(request); }, step(n) { for (let i = 0; i < n; i++) tick(); }, frame, push: (...e) => queue.push(e), restart,
+  ready: false,
+  /*dev:start*/
+  lost: 0, recovered: 0, cpu: [], intervals: [], get prog() { return prog; }, get renderScale() { return quality?.scale ?? 1; }, get trap() { return stopped; }, start, stop() { running = false; cancelAnimationFrame(request); }, step(n) { for (let i = 0; i < n; i++) tick(); }, frame, push: (...e) => queue.push(e), restart,
   opts(o) { const p = prog.meta.layout.opts.addr >> 2; if ('px' in o) prog.f32[p] = o.px; if ('cull' in o) prog.f32[p + 1] = o.cull; if ('lod' in o) prog.f32[p + 2] = o.lod; R?.redraw(); },
   async pixels(alpha = 0) { if (!R) throw new Error('Vector scenes have no 3D pixels'); guard(() => prog.X.view(alpha, canvas.width, canvas.height)); drain(true); await prog.sections.detail?.request(true); return R.readback(clock + alpha * prog.meta.tick); },
   state(n) { const s = prog.meta.state[n], A = /i32|bool/.test(s.type) ? prog.i32 : prog.f32, v = Array.from(A.subarray(s.addr >> 2, (s.addr >> 2) + s.words)); return v.length === 1 ? v[0] : v; },
   hash() { const [a, b] = prog.meta.stateRange; let h = 2166136261; for (let i = a >> 2; i < b >> 2; i++) h = Math.imul(h ^ prog.i32[i], 16777619); return (h >>> 0).toString(16); },
   stats() { const p = prog.meta.layout.stats.addr >> 2, s = Array.from(prog.i32.subarray(p, p + 20)), v = k => ({ instances: s[k * 4], triangles: s[k * 4 + 1], draws: s[k * 4 + 2], nodes: s[k * 4 + 3] }); const views = prog.meta.output==='direct'?[v(0)]:[0, 1, 2, 3].map(v); if (prog.meta.reflection) views.push(v(4)); return { views, triangles: views.reduce((a,x)=>a+x.triangles,0), draws: views.reduce((a,x)=>a+x.draws,0), dynamic: prog.i32[prog.meta.layout.n_dyn.addr >> 2], lodPx: prog.f32[(prog.meta.layout.opts.addr >> 2) + 3] }; },
+  /*dev:end*/
 };
-load().catch(e => { console.error(e); $('boot').textContent = e.message; $('boot').className = 'err'; });
+load().catch(e => {
+  if(typeof prewarm!=='undefined' && prewarm)prewarm.then(({dev})=>dev.destroy(),()=>{});
+  console.error(e); $('boot').textContent = e.message; $('boot').className = 'err'; });

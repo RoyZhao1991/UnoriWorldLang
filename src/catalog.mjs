@@ -2,24 +2,79 @@
 // wl build. This index is a CLI feature and adds nothing to the player.
 import {readFileSync} from 'node:fs';
 import {parse} from './parser.mjs';
+import {controls,mediumControls} from './surface.mjs';
 import {Diags} from './diag.mjs';
 
 const modules = {
   optics: ['optic','Compute conductor reflectance, dielectric Fresnel and absorption. 折射率、金属、透射、吸收、清漆','pure / surface','examples/atelier/gt.wl'],
   light: ['field','Bake a diffuse light volume from static sources, walls and moving lights. 动态漫反射、间接光、色溢、体素、遮挡','world','examples/nightport/main.wl'],
   stock: ['stock','Mount ready parts or supply a custom finish. 现成零件、板材、灯条、立柱、支杆、屏幕、贴图 Panel texture','part / mesh / material','examples/nightport/main.wl'],
-  parts: ['kit','Make open frames, shouldered hubs, curved beams and bent tubes. 边框、轮毂、弧梁、弯管','mesh','examples/fixture/main.wl'],
+  parts: ['kit','Make open frames, shouldered hubs, curved beams and bent tubes. 边框、轮毂、弧梁、弯管、羽片、叶片 pinnae','mesh','examples/fixture/main.wl'],
   joint: ['joint','Check rigid fits, secondary datums and repeated spacing. 装配约束、公差、孔轴、间距','build only','examples/fixture/main.wl'],
   profile: ['p','Shape a profile or match endpoint derivatives. 轮廓、波形、曲率、曲面连续性','pure','examples/nightport/main.wl'],
-  form: ['form','Build indexed sections, caps, sweeps and bevels. 截面、封口、放样、倒角','mesh','examples/atelier/gt.wl'],
+  form: ['form','Build indexed sections, caps, sweeps and bevels. 截面、封口、放样、倒角、连续弧管、闭环 UV arcTube loopTube','mesh','examples/atelier/gt.wl'],
   space: ['space','Compose frames, attach anchors or draw axes. 坐标轴、挂点、变换','pure / HUD','examples/nightport/main.wl'],
-  finish: ['finish','Shade wet ground, brush metal, place recesses and seams. 材质、湿地、拉丝、纵深、接缝、水膜、接触阴影、多层涂层、斜纹编织、橡胶、颗粒铺面 lacquer twill rubber pavement molded textile diffuseLayer 注塑颗粒、柔光织物、漫反射层','pure / surface','examples/nightport/main.wl'],
+  finish: ['finish','Shade wet ground, brush metal, place recesses and seams. 纹理方向、缠绕、叶脉、动态反射 axes winding leaf layer glaze 透光率 transmittance scene_reflection 材质、湿地、拉丝、纵深、接缝、水膜、接触阴影、多层涂层、斜纹编织、橡胶、颗粒铺面 film liquid ridges ridgeOffset reflection_box reflection_sphere 镜面 液膜 屏幕外反射 可见轮廓 Surface.height lacquer twill rubber pavement molded textile diffuseLayer 注塑颗粒、柔光织物、漫反射层','pure / surface','examples/nightport/main.wl'],
+  motion: ['motion','Rigid bodies, angular momentum and continuous target guidance. 刚体、质量、惯性、力矩、文字轮廓、吸附、约束、释放','pure','examples/confluence/main.wl'],
+  route: ['path','Smooth path in XZ · 路线、赛道、轨道、沿线放置、跟拍和分道。segment(a,b,c,d,u) 从 b 到 c，pose 的局部负 Z 朝前，右偏为正。','pure / world / tick / view','examples/wake/course.wl'],
+  volume: ['mist','Local volume and particle distribution · 局部体积雾、雾团、颗粒、粒子区域、浓度、盒、椭球。size 是全尺寸，density 每米，scale 团块米数，coverage 覆盖率，wind 米/秒，edge 羽化米数，mask 采样布点。','view / tick','docs/VOLUME.md'],
+  spray: ['spray','Liquid sheets, drops, secondary spray and mist. Reentry, REBOUND, MIST, particle phase. 随滴、回落水雾、二次飞溅、液丝、破孔、水花、飞溅、液滴、雨滴、卷气、水膜、破裂、含气量、气泡','view','examples/inlet/main.wl'],
+  film: ['film','Sparse 3D particle velocity exchange. 三维粒子、网格、动量交换、局部压缩。顺序 clear → scatter → project → delta。使用 basin.simulate 时已自动执行。','tick','lib/basin.wl'],
+  flow: ['flow','Depth-integrated flux, surface gradients, conservative pressure pulses. 浅水、涟漪、流体、波传播、粒子','tick / surface','lib/basin.wl'],
+  particles: ['particles','Packed particle streams with external acceleration and relative drag. 粒子、风、雨滴、火星、弹道','tick / view','examples/inlet/main.wl'],
+  basin: ['basin','Shallow water, moving surface and swept contacts. 液面、浅水、涟漪、落水、回落水雾 atomization、落水 land、回落事件 mistAt、速度耦合 coupling、网格、波传播、浮力、飞溅、水流、浸没、尾流、水下镜头、浑浊度、波频、刚体','tick / displace / surface','examples/inlet/main.wl'],
+  plume: ['plume','Advect fuel, heat, velocity and density on a projected gas sheet. 烟雾、气体、火焰、燃料、热量','tick / surface','examples/inlet/main.wl'],
+  waves: ['waves','Gravity waves and filtered slopes. Gerstner 波浪、分层法线、毛细波、波峰、波谷、水面、波纹、位移、透光','mesh / displace / surface','examples/optics/main.wl'],
   noise: ['n','Generate repeatable spatial variation. 噪声、纹理','pure','examples/courtyard/main.wl'],
   random: ['rng','Advance a seeded random stream. 有状态随机数','simulation','lib/random.wl']
 };
 
+function surfaceSchema(kind='Surface',schema=controls){
+  const source=readFileSync(new URL('../lib/core.wl',import.meta.url),'utf8');
+  const d=new Diags(),type=parse(source,d.addFile('core',source),d).find(t=>t.name===kind);
+  if(d.errors.length)throw new Error(d.render());
+  return fieldsOf(type,source,schema);
+}
+function fieldsOf(type,source,schema={}){
+  return Object.fromEntries(type.fields.map(({name,tyx,def})=>[name,{
+    type:source.slice(tyx.sp[1],tyx.sp[2]),...(def?{default:source.slice(def.sp[1],def.sp[2])}:{required:true}),...schema[name]
+  }]));
+}
+
 export function catalog(search='') {
   const query=search.trim().toLowerCase().replace(/^std\//,'');
+  if(['pbr','sample_pbr','tangent_normal','材质贴图','法线贴图'].includes(query))return [{
+    id:'PBR',stage:'surface',description:'Image sets · 真实材质贴图。参数建议仅作起点，由作品自由调整。',
+    use:'texture Grain from "color.png" normal_gl "normal.png" orm "arm.png"',
+    example:'docs/MATERIALS.md',
+    inputs:{base:'srgb or linear, straight alpha',normal:'normal_gl or normal_dx, linear tangent XY',
+      orm:'linear R occlusion / G roughness / B metallic',defaults:'srgb mipmap repeat'},
+    exports:[
+      {name:'sample_pbr',kind:'intrinsic',signature:'sample_pbr(Grain, f:Fragment, uv:vec2, strength:f32) -> Surface'},
+      {name:'tangent_normal',kind:'intrinsic',signature:'tangent_normal(f:Fragment, uv:vec2, encodedXY:vec2, strength:f32) -> vec3'}
+    ],
+    filtering:{
+      packed:'Match all three dimensions and use opaque base pixels. Mips retain roughness and normal variation. Keep UV continuous.',
+      separate:'With transparency or unequal image sizes, retain independent maps. Author roughness for the intended distance.',
+      validate:['check scale under grazing light','inspect a moving distant view','rotate the light separately','verify mirrored UV and neutral normals']
+    },
+    startingPoints:{
+      bareMetal:{metal:1,rough:[0.18,0.45]},oxide:{metal:0,rough:[0.65,0.96]},
+      rawWood:{metal:0,rough:[0.45,0.72]},dryDecay:{metal:0,rough:[0.75,0.98]},
+      waterFilm:{film_rough:[0.06,0.25]},coarsePlastic:{metal:0,rough:[0.45,0.85]}
+    }
+  }];
+  if(['sample_field','simulation','模拟场'].includes(query))return [{
+    id:'sample_field',stage:'surface / displace / varying / sky',description:'Bilinear state array sampling in normalized coordinates. Border clamps to the outermost cell.',
+    use:'state data:[vec4;96]=[vec4(0.0);96]  // 12 columns, 8 rows',
+    example:'docs/FLOW.md',exports:[{name:'sample_field',kind:'intrinsic',signature:'sample_field(data,12,uv:vec2) -> vec4'}]
+  }];
+  if(['medium','refraction','介质','折射'].includes(query))return [{
+    id:'Medium',stage:'surface',description:'Layered optical interfaces, far to near · linear coefficients per metre · 多层透光',
+    use:'material Pane medium layer 1 { surface(f) { return Medium{normal:f.normal,ior:1.52,thickness:0.01} } }',
+    example:'examples/optics/main.wl',fields:surfaceSchema('Medium',mediumControls)
+  }];
+  if(query==='surface')return [{id:'Surface',stage:'surface',description:'Lighting inputs · 材质参数',use:'Surface{albedo:#808080,normal:f.normal}',example:'docs/AI-GUIDE.md',fields:surfaceSchema()}];
   const rows=[];
   for (const [name,[alias,description,stage,example]] of Object.entries(modules)) {
     if(Object.hasOwn(modules,query) && name!==query)continue;
@@ -32,9 +87,14 @@ export function catalog(search='') {
     if(diags.errors.length)throw new Error(diags.render());
     const all=name===query || alias===query || description.toLowerCase().includes(query);
     const symbol=query.startsWith(alias+'.')?query.slice(alias.length+1):query;
+    const lines=text.split('\n');
     const exports=defs.filter(d=>d.pub && (all || (name+'.'+d.name).toLowerCase().includes(symbol))).map(d=>{
-      const signature=text.slice(d.sp[1],d.sp[2]).split('{',1)[0].replace(/^pub /,'').trim();
-      return {name:d.name,kind:d.part?'part':d.k,signature,line:diags.pos(d.nsp).line};
+      const signature=text.slice(d.sp[1],d.sp[2]).split('{',1)[0].replace(/^.*?\bpub /s,'').trim();
+      const line=diags.pos(d.nsp).line;
+      let i=line-2;
+      while(i>=0 && lines[i].trimStart().startsWith('@'))i--;
+      const help=lines[i]?.trim().match(/^\/\/\/\s+(.+)/)?.[1];
+      return {name:d.name,...(help?{help}:{}),...(d.k==='struct'?{fields:fieldsOf(d,text)}:{}),kind:d.part?'part':d.k,signature,line,...(d.attrs.option!==undefined?{minimum:d.attrs.option===true?0:d.attrs.option}:{})};
     });
     if(exports.length)rows.push({...item,exports});
   }
@@ -50,7 +110,13 @@ export function showCatalog(args) {
   else for(const m of rows){
     console.log(m.id+'  ['+m.stage+']  '+m.description);
     console.log('  '+m.use+'    '+m.example);
-    for(const d of m.exports??[])console.log('  '+d.signature);
+    for(const [name,f] of Object.entries(m.fields??{}))
+      console.log(`  ${name}: ${f.type} ${f.required?'(required)':'= '+f.default}  ${f.help}`);
+    for(const d of m.exports??[]){
+      console.log('  '+d.signature+(d.help?'  '+d.help:''));
+      for(const [key,f] of Object.entries(d.fields??{}))
+        console.log('    '+key+': '+f.type+(f.required?' (required)':' = '+f.default));
+    }
   }
   if(!rows.length)process.exitCode=1;
 }

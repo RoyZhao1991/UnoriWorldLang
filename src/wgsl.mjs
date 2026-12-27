@@ -5,12 +5,43 @@ const num = v => { const s = String(Math.fround(v)); return Number.isFinite(v) ?
 const TY = { f32: 'f32', i32: 'i32', bool: 'bool', vec2: 'vec2f', vec3: 'vec3f', vec4: 'vec4f', quat: 'vec4f' };
 
 export function emitWgsl(prog, diags, light) {
+  // Filtering and addressing are fixed by the declaration. Share a
+  // sampler across pages and images, including non-colour channels.
+  const samplers=[];
+  const sampler=prog.textures.map(({decl:{filter='smooth',address='clamp'}})=>{
+    const existing=samplers.findIndex(t=>t.filter===filter && t.address===address);
+    return existing<0?samplers.push({filter,address})-1:existing;
+  });
+  const optical=new Set();
+  const gradients=new Set(['height','coat_height','grain']);
+  const medium=prog.core.syms.get('Medium').ty;
+  const surface=prog.core.syms.get('Surface').ty;
+  // Only flag a direct, partial rebuild from a known Surface. A channel
+  // read in isolation (for a mask, for instance) is not a copy.
+  const originals=new Map();
+  function inspectCopy(e){
+    const written=new Set(e.fields.map(f=>f.name)),sources=new Map();
+    for(const {value} of e.fields){
+      const v=value.k==='member' && value.a.ref;
+      if(!originals.has(v))continue;
+      if(!sources.has(v))sources.set(v,new Set());
+      sources.get(v).add(value.name);
+    }
+    for(const [v,read] of sources)if(read.size>=2){
+      const omitted=originals.get(v).filter(n=>!written.has(n));
+      if(omitted.length)diags.warn('W0304',e.sp,`rebuilding Surface from ${v.name} resets ${omitted.join(', ')}`,
+        `copy the whole value with \`var layer=${v.name}\`, edit individual fields, then return layer`);
+    }
+  }
   const labels = [], runs = new Map();
   const structs = new Map(), fns = new Map(), consts = new Map(), out = [], uses = new Map(); let now = null;
   const bad = (sp, msg, help) => { diags.error('E0242', sp, msg, help); return '0'; };
   const ty = t => { if (TY[t.name] && t.k !== 'struct') return TY[t.name]; if (t.k === 'array') return `array<${ty(t.el)}, ${t.n}>`; const n = `S_${t.mod===prog.core?'core':t.mod.id}_${t.name}`; if (!structs.has(n)) { structs.set(n, null); structs.set(n, `struct ${n} { ${t.fields.map(f => `${f.name}_: ${ty(f.ty)}`).join(', ')} }`); } return n; };
   const ids = new Map(prog.fns.map((f,i)=>[f,i]));
   const fname = f => { const n = `f_${ids.get(f)}_${f.name}`; now?.calls.add(f); if (!fns.has(f)) { const outer = now; now = { slots: new Set(), calls: new Set(), textures:new Set() }; uses.set(f, now); fns.set(f, null); fns.set(f, fnText(f, n)); now = outer; } return n; };
+  const sets=new Set(), fields=new Map();
+  let fieldCells=0;
+  let mapped=false;
   const V = n => 'v_' + n;
   function ex(e) {
     switch (e.k) {
@@ -28,16 +59,61 @@ export function emitWgsl(prog, diags, light) {
       case 'un': return `(${e.op}${ex(e.a)})`;
       case 'bin': if (e.opfn) return `${fname(e.opfn)}(${ex(e.a)}, ${ex(e.b)})`; return `(${ex(e.a)} ${e.op} ${e.op === '<<' || e.op === '>>' ? `u32(${ex(e.b)})` : ex(e.b)})`;
       case 'ifx': return e.ty.k === 'struct' ? bad(e.sp, 'GPU `if` expressions cannot produce structs', 'use an `if` statement') : `select(${ex(e.b)}, ${ex(e.a)}, ${ex(e.c)})`;
-      case 'struct': return `${ty(e.ty)}(${e.vals.map(ex).join(', ')})`;
+      case 'struct':
+        if(e.ty===medium && e.fields.some(f=>f.name==='coverage' && f.value.v!==1))now.mask=true;
+        if(e.ty===surface){
+          inspectCopy(e);
+          // A declared, optically sharp mirror needs a sample per output pixel.
+          if(e.fields.some(f=>f.name==='mirror' && f.value.v===1) &&
+             e.fields.some(f=>f.name==='rough' && f.value.v===0))now.sharpMirror=true;
+          for(const f of e.fields)if(f.value.v!==0)optical.add(f.name);
+          if(e.fields.some(f=>f.name==='scene_reflection' && f.value.v!==0))now.reflect=true;
+          if(e.fields.some(f=>gradients.has(f.name) && f.value.v!==0))now.bump=true;
+        }
+        return `${ty(e.ty)}(${e.vals.map(ex).join(', ')})`;
       case 'call': {
+        if(e.field){
+          const {grid,w}=e.field;
+          if(!fields.has(grid)){
+            fields.set(grid,{name:grid.mod.name+'.'+grid.name,base:fieldCells});
+            fieldCells+=grid.ty.n;
+          }
+          now.field=true;
+          return `grid_sample(${fields.get(grid).base}u,${w}u,${grid.ty.n/w}u,${ex(e.args[2])})`;
+        }
         if(e.image) {
           const i=e.image.id;
           now.textures.add(i);
+          if(e.image.detail){
+            mapped=true;
+            const j=e.image.detail.id;
+            now.textures.add(j);
+            const k=e.image.mask?.id;
+            const split=k!==undefined;
+            if(split)now.textures.add(k);
+            sets.add(split);
+            const [,f,uv,strength]=e.args;
+            const args=[ex(f),ex(uv),ex(strength),...Array.from(split?[i,j,k]:[i,j],id=>'image_'+id+', filter_'+sampler[id])];
+            return `sample_set_${split?3:2}(${args.join(', ')})`;
+          }
           // Derivatives must be evaluated in uniform control flow for mipmapping.
-          if(e.image.decl.filter==='mipmap')return `textureSample(image_${i}, smp_${i}, ${ex(e.args[1])})`;
-          return `textureSampleLevel(image_${i}, smp_${i}, ${ex(e.args[1])}, 0.0)`;
+          if(e.image.decl.filter==='mipmap')return `textureSample(image_${i}, filter_${sampler[i]}, ${ex(e.args[1])})`;
+          return `textureSampleLevel(image_${i}, filter_${sampler[i]}, ${ex(e.args[1])}, 0.0)`;
         }
-        const c = e.call, A = e.args.map(a => a.k === 'str' ? '' : ex(a)); if (c.k === 'fn') return `${fname(c.fn)}(${A.join(', ')})`; if (c.k === 'conv' || c.k === 'ctor') return `${ty(e.ty)}(${A.join(', ')})`;
+        const c = e.call, A = e.args.map(a => a.k === 'str' ? '' : ex(a)); if (c.k === 'fn') {
+          const name=fname(c.fn);
+          // Texture handles are function parameters so a shared helper can
+          // run at different binding slots in different material batches.
+          for(const id of uses.get(c.fn).textures){
+            now.textures.add(id);
+            A.push('image_'+id);
+          }
+          return `${name}(${A.join(', ')})`;
+        } if (c.k === 'conv' || c.k === 'ctor') return `${ty(e.ty)}(${A.join(', ')})`;
+        if(c.name==='tangent_normal'){
+          mapped=true;
+          return `map_normal(${A.join(', ')})`;
+        }
         if (c.name === 'label_mask') {
           const literal = e.args[0].v, parts = literal.split('|');
           if (!runs.has(literal)) { runs.set(literal, labels.length); labels.push(...parts); }
@@ -59,8 +135,21 @@ export function emitWgsl(prog, diags, light) {
   function stmt(s, d) {
     const I = '  '.repeat(d);
     switch (s.k) {
-      case 'let': return `${I}${s.mut ? 'var' : 'let'} ${V(s.name)}: ${ty(s.v.ty)} = ${ex(s.e)};\n`;
-      case 'assign': return `${I}${ex(s.target)} ${s.op} ${ex(s.e)};\n`;
+      case 'let': {
+        if(s.v.ty===surface && !s.mut){
+          const init=s.e.call?.fn?.body?.body?.at(-1)?.e ?? s.e;
+          if(init.k==='struct' && init.ty===surface) originals.set(s.v,init.fields.filter(
+            f=>(gradients.has(f.name)||['tangent','anisotropy','coat_normal','scene_reflection','coat_depth','film_weight','film_rough','film_normal','film_depth'].includes(f.name)) && f.value.v!==0
+          ).map(f=>f.name));
+        }
+        return `${I}${s.mut ? 'var' : 'let'} ${V(s.name)}: ${ty(s.v.ty)} = ${ex(s.e)};\n`;
+      }
+      case 'assign':
+        if(s.target.k==='member' && s.target.name==='coverage' && s.target.a.ty===medium)now.mask=true;
+        if(s.target.k==='member' && s.target.a.ty===surface)optical.add(s.target.name);
+        if(s.target.k==='member' && s.target.name==='scene_reflection' && s.target.a.ty===surface)now.reflect=true;
+        if(s.target.k==='member' && gradients.has(s.target.name) && s.target.a.ty===surface)now.bump=true;
+        return `${I}${ex(s.target)} ${s.op} ${ex(s.e)};\n`;
       case 'expr': return `${I}_ = ${ex(s.e)};\n`;
       case 'if': return `${I}if (${ex(s.c)}) ${block(s.a, d)}${s.b ? ' else ' + block(s.b, d) : ''}\n`;
       case 'for': { const h = `h_${loopId++}`; return `${I}let ${h} = ${ex(s.hi)};\n${I}for (var ${V(s.name)}: i32 = ${ex(s.lo)}; ${V(s.name)} < ${h}; ${V(s.name)}++) ${block(s.body, d)}\n`; }
@@ -68,11 +157,30 @@ export function emitWgsl(prog, diags, light) {
     }
     bad(s.sp, `\`${s.k}\` is not supported in GPU code`); return '';
   }
-  const fnText = (f, n) => `fn ${n}(${f.params.map(p => `${V(p.name)}: ${ty(p.ty)}`).join(', ')}) -> ${ty(f.ret)} ${block(f.body, 0)}`;
+  const fnText = (f, n) => {
+    const args=f.params.map(p=>V(p.name)+': '+ty(p.ty));
+    const result=ty(f.ret),body=block(f.body,0);
+    for(const id of now.textures)args.push('image_'+id+': texture_2d<f32>');
+    return `fn ${n}(${args.join(', ')}) -> ${result} ${body}`;
+  };
   const core = n => ty(prog.core.syms.get(n).ty); core('Fragment'); core('Surface'); core('Vertex');
-  const mats = prog.materials.map(m => ({ name: m.name, ...(m.decl.display ? {display:true}:{}), ...(m.fns.varying?{varying:fname(m.fns.varying)}:{}), ...(m.decl.blend ? {blend:true} : {}), surface: fname(m.fns.surface), displace: m.fns.displace ? fname(m.fns.displace) : null }));
+  const mats = prog.materials.map(m => ({ name: m.name, ...(m.decl.layer?{layer:m.decl.layer}:{}), ...(m.decl.medium ? {medium:m.decl.deep?'deep':'layer'}:{}), ...(m.decl.display ? {display:true}:{}), ...(m.fns.varying?{varying:fname(m.fns.varying)}:{}), ...(m.decl.blend ? {blend:true} : {}), ...(m.decl.twoSided ? {twoSided:true} : {}), surface: fname(m.fns.surface), displace: m.fns.displace ? fname(m.fns.displace) : null }));
   const patches = prog.meshes.filter(m=>m.patch).map(m=>({id:m.id, fn:fname(m.patch), indexed:!!m.decl.count}));
   const sky = prog.sky ? fname(prog.sky) : null;
+  for(const split of sets){
+    // Follow the canonical Surface defaults, including future optional fields.
+    const values={albedo:'base.rgb',normal:'n',ao:'base.a',rough:'micro.b',metal:'micro.a'};
+    if(split)Object.assign(values,{ao:'mask.r',rough:'mask.g',metal:'mask.b',opacity:'base.a'});
+    const args=surface.fields.map(f=>values[f.name]??ex(f.def));
+    out.push(`fn sample_set_${split?3:2}(f:S_core_Fragment, uv:vec2f, strength:f32,
+        colorMap:texture_2d<f32>, colorSmp:sampler, dataMap:texture_2d<f32>, dataSmp:sampler${split?', maskMap:texture_2d<f32>, maskSmp:sampler':''}) -> S_core_Surface {
+      let base=textureSample(colorMap,colorSmp,uv);
+      let micro=textureSample(dataMap,dataSmp,uv);
+      ${split?'let mask=textureSample(maskMap,maskSmp,uv);':''}
+      let n=map_normal(f,uv,micro.rg,strength);
+      return S_core_Surface(${args.join(', ')});
+    }`);
+  }
   out.push(...structs.values(), ...consts.values(), ...fns.values());
   const reach = (f, seen = new Set()) => { if (!seen.has(f)) { seen.add(f); uses.get(f).calls.forEach(g => reach(g, seen)); } return seen; };
   // Collect dependencies by shader stage. A material can animate its colour
@@ -80,19 +188,48 @@ export function emitWgsl(prog, diags, light) {
   const slots = deps => [...new Set([...deps].flatMap(f => [...uses.get(f).slots]))].sort((a, b) => a - b);
   const skySlots = prog.sky ? slots(reach(prog.sky)) : [];
   const clock = [...uses.values()].some(u => u.clock);
-  const movement = new Set();
-  for (const m of prog.materials) if (m.fns.displace) reach(m.fns.displace, movement);
-  const motion = {slots: slots(movement), clock: [...movement].some(f => uses.get(f).clock)};
+  const movement = new Set(), casters = new Set();
+  for (const m of prog.materials) if (m.fns.displace) {
+    reach(m.fns.displace, movement);
+    if (!m.decl.blend && !m.decl.medium) reach(m.fns.displace, casters);
+  }
+  const changes = deps => ({slots: slots(deps), clock: [...deps].some(f => uses.get(f).clock)});
+  const motion = changes(movement);
+  const readsField=deps=>[...deps].some(f=>uses.get(f).field);
+  if(readsField(movement))motion.field=true;
+  if(readsField(casters))motion.casterField=true;
+  // Water and thin glazing can move without invalidating static shadow maps.
+  if (casters.size !== movement.size) motion.casters = changes(casters);
   if ([...movement].some(f => uses.get(f).tint)) motion.tint = true;
   mats.forEach((m,i)=>{
-    const refs=[...new Set([...reach(prog.materials[i].fns.surface)].flatMap(f=>[...uses.get(f).textures]))];
+    const deps=[...reach(prog.materials[i].fns.surface)].map(f=>uses.get(f));
+    if(m.medium && deps.some(d=>d.mask))m.mask=true;
+    if(!m.medium && !m.display && deps.some(d=>d.reflect))m.reflect=true;
+    if(!m.medium && !m.display && deps.some(d=>d.bump))m.bump=true;
+    if(prog.reflection && !m.display && deps.some(d=>d.sharpMirror))m.sharpMirror=true;
+    const refs=[...uses.get(prog.materials[i].fns.surface).textures];
     if(refs.length)m.textures=refs;
   });
+  // Only media can be absent from the reflection camera. Their footprint
+  // is also a safe redraw bound if no other material samples the clock.
+  if(prog.reflection || motion.casters){
+    const deps=new Set();
+    for(const m of prog.materials)if(!m.decl.medium)for(const f of Object.values(m.fns))reach(f,deps);
+    const other=changes(deps);
+    if(readsField(deps))other.field=true;
+    if(prog.reflection)motion.mirror=other;
+    else if(!other.clock && !other.field && mats.every(m=>!m.medium || (m.displace && m.medium==='deep')))
+      motion.local=other.slots;
+  }
   const shown=prog.batches.filter(b=>b.reachable).map(b=>b.mat.decl.display);
-  const output=shown.some(Boolean) ? (!prog.sky&&!prog.reflection&&shown.every(Boolean)?'direct':'mixed') : 'scene';
-  if(prog.program.transparent && output!=='direct' && (shown.length||prog.sky))
-    diags.error('E0242',[prog.main.file,0,1],'transparent output requires display materials without sky or reflection');
-  const module = { output, code: out.join('\n'), patches, mats, sky, skySlots, motion, clock, labels };
+  const output=shown.some(Boolean) ? (!prog.sky&&!prog.reflection&&!prog.localFog&&shown.every(Boolean)?'direct':'mixed') : 'scene';
+  if(prog.program.transparent && output!=='direct' && (shown.length||prog.sky||prog.localFog))
+    diags.error('E0242',[prog.main.file,0,1],'transparent output requires display materials without sky or reflection or local fog');
+  const module = { optical, output, mapped, samplers, code: out.join('\n'), patches, mats, sky, skySlots, motion, clock, labels };
+  if(fields.size){
+    module.fields=[...fields.values()];
+    if(prog.sky && readsField(reach(prog.sky)))module.fieldSky=true;
+  }
   module.code = link(prog,module,diags,light);
   return module;
 }

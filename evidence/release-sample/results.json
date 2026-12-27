@@ -1,0 +1,633 @@
+{
+  "platform": "Apple M4 macOS arm64, Node 22.22.2, headless Chrome with WebGPU, 800x450",
+  "compilerInputSha256": "bf69241ac4edc2ad2556e487eb61c7f7f318845b96494418492cbd9650ddeced",
+  "suite": {
+    "headless": {
+      "tests": 179,
+      "pass": 179,
+      "failed": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "browser": {
+      "tests": 44,
+      "pass": 44,
+      "failed": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "verifiedExamples": 10
+  },
+  "independentWebCrypto": [
+    {
+      "format": "html",
+      "pages": 0,
+      "verified": true,
+      "counts": {
+        "MODIFIED": 40
+      }
+    },
+    {
+      "format": "html",
+      "pages": 44,
+      "verified": true,
+      "counts": {
+        "MODIFIED": 40
+      }
+    },
+    {
+      "format": "wasm",
+      "pages": 0,
+      "verified": true,
+      "counts": {
+        "MODIFIED": 40
+      }
+    }
+  ],
+  "notes": [
+    "Release without optional Terser. All HTML files loaded from disk. All demos compiled directly from main.wl.",
+    "Build times are individual runs, development followed by warm release in one process, not comparative speedups. Signing and verification show medians of 15 in-memory repetitions after two warm-ups.",
+    "Per example, three rotated runs of 90 frame intervals per mode. Medians across runs. first = navigation to ready (ms), fps = browser animation cadence, p95/p99 = frame interval (ms), main = Chrome TaskDuration per frame (ms), gpu = median renderer timestamp query (ms) or null, heap = sampled approximate browser JS heap peak (MiB). Not process peak RSS, physical GPU utilization or display FPS. No cold cache guarantee."
+  ],
+  "builds": [
+    {
+      "example": "atelier",
+      "bytes": {
+        "dev": 1058497,
+        "release": 1039204,
+        "signed": 1039886
+      },
+      "buildMs": {
+        "dev": 1997.416,
+        "release": 786.844
+      },
+      "signMs": 2.766,
+      "verifyMs": 1.058,
+      "loaded": true
+    },
+    {
+      "example": "binary",
+      "bytes": {
+        "dev": 92484,
+        "release": 81394,
+        "signed": 82076
+      },
+      "buildMs": {
+        "dev": 212.827,
+        "release": 79.518
+      },
+      "signMs": 0.288,
+      "verifyMs": 0.331,
+      "loaded": true
+    },
+    {
+      "example": "courtyard",
+      "bytes": {
+        "dev": 1608390,
+        "release": 1589973,
+        "signed": 1590655
+      },
+      "buildMs": {
+        "dev": 1267.378,
+        "release": 372.693
+      },
+      "signMs": 1.776,
+      "verifyMs": 1.153,
+      "loaded": true
+    },
+    {
+      "example": "fixture",
+      "bytes": {
+        "dev": 126437,
+        "release": 109204,
+        "signed": 109886
+      },
+      "buildMs": {
+        "dev": 96.704,
+        "release": 59.187
+      },
+      "signMs": 0.471,
+      "verifyMs": 0.225,
+      "loaded": true
+    },
+    {
+      "example": "gauge",
+      "bytes": {
+        "dev": 178625,
+        "release": 148739,
+        "signed": 149421
+      },
+      "buildMs": {
+        "dev": 76.307,
+        "release": 68.366
+      },
+      "signMs": 0.882,
+      "verifyMs": 0.336,
+      "loaded": true
+    },
+    {
+      "example": "impeller",
+      "bytes": {
+        "dev": 554455,
+        "release": 536846,
+        "signed": 537528
+      },
+      "buildMs": {
+        "dev": 305.762,
+        "release": 239.213
+      },
+      "signMs": 0.904,
+      "verifyMs": 0.602,
+      "loaded": true
+    },
+    {
+      "example": "motion",
+      "bytes": {
+        "dev": 2350758,
+        "release": 2332960,
+        "signed": 2333642
+      },
+      "buildMs": {
+        "dev": 652.996,
+        "release": 615.701
+      },
+      "signMs": 2.45,
+      "verifyMs": 1.99,
+      "loaded": true
+    },
+    {
+      "example": "nightport",
+      "bytes": {
+        "dev": 1696988,
+        "release": 1677227,
+        "signed": 1677909
+      },
+      "buildMs": {
+        "dev": 1710.56,
+        "release": 865.736
+      },
+      "signMs": 2.188,
+      "verifyMs": 1.362,
+      "loaded": true
+    },
+    {
+      "example": "orrery",
+      "bytes": {
+        "dev": 4761145,
+        "release": 4745536,
+        "signed": 4746218
+      },
+      "buildMs": {
+        "dev": 2984.219,
+        "release": 1358.364
+      },
+      "signMs": 3.198,
+      "verifyMs": 2.463,
+      "loaded": true
+    },
+    {
+      "example": "skerry",
+      "bytes": {
+        "dev": 3363002,
+        "release": 3343545,
+        "signed": 3344227
+      },
+      "buildMs": {
+        "dev": 1983.908,
+        "release": 826.658
+      },
+      "signMs": 2.239,
+      "verifyMs": 1.574,
+      "loaded": true
+    },
+    {
+      "example": "tides",
+      "bytes": {
+        "dev": 178115,
+        "release": 152416,
+        "signed": 153098
+      },
+      "buildMs": {
+        "dev": 111.146,
+        "release": 64.079
+      },
+      "signMs": 0.636,
+      "verifyMs": 0.231,
+      "loaded": true
+    }
+  ],
+  "results": [
+    {
+      "name": "binary",
+      "key": "dev",
+      "first": 18.7,
+      "fps": 60.004,
+      "p95": 16.8,
+      "p99": 16.8,
+      "main": 1.186,
+      "gpu": null,
+      "heap": 9.537
+    },
+    {
+      "name": "binary",
+      "key": "release",
+      "first": 16.7,
+      "fps": 60.004,
+      "p95": 16.7,
+      "p99": 16.8,
+      "main": 0.955,
+      "gpu": null,
+      "heap": 9.537
+    },
+    {
+      "name": "binary",
+      "key": "signed",
+      "first": 18.7,
+      "fps": 60,
+      "p95": 16.8,
+      "p99": 16.8,
+      "main": 1.097,
+      "gpu": null,
+      "heap": 9.537
+    },
+    {
+      "name": "nightport",
+      "key": "dev",
+      "first": 109.9,
+      "fps": 60.004,
+      "p95": 16.7,
+      "p99": 16.8,
+      "main": 0.649,
+      "gpu": 1.311,
+      "heap": 29.755
+    },
+    {
+      "name": "nightport",
+      "key": "release",
+      "first": 105.2,
+      "fps": 60.004,
+      "p95": 16.7,
+      "p99": 16.8,
+      "main": 0.602,
+      "gpu": 1.311,
+      "heap": 29.755
+    },
+    {
+      "name": "nightport",
+      "key": "signed",
+      "first": 107.7,
+      "fps": 60.004,
+      "p95": 16.7,
+      "p99": 16.8,
+      "main": 0.705,
+      "gpu": 1.245,
+      "heap": 29.755
+    },
+    {
+      "name": "motion",
+      "key": "dev",
+      "first": 80.8,
+      "fps": 60,
+      "p95": 16.7,
+      "p99": 16.8,
+      "main": 0.456,
+      "gpu": 1.311,
+      "heap": 23.365
+    },
+    {
+      "name": "motion",
+      "key": "release",
+      "first": 65.3,
+      "fps": 60,
+      "p95": 16.7,
+      "p99": 16.8,
+      "main": 0.434,
+      "gpu": 1.245,
+      "heap": 23.365
+    },
+    {
+      "name": "motion",
+      "key": "signed",
+      "first": 60.4,
+      "fps": 60,
+      "p95": 16.8,
+      "p99": 16.8,
+      "main": 0.413,
+      "gpu": 1.18,
+      "heap": 23.365
+    }
+  ],
+  "samples": [
+    {
+      "name": "nightport",
+      "key": "dev",
+      "first": 324.3,
+      "fps": 60.004,
+      "p95": 16.8,
+      "p99": 16.8,
+      "main": 0.649,
+      "gpu": 1.311,
+      "heap": 29.755
+    },
+    {
+      "name": "nightport",
+      "key": "release",
+      "first": 105.2,
+      "fps": 60.004,
+      "p95": 16.7,
+      "p99": 16.8,
+      "main": 0.665,
+      "gpu": 1.311,
+      "heap": 29.755
+    },
+    {
+      "name": "nightport",
+      "key": "signed",
+      "first": 107.7,
+      "fps": 60.004,
+      "p95": 16.8,
+      "p99": 16.8,
+      "main": 0.647,
+      "gpu": 1.245,
+      "heap": 29.755
+    },
+    {
+      "name": "binary",
+      "key": "dev",
+      "first": 23.7,
+      "fps": 60.004,
+      "p95": 16.8,
+      "p99": 16.8,
+      "main": 1.186,
+      "gpu": null,
+      "heap": 9.537
+    },
+    {
+      "name": "binary",
+      "key": "release",
+      "first": 18.5,
+      "fps": 60.004,
+      "p95": 16.8,
+      "p99": 16.8,
+      "main": 0.925,
+      "gpu": null,
+      "heap": 9.537
+    },
+    {
+      "name": "binary",
+      "key": "signed",
+      "first": 18.7,
+      "fps": 60,
+      "p95": 16.8,
+      "p99": 16.8,
+      "main": 1.097,
+      "gpu": null,
+      "heap": 9.537
+    },
+    {
+      "name": "motion",
+      "key": "dev",
+      "first": 348.6,
+      "fps": 60,
+      "p95": 16.7,
+      "p99": 16.8,
+      "main": 0.456,
+      "gpu": 1.311,
+      "heap": 23.365
+    },
+    {
+      "name": "motion",
+      "key": "release",
+      "first": 72.6,
+      "fps": 60,
+      "p95": 16.7,
+      "p99": 16.8,
+      "main": 0.386,
+      "gpu": 1.311,
+      "heap": 23.365
+    },
+    {
+      "name": "motion",
+      "key": "signed",
+      "first": 71.9,
+      "fps": 60,
+      "p95": 16.7,
+      "p99": 16.8,
+      "main": 0.403,
+      "gpu": 1.18,
+      "heap": 23.365
+    },
+    {
+      "name": "nightport",
+      "key": "release",
+      "first": 106,
+      "fps": 60.004,
+      "p95": 16.7,
+      "p99": 16.8,
+      "main": 0.602,
+      "gpu": 1.114,
+      "heap": 29.755
+    },
+    {
+      "name": "nightport",
+      "key": "signed",
+      "first": 106.8,
+      "fps": 60.004,
+      "p95": 16.7,
+      "p99": 16.8,
+      "main": 0.705,
+      "gpu": 1.245,
+      "heap": 29.755
+    },
+    {
+      "name": "nightport",
+      "key": "dev",
+      "first": 106.5,
+      "fps": 60.004,
+      "p95": 16.7,
+      "p99": 16.8,
+      "main": 0.756,
+      "gpu": 1.245,
+      "heap": 29.755
+    },
+    {
+      "name": "binary",
+      "key": "release",
+      "first": 16.6,
+      "fps": 60,
+      "p95": 16.7,
+      "p99": 16.8,
+      "main": 1.608,
+      "gpu": null,
+      "heap": 9.537
+    },
+    {
+      "name": "binary",
+      "key": "signed",
+      "first": 17.1,
+      "fps": 60.008,
+      "p95": 16.8,
+      "p99": 16.8,
+      "main": 1.508,
+      "gpu": null,
+      "heap": 9.537
+    },
+    {
+      "name": "binary",
+      "key": "dev",
+      "first": 16.6,
+      "fps": 60.004,
+      "p95": 16.7,
+      "p99": 16.8,
+      "main": 1.096,
+      "gpu": null,
+      "heap": 9.537
+    },
+    {
+      "name": "motion",
+      "key": "release",
+      "first": 65.3,
+      "fps": 60,
+      "p95": 16.7,
+      "p99": 16.8,
+      "main": 0.565,
+      "gpu": 0.918,
+      "heap": 23.365
+    },
+    {
+      "name": "motion",
+      "key": "signed",
+      "first": 60.4,
+      "fps": 60.004,
+      "p95": 16.8,
+      "p99": 16.8,
+      "main": 0.613,
+      "gpu": 1.049,
+      "heap": 23.365
+    },
+    {
+      "name": "motion",
+      "key": "dev",
+      "first": 64.9,
+      "fps": 60.004,
+      "p95": 16.7,
+      "p99": 16.8,
+      "main": 0.474,
+      "gpu": 0.918,
+      "heap": 23.365
+    },
+    {
+      "name": "nightport",
+      "key": "signed",
+      "first": 110.1,
+      "fps": 60.004,
+      "p95": 16.7,
+      "p99": 16.8,
+      "main": 0.742,
+      "gpu": 1.245,
+      "heap": 29.755
+    },
+    {
+      "name": "nightport",
+      "key": "dev",
+      "first": 109.9,
+      "fps": 60.004,
+      "p95": 16.7,
+      "p99": 16.8,
+      "main": 0.484,
+      "gpu": 1.638,
+      "heap": 29.755
+    },
+    {
+      "name": "nightport",
+      "key": "release",
+      "first": 101,
+      "fps": 60.004,
+      "p95": 16.8,
+      "p99": 16.8,
+      "main": 0.476,
+      "gpu": 1.442,
+      "heap": 29.755
+    },
+    {
+      "name": "binary",
+      "key": "signed",
+      "first": 45.5,
+      "fps": 60,
+      "p95": 16.7,
+      "p99": 16.8,
+      "main": 1.034,
+      "gpu": null,
+      "heap": 9.537
+    },
+    {
+      "name": "binary",
+      "key": "dev",
+      "first": 18.7,
+      "fps": 60.004,
+      "p95": 16.8,
+      "p99": 16.8,
+      "main": 1.19,
+      "gpu": null,
+      "heap": 9.537
+    },
+    {
+      "name": "binary",
+      "key": "release",
+      "first": 16.7,
+      "fps": 60.004,
+      "p95": 16.7,
+      "p99": 16.8,
+      "main": 0.955,
+      "gpu": null,
+      "heap": 9.537
+    },
+    {
+      "name": "motion",
+      "key": "signed",
+      "first": 59.3,
+      "fps": 60,
+      "p95": 16.8,
+      "p99": 16.8,
+      "main": 0.413,
+      "gpu": 1.311,
+      "heap": 23.365
+    },
+    {
+      "name": "motion",
+      "key": "dev",
+      "first": 80.8,
+      "fps": 60,
+      "p95": 16.7,
+      "p99": 16.8,
+      "main": 0.409,
+      "gpu": 1.311,
+      "heap": 23.365
+    },
+    {
+      "name": "motion",
+      "key": "release",
+      "first": 63,
+      "fps": 60.004,
+      "p95": 16.7,
+      "p99": 16.8,
+      "main": 0.434,
+      "gpu": 1.245,
+      "heap": 23.365
+    }
+  ],
+  "followup": {
+    "files": [
+      "tests/materials.test.mjs",
+      "tests/materials.browser.test.mjs",
+      "tests/release.test.mjs",
+      "tests/release.browser.test.mjs"
+    ],
+    "pass": 13,
+    "failed": 0,
+    "skipped": 0,
+    "overlap": true,
+    "note": "Separate run on subsequent WGSL and materials changes. Not additive with the full snapshot.",
+    "details": 44
+  }
+}

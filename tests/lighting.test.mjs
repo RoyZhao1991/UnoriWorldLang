@@ -112,18 +112,24 @@ test('light volume rejects bad stage, order, budget, bounds and negative energy 
     assert.throws(()=>field(body),reason);
 });
 
-test('environment projection stays within 0.001 texel over the reduced octant',()=>{
-  // Both axes have 256/(2*pi) texels per radian. Read the shipped polynomial.
-  const shader=build('sky(_d){return vec3(0.0)}').wgsl;
-  const coeff=shader.match(/let u = v\*\((.*);/)[1].match(/-?\d+\.\d+/g).map(Number);
-  assert.equal(coeff.length,5);
+test('folded environment round trips both hemispheres to within 0.001 texel',()=>{
+  const src=build('sky(_d){return vec3(0.0)}').wgsl;
+  const scale=Number(src.match(/a,b,d.z<0.0\)\*([0-9.]+)/)[1]);
+  const [,a,b]=src.match(/let a=\(uv-0.5\)\*\(([0-9.]+)\/([0-9.]+)/);
+  const sign=x=>x<0?-1:1, rnd=rng(367), f=Math.fround;
+  assert.ok(scale>0.4 && scale<0.5);
   let peak=0;
-  for(let i=0;i<=65536;i++) {
-    const v=i/65536;
-    const approx=v*coeff.reduceRight((p,c)=>Math.fround(c+Math.fround(v*v*p)));
-    peak=Math.max(peak,Math.abs(approx-Math.atan(v)));
+  for(let i=0;i<=65536;i++){
+    const v=i<6?[+(i%3===0),+(i%3===1),+(i%3===2)].map(x=>i<3?x:-x):[rnd()*2-1,rnd()*2-1,rnd()*2-1];
+    const [x,y,z]=v.map(x=>x/v.reduce((t,x)=>t+Math.abs(x),0));
+    const unpack=t=>f((f(0.5+scale*t)-0.5)*a/b);
+    const u=unpack(z<0?(1-Math.abs(y))*sign(x):x);
+    const w=unpack(z<0?(1-Math.abs(x))*sign(y):y);
+    const h=f(1-Math.abs(u)-Math.abs(w));
+    const dir=[u+sign(u)*Math.min(h,0),w+sign(w)*Math.min(h,0),h];
+    peak=Math.max(peak,224*Math.hypot(...dir.map((q,k)=>q/Math.hypot(...dir)-v[k]/Math.hypot(...v))));
   }
-  assert.ok(peak*256/(2*Math.PI)<0.001,peak);
+  assert.ok(peak<0.001,peak);
 });
 
 test('constant zero fog effects can be removed, even through named constants',()=>{

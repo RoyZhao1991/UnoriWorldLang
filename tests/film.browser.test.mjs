@@ -24,8 +24,8 @@ test('live playback, Space, arrows and the scrub bar work with real input', asyn
 });
 test('a frame whose inputs did not change costs no GPU work and stays on screen; any change draws again', async () => {
   await p.ev('wl.restart()'); await p.ev(PROBE); await seek(20); await p.ev(`wl.push('key', wl.prog.meta.keys.Space, 1); wl.step(200)`); const work = async () => (await p.ev('probe.frame({timed:false})')).work, shot = async () => (await p.cdp('Page.captureScreenshot', { format: 'png' })).data;
-  assert.equal((await work()).passes, 22); const a = await shot(); for (let i = 0; i < 3; i++) { await p.ev('wl.step(1)'); assert.deepEqual(await work(), {}); } assert.equal(await shot(), a, 'the picture stays');
-  await p.pixels(); assert.equal((await work()).passes, 9, 'redraw the canvas while reusing the sky and all three cached shadow maps plus Z, AO and blur'); assert.equal(await shot(), a); await p.ev('wl.opts({})'); assert.equal((await work()).passes, 9);
+  assert.equal((await work()).passes, 21, 'MSAA resolves view depth alongside scene colour'); const a = await shot(); for (let i = 0; i < 3; i++) { await p.ev('wl.step(1)'); assert.deepEqual(await work(), {}); } assert.equal(await shot(), a, 'the picture stays');
+  await p.pixels(); assert.equal((await work()).passes, 9, 'redraw the canvas while reusing the sky and all three cached shadow maps plus AO and blur'); assert.equal(await shot(), a); await p.ev('wl.opts({})'); assert.equal((await work()).passes, 9);
   await seek(23); const w = await work(); assert.ok(w.passes >= 20 && w.uploads >= 2, JSON.stringify(w)); assert.notEqual(await shot(), a);
 });
 test('a trap shows the source position; restarting recovers', async () => {
@@ -70,7 +70,7 @@ test('only inputs to displacement invalidate the shadow and depth caches', async
       assert.ok(tint.passes>0);
       assert.equal(tint.depthOnly??0,animated?3:0);
       assert.equal(shape.depthOnly??0,3);
-      if (!animated) assert.ok(shape.passes>=tint.passes+6);
+      if (!animated) assert.equal(shape.passes,tint.passes+3+2, 'three cascades and two occlusion passes');
       await q.ev('wl.step(1)');
       const next=await measure(.65);
       assert.ok(next.passes>0);
@@ -135,7 +135,7 @@ test('animated fog only rebuilds the camera depth passes when it drives shafts',
       await sample(.1);
       const fog=await sample(.7);
       assert.equal(fog.depthOnly??0,0);
-      assert.equal(fog.passes,shafts==='0.0'?9:12);
+      assert.equal(fog.passes,shafts==='0.0'?9:11);
       const warm=await q.pixels(.7);
       await q.ev('wl.restart()');
       await q.settle();

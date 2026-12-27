@@ -1,0 +1,270 @@
+<style>
+#regatta{--accent:#e2ff42;--gutter:clamp(22px,4vw,72px);position:absolute;inset:0;color:#fff;pointer-events:none;font-family:Arial,"PingFang SC","Microsoft YaHei",sans-serif;user-select:none;-webkit-user-select:none;font-variant-numeric:tabular-nums;line-height:1.2}
+#regatta *{box-sizing:border-box}
+#regatta [hidden]{display:none!important}
+#regatta button{display:inline-flex;align-items:center;justify-content:center;gap:10px;pointer-events:auto;cursor:pointer;font:inherit;color:inherit;margin:0;border:0;padding:0;touch-action:none;transition:background .15s,opacity .15s;outline-offset:4px}
+#regatta svg{display:block}
+#regatta .svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#regatta .shade{position:absolute;inset:0;background:linear-gradient(180deg,#06182788,transparent 26%,transparent 64%,#020e1677 100%)}
+#regatta.showcase .shade{background:linear-gradient(90deg,#03131fef 0%,#041928a6 24%,#04101e1c 56%,transparent 89%),linear-gradient(0deg,#010e1bea,transparent 26%,transparent 78%,#00152b55)}
+#regatta .top{position:absolute;right:var(--gutter);top:5%;display:flex;align-items:center;gap:10px;z-index:2}
+#regatta .circle{height:43px;width:43px;border:1px solid #f0fff84a;border-radius:100%;background:#06182675;backdrop-filter:blur(12px)}
+#regatta .circle:hover{background:#091f2bcd}
+#regatta .mint{color:var(--accent)}
+#regatta .logo{position:absolute;left:var(--gutter);top:5%;display:flex;align-items:center;gap:12px;font-size:15px;letter-spacing:.11em;font-weight:900;font-style:italic;height:43px}
+#regatta .logo svg{width:53px;fill:var(--accent)}
+#regatta .lead{position:absolute;left:calc(var(--gutter) * 1.28);top:46%;transform:translateY(-50%);width:max-content}
+#regatta .lead h1{font-size:clamp(68px,min(10.1vw,18vh),200px);font-weight:900;line-height:1;margin:2.7vh 0 2.4vh;letter-spacing:-.05em;transform:skewX(-12deg);-webkit-text-stroke:.033em}
+#regatta .lead h1 i{color:var(--accent);font-style:normal}
+#regatta .event{display:flex;align-items:center;gap:11px;font-size:clamp(13px,1.15vw,19px);letter-spacing:.14em;font-weight:650}
+#regatta .event:before{content:'';width:7px;height:1em;background:var(--accent);transform:skewX(-17deg);box-shadow:10px 0 #e2ff4288,20px 0 #e2ff4233;margin-right:20px}
+#regatta .info{font-size:clamp(13px,1.16vw,20px);font-weight:550;letter-spacing:.07em;color:#e4edef}
+#regatta .info b{font-size:1.29em;font-style:italic;color:#fff}
+#regatta .info i{font-style:normal;margin:0 13px;color:#ffffff60}
+#regatta .go{font-size:clamp(16px,1.32vw,25px);margin-top:5vh;justify-content:space-between;min-width:clamp(228px,19vw,336px);padding:0 1.46em 0 1.2em;height:3.47em;background:var(--accent);color:#09151a;font-weight:850;letter-spacing:.08em;clip-path:polygon(6% 0,100% 0,94% 100%,0 100%)}
+#regatta .go:before{content:"";height:0;border:7px solid transparent;border-left:11px solid #0a161b;margin-left:9px;margin-right:-10px}
+#regatta .go:after{content:"↵";font-size:1.5em;font-weight:500;margin-left:2em}
+#regatta .go:hover{background:white}
+#regatta .guide{position:absolute;bottom:5.8%;left:var(--gutter);right:var(--gutter);border-top:1px solid #dfffff44;padding-top:2.6vh;display:flex;align-items:center;gap:clamp(12px,2vw,50px);font-size:clamp(12px,1vw,19px);font-weight:500;flex-wrap:wrap}
+#regatta kbd{display:inline-block;min-width:2em;padding:.35em .47em;border:1px solid #ffffff70;border-bottom-width:2px;border-radius:5px;font:bold .94em Arial;text-align:center;margin-right:.44em}
+#regatta .guide span:last-child{margin-left:auto;color:#d6e2e6;letter-spacing:.04em}
+#regatta .place{position:absolute;left:var(--gutter);top:5%;display:flex;gap:1.4em;align-items:center;filter:drop-shadow(0 2px 10px #00162566)}
+#regatta small{display:block;font-size:12px;font-weight:700;letter-spacing:.15em;margin-bottom:5px}
+#regatta .num{font:900 italic clamp(40px,4.4vw,88px)/.91 Arial;letter-spacing:-.055em}
+#regatta .num span{font-size:.53em;color:#e3eaedda;letter-spacing:-.025em}
+#regatta .clock{border-left:1px solid #fffa;padding-left:1.4em;line-height:1.35}
+#regatta .clock b{font-size:19px;font-style:italic;letter-spacing:.05em}
+#regatta .nav{position:absolute;left:50%;top:5%;transform:translateX(-50%);display:flex;align-items:center;flex-direction:column;gap:11px;font-size:14px;font-weight:700;text-shadow:0 2px 9px #00141eab}
+#regatta .nav strong{font:900 italic 23px Arial;letter-spacing:-.02em}
+#regatta .rail{width:172px;height:5px;border-radius:4px;background:#06172298;box-shadow:0 1px 2px #fff2;position:relative}
+#regatta .range{height:100%;position:absolute;background:var(--accent);border-radius:4px}
+#regatta .arrow{position:absolute;border:6px solid transparent;border-bottom:11px solid white;top:-8px;transform:translateX(-50%);filter:drop-shadow(0 1px 2px #001625)}
+#regatta .speed{position:absolute;right:var(--gutter);bottom:6.25%;text-align:right;filter:drop-shadow(0 2px 12px #00101b8c);width:clamp(178px,18vw,316px)}
+#regatta .speed .num{font-size:clamp(72px,6.7vw,126px);margin-right:4px}
+#regatta .speed .num span{font-size:.17em;letter-spacing:.02em;margin-left:.66em;color:white}
+#regatta .meter{height:9px;margin:12px 0 10px;background:#001122aa;transform:skewX(-23deg);mask-image:repeating-linear-gradient(90deg,black 0 8%,transparent 8% 10%)}
+#regatta #fill{height:100%;background:var(--accent);transform-origin:left}
+#regatta .fuel{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700}
+#regatta .mini{position:absolute;bottom:4.2%;left:calc(var(--gutter) - .45em);width:min(16vw,24vh,249px);overflow:visible;filter:drop-shadow(0 2px 7px #00172988)}
+#regatta .signal{position:absolute;left:50%;top:21%;transform:translate(-50%,-50%);font-size:17px;font-weight:800;text-shadow:0 1px 8px #001329b5;white-space:nowrap;padding:7px 17px;background:#071d2991;clip-path:polygon(8% 0,100% 0,92% 100%,0 100%)}
+#regatta .count{position:absolute;top:36%;left:50%;transform:translate(-50%,-50%);font:900 italic clamp(80px,14vh,140px) Arial;letter-spacing:-.045em;text-shadow:0 4px 22px #07172044}
+#regatta .pause{position:absolute;inset:0;background:#041420b5;display:grid;place-items:center;backdrop-filter:blur(6px);text-align:center;pointer-events:auto}
+#regatta .pause h2{font-weight:850;font-size:clamp(42px,5.4vw,85px);transform:skewX(-12deg);margin:0 0 .45em}
+#regatta .sub{display:block;margin:18px auto 0;padding:12px 26px;border:1px solid #ffffff55;background:#042032a1;font-size:15px}
+#regatta .summary{font:600 16px/1.97 Arial,"PingFang SC",sans-serif;letter-spacing:.05em}
+#regatta .summary b{float:right;font-style:italic}
+#regatta #result h1{font-size:clamp(49px,7.4vw,120px)}
+#regatta .touch{display:none;pointer-events:auto;position:absolute;bottom:4%;align-items:flex-end;justify-content:space-between;left:4%;right:4%}
+#regatta .touch button{background:#03192499;border:1px solid #fff6;border-radius:100%;height:65px;width:65px;font-size:18px;font-weight:bold}
+#regatta .touch button.active{background:var(--accent);color:#07222e}
+#regatta .touch button+button{margin-left:8px}
+@media(pointer:coarse),(max-width:730px){
+#regatta .touch{display:flex}
+#regatta .guide span:not(:last-child){display:none}
+#regatta .guide span:last-child{margin:0}
+#regatta .speed{bottom:calc(6% + 72px);width:132px}
+#regatta .speed .num{font-size:46px}
+#regatta .mini{bottom:calc(5% + 72px);width:120px}
+#regatta .top{gap:5px;top:4%}
+#regatta .circle{width:35px;height:35px}
+#regatta .nav{top:15%}
+#regatta .signal{top:28%}
+#regatta .fuel{font-size:10px}
+#regatta .place{gap:12px;top:4%}
+#regatta .num{font-size:36px}
+#regatta .clock{padding-left:11px}
+#regatta .clock b{font-size:15px}
+#regatta .logo{font-size:12px;gap:5px}
+#regatta .lead h1{font-size:min(23vw,12vh)}
+#regatta .touch button{width:54px;height:54px;font-size:15px}
+#regatta .lead{top:39%}
+}
+@media(max-height:540px){
+#regatta .lead h1,#regatta #result h1{font-size:13vh}
+#regatta .lead{top:48%}
+#regatta .go{margin-top:3vh;height:42px}
+#regatta .guide{padding-top:2vh;bottom:4%}
+#regatta .nav{top:5%}
+#regatta .summary{line-height:1.3;font-size:13px}
+#regatta .signal{top:24%}
+#regatta .mini{width:88px}
+#regatta .speed{width:119px}
+#regatta .speed .num{font-size:39px}
+#regatta .meter{margin:6px 0}
+}
+@media(max-aspect-ratio:4/5){
+ #regatta.showcase .shade{background:linear-gradient(#001522a6 0%,#051a2a52 34%,transparent 55%,#0003 80%,#020d18ce)}
+ #regatta .lead{top:14%;transform:none;left:7%}
+ #regatta .lead h1{margin:.18em 0 .21em;font-size:min(20vw,10vh)}
+ #regatta .lead .go{margin-top:2.1vh;height:45px;min-width:170px}
+ #regatta #result{width:75%}
+ #regatta .summary{line-height:1.52;font-size:14px}
+ #regatta .logo{top:3.6%}
+ #regatta .pause{font-size:12px}
+ #regatta .guide{bottom:3%}
+ #regatta .nav{top:13%}
+ #regatta .signal{top:24%;font-size:14px}
+}
+</style>
+<div id="regatta" hidden>
+ <div class="shade"></div>
+ <div id="brand" class="logo"><svg viewBox="0 0 56 32"><path d="M0 31 21 1h9L9 31zM14 31 35 1h9L23 31zM28 31 49 1h7L42 22h10l-6 9Z"/></svg>BREAKWATER</div>
+ <div class="top">
+  <button id="sound" class="circle" aria-label="开关音效" title="音效"><svg class="svg" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path id="wave" d="M16 8q4 4 0 8m3-11q6 7 0 14"/></svg></button>
+  <button id="cam" class="circle" aria-label="切换视角" title="视角 C"><svg class="svg" viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V9q0-2 2-2Z"/><circle cx="12" cy="13" r="4"/></svg></button>
+  <button id="pauseBtn" class="circle" aria-label="暂停" title="暂停 P"><svg class="svg" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></svg></button>
+ </div>
+ <div class="lead" id="splash">
+  <div class="event">雾岬湾 · 摩托艇巡回赛</div>
+  <h1>逐<i>浪</i></h1>
+  <div class="info"><b>5</b> 名选手<i>/</i><b>2</b> 圈<i>/</i><b>14</b> 道浮标门</div>
+  <button class="go" id="startBtn">开始比赛</button>
+ </div>
+ <div id="help" class="guide">
+  <span><kbd>W</kbd>油门</span><span><kbd>A</kbd><kbd>D</kbd>转向</span><span><kbd>S</kbd>刹车</span><span><kbd>空格</kbd>冲刺</span><span><kbd>C</kbd>视角</span><span><kbd>P</kbd>暂停</span><span>穿过红黄浮标门蓄能，漏门减速</span>
+ </div>
+ <div id="race">
+  <div class="place"><div><small>排名</small><div class="num"><b class="mint" id="rank">5</b><span> / 5</span></div></div><div class="clock"><small id="lap">第 1 / 2 圈</small><b id="clock">00:00.00</b></div></div>
+  <div class="nav"><div><span id="next"></span>　<strong id="left"></strong> m</div><div class="rail"><div class="range" id="range"></div><div class="arrow" id="pointer"></div></div></div>
+  <svg id="mini" class="mini"><path id="rim" stroke="#04131d99" stroke-width="13" fill="none" stroke-linejoin="round"/><path id="line" stroke="#fff" stroke-width="6" fill="none" stroke-linejoin="round"/></svg>
+  <div class="speed"><div class="num"><b id="speed">0</b><span>KM/H</span></div><div class="meter"><div id="fill"></div></div><div class="fuel"><span id="tip">空格冲刺</span><span id="tank" class="mint"></span></div></div>
+  <div class="signal" id="signal"></div>
+  <div class="count mint" id="count"></div>
+  <div class="touch" id="touch">
+    <div><button data-in="l" aria-label="左转">◀</button><button data-in="r" aria-label="右转">▶</button></div>
+    <div><button data-in="n" class="mint">冲刺</button><button data-in="s">刹车</button><button data-in="w">油门</button></div>
+  </div>
+ </div>
+ <div id="result" class="lead">
+   <div class="event" id="victory">雾岬湾 · 完赛</div>
+   <h1 id="position"></h1>
+   <div class="summary">比赛用时<b id="total"></b><br>最快单圈<b id="best"></b><br>成功过门<b id="clean"></b><br>个人纪录<b class="mint" id="pb"></b></div>
+   <button class="go" id="again">再来一场</button>
+ </div>
+ <div id="pause" class="pause"><div><h2>比赛暂停</h2><div>航线自动跟随，左右操控艇身穿过浮标门</div><button class="go" id="resume">继续比赛</button><button id="restart" class="sub">重新起跑　 R</button></div></div>
+</div>
+<script>
+(()=>{
+'use strict';
+const root=document.getElementById('regatta');
+const $=id=>root.querySelector('#'+id);
+const text=(id,v)=>{const e=$(id);if(e.textContent!==String(v))e.textContent=v};
+const show=(id,b)=>{$(id).hidden=!b};
+const round=x=>String(x).padStart(2,'0');
+const fmt=t=>round(Math.floor(t/60))+':'+round(Math.floor(t)%60)+'.'+round(Math.floor(t*100)%100);
+const taps=code=>{for(let name of ['keydown','keyup'])window.dispatchEvent(new KeyboardEvent(name,{code,cancelable:true}))};
+let audio,engine,rumble,hiss,motor,wind,master,muted=false,previousMode=-1,count=0,lastCamera=0,cameraUntil=0;
+function soundStart(){
+ if(muted||!window.AudioContext)return;
+ if(audio){if(audio.state==='suspended')audio.resume();return}
+ audio=new AudioContext();
+ master=audio.createGain();master.gain.value=.42;master.connect(audio.destination);
+ const gain=()=>{const node=audio.createGain();node.gain.value=0;node.connect(master);return node};
+ motor=gain();wind=gain();
+ engine=audio.createOscillator();engine.type='sawtooth';
+ rumble=audio.createBiquadFilter();rumble.type='lowpass';rumble.Q.value=1.5;engine.connect(rumble).connect(motor);engine.start();
+ const b=audio.createBuffer(1,audio.sampleRate*2,audio.sampleRate);
+ const d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+ const noise=audio.createBufferSource();noise.buffer=b;noise.loop=true;
+ hiss=audio.createBiquadFilter();hiss.type='bandpass';hiss.Q.value=.51;
+ noise.connect(hiss).connect(wind);noise.start();
+}
+function mix(o,number){
+ if(!audio)return;
+ const t=audio.currentTime,k=o.kmh/118,on=!muted&&!o.paused&&o.mode!==3;
+ master.gain.setTargetAtTime(on ? .42 : 0,t,.045);
+ motor.gain.setTargetAtTime(o.mode ? .095+k*.14 : 0,t,.045);
+ engine.frequency.setTargetAtTime(37+112*k+1.6*Math.sin(o.elapsed*19),t,.085);
+ rumble.frequency.setTargetAtTime(110+k*500,t,.05);
+ wind.gain.setTargetAtTime(.029+.195*k,t,.1);
+ hiss.frequency.setTargetAtTime(400+930*k,t,.12);
+ if(on&&count!==number&&number>=0){
+   const b=audio.createOscillator(),g=audio.createGain();b.frequency.value=number?490:980;
+   g.gain.value=.23;g.gain.exponentialRampToValueAtTime(.0001,t+(number ? .27 : .56));
+   b.connect(g).connect(master);b.start();b.stop(t+.6)
+ }
+}
+$('sound').onclick=()=>{muted=!muted;$('wave').setAttribute('d',muted?'M16 9l6 6m0-6-6 6':'M16 8q4 4 0 8m3-11q6 7 0 14');if(!muted)soundStart()};
+for(const [id,key] of Object.entries({startBtn:'Enter',again:'Enter',pauseBtn:'KeyP',resume:'Enter',restart:'KeyR',cam:'KeyC'})){
+ $(id).onclick=()=>{soundStart();taps(key)}
+}
+addEventListener('keydown',e=>{if(e.isTrusted&&!e.repeat&&['Enter','KeyW','KeyR','ArrowUp'].includes(e.code))soundStart()});
+const active=new Map();
+function sync(){
+ const p=new Set(active.values());
+ window.wl?.io?.write({throttle:+p.has('w'),steer:+p.has('r')-p.has('l'),stop:p.has('s'),nitro:p.has('n')});
+ for(const b of root.querySelectorAll('[data-in]'))b.classList.toggle('active',p.has(b.dataset.in))
+}
+for(const b of root.querySelectorAll('[data-in]')){
+ b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);active.set(e.pointerId,b.dataset.in);sync()};
+ b.onlostpointercapture=b.onpointercancel=b.onpointerup=e=>{if(active.delete(e.pointerId))sync()};
+ b.oncontextmenu=e=>e.preventDefault();
+}
+addEventListener('blur',()=>{
+ active.clear();sync();
+ const o=window.wl?.io?.read('mode','paused');
+ if(o&&!o.paused&&(o.mode===1||o.mode===2))taps('KeyP');
+ if(audio)audio.suspend();
+});
+addEventListener('focus',()=>{if(audio&&!muted)audio.resume()});
+const points=/*POINTS*/[],samples=points.length/2,sectors=samples/12;
+const xs=points.filter((_,i)=>i%2===0),ys=points.filter((_,i)=>i%2===1);
+const x=Math.min(...xs),y=Math.min(...ys);
+$('mini').setAttribute('viewBox',[x-19,y-19,Math.max(...xs)-x+38,Math.max(...ys)-y+38].join(' '));
+for(const id of ['line','rim'])$(id).setAttribute('d','M'+points.join(' ')+'Z');
+const dots=['#127eef','#ffc515','#02d8be','#ff3273','#e2ff42'].map((col,i)=>{
+ const dot=document.createElementNS('http://www.w3.org/2000/svg','circle');
+ dot.setAttribute('r',i===4?12:8);dot.setAttribute('stroke-width',3);dot.setAttribute('stroke','#08202a');dot.setAttribute('fill',col);$('mini').append(dot);return dot;
+});
+function mapDot(u,i){
+ const at=u*12,a=Math.floor(at)%samples,b=(a+1)%samples,t=at%1;
+ dots[i].setAttribute('cx',xs[a]*(1-t)+xs[b]*t);
+ dots[i].setAttribute('cy',ys[a]*(1-t)+ys[b]*t);
+}
+function frame(){
+ requestAnimationFrame(frame);
+ if(!window.wl?.ready)return;
+ const o=window.wl.io.read();
+ const live=o.mode===1||o.mode===2;
+ if(o.mode!==previousMode){
+   if(o.mode===3&&active.size){active.clear();sync()}
+   root.hidden=false;
+   root.classList.toggle('showcase',!live);
+   show('brand',!live);show('cam',live);show('pauseBtn',live);
+   show('splash',!o.mode);show('help',!o.mode);show('result',o.mode===3);show('race',live);
+   if(o.mode===3){
+     let pb=o.elapsed;
+     try{pb=Math.min(Number(localStorage.getItem('wake.pb'))||Infinity,o.elapsed);localStorage.setItem('wake.pb',pb)}catch{}
+     text('victory',o.rank===1?'雾岬湾 · 冠军':'雾岬湾 · 完赛');
+     text('position','第 '+o.rank+' 名');
+     text('total',fmt(o.elapsed));text('best',fmt(Math.min(o.lapOne,o.elapsed-o.lapOne)));
+     text('clean',o.clean+' / '+(sectors-1)*2);text('pb',fmt(pb));
+   }
+   previousMode=o.mode;
+ }
+ const number=o.mode===1?Math.ceil(o.countdown):o.mode===2&&o.elapsed<.65?0:-1;
+ mix(o,number);count=number;
+ show('pause',o.paused);
+ if(!live)return;
+ text('count',number===-1?'':number===0?'GO':number);
+ text('rank',o.rank);text('clock',fmt(o.elapsed));text('lap',o.lapOne?'第 2 / 2 圈':'第 1 / 2 圈');
+ const gate=(Math.floor(o.pos)+1)%sectors;
+ text('next',gate?'浮标门 '+round(gate):o.lapOne?'终点线':'计时线');text('left',Math.round(o.dist));
+ const half=gate?5.4:12.5;
+ $('range').style.left=((o.aim-half)/25+.5)*100+'%';$('range').style.width=half*8+'%';
+ $('pointer').style.left=(o.lane/25+.5)*100+'%';
+ text('speed',Math.round(o.kmh));text('tank',Math.floor(o.tank*100)+'%');
+ $('fill').style.transform='scaleX('+o.tank+')';
+ text('tip',o.boosting?'冲刺中':o.tank<.25?'过门蓄能':matchMedia('(pointer:coarse)').matches?'冲刺就绪':'空格冲刺');
+ if(o.cameraMode!==lastCamera){lastCamera=o.cameraMode;cameraUntil=performance.now()+1200}
+ const message=performance.now()<cameraUntil?['跟拍视角','驾驶视角','高位视角'][o.cameraMode]:
+ o.mode===1?'穿过红黄浮标门　·　居中蓄能更多':
+ o.flash>0?['','过门 +14%','漏门　减速','精准过门 +26%','触及外沿','最后一圈','艇身擦碰','擦碰浮标'][o.message]:
+ o.kmh<1?'按住油门出发':o.boosting?'冲 刺':'';
+ show('signal',!!message);text('signal',message);
+ $('signal').style.color=o.flash>0&&[2,4,6,7].includes(o.message)?'#ffb293':'var(--accent)';
+ o.rivals.forEach(mapDot);mapDot(o.pos,4)
+}
+requestAnimationFrame(frame);
+})();
+</script>

@@ -168,6 +168,12 @@ node wl.mjs web examples/skerry/main.wl --verify -o Skerry.html
 
 [Browser checks and limitations](docs/WEB.md) · [Vector primitives and controls](docs/LANGUAGE.md#drawing-vector-content)
 
+## Release and sign
+
+Use `node wl.mjs web scene.wl --release -o scene.html` to omit the inspector and internal names. Public `wl.io` ports and legal notices stay in the file. Add `--sign NAME` to authenticate the final bytes offline. A signature detects edits and does not prevent copying. Only a separately trusted public key identifies the signer.
+
+[Create keys, publish and verify](docs/RELEASE.md) · [Signed example](evidence/release-sample/Binary.html) · [Example public key](evidence/release-sample/example.pub)
+
 ## Live development
 
 For trusted local programs, start a preview with live recompilation on reload.

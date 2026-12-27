@@ -1,4 +1,5 @@
 // NIGHTPORT / 潮汐信使 — a courier run through the floating tidal exchange.
+use mat from "../shared/surfaces.wl"
 use optic from "std/optics"
 use field from "std/light"
 use kit from "std/parts"
@@ -82,8 +83,9 @@ material Tile {
     let q=f.world.xz
     let uv=q*vec2(1.77,2.61)
     let gap=finish.seam(uv,0.007,0.009+0.002*f.dist)*finish.falloff(f.dist,23.0)
-    let speck=n.value2(q*30.0)
-    let fleck=n.value2(q*1.62)
+    var stone=mat.mineral(f,q*0.69,0.40)
+    let speck=stone.ao
+    let fleck=stone.albedo.x*4.6
     let edge=abs(f.world.x)-4.23
     let stud=step(abs(edge),0.077)*step(0.45,fract(q.y*14.0))
     let z=f.local.z*3.25
@@ -92,16 +94,30 @@ material Tile {
     let foot=finish.footprint(vec2(x-seatOffset(i32(f.tint.w),i),z-seatDepth(i)),vec2(0.184))
     let ao=if f.tint.w<0.0 {1.0} else {foot*(0.43+0.57*smoothstep(0.57,1.13,x))}
     let base=mix(#344256,#db8635,stud)*ao*(1.0-0.82*gap)*(0.68+0.35*speck+0.22*fleck)
-    return Surface{albedo:base,rough:0.36+0.23*gap-0.19*fleck,metal:0.26,normal:f.normal,ao:ao}
+    stone.albedo=base*vec3(1.25,1.13,0.99)
+    stone.rough=clamp(0.28+0.28*gap-0.09*fleck+0.15*(1.0-speck),0.12,0.88)
+    stone.metal=0.08+0.68*stud
+    stone.ao*=ao
+    return stone
   }
 }
 material Timber {
   surface(f) {
     let q=vec2(f.world.x+f.world.z,f.world.y)
-    let grain=n.value2(q*vec2(53.0,2.6))
+    var grain=mat.wood(f,vec2(q.x*0.60,q.x*0.048-q.y*0.78),f.tint.xyz*1.41)
     let groove=finish.seam(vec2(q.x*9.0,0.5),0.034,0.017+0.003*f.dist)
     let rim=step(0.899,fract(q.y*4.0))
-    return Surface{albedo:f.tint.xyz*(0.62+grain*0.63)*(1.0-0.81*groove),normal:f.normal,rough:0.37+0.24*groove,clearcoat:0.29,coat_rough:0.28,glow:f.tint.xyz*0.09*rim}
+    grain.albedo*=1.0-0.81*groove
+    grain.rough+=groove*0.19
+    grain.glow=f.tint.xyz*0.09*rim
+    return grain
+  }
+}
+material Weathered {
+  surface(f) {
+    let p=f.world
+    let uv=vec2(p.x+p.z,(p.y+p.x)*0.92)
+    return mat.patina(f,uv*0.73,f.tint.xyz,0.59)
   }
 }
 material Paper {
@@ -166,7 +182,8 @@ material Asphalt {
     let x=abs(f.world.x)
     let z=f.world.z
     let st=f.world.xz
-    let grit=finish.grain(st,f.dist)
+    var ground=mat.mineral(f,st*0.49,0.73)
+    let grit=clamp((ground.albedo.x-0.103)*12.0,-0.47,0.47)
     let q=n.value2(st*vec2(1.8,0.98))
     let pool=smoothstep(0.22,0.75,q+grit*0.31)
     let edge=step(abs(x-3.53),0.055)
@@ -180,7 +197,14 @@ material Asphalt {
     let base=mix(lane,#98a2a6,crossing*(0.62+grit)*scuff)*(1.13+grit*0.63-joints*0.68)
     let origin=if z> -3.35 {vec2(-2.29,2.24)} else {if z> -17.85 {vec2(2.58,-9.0)} else {vec2(-2.51,-26.7)}}
     let under=gt.contact(st-origin)
-    return Surface{albedo:base*under,ior:mix(1.58,1.333,pool),metal:0.0,rough:0.54-0.465*pool,normal:finish.waterFilm(st,f.dist,tide,pool),mirror:(0.28+pool*0.68)*under,ao:under}
+    let water=finish.waterFilm(st,f.dist,tide,pool)
+    ground.albedo=base*under
+    ground.ior=mix(1.58,1.333,pool)
+    ground.rough=mix(0.39+0.30*(1.0-ground.ao),0.074,pool)
+    ground.normal=normalize(water+(ground.normal-f.normal)*(0.64-0.56*pool))
+    ground.mirror=(0.28+pool*0.68)*under
+    ground.ao=mix(ground.ao,1.0,pool)*under
+    return ground
   }
 }
 material Pulse {
@@ -299,7 +323,7 @@ part Stool(seat:vec3) {
   place Cushion with stock.Brushed tint vec4(seat,1.0)
 }
 part Counter(side:f32,c:vec3,id:i32) {
-  place Worktop with stock.Brushed at translate(vec3(-side*0.24,BAR-0.054,0.0)) tint vec4(STEEL,1.0)
+  place Worktop with Weathered at translate(vec3(-side*0.24,BAR-0.054,0.0)) tint vec4(STEEL,1.0)
   for i in 0..3 {
     let foot=vec3(-side*0.42,0.162,f32(i)*2.34-2.34)
     mount stock.Post(foot+UP*0.412,0.412,0.053,INK)

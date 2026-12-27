@@ -1,6 +1,7 @@
 // Module loading, name resolution, type checking, effect checking. Annotates the AST in place (node.ty, node.ref, node.call ...).
 import { dirname, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { controls, mediumControls } from './surface.mjs';
 import { parse } from './parser.mjs';
 import { CompileError, suggest } from './diag.mjs';
 import { T, BUILTIN_TYPES, vecOf, arrayOf, same, isNum, isFloaty } from './types.mjs';
@@ -10,7 +11,7 @@ const GEN1 = new Set(['abs', 'floor', 'ceil', 'round', 'trunc', 'sqrt', 'fract',
 const GEN2 = new Set(['min', 'max', 'step', 'pow', 'atan2']);
 export const LIBM = new Set(['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'exp', 'exp2', 'log', 'log2', 'pow', 'atan2']);
 const INT_OK = new Set(['abs', 'sign', 'min', 'max', 'clamp']);
-const INTRINSICS = [...GEN1, ...GEN2, 'clamp', 'mix', 'smoothstep', 'dot', 'length', 'distance', 'normalize', 'cross', 'reflect', 'len', 'key', 'require', 'sample2d', 'label_mask', 'now', 'restart', 'print', 'text', 'bits', 'from_bits'];
+const INTRINSICS = [...GEN1, ...GEN2, 'clamp', 'mix', 'smoothstep', 'dot', 'length', 'distance', 'normalize', 'cross', 'reflect', 'len', 'key', 'require', 'sample_field', 'sample_pbr', 'tangent_normal', 'sample2d', 'label_mask', 'now', 'restart', 'print', 'text', 'bits', 'from_bits'];
 const SCENE = { camera: 'Camera', sun: 'Sun', light: 'Light', fog: 'Fog', grade: 'Grade', reflection: 'Reflection' };
 const KEYS = new Set(['Space', 'Enter', 'Escape', 'Tab', 'Backspace', 'ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight', 'AltLeft', 'AltRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End',
   'Minus', 'Equal', 'Comma', 'Period', 'Slash', 'BracketLeft', 'BracketRight', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(c => 'Key' + c), ...'0123456789'.split('').map(c => 'Digit' + c)]);
@@ -24,8 +25,8 @@ const CTX = {
   patch: { what: 'a parametric surface', ok: [] },
   mesh: { what: 'a `mesh` block', ok: ['cpu', 'geom', 'require', 'print'] },
   paint: {what:'texture drawing',ok:['cpu','state.read','uniform.read','draw','ink']},
-  surface: { what: 'GPU code', ok: ['uniform.read', 'label_mask','sample2d'] },
-  gpu: { what: 'GPU code', ok: ['uniform.read'] },
+  surface: { what: 'GPU code', ok: ['uniform.read','sample_field', 'label_mask','sample2d'] },
+  gpu: { what: 'GPU code', ok: ['uniform.read','sample_field'] },
 };
 const WHY = {
   assemble: 'mount parts from world, on view or another part',
@@ -41,25 +42,51 @@ const WHY = {
 export function check(entry, readFile, diags, overrides = {}) {
   const modules = new Map(), order = [], fns = [], meshes = [], materials = [], textures=[], states = [], consts = [], uniforms = [], events = [], handlers = [], batches = new Map(), keys = new Map(), strings = [];
   const err = (code, sp, msg, help, notes) => { diags.error(code, sp, msg, help, notes); return T.err; };
-  let core = null, rt = null, reflection = false, shafts = false, rain = false;
+  let core = null, rt = null, reflection = false, penumbra = false, shafts = false, rain = false, localFog = false;
 
   // ---- modules
-  function load(path, sp, chain) {
-    if (modules.has(path)) {
-      const m = modules.get(path);
-      if (!m.ready) err('E0201', sp, 'modules import each other in a cycle', `cycle: ${[...chain, path].map(p => relative(process.cwd(), p)).join(' -> ')}`);
-      return m;
+  // Plain imports share one module. Each configured import owns its state.
+  // Substitute literals in the declaration before the usual type and size checks.
+  function load(path, sp, chain, options, instance) {
+    if (chain.includes(path)) {
+      err('E0201', sp, 'modules import each other in a cycle', `cycle: ${[...chain, path].map(p => relative(process.cwd(), p)).join(' -> ')}`);
+      return null;
     }
+    if (!options && modules.has(path)) return modules.get(path);
     let text; try { text = readFile(path); } catch { if (sp) err('E0200', sp, `cannot find module \`${relative(process.cwd(), path)}\``, 'use a path relative to this file ending in .wl, or a library module such as "std/noise"'); else throw new Error(`cannot read ${path}`); return null; }
     const file = diags.addFile(relative(process.cwd(), path) || path, text), lib = path.startsWith(LIB);
-    const m = { path, file, id: modules.size, lib, name: path.split('/').at(-1).replace(/\.wl$/, ''), syms: new Map(), ready: false };
-    modules.set(path, m); m.decls = parse(text, file, diags);
+    const m = { path, file, id: modules.size, lib, name: options ? instance : path.split('/').at(-1).replace(/\.wl$/, ''), syms: new Map() };
+    modules.set(options ?? path, m);
+    m.decls = parse(text, file, diags);
+    if (options) {
+      const params = new Map(m.decls.filter(d => d.k === 'const' && d.pub && d.attrs.option !== undefined).map(d => [d.name, d]));
+      if (!params.size) { err('E0211', sp, 'this module exports no configurable constants'); return null; }
+      const seen = new Set();
+      for (const {name, value, sp} of options) {
+        const d = params.get(name);
+        if (!d) { err('E0211', sp, 'unknown module option ' + name, suggest(name, [...params.keys()])); continue; }
+        if (seen.has(name)) { err('E0202', sp, 'duplicate module option ' + name); continue; }
+        seen.add(name);
+        const integer = d.tyx.name === 'i32', min = d.attrs.option === true ? 0 : d.attrs.option;
+        const n = integer ? value.v | 0 : Math.fround(value.v);
+        if (value.k !== (integer ? 'int' : 'float') || !Number.isFinite(n) || n < min)
+          err('E0211', value.sp, name + ' needs a ' + d.tyx.name + ' literal >= ' + min);
+        else d.e = value;
+      }
+    }
     for (const d of m.decls) if (d.k === 'use') {
       const target = d.path.startsWith('std/') ? resolve(LIB, d.path.slice(4) + '.wl') : resolve(dirname(path), d.path);
-      const dep = load(target, d.psp, [...chain, path]);
+      // A configured module may pass its own numeric options to a child.
+      // Resolve only literal-valued @options, never state or arbitrary expressions.
+      const args = d.options?.map(a => {
+        if (a.value.k !== 'name') return a;
+        const src = m.decls.find(x=>x.k==='const' && x.pub && x.attrs.option!==undefined && x.name===a.value.name);
+        return src ? {...a, value:{...src.e, sp:a.value.sp}} : a;
+      });
+      const dep = load(target, d.psp, [...chain, path], args, m.name + '.' + d.name);
       define(m, { k: 'module', name: d.name, target: dep, sp: d.nsp });
     }
-    m.ready = true; order.push(m); return m;
+    order.push(m); return m;
   }
   function define(m, s) {
     const prev = m.syms.get(s.name);
@@ -221,6 +248,17 @@ export function check(entry, readFile, diags, overrides = {}) {
       case 'call': return call(e);
     }
   }
+  function checkSurface(t,name,value) {
+    if(value.ty!==T.f32)return;
+    const c=t===core?.syms.get('Surface')?.ty?controls[name]:
+      t===core?.syms.get('Medium')?.ty?mediumControls[name]:undefined;
+    if(c?.min===undefined)return;
+    const v=ceval(value);
+    if(v<c.min || v>c.max){
+      const range=c.max===undefined?'at least '+c.min:c.min+' to '+c.max;
+      diags.warn('W0303',value.sp,`${t.name}.${name} expects ${range}, got ${Number(v.toPrecision(7))}`,c.help);
+    }
+  }
   function fieldsOf(e, t, sp) { // e.vals becomes the field values in declaration order; omitted fields use defaults
     const given = new Map();
     for (const f of e.fields) {
@@ -228,6 +266,7 @@ export function check(entry, readFile, diags, overrides = {}) {
       if (!d) { err('E0206', f.sp, `\`${t.name}\` has no field \`${f.name}\``, suggest(f.name, t.fields.map(x => x.name)) ?? `fields are ${t.fields.map(x => x.name).join(', ')}`); ex(f.value); continue; }
       if (given.has(f.name)) err('E0202', f.sp, `field \`${f.name}\` is set twice`);
       expect(ex(f.value, d.ty), d.ty); given.set(f.name, f.value);
+      checkSurface(t,f.name,f.value);
     }
     const missing = t.fields.filter(f => !given.has(f.name) && !f.def).map(f => f.name);
     if (missing.length) err('E0219', sp, `missing field${missing.length > 1 ? 's' : ''} ${missing.map(m => `\`${m}\``).join(', ')} in \`${t.name}\``);
@@ -312,10 +351,44 @@ export function check(entry, readFile, diags, overrides = {}) {
     if (nm === 'now') { typed(); effect('state.read', e.sp, 'reads the simulation clock'); return T.f32; }
     if (nm === 'bits') { typed(T.f32); return T.i32; }
     if (nm === 'from_bits') { typed(T.i32); return T.f32; }
+    if(nm==='tangent_normal'){
+      effect('sample2d',e.sp,'evaluates UV derivatives');
+      typed(struct(core.syms.get('Fragment')),T.vec2,T.vec2,T.f32);
+      return T.vec3;
+    }
+    if(nm==='sample_field'){
+      effect('sample_field',e.sp,'samples a simulation field on the GPU');
+      if(arity(3)){
+        const grid=assetSym(A[0],'state');
+        const t=grid && stateType(grid);
+        const w=ceval(expect(ex(A[1]),T.i32));
+        expect(ex(A[2]),T.vec2);
+        if(grid){
+          if(grid.rt || grid.decl.attrs.trace || t.k!=='array' || t.el!==T.vec4)
+            err('E0233',A[0].sp,'sample_field requires a persistent [vec4; N] state array');
+          else if(!Number.isInteger(w)||w<2||t.n%w!==0||t.n/w<2)
+            err('E0233',A[1].sp,'field width must be constant, divide the array length and give at least two rows and columns');
+          else e.field={grid,w};
+        }
+      }
+      return T.vec4;
+    }
+    if(nm==='sample_pbr'){
+      effect('sample2d',e.sp,'samples a PBR texture set');
+      if(arity(4)){
+        e.image=assetSym(A[0],'texture');
+        if(e.image && !e.image.decl.convention)err('E0233',A[0].sp,'sample_pbr requires a texture with normal_gl or normal_dx and orm');
+        expect(ex(A[1]),struct(core.syms.get('Fragment')));
+        expect(ex(A[2]),T.vec2);
+        expect(ex(A[3]),T.f32);
+      }
+      return struct(core.syms.get('Surface'));
+    }
     if(nm==='sample2d'){
       effect('sample2d',e.sp,'samples a texture');
       if(arity(2)){
         e.image=assetSym(A[0],'texture');
+        if(e.image?.decl.convention)err('E0233',A[0].sp,'use sample_pbr(set, f, uv, strength) for a PBR texture set');
         expect(ex(A[1]),T.vec2);
       }
       return T.vec4;
@@ -378,6 +451,7 @@ export function check(entry, readFile, diags, overrides = {}) {
         else if (v?.k === 'uniform') effect('uniform.write', s.sp, `sets uniform \`${v.name}\``);
         else if (v) err('E0226', s.target.sp, `cannot assign to ${v.k} \`${v.name ?? ''}\``);
         ex(s.e, t); if (s.op === '=') expect(s.e, t); else { s.sp0 = s.sp; const r2 = bin(s, s.op[0], s.target, s.e); if (!same(r2, t)) err('E0203', s.sp, `\`${s.op}\` would change the type from ${t.name} to ${r2.name}`); }
+        if (s.op==='=' && s.target.k==='member')checkSurface(s.target.a.ty,s.target.name,s.e);
         if (t.k === 'array') err('E0218', s.sp, 'arrays cannot be assigned as a whole', 'loop over the elements');
         return false;
       }
@@ -394,6 +468,7 @@ export function check(entry, readFile, diags, overrides = {}) {
         effect('draw', s.sp, `sets the ${s.name}`); s.ty = fieldsOf(s, struct(core.syms.get(sn)), s.nsp);
         // A scene helper or a later branch can enable a channel. Only
         // remove it when every assignment is provably zero.
+        if(s.name==='sun' && s.fields.some(f=>f.name==='source_angle' && ceval(f.value)!==0))penumbra=true;
         if (s.name === 'fog') for (const {name,value} of s.fields) {
           if (name === 'shafts' && ceval(value) !== 0) shafts = true;
           if (name === 'rain' && ceval(value) !== 0) rain = true;
@@ -424,7 +499,7 @@ export function check(entry, readFile, diags, overrides = {}) {
   function assetSym(e, k) {
     let s; if (e.k === 'name') s = lookup(mod, e.name); else if (e.k === 'member' && resolveMember(e)) { s = e.ref; if (!s) return null; }
     if (s?.k === k) return s;
-    err('E0207', e.sp, s ? `\`${e.name}\` is a ${s.k}, expected a ${k}` : `unknown ${k} \`${e.name ?? '?'}\``, suggest(e.name ?? '', (k === 'mesh' ? meshes : k==='texture'?textures:materials).map(m => m.name))); return null;
+    err('E0207', e.sp, s ? `\`${e.name}\` is a ${s.k}, expected a ${k}` : `unknown ${k} \`${e.name ?? '?'}\``, suggest(e.name ?? '', (k === 'mesh' ? meshes : k==='texture'?textures:k==='state'?states:materials).map(m => m.name))); return null;
   }
   function body(fn) {
     cur = fn; mod = fn.mod; loops = 0; scopes = [new Map()];
@@ -450,6 +525,7 @@ export function check(entry, readFile, diags, overrides = {}) {
         err('E0240',path.at(-1)?.sp??f.sp,'texture drawing only accepts 2D commands');
         return;
       }
+      if(ctx==='view' && f===rt.syms.get('emit_volume'))localFog=true;
       if(ctx==='view'||ctx==='world')for(const b of f.draws??[]){
         b.reachable=true;
         if(ctx==='view')b.dynamic=true;
@@ -480,7 +556,10 @@ export function check(entry, readFile, diags, overrides = {}) {
   for (const m of order) for (const d of m.decls) if (d.nsp && d.name && !['use', 'on'].includes(d.k)) define(m, { k: d.k, name: d.name, pub: d.pub, decl: d, sp: d.nsp, ty: d.k === 'struct' ? { k: 'struct', name: d.name, mod: m, words: 0 } : null });
   for (const m of order) for (const s of m.syms.values()) if (s.k === 'struct') struct(s);
   for (const m of order) for (const s of [...m.syms.values()]) {
-    const d = s.decl; if (d && (Object.keys(d.attrs).length && !m.lib)) err('E0231', s.sp, 'attributes are reserved for the standard library');
+    const d = s.decl;
+    if (d && !m.lib && Object.keys(d.attrs).some(a => a !== 'option')) err('E0231', s.sp, 'attributes are reserved for the standard library');
+    if (d?.attrs.option !== undefined && !(d.k === 'const' && d.pub && ['f32','i32'].includes(d.tyx.name) && (d.attrs.option === true || Number.isFinite(d.attrs.option))))
+      err('E0211', s.sp, '@option requires a public numeric constant and an optional numeric minimum');
     if (s.k === 'fn') { Object.assign(s, mkFn(m, s.name, s.sp, d.params.map(p => ({ ...p, ty: type(p.tyx, m) })), type(d.retx, m), d.body, d.attrs)); fns[fns.length - 1] = s;
       for (const p of s.params) if (p.ty.k === 'array') err('E0218', p.sp, 'arrays cannot be passed as parameters', 'pass an index into a `state` or `const` array'); }
     if (s.k === 'event') { s.params = d.params.map(p => ({ ...p, ty: type(p.tyx, m) })); s.id = events.push(s) - 1; s.handlers = []; for (const p of s.params) if (p.ty.k === 'array') err('E0218', p.sp, 'events cannot carry arrays'); }
@@ -513,10 +592,17 @@ export function check(entry, readFile, diags, overrides = {}) {
     if(s.k==='texture'){
       if(textures.some(x=>x.name===s.name))err('E0202',s.sp,'duplicate host texture name');
       s.id=textures.push(s)-1;
-      if(s.id>=8)err('E0232',s.sp,'at most eight sampled images per program');
       if(d.file!==undefined){
         if(!/\.png$/i.test(d.file))err('E0251',s.sp,'texture source must be a PNG file');
         s.file=resolve(dirname(m.path),d.file);
+        if(d.convention){
+          if(![d.normal,d.orm].every(path=>/\.png$/i.test(path)))err('E0251',s.sp,'PBR normal and ORM files must be PNG');
+          d.space??='srgb'; d.filter??='mipmap'; d.address??='repeat';
+          s.orm=resolve(dirname(m.path),d.orm);
+          s.detail={id:textures.length,sp:s.sp,name:s.name+'.detail',file:resolve(dirname(m.path),d.normal),
+            decl:{space:'linear',filter:d.filter,address:d.address},packed:true};
+          textures.push(s.detail);
+        }
       }
       else for(const axis of ['width','height']){
         const v=ceval(expect(expr0(d[axis],m),T.i32));
@@ -530,7 +616,7 @@ export function check(entry, readFile, diags, overrides = {}) {
       }
     }
     if (s.k === 'material') { s.id = materials.push(s) - 1; s.fns = {}; const S = n => struct(core.syms.get(n));
-      for (const [st, x] of Object.entries(d.stages)) { if (x.params.length !== 1) err('E0221', x.sp, `\`${st}\` takes one parameter`); s.fns[st] = mkFn(m, `${st}_${s.name}`, x.sp, x.params.slice(0, 1).map(p => ({ ...p, ty: S(st === 'surface' ? 'Fragment' : 'Vertex') })), st === 'surface' ? S('Surface') : st==='varying'?T.vec4:T.vec3, x.body); entries.push([s.fns[st], st === 'surface' ? 'surface' : 'gpu']); } }
+      for (const [st, x] of Object.entries(d.stages)) { if (x.params.length !== 1) err('E0221', x.sp, `\`${st}\` takes one parameter`); s.fns[st] = mkFn(m, `${st}_${s.name}`, x.sp, x.params.slice(0, 1).map(p => ({ ...p, ty: S(st === 'surface' ? 'Fragment' : 'Vertex') })), st === 'surface' ? S(d.medium?'Medium':'Surface') : st==='varying'?T.vec4:T.vec3, x.body); entries.push([s.fns[st], st === 'surface' ? 'surface' : 'gpu']); } }
     if (s.k === 'timeline') timeline(s, m);
   }
   function timeline(s, m) {
@@ -574,5 +660,5 @@ export function check(entry, readFile, diags, overrides = {}) {
   for (const [f, c] of entries) checkContext(f, c);
   if (!handlers.some(h => h.on === 'view') && !diags.errors.length) err('E0239', [main.file, 0, 1], 'this program never draws anything', 'add an `on view(alpha) { camera { ... } }` block');
   if (diags.errors.length) throw new CompileError(diags);
-  return { main, modules: order, core, rt, fns, parts, meshes, meshCount: meshId, materials, textures,states, consts, uniforms, events, handlers, batches: [...batches.values()], keys, strings, program: { title: main.name, tick_rate: 60, frame_ms: 16.6, lod_px: 1, triangles: 2000000, draws: 1000, ...program }, sky, world, reflection, shafts, rain };
+  return { main, modules: order, core, rt, fns, parts, meshes, meshCount: meshId, materials, textures,states, consts, uniforms, events, handlers, batches: [...batches.values()], keys, strings, program: { title: main.name, tick_rate: 60, frame_ms: 16.6, lod_px: 1, triangles: 2000000, draws: 1000, ...program }, sky, world, reflection, penumbra, shafts, rain, localFog };
 }

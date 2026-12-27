@@ -1,4 +1,5 @@
 // WebGPU backend: copies the module's frame buffers to the GPU and issues the draws it selected. No per-program knowledge.
+import {openDevice} from './device.js';
 import {WordSpan} from './vector.js';
 import {textureBank} from './textures.js';
 import {poseBank} from './rig.js';
@@ -7,11 +8,9 @@ const SHADOW = 2048, HDR = 'rgba16float';
 
 export async function createRenderer(canvas, prog, files, onLost, onCompile, warm) {
   let bank;
-  const adapter = await (warm ?? navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' }));
-  if (!adapter) throw new Error('WebGPU is not available in this browser');
-  const features = ['timestamp-query','rg11b10ufloat-renderable'].filter(name=>adapter.features.has(name));
-  const timing=features.includes('timestamp-query'), dev=await adapter.requestDevice({requiredFeatures:features});
-  const rgb = features.includes('rg11b10ufloat-renderable') ? 'rg11b10ufloat' : HDR;
+  const {adapter,dev}=await (warm ?? openDevice(prog.meta.requiredLimits));
+  const timing=dev.features.has('timestamp-query');
+  const rgb=dev.features.has('rg11b10ufloat-renderable')?'rg11b10ufloat':HDR;
   const { meta, mem, sections } = prog, L = meta.layout, fmt = navigator.gpu.getPreferredCanvasFormat(), ctx = canvas.getContext('webgpu'); let alive = true;
   const direct=meta.output==='direct', mixed=meta.output==='mixed';
   ctx.configure({ device: dev, format: fmt, alphaMode: meta.transparent?'premultiplied':'opaque' });
@@ -24,7 +23,15 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
   // AO and bilateral depth use two half-floats. A third channel is
   // needed only by scenes with volumetric shafts.
   const aoFormat=meta.shafts ? HDR : 'rg16float';
-  const postCode=direct?null:`const SHAFTS=${!!meta.shafts}; const RAIN=${!!meta.rain};\n`+files.post.replace('/*display*/',mixed?'@group(0) @binding(8) var displayTex:texture_2d<f32>;':'')
+  const sharpMirror=meta.reflection && meta.materials.some(m=>m.sharpMirror);
+  const rays=!direct && meta.materials.some(m=>m.reflect);
+  const volumes=rays && !!L.proxy_rays;
+  const mist=!direct && !!L.fog_regions;
+  const depthFormat=rays?HDR:'rg16float';
+  const postCode=direct?null:`const SCREEN_RAYS=${rays}; const SHAFTS=${!!meta.shafts}; const RAIN=${!!meta.rain};\n`+files.post.replace('/*display*/',mixed?'@group(0) @binding(8) var displayTex:texture_2d<f32>;':'')
+    .replace(/\/\*volume\*\/([\s\S]*?)\/\*end-volume\*\//g,volumes?'$1':'')
+    .replace(/\/\*local-fog\*\/([\s\S]*?)\/\*end-local-fog\*\//g,mist?'$1':'')
+    .replace('/*rays*/',rays?'c+=bounce_light(i.uv,z);':'')
     .replace('/*coverage*/',mixed?'let display=textureSampleLevel(displayTex,smp,i.uv,0.0);':'let display=vec4f(0.0);');
   const mod = dev.createShaderModule({ code }), post = postCode && dev.createShaderModule({ code:postCode });
   // Validation and pipeline compilation may overlap. Await both before
@@ -37,6 +44,25 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
   const patchJob = meta.patches && patchCache(dev,mod,meta,new Int32Array(mem.buffer,L.count.addr,L.count.words));
   // ---- buffers
   const G = GPUBufferUsage, buf = (size, usage) => dev.createBuffer({ size: Math.max(16, size), usage: usage | G.COPY_DST }), bytes = n => L[n].words * 4;
+  // A 64^3 periodic lattice shared across all regions and octaves.
+  // Match std/noise.hash3 exactly in integer arithmetic. Upload once.
+  const regions=mist && buf(bytes('fog_regions'),G.STORAGE);
+  const fogResources=[];
+  /*local-fog-js*/
+  if(mist){
+    const voxels=new Uint8Array(64**3);
+    for(let i=0;i<voxels.length;i++){
+      const m=Math.imul((i&63)*1619+((i>>6)&63)*31337+(i>>12)*6971,374761393);
+      const k=Math.imul(m^(m>>>13),1274126177);
+      voxels[i]=(k^(k>>>16))>>>16;
+    }
+    const grid=dev.createTexture({dimension:'3d',size:[64,64,64],format:'r8unorm',usage:GPUTextureUsage.COPY_DST|GPUTextureUsage.TEXTURE_BINDING});
+    dev.queue.writeTexture({texture:grid},voxels,{bytesPerRow:64,rowsPerImage:64},[64,64,64]);
+    const wrap=dev.createSampler({minFilter:'linear',magFilter:'linear',addressModeU:'repeat',addressModeV:'repeat',addressModeW:'repeat'});
+    fogResources.push({buffer:regions},grid.createView(),wrap);
+  }
+  /*end-local-fog-js*/
+  const proxies=volumes && buf(bytes('proxy_rays'),G.UNIFORM);
   const B = { frame: buf(bytes('frame'), G.UNIFORM), lights: buf(direct?16:bytes('lights') + 70*16, G.UNIFORM), uniforms: buf(bytes('uniforms'), G.UNIFORM), insts: buf(bytes('insts'), G.STORAGE), visible: buf(bytes('visible'), G.STORAGE), morph: buf(bytes('morph'), G.STORAGE) };
   // What the GPU was last given, by name: unchanged data is not sent again, and a frame whose inputs are all unchanged is not drawn again.
   // Each dynamic instance ends in a tint. Inspect the old draw records
@@ -58,14 +84,37 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
 
   // ---- layouts and pipelines
   const S = GPUShaderStage, V = S.VERTEX | S.FRAGMENT, bgl = e => dev.createBindGroupLayout({ entries: e.map((x, binding) => ({ binding, ...x })) });
+  // Read-only snapshots in a single pool. Keep the simulation authoritative
+  // in Wasm, including restart, playback and device reconstruction.
+  const fields=meta.fields?.map(f=>({...f,span:new WordSpan()}));
+  const fieldBuffer=fields && buf(fields.reduce((n,f)=>n+4*f.words,0),G.STORAGE);
+  function syncFields(){
+    let dirty=false;
+    for(const {addr,base,span,words} of fields)if(span.update(i32,addr>>2,words)){
+      dev.queue.writeBuffer(fieldBuffer,base*16+span.first*4,span.data,span.first,span.length);
+      dirty=true;
+    }
+    return dirty;
+  }
   const skin=meta.rigs&&poseBank(dev,meta,mem,sections.skin);
+  const pages=meta.texturePages;
+  const slots=pages?pages.reduce((n,p)=>Math.max(n,p.length),0):meta.textures?.length??0;
   const g0 = bgl([{ visibility: V, buffer: {} }, { visibility: S.FRAGMENT, buffer: {} }, { visibility: V, buffer: {} }, { visibility: S.VERTEX, buffer: { type: 'read-only-storage' } }, { visibility: S.VERTEX, buffer: { type: 'read-only-storage' } },
     { visibility: S.VERTEX, buffer: { type: 'read-only-storage' } },
     ...(meta.labels ? [{ visibility:S.FRAGMENT, texture:{viewDimension:'2d-array'} }, { visibility:S.FRAGMENT, sampler:{} }] : []),
-    ...(meta.textures??[]).flatMap(()=>[{visibility:S.FRAGMENT,texture:{}},{visibility:S.FRAGMENT,sampler:{}}]),
-    ...(skin?[skin.source,skin.motion].map(()=>({visibility:S.VERTEX,buffer:{type:'read-only-storage'}})):[])]);
+    ...Array.from({length:slots},()=>({visibility:S.FRAGMENT,texture:{}})),
+    ...(meta.samplers??[]).map(()=>({visibility:S.FRAGMENT,sampler:{}})),
+    ...(skin?[skin.source,skin.motion].map(()=>({visibility:S.VERTEX,buffer:{type:'read-only-storage'}})):[]),
+    ...(fields?[{binding:meta.fieldBinding,visibility:V,buffer:{type:'read-only-storage'}}]:[])]);
   const litBindings = [{ visibility: S.FRAGMENT, texture: { sampleType: 'depth', viewDimension: '2d-array' } }, { visibility: S.FRAGMENT, sampler: { type: 'comparison' } }, { visibility: S.FRAGMENT, texture: {} }, { visibility: S.FRAGMENT, sampler: {} }];
   const indirect = [];
+  let response;
+  if(sections.dfg){
+    const grid=dev.createTexture({size:[32,32],format:'rg8unorm',usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST});
+    dev.queue.writeTexture({texture:grid},sections.dfg,{bytesPerRow:64},[32,32]);
+    response=grid.createView();
+    litBindings.push({binding:8,visibility:S.FRAGMENT,texture:{}});
+  }
   for(const data of direct?[]:[sections.light,sections.transfer])if(data){
     const [w,h,d] = meta.lightGrid;
     const grid = dev.createTexture({dimension:'3d', size:[w,h,d], format:'rgba8unorm',
@@ -75,7 +124,9 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
     litBindings.push({binding:5+indirect.length,visibility:S.FRAGMENT,texture:{viewDimension:'3d'}});
   }
   const g1 = !direct && bgl(litBindings);
-  const gMain = meta.reflection ? bgl([...litBindings, {binding:4,visibility:S.FRAGMENT, texture:{}}, {binding:5,visibility:S.FRAGMENT, sampler:{}}]) : g1;
+  const extra = [];
+  if(meta.reflection) extra.push({binding:4,visibility:S.FRAGMENT,texture:{}},{binding:5,visibility:S.FRAGMENT,sampler:{}});
+  const gMain = extra.length ? bgl([...litBindings,...extra]) : g1;
   const g2 = !direct && bgl([{ visibility: S.VERTEX, buffer: {} }]), empty = bgl([]), lay = (...l) => dev.createPipelineLayout({ bindGroupLayouts: l }), full = { module: mod, entryPoint: 'fullscreen' };
   // Two matching endpoints. Keep positions and UVs at full precision;
   // an octahedral unit normal fits in the fourth word of each endpoint.
@@ -90,61 +141,109 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
   }} : {format};
   const outputs=m=>{
     if(direct)return [target(m,fmt)];
-    if(!mixed)return [target(m,rgb)];
+    const a=[target(m,rgb),{format:depthFormat,writeMask:m.blend?(m.reflect?14:0):15}];
+    if(rays){
+      // One local ray per pixel. A reflective veil owns the nearest ray,
+      // while ordinary transparent surfaces only attenuate its energy.
+      const energy=m.reflect?{format:HDR}:target(m,HDR);
+      if(m.blend&&!m.reflect)energy.blend.alpha={srcFactor:'zero',dstFactor:'one'};
+      a.push(energy);
+    }
+    if(!mixed)return a;
     const overlay=target(m,'rgba8unorm-srgb');
     // A translucent scene surface attenuates display light behind it.
     if(m.blend&&!m.display)overlay.blend.alpha.srcFactor='zero';
-    return [target(m,rgb),overlay];
+    return [...a,overlay];
   };
   const P = d => dev.createRenderPipelineAsync(d);
+  const refracts=meta.materials.some(m=>m.entry.fs && m.medium==='layer');
+  const captureLayout=refracts && bgl([
+    {binding:1,visibility:S.FRAGMENT,texture:{}},
+    {binding:2,visibility:S.FRAGMENT,texture:{}},
+    {binding:3,visibility:S.FRAGMENT,sampler:{}},
+    ...(mixed?[{binding:4,visibility:S.FRAGMENT,texture:{}}]:[])
+  ]);
+  const mediumLayout=refracts && lay(g0,gMain,captureLayout);
   const depth = new Map(), shadowLayout = !direct && lay(g0, empty, g2), mainLayout = direct?lay(g0):lay(g0,gMain), reflectLayout = meta.reflection && lay(g0,g1);
   const needed = new Set(meta.batches.filter(b=>!direct||meta.materials[b.mat].display).map(b=>b.mat));
-  for (const [i,m] of meta.materials.entries()) if (!direct && needed.has(i) && !m.blend && !depth.has(m.entry.sh)) {
+  for (const [i,m] of meta.materials.entries()) if (!direct && needed.has(i) && !m.blend && !m.medium && !depth.has(m.entry.sh)) {
     depth.set(m.entry.sh, P({ layout: shadowLayout, vertex: { module: mod, entryPoint: m.entry.sh, buffers: vbl }, primitive: { cullMode: 'none' }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'less', depthBias: 1, depthBiasSlopeScale: 1.5 } }));
   }
-  const surfaces = Promise.all(meta.materials.map((m,i) => !needed.has(i) ? null : Promise.all([
-    meta.reflection && P({
+  const surfaces = Promise.all(meta.materials.map((m,i) => !needed.has(i) || !m.entry.fs ? null : Promise.all([
+    meta.reflection && !m.medium && P({
       layout: reflectLayout, vertex: {module:mod, entryPoint:m.entry.mv, buffers:vbl},
       fragment: {module:mod, entryPoint:m.entry.mf, targets:[target(m,HDR)]},
-      primitive: {cullMode:'front'}, depthStencil: {format:'depth32float', depthWriteEnabled:!m.blend, depthCompare:'greater'}
+      primitive: {cullMode:m.twoSided?'none':'front'}, depthStencil: {format:'depth32float', depthWriteEnabled:!m.blend, depthCompare:'greater'}
     }),
-    P({ layout: mainLayout, vertex: { module: mod, entryPoint: m.entry.vs, buffers: vbl }, fragment: { module: mod, entryPoint: m.entry.fs, targets: outputs(m) }, primitive: { cullMode: 'back' }, depthStencil: { format: 'depth32float', depthWriteEnabled: !m.blend, depthCompare: 'greater' }, multisample: direct?undefined:ms }),
+    P({ layout: m.medium==='layer'?mediumLayout:mainLayout, vertex: { module: mod, entryPoint: m.entry.vs, buffers: vbl }, fragment: { module: mod, entryPoint: m.entry.fs, targets: outputs(m) }, primitive: { cullMode: m.twoSided?'none':'back' }, depthStencil: { format: 'depth32float', depthWriteEnabled: !m.blend, depthCompare: 'greater' }, multisample: direct?undefined:ms }),
     depth.get(m.entry.sh)
   ]).then(([mirror,main,shadow])=>({mirror,main,shadow}))));
 
-  const skyJob = !direct && P({ layout: mainLayout, vertex: full, fragment: { module: mod, entryPoint: 'sky_fs', targets: [{ format: rgb },...(mixed?[{format:'rgba8unorm-srgb',writeMask:0}]:[])] }, depthStencil: { format: 'depth32float', depthWriteEnabled: false, depthCompare: 'greater-equal' }, multisample: ms });
+  const skyState = { depthStencil: { format: 'depth32float', depthWriteEnabled: false, depthCompare: 'greater-equal' }, multisample: ms };
+  const skyTargets = [{ format: rgb },{format:depthFormat,writeMask:0},...(rays?[{format:HDR,writeMask:0}]:[]),...(mixed?[{format:'rgba8unorm-srgb',writeMask:0}]:[])];
+  const skyJob = !direct && P({ layout: mainLayout, vertex: full, fragment: { module: mod, entryPoint: 'sky_fs', targets: skyTargets }, ...skyState });
   const envJob = !direct && P({ layout: lay(g0), vertex: full, fragment: { module: mod, entryPoint: 'env_fs', targets: [{ format: HDR }] } });
-  const pl = !direct && bgl([{ visibility: V, buffer: {} }, { visibility: S.FRAGMENT, sampler: {} }, { visibility: S.FRAGMENT, texture: {} }, { visibility: S.FRAGMENT, texture: {} }, { visibility: S.FRAGMENT, texture: {} }, { visibility: S.FRAGMENT, texture: { sampleType: 'unfilterable-float' } }, { visibility: S.FRAGMENT, texture: { sampleType: 'depth', viewDimension: '2d-array' } }, { visibility: S.FRAGMENT, sampler: { type: 'comparison' } },...(mixed?[{visibility:S.FRAGMENT,texture:{}}]:[])]), zl = !direct && bgl([{ visibility: S.FRAGMENT, texture: { sampleType: 'depth', multisampled: true } }]);
+  const pl = !direct && bgl([{ visibility: V, buffer: {} }, { visibility: S.FRAGMENT, sampler: {} }, { visibility: S.FRAGMENT, texture: {} }, { visibility: S.FRAGMENT, texture: {} }, { visibility: S.FRAGMENT, texture: {} }, { visibility: S.FRAGMENT, texture: { sampleType: 'unfilterable-float' } }, { visibility: S.FRAGMENT, texture: { sampleType: 'depth', viewDimension: '2d-array' } }, { visibility: S.FRAGMENT, sampler: { type: 'comparison' } },...(mixed?[{visibility:S.FRAGMENT,texture:{}}]:[]),
+    ...(mist?[{binding:9,visibility:V,buffer:{type:'read-only-storage'}},{binding:10,visibility:S.FRAGMENT,texture:{viewDimension:'3d'}},
+              {binding:11,visibility:S.FRAGMENT,sampler:{}},{binding:12,visibility:S.FRAGMENT,texture:{}}]:[])]);
+  const rayLayout=rays && bgl([{visibility:S.FRAGMENT,texture:{}},{visibility:S.FRAGMENT,texture:{}},{visibility:S.FRAGMENT,texture:{}},{visibility:S.FRAGMENT,sampler:{}},...(volumes?[{visibility:S.FRAGMENT,buffer:{}}]:[])]);
+  // Refraction needs a full background even when the near surface fills the
+  // viewport. Reuse exact HDR pixels only for an unchanged procedural sky.
+  const backdrop = !direct && refracts && meta.sky && Promise.all([
+    P({layout:lay(g0),vertex:full,fragment:{module:mod,entryPoint:'sky_fs',targets:[{format:rgb}]}}),
+    P({layout:lay(pl),vertex:{module:post,entryPoint:'fullscreen'},fragment:{module:post,entryPoint:'sky_copy',targets:skyTargets},...skyState})
+  ]);
   const fx = (entryPoint, format, blend, ...more) => P({ layout: lay(pl, ...more), vertex: { module: post, entryPoint: 'fullscreen' }, fragment: { module: post, entryPoint, targets: [{ format, blend }] } }), add = { color: { srcFactor: 'one', dstFactor: 'one' }, alpha: { srcFactor: 'one', dstFactor: 'one' } };
-  const postJob = direct?[]:Promise.all([fx('z_fs', 'r32float', undefined, zl), fx('half_fs', aoFormat), fx('blur_fs', aoFormat), fx('down_fs', rgb), fx('up_fs', rgb, add), fx('copy_fs', HDR), fx('grade_fs', fmt)]);
+  const postJob = direct?[]:Promise.all([fx('half_fs', aoFormat), fx('blur_fs', aoFormat), fx('down_fs', rgb), fx('up_fs', rgb, add), meta.reflection && fx('copy_fs', HDR), fx('grade_fs', fmt,undefined,...(rays?[rayLayout]:[])),fx('filter_env', HDR),mist && P({layout:lay(pl),vertex:{module:post,entryPoint:'mist_vs'},primitive:{topology:'triangle-strip'},fragment:{module:post,entryPoint:'mist_fs',targets:[{format:HDR,blend:add}]}})]);
 
+  // Overlap work independent of the new pipelines (fonts, textures and
+  // immutable attachment state) with driver compilation.
+  const images=meta.textures && textureBank(dev,prog,canvas,mod);
+  // ---- targets
+  const X = GPUTextureUsage, tex = (w, h, format, o = {}) => dev.createTexture({ size: [w, h, o.layers ?? 1], format, usage: X.RENDER_ATTACHMENT | (o.usage ?? X.TEXTURE_BINDING), sampleCount: o.ms ?? 1, mipLevelCount: o.mips ?? 1 });
+  const shadow = !direct && tex(SHADOW, SHADOW, 'depth32float', { layers: 3 }), shadowArr = !direct && shadow.createView({ dimension: '2d-array' }), layers = (direct?[]:[0, 1, 2]).map(i => shadow.createView({ dimension: '2d', baseArrayLayer: i, arrayLayerCount: 1 })), ENV_MIPS = 7, env = !direct && tex(224, 224, HDR, { mips: ENV_MIPS }), envViews = direct?[]:Array.from({ length: ENV_MIPS }, (_, i) => env.createView({ baseMipLevel: i, mipLevelCount: 1 }));
+  const cmp = !direct && dev.createSampler({ compare: 'less', magFilter: 'linear', minFilter: 'linear' }), smp = !direct && dev.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' }), envSmp = !direct && dev.createSampler({ addressModeU: 'repeat', magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' });
+  const bg = (layout, ...r) => dev.createBindGroup({ layout, entries: r.map((resource, binding) => ({ binding, resource })) }), b = x => ({ buffer: x });
+  const mirrorSmp = meta.reflection && dev.createSampler({magFilter:'linear',minFilter:'linear',mipmapFilter:'linear'});
+  const lighting = (layout, ...mirror) => dev.createBindGroup({layout,entries:[
+    ...(response?[{binding:8,resource:response}]:[]),
+    ...[shadowArr,cmp,env.createView(),envSmp,...mirror].map((resource,binding)=>({binding,resource})),
+    ...indirect.map((resource,i)=>({binding:6+i,resource}))]});
+
+  const common=[b(B.frame),b(B.lights),b(B.uniforms),b(B.insts),b(B.visible),b(B.morph),...(meta.labels?labelAtlas(dev,meta.labels):[])];
+  const bind=images=>{
+    const resources=[...common,...images,...(bank?.samplers??[]),...(skin?[b(skin.source),b(skin.motion)]:[])];
+    const entries=resources.map((resource,binding)=>({resource,binding}));
+    if(fields)entries.push({binding:meta.fieldBinding,resource:b(fieldBuffer)});
+    return dev.createBindGroup({layout:g0,entries});
+  };
+  let data,groups;
+  const lit = !direct && lighting(g1), none = bg(empty);
+  const casc = (direct?[]:[0, 1, 2]).map(i => { const u = buf(16, G.UNIFORM); dev.queue.writeBuffer(u, 0, new Uint32Array([i, 0, 0, 0])); return bg(g2, b(u)); }), black = !direct && tex(1, 1, HDR).createView(), z1 = !direct && tex(1, 1, 'r32float').createView();
+  const pg = (src, aux = black, bloom = black, z = z1, display=black,sampler=smp,air=black) => {
+    const common=[b(B.frame), sampler, src, aux, bloom, z, shadowArr, cmp,...(mixed?[display]:[])];
+    if(!mist)return bg(pl,...common);
+    const entries=common.map((resource,binding)=>({resource,binding}));
+    for(const [i,resource] of [...fogResources,air].entries())entries.push({binding:9+i,resource});
+    return dev.createBindGroup({layout:pl,entries});
+  };
+  // Every pass that does not depend on the frame is described once, here or per size in `targets`: [descriptor, pipeline, bind group, second group].
+  const onto = (view, o) => ({ colorAttachments: [{ view, loadOp: 'clear', storeOp: 'store', clearValue: [0, 0, 0, 1], ...o }] });
   // Issue every independent compilation before waiting for any one pipeline.
-  const [pipes,skyPipe,envPipe,patches,[zP,halfP,blurP,downP,upP,copyP,gradeP]] =
-    await Promise.all([surfaces, skyJob, envJob, patchJob, postJob, validation]).catch(async e=>{
+  // Scissored clears use the existing depth atlas, with no extra copy.
+  const partial=!direct && meta.nStatic>0 && !meta.patches && !skin;
+  const clearJob=partial && P({layout:'auto',vertex:{module:mod,entryPoint:'clear_depth'},
+    depthStencil:{format:'depth32float',depthWriteEnabled:true,depthCompare:'always'}});
+  const [pipes,skyPipe,envPipe,patches,[halfP,blurP,downP,upP,copyP,gradeP,filterP,mistP],readyBank,resetDepth,skyCache] =
+    await Promise.all([surfaces, skyJob, envJob, patchJob, postJob, images, clearJob, backdrop, validation]).catch(async e=>{
       // Prefer the source diagnostic over a downstream invalid-module error.
+      alive=false; dev.destroy();
       await validation;
       throw e;
     });
 
-  // ---- targets
-  const X = GPUTextureUsage, tex = (w, h, format, o = {}) => dev.createTexture({ size: [w, h, o.layers ?? 1], format, usage: X.RENDER_ATTACHMENT | (o.usage ?? X.TEXTURE_BINDING), sampleCount: o.ms ?? 1, mipLevelCount: o.mips ?? 1 });
-  const shadow = !direct && tex(SHADOW, SHADOW, 'depth32float', { layers: 3 }), shadowArr = !direct && shadow.createView({ dimension: '2d-array' }), layers = (direct?[]:[0, 1, 2]).map(i => shadow.createView({ dimension: '2d', baseArrayLayer: i, arrayLayerCount: 1 })), ENV_MIPS = 7, env = !direct && tex(256, 128, HDR, { mips: ENV_MIPS }), envViews = direct?[]:Array.from({ length: ENV_MIPS }, (_, i) => env.createView({ baseMipLevel: i, mipLevelCount: 1 }));
-  const cmp = !direct && dev.createSampler({ compare: 'less', magFilter: 'linear', minFilter: 'linear' }), smp = !direct && dev.createSampler({ magFilter: 'linear', minFilter: 'linear' }), envSmp = !direct && dev.createSampler({ addressModeU: 'repeat', magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' });
-  const bg = (layout, ...r) => dev.createBindGroup({ layout, entries: r.map((resource, binding) => ({ binding, resource })) }), b = x => ({ buffer: x });
-  const mirrorSmp = meta.reflection && dev.createSampler({magFilter:'linear',minFilter:'linear',mipmapFilter:'linear'});
-  const lighting = (layout, ...mirror) => dev.createBindGroup({layout,entries:[
-    ...[shadowArr,cmp,env.createView(),envSmp,...mirror].map((resource,binding)=>({binding,resource})),
-    ...indirect.map((resource,i)=>({binding:6+i,resource}))]});
-  bank=meta.textures && textureBank(dev,prog,canvas,mod);
-  const common=[b(B.frame),b(B.lights),b(B.uniforms),b(B.insts),b(B.visible),b(B.morph),...(meta.labels?labelAtlas(dev,meta.labels):[])];
-  const bind=()=>bg(g0,...common,...(bank?.resources??[]),...(skin?[b(skin.source),b(skin.motion)]:[]));
-  let data;
-  const lit = !direct && lighting(g1), none = bg(empty);
-  const casc = (direct?[]:[0, 1, 2]).map(i => { const u = buf(16, G.UNIFORM); dev.queue.writeBuffer(u, 0, new Uint32Array([i, 0, 0, 0])); return bg(g2, b(u)); }), black = !direct && tex(1, 1, HDR).createView(), z1 = !direct && tex(1, 1, 'r32float').createView();
-  const pg = (src, aux = black, bloom = black, z = z1, display=black) => bg(pl, b(B.frame), smp, src, aux, bloom, z, shadowArr, cmp,...(mixed?[display]:[]));
-  // Every pass that does not depend on the frame is described once, here or per size in `targets`: [descriptor, pipeline, bind group, second group].
-  const onto = (view, o) => ({ colorAttachments: [{ view, loadOp: 'clear', storeOp: 'store', clearValue: [0, 0, 0, 1], ...o }] });
-  const envPasses = envViews.map((v, i) => i ? [onto(v), copyP, pg(envViews[i - 1])] : [onto(v), envPipe, data]), shadowPasses = layers.map(view => ({ colorAttachments: [], depthStencilAttachment: { view, depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'store' } })); let T = null, shown = null;
+  bank=readyBank;
+  const envPasses = envViews.map((v, i) => i ? [onto(v), filterP, pg(env.createView({baseMipLevel:0,mipLevelCount:i}),black,black,z1,black,envSmp)] : [onto(v), envPipe, data]), shadowPasses = layers.map(view => ({ colorAttachments: [], depthStencilAttachment: { view, depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'store' } })); let T = null, shown = null;
   function targets(w, h) {
     if (T) for (const t of T.all) t.destroy();
     if(direct){
@@ -154,21 +253,58 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
       return;
     }
     // the multisampled colour is resolved inside the pass, so it needs no memory outside the tiles where the browser can say so
-    const color = tex(w, h, rgb, { ms: 4, usage: X.TRANSIENT_ATTACHMENT ?? X.TEXTURE_BINDING }), depth = tex(w, h, 'depth32float', { ms: 4 }), z = tex(w, h, 'r32float'), hdr = tex(w, h, rgb), hw = Math.max(1, w >> 1), hh = Math.max(1, h >> 1), half = tex(hw, hh, aoFormat), blur = tex(hw, hh, aoFormat), mips = Math.max(2, Math.min(6, Math.floor(Math.log2(hh)))), bloom = tex(hw, hh, rgb, { mips });
-    const bv = Array.from({ length: mips }, (_, i) => bloom.createView({ baseMipLevel: i, mipLevelCount: 1 })), v = Object.fromEntries(Object.entries({ color, depth, z, hdr, half, blur }).map(([k, t]) => [k, t.createView()])), down = [v.hdr, ...bv].map(x => pg(x));
-    const all = [color, depth, z, hdr, half, blur, bloom];
-    let display;
-    if(mixed){
-      const msaa=tex(w,h,'rgba8unorm-srgb',{ms:4,usage:X.TRANSIENT_ATTACHMENT??X.TEXTURE_BINDING});
-      const layer=tex(w,h,'rgba8unorm-srgb');
-      all.push(msaa,layer);
-      display={view:msaa.createView(),resolveTarget:layer.createView(),loadOp:'clear',storeOp:'discard',clearValue:[0,0,0,0]};
+    const msUsage=refracts?0:(X.TRANSIENT_ATTACHMENT??0);
+    const depth = tex(w, h, 'depth32float', { ms:4, usage:msUsage });
+    const local=localChanged && !patches;
+    const all=[depth], colors=[], outputs=[];
+    function layer(format,clearValue=[0,0,0,0]){
+      const tile=tex(w,h,format,{ms:4,usage:msUsage}),resolved=tex(w,h,format,local?{usage:X.TEXTURE_BINDING|X.COPY_DST}:{});
+      outputs.push(resolved);
+      all.push(tile,resolved);
+      const resolveTarget=resolved.createView();
+      colors.push({view:tile.createView(),resolveTarget,loadOp:'clear',storeOp:'discard',clearValue});
+      return resolveTarget;
     }
-    let primary = lit, reflected = null;
+    const hdr=layer(rgb),z=layer(depthFormat,[62000,0,0,0]);
+    const coupling=rays && layer(HDR),display=mixed?layer('rgba8unorm-srgb'):black;
+    // Resolve opaque radiance and view depth once for all optical interfaces.
+    // Retain per-sample coverage and depth across the boundary, including
+    // silhouettes, mixed display output and the optional reflection mask.
+    let capture;
+    if(refracts){
+      const snapshot=format=>{
+        const t=tex(w,h,format); all.push(t);return t.createView();
+      };
+      // One resolved background for one interface, two alternating
+      // backgrounds for any number of ordered strata. Never sample the
+      // target currently being written. MSAA depth stays resident.
+      const buffers=Array.from({length:Math.min(2,media.length)},()=>{
+        const views=[snapshot(rgb),snapshot(depthFormat),...(rays?[undefined]:[]),...(mixed?[snapshot('rgba8unorm-srgb')]:[])];
+        const group=dev.createBindGroup({layout:captureLayout,entries:[
+          {binding:1,resource:views[0]}, {binding:2,resource:views[1]}, {binding:3,resource:smp},
+          ...(mixed?[{binding:4,resource:views.at(-1)}]:[])
+        ]});
+        return {group,views};
+      });
+      function pass(dst,load){
+        return {
+          colorAttachments:colors.map((a,i)=>({...a,loadOp:load,...(dst?{resolveTarget:dst.views[i],storeOp:'store'}:{})})),
+          depthStencilAttachment:{view:depth.createView(),depthClearValue:0,depthLoadOp:load,depthStoreOp:dst?'store':'discard'}
+        };
+      }
+      capture={buffers,opaque:pass(buffers[0],'clear'),next:buffers.map(buf=>pass(buf,'load')),finish:pass(null,'load')};
+    }
+    const hw=Math.max(1,w>>1),hh=Math.max(1,h>>1),half=tex(hw,hh,aoFormat),blur=tex(hw,hh,aoFormat);
+    const mips=Math.max(1,Math.min(6,1+Math.floor(Math.log2(Math.max(hw,hh))))),bloom=tex(hw,hh,rgb,{mips});
+    const bv=Array.from({length:mips},(_,i)=>bloom.createView({baseMipLevel:i,mipLevelCount:1})),down=[hdr,...bv].map(x=>pg(x));
+    all.push(half,blur,bloom);
+    const radiance=rays && bg(rayLayout,coupling,bloom.createView({baseMipLevel:Math.min(1,mips-1)}),env.createView(),envSmp,...(volumes?[b(proxies)]:[]));
+    let primary=lit,reflected=null;
     if (meta.reflection) {
-      const levels = Math.min(4, 1 + Math.floor(Math.log2(Math.max(hw, hh))));
-      const image = tex(hw, hh, HDR, {mips:levels});
-      const clip = tex(hw, hh, 'depth32float', {usage:X.TRANSIENT_ATTACHMENT ?? X.TEXTURE_BINDING});
+      const mw=sharpMirror?w:hw, mh=sharpMirror?h:hh;
+      const levels = Math.min(4, 1 + Math.floor(Math.log2(Math.max(mw, mh))));
+      const image = tex(mw, mh, HDR, {mips:levels});
+      const clip = tex(mw, mh, 'depth32float', {usage:X.TRANSIENT_ATTACHMENT ?? 0});
       all.push(image, clip);
       const views = Array.from({length:levels}, (_,i)=>image.createView({baseMipLevel:i,mipLevelCount:1}));
       primary = lighting(gMain, image.createView(), mirrorSmp);
@@ -179,9 +315,19 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
         mips: views.slice(1).map((v,i)=>[onto(v),copyP,pg(views[i])])
       };
     }
-    T = { w, h, all, primary, reflected, main: { ...onto(v.color, { resolveTarget: v.hdr, storeOp: 'discard' }), depthStencilAttachment: { view: v.depth, depthClearValue: 0, depthLoadOp: 'clear', depthStoreOp: 'store' } },
-      post: [[onto(v.z), zP, pg(black), bg(zl, v.depth)], [onto(v.half), halfP, pg(black, black, black, v.z)], [onto(v.blur), blurP, pg(v.half)], ...bv.map((x, i) => [onto(x), downP, down[i]]), [onto(bv[0],{loadOp:'load'}), upP, pg(bloom.createView({baseMipLevel:1}))]], grade: [onto(null), gradeP, pg(v.hdr, v.blur, bv[0], v.z,display?.resolveTarget)] };
-    if(display)T.main.colorAttachments.push(display);
+    let cloud,air;
+    if(mist){
+      const field=tex(hw,hh,HDR);
+      all.push(field);
+      air=field.createView();
+      cloud=[onto(air,{clearValue:[0,0,0,0]}),mistP,pg(black,black,black,z)];
+    }
+    const post=[[onto(half.createView()),halfP,pg(black,black,black,z)],[onto(blur.createView()),blurP,pg(half.createView())],
+      ...bv.map((x,i)=>[onto(x),downP,down[i]])];
+    if(mips>1)post.push([onto(bv[0],{loadOp:'load'}),upP,pg(bloom.createView({baseMipLevel:1}))]);
+    T={w,h,all,primary,reflected,z,capture,local,outputs,main:{colorAttachments:colors,depthStencilAttachment:{
+      view:depth.createView(),depthClearValue:0,depthLoadOp:'clear',depthStoreOp:'discard'}},
+      post,cloud,grade:[onto(null),gradeP,pg(hdr,blur.createView(),bv[0],z,display,smp,air),radiance]};
   }
 
   // ---- GPU timing (a small ring of readback buffers)
@@ -192,16 +338,42 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
   // material, count/first slot, index count of everything that can be drawn, grouped by material
   // Thin, single-layer glazing follows opaque surfaces and sky. Keep
   // identical batch offsets for the indirect tables and the patch cache.
-  const listFor = blend => Int32Array.from(meta.materials.flatMap((mat, m) => !!mat.blend !== blend ? [] : meta.batches.flatMap((x, i) => x.mat === m ? meta.meshes[x.mesh].lods.flatMap(([, n], l) => [m, i * LOD + l, n]) : [])));
-  const opaque = listFor(false), glazed = listFor(true);
-  function drawView(pass, view, kind, drawList = opaque) {
+  const listFor = (kind, layer) => Int32Array.from(meta.materials.flatMap((mat, m) =>
+    (mat.medium||(mat.blend?'blend':'opaque')) !== kind || (layer!==undefined && (mat.layer??0)!==layer) ? [] : meta.batches.flatMap((x, i) => x.mat === m ? meta.meshes[x.mesh].lods.flatMap(([, n], l) => [m, i * LOD + l, n]) : [])));
+  const opaque = listFor('opaque'), glazed = listFor('blend');
+  const media=refracts && [...new Set(meta.materials.filter(m=>m.entry.fs && m.medium==='layer')
+    .map(m=>m.layer??0))].sort((a,b)=>a-b).map(id=>listFor('layer',id));
+  const active=[];
+  const deep = meta.materials.some(m=>m.entry.fs && m.medium==='deep') && listFor('deep');
+  function mediumVisible(media){
+    const c=at('count');
+    for(let j=1;j<media.length;j+=STEP)if(i32[c+media[j]])return true;
+    return false;
+  }
+  function drawView(pass, view, kind, drawList = opaque, clip) {
     const f = at('first') + view * NB * LOD, c = at('count') + view * NB * LOD; let bound = -1;
-    let active;
+    let active,currentGroup;
     for (let d = 0; d < drawList.length; d += STEP) {
-      const slot = drawList[d + 1], n = i32[c + slot];
+      const slot = drawList[d + 1]; let n = i32[c + slot];
       if (!n) continue;
+      let first=i32[f+slot];
+      if(clip){
+        // Static instances are in BVH order. Trim disjoint ends, then
+        // skip interior runs only where they save substantial geometry.
+        let end=first+n;
+        while(first<end && !touches(first,clip))first++;
+        if(first===end)continue;
+        while(!touches(end-1,clip))end--;
+        n=end-first;
+      }
       const pipeline = pipes[drawList[d]][kind];
-      if (bound !== pipeline) pass.setPipeline(bound = pipeline);
+      if (bound !== pipeline) {
+        if(groups && kind!=='shadow'){
+          const group=groups[meta.materials[drawList[d]].page??0];
+          if(currentGroup!==group)pass.setBindGroup(0,currentGroup=group);
+        }
+        pass.setPipeline(bound = pipeline);
+      }
       const grid = patches?.slots[slot];
       if (grid !== active) {
         active = grid;
@@ -210,7 +382,20 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
       }
       if (grid) patches.stats.draws++;
       const page = pool.slots[slot]?.resident;
-      pass.drawIndexed(page?.length ?? drawList[d+2],n,page ? page.first : 0,page ? page.mesh.base : 0,i32[f+slot]);
+      const indices=page?.length ?? drawList[d+2];
+      const offset=page ? page.first : 0, base=page ? page.mesh.base : 0;
+      const end=first+n;
+      if(clip && indices*(n-2)>=4096){
+        let gap=first+1;
+        for(let i=gap;i<end;i++)if(touches(i,clip)){
+          if(indices*(i-gap)>=4096){
+            pass.drawIndexed(indices,gap-first,offset,base,first);
+            first=i;
+          }
+          gap=i+1;
+        }
+      }
+      pass.drawIndexed(indices,end-first,offset,base,first);
     }
   }
   // Stage dependencies are resolved by the compiler. Compare the raw bits
@@ -234,7 +419,22 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
     };
   }
   const skyChanged=watch(meta.skySlots);
+  const localChanged=meta.motion.local && meta.motion.region && watch(meta.motion.local);
+  // Compare the complete frame apart from time. The compiler tracks which
+  // passes actually depend on the clock, including nested shader calls.
+  function frameChanged(key){
+    let changed=false;
+    const start=at('frame');
+    for(let i=0;i<key.length;i++)if(i!==19 && key[i]!==i32[start+i]){
+      changed=true;key[i]=i32[start+i];
+    }
+    return changed;
+  }
+  const mirrorMotion=meta.motion.mirror;
+  const mirrorChanged=mirrorMotion && watch(mirrorMotion.slots,mirrorMotion.clock);
   const verticesChanged=watch(meta.motion.slots,meta.motion.clock);
+  const casterMotion=meta.motion.casters;
+  const castersChanged=casterMotion && watch(casterMotion.slots,casterMotion.clock);
   // Shadow depth depends on the projection, caster list and vertex positions.
   // A moving light colour, a rippling surface normal or a UI change alone
   // cannot displace a vertex. Compare the projection bits, not rounded poses.
@@ -249,20 +449,111 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
     casts.set(i32.subarray(off, off + casts.length));
     return true;
   }
+  // A fixed sun projection can reuse every texel outside the union
+  // of the previous and current dynamic caster footprints. A change in
+  // any static draw, morph or projection invalidates that cascade.
+  const caches=[];
+  function shadowRegion(k,invalidate) {
+    if(!partial)return null;
+    const key=caches[k]??={ids:new Int32Array(3*meta.nStatic),matrix:new Int32Array(12)};
+    const m=at('frame')+56+12*k, offset=(1+k)*NB*LOD;
+    let dirty=invalidate||key.size===undefined;
+    for(let i=0;i<12;i++){
+      if(key.matrix[i]!==i32[m+i])dirty=true;
+      key.matrix[i]=i32[m+i];
+    }
+    const v=at('visible'), c=at('count')+offset, f=at('first')+offset;
+    const scale=Math.max(Math.hypot(f32[m],f32[m+1],f32[m+2]),
+                         Math.hypot(f32[m+4],f32[m+5],f32[m+6]));
+    let size=0,x0=1,y0=1,x1=-1,y1=-1;
+    for(let j=1;j<opaque.length;j+=STEP){
+      const slot=opaque[j], n=i32[c+slot], first=i32[f+slot];
+      for(let i=first;i<first+n;i++){
+        const id=i32[v+i];
+        if(id<meta.nStatic){
+          const lod=sent.morph.data[i];
+          if(key.ids[size]!==id || key.ids[size+1]!==lod || key.ids[size+2]!==slot)dirty=true;
+          key.ids[size++]=id;key.ids[size++]=lod;key.ids[size++]=slot;
+        }else{
+          const a=at('bounds')+4*id, r=f32[a+3]*scale;
+          const x=projected(m,a),y=projected(m+4,a);
+          x0=Math.min(x0,x-r);y0=Math.min(y0,y-r);
+          x1=Math.max(x1,x+r);y1=Math.max(y1,y+r);
+        }
+      }
+    }
+    dirty ||= size!==key.size;
+    const last=key.box;
+    key.size=size;key.box=[x0,y0,x1,y1];
+    if(dirty)return null;
+    x0=Math.min(last[0],x0);y0=Math.min(last[1],y0);
+    x1=Math.max(last[2],x1);y1=Math.max(last[3],y1);
+    if(x1<x0 || y1<y0)return false;
+    const lo=q=>Math.max(0,Math.floor((q+1)*SHADOW/2)-2);
+    const hi=q=>Math.min(SHADOW,Math.ceil((q+1)*SHADOW/2)+2);
+    const x=lo(x0),y=lo(-y1),w=hi(x1)-x,h=hi(-y0)-y;
+    if(!(w*h<0.5*SHADOW*SHADOW && w>0 && h>0))return null;
+    // Round outwards to whole texels and allow one guard texel.
+    const step=2/SHADOW;
+    return {x,y,w,h,m,x0:(x-1)*step-1,y0:1-(y+h+1)*step,
+            x1:(x+w+1)*step-1,y1:1-(y-1)*step};
+  }
+  function projected(m,a){
+    return f32[m]*f32[a]+f32[m+1]*f32[a+1]+f32[m+2]*f32[a+2]+f32[m+3];
+  }
+  function touches(i,b){
+    const id=i32[at('visible')+i];
+    if(id>=meta.nStatic)return true; // in the union by construction
+    const a=at('bounds')+4*id,h=at('half_box')+3*id;
+    const x=projected(b.m,a),y=projected(b.m+4,a);
+    const rx=extent(b.m,h),ry=extent(b.m+4,h);
+    return x+rx>=b.x0 && x-rx<=b.x1 && y+ry>=b.y0 && y-ry<=b.y1;
+  }
+  function extent(m,h){
+    return Math.abs(f32[m])*f32[h]+Math.abs(f32[m+1])*f32[h+1]+Math.abs(f32[m+2])*f32[h+2];
+  }
   // No tolerance. A one-bit change can move a silhouette by a pixel.
-  // T owns both this key and the three textures, including on resize.
+  // T owns the depth and two occlusion textures, including on resize.
   function depthChanged(geometry) {
     let dirty = geometry || !T.depthKey;
     // AO alone reads the camera. Shafts additionally use the sun,
     // cascade projections, fog falloff, base and intensity.
     const key = T.depthKey ??= new Int32Array(meta.shafts ? 96 : 32), off = at('frame');
     for (let i=0; i<key.length; i++) {
-      // Skip clock (displacement invalidates geometry), ambient, colours,
+      // Skip clock (displacement invalidates geometry), ambient,
       // light count, density, rain, and tone mapping. Include cascade splits.
-      if (i===19 || (i>=35 && i<44) || (i>=47 && i<56)) continue;
+      if (i===19 || i===35 || (i>=39 && i<44) || (i>=47 && i<56)) continue;
       if (key[i]!==i32[off+i]) { dirty=true; key[i]=i32[off+i]; }
     }
     return dirty;
+  }
+  // Projection of a conservative displacement box. Each clip inequality
+  // is affine, so all eight corners must satisfy it, including behind
+  // the eye. An unbounded side expands to the corresponding image edge.
+  function region(box,full=false){
+    const off=at('frame');
+    function bound(row,sign){
+      const a=off+4*row, b=off+12;
+      let limit=-1, behind=Infinity;
+      for(let i=0;i<8;i++){
+        const x=box[(i&1)?3:0],y=box[(i&2)?4:1],z=box[(i&4)?5:2];
+        const w=f32[b]*x+f32[b+1]*y+f32[b+2]*z+f32[b+3];
+        const v=sign*(f32[a]*x+f32[a+1]*y+f32[a+2]*z+f32[a+3]);
+        if(w>0)limit=Math.max(limit,v/w);
+        else if(w<0)behind=Math.min(behind,v/w);
+        else if(v>0)return 1;
+      }
+      return limit<=behind?Math.min(1,limit):1;
+    }
+    const w=full?T.w:Math.max(1,T.w>>1),h=full?T.h:Math.max(1,T.h>>1);
+    // half_fs samples up to 15% of image height away. Include the
+    // bilateral filter and integer rounding at both resolutions.
+    const pad=full?4:Math.ceil(0.15*T.h/2)+5;
+    const x=Math.max(0,Math.floor((1-bound(0,-1))*w/2)-pad);
+    const y=Math.max(0,Math.floor((1-bound(1, 1))*h/2)-pad);
+    const endX=Math.min(w,Math.ceil((1+bound(0,1))*w/2)+pad);
+    const endY=Math.min(h,Math.ceil((1+bound(1,-1))*h/2)+pad);
+    if(endX>x && endY>y && (endX-x)*(endY-y)<w*h)return [x,y,endX-x,endY-y];
   }
   const bounce=meta.transport && new Float32Array(16);
   const bins = new Float32Array(direct?0:66*4), bits = new Uint32Array(bins.buffer);
@@ -289,6 +580,9 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
       if (!alive) return; const w = canvas.width, h = canvas.height; if (!T || T.w !== w || T.h !== h) targets(w, h);
       f32[at('frame') + 19] = meta.clock || f32[at('frame')+47] > 0 ? time : 0;
       const pose = up(B.frame, 'frame');
+      const fogCount=mist && f32[at('fog_regions')];
+      const fogChanged=mist && up(regions,'fog_regions',4+24*fogCount);
+      const volumeChanged=volumes && up(proxies,'proxy_rays',4+12*f32[at('proxy_rays')]);
       const lights = !direct && up(B.lights, 'lights', f32[at('frame') + 39] * 8);
       if (lights && sent.lights.words > 32) updateBins(sent.lights.words / 8);
       if(lights && bounce){
@@ -300,21 +594,39 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
       const visible = up(B.visible, 'visible', i32[at('n_visible')]);
       const shape = up(B.morph, 'morph', i32[at('n_visible')], 0, morph);
       const version=sections.detail?.stats.ready??0;
-      const counts = up(null,'count') || version!==detailVersion;
+      const refined=version!==detailVersion;
+      const counts = up(null,'count') || refined;
       detailVersion=version;
       B.ib=B.vb=pool.prepare(counts);
       const geometry = skin?.update() || visible || counts || shape || (instances && (meta.motion.tint || sent.insts.significant));
-      const painted=bank?.flush();
+      const painted=bank?.flush(counts || !data);
       if(!data || bank?.resized){
-        data=bind();
+        const images=bank?.resources??[];
+        if(pages){
+          groups=pages.map(page=>bind(Array.from({length:slots},(_,i)=>images[page[i]??page[0]])));
+          data=groups[0];
+        }else data=bind(images);
         if(envPasses.length)envPasses[0][2]=data;
       }
-      if (!(pose || lights || uniforms || instances || geometry || painted) && shown === T && !target) return;
+      const fieldChanged=fields && syncFields();
+      const changed=fogChanged || fieldChanged || pose || volumeChanged || lights || uniforms || instances || geometry || painted;
+      if (!changed && shown === T && !target) return;
       shown = target ? null : T;
-      const displaced = !direct && verticesChanged();
-      const shadows = !direct && dirtyShadows(geometry || displaced);
-      const e = dev.createCommandEncoder(), slot = ring.find(x => !x.busy), sky = !direct && skyChanged();
-      const reflect = T.reflected && f32[at('frame') + 97];
+      const displaced = !direct && (verticesChanged() || (meta.motion.field && fieldChanged));
+      const casterMoved = castersChanged ? castersChanged() || (meta.motion.casterField && fieldChanged) : displaced;
+      const shadows = !direct && dirtyShadows(geometry || casterMoved);
+      const e = dev.createCommandEncoder(), slot = ring.find(x => !x.busy), sky = !direct && (skyChanged() || (meta.fieldSky && fieldChanged));
+      const plane=at('frame')+96;
+      // A moving interface is never part of its own reflected scene.
+      // Ignore its clock, but track geometry, poses, lighting and exposure
+      // inputs sampled by any material rendered into the capture.
+      let reflect=false;
+      if(T.reflected){
+        const key=T.reflected.key??=new Int32Array(L.frame.words);
+        const changed=mirrorChanged() | frameChanged(key);
+        reflect=(f32[plane] || f32[plane+1] || f32[plane+2]) &&
+          (changed || instances || geometry || sky || lights || painted || (fieldChanged && mirrorMotion.field));
+      }
       // The first work may be a paint, mip, geometry, sky or scene pass.
       // Bracket the actual span, including a single-pass direct output.
       const output=direct?T.main:T.grade[0];
@@ -330,9 +642,26 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
       const begin=d=>e.beginRenderPass(track(d));
       if(painted)bank.encode(begin,()=>e.beginComputePass(track({})));
       patches?.prepare(e,track,shadows,reflect);
-      const run = ([d, pipe, g, more]) => { const p = begin(d); p.setPipeline(pipe); p.setBindGroup(0, g); if (more) p.setBindGroup(1, more); p.draw(3); p.end(); };
-      if (sky) envPasses.forEach(run);
-      if (shadows) for (let k = 0; k < 3; k++) { const p = begin(shadowPasses[k]); p.setBindGroup(0, data); p.setBindGroup(1, none); p.setBindGroup(2, casc[k]); p.setVertexBuffer(0, B.vb); p.setIndexBuffer(B.ib, indexFormat); drawView(p, 1 + k, 'shadow'); p.end(); }
+      const run = ([d, pipe, g, more], rect, vertices=3, instances=1) => {
+        const p = begin(rect ? {colorAttachments:[{...d.colorAttachments[0],loadOp:'load'}]} : d);
+        if(rect)p.setScissorRect(...rect);
+        p.setPipeline(pipe); p.setBindGroup(0, g); if (more) p.setBindGroup(1, more); p.draw(vertices,instances); p.end(); };
+      if (sky) for(const args of envPasses)run(args);
+      if (shadows) for (let k=0;k<3;k++){
+        const box=shadowRegion(k,(casterMoved && !meta.motion.fixedCasters) || refined);
+        if(box===false)continue;
+        const pass=shadowPasses[k];
+        pass.depthStencilAttachment.depthLoadOp=box?'load':'clear';
+        const p=begin(pass);
+        if(box){
+          p.setScissorRect(box.x,box.y,box.w,box.h);
+          p.setPipeline(resetDepth);p.draw(3);
+        }
+        p.setBindGroup(0,data);p.setBindGroup(1,none);p.setBindGroup(2,casc[k]);
+        p.setVertexBuffer(0,B.vb);p.setIndexBuffer(B.ib,indexFormat);
+        drawView(p,1+k,'shadow',opaque,box);
+        p.end();
+      }
       if (reflect) {
         const mirror = begin(T.reflected.scene);
         mirror.setBindGroup(0,data); mirror.setBindGroup(1,lit);
@@ -340,21 +669,84 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
         drawView(mirror,4,'mirror');
         if (glazed.length) { mirror.setVertexBuffer(0,B.vb); mirror.setIndexBuffer(B.ib,indexFormat); drawView(mirror,4,'mirror',glazed); }
         mirror.end();
-        T.reflected.mips.forEach(run);
+        for(const args of T.reflected.mips)run(args);
       }
-      const updateDepth = !direct && depthChanged(geometry || displaced);
-      // Keep the multisample attachment tile-local when the resolved
-      // depth texture already matches the frame.
-      T.main.depthStencilAttachment.depthStoreOp = updateDepth ? 'store' : 'discard';
+      const fullDepth = !direct && depthChanged(geometry || casterMoved);
+      const updateDepth = fullDepth || displaced;
+      const rect = !fullDepth && displaced && meta.motion.region ? region(meta.motion.region) : null;
+      if(!direct&&!rays)T.main.colorAttachments[1].resolveTarget=updateDepth?T.z:undefined;
       if(direct)T.main.colorAttachments[0].view=target??ctx.getCurrentTexture().createView();
-      const p = begin(T.main);
+      if(T.capture){
+        active.length=0;
+        for(const group of media)if(mediumVisible(group))active.push(group);
+      }
+      const layer=active.length?T.capture:null;
+      let clip;
+      if(T.local){
+        const key=T.staticKey??=new Int32Array(L.frame.words);
+        const changed=localChanged() | frameChanged(key);
+        if(rect && !changed && !instances && !lights && !sky && !volumeChanged && !painted && !geometry && !fieldChanged){
+          clip=region(meta.motion.region,true);
+        }
+      }
+      // Resolve into scratch only when a conservative rectangle covers
+      // less than half the frame. Copy that rectangle into the persistent
+      // colour, depth and ray textures. No multisample attachment survives.
+      if(clip && clip[2]*clip[3]*2<w*h){
+        if(!T.slice){
+          T.tiles=T.outputs.map(t=>tex(w,h,t.format,{usage:X.COPY_SRC}));
+          T.all.push(...T.tiles);
+          T.slice={...T.main,colorAttachments:T.main.colorAttachments.map((a,i)=>({...a,resolveTarget:T.tiles[i].createView()}))};
+        }
+      }else clip=null;
+      let reuse=false;
+      if(skyCache && layer){
+        const changed=frameChanged(T.skyKey??=new Int32Array(L.frame.words));
+        if(changed || sky || painted) T.skyValid=false;
+        else {
+          if(!T.skyView){
+            const t=tex(T.w,T.h,rgb);
+            T.all.push(t);
+            T.skyView=t.createView();
+            T.skyData=pg(T.skyView);
+          }
+          if(!T.skyValid)run([onto(T.skyView),skyCache[0],data]);
+          T.skyValid=reuse=true;
+        }
+      }else T.skyValid=false;
+      let p=begin(clip?T.slice:layer?layer.opaque:T.main);
+      if(clip)p.setScissorRect(...clip);
       p.setBindGroup(0, data);
       if(!direct)p.setBindGroup(1, T.primary);
-      p.setVertexBuffer(0, B.vb); p.setIndexBuffer(B.ib, indexFormat); drawView(p, 0, 'main'); if(!direct){p.setPipeline(skyPipe); p.draw(3);}
+      p.setVertexBuffer(0, B.vb); p.setIndexBuffer(B.ib, indexFormat); drawView(p, 0, 'main');
+      if(deep){
+        p.setVertexBuffer(0,B.vb);p.setIndexBuffer(B.ib,indexFormat);
+        drawView(p,0,'main',deep);
+      }
+      if(!direct){
+        p.setPipeline(reuse?skyCache[1]:skyPipe);
+        if(reuse)p.setBindGroup(0,T.skyData);
+        p.draw(3);
+      }
+      for(let i=0;i<active.length;i++){
+        p.end();
+        p=begin(i+1===active.length?layer.finish:layer.next[(i+1)&1]);
+        p.setBindGroup(0,data);p.setBindGroup(1,T.primary);p.setBindGroup(2,layer.buffers[i&1].group);
+        p.setVertexBuffer(0,B.vb);p.setIndexBuffer(B.ib,indexFormat);
+        drawView(p,0,'main',active[i]);
+      }
       if (glazed.length) { p.setVertexBuffer(0,B.vb); p.setIndexBuffer(B.ib,indexFormat); drawView(p,0,'main',glazed); }
       p.end();
+      if(clip){
+        const origin=clip.slice(0,2);
+        for(let i=0;i<T.outputs.length;i++)e.copyTextureToTexture({texture:T.tiles[i],origin},{texture:T.outputs[i],origin},clip.slice(2));
+      }
       if(!direct){
-        for(let i=updateDepth?0:3;i<T.post.length;i++) run(T.post[i]);
+        for(let i=updateDepth?0:2;i<T.post.length;i++) run(T.post[i],i<2?rect:null);
+        if(fogCount && (fogChanged || updateDepth || shadows || !T.fogKey || pose)){
+          const key=T.fogKey??=new Int32Array(L.frame.words);
+          if(frameChanged(key) || fogChanged || updateDepth || shadows)run(T.cloud,null,4,fogCount);
+        }
         T.grade[0].colorAttachments[0].view = target ?? ctx.getCurrentTexture().createView(); run(T.grade);
       }
       if (slot) { e.resolveQuerySet(qs, 0, 2, resolve, 0); e.copyBufferToBuffer(resolve, 0, slot.b, 0, 16); }
@@ -375,29 +767,40 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
 // Coverage is rasterized only once on load. Keep mip levels within a layer
 // so small oblique labels cannot sample an unrelated neighbour.
 function labelAtlas(dev, entries) {
-  const W = 256, H = 128, canvas = new OffscreenCanvas(W,H);
+  const W=256,H=128,batch=Math.min(16,entries.length);
+  const canvas=new OffscreenCanvas(W,H*batch);
   const ctx = canvas.getContext('2d', {willReadFrequently:true});
   const tex = dev.createTexture({size:[W,H,entries.length], format:'r8unorm', mipLevelCount:8,
     usage:GPUTextureUsage.COPY_DST | GPUTextureUsage.TEXTURE_BINDING});
   ctx.font = '900 108px "PingFang SC", "Microsoft YaHei", sans-serif';
   ctx.fillStyle = '#fff';
-  entries.forEach((text, layer) => {
-    ctx.resetTransform(); ctx.clearRect(0,0,W,H);
-    const m = ctx.measureText(text);
-    ctx.translate(6,5);
-    ctx.scale((W-12)/Math.max(1,m.actualBoundingBoxLeft+m.actualBoundingBoxRight),
-      (H-10)/Math.max(1,m.actualBoundingBoxAscent+m.actualBoundingBoxDescent));
-    ctx.fillText(text, m.actualBoundingBoxLeft, m.actualBoundingBoxAscent);
-    const rgba = ctx.getImageData(0,0,W,H).data, mask = new Uint8Array(W*H);
-    for (let i=0;i<mask.length;i++) mask[i] = rgba[4*i+3];
-    for (let w=W,h=H, level=0; h; w>>=1,h>>=1,level++) {
-      dev.queue.writeTexture({texture:tex, origin:[0,0,layer], mipLevel:level},mask,{bytesPerRow:w},[w,h,1]);
-      for (let y=0,j=0;y+1<h;y+=2) for (let x=0;x<w;x+=2) {
-        const k = y*w+x;
-        mask[j++] = (mask[k]+mask[k+1]+mask[k+w]+mask[k+w+1]+2)>>2;
+  // Same 8-bit mip chain, one upload per level for each bounded batch.
+  const mask = new Uint8Array(W*H*batch);
+  for(let layer=0;layer<entries.length;layer+=batch){
+    const count=Math.min(batch,entries.length-layer);
+    ctx.resetTransform();ctx.clearRect(0,0,W,H*count);
+    for(let i=0;i<count;i++){
+      const text=entries[layer+i];
+      ctx.save();ctx.translate(0,H*i);ctx.beginPath();ctx.rect(0,0,W,H);ctx.clip();
+      const m=ctx.measureText(text);
+      ctx.translate(6,5);
+      ctx.scale((W-12)/Math.max(1,m.actualBoundingBoxLeft+m.actualBoundingBoxRight),
+        (H-10)/Math.max(1,m.actualBoundingBoxAscent+m.actualBoundingBoxDescent));
+      ctx.fillText(text,m.actualBoundingBoxLeft,m.actualBoundingBoxAscent);
+      ctx.restore();
+    }
+    // Read each slab once. Clipping keeps the same independent tile edges.
+    const rgba=ctx.getImageData(0,0,W,H*count).data;
+    for(let j=0;j<W*H*count;j++)mask[j]=rgba[4*j+3];
+    for(let w=W,h=H,level=0;h;w>>=1,h>>=1,level++){
+      dev.queue.writeTexture({texture:tex,origin:[0,0,layer],mipLevel:level},mask.subarray(0,w*h*count),{bytesPerRow:w,rowsPerImage:h},[w,h,count]);
+      if(h===1)break;
+      for(let y=0,j=0;y<h*count;y+=2)for(let x=0;x<w;x+=2){
+        const k=y*w+x;
+        mask[j++]=(mask[k]+mask[k+1]+mask[k+w]+mask[k+w+1]+2)>>2;
       }
     }
-  });
+  }
   return [tex.createView({dimension:'2d-array'}),dev.createSampler({magFilter:'linear', minFilter:'linear', mipmapFilter:'linear'})];
 }
 
@@ -415,8 +818,9 @@ export function lightSlabs(bins, bits, values, offset, n) {
     bins[4+axis]=64/Math.max(0.001,hi-lo);
     for (let i=0; i<n; i++) {
       const k=offset+8*i, p=values[k+axis]-bins[axis], r=Math.abs(values[k+3]);
-      const first=Math.max(0,Math.floor((p-r)*bins[4+axis])-1);
-      const last=Math.min(63,Math.floor((p+r)*bins[4+axis])+1);
+      // A sub-cell guard for the f32 coordinate transform at bin edges.
+      const first=Math.max(0,Math.floor((p-r)*bins[4+axis]-0.001));
+      const last=Math.min(63,Math.floor((p+r)*bins[4+axis]+0.001));
       for(let j=first;j<=last;j++) bits[8+4*j+axis]|=1<<i;
     }
   }

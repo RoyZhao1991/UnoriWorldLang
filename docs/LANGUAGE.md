@@ -135,6 +135,8 @@ Operators work on equal types, plus vector with `f32`. `quat * vec3` rotates; `q
 
 Blocks nest lexically and **shadowing is an error**. Module-level names may be used before their declaration. A file is a module. `use shapes from "../shared/shapes.wl"` imports it under an alias, and only `pub` names are visible as `shapes.ball`. Import cycles are errors. State can be read elsewhere but only written by its own module.
 
+A plain import shares its state across callers. A configured import such as `use tank from "std/basin" with {NX:81,NZ:49,DX:0.1}` creates an independent instance at compile time. Use `with {}` to instantiate defaults. A module opts in with declarations such as `@option(2) pub const NX:i32=65`. The attribute sets the inclusive lower bound, defaulting to zero. The importer supplies nonnegative i32 or f32 literals of matching type. Ordinary dependencies remain shared. See [fields and particles](FLOW.md).
+
 Standard modules: `std/noise` (hash, value, fbm, cells) and `std/random` (a seeded generator held in state, so runs repeat).
 
 ## Time, events and determinism
@@ -222,7 +224,27 @@ on view(a){camera {eye:vec3(0.3,0.6,1.9),look:vec3(0.3,0.6,0.0)}}
 | `reflection` | `height` of one horizontal plane, enabled for this frame |
 | `grade` | `exposure`, `bloom`, `vignette`, `saturation`, `tint`, `fade` |
 
-`surface(f)` receives a `Fragment` (`world`, `local`, `normal`, `view`, `tint`, `uv`, `time`, `dist`) and returns a `Surface` (`albedo`, `normal`, `rough`, `metal`, `glow`, `ao`, `mirror`, `unlit`, `clearcoat`, `opacity`, `ior`, `coat_rough`). `mirror` defaults to zero. A positive value samples the reflected scene when the camera is above the plane. The half-resolution view clips geometry below the plane and has no nested reflection. `displace(v)` receives a `Vertex` and returns a world-space offset. `sky(d)` returns the colour in direction `d`, and also lights the scene.
+`surface(f)` receives a `Fragment` (`world`, `local`, `normal`, `view`, `tint`, `uv`, `time`, `dist`, `attr`, `pixelSpan`) and returns a `Surface` (`albedo`, `normal`, `rough`, `metal`, `glow`, `ao`, `mirror`, `unlit`, `clearcoat`, `opacity`, `ior`, `coat_rough`, `sheen`, `scatter`, `height`, `coat_normal`, `coat_height`, `coat_depth`, `film_weight`, `film_normal`, `film_depth`, `film_rough`, `scene_reflection`, `anisotropy`, `tangent`, `grain`). `mirror` defaults to zero. A positive value samples the reflected scene when the camera faces the reflective side of the plane. The half-resolution view clips geometry behind the plane and has no nested reflection. `displace(v)` receives a `Vertex` and returns a world-space offset. `sky(d)` returns the colour in direction `d`, and also lights the scene.
+
+Run `node wl.mjs catalog Surface --json` for defaults, units and bounds. Hex colours decode to linear RGB. Bare conductors tint their reflections. For dielectrics, normal incidence reflectance in air is `((ior-1)/(ior+1))²`. Base and film roughness control separate highlight widths.
+
+`height` and `coat_height` are signed scalar microrelief in world units. The renderer differentiates them against world position, leaving silhouettes, collision and shadow geometry intact. Give the clear film its own world-space `coat_normal`, or leave it at zero to follow the input normal before base relief. Keep height functions continuous and fade features smaller than `f.pixelSpan`. A nonzero world-space `tangent` defines the fibre axis. Alternatively pass a continuous scalar such as `grain:f.local.x`. Positive anisotropy stretches direct highlights along this axis and negative values across it. A degenerate axis falls back to isotropic reflection. The environment approximation uses one bent reflection direction. Diffuse wrap is an approximation to scattering.
+
+Use `material Name two_sided` for sheets. If present, this flag follows `display` and `blend`. It disables face culling in the main and reflected views. Opaque shadow casters already draw both sides. To face the viewer from either side use `if dot(f.normal,f.view)<0.0{-f.normal}else{f.normal}`, or use `finish.leaf` for the parametrized vanes of `kit.pinnae`. The original normal remains available for authors who need distinct front and back appearances.
+
+The sweep frame and material frame are independent. `std/form.arcTube(origin,u,v,begin,end,r,error)` sweeps an open tube along orthogonal ellipse axes. Its chart measures accumulated chord length and distance around the section. `loopTube(origin,u,v,r,error)` closes a turn with coincident seam positions and normals and two unit-period coordinates. `std/finish.axes(uv,angle)` rotates a chart. `winding(uv,period,pitch,angle)` rounds each projected winding count to the nearest integer so periodic patterns meet at both seams. Use a separate continuous coordinate for `grain`. See [Grain](../examples/grain/main.wl).
+
+`std/finish.layer(base,coverage,width,absorption,thickness)` sets one dielectric film over the base. It preserves the base shading channels and overwrites the previous film coverage, roughness and optical depth. `coat_depth` is RGB absorption per metre times thickness in metres. The shader uses two refracted path lengths for direct light and a representative incident cosine for diffuse ambient light. Zero depth is colourless. Thin sheet scattering remains an approximation.
+
+`finish.glaze(base, coverage, width, transmission, thicknessRatio)` describes the same single coat using normal-incidence, one-way linear RGB transmittance through one reference thickness, excluding interface reflections. For example, `vec3(0.8,0.4,1.0)` and a ratio of `2.0` give `vec3(0.64,0.16,1.0)` for one pass. The implementation clamps input components to [0.000001,1] and uses optical depth `-log(transmission) * max(0, thicknessRatio)`. Both helpers replace the coating and keep the substrate. A rough coating also broadens the underlying specular response using an approximate slope variance.
+
+For a physical silhouette, add `finish.ridgeOffset(p,n,axis,pitch,amplitude)` to a patch position or return it from a bounded displacement. For finer detail, `finish.ridges(base,p,axis,pitch,amplitude,pixelSpan)` filters the analytic slope and folds unresolved variance into GGX roughness. Keep lengths in one space and use a nonzero axis across the ridges. Never count the same resolved slope twice.
+
+`finish.film(base,coverage,width,transmission,thicknessRatio)` sets a liquid interface of index 4/3 on top of bare material or varnish. Transmission uses the same one-way units as glaze. The interface introduces its own normal, absorption and specular lobe. Another call replaces the liquid only. This approximation omits multiple internal bounces and interference.
+
+For one real reflected camera per view, use `reflection{height:0.0,normal:vec3(0.0,0.0,1.0)}` and a matching plane with `mirror:1.0,metal:1.0,rough:0.0`. The signed offset is measured along the normalized normal. Default +Y preserves horizontal planes. Point the normal toward the observer. The reflected frustum includes off-camera meshes and clips at the plane. Perturbed normals reproject at one viewing distance. Literal `mirror:1.0,rough:0.0` in a surface constructor selects a full-resolution planar target for the view. Other views with a plane use half width and height. No recursive mirror is rendered.
+
+`scene_reflection` selects a single dominant current-frame lobe on smooth surfaces. A translucent reflector uses only the closest such layer. On a miss, the optional commands `reflection_box(center,halfExtent,radiance)` and `reflection_sphere(center,radius,radiance)` in `on view` describe up to 16 axis-aligned boxes or spheres in world coordinates, with outward linear RGB radiance. Give each positive dimensions. They are bounded proxies, do not light the scene and must be reissued each frame. The nearest eligible volume wins, then the environment. Unused programs omit the GPU volume buffer and lookups. See `examples/lamina`.
 
 The compiler traces uniforms, instance tints and clock reads reachable from each `displace` function, including helper calls. The renderer compares their bits before reusing shadow maps and depth. When only the tint of a draw changes, its colour still updates and both passes can be reused unless a displacement reads the tint. Keep independently animated colour and position in separate uniforms. A read of one component counts as a dependency on the whole uniform. A `Fragment.time` read in `surface` alone does not animate the geometry.
 
@@ -324,15 +346,17 @@ The compiler can split a large, static, opaque indexed mesh into regions. Shared
 
 ## Images, painted surfaces and data ports · 0.10
 
-`texture` names one of up to eight images in the program. Names must be unique across linked modules. Both dimensions must be in 1…4096. The following are alternative declarations.
+`texture` names a resource shared across instances. Names must be unique across linked modules. Paint and host frame targets take dimensions in 1…4096. Static PNGs have a decoded pixel budget of 8192² per file. The linker reuses texture slots across material groups. A single draw exceeding the WebGPU defaults emits W0305, a dimension exceeding 8192 emits W0306. The player requests the corresponding adapter limits without resizing or dropping inputs. The following are alternative declarations.
 
 ```text
 texture Print from "label.png" srgb smooth clamp
+texture Grain from "color.png" normal_gl "normal.png" orm "arm.png"
 texture Layers[512,256] mipmap { rect(vec2(0.0),vec2(512.0,256.0),vec4(1.0),0.0) }
 texture Live[640,360] linear nearest repeat
 ```
 
-- Image files resolve relative to their declaring module. A checked non-interlaced RGB8 or RGBA8 PNG becomes embedded RGBA bytes at compile time. Use an explicit color space. ICC profiles are not converted.
+- Image files resolve relative to their declaring module. Non-interlaced 8/16-bit grayscale, RGB or RGBA PNGs are decoded at build time into RGBA8. Use an explicit color space. ICC profiles are not converted.
+- `sample_pbr(Grain,f,uv,strength)` in a surface returns a `Surface`. Base color defaults to sRGB. The tangent-space normal (`normal_gl` or `normal_dx`) and ORM (R occlusion, G roughness, B metallic) stay linear. Filtering defaults to `mipmap repeat`. Opaque equal-sized inputs use two bindings for RGB + AO and tangent XY + roughness + metallic. Otherwise three bindings preserve source resolution and base alpha. Normals use the positive Z hemisphere. The explicit `tangent_normal(f,uv,rg,strength)` takes normalized encoded XY, with positive Y along increasing V. Use the same continuous coordinates as the texture lookup. Evaluate derivatives before any fragment-dependent branching. See [examples](MATERIALS.md).
 - A paint block uses the same drawing commands as the HUD, in target pixels from the upper left. It reads state and draws into a transparent sRGB canvas. It cannot change simulation state, control the camera or sample a texture. This also rules out target feedback loops. Screen-space commands still belong in `on view`.
 - A sized declaration without a block accepts external frames. [Web bindings](WEB.md) describe frame ownership. Sampler defaults are `srgb smooth clamp`. Other options include `linear` for byte data, `nearest`, `mipmap` for trilinear sampling with up to 2× anisotropy and `repeat`. Evaluate mipmapped samples in uniform fragment control flow for valid derivatives.
 - `sample2d(Print,f.uv)` yields linear RGBA, straight alpha, with normalized UV measured from the top left of `std/stock.Panel`. The material can read one or more sources, combine them and apply its own mapping. An optional `varying(v){return vec4(v.uv,0.0,1.0)}` material stage supplies a perspective-interpolated `f.attr` vector to the fragment. It defaults to zero.
@@ -392,3 +416,8 @@ for soft wrapped light, `lacquer` for a coated substrate, or `rubber`,
 does not infer a surface from an object name. Sheen and diffuse wrap are
 independent controls. Wrapped diffuse lighting approximates scatter
 without simulating light transport through a volume.
+
+
+### Optical interfaces
+
+`material Name medium [deep] [two_sided]` provides a `surface(f)` stage returning `Medium` in place of `Surface`. The usual vertex displacement and varying stages are available. The compiler rejects the combination with `blend` or `display`. Ordinary materials keep their existing pipeline. The optional `deep` selects the optically thick, no-background limit at compile time. A finite interface samples a single immutable opaque background before ordinary blending. It cannot recursively see another finite layer. See [media, waves and authoring examples](MEDIA.md) and `wl catalog medium --json`.

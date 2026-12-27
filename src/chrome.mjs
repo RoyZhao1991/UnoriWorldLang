@@ -11,7 +11,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 export async function launch({ width = 1280, height = 720, software = false, developer = true, flags = [] } = {}) {
   if (!CHROME) throw new Error('Chrome not found; set CHROME=/path/to/chrome');
   const profile = mkdtempSync(join(tmpdir(), 'worldlang-chrome-'));
-  const child = spawn(CHROME, ['--headless=new', '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--mute-audio', ...flags, ...(developer ? ['--enable-webgpu-developer-features'] : []), ...(software ? ['--use-webgpu-adapter=swiftshader', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-unsafe-webgpu', '--disable-gpu-watchdog'] : []), `--window-size=${width},${height}`, `--user-data-dir=${profile}`, '--remote-debugging-port=0', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  const {WL_KEY_PASS, ...env} = process.env;
+  const child = spawn(CHROME, ['--headless=new', '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--mute-audio', ...flags, ...(developer ? ['--enable-webgpu-developer-features'] : []), ...(software ? ['--use-webgpu-adapter=swiftshader', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-unsafe-webgpu', '--disable-gpu-watchdog'] : []), `--window-size=${width},${height}`, `--user-data-dir=${profile}`, '--remote-debugging-port=0', 'about:blank'], { env, stdio: ['ignore', 'ignore', 'pipe'] });
   const reap = () => child.kill(); process.on('exit', reap);
   // Crash reporting and updater descendants can inherit stderr long after
   // the browser exits. Own the pipe for exactly the browser's lifetime.
@@ -71,7 +72,7 @@ export async function launch({ width = 1280, height = 720, software = false, dev
 
 // Compile and draw with a real default adapter before replacing a web output.
 // Keep this opt-in so the command-line compiler itself only requires Node.
-export async function checkPage(html,chunks) {
+export async function checkPage(html,chunks,releasePage) {
   const dir = mkdtempSync(join(tmpdir(),'wl-check-'));
   const file = join(dir,'index.html');
   let browser,server;
@@ -96,6 +97,15 @@ export async function checkPage(html,chunks) {
     const errors = [...p.errors(), ...await p.ev('wl.renderer?.errors ?? []')];
     const trap = await p.ev('wl.trap');
     if (trap || errors.length) throw Error('Web validation failed: '+JSON.stringify(trap || errors));
+    if (releasePage !== undefined) {
+      await p.close();
+      html = releasePage;
+      if (!server) writeFileSync(file,html);
+      const released = await browser.page(url+'?release-check=1&size=960x540');
+      await released.ready(45000);
+      if (released.errors().length || await released.ev('!document.getElementById("trap").hidden || !!wl.prog'))
+        throw Error('Release validation failed: '+JSON.stringify(released.errors()));
+    }
   } finally {
     try {await browser?.close()} finally {server?.close();rmSync(dir,{recursive:true,force:true})}
   }

@@ -2,12 +2,13 @@
 // the script. Program data (including user strings) stays in a binary payload.
 import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
+import { compactRuntime, releaseHost, releaseShader } from './release.mjs';
 
 const runtime = name => readFileSync(new URL('../runtime/' + name, import.meta.url), 'utf8');
 const modules = ['vector.js','quality.js','ports.js','render.js'];
 const entry = '<script type="module" src="host.js"></script>';
 
-export function webPage({ wasm, meta, streaming, notices }, store) {
+export function webPage({ wasm, meta, streaming, notices, release = false }, store, { minify } = {}) {
   const pages=streaming?.();
   const manifest=[], blocks=[];
   if(pages) {
@@ -20,13 +21,24 @@ export function webPage({ wasm, meta, streaming, notices }, store) {
       if(!url)blocks.push(`<script type="application/octet-stream" id="${key}">${bytes.toString('base64')}</script>`);
     }
   }
-  const vectorOnly = !meta.batches.length && !meta.sky;
-  const src = runtime('host.js').replace(/^import .* from '\.\/([^']+)';$/gm, (_, name) => {
+  // Keep large, high-entropy maps out of the startup module. Compress
+  // redundant pixels and start their decode while the parser reads later
+  // blocks. Hold raw blocks in the document until their first visible use.
+  const maps=pages?.rasters?.map(([id,rgba])=>{
+    const packed=gzipSync(rgba,{level:9});
+    const zip=packed.length<rgba.length;
+    const bytes=zip?packed:Buffer.from(rgba.buffer,rgba.byteOffset,rgba.byteLength);
+    return `<script type="application/octet-stream" id="map-${id}">${bytes.toString('base64')}</script>`+
+      (zip?`<script>embeddedImages[${id}]=unzip(inline(document.getElementById("map-${id}")));embeddedImages[${id}].catch(()=>{});</script>`:'');
+  });
+  const vectorOnly = !meta.batches.length && !meta.sky && !meta.layout.fog_regions;
+  let src = runtime('host.js').replace(/^import .* from '\.\/([^']+)';$/gm, (_, name) => {
     if (!modules.includes(name)) throw new Error('Unknown runtime import ' + name);
     return '';
   });
   const scripts = modules.filter(n => (n!=='ports.js'||meta.ports) && (!vectorOnly||n!=='render.js')).map(runtime);
   if (!vectorOnly) {
+    scripts[scripts.length-1]=scripts.at(-1).replace("import {openDevice} from './device.js';",'');
     const line = "import { patchCache } from './patches.js';";
     if (!scripts.at(-1).includes(line)) throw new Error('Missing patch runtime import');
     scripts[scripts.length-1] = scripts.at(-1).replace(line, () => runtime('patches.js'));
@@ -38,19 +50,42 @@ export function webPage({ wasm, meta, streaming, notices }, store) {
       .replace(/^import .* from '\.\/vector\.js';$/gm,'');
   }
   const shaders = vectorOnly || meta.output==='direct' ? [] : ['post.wgsl'].map(runtime);
-  const code = scripts.concat(src).join('\n');
+  if (shaders.length && !meta.materials.some(m=>m.reflect)) {
+    shaders[0] = shaders[0].replace(/\/\*local-reflection\*\/[\s\S]*?\/\*end-reflection\*\//, '');
+  }
+  if (shaders.length && !meta.layout.proxy_rays)
+    shaders[0]=shaders[0].replace(/\/\*volume\*\/[\s\S]*?\/\*end-volume\*\//g,'');
+  if(shaders.length && !meta.layout.fog_regions) {
+    shaders[0]=shaders[0].replace(/\/\*local-fog\*\/[\s\S]*?\/\*end-local-fog\*\//g,'');
+    scripts[scripts.length-1]=scripts.at(-1).replace(/\/\*local-fog-js\*\/[\s\S]*?\/\*end-local-fog-js\*\//,'');
+  }
+  const compressed = wasm.length > 65536;
+  // Begin inflation before the parser reaches optional mesh pages and host.
+  const head=src.indexOf('function inline('),end=src.indexOf('function unplane(');
+  if(head<0 || end<=head)throw Error('Missing inline decoder');
+  const decode=src.slice(head,end);
+  src=src.slice(0,head)+src.slice(end);
+  const early=`${decode}
+let programBytes=(async()=>{const b=inline(document.getElementById("program"));return ${compressed?'unzip(b)':'b'}})();
+programBytes.catch(()=>{});`;
+  let code = scripts.concat(release ? releaseHost(src) : src).join('\n');
+  if (release) {
+    if (shaders.length) shaders[0] = releaseShader(shaders[0]);
+    code = minify ? minify(code) : compactRuntime(code);
+  }
   const html = runtime('index.html');
   if (!html.includes(entry) || /<\/script/i.test(code)) throw new Error('Invalid web runtime template');
-  const compressed = wasm.length > 65536;
   const bin = (compressed ? gzipSync(wasm,{level:9}) : Buffer.from(wasm)).toString('base64');
   const data = JSON.stringify([compressed, ...shaders]).replaceAll('<', '\\u003c');
-  // Ask for an adapter while the browser is still parsing binary data.
-  // Pure vector documents must never touch WebGPU.
-  const warm=vectorOnly?'':`<script>const prewarm=navigator.gpu?.requestAdapter({powerPreference:'high-performance'}).catch(()=>null)</script>`;
+  // Overlap device negotiation with parsing, decompression and Wasm compile.
+  // Keep a handled promise so failures reach the normal error UI.
+  const warm=vectorOnly?'':`<script>${runtime('device.js').replace('export ','')}
+let prewarm=openDevice(${meta.requiredLimits?JSON.stringify(meta.requiredLimits):''});prewarm.catch(()=>{});</script>`;
   const legal=notices?'<template id="world-notices"><pre>'+notices.replaceAll('&','&amp;').replaceAll('<','&lt;')+'</pre></template>':'';
-  return html.replace(entry, () => `${legal}${warm}<script type="application/octet-stream" id="program">${bin}</script>${blocks.join('')}
+  const assets=maps?.length?'<script>const embeddedImages=[];</script>'+maps.join(''):'';
+  return html.replace(entry, () => `${legal}${warm}<script type="application/octet-stream" id="program">${bin}</script>${vectorOnly?'':'<script>'+early+'</script>'}${assets}${blocks.join('')}
 <script type="module">
 const embedded = ${data}, detail = ${JSON.stringify(manifest).replaceAll('<', '\\u003c')};
-${code}
+${vectorOnly?early:''}${code}
 </script>`);
 }

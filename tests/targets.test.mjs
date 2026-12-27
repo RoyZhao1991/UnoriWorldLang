@@ -167,3 +167,18 @@ pub fn from_state(){label(q)}`;
   const {meta}=build(code,{}, {'ink.wl':lib});
   assert.deepEqual(meta.textures.filter(t=>t.constant).map(t=>t.name),['Single']);
 });
+
+test('only the simultaneous material working set requests higher adapter limits',()=>{
+  const ids=Array.from({length:17},(_,i)=>i);
+  const p=build(`use s from "std/stock"
+    ${ids.map(i=>`texture T${i}[1,1]`).join('\n')}
+    material Full display {surface(f){
+      return Surface{normal:f.normal,albedo:(${ids.map(i=>`sample2d(T${i},f.uv).xyz`).join('+')})/17.0}
+    }}
+    world{place s.Panel with Full at translate(vec3(0.0))}`);
+  assert.equal(p.meta.requiredLimits.maxSampledTexturesPerShaderStage,17);
+  assert.equal(p.meta.requiredLimits.maxSamplersPerShaderStage,undefined);
+  assert.equal(p.meta.samplers.length,1);
+  assert.ok(p.diags.json().some(d=>d.code==='W0305'));
+  assert.ok(webPage(p).includes('maxSampledTexturesPerShaderStage'));
+});

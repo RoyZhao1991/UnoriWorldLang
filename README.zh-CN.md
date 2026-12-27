@@ -145,6 +145,12 @@ on view(_alpha) {
 
 UnoriWorldLang 是沧循（Unori）的实验性开源组件。当前点光源还不能投射阴影，模型切换细节档位时也可能出现跳变。以上数据来自一台机器上的两个场景，尚未做跨引擎对照，入门级办公电脑仍待实机验证。
 
+## 发布和签名
+
+用 `node wl.mjs web scene.wl --release -o scene.html` 生成精简版，移除调试入口和内部名称，保留公开的 `wl.io` 端口与许可声明。加上 `--sign 名称` 可以离线签名。签名能识别签署后的改动，不能阻止复制或编辑。核对作者时，请从独立可信的渠道取得公钥。
+
+[创建密钥、发布及验证步骤](docs/RELEASE.md) · [签名示例](evidence/release-sample/Binary.html) · [示例公钥](evidence/release-sample/example.pub)
+
 ## 构建交互网页
 
 制作端使用 Node.js 22 或更高版本，无需安装依赖。只需要把生成的 HTML 文件发给接收者。用现代浏览器直接打开，首次播放也可以离线。

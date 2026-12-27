@@ -1,25 +1,32 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';
+import {mkdtempSync,writeFileSync,readFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {crc32,deflateSync} from 'node:zlib';
 import {launch} from './browser.mjs';
-import {ROOT,overlay} from './util.mjs';
+import {ROOT,overlay,mem,src} from './util.mjs';
 import {compile} from '../src/compile.mjs';
+import {catalog} from '../src/catalog.mjs';
 import {webPage} from '../src/web.mjs';
+
+function chunk(type,data){
+  const x=Buffer.alloc(data.length+12);
+  x.writeUInt32BE(data.length);x.write(type,4);data.copy(x,8);
+  x.writeUInt32BE(crc32(x.subarray(4,-4)),x.length-4);
+  return x;
+}
+
+function pngFixture(w,h,channels,depth,rows){
+  const header=Buffer.alloc(13);
+  header.writeUInt32BE(w);header.writeUInt32BE(h,4);
+  header[8]=depth;header[9]=({1:0,3:2,4:6})[channels];
+  return Buffer.concat([Buffer.from('89504e470d0a1a0a','hex'),chunk('IHDR',header),chunk('IDAT',deflateSync(Buffer.from(rows))),chunk('IEND',Buffer.alloc(0))]);
+}
 
 // A generated RGB cube slice, never a screenshot. Every channel visits all 256 codes.
 function chart(c){
-  function chunk(type,data){
-    const x=Buffer.alloc(data.length+12);
-    x.writeUInt32BE(data.length);x.write(type,4);data.copy(x,8);
-    x.writeUInt32BE(crc32(x.subarray(4,-4)),x.length-4);
-    return x;
-  }
-  const h=Buffer.alloc(13);
-  h.writeUInt32BE(16);h.writeUInt32BE(16,4);h[8]=8;h[9]=c===3?2:6;
   const rows=[];
   for(let y=0;y<16;y++){
     rows.push(0);
@@ -29,7 +36,7 @@ function chart(c){
       if(c===4)rows.push(128);
     }
   }
-  return Buffer.concat([Buffer.from('89504e470d0a1a0a','hex'),chunk('IHDR',h),chunk('IDAT',deflateSync(Buffer.from(rows))),chunk('IEND',Buffer.alloc(0))]);
+  return pngFixture(16,16,c,8,rows);
 }
 const panel=`use s from "std/stock"
 texture Chart from "chart.png" nearest
@@ -132,7 +139,13 @@ test('shared paint targets, independent updates, external frames, visibility and
   const {open}=await lab(t);
   const p=await open('street',webPage(compile(join(ROOT,'examples/tides/main.wl'),{portable:true})),768,432);
   const stats=await p.ev(`(async()=>{
-    const out=[],read=()=>out.push(Object.values(wl.textures.stats).map(t=>t.uploads));
+    // Static surface maps may precede the paint targets in the link order.
+    const maps=wl.prog.meta.textures.filter(t=>t.kind==='image').map(t=>t.name);
+    const out=[],images=[],read=()=>{
+      const stats=wl.textures.stats;
+      out.push(['Ocean','Gauge','Feed'].map(name=>stats[name].uploads));
+      images.push(maps.map(name=>stats[name].uploads));
+    };
     await wl.pixels();read();wl.step(12);await wl.pixels();read();
     wl.step(20);await wl.pixels();read();
     const key=wl.prog.meta.keys.Space;
@@ -159,10 +172,12 @@ test('shared paint targets, independent updates, external frames, visibility and
     const total=Object.values(bank.stats).reduce((a,s)=>a+s.bytes,0);
     await wl.restart();wl.frame(0);
     const freed=Object.values(bank.stats).every(s=>s.bytes===0);
-    return {out,total,off,on,frame,restored,rejected,freed,unused,allocated,sent,cleared:clearState};
+    return {out,images,total,off,on,frame,restored,rejected,freed,unused,allocated,sent,cleared:clearState};
   })()`);
   t.diagnostic(JSON.stringify(stats));
   assert.equal(stats.unused,0);
+  assert.ok(stats.images[0].length>0 && stats.images[0].every(n=>n===1));
+  for(const counts of stats.images)assert.deepEqual(counts,stats.images[0]);
   assert.ok(stats.allocated>=960*540*4);
   assert.deepEqual(stats.cleared,[0,stats.sent]);
   assert.deepEqual(stats.out,[[1,1,0],[2,1,0],[3,2,0],[3,2,0],[3,2,1],[3,2,2]]);
@@ -217,7 +232,8 @@ test('standalone pages work offline, with live controls and no uploads while pau
     assert.equal(await p.ev('wl.renderer.output'),mode);
     const tap=async key=>{await p.key(key,true);await p.key(key,false);};
     const pos=()=>p.ev('[wl.state("main.azimuth"),wl.state("main.distanceTo"),wl.state("main.glass")]');
-    const uploads=()=>p.ev('Object.values(wl.textures.stats).map(s=>s.uploads)');
+    const clock=name==='tides'?'Ocean':'Face';
+    const uploads=()=>p.ev('Object.fromEntries(Object.entries(wl.textures.stats).map(([k,s])=>[k,s.uploads]))');
     assert.ok(await p.until('wl.state("main.elapsed")>.5'));
     await tap('Space');
     assert.ok(await p.until('wl.state("main.paused")'));
@@ -238,7 +254,7 @@ test('standalone pages work offline, with live controls and no uploads while pau
     }
     assert.deepEqual(await uploads(),frozen);
     await tap('Space');
-    assert.ok(await p.until(`Object.values(wl.textures.stats)[0].uploads>${frozen[0]}`));
+    assert.ok(await p.until(`wl.textures.stats.${clock}.uploads>${frozen[clock]}`));
     if(name==='tides'){
       await tap('KeyR');
       assert.ok(await p.until('wl.state("main.glass")&&wl.state("main.show")'));
@@ -794,4 +810,178 @@ on view(_a){camera{eye:vec3(0.0,0.0,0.5),look:vec3(0.0),fov:90deg}}`;
   })()`);
   for(const total of totals)assert.ok(Math.abs(total-255*.25)<2,JSON.stringify(totals));
   await clean(p);
+});
+
+test('PBR import keeps data linear and transforms normal maps under UV rotation and reflection',async t=>{
+  const {open}=await lab(t);
+  // Constant channel fixtures avoid colour differences due to filtering.
+  const pixel=(...v)=>pngFixture(1,1,v.length,8,[0,...v]);
+  const code=`use s from "std/stock"
+    texture A from "opaque.png" normal_gl "gl.png" orm "orm.png"
+    texture B from "alpha.png" normal_dx "dx.png" orm "orm.png"
+    uniform mode:i32=0
+    material View display {surface(f){
+      var uv=f.uv
+      if mode==1 {uv=f.uv.yx}
+      if mode==2 {uv=vec2(-f.uv.x,f.uv.y)}
+      if mode==3 {uv=vec2(0.0)}
+      let a=sample_pbr(A,f,uv,1.0)
+      let b=sample_pbr(B,f,uv,1.0)
+      var color=vec3(0.5)+0.5*a.normal
+      if mode==4 {color=vec3(0.5)+0.5*b.normal}
+      if mode==5 {color=vec3(a.ao,a.rough,a.metal)}
+      if mode==6 {color=vec3(b.ao,b.rough,b.metal)}
+      if mode==7 {color=vec3(b.opacity,a.opacity,0.0)}
+      if mode==8 {color=a.albedo}
+      if mode==9 {color=vec3(0.5)+0.5*tangent_normal(f,uv,vec2(192.0,64.0)/255.0,1.0)}
+      return Surface{normal:f.normal,albedo:color}
+    }}
+    world{place s.Panel with View at translate(vec3(0.0))}
+    on view(a){mode=i32(round(a*16.0));camera{eye:vec3(0.0,0.0,0.5),look:vec3(0.0),fov:90deg}}`;
+  const maps={'opaque.png':pixel(115,41,170),'alpha.png':pixel(115,41,170,128),'gl.png':pixel(192,192,217),'dx.png':pixel(192,64,217),'orm.png':pixel(11,153,222)};
+  const c=compile(mem,{...src(code),portable:true,readImage:f=>maps[f.split('/').pop()]});
+  assert.equal(c.meta.textures.length,5);
+  const p=await open('tangent',webPage(c));
+  const out=[];
+  for(let j=0;j<10;j++)out.push(Array.from((await p.pixels(j/16)).slice(160*320*4+640,160*320*4+643)));
+  t.diagnostic(JSON.stringify(out));
+  const toCode=value=>Math.round(255*(value<0.0031308?12.92*value:1.055*value**(1/2.4)-0.055));
+  const near=(a,b)=>a.forEach((v,i)=>assert.ok(Math.abs(v-b[i])<=2,a+' vs '+b));
+  const u=64/127,up=(1+u)*.5,down=1-up,z=.5+.5*Math.sqrt(1-2*u*u);
+  near(out[0],[up,up,z].map(toCode));near(out[1],[down,down,z].map(toCode));
+  near(out[2],[down,up,z].map(toCode));near(out[3],[188,188,255]);
+  near(out[4],out[0]);near(out[9],out[0]);
+  near(out[5],[11,153,222].map(x=>toCode(x/255)));near(out[6],out[5]);
+  near(out[7],[188,255,0]);near(out[8],[115,41,170]);await clean(p);await p.close();
+});
+
+test('shared samplers survive changes of texture page across twenty materials', async t=>{
+  const {open}=await lab(t);
+  const ids=Array.from({length:20},(_,i)=>i);
+  const code=`use s from "std/stock"
+    texture Common[1,1] {rect(vec2(0.0),vec2(1.0),vec4(0.0,1.0,0.0,1.0),0.0)}
+    fn sharedTone(f:Fragment)->vec3{return sample2d(Common,f.uv).xyz}
+    ${ids.map(i=>`texture Swatch${i}[1,1] {rect(vec2(0.0),vec2(1.0),vec4(${i}.0/20.0,0.0,0.0,1.0),0.0)}
+    material M${i} display {surface(f){
+      return Surface{normal:f.normal,albedo:sample2d(Swatch${i},f.uv).xyz+sharedTone(f)*0.5}
+    }}`).join('\n')}
+    world{${ids.map(i=>`place s.Panel with M${i} at transform(vec3(-0.95+${i}.0*0.1,0.0,0.0),NO_ROTATION,vec3(0.1,1.0,1.0))`).join('\n')}}
+    on view(a){camera{eye:vec3(0.0,0.0,1.0),look:vec3(0.0),fov:90deg}}`;
+  const c=compile(mem,{...src(code),portable:true});
+  assert.equal(c.meta.texturePages.length,2);assert.ok(c.meta.texturePages.every(a=>a.length<=16));
+  assert.equal(c.meta.requiredLimits,undefined);
+  const p=await open('pages',webPage(c)),frame=await p.pixels(0);
+  const rgb=ids.map(i=>Array.from(frame.slice(4*(160*320+16*i+8),4*(160*320+16*i+8)+3)));
+  t.diagnostic(JSON.stringify(rgb));
+  for(const [i,[r,g,b]] of rgb.entries()){
+    if(i)assert.ok(r>rgb[i-1][0]);
+    assert.ok(Math.abs(g-188)<3 && b===0);
+  }
+  await clean(p);await p.close();
+});
+
+test('a mirror sees the same material pages as the camera, including off-screen textures',async t=>{
+  const {open}=await lab(t);
+  const ids=Array.from({length:15},(_,i)=>i);
+  const code=`use s from "std/stock"
+    material Silver {surface(f){
+      return Surface{normal:f.normal,albedo:vec3(0.0),metal:1.0,mirror:1.0,rough:0.0}
+    }}
+    ${ids.map(i=>`texture Tile${i}[1,1] {rect(vec2(0.0),vec2(1.0),vec4(${i<10?'1.0,0.0':'0.0,1.0'},0.0,1.0),0.0)}
+    material Card${i} two_sided {surface(f){
+      return Surface{albedo:vec3(0.0),normal:f.normal,unlit:true,glow:sample2d(Tile${i},f.uv).xyz}
+    }}`).join('\n')}
+    world{
+      place s.Panel with Silver at transform(vec3(0.0),NO_ROTATION,vec3(2.0))
+      ${ids.map(i=>`place s.Panel with Card${i} at transform(vec3(-2.8+${i}.0*0.4,0.0,2.0),NO_ROTATION,vec3(0.4,1.0,1.0))`).join('\n')}
+    }
+    on view(a){
+      camera{eye:vec3(0.0,0.0,1.0),look:vec3(0.0),fov:90deg}
+      reflection{height:0.0,normal:vec3(0.0,0.0,1.0)}
+      grade{bloom:0.0,vignette:0.0}
+    }`;
+  const c=compile(mem,{...src(code),portable:true});
+  assert.equal(c.meta.texturePages.length,2);
+  const p=await open('mirror-pages',webPage(c)),frame=await p.pixels(0);
+  for(const i of ids){
+    const index=4*(160*320+Math.floor((i+.5)*320/ids.length));
+    const delta=frame[index]-frame[index+1];
+    assert.ok((i<10?delta:-delta)>70,'reflected card '+i+' red-green '+delta);
+  }
+  await clean(p);await p.close();
+});
+
+test('wide static maps negotiate device dimensions, preserve split sizes and accept linear base colour',()=>{
+  const code=`use s from "std/stock"
+    texture A from "base.png" normal_dx "n.png" orm "m.png" linear nearest
+    material M {surface(f){return sample_pbr(A,f,f.uv,1.0)}}
+    world{place s.Panel with M at translate(vec3(0.0))}
+    on view(a){camera{eye:vec3(0.0,0.0,1.0),look:vec3(0.0)}}`;
+  const maps={'base.png':pngFixture(1,1,1,16,[0,0x82,0x82]),
+    'n.png':pngFixture(8193,1,3,8,Buffer.alloc(8193*3+1)),
+    'm.png':pngFixture(1,1,3,8,[0,255,115,0])};
+  const c=compile(mem,{...src(code),portable:true,readImage:f=>maps[f.split('/').pop()]});
+  assert.equal(c.meta.requiredLimits.maxTextureDimension2D,8193);
+  assert.deepEqual(c.meta.textures.map(t=>t.width),[1,8193,1]);
+  assert.ok(c.meta.textures.every(t=>t.space==='linear'&&t.filter==='nearest'));
+  assert.ok(c.diags.json().some(d=>d.code==='W0306'));
+});
+
+test('both published material recipes compile and draw without host extensions',async t=>{
+  const {open}=await lab(t);
+  const [info]=catalog('pbr');
+  const recipes=[...readFileSync(join(ROOT,info.example),'utf8').matchAll(/```text\n([\s\S]+?)\n```/g)].map(m=>m[1]);
+  assert.ok(recipes[0].includes(info.use));
+  const manual=recipes[0].replace(/texture Grain[\s\S]+?(?=world \{)/,recipes[1]+'\n').replace('with Finish','with Weather');
+  for(const [i,code] of [recipes[0],manual].entries()){
+    const c=compile(mem,{...src(code),portable:true,readImage:()=>chart(3)});
+    assert.equal(c.meta.samplers.length,1);
+    const p=await open('recipe'+i,webPage(c));
+    const frame=await p.pixels(0);
+    assert.ok(frame[(160*320+160)*4+3]>0);
+    await clean(p);await p.close();
+  }
+});
+
+test('a minified packed PBR set preserves slope variance, linear masks and its offline restart',async t=>{
+  const {open}=await lab(t);
+  const side=128;
+  function image(sample){
+    const row=[0];
+    for(let x=0;x<side;x++)row.push(...sample(x));
+    return pngFixture(side,side,3,8,Array(side).fill(row).flat());
+  }
+  const images={
+    'base.png':image(()=>[75,127,191]),
+    'ridge.png':image(x=>[128+(x%2?32:-32),128,255]),
+    'flat.png':image(()=>[128,128,255]),
+    'orm.png':image(()=>[85,51,170])
+  };
+  const code=`use s from "std/stock"
+    texture A from "base.png" normal_dx "ridge.png" orm "orm.png"
+    texture B from "base.png" normal_dx "flat.png" orm "orm.png"
+    material M display {surface(f){
+      let uv=f.uv*512.0
+      let a=sample_pbr(A,f,uv,1.0)
+      let b=sample_pbr(B,f,uv,1.0)
+      return Surface{normal:f.normal,albedo:vec3(a.rough,b.rough,a.metal-a.ao)}
+    }}
+    world{place s.Panel with M at translate(vec3(0.0))}
+    on view(a){camera{eye:vec3(0.0,0.0,0.5),look:vec3(0.0),fov:90deg}}`;
+  const c=compile(mem,{...src(code),portable:true,readImage:f=>images[f.split('/').pop()]});
+  assert.equal(c.meta.textures.filter(t=>t.moments).length,2);
+  const original=new WebAssembly.Module(c.wasm);
+  for(const {id} of c.meta.textures)
+    assert.equal(WebAssembly.Module.customSections(original,'world.image'+id)[0].byteLength,4*side*side);
+  const p=await open('slopes',webPage(c));
+  const srgb=v=>Math.round(255*(1.055*v**(1/2.4)-.055));
+  const expected=[(0.2**4+0.5*(32/127)**2)**.25,0.2,1/3].map(srgb);
+  for(let i=0;i<2;i++){
+    if(i)await p.ev('wl.restart()');
+    const start=4*(160*320+160);
+    const rgb=Array.from((await p.pixels(0)).slice(start,start+3));
+    t.diagnostic(JSON.stringify({expected,rgb}));
+    assert.ok(rgb.every((v,k)=>Math.abs(v-expected[k])<=2));
+    await clean(p);
+  }
 });

@@ -97,15 +97,37 @@ pub fn transform_point(t: Transform, p: vec3) -> vec3 { return t.pos + t.rot * (
 pub fn transform_mul(a: Transform, b: Transform) -> Transform { return Transform { pos: transform_point(a, b.pos), rot: a.rot * b.rot, scale: a.scale * b.scale } }
 
 // ---- scene statements: camera { ... }, sun { ... }, light { ... }, fog { ... }, grade { ... }
-pub struct Camera { eye: vec3, look: vec3, up: vec3 = vec3(0.0, 1.0, 0.0), fov: f32 = 0.87266, near: f32 = 0.1, range: f32 = 600.0 }
-pub struct Sun { dir: vec3, color: vec3 = vec3(1.0), ambient: f32 = 1.0, shadow_range: f32 = 90.0 }
+// Medium containing the camera. Depth is measured from the moving free surface.
+pub struct Immersion { depth:f32=0.0, absorption:vec3=vec3(0.0), scattering:vec3=vec3(0.0) }
+pub struct Camera { eye: vec3, look: vec3, up: vec3 = vec3(0.0, 1.0, 0.0), fov: f32 = 0.87266, near: f32 = 0.1, range: f32 = 600.0, immersion:Immersion=Immersion{} }
+pub struct Sun { dir: vec3, color: vec3 = vec3(1.0), ambient: f32 = 1.0, shadow_range: f32 = 90.0, source_angle: f32 = 0.0 }
 pub struct Light { at: vec3, color: vec3, radius: f32 = 10.0, size: f32 = 0.0 }
-pub struct Reflection { height: f32 }
+// Signed distance from the origin along the normalized, front-facing normal.
+pub struct Reflection { height: f32, normal: vec3 = vec3(0.0,1.0,0.0) }
 pub struct Fog { color: vec3, density: f32 = 0.0, falloff: f32 = 0.1, base: f32 = 0.0, shafts: f32 = 0.0, rain: f32 = 0.0 }
 pub struct Grade { exposure: f32 = 1.0, bloom: f32 = 0.06, vignette: f32 = 0.25, saturation: f32 = 1.0, tint: vec3 = vec3(1.0), fade: f32 = 0.0 }
 
 // ---- GPU stage values
 pub struct Vertex { world: vec3, local: vec3, normal: vec3, tint: vec4, time: f32, uv: vec2 = vec2(0.0) }
-// pixelSpan is the larger screen-axis world-space differential at this fragment.
-pub struct Fragment { world: vec3, local: vec3, normal: vec3, view: vec3, tint: vec4, uv: vec2, time: f32, dist: f32, attr: vec4 = vec4(0.0), pixelSpan: f32 = 0.0 }
-pub struct Surface { albedo: vec3, normal: vec3, rough: f32 = 0.8, metal: f32 = 0.0, glow: vec3 = vec3(0.0), ao: f32 = 1.0, mirror: f32 = 0.0, unlit: bool = false, clearcoat: f32 = 0.0, opacity: f32 = 1.0, ior: f32 = 1.5, coat_rough: f32 = 0.145, sheen: f32 = 0.0, scatter: vec3 = vec3(0.0) }
+// worldDx and worldDy span one screen pixel in world coordinates.
+// pixelSpan is the larger of their lengths.
+pub struct Fragment { world: vec3, local: vec3, normal: vec3, view: vec3, tint: vec4, uv: vec2, time: f32, dist: f32, attr: vec4 = vec4(0.0), pixelSpan: f32 = 0.0, worldDx: vec3 = vec3(0.0), worldDy: vec3 = vec3(0.0) }
+// Single optical interface. Coefficients are per world unit, in linear RGB.
+// A zero thickness traces to the opaque background, not to the rear of the mesh.
+pub struct Medium {
+  normal: vec3, ior: f32 = 1.333, rough: f32 = 0.08,
+  absorption: vec3 = vec3(0.0), scattering: vec3 = vec3(0.0),
+  thickness: f32 = 0.0, phase: f32 = 0.0, caustics: f32 = 0.0, foam: f32 = 0.0, focus_normal: vec3 = vec3(0.0),
+  slope_variance: f32 = 0.0, coverage: f32 = 1.0, boundary: bool = false
+}
+pub struct Surface {
+  albedo: vec3, normal: vec3, rough: f32 = 0.8, metal: f32 = 0.0,
+  glow: vec3 = vec3(0.0), ao: f32 = 1.0, mirror: f32 = 0.0, unlit: bool = false,
+  clearcoat: f32 = 0.0, opacity: f32 = 1.0, ior: f32 = 1.5, coat_rough: f32 = 0.145,
+  sheen: f32 = 0.0, scatter: vec3 = vec3(0.0), height: f32 = 0.0,
+  coat_normal: vec3 = vec3(0.0), coat_height: f32 = 0.0,
+  film_weight: f32 = 0.0, film_rough: f32 = 0.0, film_normal: vec3 = vec3(0.0), film_depth: vec3 = vec3(0.0),
+  coat_depth: vec3 = vec3(0.0), scene_reflection: f32 = 0.0,
+  anisotropy: f32 = 0.0, tangent: vec3 = vec3(0.0), grain: f32 = 0.0,
+  particle: bool = false, phase: f32 = 0.0
+}

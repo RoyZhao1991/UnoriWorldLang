@@ -1,5 +1,7 @@
 import {readRig} from './rig.mjs';
-import {png} from './image.mjs';
+import { releaseMetadata, releaseShader } from './release.mjs';
+import {dfg} from './dfg.mjs';
+import {png,packPbr} from './image.mjs';
 // Driver: check -> bake (compile-time Wasm run of mesh and world blocks) -> assets -> final module with embedded data.
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -36,10 +38,20 @@ function processed(r, noLod, spatial) {
 function loadImages(prog,diags,readImage){
   const images={};
   for(const t of prog.textures){
-    if(!t.file)continue;
+    if(!t.file||t.packed)continue;
     try {
       const {width,height,rgba}=png(readImage(t.file));
       Object.assign(t,{width,height});
+      if(t.detail){
+        const normal=png(readImage(t.detail.file)),orm=png(readImage(t.orm));
+        if(!packPbr({width,height,rgba},normal,orm,t.decl.convention)){
+          t.mask={...t.detail,name:t.name+'.orm',file:t.orm,id:prog.textures.length,width:orm.width,height:orm.height};
+          prog.textures.push(t.mask);
+          images['world.image'+t.mask.id]=orm.rgba;
+        }else t.detail.moments=true;
+        Object.assign(t.detail,{width:normal.width,height:normal.height});
+        images['world.image'+t.detail.id]=normal.rgba;
+      }
       images['world.image'+t.id]=rgba;
     } catch(e){
       diags.error('E0251',t.sp,'cannot import texture '+t.name+': '+(e.code??e.message));
@@ -65,7 +77,7 @@ export function checkOnly(entry, { readFile = defaultRead,readImage=readFileSync
 export function trapMessage(sites, id, fallback) { const s = sites[id - 1]; return s ? `${s.msg} at ${s.path}:${s.line}:${s.col}` : fallback; }
 const siteInfo = (ir, diags) => ir.sites.map(s => ({ msg: s.msg, ...diags.pos(s.sp) }));
 
-export function compile(entry, { readFile = defaultRead, readImage=readFileSync, opt = true, passes, noLod = false, verify, portable = false, inspectParts = false, assetNotices = [] } = {}) {
+export function compile(entry, { readFile = defaultRead, readImage=readFileSync, opt = true, passes, noLod = false, verify, portable = false, inspectParts = false, assetNotices = [], release = false } = {}) {
   const T0 = performance.now(), ms = {}, lap = (k, t) => { ms[k] = +(performance.now() - t).toFixed(1); };
   let t = performance.now(); const diags = new Diags(), first = check(entry, readFile, diags); if (diags.errors.length) throw new CompileError(diags); lap('check', t);
 
@@ -185,16 +197,29 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
   const shadowGroups = new Map();
   const shadowBatch = Int32Array.from(batchMesh, ({mesh,mat},i) => {
     const m = wgsl.mats[mat];
+    // Negative entries never cast. Refractive interfaces also never
+    // appear in the planar capture which they sample themselves.
+    if (m.medium) return -2;
     if (m.blend) return -1;
     const key = mesh + '/' + m.entry.sh;
     if (!shadowGroups.has(key)) shadowGroups.set(key, i);
     return shadowGroups.get(key);
   });
+  // A moving dynamic caster dirties its swept footprint, not the whole
+  // cascade. Static displacements have no per-frame dirty tracking.
+  if (!baked.placed.some(({i})=>{
+    const m=wgsl.mats[batchMesh[i[3]].mat];
+    return !m.medium && !m.blend && m.displace;
+  })) wgsl.motion.fixedCasters = true;
   const rotate = (q, v) => { const c = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], t = c(q, v).map(x => 2 * x), u = c(q, t); return v.map((x, i) => x + q[3] * t[i] + u[i]); };
   // Transform the centre and the three support vectors once at bake time.
   // A world axis extent is the sum of their absolute projections, bounded
   // above by the original sphere. Keep that sphere for error units.
   const extents=[];
+  // Non-casting displacements change view depth locally. A dynamic
+  // transform has no compile-time envelope, so keep the full-frame path.
+  const bounded=wgsl.motion.casters && !first.batches.some(b=>b.dynamic && b.mat.fns.displace);
+  const lo=[Infinity,Infinity,Infinity], hi=lo.map(x=>-x);
   const spheres=baked.placed.map(({i,f})=>{
     const id=batchMesh[i[3]].mesh, c=info.sphere.subarray(4*id,4*id+4);
     const q=f.subarray(4,8),half=plans[id].half;
@@ -207,14 +232,22 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
       for(let j=0;j<3;j++)h[j]+=Math.abs(v[j]);
     }
     extents.push(h.map(x=>Math.min(x,radius)+1e-5*(1+radius)));
+    if (bounded && wgsl.mats[batchMesh[i[3]].mat].medium && wgsl.mats[batchMesh[i[3]].mat].displace) {
+      const pad=plans[id].r.pad*Math.max(Math.abs(f[8]),Math.abs(f[9]),Math.abs(f[10]));
+      for (let j=0;j<3;j++) {
+        const mid=f[j]+p[j], reach=h[j]+pad+1e-5*(1+radius+Math.abs(mid));
+        lo[j]=Math.min(lo[j],mid-reach); hi[j]=Math.max(hi[j],mid+reach);
+      }
+    }
     return [f[0]+p[0],f[1]+p[1],f[2]+p[2],radius];
   });
+  if(lo.every(Number.isFinite) && hi.every(Number.isFinite))wgsl.motion.region=[...lo,...hi];
   const { order, nodes } = buildBvh(spheres,16,extents);
   lap('assets', t);
 
   // ---- stage 3: final module
   t = performance.now();
-  const over = { VIEWS: wgsl.output==='direct'?1:first.reflection ? 5 : 4, N_STATIC: order.length, N_NODES: Math.max(1, nodes.length), N_MESH: N, N_BATCH: Math.max(1, batchMesh.length), BUDGET_TRIS: first.program.triangles, LOD_PX: first.program.lod_px };
+  const over = { N_FOG:first.localFog?first.program.draws:0, VIEWS: wgsl.output==='direct'?1:first.reflection ? 5 : 4, N_STATIC: order.length, N_NODES: Math.max(1, nodes.length), N_MESH: N, N_BATCH: Math.max(1, batchMesh.length), BUDGET_TRIS: first.program.triangles, LOD_PX: first.program.lod_px };
   const d3 = new Diags(), prog = check(entry, readFile, d3, over), fresh = () => lower(prog); let ir = fresh(), proof;
   lap('lower', t); t = performance.now(); if (opt) optimize(ir, passes); else { ir.stats = { irAfter: irSize(ir) }; classify(ir); } lap('optimize', t); t = performance.now();
   if (opt && verify) { // `verify` is supplied by verify/index.mjs; a check it cannot justify is kept, and any other refusal ships the unoptimized code
@@ -234,11 +267,21 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
   put('mesh_sphere', info.sphere); put('mesh_lods', info.lods); put('lod_err', info.err); put('lod_tris', info.tris); if (batchMesh.length) put('batch_mesh', Int32Array.from(batchMesh, b => b.mesh));
   if (batchMesh.length) put('shadow_batch', shadowBatch);
   const pick = Object.fromEntries(['insts', 'frame', 'lights', 'uniforms', 'visible', 'morph', 'n_visible', 'first', 'count', 'stats', 'opts', 'cmd', 'cmd_n', 'n_dyn', 'bounds', 'half_box', 'planes', 'cam', 'batch_mesh', 'lod_err', 'mesh_lods', 'lod_tris'].map(k => [k, L[k]]));
+  if(wgsl.volumes)pick.proxy_rays=L.proxy_rays;
+  if(first.localFog)pick.fog_regions=L.fog_regions;
   const cat = (C, list, len) => { const o = new C(len); let p = 0; for (const x of list) { o.set(x, p); p += x.length; } return new Uint8Array(o.buffer); };
   const meta = { title: prog.program.title, aspect: prog.program.aspect, tick: ir.tickSeconds, budget: { frame_ms: prog.program.frame_ms, triangles: prog.program.triangles, draws: prog.program.draws }, lodPx: prog.program.lod_px, keys: Object.fromEntries(prog.keys), strings: prog.strings, materials: wgsl.mats, sky: wgsl.sky, skySlots: wgsl.skySlots, motion: wgsl.motion, clock: wgsl.clock,
     sourceInstances, clusters, nStatic: order.length, nodes: nodes.length, lodLevels: LODS, batches: batchMesh, meshes: table, vertices: nv, layout: pick, state: Object.fromEntries(Object.entries(L).filter(([k]) => k.startsWith('state:')).map(([k, v]) => [k.slice(6), v])), stateRange: ir.stateRange, sites: siteInfo(ir, d3) };
+  if(wgsl.fields){
+    meta.fields=wgsl.fields.map(({name,base})=>({base,...L['state:'+name]}));
+    meta.fieldBinding=wgsl.fieldBinding;
+    if(wgsl.fieldSky)meta.fieldSky=true;
+  }
   if (baked.light) meta.lightGrid = baked.light.size;
   if (baked.light?.transport) meta.transport = baked.light.transport;
+  if(wgsl.samplers.length)meta.samplers=wgsl.samplers;
+  if(wgsl.texturePages)meta.texturePages=wgsl.texturePages;
+  if(wgsl.requiredLimits)meta.requiredLimits=wgsl.requiredLimits;
   if(wgsl.output!=='scene')meta.output=wgsl.output;
   if(prog.program.transparent)meta.transparent=true;
   const ports=prog.states.filter(s=>s.decl.port);
@@ -253,6 +296,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
     const {filter,space,address}=t.decl;
     const kind=t.paint?'paint':t.file?'image':'external';
     const row={id,name,kind,width,height,filter,space,address};
+    if(t.moments&&filter==='mipmap')row.moments=true;
     if(t.paint&&!t.paint.dynamicPaint)row.constant=true;
     return row;
   });
@@ -293,11 +337,15 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
   const notices=[...new Set([...pack.notices,...assetNotices,terms])].join('\n\n');
   // An HTML transport has one readable copy in the enclosing page.
   if (!portable) images['world.notices']=enc.encode(notices);
+  if (meta.batches.length && meta.output!=='direct') images['world.dfg']=dfg();
   const packedParents=cat(Uint32Array,parents,nv);
-  function moduleWith(v,i,p,mask) {
-    return encode(ir,{memBytes:ir.memBytes,data,custom:{
+  // Do not strip source information used by the compiler's own diagnostics or proof.
+  const packedMeta = enc.encode(JSON.stringify(release ? releaseMetadata(meta) : meta));
+  const shader = enc.encode(release ? releaseShader(wgsl.code) : wgsl.code);
+  function moduleWith(v,i,p,mask,assets=images) {
+    return encode(ir,{memBytes:ir.memBytes,data,names:!release,custom:{
       ...(mask?{'world.cold':mask}:{}),
-      ...images,'world.meta':enc.encode(JSON.stringify(meta)), 'world.wgsl':enc.encode(wgsl.code),
+      ...assets,'world.meta':packedMeta, 'world.wgsl':shader,
       'world.parents':wire(p,4), 'world.vertices':wire(v,32), 'world.indices':wire(i,short?2:4),
       ...(baked.light ? {'world.light':baked.light.pixels} : {}),
       ...(meta.transport ? {'world.transfer':wire(baked.light.transfer,4)} : {})
@@ -306,11 +354,22 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
   const wasm=moduleWith(vertices,indices,packedParents);
   // Only the browser target separates detail. The stand-alone module
   // remains a complete reproducible reference for byte-for-byte tests.
-  const streaming = meta.deltaPlanes ? () => {
+  // Preserve the self-contained Wasm ABI. In HTML, large immutable maps
+  // can decompress independently while the smaller core starts the GPU.
+  const separate=portable && first.textures.some(t=>t.file && t.width*t.height>=16384);
+  const streaming = meta.deltaPlanes || separate ? () => {
+    const assets=separate?{...images}:images,rasters=[];
+    if(separate)for(const t of first.textures)if(t.file){
+      const key='world.image'+t.id;
+      rasters.push([t.id,assets[key]]);
+      delete assets[key];
+    }
+    const core=()=>({wasm:separate?moduleWith(vertices,indices,packedParents,null,assets):wasm,parts:[],rasters});
+    if(!meta.deltaPlanes)return core();
     const v=vertices.slice(), p=packedParents.slice(), i=indices.slice();
     const mask=new Uint8Array(nv);
     const parts=detailPages(meta,v,i,p,mask,wire);
-    if(!parts.length)return {wasm,parts};
+    if(!parts.length)return core();
     // Compact retained rows before differencing: holes destroy locality.
     let n=0;
     for(let k=0;k<nv;k++)if(!mask[k]) {
@@ -318,11 +377,11 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
       p.copyWithin(n*4,k*4,k*4+4);
       n++;
     }
-    return {wasm:moduleWith(v.subarray(0,n*32),i,p.subarray(0,n*4),mask),parts};
+    return {wasm:moduleWith(v.subarray(0,n*32),i,p.subarray(0,n*4),mask,assets),parts,rasters};
   } : null;
   lap('encode', t); ms.total = +(performance.now() - T0).toFixed(1);
   const user = ir.sites.map((s, i) => ({ ...s, id: i + 1, status: ir.status.get(i + 1), lib: d3.files[s.sp[0]].path.includes('lib/') }));
-  return { wasm, streaming, notices, meta, ir, proof, prog, parts:baked.parts ?? [], wgsl: wgsl.code, diags, bakeLog: baked.log ?? [], obligations: user, ms,
+  return { wasm, streaming, notices, release, meta, ir, proof, prog, parts:baked.parts ?? [], wgsl: wgsl.code, diags, bakeLog: baked.log ?? [], obligations: user, ms,
     report: { source: diags.files.filter(f => !/(^|\/)lib\//.test(f.path)).map(f => f.path), ms, wasmBytes: wasm.length, codeBytes: codeSize(wasm), ir: ir.stats, sites: Object.fromEntries(['retained', 'proved', 'eliminated', 'unreachable'].map(k => [k, user.filter(o => o.status === k).length])), meshes: first.meshCount, vertices: nv, trianglesLod0: table.reduce((s, r) => s + r.lods[0][1] / 3, 0), lodTriangles: Array.from({ length: LODS }, (_, k) => table.reduce((s, r) => s + (r.lods[k]?.[1] ?? 0) / 3, 0)), staticInstances: sourceInstances, regionalInstances: order.length, bvhNodes: nodes.length, memoryBytes: ir.memBytes,
       geometry: {
         clusters,

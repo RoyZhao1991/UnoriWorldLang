@@ -1,5 +1,6 @@
 // Signal House. All three displays and the foreground share the same camera.
 // Two receivers share one moving illustration. The tide gauge has a slower clock.
+use mat from "../shared/surfaces.wl"
 use form from "std/form"
 use dial from "../gauge/dial.wl"
 use s from "std/stock"
@@ -84,14 +85,38 @@ material Wet {
     let p=f.world.xz
     let q=p*vec2(0.79,1.16)
     let tile=abs(q-floor(q)-vec2(0.5))
-    let k=sin(182.0*p.x+sin(p.y*32.0))*0.014
-    return Surface{albedo:if max(tile.x,tile.y)>0.495 {INK} else {#32464e},normal:normalize(f.normal+vec3(k,0.0,k)),rough:0.25,mirror:0.54}
+    var s=mat.mineral(f,p*0.58,0.23)
+    let seam=smoothstep(0.487,0.501,max(tile.x,tile.y))
+    s.albedo=mix(#32464e,INK,seam)*(0.34+6.1*s.albedo.x)
+    s.rough=0.17+0.17*(1.0-s.ao)+0.20*seam
+    s.mirror=0.61-0.45*seam
+    return s
   }
+}
+material Veneer {
+  surface(f){
+    let q=f.world
+    return mat.wood(f,vec2(q.y-q.z,q.x+q.z)*0.84,f.tint.xyz)
+  }
+}
+material Enamel {
+  surface(f){
+    let p=f.world
+    let q=vec2(p.x+p.z,p.y+p.z*0.61)
+    let s=mat.patina(f,q*0.69,f.tint.xyz,0.49)
+    return s
+  }
+}
+part Board(p:vec3,h:vec3,c:vec3) {
+  place s.Block with Veneer at Transform{pos:p,scale:h} tint vec4(c,1.0)
+}
+part Panel(p:vec3,h:vec3,c:vec3) {
+  place s.Block with Enamel at Transform{pos:p,scale:h} tint vec4(c,1.0)
 }
 mesh Shell {form.bezel(translate(vec3(0.0)),vec3(1.52,0.905,0.18),0.095,0.032,10)}
 mesh Trim {form.bezel(translate(vec3(0.0)),vec3(1.462,0.837,0.028),0.045,0.01,7)}
 part Receiver(center:vec3,k:f32){
-  place Shell with s.Brushed at transform(center,NO_ROTATION,vec3(k)) tint vec4(BRASS,1.0)
+  place Shell with Enamel at transform(center,NO_ROTATION,vec3(k)) tint vec4(BRASS,1.0)
   place Trim with s.Brushed at transform(center+vec3(0.0,0.02,0.184)*k,NO_ROTATION,vec3(k)) tint vec4(INK,1.0)
   for i in 0..11 {
     mount s.Plate(center+vec3(0.06*f32(i-5),-0.849,0.183)*k,vec3(0.015,0.009,0.003)*k,INK)
@@ -110,19 +135,19 @@ world {
     let x=6.35*side
     for j in 0..7 {
       let y=0.14+f32(j)*0.113
-      mount s.Plate(vec3(x,y,0.0),vec3(3.15,0.051,0.22),CERAMIC)
+      mount Panel(vec3(x,y,0.0),vec3(3.15,0.051,0.22),CERAMIC)
     }
     for j in 0..5 {
-      mount s.Plate(vec3(x,3.6+f32(j)*0.2,0.0),vec3(3.15,0.096,0.26),CERAMIC)
+      mount Panel(vec3(x,3.6+f32(j)*0.2,0.0),vec3(3.15,0.096,0.26),CERAMIC)
     }
     mount s.Plate(vec3(x,2.19,-0.01),vec3(3.12,1.31,0.06),INK)
-    mount s.Plate(vec3(x,0.904,0.0),vec3(3.16,0.051,0.295),BRASS)
+    mount Board(vec3(x,0.904,0.0),vec3(3.16,0.051,0.295),BRASS)
     for j in 0..2 {
       let a=x+f32(j*2-1)*3.05
       mount s.Plate(vec3(a,2.25,0.0),vec3(0.08,2.25,0.32),INK)
       mount s.Plate(vec3(a,2.25,0.33),vec3(0.022,2.25,0.013),BRASS)
     }
-    mount s.Plate(vec3(x,3.48,0.18),vec3(3.15,0.085,0.37),OXIDE)
+    mount Board(vec3(x,3.48,0.18),vec3(3.15,0.085,0.37),OXIDE)
     mount s.Neon(vec3(x,3.393,0.49),vec3(3.06,0.014,0.019),#ffba64*3.4)
   }
   mount s.Plate(vec3(0.0,2.16,-0.01),vec3(2.97,1.19,0.08),INK)
@@ -144,7 +169,7 @@ world {
   for i in 0..2 {
     let x=f32(i*2-1)*2.61
     for j in 0..17 {
-      mount s.Plate(vec3(x,1.09+0.137*f32(j),0.125),vec3(0.275,0.048,0.049),OXIDE)
+      mount Board(vec3(x,1.09+0.137*f32(j),0.125),vec3(0.275,0.048,0.049),OXIDE)
     }
     mount s.Neon(vec3(x,2.19,0.187),vec3(0.012,1.06,0.014),CYAN*2.0)
     mount s.Post(vec3(x,0.446,1.23),0.446,0.06,INK)

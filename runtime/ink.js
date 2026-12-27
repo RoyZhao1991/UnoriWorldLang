@@ -110,7 +110,7 @@ struct Shape {
 function inkPipeline(dev){
   const module=dev.createShaderModule({code:inkShader});
   const attributes=Array.from({length:4},(_,i)=>({shaderLocation:i,format:'float32x4',offset:16*i}));
-  return dev.createRenderPipeline({layout:'auto',primitive:{topology:'triangle-strip'},
+  return dev.createRenderPipelineAsync({layout:'auto',primitive:{topology:'triangle-strip'},
     vertex:{module,entryPoint:'paint',buffers:[{arrayStride:64,stepMode:'instance',attributes}]},
     fragment:{module,entryPoint:'color',targets:[{format:'rgba8unorm',blend:{
       color:{srcFactor:'one',dstFactor:'one-minus-src-alpha'},
@@ -150,46 +150,9 @@ export function strokeSteps(v,i,scale=1){
   return n<=128?Math.max(1,n):0;
 }
 
-export function createInk(dev){
-  let pipeline,filter,sampler;
-  // A changing canvas often has more tiny mip levels than useful draw
-  // calls. Issue the entire chain in one compute pass, one dispatch per
-  // level. The sRGB read view decodes before interpolation. Storage writes
-  // to the same bytes are unorm, so encode RGB once and keep alpha linear.
-  function pyramid(texture){
-    if(!filter){
-      const module=dev.createShaderModule({code:`
-        @group(0) @binding(0) var src: texture_2d<f32>;
-        @group(0) @binding(1) var smp: sampler;
-        @group(0) @binding(2) var dst: texture_storage_2d<rgba8unorm,write>;
-        @compute @workgroup_size(8,8) fn downsample(@builtin(global_invocation_id) id:vec3u){
-          let size=textureDimensions(dst);
-          if(any(id.xy>=size)){return;}
-          let uv=(vec2f(id.xy)+0.5)/vec2f(size);
-          let c=textureSampleLevel(src,smp,uv,0.);
-          let rgb=select(1.055*pow(c.rgb,vec3f(1./2.4))-.055,12.92*c.rgb,c.rgb<=vec3f(.0031308));
-          textureStore(dst,vec2i(id.xy),vec4f(rgb,c.a));
-        }`});
-      filter=dev.createComputePipeline({layout:'auto',compute:{module,entryPoint:'downsample'}});
-      sampler=dev.createSampler({minFilter:'linear',magFilter:'linear'});
-    }
-    const levels=[],layout=filter.getBindGroupLayout(0);
-    for(let i=1;i<texture.mipLevelCount;i++){
-      const src=texture.createView({baseMipLevel:i-1,mipLevelCount:1,format:'rgba8unorm-srgb',usage:GPUTextureUsage.TEXTURE_BINDING});
-      const dst=texture.createView({baseMipLevel:i,mipLevelCount:1});
-      const group=dev.createBindGroup({layout,entries:[{binding:0,resource:src},{binding:1,resource:sampler},{binding:2,resource:dst}]});
-      levels.push([group,Math.ceil(Math.max(1,texture.width>>i)/8),Math.ceil(Math.max(1,texture.height>>i)/8)]);
-    }
-    return (_,compute)=>{
-      const pass=compute();
-      pass.setPipeline(filter);
-      for(const [group,x,y] of levels){pass.setBindGroup(0,group);pass.dispatchWorkgroups(x,y);}
-      pass.end();
-    };
-  }
-
+export async function createInk(dev){
+  const pipeline=await inkPipeline(dev);
   function stream(texture,metrics,density){
-    pipeline??=inkPipeline(dev);
     const canvas=new OffscreenCanvas(1,1),ctx=canvas.getContext('2d',{willReadFrequently:true});
     let glyphs,group,width,height,scale;
     function allocate(w,h){
@@ -310,7 +273,7 @@ export function createInk(dev){
       for(const tag of text){
         if(!tag.rect){
           const [x,y,h,r,g,b,a,align]=tag.style;
-          ctx.font=`500 ${h/scale}px system-ui,sans-serif`;
+          ctx.font=`500 ${h/scale}px system-ui,"PingFang SC","Microsoft YaHei",sans-serif`;
           ctx.textAlign=['left','center','right'][align*2]??'left';
           const m=ctx.measureText(tag.s);
           const l=Math.floor(x-scale*m.actualBoundingBoxLeft)-2,top=Math.floor(y-scale*m.actualBoundingBoxAscent)-2;
@@ -382,5 +345,5 @@ export function createInk(dev){
       destroy(){glyphs?.destroy();vb.destroy();metrics.auxBytes=0;}
     };
   }
-  return {stream,pyramid};
+  return {stream};
 }

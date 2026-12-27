@@ -28,13 +28,67 @@ function paintLayer(canvas,scale) {
     },
     text(s,v,i){
       c.fillStyle=color(v,i+3);c.textAlign=['left','center','right'][2*v[i+7]]??'left';
-      c.font=`500 ${v[i+2]}px system-ui,sans-serif`;c.fillText(s,v[i],v[i+1]);
+      c.font=`500 ${v[i+2]}px system-ui,"PingFang SC","Microsoft YaHei",sans-serif`;c.fillText(s,v[i],v[i+1]);
     },
     finish(){}
   };
 }
 
-// Build only requested pyramids, sharing one filter pipeline per format.
+// A static image or a repainted vector layer always rebuilds complete
+// levels. Keep all of them in one compute pass. Only dirty rectangles
+// need the render path below, which can scissor and preserve old pixels.
+function mipMode(t){
+  if(t.filter!=='mipmap' || (t.width===1 && t.height===1))return;
+  if(t.kind==='image'||(t.kind==='paint'&&!t.constant))
+    return t.moments?'moments':t.space==='linear'?'linear':'srgb';
+}
+async function mipPipeline(dev,mode){
+  const module=dev.createShaderModule({code:`
+    @group(0) @binding(0) var src: texture_2d<f32>;
+    @group(0) @binding(1) var smp: sampler;
+    @group(0) @binding(2) var dst: texture_storage_2d<rgba8unorm,write>;
+    @compute @workgroup_size(8,8) fn downsample(@builtin(global_invocation_id) id:vec3u){
+      let size=textureDimensions(dst);
+      if(any(id.xy>=size)){return;}
+      let uv=(vec2f(id.xy)+0.5)/vec2f(size);
+      let c=textureSampleLevel(src,smp,uv,0.);
+      ${mode==='moments'?`
+      // Match the bilinear footprint (BL, BR, TR, TL), including odd
+      // dimensions. Retain the variance lost by averaging normal XY.
+      let f=fract(uv*vec2f(textureDimensions(src))-0.5);
+      let w=vec4f(1.-f.x,f.x,f.x,1.-f.x)*vec4f(f.y,f.y,1.-f.y,1.-f.y);
+      let x=textureGather(0,src,smp,uv);
+      let y=textureGather(1,src,smp,uv);
+      let r=textureGather(2,src,smp,uv);
+      let dx=(x-dot(w,x))*(255./127.);
+      let dy=(y-dot(w,y))*(255./127.);
+      let variance=0.5*dot(w,dx*dx+dy*dy);
+      let width=sqrt(sqrt(min(1.,dot(w,r*r*r*r)+variance)));
+      let value=vec4f(c.rg,width,c.a);`:mode==='srgb'?`
+      let rgb=select(1.055*pow(c.rgb,vec3f(1./2.4))-.055,12.92*c.rgb,c.rgb<=vec3f(.0031308));
+      let value=vec4f(rgb,c.a);`:'let value=c;'}
+      textureStore(dst,vec2i(id.xy),value);
+    }`});
+  const filter=await dev.createComputePipelineAsync({layout:'auto',compute:{module,entryPoint:'downsample'}});
+  const sampler=dev.createSampler({minFilter:'linear',magFilter:'linear'});
+  return texture=>{
+    const levels=[],layout=filter.getBindGroupLayout(0);
+    for(let i=1;i<texture.mipLevelCount;i++){
+      const src=texture.createView({baseMipLevel:i-1,mipLevelCount:1,format:mode==='srgb'?'rgba8unorm-srgb':'rgba8unorm',usage:GPUTextureUsage.TEXTURE_BINDING});
+      const dst=texture.createView({baseMipLevel:i,mipLevelCount:1});
+      const group=dev.createBindGroup({layout,entries:[{binding:0,resource:src},{binding:1,resource:sampler},{binding:2,resource:dst}]});
+      levels.push([group,Math.ceil(Math.max(1,texture.width>>i)/8),Math.ceil(Math.max(1,texture.height>>i)/8)]);
+    }
+    return (_,compute)=>{
+      const pass=compute();
+      pass.setPipeline(filter);
+      for(const [group,x,y] of levels){pass.setBindGroup(0,group);pass.dispatchWorkgroups(x,y);}
+      pass.end();
+    };
+  };
+}
+
+// Partial uploads share one render pipeline per format.
 // Each pass reads the previous level, never its own attachment.
 function pyramid(dev,module,texture,cache) {
   const format=texture.format;
@@ -85,9 +139,12 @@ function pyramid(dev,module,texture,cache) {
   };
 }
 
-export function textureBank(dev,prog,screen,module) {
+export async function textureBank(dev,prog,screen,module) {
   const {meta,i32,f32}=prog,L=meta.layout,G=GPUTextureUsage;
-  const ink=meta.textures.some(t=>t.kind==='paint')&&createInk(dev),pyramids=new Map(),resources=[],entries=new Map(),samplers=new Map(),stats=Object.create(null);
+  const paints=meta.textures.filter(t=>t.kind==='paint');
+  const modes=[...new Set(meta.textures.map(mipMode).filter(Boolean))];
+  const [ink,...filters]=await Promise.all([paints.length && createInk(dev),...modes.map(m=>mipPipeline(dev,m))]);
+  const pyramids=new Map(),resources=[],entries=new Map(),stats=Object.create(null);
   let closed=false;
   // Bind one transparent texel until first use. A visible external
   // sampler can remain empty indefinitely while its producer is offline.
@@ -100,11 +157,11 @@ export function textureBank(dev,prog,screen,module) {
     const width=t.width*scale,height=t.height*scale;
     const mip=t.filter==='mipmap';
     const mipLevelCount=mip?Math.floor(Math.log2(Math.max(width,height)))+1:1;
-    const paint=t.kind==='paint',compute=paint&&!t.constant&&mipLevelCount>1;
+    const paint=t.kind==='paint',compute=filters[modes.indexOf(mipMode(t))];
     const format=t.space==='linear'?'rgba8unorm':'rgba8unorm-srgb';
     const texture=dev.createTexture({size:[width,height],mipLevelCount,format:compute?'rgba8unorm':format,
-      viewFormats:compute?[format]:paint?['rgba8unorm']:[],
-      usage:G.COPY_DST|G.TEXTURE_BINDING|(compute?G.STORAGE_BINDING:0)|(t.kind==='image'&&!mip?0:G.RENDER_ATTACHMENT)});
+      viewFormats:compute?(format==='rgba8unorm'?[]:[format]):paint?['rgba8unorm']:[],
+      usage:G.COPY_DST|G.TEXTURE_BINDING|(compute?G.STORAGE_BINDING:0)|(t.kind==='image'?0:G.RENDER_ATTACHMENT)});
     resized=true;
     extra+=delta(t,scale);
     if(t.texture){
@@ -115,18 +172,18 @@ export function textureBank(dev,prog,screen,module) {
     }
     t.texture=texture;
     t.scale=t.metrics.scale=scale;
-    resources[t.slot]=compute?texture.createView({format,usage:G.TEXTURE_BINDING}):texture.createView();
+    resources[t.id]=compute?texture.createView({format,usage:G.TEXTURE_BINDING}):texture.createView();
     t.metrics.bytes=width*height*4;
     for(let i=1;i<mipLevelCount;i++)t.metrics.bytes+=Math.max(1,width>>i)*Math.max(1,height>>i)*4;
-    t.mips=compute?ink.pyramid(texture):mip&&pyramid(dev,module,texture,pyramids);
+    t.mips=compute?compute(texture):mipLevelCount>1&&pyramid(dev,module,texture,pyramids);
   }
-  for(const row of meta.textures){
-    const {id,width,height,kind,name}=row;
+  const samplers=meta.samplers.map(row=>{
     const mip=row.filter==='mipmap';
     const filter=row.filter==='nearest'?'nearest':'linear',mode=row.address==='repeat'?'repeat':'clamp-to-edge';
-    const key=filter+mode+mip,slot=resources.length;
-    if(!samplers.has(key))samplers.set(key,dev.createSampler({maxAnisotropy:mip?2:1,magFilter:filter,minFilter:filter,mipmapFilter:mip?'linear':'nearest',addressModeU:mode,addressModeV:mode}));
-    resources.push(null,samplers.get(key));
+    return dev.createSampler({maxAnisotropy:mip?2:1,magFilter:filter,minFilter:filter,mipmapFilter:mip?'linear':'nearest',addressModeU:mode,addressModeV:mode});
+  });
+  for(const row of meta.textures){
+    const {id,width,height,kind,name,filter}=row;
     const slots=[];
     for(const [b,batch] of meta.batches.entries()){
       if(!meta.materials[batch.mat].textures?.includes(id))continue;
@@ -137,20 +194,22 @@ export function textureBank(dev,prog,screen,module) {
       for(const view of meta.reflection?[0,4]:[0])slots.push({index:(view*meta.batches.length+b)*meta.lodLevels,span:!view&&span});
     }
     const metrics=stats[name]={uploads:0,uploadedBytes:0,devicePaints:0,visible:false,bytes:0,scale:1};
-    const t={...row,slot,slots,metrics,scale:1,maxScale:Math.min(4,Math.floor(4096/Math.max(width,height)))};
+    const t={...row,slots,metrics,scale:1,maxScale:Math.max(1,Math.min(4,Math.floor(4096/Math.max(width,height))))};
     entries.set(name,t);
   }
   // Screen pixels per logical pixel, estimated from visible instance scale,
   // projected centre depth and the UV Jacobian measured at compile time.
   const off=n=>L[n].addr>>2;
   const F=off('frame'),first=off('first'),count=off('count'),visible=off('visible'),bounds=off('bounds'),insts=off('insts');
+  const immutable=meta.textures.every(t=>t.kind==='image');
   function active(t,focal){
     let present=false,peak=0;
     const cap=(t.maxScale/focal)**2;
     slots: for(const {index,span} of t.slots)for(let l=0;l<meta.lodLevels;l++){
       const n=i32[count+index+l];if(!n)continue;
       present=true;
-      if(!span||t.maxScale<=1)continue;
+      if(t.kind!=='paint'||t.maxScale<=1)break slots;
+      if(!span)continue;
       const a=visible+i32[first+index+l];
       for(let j=a;j<a+n;j++){
         const id=i32[j],k=insts+16*id+8,b=bounds+4*id;
@@ -295,12 +354,12 @@ export function textureBank(dev,prog,screen,module) {
     dev.queue.writeTexture({texture:t.texture,origin:box?[box.x,box.y]:[0,0]},
       data,{bytesPerRow:pitch,offset},size);
   }
-  return {stats,
+  return {stats,samplers,
     get resources(){
-      for(const t of entries.values())if(!resources[t.slot]){
+      for(const t of entries.values())if(!resources[t.id]){
         blank??=dev.createTexture({size:[1,1],format:'rgba8unorm',usage:G.TEXTURE_BINDING});
         empty??=blank.createView();
-        resources[t.slot]=empty;
+        resources[t.id]=empty;
       }
       return resources;
     },
@@ -338,9 +397,12 @@ export function textureBank(dev,prog,screen,module) {
       const t=external(name);release(t);t.stream=t.staging=null;
     },
     get resized(){return resized;},
-    flush(){
+    flush(countsChanged=true){
       let changed=false;
       resized=false;
+      // Image residency and visibility depend only on the batch counts.
+      // Dynamic sources and projected vector targets still advance each frame.
+      if(immutable&&!countsChanged)return false;
       const focal=f32[F+27]/(2*Math.hypot(f32[F+24],f32[F+25],f32[F+26]));
       let growth=0;
       for(const t of entries.values())growth+=active(t,focal);
@@ -354,7 +416,7 @@ export function textureBank(dev,prog,screen,module) {
         if(t.kind==='external' && !t.stream){
           if(t.texture){
             t.texture.destroy();
-            resources[t.slot]=t.texture=t.mips=null;
+            resources[t.id]=t.texture=t.mips=null;
             t.metrics.bytes=0;
             t.metrics.uploads++;
             resized=changed=true;
@@ -365,7 +427,7 @@ export function textureBank(dev,prog,screen,module) {
         let s=t.wanted;
         while(s>t.scale&&extra+delta(t,s)>budget)s--;
         if(!t.texture || s!==t.scale)allocate(t,s);
-        if(t.kind==='image'&&!t.metrics.uploads)t.pending=WebAssembly.Module.customSections(prog.mod,'world.image'+t.id)[0];
+        if(t.kind==='image'&&!t.metrics.uploads)t.pending=prog.image?prog.image(t.id):WebAssembly.Module.customSections(prog.mod,'world.image'+t.id)[0];
         const draw=t.kind==='paint'&&paint(t);
         if(!draw&&!t.pending)continue;
         const texture=t.texture,box=t.dirty,size=box?[box.width,box.height]:[texture.width,texture.height];

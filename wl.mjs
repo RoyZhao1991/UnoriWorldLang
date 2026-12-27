@@ -10,18 +10,23 @@ import { dumpIr } from './src/dump.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const USAGE = `UnoriWorldLang (wl)
+  wl outline <text> -o path.wl [--count N] [--font family]   bake closed contours for offline use
   wl catalog [module or term] [--json]                find standard modules, signatures and source examples
   wl check   <file.wl> [--json]                       type, effect and shader link checks
   wl web     <file.wl> [-o page.html] [--verify] [--gpu-check] [--stream] offline HTML or HTTP detail pages
   wl build   <file.wl> [-o out.wasm] [-O0] [--verify] one self-contained .wasm (code, shaders, meshes, spatial index)
   --notice <file>   append author-provided legal text to web/build (repeatable)
+  --release [--sign NAME]     compact web/build, optionally sign the final artifact
+  --minify                    optional Terser identifier mangling for web --release
+  wl keygen --name NAME [--import encrypted.pem]     create or import a local P-256 key
+  wl check-signature <file> [--key public.pub] [--json]  offline HTML/Wasm verification
   wl run     <file.wl> [--port 8420] [-O0]            serve locally; rebuild on input changes
   wl exec    <file.wl> [--ticks 600] [-O0]            run the simulation headless and print its state
   wl verify  <file.wl> [--json]                       prove the optimized code equivalent; list every check site
   wl inspect <file.wl> [--ir|--wgsl|--proofs|--meta|--parts] [-O0]   compiler output (default: build report)`;
 
 export function serve(entry, { port = 0, ...options } = {}) {
-  const types = { html: 'text/html', js: 'text/javascript', wgsl: 'text/plain' }, files = { '/': 'index.html', '/host.js': 'host.js', '/quality.js': 'quality.js', '/vector.js': 'vector.js', '/textures.js':'textures.js', '/ink.js':'ink.js', '/ports.js':'ports.js', '/render.js': 'render.js', '/rig.js':'rig.js', '/patches.js':'patches.js', '/post.wgsl': 'post.wgsl' };
+  const types = { html: 'text/html', js: 'text/javascript', wgsl: 'text/plain' }, files = { '/': 'index.html', '/host.js': 'host.js', '/quality.js': 'quality.js', '/vector.js': 'vector.js', '/textures.js':'textures.js', '/ink.js':'ink.js', '/ports.js':'ports.js', '/render.js': 'render.js', '/device.js':'device.js', '/rig.js':'rig.js', '/patches.js':'patches.js', '/post.wgsl': 'post.wgsl' };
   // Keep one successful build. Compare content, including transitive
   // imports and external meshes, even after a same-size rapid edit.
   let cached;
@@ -62,6 +67,65 @@ export function instantiate(c) {
 
 async function main([cmd, file, ...rest]) {
   const flag = n => rest.includes(n), arg = (n, d) => { const i = rest.indexOf(n); return i < 0 ? d : rest[i + 1]; }, opt = !flag('-O0');
+  const required = name => {
+    const value = arg(name);
+    if (!value || value.startsWith('-') || rest.indexOf(name) !== rest.lastIndexOf(name))
+      throw Error(name+' requires exactly one value');
+    return value;
+  };
+  if (cmd === 'outline') {
+    for(let i=0;i<rest.length;i+=2){
+      if (!['-o','--count','--font'].includes(rest[i])) throw Error('Unknown outline option '+rest[i]);
+      required(rest[i]);
+    }
+    const out=required('-o'), count=Number(arg('--count','1024'));
+    if(!out.endsWith('.wl') || !Number.isSafeInteger(count) || count<3) throw Error('Expected a .wl output and an integer sample count >= 3');
+    const {textOutline}=await import('./src/outline.mjs');
+    writeFileSync(out,await textOutline(file,count,arg('--font')));
+    return;
+  }
+  if (cmd === 'keygen') {
+    if (file !== '--name' || !rest[0] || (rest.length !== 1 && (rest.length !== 3 || rest[1] !== '--import')))
+      throw Error('Usage: wl keygen --name NAME [--import encrypted.pem]');
+    const {addKey} = await import('./src/author.mjs');
+    const result = await addKey(rest[0], flag('--import') ? required('--import') : undefined);
+    console.log(result.publicKey, result.kid);
+    return;
+  }
+  if (cmd === 'check-signature') {
+    const json = flag('--json');
+    let result;
+    try {
+      if (!file || rest.length !== Number(json) + 2 * Number(flag('--key'))) throw Error('Invalid arguments');
+      const {checkFile} = await import('./src/signature.mjs');
+      const key = flag('--key') ? (await import('./src/author.mjs')).publicKey(required('--key')) : undefined;
+      result = checkFile(file, key);
+    } catch { result = {status:'INVALID', reason:'INPUT_OR_KEY'}; }
+    console.log(json ? JSON.stringify(result) : [result.status,result.reason,result.kid].filter(Boolean).join(' '));
+    if (result.status !== 'VERIFIED') process.exitCode = 1;
+    return;
+  }
+  // A misspelled signing option must never silently produce an unsigned artifact.
+  if (['build','web'].includes(cmd)) {
+    const flags = ['--release','--verify','-O0'];
+    if (cmd === 'web') flags.push('--gpu-check','--stream','--minify');
+    for (let i=0; i<rest.length; i++) {
+      const name = rest[i];
+      if (['--sign','-o','--notice'].includes(name)) {
+        if (name !== '--notice') required(name);
+        i++;
+      } else if (!flags.includes(name)) throw Error('Invalid '+cmd+' option: '+name);
+    }
+  }
+  const release = flag('--release'), alias = flag('--sign') ? required('--sign') : null;
+  if ((release || alias) && !['web','build'].includes(cmd)) throw Error('Use --release or --sign with web or build');
+  if (flag('--minify') && !(release && cmd === 'web')) throw Error('--minify requires web --release');
+  async function output(input, chunks) {
+    if (!alias) return input;
+    const {authorKey} = await import('./src/author.mjs');
+    const {signArtifact} = await import('./src/signature.mjs');
+    return signArtifact(input, await authorKey(alias), chunks);
+  }
   if (cmd === 'catalog') {
     const {showCatalog} = await import('./src/catalog.mjs');
     return showCatalog(file ? [file, ...rest] : []);
@@ -77,28 +141,44 @@ async function main([cmd, file, ...rest]) {
     if(!note.trim())throw Error('Empty notice');
     assetNotices.push(note);
   }
-  const proof = cmd === 'verify' || flag('--verify') ? await import('./verify/index.mjs') : null, c = compile(file, { opt, assetNotices, verify: proof?.validate, portable: cmd === 'web', inspectParts: cmd === 'inspect' && flag('--parts') }); if (c.diags.list.length) console.error(c.diags.render() + '\n');
+  const proof = cmd === 'verify' || flag('--verify') ? await import('./verify/index.mjs') : null, c = compile(file, { opt, release, assetNotices, verify: proof?.validate, portable: cmd === 'web', inspectParts: cmd === 'inspect' && flag('--parts') }); if (c.diags.list.length) console.error(c.diags.render() + '\n');
   if (cmd === 'web') {
     if (proof && !c.proof?.ok) throw new Error('Verification failed. No web page written.');
     const out = resolve(arg('-o', file.replace(/\.wl$/, '') + '.html'));
     if (!/\.html?$/i.test(out) || out === resolve(file)) throw new Error('Choose a separate .html file');
     const { webPage } = await import('./src/web.mjs');
     const chunks=new Map();
-    const page=webPage(c,flag('--stream') ? bytes=>{
+    const store = flag('--stream') ? bytes => {
       const name=createHash('sha256').update(bytes).digest('hex')+'.wlp';
       chunks.set(name,bytes);
       return name;
-    } : undefined);
+    } : undefined;
+    let minify;
+    if (flag('--minify')) {
+      const {minify_sync} = await import('terser').catch(() => { throw Error('Install Terser 5.31+ locally or omit --minify'); });
+      minify = js => minify_sync(js, {module:true, compress:false, mangle:true, format:{comments:'some'}}).code;
+    }
+    const page = webPage(c, store, {minify});
     if (flag('--gpu-check')) {
       const { checkPage } = await import('./src/chrome.mjs');
-      await checkPage(page,chunks);
+      // Keep the inspection tools in a temporary copy only. Also draw the actual release page.
+      if (release) await checkPage(webPage({...c,release:false}, store), chunks, page);
+      else await checkPage(page,chunks);
       console.error('WebGPU preflight passed');
     }
+    const result = await output(page, chunks);
     for(const [name,bytes] of chunks) writeFileSync(join(dirname(out),name),bytes);
-    writeFileSync(out, page);
-    console.log(`${out}  ${(Buffer.byteLength(page) / 1024).toFixed(0)} KiB ${chunks.size ? `HTTP HTML + ${chunks.size} detail pages` : 'offline HTML'}`);
+    writeFileSync(out, result);
+    console.log(`${out}  ${(Buffer.byteLength(result) / 1024).toFixed(0)} KiB ${chunks.size ? `HTTP HTML + ${chunks.size} detail pages` : 'offline HTML'}`);
   }
-  if (cmd === 'build') { const out = resolve(arg('-o', file.replace(/\.wl$/, '') + '.wasm')); writeFileSync(out, c.wasm); console.log(`${out}  ${(c.wasm.length / 1024).toFixed(0)} KiB in ${c.ms.total} ms`); }
+  if (cmd === 'build') {
+    const out = resolve(arg('-o', file.replace(/\.wl$/, '') + '.wasm'));
+    if (out === resolve(file) || (alias && !/\.wasm$/i.test(out))) throw Error('Choose a separate .wasm file');
+    if (proof && !c.proof?.ok) throw Error('Verification failed. No module written.');
+    const result = await output(c.wasm);
+    writeFileSync(out, result);
+    console.log(`${out}  ${(result.length / 1024).toFixed(0)} KiB in ${c.ms.total} ms`);
+  }
   if (proof && c.proof) { // stderr keeps `verify --json` clean
     const { ok, errors, kept, stats: s } = c.proof; for (const e of errors) console.error(`refused: ${e.message}${e.site ? ` (${c.meta.sites[e.site - 1].msg})` : ''}${e.witness ? `\n  witness: ${e.witness}` : ''}`);
     console.error(ok ? `verified: ${s.functions} functions, ${s.certificates} certificates (${s.clauses} clauses, ${s.steps} steps) in ${c.ms.verify.toFixed(0)} ms${kept.length ? `; ${kept.length} check(s) kept because their proof failed` : ''}` : 'not verified: the unoptimized code is used instead'); if (!ok) process.exitCode = 1;

@@ -189,10 +189,22 @@ export function parse(text, file, diags) {
     if (t.k !== 'id' || !DECLS.has(t.v)) fail(`expected a declaration, found ${show(t)}`, t, 'top level allows use, const, state, uniform, struct, fn, event, on, mesh, patch, spline, part, material, sky, timeline, world and program');
     next();
     switch (t.v) {
-      case 'use': { const n = ident('a module alias'); kw('from'); const f = str('a module path'); return D({ k: 'use', name: n.v, path: f.v, nsp: n.sp, psp: f.sp }); }
+      case 'use': {
+        const n = ident('a module alias'); kw('from'); const f = str('a module path');
+        let options;
+        if (eatId('with')) { op('{'); [options] = fields(); }
+        return D({ k: 'use', name: n.v, path: f.v, nsp: n.sp, psp: f.sp, options });
+      }
       case 'texture': {
         const n=ident('a texture name'), d=D({k:'texture', name:n.v,nsp:n.sp});
-        if(eatId('from')) d.file=str('a PNG file').v;
+        if(eatId('from')) {
+          d.file=str('a PNG file').v;
+          if(peek().k==='id' && ['normal_gl','normal_dx'].includes(peek().v)){
+            d.convention=next().v;
+            d.normal=str('a tangent-space normal PNG').v;
+            kw('orm');d.orm=str('an occlusion / roughness / metallic PNG').v;
+          }
+        }
         else { op('['); d.width=expr(); op(','); d.height=expr(); op(']'); }
         const options={linear:'space',srgb:'space',nearest:'filter',smooth:'filter',mipmap:'filter',repeat:'address',clamp:'address'};
         while(peek().k==='id' && Object.hasOwn(options,peek().v)) {
@@ -267,7 +279,16 @@ export function parse(text, file, diags) {
         const d = D({ k: 'mesh', name: n.v, nsp: n.sp, count, params: ps }); d.body = block(); return d;
       }
       case 'material': {
-        const n = ident('a material name'), display=!!eatId('display'), blend = !!eatId('blend'); op('{'); nls(); const d = D({ k: 'material', display, blend, name: n.v, nsp: n.sp, stages: {} });
+        const n = ident('a material name'), medium=!!eatId('medium'), deep=medium&&!!eatId('deep');
+        let layer=0;
+        if(medium && eatId('layer')){
+          if(deep || peek().k!=='int' || peek().v<0 || !Number.isSafeInteger(peek().v))
+            fail('expected a nonnegative layer number on a finite medium',peek(),'use medium layer 0 for the back surface, then 1 for the next');
+          layer=next().v;
+        }
+        const display=!medium&&!!eatId('display'), blend=!medium&&!!eatId('blend'), twoSided=!!eatId('two_sided');
+        if(medium && (isId('display')||isId('blend')))fail('medium resolves its own transmission',peek(),'remove display or blend and return Medium{normal:f.normal}');
+        op('{'); nls(); const d = D({ k: 'material', medium, deep, layer, display, blend, twoSided, name: n.v, nsp: n.sp, stages: {} });
         while (!isOp('}')) { const st = ident('`surface` or `displace`'); if (!['surface','displace','varying'].includes(st.v)) fail(`unknown material stage \`${st.v}\``, st, 'stages are `surface(in)`, `varying(v)` and `displace(v)`'); if(d.stages[st.v])fail('duplicate stage '+st.v,st); const ps = params(false); d.stages[st.v] = { params: ps, sp: st.sp, body: block() }; nls(); }
         next(); if (!d.stages.surface) fail(`material \`${n.v}\` needs a \`surface(in)\` stage`, n); return d;
       }

@@ -68,44 +68,95 @@ export function checkSymbols(code, entries) {
   for (const e of entries) if (!symbols.has(e)) return 'missing shader entry '+e;
 }
 
+// Only simultaneously sampled images consume slots. Keep one shared
+// group for small worlds. Otherwise pack whole material working sets,
+// reusing the same texture view even when it occurs on several pages.
+function textureLayout(prog,meta,diags,light) {
+  if(!prog.textures.length)return 0;
+  const labels=+!!meta.labels.length,mirror=+!!prog.reflection,lit=meta.output!=='direct';
+  const background=meta.mats.some(m=>m.entry.fs && m.medium==='layer')?(meta.output==='mixed'?3:2):0;
+  const reserved=labels+background+(lit?3+mirror+(light?1:0)+(light?.transport?1:0):0);
+  const portable=16-reserved;
+  const largest=prog.textures.reduce((a,t)=>Math.max(a,t.width,t.height),0);
+  if(largest>8192){
+    meta.requiredLimits={maxTextureDimension2D:largest};
+    diags.warn('W0306',prog.textures.find(t=>t.width===largest||t.height===largest).sp??prog.textures[0].sp,
+      'static texture requires a '+largest+' pixel device dimension',
+      'the player requests the larger adapter limit without resampling');
+  }
+  const widest=meta.mats.reduce((n,m)=>Math.max(n,m.textures?.length??0),0);
+  if(widest>portable){
+    const limits={maxSampledTexturesPerShaderStage:widest+reserved};
+    const bindings=6+2*labels+widest+meta.samplers.length+(prog.meshes.some(m=>m.decl.pose)?2:0)+(meta.fields?1:0);
+    if(bindings>1000)limits.maxBindingsPerBindGroup=bindings;
+    meta.requiredLimits={...meta.requiredLimits,...limits};
+    diags.warn('W0305',prog.materials[meta.mats.findIndex(m=>m.textures?.length===widest)].sp,
+      'one material needs '+widest+' images plus '+reserved+' scene textures in a single draw',
+      'the player requests higher adapter limits. To stay portable, pack channels or split this material');
+  }
+  const limit=Math.max(portable,widest);
+  if(prog.textures.length<=limit)return prog.textures.length;
+  const pages=[];
+  const ordered=meta.mats.filter(m=>m.textures).sort((a,b)=>b.textures.length-a.textures.length);
+  for(const m of ordered){
+    let index=pages.findIndex(p=>p.length+m.textures.filter(t=>!p.includes(t)).length<=limit);
+    if(index<0)index=pages.push([])-1;
+    m.page=index;
+    for(const id of m.textures)if(!pages[index].includes(id))pages[index].push(id);
+  }
+  if(!pages.length)pages.push([]);
+  meta.texturePages=pages;
+  return pages.reduce((n,p)=>Math.max(n,p.length),0);
+}
+
 export function link(prog,meta,diags,light) {
-  if (!meta.mats.length && !meta.sky && !meta.patches.length) return meta.code;
+  if (!meta.mats.length && !meta.sky && !prog.localFog && !meta.patches.length) return meta.code;
   const stages=prog.reflection ? ['vs','sh','fs','mv','mf'] : ['vs','sh','fs'];
   // Displacement and user varyings select the vertex program. Share it across
   // different surface finishes, including the entire depth-only pipeline.
   const vertices = new Map();
+  const interfaces=new Set(prog.batches.filter(b=>b.reachable && b.mat.decl.medium).map(b=>b.mat.id));
   for (const [i,m] of meta.mats.entries()) {
     const key=[m.displace,m.varying].join('/');
     if (!vertices.has(key)) vertices.set(key,m);
     const v = vertices.get(key).entry;
-    m.entry = Object.fromEntries(stages.map(k=>[k,v && k!=='fs' && k!=='mf' ? v[k] : k+'_'+i]));
+    m.entry = Object.fromEntries(stages.filter(k=>!m.medium || (k!=='mf' && (k!=='fs'||interfaces.has(i)))).map(k=>[k,v && k!=='fs' && k!=='mf' ? v[k] : k+'_'+i]));
   }
   const frag = 'S_core_Fragment', vtx = 'S_core_Vertex';
   const vertex=`${vtx}(o.world, o.local, o.normal, o.tint, F[4].w, o.uv)`;
   const moved = m => m.displace ? `o.world += ${m.displace}(${vertex});` : '';
   const attrs=meta.mats.some(m=>m.varying);
-  // Derivatives need uniform control flow, including before the mirror clip.
+  // Compute the footprint in uniform control flow.
   // No new varying or per-frame uniform. Unused fields can be eliminated.
-  const footprint = 'let pixelSpan = max(length(dpdx(o.world)), length(dpdy(o.world)));';
-  const surface = m => `${m.surface}(${frag}(o.world, o.local, normalize(o.normal), v, o.tint, o.uv, F[4].w, d, ${attrs?`o.attr`:`vec4f(0.0)`}, pixelSpan))`;
+  const footprint = 'let worldDx=dpdx(o.world); let worldDy=dpdy(o.world); let pixelSpan = max(length(worldDx), length(worldDy));';
+  const slots=textureLayout(prog,meta,diags,light);
+  const samples=m=>(m.textures??[]).map(id=>{
+    const i=meta.texturePages?meta.texturePages[m.page].indexOf(id):id;
+    return `, tex_${i}`;
+  }).join('');
+  const evaluate = m => `${m.surface}(${frag}(o.world, o.local, normalize(o.normal), v, o.tint, o.uv, F[4].w, d, ${attrs?`o.attr`:`vec4f(0.0)`}, pixelSpan, worldDx, worldDy)${samples(m)})`;
+  const surface = m => m.bump ? `relief(o.world, ${evaluate(m)})` : evaluate(m);
+  // Measure the original plane, before vertex waves move the interface.
+  // A parallel sheet at another height must not pick up the same capture.
+  const plane=prog.reflection && interfaces.size;
   const vertexCode = [...vertices.values()].map(m => {
     const emit = (k,expr) => `@vertex fn ${m.entry[k]}(v: VIn) -> VOut {
-  var o = vertex_base(v); ${moved(m)} ${m.varying?`o.attr=${m.varying}(${vertex});`:''} o.pos = project(${expr}); return o;
+  var o = vertex_base(v); ${plane?'o.plane=mirror_distance(o.world);':''} ${moved(m)} ${m.varying?`o.attr=${m.varying}(${vertex});`:''} o.pos = ${expr}; return o;
 }`;
-    return `${emit('vs','o.world')}
+    return `${emit('vs','project(o.world)')}
 @vertex fn ${m.entry.sh}(v: VIn) -> @builtin(position) vec4f {
   var o = vertex_base(v); ${moved(m)} return project_shadow(o.world);
 }
-${prog.reflection ? emit('mv','mirrored(o.world)') : ''}`;
+${prog.reflection ? emit('mv','project_mirror(o.world)') : ''}`;
   }).join('\n');
-  const mirrorStages = m => prog.reflection ? `
+  const mirrorStages = m => prog.reflection && !m.medium ? `
 @fragment fn ${m.entry.mf}(o: VOut) -> @location(0) vec4f {
   ${footprint}
-  if (o.world.y <= F[24].x + 0.0001) { discard; }
+  let variance=normal_variance(o.normal);
   let eye = mirrored(F[4].xyz); let ray = eye - o.world;
   let d = length(ray); let v = ray / d;
   let s = ${surface(m)};
-  return vec4f(${m.display?'s.albedo_':'shade(o, s, v, d).rgb'}, saturate(s.opacity_));
+  return vec4f(${m.display?'s.albedo_':'shade(o, s, v, d, variance).rgb'}, saturate(s.opacity_));
 }` : '';
   const labels = meta.labels.length ? `
 @group(0) @binding(6) var labels: texture_2d_array<f32>;
@@ -115,31 +166,84 @@ fn label_mask(p:vec2f, i:i32, lod:f32) -> f32 {
 }
 ` : '';
   const mixed=meta.output==='mixed';
-  const images=prog.textures.map(({id})=>{
-    const slot=(labels?8:6)+2*id;
-    return `@group(0) @binding(${slot}) var image_${id}: texture_2d<f32>;
-@group(0) @binding(${slot+1}) var smp_${id}: sampler;`;
-  }).join('\n');
-  const pair=mixed?'struct Layers { @location(0) scene:vec4f, @location(1) display:vec4f }':'';
+  const firstImage=labels?8:6;
+  const images=[
+    ...Array.from({length:slots},(_,i)=>`@group(0) @binding(${firstImage+i}) var tex_${i}: texture_2d<f32>;`),
+    ...meta.samplers.map((_,i)=>`@group(0) @binding(${firstImage+slots+i}) var filter_${i}: sampler;`)
+  ].join('\n');
+  const screen=meta.output!=='direct' && meta.mats.some(m=>m.reflect);
+  // A resolved colour attachment keeps the actual multisample depth in tile
+  // memory. Only programs with polished surfaces export a ray and its weight.
+  const outputs=`
+  @location(0) scene:vec4f, @location(1) view:vec4f,
+  ${screen?'@location(2) coupling:vec4f,':''}
+  ${mixed?'@location('+(screen?3:2)+') display:vec4f,':''}`;
+  // The same four MSAA samples gate colour, radiance, display and depth.
+  // No coverage output on a continuous interface or ordinary solid.
+  const pair=meta.output==='direct'?'':`struct Layers {${outputs}}`+
+    (meta.mats.some(m=>m.mask)?`
+struct Porous {${outputs} @builtin(sample_mask) mask:u32 }
+fn coverage_mask(a:f32)->u32 {
+  return array<u32,5>(0u,1u,9u,13u,15u)[u32(round(4.0*saturate(a)))];
+}`:'');
   function finish(m){
     const opacity=m.blend?'saturate(s.opacity_)':'1.0';
-    if(m.display) {
-      if(!mixed)return `let c=saturate(s.albedo_);
+    if(meta.output==='direct')return `let c=saturate(s.albedo_);
   let rgb=select(1.055*pow(c,vec3f(1.0/2.4))-0.055,c*12.92,c<vec3f(0.0031308));
   return vec4f(rgb,${opacity});`;
-      return `return Layers(vec4f(vec3f(0.0),${opacity}),vec4f(saturate(s.albedo_),${opacity}));`;
-    }
-    const body=`let base = shade(o, s, v, d);
+    if(m.medium) return `let z=clamp(1.0/max(o.pos.w,0.000016),0.0,62000.0);
+  let light=${m.medium==='deep'?'infinite_medium(o,s,v,d)':'transmit(o,s,v,d,z)'};
+  return ${m.mask?'Porous':'Layers'}(vec4f(light,1.0),${screen?'vec4f(z,0.0,0.0,0.0),vec4f(0.0,0.0,0.0,1.0)':'vec4f(floor(z),fract(z),0.0,0.0)'}${mixed?(m.medium==='deep'?',vec4f(0.0)':',passedDisplay'):''}${m.mask?',coverage_mask(s.coverage_)':''});`;
+    const body=m.display?'':`let base = shade(o, s, v, d, normal_variance(o.normal));
   let result = ${prog.reflection ? 'coat(o, s, v, base)' : 'base'};`;
-    return body+(mixed?`return Layers(vec4f(result.rgb,${opacity}), vec4f(vec3f(0.0),${m.blend?opacity:'0.0'}));`:'return vec4f(result.rgb, saturate(s.opacity_));');
+    const plane=m.display?'vec3f(0.0)':'result.rgb';
+    const ui=m.display?`vec4f(saturate(s.albedo_),${opacity})`:`vec4f(vec3f(0.0),${m.blend?opacity:'0.0'})`;
+    const ray=m.reflect?'rayData':'vec3f(0.0)';
+    // RGB is the ray response. A negative tag carries the distance to
+    // a translucent reflector without touching opaque scene depth.
+    const veil=m.reflect&&m.blend;
+    const coupling=veil?`rayWeight*${opacity},-z`:`${m.reflect?'rayWeight':'vec3f(0.0)'},${opacity}`;
+    return body+`
+  let z=clamp(1.0/max(o.pos.w,0.000016),0.0,62000.0);
+  ${veil?'if(s.opacity_<=0.0){discard;}':''}return Layers(vec4f(${plane},${opacity}), ${screen?`vec4f(z,${ray}),vec4f(${coupling})`:'vec4f(floor(z),fract(z),0.0,0.0)'}${mixed?', '+ui:''});`;
   }
   const rigs=prog.meshes.some(m=>m.decl.pose);
-  const sb=(meta.labels.length?8:6)+2*prog.textures.length;
+  const sb=firstImage+slots+meta.samplers.length;
+  const fieldBinding=Math.max(10,sb+(rigs?2:0));
+  const field=meta.fields? `
+@group(0) @binding(${fieldBinding}) var<storage,read> sampled_cells:array<vec4f>;
+fn grid_sample(start:u32,width:u32,height:u32,uv:vec2f)->vec4f {
+  let extent=vec2u(width-1u,height-1u);
+  let p=saturate(uv)*vec2f(extent);
+  let a=min(vec2u(p),extent-1u);
+  let t=p-vec2f(a);
+  let i=start+a.y*width+a.x;
+  return mix(mix(sampled_cells[i],sampled_cells[i+1u],t.x),
+             mix(sampled_cells[i+width],sampled_cells[i+width+1u],t.x),t.y);
+}
+`:'';
+  if(meta.fields)meta.fieldBinding=fieldBinding;
   const skin=rigs?skinShader.replace('SKIN_DATA',sb).replace('SKIN_POSE',sb+1):'';
   // Levels 1..4 are reserved for geometric transitions, 7 for rigged vertices.
   const applySkin=rigs?'if(level==7u){let pose=deform(v.collapse>>3u,v.pos,normal);point=pose[0];normal=pose[1];}':'';
-  const code = skin + images + pair + labels + lightShader(light) + '\n' + renderer.replace('/*deform*/',applySkin).replace('/*attr*/',attrs?', @location(5) attr: vec4f':'').replace('U_COUNT', String(Math.max(1,prog.uniforms.length))) + '\n' + meta.code + patchKernel(meta.patches) + `\nfn user_sky(d: vec3f, lighting: bool) -> vec3f { return ${meta.sky ? meta.sky + (prog.sky.params.length === 2 ? '(d,lighting)' : '(d)') : 'mix(vec3f(0.02), vec3f(0.08, 0.1, 0.14), clamp(d.y * 0.5 + 0.5, 0.0, 1.0))'}; }\n` + vertexCode + meta.mats.map(m => `
-@fragment fn ${m.entry.fs}(o: VOut) -> ${mixed?'Layers':'@location(0) vec4f'} { ${footprint} let ray = F[4].xyz - o.world; let d = length(ray); let v = ray / d; let s = ${surface(m)};
+  const rays='const SCREEN_RAYS='+screen+'; var<private> rayData:vec3f; var<private> rayWeight:vec3f;\n';
+  // Both scene statements and explicit setters resolve to the same
+  // function. Keep conditional and indirect calls, skip only runtime defaults.
+  const usesSetter=name=>{
+    const setter=prog.rt.syms.get(name);
+    return prog.fns.some(f=>f.mod!==prog.rt && f.calls?.some(c=>c.fn===setter));
+  };
+  meta.volumes=screen && (usesSetter('reflection_box') || usesSetter('reflection_sphere'));
+  const lighting=`const LIQUID=${meta.optical.has('film_weight')}; const COATED=${meta.optical.has('clearcoat')}; const BRUSHED=${meta.optical.has('anisotropy')}; const FIBRES=${meta.optical.has('sheen')}; const TRANSLUCENT=${meta.optical.has('scatter')}; const LOCAL_LIGHTS=${usesSetter('set_light')}; const HEIGHT_FOG=${usesSetter('set_fog')};\n`;
+  const optics=interfaces.size?readFileSync(new URL('../runtime/medium.wgsl',import.meta.url),'utf8')
+    .replace(/\/\*emitters\*\/([\s\S]*?)\/\*end-emitters\*\//g,usesSetter('set_light')?'$1':'')
+    .replace(/\/\*planar\*\/([\s\S]*?)\/\*end-planar\*\//g,prog.reflection?'$1':'')
+    .replace(/\/\*background\*\/([\s\S]*?)\/\*end-background\*\//g,meta.mats.some(m=>m.entry.fs && m.medium==='layer')?'$1':'')
+    .replace(/\/\*display\*\/([\s\S]*?)\/\*end-display\*\//g,mixed?'$1':''):'';
+  const code = field + optics + lighting + rays + skin + images + pair + labels + lightShader(light) + '\n' + renderer
+    .replace(/\/\*particle\*\/([\s\S]*?)\/\*end-particle\*\//g,meta.optical.has('particle')?'$1':'')
+    .replace(/\/\*penumbra\*\/([\s\S]*?)\/\*end-penumbra\*\//g,prog.penumbra?'$1':'').replace(/\/\*mapped\*\/([\s\S]*?)\/\*end-mapped\*\//,meta.mapped?'$1':'').replace('/*deform*/',applySkin).replace('/*attr*/',(attrs?', @location(5) attr: vec4f':'')+(plane?', @location(6) plane: f32':'')).replace('U_COUNT', String(Math.max(1,prog.uniforms.length))) + '\n' + meta.code + patchKernel(meta.patches) + `\nfn user_sky(d: vec3f, lighting: bool) -> vec3f { return ${meta.sky ? meta.sky + (prog.sky.params.length === 2 ? '(d,lighting)' : '(d)') : 'mix(vec3f(0.02), vec3f(0.08, 0.1, 0.14), clamp(d.y * 0.5 + 0.5, 0.0, 1.0))'}; }\n` + vertexCode + meta.mats.filter(m=>m.entry.fs).map(m => `
+@fragment fn ${m.entry.fs}(o: VOut) -> ${meta.output==='direct'?'@location(0) vec4f':m.mask?'Porous':'Layers'} { ${footprint} let ray = F[4].xyz - o.world; let d = length(ray); let v = ray / d; let s = ${surface(m)};
   ${finish(m)}
 }${mirrorStages(m)}`).join('');
 

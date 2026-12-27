@@ -7,7 +7,7 @@ pub mesh Block { form.box(vec3(0.0),vec3(1.0),NO_ROTATION) }
 pub mesh Pipe { form.rod(vec3(0.0,-1.0,0.0),vec3(0.0,1.0,0.0),1.0,1.0,14) }
 pub material Brushed {
   surface(f) {
-    return finish.brushed(vec2(f.world.x+f.world.z,f.world.y+f.world.z*0.28),f.dist,f.tint.xyz,f.normal)
+    return finish.projected(f.world,f.normal,f.dist,f.tint.xyz,vec3(1.0,0.0,1.0),vec3(0.0,1.0,0.28))
   }
 }
 pub material Lamp {

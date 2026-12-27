@@ -30,13 +30,47 @@ struct LightRec { pos: vec3, radius: f32, color: vec3, pad: f32 }
 @rt @baked state shadow_batch: [i32; N_BATCH] = [0; 1]
 @rt @baked state batch_mesh: [i32; N_BATCH] = [0; 1]
 
-@rt state frame: [vec4; 25] = [vec4(0.0); 25]
+@rt state frame: [vec4; 28] = [vec4(0.0); 28]
 @rt state lights: [LightRec; MAX_LIGHTS] = [LightRec { pos: vec3(0.0), radius: 0.0, color: vec3(0.0), pad: 0.0 }; MAX_LIGHTS]
 @rt state cam: Camera = Camera { eye: vec3(0.0, 2.0, 8.0), look: vec3(0.0) }
 @rt state sun: Sun = Sun { dir: vec3(0.0, 1.0, 0.0) }
 @rt state screen: vec2 = vec2(1280.0, 720.0)
 @rt state n_dyn: i32 = 0
 @rt state n_lights: i32 = 0
+// One count and six packed vectors per active medium.
+const N_FOG:i32=0
+@rt state fog_regions:[vec4;1+N_FOG*6]=[vec4(0.0);1+N_FOG*6]
+@eff(draw) pub fn emit_volume(center:vec4,extent:vec4,color:vec4,offset:vec4,shape:vec4,lighting:vec4) {
+  let n=i32(fog_regions[0].x)
+  require(n<N_FOG,"local fog exceeded the program draw budget")
+  let k=1+n*6
+  fog_regions[k]=center
+  fog_regions[k+1]=extent
+  fog_regions[k+2]=color
+  fog_regions[k+3]=offset
+  fog_regions[k+4]=shape
+  fog_regions[k+5]=lighting
+  fog_regions[0]=vec4(f32(n+1),0.0,0.0,0.0)
+}
+// Current-view radiance proxies. One header then center/radius, extent
+// and outgoing linear radiance per volume. Zero radiance blocks the sky.
+@rt state proxy_rays: [vec4; 49] = [vec4(0.0);49]
+@eff(draw) fn push_ray_volume(p:vec3,h:vec3,r:f32,c:vec3) {
+  let i=i32(proxy_rays[0].x)
+  require(i<16,"at most 16 reflection volumes in a view")
+  proxy_rays[0]=vec4(f32(i+1),0.0,0.0,0.0)
+  proxy_rays[i*3+1]=vec4(p,r)
+  proxy_rays[i*3+2]=vec4(h,0.0)
+  proxy_rays[i*3+3]=vec4(max(c,vec3(0.0)),0.0)
+}
+@eff(draw) pub fn reflection_box(center:vec3,halfExtent:vec3,radiance:vec3) {
+  require(halfExtent.x>0.0 && halfExtent.y>0.0 && halfExtent.z>0.0,"reflection_box needs positive half extents")
+  push_ray_volume(center,halfExtent,0.0,radiance)
+}
+@eff(draw) pub fn reflection_sphere(center:vec3,radius:f32,radiance:vec3) {
+  require(radius>0.0,"reflection_sphere needs positive radius")
+  push_ray_volume(center,vec3(radius),radius,radiance)
+}
 @rt state opts: [f32; 4] = [LOD_PX, 1.0, 1.0, 0.0]              // lod threshold px, culling on, detail selection on
 @rt state planes: [vec4; 6] = [vec4(0.0); 6]
 @rt state hit_inst: [i32; N_STATIC + MAX_DYN] = [0; N_STATIC + MAX_DYN]
@@ -53,7 +87,10 @@ struct LightRec { pos: vec3, radius: f32, color: vec3, pad: f32 }
 @rt state cmd_n: i32 = 0
 
 // ---- scene statements
-@eff(draw) pub fn set_reflection(r: Reflection) { frame[24] = vec4(r.height, 1.0, 0.0, 0.0) }
+@eff(draw) pub fn set_reflection(r: Reflection) {
+  require(dot(r.normal,r.normal)>1.0e-12,"reflection needs a nonzero normal")
+  frame[24]=vec4(normalize(r.normal),r.height)
+}
 @eff(draw) pub fn set_camera(c: Camera) { cam = c }
 @eff(draw) pub fn set_sun(s: Sun) { sun = s }
 @eff(draw) pub fn set_light(l: Light) { if n_lights < MAX_LIGHTS { lights[n_lights] = LightRec { pos: l.at, radius: l.radius, color: l.color, pad: l.size }; n_lights += 1 } }
@@ -155,11 +192,12 @@ fn plane(k: i32, a: vec3, w: f32) { let l = 1.0 / max(length(a), 1.0e-9); planes
 // `blur` is the world size the shadow filter smears over, two map texels (0 for the camera view): finer casters would not show
 fn add_hit(i: i32, lod_px: f32, k: f32, blur: f32, mirror: bool) {
   let b = bounds[i]
-  // A mirror clips the world below its plane. Reject fully submerged
-  // placements before spending triangles or paging in their details.
+  // Test the support of each box or sphere against the mirror plane.
   if mirror {
-    let h = if i < N_STATIC { half_box[i].y } else { b.w }
-    if b.y + h <= frame[24].x { return }
+    if shadow_batch[insts[i].batch]== -2{return}
+    let n=frame[24].xyz
+    let h=if i<N_STATIC {dot(half_box[i],abs(n))}else{b.w}
+    if dot(n,b.xyz)+h<=frame[24].w {return}
   }
   let delta = b.xyz - cam.eye
   let radius = length(delta)
@@ -275,7 +313,7 @@ fn cull(view: i32, lod_px: f32, k: f32, blur: f32) {
 // Key the placement count and camera inputs directly. A draw with a
 // different colour still updates its instance without changing visibility.
 @rt state seen_draws:i32=0
-@rt state seen: [vec4; 6] = [vec4(0.0); 6]
+@rt state seen: [vec4; 7] = [vec4(0.0); 7]
 @rt state valid_list: bool = false
 fn same_bits4(x:vec4,y:vec4)->bool {
   return bits(x.x)==bits(y.x) && bits(x.y)==bits(y.y) && bits(x.z)==bits(y.z) && bits(x.w)==bits(y.w)
@@ -292,9 +330,10 @@ fn reuse_visibility()->bool {
   let b=matches(1,vec4(cam.look,cam.fov))
   let c=matches(2,vec4(cam.up,cam.range))
   let d=matches(3,vec4(sun.dir,sun.shadow_range))
-  let e=matches(4,vec4(screen,frame[24].xy))
+  let e=matches(4,vec4(screen,0.0,0.0))
+  let g=matches(6,frame[24])
   let f=matches(5,vec4(opts[0],opts[1],opts[2],if dot(sun.color,sun.color)>0.0 {1.0} else {0.0}))
-  let reuse=valid_list && same_count && a && b && c && d && e && f
+  let reuse=valid_list && same_count && a && b && c && d && e && f && g
   valid_list=true
   return reuse
 }
@@ -302,7 +341,8 @@ fn reuse_visibility()->bool {
 // ---- frame
 @eff(draw) pub fn view_begin(w: f32, h: f32) {
   if VIEWS == 5 { frame[24] = vec4(0.0) }
-  screen = vec2(w, h); n_dyn = 0; n_lights = 0
+  if N_FOG>0{fog_regions[0]=vec4(0.0)}
+  screen = vec2(w, h); n_dyn = 0; n_lights = 0; proxy_rays[0]=vec4(0.0)
   sun = Sun { dir: vec3(0.3, 0.9, 0.2), color: vec3(0.0) }
   set_fog(Fog { color: vec3(0.0) })
   set_grade(Grade {})
@@ -335,8 +375,15 @@ fn camera_planes(e: vec3, right: vec3, up: vec3, fwd: vec3) {
   frame[7] = vec4(fwd, cam.near)
   let s = normalize(sun.dir)
   frame[8] = vec4(s, sun.ambient)
+  frame[25] = vec4(tan(0.5*clamp(sun.source_angle,0.0,PI*0.99)),0.0,0.0,0.0)
+  let medium=cam.immersion
+  let scatter=max(medium.scattering,vec3(0.0))
+  let loss=max(medium.absorption,vec3(0.0))+scatter
+  if medium.depth>0.0{frame[11].z=0.0}
+  frame[26]=vec4(loss,max(0.0,medium.depth))
+  frame[27]=vec4(scatter/max(loss,vec3(0.000001)),0.0)
   frame[9] = vec4(sun.color, f32(n_lights))
-  if e.y<=frame[24].x { frame[24]=vec4(0.0) }
+  if dot(e,frame[24].xyz)<=frame[24].w {frame[24]=vec4(0.0)}
   if reuse_visibility() { return }
   // cascades: spheres around frustum slices, snapped to shadow texels so edges stay still
   let sr = normalize(cross(if abs(s.y) > 0.99 { vec3(1.0, 0.0, 0.0) } else { vec3(0.0, 1.0, 0.0) }, s))
@@ -355,7 +402,8 @@ fn camera_planes(e: vec3, right: vec3, up: vec3, fwd: vec3) {
     frame[14 + k * 3] = vec4(sr / r, -cx / r)
     frame[15 + k * 3] = vec4(su / r, -cy / r)
     frame[16 + k * 3] = vec4(-s / depth, (dot(s, p) + 220.0) / depth)
-    frame[23] = if k == 0 { vec4(far, 0.0, 0.0, texel) } else { if k == 1 { vec4(frame[23].x, far, 0.0, frame[23].w) } else { vec4(frame[23].xy, far, frame[23].w) } }
+    // x/y/z give exact world texel widths. w bounds the shaft march.
+    frame[23] = if k==0 {vec4(texel,0.0,0.0,0.0)} else {if k==1 {vec4(frame[23].x,texel,0.0,0.0)} else {vec4(frame[23].xy,texel,far)}}
     near = far
   }
   let scale = screen.y / (2.0 * ty)
@@ -380,13 +428,13 @@ fn camera_planes(e: vec3, right: vec3, up: vec3, fwd: vec3) {
       tris += stats[(1 + k) * 4 + 1]
     }
     if VIEWS == 5 {
-      if frame[24].y > 0.0 && e.y > frame[24].x {
+      if dot(frame[24].xyz,e)>frame[24].w {
         // Reflect the camera and all six frustum planes in world space.
         // Geometry outside the direct view can be visible in the mirror.
-        let flip = vec3(1.0, -1.0, 1.0)
-        let me = vec3(e.x, 2.0 * frame[24].x - e.y, e.z)
-        cam.eye = me
-        camera_planes(me, right / tx * flip, up / ty * flip, fwd * flip)
+        let n=frame[24].xyz
+        let me=e-2.0*n*(dot(n,e)-frame[24].w)
+        cam.eye=me
+        camera_planes(me,reflect(right/tx,n),reflect(up/ty,n),reflect(fwd,n))
         cull(4, px, scale * 0.5, 0.0)
         cam.eye = e
         tris += stats[17]

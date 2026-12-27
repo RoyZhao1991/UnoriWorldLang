@@ -10,7 +10,13 @@ const fbuf = new DataView(new ArrayBuffer(4)), f4 = v => { fbuf.setFloat32(0, v,
 const enc = new TextEncoder(), str = s => { const b = enc.encode(s); return [...u(b.length), ...b]; };
 const TRAP_ADDR = 0;
 
-export function encode(m, { data = [], custom = {}, memBytes }) {
+// The standalone signer appends a custom section without re-encoding the module.
+export function customSectionHeader(name, length) {
+  const label = str(name);
+  return Uint8Array.from([0, ...u(label.length + length), ...label]);
+}
+
+export function encode(m, { data = [], custom = {}, memBytes, names = true }) {
   const types = [], typeIds = new Map(), typeOf = (ps, rs) => { const k = ps.join() + '>' + rs.join(); if (!typeIds.has(k)) typeIds.set(k, types.push([0x60, ...u(ps.length), ...ps.map(t => VT[t]), ...u(rs.length), ...rs.map(t => VT[t])]) - 1); return typeIds.get(k); };
   const index = new Map(m.funcs.map((f, i) => [f, i])), tids = m.funcs.map(f => typeOf(f.locals.slice(0, f.params), f.results));
   const code = m.funcs.map(f => {
@@ -58,7 +64,10 @@ export function encode(m, { data = [], custom = {}, memBytes }) {
   const ex = Object.entries(m.exports); section(7, [u(ex.length + 1), [...str('memory'), 2, 0], ...ex.map(([n, f]) => [...str(n), 0, ...u(index.get(f))])]);
   section(10, [u(code.length), ...code]);
   if (data.length) section(11, [u(data.length), ...data.flatMap(({ addr, bytes }) => [[0, 0x41, ...sl(addr), 0x0b, ...u(bytes.length)], bytes])]);
-  for (const [name, bytes] of Object.entries(custom)) section(0, [str(name), bytes]);
-  const names = m.funcs.flatMap((f, i) => [...u(i), ...str(f.name)]), sub = [...u(m.funcs.length), ...names]; section(0, [str('name'), [1, ...u(sub.length), ...sub]]);
+  for (const [name, bytes] of Object.entries(custom)) parts.push(customSectionHeader(name, bytes.length), bytes);
+  if (names) {
+    const sub = [...u(m.funcs.length), ...m.funcs.flatMap((f, i) => [...u(i), ...str(f.name)])];
+    section(0, [str('name'), [1, ...u(sub.length), ...sub]]);
+  }
   const total = parts.reduce((s, p) => s + p.length, 0), bin = new Uint8Array(total); let o = 0; for (const p of parts) { bin.set(p, o); o += p.length; } return bin;
 }
