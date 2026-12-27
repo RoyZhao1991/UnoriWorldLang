@@ -1,0 +1,224 @@
+TAP version 13
+# Subtest: F01 track held at 25%, disjoint atomic writes, independent time, old handles expire
+ok 1 - F01 track held at 25%, disjoint atomic writes, independent time, old handles expire
+  ---
+  duration_ms: 78.655875
+  type: 'test'
+  ...
+# Subtest: M5 isolated local compilation, late result, invalid ABI, asset, contract, rollback and repeated switches
+ok 2 - M5 isolated local compilation, late result, invalid ABI, asset, contract, rollback and repeated switches
+  ---
+  duration_ms: 2331.970375
+  type: 'test'
+  ...
+# [{"status":"applied","id":"e4f08e50-ce7b-419c-beeb-ec9b98206fba","revision":1,"step":27,"output":{"count":3}},{"revision":1,"active":"经营预算关系","workers":1,"previous":null,"pending":null,"lastFailure":null,"output":{"count":3},"migrated":{"t":0.4500000234693289,"a0":1500,"a1":1200,"a2":300}},[]]
+# {"compileTicks":20,"certificates":50,"counts":[2,2,2,2,2,2,2,2,2,2],"restored":{"revision":14,"active":null,"workers":0,"previous":null,"pending":null,"lastFailure":null}}
+# Subtest: annual baseline, S0 rerun, S1 intervention and parallel plan use independent full reference
+ok 3 - annual baseline, S0 rerun, S1 intervention and parallel plan use independent full reference
+  ---
+  duration_ms: 7.852666
+  type: 'test'
+  ...
+# Subtest: all labels, totals, and stable keys agree after replacements, edits, reorder, deletion, insert and undo
+ok 4 - all labels, totals, and stable keys agree after replacements, edits, reorder, deletion, insert and undo
+  ---
+  duration_ms: 3.11025
+  type: 'test'
+  ...
+# Subtest: deterministic replacement series exercises rounding, zero denominators and negative growth
+ok 5 - deterministic replacement series exercises rounding, zero denominators and negative growth
+  ---
+  duration_ms: 12.689042
+  type: 'test'
+  ...
+# Subtest: integer display and decimal text never round-trip through a float
+ok 6 - integer display and decimal text never round-trip through a float
+  ---
+  duration_ms: 2.106417
+  type: 'test'
+  ...
+# Subtest: negative ties, rational intermediates, signed comparisons and cent precision
+ok 7 - negative ties, rational intermediates, signed comparisons and cent precision
+  ---
+  duration_ms: 0.629166
+  type: 'test'
+  ...
+# Subtest: reject unit and period mismatch, cycles, undefined references, invalid dates and type failures before use
+ok 8 - reject unit and period mismatch, cycles, undefined references, invalid dates and type failures before use
+  ---
+  duration_ms: 3.496708
+  type: 'test'
+  ...
+# Subtest: all failures provide a field location and preserve previous data, parameters and version
+ok 9 - all failures provide a field location and preserve previous data, parameters and version
+  ---
+  duration_ms: 0.938334
+  type: 'test'
+  ...
+# Subtest: row and aggregate failures roll back the entire staged transaction
+ok 10 - row and aggregate failures roll back the entire staged transaction
+  ---
+  duration_ms: 0.3575
+  type: 'test'
+  ...
+# Subtest: missing values and empty tables show unavailable results, never fabricated zeroes
+ok 11 - missing values and empty tables show unavailable results, never fabricated zeroes
+  ---
+  duration_ms: 0.376416
+  type: 'test'
+  ...
+# Subtest: CSV quoting, table conversion and JSON import are strict and preserve record identity
+ok 12 - CSV quoting, table conversion and JSON import are strict and preserve record identity
+  ---
+  duration_ms: 0.692042
+  type: 'test'
+  ...
+# Subtest: live data requires contiguous source versions. Offline exploration and guarded resumption do not double count
+ok 13 - live data requires contiguous source versions. Offline exploration and guarded resumption do not double count
+  ---
+  duration_ms: 0.6025
+  type: 'test'
+  ...
+# Subtest: snapshots, branch isolation, diagnostics and delayed responses use only public data
+ok 14 - snapshots, branch isolation, diagnostics and delayed responses use only public data
+  ---
+  duration_ms: 1.850583
+  type: 'test'
+  ...
+# Subtest: a vector page and standalone Wasm retain the same author and project notices
+ok 15 - a vector page and standalone Wasm retain the same author and project notices
+  ---
+  duration_ms: 305.712667
+  type: 'test'
+  ...
+# Subtest: standalone demonstration retains the transformed model and component notices
+ok 16 - standalone demonstration retains the transformed model and component notices
+  ---
+  duration_ms: 7.785
+  type: 'test'
+  ...
+# Subtest: 05.01.07 + .09: native slider above gearbox routes clicks, double clicks and drags exclusively
+ok 17 - 05.01.07 + .09: native slider above gearbox routes clicks, double clicks and drags exclusively
+  ---
+  duration_ms: 2263.731917
+  type: 'test'
+  ...
+# {"at":[527,331],"events":["pointerdown","pointerup","click"],"path":["field-speed","speed","DIV","SECTION","story","stage","BODY","HTML","\#document","window"],"phases":[1,2,3]}
+# {"at":[527,331],"events":["pointerdown","pointerup","click","pointerdown","pointerup","click","dblclick"],"path":["field-speed","speed","DIV","SECTION","story","stage","BODY","HTML","\#document","window"],"phases":[1,2,3]}
+# {"at":[527,331],"events":["pointerdown","pointermove","pointerup","click"],"path":["field-speed","speed","DIV","SECTION","story","stage","BODY","HTML","\#document","window"],"phases":[1,2,3]}
+# {"whileHeld":"CONFLICT","preserved":24,"afterRelease":54}
+# {"at":[527,331],"events":["pointerdown","pointerup","click"],"path":["gpu","stage","BODY","HTML","\#document","window"],"phases":[1,2,3]}
+# {"at":[527,331],"events":["pointerdown","pointermove","pointerup","click"],"path":["gpu","stage","BODY","HTML","\#document","window"],"phases":[1,2,3]}
+# {"at":[527,331],"events":["pointerdown","pointerup","click","pointerdown","pointerup","click","dblclick"],"path":["gpu","stage","BODY","HTML","\#document","window"],"phases":[1,2,3]}
+# {"rpm":30,"reduced":24,"positions":[0.9534507393836975,0,0],"actions":3,"activePart":1}
+# Subtest: rest-space transforms compose through a moving parent and a twist follower
+ok 18 - rest-space transforms compose through a moving parent and a twist follower
+  ---
+  duration_ms: 0.781
+  type: 'test'
+  ...
+# Subtest: invalid pose, weights, delta index and cycles fail before page creation
+ok 19 - invalid pose, weights, delta index and cycles fail before page creation
+  ---
+  duration_ms: 91.854458
+  type: 'test'
+  ...
+# Subtest: asset notices are data in both targets, including markup and repeated text
+ok 20 - asset notices are data in both targets, including markup and repeated text
+  ---
+  duration_ms: 52.21975
+  type: 'test'
+  ...
+# Subtest: F02 reject ill-typed authoring before packaging
+ok 21 - F02 reject ill-typed authoring before packaging
+  ---
+  duration_ms: 54.6805
+  type: 'test'
+  ...
+# Subtest: F02 unchanged check catches the first violating step even with valid optimized IR
+ok 22 - F02 unchanged check catches the first violating step even with valid optimized IR
+  ---
+  duration_ms: 284.4545
+  type: 'test'
+  ...
+# Subtest: F01/B5 restored and uninterrupted event streams, inputs, simulation and state agree
+ok 23 - F01/B5 restored and uninterrupted event streams, inputs, simulation and state agree
+  ---
+  duration_ms: 46.281083
+  type: 'test'
+  ...
+# Subtest: F01 atomic local + WASM + ledger writes, wrong dimensions, revoked grants and expiry
+ok 24 - F01 atomic local + WASM + ledger writes, wrong dimensions, revoked grants and expiry
+  ---
+  duration_ms: 28.402042
+  type: 'test'
+  ...
+# Subtest: F02 feature selection in portable output, embedded input never becomes script
+ok 25 - F02 feature selection in portable output, embedded input never becomes script
+  ---
+  duration_ms: 21.384375
+  type: 'test'
+  ...
+# Subtest: review: invariant also checked at command boundaries, cue cannot target clocks
+ok 26 - review: invariant also checked at command boundaries, cue cannot target clocks
+  ---
+  duration_ms: 28.023083
+  type: 'test'
+  ...
+# Subtest: review: compare baseline belongs to a branch; no mutable public vector alias
+ok 27 - review: compare baseline belongs to a branch; no mutable public vector alias
+  ---
+  duration_ms: 50.241709
+  type: 'test'
+  ...
+# Subtest: review: never publish failed group totals, even if company aggregation succeeds
+ok 28 - review: never publish failed group totals, even if company aggregation succeeds
+  ---
+  duration_ms: 23.858208
+  type: 'test'
+  ...
+# Subtest: review: immutable reset point, removal and replacement reconcile data selections
+ok 29 - review: immutable reset point, removal and replacement reconcile data selections
+  ---
+  duration_ms: 25.635042
+  type: 'test'
+  ...
+# Subtest: failed live cue pauses only narration, preserves current data and can resume
+ok 30 - failed live cue pauses only narration, preserves current data and can resume
+  ---
+  duration_ms: 20.30525
+  type: 'test'
+  ...
+# Subtest: object mutation targets only actual writable properties
+ok 31 - object mutation targets only actual writable properties
+  ---
+  duration_ms: 22.758583
+  type: 'test'
+  ...
+# Subtest: state subscribers receive changes for commands and advancing tracks, then unsubscribe
+ok 32 - state subscribers receive changes for commands and advancing tracks, then unsubscribe
+  ---
+  duration_ms: 22.464292
+  type: 'test'
+  ...
+# Subtest: final review: static track reservations cover duplicate tracks, chapter entries and cues
+ok 33 - final review: static track reservations cover duplicate tracks, chapter entries and cues
+  ---
+  duration_ms: 7.416334
+  type: 'test'
+  ...
+# Subtest: final review: filtered feed edits cannot leave invalid hidden regional aggregates
+ok 34 - final review: filtered feed edits cannot leave invalid hidden regional aggregates
+  ---
+  duration_ms: 23.38025
+  type: 'test'
+  ...
+1..34
+# tests 34
+# suites 0
+# pass 34
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3319.031292

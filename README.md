@@ -1,5 +1,7 @@
 # UnoriWorldLang
 
+[Beijing Data Group demo](examples/beijing/index.html) · [Interactive presentations](docs/story/API.md) · [Delivery and test results](docs/story/ACCEPTANCE.md) · [Host protocol](docs/story/HOST.md)
+
 [简体中文](README.zh-CN.md) · [Language reference](docs/LANGUAGE.md) · [Verification scope](docs/IR.md) · [Measurements](REPORT.md) · [Apache-2.0](LICENSE)
 
 **A programming language for building interactive 3D worlds with AI.** Write the scene, materials, motion and controls in `.wl`. The compiler turns them into a single interactive HTML file using WebAssembly and WebGPU. Open it offline without a model, account, server or Unori installation.

@@ -1,0 +1,142 @@
+[
+  {
+    "name": "launch",
+    "entry": "examples/launch/main.wl",
+    "path": "examples/launch/index.html",
+    "command": "node wl.mjs web examples/launch/main.wl --release --verify --gpu-check -o examples/launch/index.html",
+    "ms": 3459,
+    "bytes": 965997,
+    "sha256": "f74bfeddda9ebcf8cb6defdccd7d0e34faf3d2e1ca33dd10ecf5d491f9d492fb",
+    "output": "examples/launch/index.html  943 KiB offline HTML"
+  },
+  {
+    "name": "annual",
+    "entry": "examples/annual/main.wl",
+    "path": "examples/annual/index.html",
+    "command": "node wl.mjs web examples/annual/main.wl --release --verify --gpu-check -o examples/annual/index.html",
+    "ms": 2053,
+    "bytes": 205983,
+    "sha256": "c319321c932eb851f1c88d7a124323535993ae69b6794d75352ec30b6ed49da8",
+    "output": "examples/annual/index.html  201 KiB offline HTML"
+  },
+  {
+    "name": "mechanism",
+    "entry": "examples/mechanism/main.wl",
+    "path": "examples/mechanism/index.html",
+    "command": "node wl.mjs web examples/mechanism/main.wl --release --verify --gpu-check -o examples/mechanism/index.html",
+    "ms": 2180,
+    "bytes": 414333,
+    "sha256": "d2c92df8bd5ca224df339b129c8b41020fcc65bbfa977eb838468e9c2990f67d",
+    "output": "examples/mechanism/index.html  405 KiB offline HTML"
+  },
+  {
+    "name": "oscillator",
+    "entry": "examples/oscillator/main.wl",
+    "path": "examples/oscillator/index.html",
+    "command": "node wl.mjs web examples/oscillator/main.wl --release --verify --gpu-check -o examples/oscillator/index.html",
+    "ms": 1410,
+    "bytes": 161865,
+    "sha256": "31bb69ba27dffd2ef78dbdeb0f7069c39e50796daafe060daf79be91e0805399",
+    "output": "examples/oscillator/index.html  158 KiB offline HTML"
+  },
+  {
+    "name": "district",
+    "entry": "examples/district/main.wl",
+    "path": "examples/district/index.html",
+    "command": "node wl.mjs web examples/district/main.wl --release --verify --gpu-check -o examples/district/index.html",
+    "ms": 1977,
+    "bytes": 481588,
+    "sha256": "ae4b8452360e3062eefd94bc8dc464043e600ae3df7b1be72061747aed94b222",
+    "output": "examples/district/index.html  470 KiB offline HTML"
+  },
+  {
+    "name": "live",
+    "entry": "examples/live/main.wl",
+    "path": "examples/live/index.html",
+    "command": "node wl.mjs web examples/live/main.wl --release --verify --gpu-check -o examples/live/index.html",
+    "ms": 1789,
+    "bytes": 440111,
+    "sha256": "7acbc3458bd65d6a7bc37182251384701a856c117048b183fe4eabd1f10aa9dd",
+    "output": "examples/live/index.html  430 KiB offline HTML"
+  },
+  {
+    "name": "imported",
+    "entry": "examples/imported/main.wl",
+    "path": "examples/imported/index.html",
+    "command": "node wl.mjs web examples/imported/main.wl --release --verify --gpu-check -o examples/imported/index.html",
+    "ms": 1601,
+    "bytes": 156471,
+    "sha256": "33ae96037927ae4257c22b926edd524b0bc1be36723d05ac9ccf5ba2a088cece",
+    "output": "examples/imported/index.html  153 KiB offline HTML"
+  },
+  {
+    "name": "effects",
+    "entry": "examples/effects/main.wl",
+    "path": "examples/effects/index.html",
+    "command": "node wl.mjs web examples/effects/main.wl --release --verify --gpu-check -o examples/effects/index.html",
+    "ms": 1905,
+    "bytes": 179423,
+    "sha256": "024e83f54c80b025cfcf38e428be6a252a5eb3339ea5ac86c100eb06eea29c51",
+    "output": "examples/effects/index.html  175 KiB offline HTML"
+  },
+  {
+    "name": "linked",
+    "entry": "examples/linked/main.wl",
+    "path": "examples/linked/index.html",
+    "command": "node wl.mjs web examples/linked/main.wl --release --verify --gpu-check -o examples/linked/index.html",
+    "ms": 2422,
+    "bytes": 267547,
+    "sha256": "e8d211731f37db8649384983217c0f9dc9bb3b3354de639739bcd248283bd5b6",
+    "output": "examples/linked/index.html  261 KiB offline HTML"
+  },
+  {
+    "name": "typebook",
+    "entry": "examples/typebook/main.wl",
+    "path": "examples/typebook/index.html",
+    "command": "node wl.mjs web examples/typebook/main.wl --release --verify --gpu-check -o examples/typebook/index.html --notice examples/typebook/OFL.txt",
+    "ms": 1618,
+    "bytes": 348931,
+    "sha256": "3f9f852efd6b72dac6272739c9449897112de381a243d1adbac08c757d697813",
+    "output": "examples/typebook/index.html  341 KiB offline HTML"
+  },
+  {
+    "name": "callout",
+    "entry": "examples/callout/main.wl",
+    "path": "examples/callout/index.html",
+    "command": "node wl.mjs web examples/callout/main.wl --release --verify --gpu-check -o examples/callout/index.html",
+    "ms": 1959,
+    "bytes": 408145,
+    "sha256": "cf970f8c5c5288486edb0638080cd47a856a14e7b3f027a2054362b053df3394",
+    "output": "examples/callout/index.html  399 KiB offline HTML"
+  },
+  {
+    "name": "bird",
+    "entry": "examples/bird/main.wl",
+    "path": "examples/bird/index.html",
+    "command": "node wl.mjs web examples/bird/main.wl --release --verify --gpu-check -o examples/bird/index.html",
+    "ms": 698,
+    "bytes": 196867,
+    "sha256": "891c9cc71b135ea3202e2802be087bf95dcde9830f98f9cf489aebfd0b647bcb",
+    "output": "examples/bird/index.html  192 KiB offline HTML"
+  },
+  {
+    "name": "press",
+    "entry": "examples/press/main.wl",
+    "path": "examples/press/index.html",
+    "command": "node wl.mjs web examples/press/main.wl --release --verify --gpu-check -o examples/press/index.html",
+    "ms": 1217,
+    "bytes": 196767,
+    "sha256": "403a52a67e339d42b15db447e16c7ed88914d52784c28b95041cffa1ab0cecca",
+    "output": "examples/press/index.html  192 KiB offline HTML"
+  },
+  {
+    "name": "beijing",
+    "entry": "examples/beijing/main.wl",
+    "path": "examples/beijing/index.html",
+    "command": "node wl.mjs web examples/beijing/main.wl --release --verify --gpu-check -o examples/beijing/index.html",
+    "ms": 1298,
+    "bytes": 709304,
+    "sha256": "b4f4cf6d88b11806a4d57dac9588b69d8074b842fbe3ab19a46ea89e49497a2c",
+    "output": "examples/beijing/index.html  693 KiB offline HTML"
+  }
+]

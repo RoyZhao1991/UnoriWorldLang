@@ -1,6 +1,6 @@
 # UnoriWorldLang
 
-[演示研发与验收](docs/story/STATUS.md) · [演示语言](docs/story/API.md) · [创作 Skill](.agents/skills/worldlang-story/SKILL.md) · [现场协议](docs/story/HOST.md) · [经营推演](examples/annual/main.wl)
+[北京数据集团演示](examples/beijing/index.html) · [研发与验收](docs/story/ACCEPTANCE.md) · [需求追踪](docs/story/TRACE.md) · [演示语言](docs/story/API.md) · [创作 Skill](.agents/skills/worldlang-story/SKILL.md) · [现场协议](docs/story/HOST.md) · [经营推演](examples/annual/main.wl)
 
 [English](README.md) · [语言参考](docs/LANGUAGE.md) · [实测报告](REPORT.md) · [Apache-2.0](LICENSE)
 
