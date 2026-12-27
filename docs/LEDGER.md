@@ -48,7 +48,8 @@ console.log(L.format('growth', L.totals().growth, {unit:true})) // 25%
 | `["+",a,b]`、`["-",a,b]` | 同单位和期间的和、差 |
 | `["*",a,b]`、`["/",a,b]` | 乘标量、除标量或同单位相除 |
 | `["share",a,p]`、`["adjust",a,p]` | 取 a 的 p%，或将 a 调整为 a × (1 + p/100) |
-| `["ratio",a,b]`、`["growth",a,b]` | 100 × a/b、100 × (a−b)/b。growth 允许显式跨期间比较，适用于同比、环比 |
+| `["ratio",a,b]`、`["growth",a,b]` | 100 × a/b、100 × (a−b)/b。growth 允许显式跨期间比较 |
+| `["yoy",a,b]`、`["periodGrowth",a,b]` | 按增长率计算，分别核对去年同期与上一个相邻期间。环比须为连续等天数，或相同月数的连续整月期间。闰年二月以月末核对 |
 | `["if",condition,a,b]` | 只计算被选中的分支。条件可为布尔字段，或由 ==、>、>=、<、<= 组成的二元比较 |
 
 默认 `aggregate:"sum"` 累加已舍入的行值。比率和增长率应设 `aggregate:"formula"`，先汇总其依赖再求比，避免把行比率相加。使用 `L.trace("profit",where)` 查询参与计算的原始行、参数、来源、依赖图、公式、舍入口径与结果。
@@ -64,13 +65,15 @@ console.log(L.format('growth', L.totals().growth, {unit:true})) // 25%
 | `L.update({rows:records})` | 按主键整体替换并采用新顺序，不能混用 insert、patch、remove。输入既可为记录数组，又可为 `{format:"json",data:text}`、`{format:"csv",data:text}`、`{format:"table",data:[header,...cells]}`。表头需包含全部列且不重复。CSV 支持双引号、转义引号、嵌入换行和 UTF-8 BOM |
 | `L.source`、`L.disconnect()` | 显示来源、时间、数据版本和 embedded、live 或 offline 状态。断开后保留最后有效数据和离线推演能力 |
 | `L.push({id,version,asOf},batch)` | 供宿主同步投递。要求同一来源、版本连续加一且时间不倒退。乱序、重复及缺号先拒收，按版本补发 |
-| `const t = L.request(id)`、`L.receive(t,batch,nextSource)` | 异步宿主必须保留原票据。每个实例保留最新请求，核对分支、代次、本地版本、源版本与序号。省略 nextSource 时应用本地更改。断开、恢复、其他提交、请求被取代都会废止旧票据 |
+| `const t = L.request(id)`、`L.receive(t,batch,nextSource)` | 异步宿主必须保留原票据。每个实例保留最新请求，核对分支、代次、本地版本、来源标识、源版本与序号。省略 nextSource 时应用本地更改。断开、恢复、其他提交、请求被取代都会废止旧票据 |
 | `L.snapshot()`、`L.restore(s)` | 保存 JSON 数据与口径，恢复前核对相同声明并重算。恢复更新本地代次与版本。录入时钟、轨道、指针、控制权等演示状态由外层控制器单独保存 |
 | `L.fork("B",s)`、`L.compare(B,where)` | 从快照或当前状态建立独立分支。对照同一实例族的 base、target 与 target − base。宿主负责分支命名与授权 |
 
 错误对象提供 `code` 与 `path`，例如 `ZERO`、`rows.EA.margin`。失败批次不改变数据、版本和读数。全表总计缓存，行编辑只重算依赖变更的公式，再增减汇总值。参数变化需要检查全部行。筛选和分组在查询时计算。可读取 `L.stats` 的访问行数、变化行数、行公式与汇总公式执行数。
 
 ## 复核
+
+年度案例另有[浏览器与独立计算核验记录](../evidence/story/finance.md)，包含批量替换、单行变动、筛选、下钻、离线恢复及大额显示核验。
 
 ```sh
 node --test tests/ledger.test.mjs

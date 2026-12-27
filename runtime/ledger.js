@@ -160,6 +160,27 @@ export function createLedger(spec) {
   const hasParam = k => own(params,k);
   const sums = inputs.filter(k => k !== key && numeric(fields.get(k)));
 
+  // Equal numbers of calendar months can span different numbers of days.
+  function comparePeriods(op, current, prior, path) {
+    const x = periods[current], y = periods[prior];
+    if (current == null || prior == null || !x || !y) fail('PERIOD',path,'declare both date ranges');
+    const next = d => new Date(Date.parse(d)+86400000).toISOString().slice(0,10);
+    const month = d => 12*Number(d.slice(0,4)) + Number(d.slice(5,7));
+    const span = a => month(a[1])-month(a[0]);
+    const end = d => next(d).endsWith('-01');
+    const calendar = a => a[0].endsWith('-01') && end(a[1]);
+    if (op === 'yoy') {
+      const match = (a,b) => month(a)-month(b)===12 &&
+        (a.slice(8)===b.slice(8) || (end(a) && end(b)));
+      if (calendar(x)!==calendar(y) || !match(x[0],y[0]) || !match(x[1],y[1]))
+        fail('PERIOD',path,'expected the same interval one year earlier');
+    } else {
+      const days = a => Date.parse(a[1])-Date.parse(a[0]);
+      if (next(y[1])!==x[0] || !(days(x)===days(y) || (calendar(x)&&calendar(y)&&span(x)===span(y))))
+        fail('PERIOD',path,'expected contiguous equal days or complete calendar periods');
+    }
+  }
+
   // Compile the small typed expression tree, never source text from a data feed.
   function formula(k) {
     if (fields.has(k)) return fields.get(k);
@@ -197,7 +218,9 @@ export function createLedger(spec) {
       const cond = op === 'if' ? compile(args.shift()) : null;
       const [a,b] = args.map(compile);
       if (cond && cond.type !== 'bool') fail('TYPE',path,'condition must be boolean');
-      if (op !== 'growth' && a.period && b.period && a.period !== b.period) fail('PERIOD',path,'mixed periods');
+      const growth = ['growth','yoy','periodGrowth'].includes(op);
+      if (growth && op !== 'growth') comparePeriods(op,a.period,b.period,path);
+      if (!growth && a.period && b.period && a.period !== b.period) fail('PERIOD',path,'mixed periods');
       const period = a.period || b.period;
       const same = a.unit === b.unit && a.currency === b.currency && numeric(a) === numeric(b) &&
         (numeric(a) || a.type === b.type);
@@ -209,9 +232,9 @@ export function createLedger(spec) {
       if (compare) {
         if (!matches) fail('UNIT',path,'incompatible comparison');
       } else if (!both) fail('TYPE',path,'expected numeric operands');
-      else if (['+','-','if','growth','ratio'].includes(op)) {
+      else if (growth || ['+','-','if','ratio'].includes(op)) {
         if (!matches) fail('UNIT',path,'incompatible units or currencies');
-        if (op === 'growth' || op === 'ratio') { unit = '%'; currency = undefined; }
+        if (growth || op === 'ratio') { unit = '%'; currency = undefined; }
       } else if (op === '*' && scalar(a)) { unit = b.unit; currency = b.currency; }
       else if ((op === '*' || op === '/') && scalar(b)) { /* preserve numerator units */ }
       else if (op === '/' && same) { unit = currency = undefined; }
@@ -240,7 +263,7 @@ export function createLedger(spec) {
             if (d.zero === 'null') return null;
             fail('ZERO',at,'division by zero');
           }
-          const value = op === '/' ? m*t : 100n * (op === 'growth' ? m*t-n*u : m*t);
+          const value = op === '/' ? m*t : 100n * (growth ? m*t-n*u : m*t);
           return u < 0n ? [-value,-n*u] : [value,n*u];
         }};
     }
@@ -416,7 +439,8 @@ export function createLedger(spec) {
         if (row) add(acc,k,row[k],1);
       }
     }
-    const all = total(acc,size,p,state.total,new Set(dirty),stats);
+    const oldTotal = (size===0)===(rows.size===0) ? state.total : null;
+    const all = total(acc,size,p,oldTotal,new Set(dirty),stats);
     const target = replace ? new Map() : rows;
     for (const [id,row] of edits) if (row) target.set(id,row); else target.delete(id);
     return {rows:target,params:p,total:all,sums:acc,stats};
@@ -544,7 +568,7 @@ export function createLedger(spec) {
         return update(batch,s,'live');
       },
       request(id) {
-        ticket = {id:label(id,'request'),branch,generation,version,sourceVersion:current.version,serial:++sequence};
+        ticket = {id:label(id,'request'),branch,generation,version,sourceId:current.id,sourceVersion:current.version,serial:++sequence};
         return {...ticket};
       },
       receive(token,batch,next) {

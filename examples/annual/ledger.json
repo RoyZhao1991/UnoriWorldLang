@@ -35,7 +35,7 @@
     "profit": {"expr":["-","revenue","cost"],"scale":6},
     "delta": {"expr":["-","profit","baseProfit"],"scale":6},
     "margin": {"expr":["ratio","profit","revenue"],"scale":4,"aggregate":"formula","zero":"null"},
-    "growth": {"expr":["growth","profit","priorProfit"],"scale":4,"aggregate":"formula","zero":"null"}
+    "growth": {"expr":["yoy","profit","priorProfit"],"scale":4,"aggregate":"formula","zero":"null"}
   },
   "rows": [
     {"id":"EA","region":"东区","product":"A","priorRevenue":"400","priorCost":"250","revenue":"500","baseCost":"300"},

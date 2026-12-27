@@ -1,0 +1,3457 @@
+{
+  "test": "06-A1 F03",
+  "seed": 512340450,
+  "mode": "release offline",
+  "node": "v22.22.2",
+  "cpu": "Apple M4",
+  "tolerance": {
+    "amount": "0",
+    "percent": "0",
+    "barHeight": 0.02,
+    "minimumPaintedBar": 1
+  },
+  "basis": "round half-even per row per half, in fen. Aggregate amounts before dividing. Rates are percentage points.",
+  "declarations": {
+    "name": "经营预算",
+    "key": "id",
+    "source": {
+      "id": "annual-plan",
+      "version": 1,
+      "asOf": "2025-12-31T00:00:00Z"
+    },
+    "periods": {
+      "prior": [
+        "2025-01-01",
+        "2025-12-31"
+      ],
+      "budget": [
+        "2026-01-01",
+        "2026-12-31"
+      ]
+    },
+    "columns": {
+      "id": {
+        "type": "text"
+      },
+      "region": {
+        "type": "text"
+      },
+      "product": {
+        "type": "text"
+      },
+      "priorRevenue": {
+        "type": "decimal",
+        "unit": "万元",
+        "currency": "CNY",
+        "scale": 6,
+        "period": "prior",
+        "min": "0"
+      },
+      "priorCost": {
+        "type": "decimal",
+        "unit": "万元",
+        "currency": "CNY",
+        "scale": 6,
+        "period": "prior",
+        "min": "0"
+      },
+      "revenue": {
+        "type": "decimal",
+        "unit": "万元",
+        "currency": "CNY",
+        "scale": 6,
+        "period": "budget",
+        "min": "0"
+      },
+      "baseCost": {
+        "type": "decimal",
+        "unit": "万元",
+        "currency": "CNY",
+        "scale": 6,
+        "period": "budget",
+        "min": "0"
+      }
+    },
+    "params": {
+      "rise": {
+        "type": "percent",
+        "scale": 4,
+        "value": "0",
+        "min": "-100",
+        "max": "1000"
+      },
+      "settled": {
+        "type": "bool",
+        "value": false
+      },
+      "firstShare": {
+        "type": "percent",
+        "scale": 4,
+        "value": "40",
+        "min": "0",
+        "max": "100"
+      }
+    },
+    "formulas": {
+      "priorProfit": {
+        "expr": [
+          "-",
+          "priorRevenue",
+          "priorCost"
+        ],
+        "scale": 6
+      },
+      "baseProfit": {
+        "expr": [
+          "-",
+          "revenue",
+          "baseCost"
+        ],
+        "scale": 6
+      },
+      "h1Revenue": {
+        "expr": [
+          "share",
+          "revenue",
+          "firstShare"
+        ],
+        "scale": 6
+      },
+      "h2Revenue": {
+        "expr": [
+          "-",
+          "revenue",
+          "h1Revenue"
+        ],
+        "scale": 6
+      },
+      "h1Base": {
+        "expr": [
+          "share",
+          "baseCost",
+          "firstShare"
+        ],
+        "scale": 6
+      },
+      "h2Base": {
+        "expr": [
+          "-",
+          "baseCost",
+          "h1Base"
+        ],
+        "scale": 6
+      },
+      "h1Cost": {
+        "expr": [
+          "if",
+          "settled",
+          "h1Base",
+          [
+            "adjust",
+            "h1Base",
+            "rise"
+          ]
+        ],
+        "scale": 6
+      },
+      "h2Cost": {
+        "expr": [
+          "adjust",
+          "h2Base",
+          "rise"
+        ],
+        "scale": 6
+      },
+      "h1Profit": {
+        "expr": [
+          "-",
+          "h1Revenue",
+          "h1Cost"
+        ],
+        "scale": 6
+      },
+      "h2Profit": {
+        "expr": [
+          "-",
+          "h2Revenue",
+          "h2Cost"
+        ],
+        "scale": 6
+      },
+      "cost": {
+        "expr": [
+          "+",
+          "h1Cost",
+          "h2Cost"
+        ],
+        "scale": 6
+      },
+      "profit": {
+        "expr": [
+          "-",
+          "revenue",
+          "cost"
+        ],
+        "scale": 6
+      },
+      "delta": {
+        "expr": [
+          "-",
+          "profit",
+          "baseProfit"
+        ],
+        "scale": 6
+      },
+      "margin": {
+        "expr": [
+          "ratio",
+          "profit",
+          "revenue"
+        ],
+        "scale": 4,
+        "aggregate": "formula",
+        "zero": "null"
+      },
+      "growth": {
+        "expr": [
+          "yoy",
+          "profit",
+          "priorProfit"
+        ],
+        "scale": 4,
+        "aggregate": "formula",
+        "zero": "null"
+      }
+    },
+    "rows": [
+      {
+        "id": "EA",
+        "region": "东区",
+        "product": "A",
+        "priorRevenue": "400",
+        "priorCost": "250",
+        "revenue": "500",
+        "baseCost": "300"
+      },
+      {
+        "id": "EB",
+        "region": "东区",
+        "product": "B",
+        "priorRevenue": "300",
+        "priorCost": "200",
+        "revenue": "400",
+        "baseCost": "250"
+      },
+      {
+        "id": "WA",
+        "region": "西区",
+        "product": "A",
+        "priorRevenue": "300",
+        "priorCost": "200",
+        "revenue": "350",
+        "baseCost": "250"
+      },
+      {
+        "id": "WB",
+        "region": "西区",
+        "product": "B",
+        "priorRevenue": "200",
+        "priorCost": "150",
+        "revenue": "250",
+        "baseCost": "200"
+      }
+    ]
+  },
+  "substitutions": [
+    {
+      "rows": [
+        {
+          "id": "EA",
+          "region": "东区",
+          "product": "A",
+          "priorRevenue": "328.719039",
+          "priorCost": "483.626916",
+          "revenue": "983.232629",
+          "baseCost": "529.139238"
+        },
+        {
+          "id": "EB",
+          "region": "东区",
+          "product": "B",
+          "priorRevenue": "55.282509",
+          "priorCost": "470.902234",
+          "revenue": "969.196329",
+          "baseCost": "110.213317"
+        },
+        {
+          "id": "WA",
+          "region": "西区",
+          "product": "A",
+          "priorRevenue": "472.196245",
+          "priorCost": "430.480050",
+          "revenue": "798.709666",
+          "baseCost": "589.349483"
+        },
+        {
+          "id": "WB",
+          "region": "西区",
+          "product": "B",
+          "priorRevenue": "58.586265",
+          "priorCost": "197.116507",
+          "revenue": "200.105767",
+          "baseCost": "327.857470"
+        }
+      ],
+      "annual": {
+        "params": {
+          "rise": "10.7386",
+          "firstShare": "77.9536",
+          "settled": false
+        },
+        "source": {
+          "id": "annual-plan",
+          "version": 2,
+          "asOf": "2026-01-01T00:00:02Z",
+          "status": "live"
+        },
+        "expected": {
+          "priorRevenue": "914.784058",
+          "priorCost": "1582.125707",
+          "priorProfit": "-667.341649",
+          "revenue": "2951.244391",
+          "baseCost": "1556.559508",
+          "baseProfit": "1394.684883",
+          "h1Revenue": "2300.601248",
+          "h2Revenue": "650.643143",
+          "h1Base": "1213.394173",
+          "h2Base": "343.165335",
+          "h1Cost": "1343.695721",
+          "h2Cost": "380.016488",
+          "h1Profit": "956.905527",
+          "h2Profit": "270.626655",
+          "cost": "1723.712209",
+          "profit": "1227.532182",
+          "delta": "-167.152701",
+          "margin": "41.5937",
+          "growth": "-283.9436"
+        },
+        "observed": {
+          "priorRevenue": "914.784058",
+          "priorCost": "1582.125707",
+          "revenue": "2951.244391",
+          "baseCost": "1556.559508",
+          "priorProfit": "-667.341649",
+          "baseProfit": "1394.684883",
+          "h1Revenue": "2300.601248",
+          "h2Revenue": "650.643143",
+          "h1Base": "1213.394173",
+          "h2Base": "343.165335",
+          "h1Cost": "1343.695721",
+          "h2Cost": "380.016488",
+          "h1Profit": "956.905527",
+          "h2Profit": "270.626655",
+          "cost": "1723.712209",
+          "profit": "1227.532182",
+          "delta": "-167.152701",
+          "margin": "41.5937",
+          "growth": "-283.9436"
+        },
+        "labels": {
+          "revenue": "2951.244391",
+          "cost": "1723.712209",
+          "profit": "1227.532182"
+        },
+        "plot": [
+          [
+            "sales",
+            "914.784058",
+            "2951.244391"
+          ],
+          [
+            "outlay",
+            "1582.125707",
+            "1723.712209"
+          ],
+          [
+            "profit",
+            "-667.341649",
+            "1227.532182"
+          ]
+        ],
+        "tooltipMatched": true,
+        "differences": []
+      },
+      "axis": {
+        "ticks": [
+          [
+            -2000,
+            200.4
+          ],
+          [
+            0,
+            158.93333333333334
+          ],
+          [
+            2000,
+            117.46666666666667
+          ],
+          [
+            4000,
+            76
+          ]
+        ],
+        "bars": [
+          [
+            "914.784058",
+            18.966522802533348
+          ],
+          [
+            "2951.244391",
+            61.189133706733344
+          ],
+          [
+            "1582.125707",
+            32.80273965846666
+          ],
+          [
+            "1723.712209",
+            35.738299799933344
+          ],
+          [
+            "-667.341649",
+            13.836216855933344
+          ],
+          [
+            "1227.532182",
+            25.4508339068
+          ]
+        ],
+        "maxError": 1.4210854715202004e-14
+      },
+      "mid": {
+        "params": {
+          "rise": "10.7386",
+          "firstShare": "77.9536",
+          "settled": true
+        },
+        "source": {
+          "id": "annual-plan",
+          "version": 2,
+          "asOf": "2026-01-01T00:00:02Z",
+          "status": "live"
+        },
+        "expected": {
+          "priorRevenue": "914.784058",
+          "priorCost": "1582.125707",
+          "priorProfit": "-667.341649",
+          "revenue": "2951.244391",
+          "baseCost": "1556.559508",
+          "baseProfit": "1394.684883",
+          "h1Revenue": "2300.601248",
+          "h2Revenue": "650.643143",
+          "h1Base": "1213.394173",
+          "h2Base": "343.165335",
+          "h1Cost": "1213.394173",
+          "h2Cost": "380.016488",
+          "h1Profit": "1087.207075",
+          "h2Profit": "270.626655",
+          "cost": "1593.410661",
+          "profit": "1357.83373",
+          "delta": "-36.851153",
+          "margin": "46.0089",
+          "growth": "-303.4691"
+        },
+        "observed": {
+          "priorRevenue": "914.784058",
+          "priorCost": "1582.125707",
+          "revenue": "2951.244391",
+          "baseCost": "1556.559508",
+          "priorProfit": "-667.341649",
+          "baseProfit": "1394.684883",
+          "h1Revenue": "2300.601248",
+          "h2Revenue": "650.643143",
+          "h1Base": "1213.394173",
+          "h2Base": "343.165335",
+          "h1Cost": "1213.394173",
+          "h2Cost": "380.016488",
+          "h1Profit": "1087.207075",
+          "h2Profit": "270.626655",
+          "cost": "1593.410661",
+          "profit": "1357.83373",
+          "delta": "-36.851153",
+          "margin": "46.0089",
+          "growth": "-303.4691"
+        },
+        "labels": {
+          "remaining": "380.016488",
+          "profit": "1357.83373",
+          "delta": "-36.851153"
+        },
+        "plot": [
+          [
+            "baseProfit",
+            "1394.684883"
+          ],
+          [
+            "profit",
+            "1357.83373"
+          ]
+        ],
+        "tooltipMatched": true,
+        "differences": []
+      }
+    },
+    {
+      "rows": [
+        {
+          "id": "EA",
+          "region": "东区",
+          "product": "A",
+          "priorRevenue": "344.214566",
+          "priorCost": "98.921273",
+          "revenue": "267.627667",
+          "baseCost": "564.327562"
+        },
+        {
+          "id": "EB",
+          "region": "东区",
+          "product": "B",
+          "priorRevenue": "700.072615",
+          "priorCost": "84.430959",
+          "revenue": "374.549321",
+          "baseCost": "38.308991"
+        },
+        {
+          "id": "WA",
+          "region": "西区",
+          "product": "A",
+          "priorRevenue": "651.438998",
+          "priorCost": "313.876882",
+          "revenue": "123.620784",
+          "baseCost": "11.493134"
+        },
+        {
+          "id": "WB",
+          "region": "西区",
+          "product": "B",
+          "priorRevenue": "377.713937",
+          "priorCost": "246.494977",
+          "revenue": "863.447901",
+          "baseCost": "364.209764"
+        }
+      ],
+      "annual": {
+        "params": {
+          "rise": "18.3862",
+          "firstShare": "30.3300",
+          "settled": false
+        },
+        "source": {
+          "id": "annual-plan",
+          "version": 3,
+          "asOf": "2026-01-01T00:00:03Z",
+          "status": "live"
+        },
+        "expected": {
+          "priorRevenue": "2073.440116",
+          "priorCost": "743.724091",
+          "priorProfit": "1329.716025",
+          "revenue": "1629.245673",
+          "baseCost": "978.339451",
+          "baseProfit": "650.906222",
+          "h1Revenue": "494.150212",
+          "h2Revenue": "1135.095461",
+          "h1Base": "296.730356",
+          "h2Base": "681.609095",
+          "h1Cost": "351.287793",
+          "h2Cost": "806.931107",
+          "h1Profit": "142.862419",
+          "h2Profit": "328.164354",
+          "cost": "1158.2189",
+          "profit": "471.026773",
+          "delta": "-179.879449",
+          "margin": "28.9107",
+          "growth": "-64.5769"
+        },
+        "observed": {
+          "priorRevenue": "2073.440116",
+          "priorCost": "743.724091",
+          "revenue": "1629.245673",
+          "baseCost": "978.339451",
+          "priorProfit": "1329.716025",
+          "baseProfit": "650.906222",
+          "h1Revenue": "494.150212",
+          "h2Revenue": "1135.095461",
+          "h1Base": "296.730356",
+          "h2Base": "681.609095",
+          "h1Cost": "351.287793",
+          "h2Cost": "806.931107",
+          "h1Profit": "142.862419",
+          "h2Profit": "328.164354",
+          "cost": "1158.2189",
+          "profit": "471.026773",
+          "delta": "-179.879449",
+          "margin": "28.9107",
+          "growth": "-64.5769"
+        },
+        "labels": {
+          "revenue": "1629.245673",
+          "cost": "1158.2189",
+          "profit": "471.026773"
+        },
+        "plot": [
+          [
+            "sales",
+            "2073.440116",
+            "1629.245673"
+          ],
+          [
+            "outlay",
+            "743.724091",
+            "1158.2189"
+          ],
+          [
+            "profit",
+            "1329.716025",
+            "471.026773"
+          ]
+        ],
+        "tooltipMatched": true,
+        "differences": []
+      },
+      "mid": {
+        "params": {
+          "rise": "18.3862",
+          "firstShare": "30.3300",
+          "settled": true
+        },
+        "source": {
+          "id": "annual-plan",
+          "version": 3,
+          "asOf": "2026-01-01T00:00:03Z",
+          "status": "live"
+        },
+        "expected": {
+          "priorRevenue": "2073.440116",
+          "priorCost": "743.724091",
+          "priorProfit": "1329.716025",
+          "revenue": "1629.245673",
+          "baseCost": "978.339451",
+          "baseProfit": "650.906222",
+          "h1Revenue": "494.150212",
+          "h2Revenue": "1135.095461",
+          "h1Base": "296.730356",
+          "h2Base": "681.609095",
+          "h1Cost": "296.730356",
+          "h2Cost": "806.931107",
+          "h1Profit": "197.419856",
+          "h2Profit": "328.164354",
+          "cost": "1103.661463",
+          "profit": "525.58421",
+          "delta": "-125.322012",
+          "margin": "32.2594",
+          "growth": "-60.474"
+        },
+        "observed": {
+          "priorRevenue": "2073.440116",
+          "priorCost": "743.724091",
+          "revenue": "1629.245673",
+          "baseCost": "978.339451",
+          "priorProfit": "1329.716025",
+          "baseProfit": "650.906222",
+          "h1Revenue": "494.150212",
+          "h2Revenue": "1135.095461",
+          "h1Base": "296.730356",
+          "h2Base": "681.609095",
+          "h1Cost": "296.730356",
+          "h2Cost": "806.931107",
+          "h1Profit": "197.419856",
+          "h2Profit": "328.164354",
+          "cost": "1103.661463",
+          "profit": "525.58421",
+          "delta": "-125.322012",
+          "margin": "32.2594",
+          "growth": "-60.474"
+        },
+        "labels": {
+          "remaining": "806.931107",
+          "profit": "525.58421",
+          "delta": "-125.322012"
+        },
+        "plot": [
+          [
+            "baseProfit",
+            "650.906222"
+          ],
+          [
+            "profit",
+            "525.58421"
+          ]
+        ],
+        "tooltipMatched": true,
+        "differences": []
+      }
+    },
+    {
+      "rows": [
+        {
+          "id": "EA",
+          "region": "东区",
+          "product": "A",
+          "priorRevenue": "385.045338",
+          "priorCost": "143.904022",
+          "revenue": "994.927867",
+          "baseCost": "357.430466"
+        },
+        {
+          "id": "EB",
+          "region": "东区",
+          "product": "B",
+          "priorRevenue": "111.706736",
+          "priorCost": "473.599656",
+          "revenue": "337.658267",
+          "baseCost": "398.381144"
+        },
+        {
+          "id": "WA",
+          "region": "西区",
+          "product": "A",
+          "priorRevenue": "47.126440",
+          "priorCost": "20.023957",
+          "revenue": "643.275698",
+          "baseCost": "267.048476"
+        },
+        {
+          "id": "WB",
+          "region": "西区",
+          "product": "B",
+          "priorRevenue": "531.739508",
+          "priorCost": "238.880984",
+          "revenue": "686.572007",
+          "baseCost": "435.703534"
+        }
+      ],
+      "annual": {
+        "params": {
+          "rise": "15.7346",
+          "firstShare": "13.1895",
+          "settled": false
+        },
+        "source": {
+          "id": "annual-plan",
+          "version": 4,
+          "asOf": "2026-01-01T00:00:04Z",
+          "status": "live"
+        },
+        "expected": {
+          "priorRevenue": "1075.618022",
+          "priorCost": "876.408619",
+          "priorProfit": "199.209403",
+          "revenue": "2662.433839",
+          "baseCost": "1458.56362",
+          "baseProfit": "1203.870219",
+          "h1Revenue": "351.161711",
+          "h2Revenue": "2311.272128",
+          "h1Base": "192.377249",
+          "h2Base": "1266.186371",
+          "h1Cost": "222.647039",
+          "h2Cost": "1465.415732",
+          "h1Profit": "128.514672",
+          "h2Profit": "845.856396",
+          "cost": "1688.062771",
+          "profit": "974.371068",
+          "delta": "-229.499151",
+          "margin": "36.597",
+          "growth": "389.119"
+        },
+        "observed": {
+          "priorRevenue": "1075.618022",
+          "priorCost": "876.408619",
+          "revenue": "2662.433839",
+          "baseCost": "1458.56362",
+          "priorProfit": "199.209403",
+          "baseProfit": "1203.870219",
+          "h1Revenue": "351.161711",
+          "h2Revenue": "2311.272128",
+          "h1Base": "192.377249",
+          "h2Base": "1266.186371",
+          "h1Cost": "222.647039",
+          "h2Cost": "1465.415732",
+          "h1Profit": "128.514672",
+          "h2Profit": "845.856396",
+          "cost": "1688.062771",
+          "profit": "974.371068",
+          "delta": "-229.499151",
+          "margin": "36.597",
+          "growth": "389.119"
+        },
+        "labels": {
+          "revenue": "2662.433839",
+          "cost": "1688.062771",
+          "profit": "974.371068"
+        },
+        "plot": [
+          [
+            "sales",
+            "1075.618022",
+            "2662.433839"
+          ],
+          [
+            "outlay",
+            "876.408619",
+            "1688.062771"
+          ],
+          [
+            "profit",
+            "199.209403",
+            "974.371068"
+          ]
+        ],
+        "tooltipMatched": true,
+        "differences": []
+      },
+      "mid": {
+        "params": {
+          "rise": "15.7346",
+          "firstShare": "13.1895",
+          "settled": true
+        },
+        "source": {
+          "id": "annual-plan",
+          "version": 4,
+          "asOf": "2026-01-01T00:00:04Z",
+          "status": "live"
+        },
+        "expected": {
+          "priorRevenue": "1075.618022",
+          "priorCost": "876.408619",
+          "priorProfit": "199.209403",
+          "revenue": "2662.433839",
+          "baseCost": "1458.56362",
+          "baseProfit": "1203.870219",
+          "h1Revenue": "351.161711",
+          "h2Revenue": "2311.272128",
+          "h1Base": "192.377249",
+          "h2Base": "1266.186371",
+          "h1Cost": "192.377249",
+          "h2Cost": "1465.415732",
+          "h1Profit": "158.784462",
+          "h2Profit": "845.856396",
+          "cost": "1657.792981",
+          "profit": "1004.640858",
+          "delta": "-199.229361",
+          "margin": "37.7339",
+          "growth": "404.314"
+        },
+        "observed": {
+          "priorRevenue": "1075.618022",
+          "priorCost": "876.408619",
+          "revenue": "2662.433839",
+          "baseCost": "1458.56362",
+          "priorProfit": "199.209403",
+          "baseProfit": "1203.870219",
+          "h1Revenue": "351.161711",
+          "h2Revenue": "2311.272128",
+          "h1Base": "192.377249",
+          "h2Base": "1266.186371",
+          "h1Cost": "192.377249",
+          "h2Cost": "1465.415732",
+          "h1Profit": "158.784462",
+          "h2Profit": "845.856396",
+          "cost": "1657.792981",
+          "profit": "1004.640858",
+          "delta": "-199.229361",
+          "margin": "37.7339",
+          "growth": "404.314"
+        },
+        "labels": {
+          "remaining": "1465.415732",
+          "profit": "1004.640858",
+          "delta": "-199.229361"
+        },
+        "plot": [
+          [
+            "baseProfit",
+            "1203.870219"
+          ],
+          [
+            "profit",
+            "1004.640858"
+          ]
+        ],
+        "tooltipMatched": true,
+        "differences": []
+      }
+    },
+    {
+      "rows": [
+        {
+          "id": "EA",
+          "region": "东区",
+          "product": "A",
+          "priorRevenue": "161.227777",
+          "priorCost": "306.290074",
+          "revenue": "953.239002",
+          "baseCost": "157.291445"
+        },
+        {
+          "id": "EB",
+          "region": "东区",
+          "product": "B",
+          "priorRevenue": "523.942941",
+          "priorCost": "8.646394",
+          "revenue": "431.147903",
+          "baseCost": "500.527165"
+        },
+        {
+          "id": "WA",
+          "region": "西区",
+          "product": "A",
+          "priorRevenue": "97.460229",
+          "priorCost": "389.820688",
+          "revenue": "872.276874",
+          "baseCost": "271.411858"
+        },
+        {
+          "id": "WB",
+          "region": "西区",
+          "product": "B",
+          "priorRevenue": "34.298744",
+          "priorCost": "32.742256",
+          "revenue": "189.853220",
+          "baseCost": "502.323123"
+        }
+      ],
+      "annual": {
+        "params": {
+          "rise": "23.5462",
+          "firstShare": "36.0824",
+          "settled": false
+        },
+        "source": {
+          "id": "annual-plan",
+          "version": 5,
+          "asOf": "2026-01-01T00:00:05Z",
+          "status": "live"
+        },
+        "expected": {
+          "priorRevenue": "816.929691",
+          "priorCost": "737.499412",
+          "priorProfit": "79.430279",
+          "revenue": "2446.516999",
+          "baseCost": "1431.553591",
+          "baseProfit": "1014.963408",
+          "h1Revenue": "882.76205",
+          "h2Revenue": "1563.754949",
+          "h1Base": "516.538893",
+          "h2Base": "915.014698",
+          "h1Cost": "638.164175",
+          "h2Cost": "1130.465889",
+          "h1Profit": "244.597875",
+          "h2Profit": "433.28906",
+          "cost": "1768.630064",
+          "profit": "677.886935",
+          "delta": "-337.076473",
+          "margin": "27.7082",
+          "growth": "753.4364"
+        },
+        "observed": {
+          "priorRevenue": "816.929691",
+          "priorCost": "737.499412",
+          "revenue": "2446.516999",
+          "baseCost": "1431.553591",
+          "priorProfit": "79.430279",
+          "baseProfit": "1014.963408",
+          "h1Revenue": "882.76205",
+          "h2Revenue": "1563.754949",
+          "h1Base": "516.538893",
+          "h2Base": "915.014698",
+          "h1Cost": "638.164175",
+          "h2Cost": "1130.465889",
+          "h1Profit": "244.597875",
+          "h2Profit": "433.28906",
+          "cost": "1768.630064",
+          "profit": "677.886935",
+          "delta": "-337.076473",
+          "margin": "27.7082",
+          "growth": "753.4364"
+        },
+        "labels": {
+          "revenue": "2446.516999",
+          "cost": "1768.630064",
+          "profit": "677.886935"
+        },
+        "plot": [
+          [
+            "sales",
+            "816.929691",
+            "2446.516999"
+          ],
+          [
+            "outlay",
+            "737.499412",
+            "1768.630064"
+          ],
+          [
+            "profit",
+            "79.430279",
+            "677.886935"
+          ]
+        ],
+        "tooltipMatched": true,
+        "differences": []
+      },
+      "mid": {
+        "params": {
+          "rise": "23.5462",
+          "firstShare": "36.0824",
+          "settled": true
+        },
+        "source": {
+          "id": "annual-plan",
+          "version": 5,
+          "asOf": "2026-01-01T00:00:05Z",
+          "status": "live"
+        },
+        "expected": {
+          "priorRevenue": "816.929691",
+          "priorCost": "737.499412",
+          "priorProfit": "79.430279",
+          "revenue": "2446.516999",
+          "baseCost": "1431.553591",
+          "baseProfit": "1014.963408",
+          "h1Revenue": "882.76205",
+          "h2Revenue": "1563.754949",
+          "h1Base": "516.538893",
+          "h2Base": "915.014698",
+          "h1Cost": "516.538893",
+          "h2Cost": "1130.465889",
+          "h1Profit": "366.223157",
+          "h2Profit": "433.28906",
+          "cost": "1647.004782",
+          "profit": "799.512217",
+          "delta": "-215.451191",
+          "margin": "32.6796",
+          "growth": "906.5585"
+        },
+        "observed": {
+          "priorRevenue": "816.929691",
+          "priorCost": "737.499412",
+          "revenue": "2446.516999",
+          "baseCost": "1431.553591",
+          "priorProfit": "79.430279",
+          "baseProfit": "1014.963408",
+          "h1Revenue": "882.76205",
+          "h2Revenue": "1563.754949",
+          "h1Base": "516.538893",
+          "h2Base": "915.014698",
+          "h1Cost": "516.538893",
+          "h2Cost": "1130.465889",
+          "h1Profit": "366.223157",
+          "h2Profit": "433.28906",
+          "cost": "1647.004782",
+          "profit": "799.512217",
+          "delta": "-215.451191",
+          "margin": "32.6796",
+          "growth": "906.5585"
+        },
+        "labels": {
+          "remaining": "1130.465889",
+          "profit": "799.512217",
+          "delta": "-215.451191"
+        },
+        "plot": [
+          [
+            "baseProfit",
+            "1014.963408"
+          ],
+          [
+            "profit",
+            "799.512217"
+          ]
+        ],
+        "tooltipMatched": true,
+        "differences": []
+      }
+    },
+    {
+      "rows": [
+        {
+          "id": "EA",
+          "region": "东区",
+          "product": "A",
+          "priorRevenue": "25.616911",
+          "priorCost": "269.220413",
+          "revenue": "426.469616",
+          "baseCost": "220.424515"
+        },
+        {
+          "id": "EB",
+          "region": "东区",
+          "product": "B",
+          "priorRevenue": "725.324767",
+          "priorCost": "394.919298",
+          "revenue": "324.196637",
+          "baseCost": "88.123528"
+        },
+        {
+          "id": "WA",
+          "region": "西区",
+          "product": "A",
+          "priorRevenue": "199.963270",
+          "priorCost": "144.256358",
+          "revenue": "757.988935",
+          "baseCost": "572.451469"
+        },
+        {
+          "id": "WB",
+          "region": "西区",
+          "product": "B",
+          "priorRevenue": "36.883918",
+          "priorCost": "114.396749",
+          "revenue": "296.069777",
+          "baseCost": "367.884372"
+        }
+      ],
+      "annual": {
+        "params": {
+          "rise": "13.0123",
+          "firstShare": "43.5793",
+          "settled": false
+        },
+        "source": {
+          "id": "annual-plan",
+          "version": 6,
+          "asOf": "2026-01-01T00:00:06Z",
+          "status": "live"
+        },
+        "expected": {
+          "priorRevenue": "987.788866",
+          "priorCost": "922.792818",
+          "priorProfit": "64.996048",
+          "revenue": "1804.724965",
+          "baseCost": "1248.883884",
+          "baseProfit": "555.841081",
+          "h1Revenue": "786.486506",
+          "h2Revenue": "1018.238459",
+          "h1Base": "544.254855",
+          "h2Base": "704.629029",
+          "h1Cost": "615.074929",
+          "h2Cost": "796.317472",
+          "h1Profit": "171.411577",
+          "h2Profit": "221.920987",
+          "cost": "1411.392401",
+          "profit": "393.332564",
+          "delta": "-162.508517",
+          "margin": "21.7946",
+          "growth": "505.1638"
+        },
+        "observed": {
+          "priorRevenue": "987.788866",
+          "priorCost": "922.792818",
+          "revenue": "1804.724965",
+          "baseCost": "1248.883884",
+          "priorProfit": "64.996048",
+          "baseProfit": "555.841081",
+          "h1Revenue": "786.486506",
+          "h2Revenue": "1018.238459",
+          "h1Base": "544.254855",
+          "h2Base": "704.629029",
+          "h1Cost": "615.074929",
+          "h2Cost": "796.317472",
+          "h1Profit": "171.411577",
+          "h2Profit": "221.920987",
+          "cost": "1411.392401",
+          "profit": "393.332564",
+          "delta": "-162.508517",
+          "margin": "21.7946",
+          "growth": "505.1638"
+        },
+        "labels": {
+          "revenue": "1804.724965",
+          "cost": "1411.392401",
+          "profit": "393.332564"
+        },
+        "plot": [
+          [
+            "sales",
+            "987.788866",
+            "1804.724965"
+          ],
+          [
+            "outlay",
+            "922.792818",
+            "1411.392401"
+          ],
+          [
+            "profit",
+            "64.996048",
+            "393.332564"
+          ]
+        ],
+        "tooltipMatched": true,
+        "differences": []
+      },
+      "mid": {
+        "params": {
+          "rise": "13.0123",
+          "firstShare": "43.5793",
+          "settled": true
+        },
+        "source": {
+          "id": "annual-plan",
+          "version": 6,
+          "asOf": "2026-01-01T00:00:06Z",
+          "status": "live"
+        },
+        "expected": {
+          "priorRevenue": "987.788866",
+          "priorCost": "922.792818",
+          "priorProfit": "64.996048",
+          "revenue": "1804.724965",
+          "baseCost": "1248.883884",
+          "baseProfit": "555.841081",
+          "h1Revenue": "786.486506",
+          "h2Revenue": "1018.238459",
+          "h1Base": "544.254855",
+          "h2Base": "704.629029",
+          "h1Cost": "544.254855",
+          "h2Cost": "796.317472",
+          "h1Profit": "242.231651",
+          "h2Profit": "221.920987",
+          "cost": "1340.572327",
+          "profit": "464.152638",
+          "delta": "-91.688443",
+          "margin": "25.7187",
+          "growth": "614.1244"
+        },
+        "observed": {
+          "priorRevenue": "987.788866",
+          "priorCost": "922.792818",
+          "revenue": "1804.724965",
+          "baseCost": "1248.883884",
+          "priorProfit": "64.996048",
+          "baseProfit": "555.841081",
+          "h1Revenue": "786.486506",
+          "h2Revenue": "1018.238459",
+          "h1Base": "544.254855",
+          "h2Base": "704.629029",
+          "h1Cost": "544.254855",
+          "h2Cost": "796.317472",
+          "h1Profit": "242.231651",
+          "h2Profit": "221.920987",
+          "cost": "1340.572327",
+          "profit": "464.152638",
+          "delta": "-91.688443",
+          "margin": "25.7187",
+          "growth": "614.1244"
+        },
+        "labels": {
+          "remaining": "796.317472",
+          "profit": "464.152638",
+          "delta": "-91.688443"
+        },
+        "plot": [
+          [
+            "baseProfit",
+            "555.841081"
+          ],
+          [
+            "profit",
+            "464.152638"
+          ]
+        ],
+        "tooltipMatched": true,
+        "differences": []
+      }
+    },
+    {
+      "rows": [
+        {
+          "id": "EA",
+          "region": "东区",
+          "product": "A",
+          "priorRevenue": "546.692498",
+          "priorCost": "67.523692",
+          "revenue": "493.172105",
+          "baseCost": "451.297133"
+        },
+        {
+          "id": "EB",
+          "region": "东区",
+          "product": "B",
+          "priorRevenue": "572.527128",
+          "priorCost": "350.247939",
+          "revenue": "674.091474",
+          "baseCost": "231.251668"
+        },
+        {
+          "id": "WA",
+          "region": "西区",
+          "product": "A",
+          "priorRevenue": "130.757916",
+          "priorCost": "215.906140",
+          "revenue": "414.914009",
+          "baseCost": "597.653213"
+        },
+        {
+          "id": "WB",
+          "region": "西区",
+          "product": "B",
+          "priorRevenue": "497.136571",
+          "priorCost": "18.105053",
+          "revenue": "912.828076",
+          "baseCost": "535.791060"
+        }
+      ],
+      "annual": {
+        "params": {
+          "rise": "13.7128",
+          "firstShare": "17.7322",
+          "settled": false
+        },
+        "source": {
+          "id": "annual-plan",
+          "version": 7,
+          "asOf": "2026-01-01T00:00:07Z",
+          "status": "live"
+        },
+        "expected": {
+          "priorRevenue": "1747.114113",
+          "priorCost": "651.782824",
+          "priorProfit": "1095.331289",
+          "revenue": "2495.005664",
+          "baseCost": "1815.993074",
+          "baseProfit": "679.01259",
+          "h1Revenue": "442.419394",
+          "h2Revenue": "2052.58627",
+          "h1Base": "322.015523",
+          "h2Base": "1493.977551",
+          "h1Cost": "366.172868",
+          "h2Cost": "1698.843704",
+          "h1Profit": "76.246526",
+          "h2Profit": "353.742566",
+          "cost": "2065.016572",
+          "profit": "429.989092",
+          "delta": "-249.023498",
+          "margin": "17.234",
+          "growth": "-60.7435"
+        },
+        "observed": {
+          "priorRevenue": "1747.114113",
+          "priorCost": "651.782824",
+          "revenue": "2495.005664",
+          "baseCost": "1815.993074",
+          "priorProfit": "1095.331289",
+          "baseProfit": "679.01259",
+          "h1Revenue": "442.419394",
+          "h2Revenue": "2052.58627",
+          "h1Base": "322.015523",
+          "h2Base": "1493.977551",
+          "h1Cost": "366.172868",
+          "h2Cost": "1698.843704",
+          "h1Profit": "76.246526",
+          "h2Profit": "353.742566",
+          "cost": "2065.016572",
+          "profit": "429.989092",
+          "delta": "-249.023498",
+          "margin": "17.234",
+          "growth": "-60.7435"
+        },
+        "labels": {
+          "revenue": "2495.005664",
+          "cost": "2065.016572",
+          "profit": "429.989092"
+        },
+        "plot": [
+          [
+            "sales",
+            "1747.114113",
+            "2495.005664"
+          ],
+          [
+            "outlay",
+            "651.782824",
+            "2065.016572"
+          ],
+          [
+            "profit",
+            "1095.331289",
+            "429.989092"
+          ]
+        ],
+        "tooltipMatched": true,
+        "differences": []
+      },
+      "mid": {
+        "params": {
+          "rise": "13.7128",
+          "firstShare": "17.7322",
+          "settled": true
+        },
+        "source": {
+          "id": "annual-plan",
+          "version": 7,
+          "asOf": "2026-01-01T00:00:07Z",
+          "status": "live"
+        },
+        "expected": {
+          "priorRevenue": "1747.114113",
+          "priorCost": "651.782824",
+          "priorProfit": "1095.331289",
+          "revenue": "2495.005664",
+          "baseCost": "1815.993074",
+          "baseProfit": "679.01259",
+          "h1Revenue": "442.419394",
+          "h2Revenue": "2052.58627",
+          "h1Base": "322.015523",
+          "h2Base": "1493.977551",
+          "h1Cost": "322.015523",
+          "h2Cost": "1698.843704",
+          "h1Profit": "120.403871",
+          "h2Profit": "353.742566",
+          "cost": "2020.859227",
+          "profit": "474.146437",
+          "delta": "-204.866153",
+          "margin": "19.0038",
+          "growth": "-56.7121"
+        },
+        "observed": {
+          "priorRevenue": "1747.114113",
+          "priorCost": "651.782824",
+          "revenue": "2495.005664",
+          "baseCost": "1815.993074",
+          "priorProfit": "1095.331289",
+          "baseProfit": "679.01259",
+          "h1Revenue": "442.419394",
+          "h2Revenue": "2052.58627",
+          "h1Base": "322.015523",
+          "h2Base": "1493.977551",
+          "h1Cost": "322.015523",
+          "h2Cost": "1698.843704",
+          "h1Profit": "120.403871",
+          "h2Profit": "353.742566",
+          "cost": "2020.859227",
+          "profit": "474.146437",
+          "delta": "-204.866153",
+          "margin": "19.0038",
+          "growth": "-56.7121"
+        },
+        "labels": {
+          "remaining": "1698.843704",
+          "profit": "474.146437",
+          "delta": "-204.866153"
+        },
+        "plot": [
+          [
+            "baseProfit",
+            "679.01259"
+          ],
+          [
+            "profit",
+            "474.146437"
+          ]
+        ],
+        "tooltipMatched": true,
+        "differences": []
+      }
+    },
+    {
+      "rows": [
+        {
+          "id": "EA",
+          "region": "东区",
+          "product": "A",
+          "priorRevenue": "574.745184",
+          "priorCost": "420.388987",
+          "revenue": "252.885728",
+          "baseCost": "357.962614"
+        },
+        {
+          "id": "EB",
+          "region": "东区",
+          "product": "B",
+          "priorRevenue": "703.500089",
+          "priorCost": "396.384511",
+          "revenue": "135.667773",
+          "baseCost": "110.201592"
+        },
+        {
+          "id": "WA",
+          "region": "西区",
+          "product": "A",
+          "priorRevenue": "170.698253",
+          "priorCost": "237.517224",
+          "revenue": "151.423882",
+          "baseCost": "299.564440"
+        },
+        {
+          "id": "WB",
+          "region": "西区",
+          "product": "B",
+          "priorRevenue": "176.209187",
+          "priorCost": "238.226382",
+          "revenue": "1093.749628",
+          "baseCost": "458.107034"
+        }
+      ],
+      "annual": {
+        "params": {
+          "rise": "1.8535",
+          "firstShare": "28.3319",
+          "settled": false
+        },
+        "source": {
+          "id": "annual-plan",
+          "version": 8,
+          "asOf": "2026-01-01T00:00:08Z",
+          "status": "live"
+        },
+        "expected": {
+          "priorRevenue": "1625.152713",
+          "priorCost": "1292.517104",
+          "priorProfit": "332.635609",
+          "revenue": "1633.727011",
+          "baseCost": "1225.83568",
+          "baseProfit": "407.891331",
+          "h1Revenue": "462.865904",
+          "h2Revenue": "1170.861107",
+          "h1Base": "347.30254",
+          "h2Base": "878.53314",
+          "h1Cost": "353.739793",
+          "h2Cost": "894.816752",
+          "h1Profit": "109.126111",
+          "h2Profit": "276.044355",
+          "cost": "1248.556545",
+          "profit": "385.170466",
+          "delta": "-22.720865",
+          "margin": "23.5762",
+          "growth": "15.7935"
+        },
+        "observed": {
+          "priorRevenue": "1625.152713",
+          "priorCost": "1292.517104",
+          "revenue": "1633.727011",
+          "baseCost": "1225.83568",
+          "priorProfit": "332.635609",
+          "baseProfit": "407.891331",
+          "h1Revenue": "462.865904",
+          "h2Revenue": "1170.861107",
+          "h1Base": "347.30254",
+          "h2Base": "878.53314",
+          "h1Cost": "353.739793",
+          "h2Cost": "894.816752",
+          "h1Profit": "109.126111",
+          "h2Profit": "276.044355",
+          "cost": "1248.556545",
+          "profit": "385.170466",
+          "delta": "-22.720865",
+          "margin": "23.5762",
+          "growth": "15.7935"
+        },
+        "labels": {
+          "revenue": "1633.727011",
+          "cost": "1248.556545",
+          "profit": "385.170466"
+        },
+        "plot": [
+          [
+            "sales",
+            "1625.152713",
+            "1633.727011"
+          ],
+          [
+            "outlay",
+            "1292.517104",
+            "1248.556545"
+          ],
+          [
+            "profit",
+            "332.635609",
+            "385.170466"
+          ]
+        ],
+        "tooltipMatched": true,
+        "differences": []
+      },
+      "mid": {
+        "params": {
+          "rise": "1.8535",
+          "firstShare": "28.3319",
+          "settled": true
+        },
+        "source": {
+          "id": "annual-plan",
+          "version": 8,
+          "asOf": "2026-01-01T00:00:08Z",
+          "status": "live"
+        },
+        "expected": {
+          "priorRevenue": "1625.152713",
+          "priorCost": "1292.517104",
+          "priorProfit": "332.635609",
+          "revenue": "1633.727011",
+          "baseCost": "1225.83568",
+          "baseProfit": "407.891331",
+          "h1Revenue": "462.865904",
+          "h2Revenue": "1170.861107",
+          "h1Base": "347.30254",
+          "h2Base": "878.53314",
+          "h1Cost": "347.30254",
+          "h2Cost": "894.816752",
+          "h1Profit": "115.563364",
+          "h2Profit": "276.044355",
+          "cost": "1242.119292",
+          "profit": "391.607719",
+          "delta": "-16.283612",
+          "margin": "23.9702",
+          "growth": "17.7287"
+        },
+        "observed": {
+          "priorRevenue": "1625.152713",
+          "priorCost": "1292.517104",
+          "revenue": "1633.727011",
+          "baseCost": "1225.83568",
+          "priorProfit": "332.635609",
+          "baseProfit": "407.891331",
+          "h1Revenue": "462.865904",
+          "h2Revenue": "1170.861107",
+          "h1Base": "347.30254",
+          "h2Base": "878.53314",
+          "h1Cost": "347.30254",
+          "h2Cost": "894.816752",
+          "h1Profit": "115.563364",
+          "h2Profit": "276.044355",
+          "cost": "1242.119292",
+          "profit": "391.607719",
+          "delta": "-16.283612",
+          "margin": "23.9702",
+          "growth": "17.7287"
+        },
+        "labels": {
+          "remaining": "894.816752",
+          "profit": "391.607719",
+          "delta": "-16.283612"
+        },
+        "plot": [
+          [
+            "baseProfit",
+            "407.891331"
+          ],
+          [
+            "profit",
+            "391.607719"
+          ]
+        ],
+        "tooltipMatched": true,
+        "differences": []
+      }
+    },
+    {
+      "rows": [
+        {
+          "id": "EA",
+          "region": "东区",
+          "product": "A",
+          "priorRevenue": "207.541138",
+          "priorCost": "92.435558",
+          "revenue": "368.649899",
+          "baseCost": "291.676578"
+        },
+        {
+          "id": "EB",
+          "region": "东区",
+          "product": "B",
+          "priorRevenue": "639.955433",
+          "priorCost": "106.337293",
+          "revenue": "796.301056",
+          "baseCost": "276.488191"
+        },
+        {
+          "id": "WA",
+          "region": "西区",
+          "product": "A",
+          "priorRevenue": "570.844466",
+          "priorCost": "108.247301",
+          "revenue": "567.565089",
+          "baseCost": "117.918242"
+        },
+        {
+          "id": "WB",
+          "region": "西区",
+          "product": "B",
+          "priorRevenue": "417.244285",
+          "priorCost": "33.110895",
+          "revenue": "786.336478",
+          "baseCost": "130.761527"
+        }
+      ],
+      "annual": {
+        "params": {
+          "rise": "16.0510",
+          "firstShare": "78.9874",
+          "settled": false
+        },
+        "source": {
+          "id": "annual-plan",
+          "version": 9,
+          "asOf": "2026-01-01T00:00:09Z",
+          "status": "live"
+        },
+        "expected": {
+          "priorRevenue": "1835.585322",
+          "priorCost": "340.131047",
+          "priorProfit": "1495.454275",
+          "revenue": "2518.852522",
+          "baseCost": "816.844538",
+          "baseProfit": "1702.007984",
+          "h1Revenue": "1989.576116",
+          "h2Revenue": "529.276406",
+          "h1Base": "645.204261",
+          "h2Base": "171.640277",
+          "h1Cost": "748.765997",
+          "h2Cost": "199.190258",
+          "h1Profit": "1240.810119",
+          "h2Profit": "330.086148",
+          "cost": "947.956255",
+          "profit": "1570.896267",
+          "delta": "-131.111717",
+          "margin": "62.3656",
+          "growth": "5.0448"
+        },
+        "observed": {
+          "priorRevenue": "1835.585322",
+          "priorCost": "340.131047",
+          "revenue": "2518.852522",
+          "baseCost": "816.844538",
+          "priorProfit": "1495.454275",
+          "baseProfit": "1702.007984",
+          "h1Revenue": "1989.576116",
+          "h2Revenue": "529.276406",
+          "h1Base": "645.204261",
+          "h2Base": "171.640277",
+          "h1Cost": "748.765997",
+          "h2Cost": "199.190258",
+          "h1Profit": "1240.810119",
+          "h2Profit": "330.086148",
+          "cost": "947.956255",
+          "profit": "1570.896267",
+          "delta": "-131.111717",
+          "margin": "62.3656",
+          "growth": "5.0448"
+        },
+        "labels": {
+          "revenue": "2518.852522",
+          "cost": "947.956255",
+          "profit": "1570.896267"
+        },
+        "plot": [
+          [
+            "sales",
+            "1835.585322",
+            "2518.852522"
+          ],
+          [
+            "outlay",
+            "340.131047",
+            "947.956255"
+          ],
+          [
+            "profit",
+            "1495.454275",
+            "1570.896267"
+          ]
+        ],
+        "tooltipMatched": true,
+        "differences": []
+      },
+      "mid": {
+        "params": {
+          "rise": "16.0510",
+          "firstShare": "78.9874",
+          "settled": true
+        },
+        "source": {
+          "id": "annual-plan",
+          "version": 9,
+          "asOf": "2026-01-01T00:00:09Z",
+          "status": "live"
+        },
+        "expected": {
+          "priorRevenue": "1835.585322",
+          "priorCost": "340.131047",
+          "priorProfit": "1495.454275",
+          "revenue": "2518.852522",
+          "baseCost": "816.844538",
+          "baseProfit": "1702.007984",
+          "h1Revenue": "1989.576116",
+          "h2Revenue": "529.276406",
+          "h1Base": "645.204261",
+          "h2Base": "171.640277",
+          "h1Cost": "645.204261",
+          "h2Cost": "199.190258",
+          "h1Profit": "1344.371855",
+          "h2Profit": "330.086148",
+          "cost": "844.394519",
+          "profit": "1674.458003",
+          "delta": "-27.549981",
+          "margin": "66.477",
+          "growth": "11.9699"
+        },
+        "observed": {
+          "priorRevenue": "1835.585322",
+          "priorCost": "340.131047",
+          "revenue": "2518.852522",
+          "baseCost": "816.844538",
+          "priorProfit": "1495.454275",
+          "baseProfit": "1702.007984",
+          "h1Revenue": "1989.576116",
+          "h2Revenue": "529.276406",
+          "h1Base": "645.204261",
+          "h2Base": "171.640277",
+          "h1Cost": "645.204261",
+          "h2Cost": "199.190258",
+          "h1Profit": "1344.371855",
+          "h2Profit": "330.086148",
+          "cost": "844.394519",
+          "profit": "1674.458003",
+          "delta": "-27.549981",
+          "margin": "66.477",
+          "growth": "11.9699"
+        },
+        "labels": {
+          "remaining": "199.190258",
+          "profit": "1674.458003",
+          "delta": "-27.549981"
+        },
+        "plot": [
+          [
+            "baseProfit",
+            "1702.007984"
+          ],
+          [
+            "profit",
+            "1674.458003"
+          ]
+        ],
+        "tooltipMatched": true,
+        "differences": []
+      }
+    },
+    {
+      "rows": [
+        {
+          "id": "EA",
+          "region": "东区",
+          "product": "A",
+          "priorRevenue": "491.983538",
+          "priorCost": "295.061545",
+          "revenue": "221.236725",
+          "baseCost": "355.907671"
+        },
+        {
+          "id": "EB",
+          "region": "东区",
+          "product": "B",
+          "priorRevenue": "239.065205",
+          "priorCost": "204.482110",
+          "revenue": "369.152860",
+          "baseCost": "409.791075"
+        },
+        {
+          "id": "WA",
+          "region": "西区",
+          "product": "A",
+          "priorRevenue": "201.817623",
+          "priorCost": "190.808089",
+          "revenue": "232.016122",
+          "baseCost": "248.830383"
+        },
+        {
+          "id": "WB",
+          "region": "西区",
+          "product": "B",
+          "priorRevenue": "645.878955",
+          "priorCost": "295.954970",
+          "revenue": "153.222864",
+          "baseCost": "569.493710"
+        }
+      ],
+      "annual": {
+        "params": {
+          "rise": "29.6474",
+          "firstShare": "84.2052",
+          "settled": false
+        },
+        "source": {
+          "id": "annual-plan",
+          "version": 10,
+          "asOf": "2026-01-01T00:00:10Z",
+          "status": "live"
+        },
+        "expected": {
+          "priorRevenue": "1578.745321",
+          "priorCost": "986.306714",
+          "priorProfit": "592.438607",
+          "revenue": "975.628571",
+          "baseCost": "1584.022839",
+          "baseProfit": "-608.394268",
+          "h1Revenue": "821.52999",
+          "h2Revenue": "154.098581",
+          "h1Base": "1333.829599",
+          "h2Base": "250.19324",
+          "h1Cost": "1729.275395",
+          "h2Cost": "324.369032",
+          "h1Profit": "-907.745405",
+          "h2Profit": "-170.270451",
+          "cost": "2053.644427",
+          "profit": "-1078.015856",
+          "delta": "-469.621588",
+          "margin": "-110.4945",
+          "growth": "-281.9625"
+        },
+        "observed": {
+          "priorRevenue": "1578.745321",
+          "priorCost": "986.306714",
+          "revenue": "975.628571",
+          "baseCost": "1584.022839",
+          "priorProfit": "592.438607",
+          "baseProfit": "-608.394268",
+          "h1Revenue": "821.52999",
+          "h2Revenue": "154.098581",
+          "h1Base": "1333.829599",
+          "h2Base": "250.19324",
+          "h1Cost": "1729.275395",
+          "h2Cost": "324.369032",
+          "h1Profit": "-907.745405",
+          "h2Profit": "-170.270451",
+          "cost": "2053.644427",
+          "profit": "-1078.015856",
+          "delta": "-469.621588",
+          "margin": "-110.4945",
+          "growth": "-281.9625"
+        },
+        "labels": {
+          "revenue": "975.628571",
+          "cost": "2053.644427",
+          "profit": "-1078.015856"
+        },
+        "plot": [
+          [
+            "sales",
+            "1578.745321",
+            "975.628571"
+          ],
+          [
+            "outlay",
+            "986.306714",
+            "2053.644427"
+          ],
+          [
+            "profit",
+            "592.438607",
+            "-1078.015856"
+          ]
+        ],
+        "tooltipMatched": true,
+        "differences": []
+      },
+      "mid": {
+        "params": {
+          "rise": "29.6474",
+          "firstShare": "84.2052",
+          "settled": true
+        },
+        "source": {
+          "id": "annual-plan",
+          "version": 10,
+          "asOf": "2026-01-01T00:00:10Z",
+          "status": "live"
+        },
+        "expected": {
+          "priorRevenue": "1578.745321",
+          "priorCost": "986.306714",
+          "priorProfit": "592.438607",
+          "revenue": "975.628571",
+          "baseCost": "1584.022839",
+          "baseProfit": "-608.394268",
+          "h1Revenue": "821.52999",
+          "h2Revenue": "154.098581",
+          "h1Base": "1333.829599",
+          "h2Base": "250.19324",
+          "h1Cost": "1333.829599",
+          "h2Cost": "324.369032",
+          "h1Profit": "-512.299609",
+          "h2Profit": "-170.270451",
+          "cost": "1658.198631",
+          "profit": "-682.57006",
+          "delta": "-74.175792",
+          "margin": "-69.9621",
+          "growth": "-215.2136"
+        },
+        "observed": {
+          "priorRevenue": "1578.745321",
+          "priorCost": "986.306714",
+          "revenue": "975.628571",
+          "baseCost": "1584.022839",
+          "priorProfit": "592.438607",
+          "baseProfit": "-608.394268",
+          "h1Revenue": "821.52999",
+          "h2Revenue": "154.098581",
+          "h1Base": "1333.829599",
+          "h2Base": "250.19324",
+          "h1Cost": "1333.829599",
+          "h2Cost": "324.369032",
+          "h1Profit": "-512.299609",
+          "h2Profit": "-170.270451",
+          "cost": "1658.198631",
+          "profit": "-682.57006",
+          "delta": "-74.175792",
+          "margin": "-69.9621",
+          "growth": "-215.2136"
+        },
+        "labels": {
+          "remaining": "324.369032",
+          "profit": "-682.57006",
+          "delta": "-74.175792"
+        },
+        "plot": [
+          [
+            "baseProfit",
+            "-608.394268"
+          ],
+          [
+            "profit",
+            "-682.57006"
+          ]
+        ],
+        "tooltipMatched": true,
+        "differences": []
+      }
+    },
+    {
+      "rows": [
+        {
+          "id": "EA",
+          "region": "东区",
+          "product": "A",
+          "priorRevenue": "251.213537",
+          "priorCost": "383.717186",
+          "revenue": "665.946030",
+          "baseCost": "605.120528"
+        },
+        {
+          "id": "EB",
+          "region": "东区",
+          "product": "B",
+          "priorRevenue": "647.811847",
+          "priorCost": "76.617364",
+          "revenue": "530.268120",
+          "baseCost": "567.229124"
+        },
+        {
+          "id": "WA",
+          "region": "西区",
+          "product": "A",
+          "priorRevenue": "137.346174",
+          "priorCost": "443.102733",
+          "revenue": "278.201866",
+          "baseCost": "496.862712"
+        },
+        {
+          "id": "WB",
+          "region": "西区",
+          "product": "B",
+          "priorRevenue": "291.195056",
+          "priorCost": "381.254900",
+          "revenue": "476.821284",
+          "baseCost": "209.223098"
+        }
+      ],
+      "annual": {
+        "params": {
+          "rise": "7.1207",
+          "firstShare": "30.5838",
+          "settled": false
+        },
+        "source": {
+          "id": "annual-plan",
+          "version": 11,
+          "asOf": "2026-01-01T00:00:11Z",
+          "status": "live"
+        },
+        "expected": {
+          "priorRevenue": "1327.566614",
+          "priorCost": "1284.692183",
+          "priorProfit": "42.874431",
+          "revenue": "1951.2373",
+          "baseCost": "1878.435462",
+          "baseProfit": "72.801838",
+          "h1Revenue": "596.762513",
+          "h2Revenue": "1354.474787",
+          "h1Base": "574.496945",
+          "h2Base": "1303.938517",
+          "h1Cost": "615.405149",
+          "h2Cost": "1396.788067",
+          "h1Profit": "-18.642636",
+          "h2Profit": "-42.31328",
+          "cost": "2012.193216",
+          "profit": "-60.955916",
+          "delta": "-133.757754",
+          "margin": "-3.124",
+          "growth": "-242.1731"
+        },
+        "observed": {
+          "priorRevenue": "1327.566614",
+          "priorCost": "1284.692183",
+          "revenue": "1951.2373",
+          "baseCost": "1878.435462",
+          "priorProfit": "42.874431",
+          "baseProfit": "72.801838",
+          "h1Revenue": "596.762513",
+          "h2Revenue": "1354.474787",
+          "h1Base": "574.496945",
+          "h2Base": "1303.938517",
+          "h1Cost": "615.405149",
+          "h2Cost": "1396.788067",
+          "h1Profit": "-18.642636",
+          "h2Profit": "-42.31328",
+          "cost": "2012.193216",
+          "profit": "-60.955916",
+          "delta": "-133.757754",
+          "margin": "-3.124",
+          "growth": "-242.1731"
+        },
+        "labels": {
+          "revenue": "1951.2373",
+          "cost": "2012.193216",
+          "profit": "-60.955916"
+        },
+        "plot": [
+          [
+            "sales",
+            "1327.566614",
+            "1951.2373"
+          ],
+          [
+            "outlay",
+            "1284.692183",
+            "2012.193216"
+          ],
+          [
+            "profit",
+            "42.874431",
+            "-60.955916"
+          ]
+        ],
+        "tooltipMatched": true,
+        "differences": []
+      },
+      "mid": {
+        "params": {
+          "rise": "7.1207",
+          "firstShare": "30.5838",
+          "settled": true
+        },
+        "source": {
+          "id": "annual-plan",
+          "version": 11,
+          "asOf": "2026-01-01T00:00:11Z",
+          "status": "live"
+        },
+        "expected": {
+          "priorRevenue": "1327.566614",
+          "priorCost": "1284.692183",
+          "priorProfit": "42.874431",
+          "revenue": "1951.2373",
+          "baseCost": "1878.435462",
+          "baseProfit": "72.801838",
+          "h1Revenue": "596.762513",
+          "h2Revenue": "1354.474787",
+          "h1Base": "574.496945",
+          "h2Base": "1303.938517",
+          "h1Cost": "574.496945",
+          "h2Cost": "1396.788067",
+          "h1Profit": "22.265568",
+          "h2Profit": "-42.31328",
+          "cost": "1971.285012",
+          "profit": "-20.047712",
+          "delta": "-92.84955",
+          "margin": "-1.0274",
+          "growth": "-146.7591"
+        },
+        "observed": {
+          "priorRevenue": "1327.566614",
+          "priorCost": "1284.692183",
+          "revenue": "1951.2373",
+          "baseCost": "1878.435462",
+          "priorProfit": "42.874431",
+          "baseProfit": "72.801838",
+          "h1Revenue": "596.762513",
+          "h2Revenue": "1354.474787",
+          "h1Base": "574.496945",
+          "h2Base": "1303.938517",
+          "h1Cost": "574.496945",
+          "h2Cost": "1396.788067",
+          "h1Profit": "22.265568",
+          "h2Profit": "-42.31328",
+          "cost": "1971.285012",
+          "profit": "-20.047712",
+          "delta": "-92.84955",
+          "margin": "-1.0274",
+          "growth": "-146.7591"
+        },
+        "labels": {
+          "remaining": "1396.788067",
+          "profit": "-20.047712",
+          "delta": "-92.84955"
+        },
+        "plot": [
+          [
+            "baseProfit",
+            "72.801838"
+          ],
+          [
+            "profit",
+            "-20.047712"
+          ]
+        ],
+        "tooltipMatched": true,
+        "differences": []
+      }
+    },
+    {
+      "rows": [
+        {
+          "id": "EA",
+          "region": "东区",
+          "product": "A",
+          "priorRevenue": "586.858801",
+          "priorCost": "142.965999",
+          "revenue": "725.032230",
+          "baseCost": "526.702979"
+        },
+        {
+          "id": "EB",
+          "region": "东区",
+          "product": "B",
+          "priorRevenue": "63.892678",
+          "priorCost": "390.857487",
+          "revenue": "968.668201",
+          "baseCost": "469.614714"
+        },
+        {
+          "id": "WA",
+          "region": "西区",
+          "product": "A",
+          "priorRevenue": "45.635187",
+          "priorCost": "202.915216",
+          "revenue": "305.710060",
+          "baseCost": "210.946558"
+        },
+        {
+          "id": "WB",
+          "region": "西区",
+          "product": "B",
+          "priorRevenue": "448.723105",
+          "priorCost": "122.129981",
+          "revenue": "759.873547",
+          "baseCost": "464.162724"
+        }
+      ],
+      "annual": {
+        "params": {
+          "rise": "20.4961",
+          "firstShare": "62.2769",
+          "settled": false
+        },
+        "source": {
+          "id": "annual-plan",
+          "version": 12,
+          "asOf": "2026-01-01T00:00:12Z",
+          "status": "live"
+        },
+        "expected": {
+          "priorRevenue": "1145.109771",
+          "priorCost": "858.868683",
+          "priorProfit": "286.241088",
+          "revenue": "2759.284038",
+          "baseCost": "1671.426975",
+          "baseProfit": "1087.857063",
+          "h1Revenue": "1718.396561",
+          "h2Revenue": "1040.887477",
+          "h1Base": "1040.912906",
+          "h2Base": "630.514069",
+          "h1Cost": "1254.259456",
+          "h2Cost": "759.744864",
+          "h1Profit": "464.137105",
+          "h2Profit": "281.142613",
+          "cost": "2014.00432",
+          "profit": "745.279718",
+          "delta": "-342.577345",
+          "margin": "27.0099",
+          "growth": "160.3678"
+        },
+        "observed": {
+          "priorRevenue": "1145.109771",
+          "priorCost": "858.868683",
+          "revenue": "2759.284038",
+          "baseCost": "1671.426975",
+          "priorProfit": "286.241088",
+          "baseProfit": "1087.857063",
+          "h1Revenue": "1718.396561",
+          "h2Revenue": "1040.887477",
+          "h1Base": "1040.912906",
+          "h2Base": "630.514069",
+          "h1Cost": "1254.259456",
+          "h2Cost": "759.744864",
+          "h1Profit": "464.137105",
+          "h2Profit": "281.142613",
+          "cost": "2014.00432",
+          "profit": "745.279718",
+          "delta": "-342.577345",
+          "margin": "27.0099",
+          "growth": "160.3678"
+        },
+        "labels": {
+          "revenue": "2759.284038",
+          "cost": "2014.00432",
+          "profit": "745.279718"
+        },
+        "plot": [
+          [
+            "sales",
+            "1145.109771",
+            "2759.284038"
+          ],
+          [
+            "outlay",
+            "858.868683",
+            "2014.00432"
+          ],
+          [
+            "profit",
+            "286.241088",
+            "745.279718"
+          ]
+        ],
+        "tooltipMatched": true,
+        "differences": []
+      },
+      "mid": {
+        "params": {
+          "rise": "20.4961",
+          "firstShare": "62.2769",
+          "settled": true
+        },
+        "source": {
+          "id": "annual-plan",
+          "version": 12,
+          "asOf": "2026-01-01T00:00:12Z",
+          "status": "live"
+        },
+        "expected": {
+          "priorRevenue": "1145.109771",
+          "priorCost": "858.868683",
+          "priorProfit": "286.241088",
+          "revenue": "2759.284038",
+          "baseCost": "1671.426975",
+          "baseProfit": "1087.857063",
+          "h1Revenue": "1718.396561",
+          "h2Revenue": "1040.887477",
+          "h1Base": "1040.912906",
+          "h2Base": "630.514069",
+          "h1Cost": "1040.912906",
+          "h2Cost": "759.744864",
+          "h1Profit": "677.483655",
+          "h2Profit": "281.142613",
+          "cost": "1800.65777",
+          "profit": "958.626268",
+          "delta": "-129.230795",
+          "margin": "34.7418",
+          "growth": "234.9017"
+        },
+        "observed": {
+          "priorRevenue": "1145.109771",
+          "priorCost": "858.868683",
+          "revenue": "2759.284038",
+          "baseCost": "1671.426975",
+          "priorProfit": "286.241088",
+          "baseProfit": "1087.857063",
+          "h1Revenue": "1718.396561",
+          "h2Revenue": "1040.887477",
+          "h1Base": "1040.912906",
+          "h2Base": "630.514069",
+          "h1Cost": "1040.912906",
+          "h2Cost": "759.744864",
+          "h1Profit": "677.483655",
+          "h2Profit": "281.142613",
+          "cost": "1800.65777",
+          "profit": "958.626268",
+          "delta": "-129.230795",
+          "margin": "34.7418",
+          "growth": "234.9017"
+        },
+        "labels": {
+          "remaining": "759.744864",
+          "profit": "958.626268",
+          "delta": "-129.230795"
+        },
+        "plot": [
+          [
+            "baseProfit",
+            "1087.857063"
+          ],
+          [
+            "profit",
+            "958.626268"
+          ]
+        ],
+        "tooltipMatched": true,
+        "differences": []
+      }
+    },
+    {
+      "rows": [
+        {
+          "id": "EA",
+          "region": "东区",
+          "product": "A",
+          "priorRevenue": "461.371340",
+          "priorCost": "326.364178",
+          "revenue": "975.292311",
+          "baseCost": "23.419957"
+        },
+        {
+          "id": "EB",
+          "region": "东区",
+          "product": "B",
+          "priorRevenue": "622.269712",
+          "priorCost": "69.666777",
+          "revenue": "611.693521",
+          "baseCost": "565.100676"
+        },
+        {
+          "id": "WA",
+          "region": "西区",
+          "product": "A",
+          "priorRevenue": "69.839383",
+          "priorCost": "283.136107",
+          "revenue": "248.466735",
+          "baseCost": "458.467155"
+        },
+        {
+          "id": "WB",
+          "region": "西区",
+          "product": "B",
+          "priorRevenue": "690.924036",
+          "priorCost": "318.241172",
+          "revenue": "880.270458",
+          "baseCost": "492.846318"
+        }
+      ],
+      "annual": {
+        "params": {
+          "rise": "5.3833",
+          "firstShare": "31.1463",
+          "settled": false
+        },
+        "source": {
+          "id": "annual-plan",
+          "version": 13,
+          "asOf": "2026-01-01T00:00:13Z",
+          "status": "live"
+        },
+        "expected": {
+          "priorRevenue": "1844.404471",
+          "priorCost": "997.408234",
+          "priorProfit": "846.996237",
+          "revenue": "2715.723025",
+          "baseCost": "1539.834106",
+          "baseProfit": "1175.888919",
+          "h1Revenue": "845.847241",
+          "h2Revenue": "1869.875784",
+          "h1Base": "479.60135",
+          "h2Base": "1060.232756",
+          "h1Cost": "505.419729",
+          "h2Cost": "1117.308266",
+          "h1Profit": "340.427512",
+          "h2Profit": "752.567518",
+          "cost": "1622.727995",
+          "profit": "1092.99503",
+          "delta": "-82.893889",
+          "margin": "40.2469",
+          "growth": "29.0437"
+        },
+        "observed": {
+          "priorRevenue": "1844.404471",
+          "priorCost": "997.408234",
+          "revenue": "2715.723025",
+          "baseCost": "1539.834106",
+          "priorProfit": "846.996237",
+          "baseProfit": "1175.888919",
+          "h1Revenue": "845.847241",
+          "h2Revenue": "1869.875784",
+          "h1Base": "479.60135",
+          "h2Base": "1060.232756",
+          "h1Cost": "505.419729",
+          "h2Cost": "1117.308266",
+          "h1Profit": "340.427512",
+          "h2Profit": "752.567518",
+          "cost": "1622.727995",
+          "profit": "1092.99503",
+          "delta": "-82.893889",
+          "margin": "40.2469",
+          "growth": "29.0437"
+        },
+        "labels": {
+          "revenue": "2715.723025",
+          "cost": "1622.727995",
+          "profit": "1092.99503"
+        },
+        "plot": [
+          [
+            "sales",
+            "1844.404471",
+            "2715.723025"
+          ],
+          [
+            "outlay",
+            "997.408234",
+            "1622.727995"
+          ],
+          [
+            "profit",
+            "846.996237",
+            "1092.99503"
+          ]
+        ],
+        "tooltipMatched": true,
+        "differences": []
+      },
+      "axis": {
+        "ticks": [
+          [
+            0,
+            200.4
+          ],
+          [
+            1000,
+            158.93333333333334
+          ],
+          [
+            2000,
+            117.46666666666667
+          ],
+          [
+            3000,
+            76
+          ]
+        ],
+        "bars": [
+          [
+            "1844.404471",
+            76.48130539746667
+          ],
+          [
+            "2715.723025",
+            112.61198143666665
+          ],
+          [
+            "997.408234",
+            41.35919476986666
+          ],
+          [
+            "1622.727995",
+            67.28912085933334
+          ],
+          [
+            "846.996237",
+            35.122110627599994
+          ],
+          [
+            "1092.99503",
+            45.32286057733333
+          ]
+        ],
+        "maxError": 1.4210854715202004e-14
+      },
+      "mid": {
+        "params": {
+          "rise": "5.3833",
+          "firstShare": "31.1463",
+          "settled": true
+        },
+        "source": {
+          "id": "annual-plan",
+          "version": 13,
+          "asOf": "2026-01-01T00:00:13Z",
+          "status": "live"
+        },
+        "expected": {
+          "priorRevenue": "1844.404471",
+          "priorCost": "997.408234",
+          "priorProfit": "846.996237",
+          "revenue": "2715.723025",
+          "baseCost": "1539.834106",
+          "baseProfit": "1175.888919",
+          "h1Revenue": "845.847241",
+          "h2Revenue": "1869.875784",
+          "h1Base": "479.60135",
+          "h2Base": "1060.232756",
+          "h1Cost": "479.60135",
+          "h2Cost": "1117.308266",
+          "h1Profit": "366.245891",
+          "h2Profit": "752.567518",
+          "cost": "1596.909616",
+          "profit": "1118.813409",
+          "delta": "-57.07551",
+          "margin": "41.1976",
+          "growth": "32.0919"
+        },
+        "observed": {
+          "priorRevenue": "1844.404471",
+          "priorCost": "997.408234",
+          "revenue": "2715.723025",
+          "baseCost": "1539.834106",
+          "priorProfit": "846.996237",
+          "baseProfit": "1175.888919",
+          "h1Revenue": "845.847241",
+          "h2Revenue": "1869.875784",
+          "h1Base": "479.60135",
+          "h2Base": "1060.232756",
+          "h1Cost": "479.60135",
+          "h2Cost": "1117.308266",
+          "h1Profit": "366.245891",
+          "h2Profit": "752.567518",
+          "cost": "1596.909616",
+          "profit": "1118.813409",
+          "delta": "-57.07551",
+          "margin": "41.1976",
+          "growth": "32.0919"
+        },
+        "labels": {
+          "remaining": "1117.308266",
+          "profit": "1118.813409",
+          "delta": "-57.07551"
+        },
+        "plot": [
+          [
+            "baseProfit",
+            "1175.888919"
+          ],
+          [
+            "profit",
+            "1118.813409"
+          ]
+        ],
+        "tooltipMatched": true,
+        "differences": []
+      }
+    }
+  ],
+  "viewports": [
+    {
+      "width": 1280,
+      "height": 720,
+      "dpr": 1,
+      "bounds": [
+        {
+          "text": "100001001.000001万元",
+          "left": 70,
+          "right": 438,
+          "width": 368,
+          "overflow": 0
+        },
+        {
+          "text": "1000万元",
+          "left": 456,
+          "right": 824,
+          "width": 368,
+          "overflow": 0
+        },
+        {
+          "text": "100000001.000001万元",
+          "left": 842,
+          "right": 1210,
+          "width": 368,
+          "overflow": 0
+        }
+      ],
+      "feed": "离线快照 · annual-plan · 2026-01-01T00:00:16Z",
+      "feedVisible": true,
+      "accessibleHeight": true,
+      "overflow": 0
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "dpr": 2,
+      "bounds": [
+        {
+          "text": "100001001.000001万元",
+          "left": 23,
+          "right": 367,
+          "width": 343,
+          "overflow": 0
+        },
+        {
+          "text": "1000万元",
+          "left": 23,
+          "right": 367,
+          "width": 343,
+          "overflow": 0
+        },
+        {
+          "text": "100000001.000001万元",
+          "left": 23,
+          "right": 367,
+          "width": 343,
+          "overflow": 0
+        }
+      ],
+      "feed": "离线快照 · annual-plan · 2026-01-01T00:00:16Z",
+      "feedVisible": true,
+      "accessibleHeight": true,
+      "overflow": 0
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "dpr": 1,
+      "bounds": [
+        {
+          "text": "100001001.000001万元",
+          "left": 106,
+          "right": 657,
+          "width": 552,
+          "overflow": 0
+        },
+        {
+          "text": "1000万元",
+          "left": 684,
+          "right": 1236,
+          "width": 552,
+          "overflow": 0
+        },
+        {
+          "text": "100000001.000001万元",
+          "left": 1263,
+          "right": 1814,
+          "width": 552,
+          "overflow": 0
+        }
+      ],
+      "feed": "离线快照 · annual-plan · 2026-01-01T00:00:16Z",
+      "feedVisible": true,
+      "accessibleHeight": true,
+      "overflow": 0
+    }
+  ],
+  "events": [
+    {
+      "v": 15,
+      "result": "VERSION"
+    },
+    {
+      "v": 16,
+      "result": "VERSION"
+    },
+    {
+      "v": 18,
+      "result": "VERSION"
+    },
+    {
+      "offline": true,
+      "source": {
+        "id": "annual-plan",
+        "version": 16,
+        "asOf": "2026-01-01T00:00:16Z",
+        "status": "offline"
+      },
+      "rise": "20",
+      "profit": "99999801.000001"
+    }
+  ],
+  "boundaries": [
+    {
+      "data": {
+        "rows": {
+          "format": "table",
+          "data": [
+            [
+              "id",
+              "product"
+            ]
+          ]
+        }
+      },
+      "code": "FIELD",
+      "reason": "rows.header: columns must match schema exactly once"
+    },
+    {
+      "data": {
+        "patch": [
+          {
+            "id": "EA",
+            "baseCost": null
+          }
+        ]
+      },
+      "code": "MISSING",
+      "reason": "patch.0.baseCost: missing value"
+    },
+    {
+      "data": {
+        "insert": [
+          {
+            "id": "EA",
+            "region": "东区",
+            "product": "A",
+            "priorRevenue": "400",
+            "priorCost": "250",
+            "revenue": "500",
+            "baseCost": "300"
+          }
+        ]
+      },
+      "code": "DUPLICATE",
+      "reason": "insert.0.id: duplicate key EA"
+    },
+    {
+      "data": {
+        "patch": [
+          {
+            "id": "EA",
+            "baseCost": {
+              "value": "100",
+              "unit": "元"
+            }
+          }
+        ]
+      },
+      "code": "UNIT",
+      "reason": "patch.0.baseCost: unit mismatch"
+    },
+    {
+      "data": {
+        "patch": [
+          {
+            "id": "EA",
+            "baseCost": "1000000000000000000000000000000000"
+          }
+        ]
+      },
+      "code": "OVERFLOW",
+      "reason": "patch.0.baseCost: exceeds 38 digits"
+    },
+    {
+      "data": {
+        "patch": [
+          {
+            "id": "EA",
+            "revenue": "0.0000001"
+          }
+        ]
+      },
+      "code": "SCALE",
+      "reason": "patch.0.revenue: too many fractional digits"
+    },
+    {
+      "rows": 0,
+      "profit": null,
+      "display": "—",
+      "chart": "missing-value"
+    },
+    {
+      "rows": [
+        {
+          "id": "EA",
+          "region": "东区",
+          "product": "A",
+          "priorRevenue": "250",
+          "priorCost": "250",
+          "revenue": "0",
+          "baseCost": "300"
+        },
+        {
+          "id": "EB",
+          "region": "东区",
+          "product": "B",
+          "priorRevenue": "200",
+          "priorCost": "200",
+          "revenue": "0",
+          "baseCost": "250"
+        },
+        {
+          "id": "WA",
+          "region": "西区",
+          "product": "A",
+          "priorRevenue": "200",
+          "priorCost": "200",
+          "revenue": "0",
+          "baseCost": "250"
+        },
+        {
+          "id": "WB",
+          "region": "西区",
+          "product": "B",
+          "priorRevenue": "150",
+          "priorCost": "150",
+          "revenue": "0",
+          "baseCost": "200"
+        }
+      ],
+      "margin": null,
+      "growth": null
+    }
+  ],
+  "browser": "Chrome/159.0.8154.113",
+  "baselineAxis": {
+    "ticks": [
+      [
+        0,
+        200.4
+      ],
+      [
+        500,
+        158.93333333333334
+      ],
+      [
+        1000,
+        117.46666666666667
+      ],
+      [
+        1500,
+        76
+      ]
+    ],
+    "bars": [
+      [
+        "1200",
+        99.52000000000001
+      ],
+      [
+        "1500",
+        124.4
+      ],
+      [
+        "800",
+        66.34666666666666
+      ],
+      [
+        "1000",
+        82.93333333333334
+      ],
+      [
+        "400",
+        33.17333333333332
+      ],
+      [
+        "500",
+        41.46666666666667
+      ]
+    ],
+    "maxError": 1.4210854715202004e-14
+  },
+  "reorder": [
+    {
+      "version": 14,
+      "branch": "main",
+      "type": "column",
+      "selected": "东区",
+      "points": [
+        {
+          "key": "东区",
+          "label": "东区",
+          "values": [
+            "350"
+          ],
+          "text": [
+            "350"
+          ]
+        },
+        {
+          "key": "西区",
+          "label": "西区",
+          "values": [
+            "150"
+          ],
+          "text": [
+            "150"
+          ]
+        }
+      ],
+      "ids": [
+        "EA",
+        "EB",
+        "WA",
+        "WB"
+      ],
+      "totals": {
+        "priorRevenue": "1200",
+        "priorCost": "800",
+        "revenue": "1500",
+        "baseCost": "1000",
+        "priorProfit": "400",
+        "baseProfit": "500",
+        "h1Revenue": "600",
+        "h2Revenue": "900",
+        "h1Base": "400",
+        "h2Base": "600",
+        "h1Cost": "400",
+        "h2Cost": "600",
+        "h1Profit": "200",
+        "h2Profit": "300",
+        "cost": "1000",
+        "profit": "500",
+        "delta": "0",
+        "margin": "33.3333",
+        "growth": "25"
+      }
+    },
+    {
+      "version": 15,
+      "branch": "main",
+      "type": "column",
+      "selected": "东区",
+      "points": [
+        {
+          "key": "东区",
+          "label": "东区",
+          "values": [
+            "349.999999"
+          ],
+          "text": [
+            "349.999999"
+          ]
+        },
+        {
+          "key": "西区",
+          "label": "西区",
+          "values": [
+            "150"
+          ],
+          "text": [
+            "150"
+          ]
+        }
+      ],
+      "ids": [
+        "EA",
+        "EB",
+        "WA",
+        "WB"
+      ],
+      "totals": {
+        "priorRevenue": "1200",
+        "priorCost": "800",
+        "revenue": "1500",
+        "baseCost": "1000.000001",
+        "priorProfit": "400",
+        "baseProfit": "499.999999",
+        "h1Revenue": "600",
+        "h2Revenue": "900",
+        "h1Base": "400",
+        "h2Base": "600.000001",
+        "h1Cost": "400",
+        "h2Cost": "600.000001",
+        "h1Profit": "200",
+        "h2Profit": "299.999999",
+        "cost": "1000.000001",
+        "profit": "499.999999",
+        "delta": "0",
+        "margin": "33.3333",
+        "growth": "25"
+      }
+    },
+    {
+      "version": 16,
+      "branch": "main",
+      "type": "column",
+      "selected": "东区",
+      "points": [
+        {
+          "key": "东区",
+          "label": "东区",
+          "values": [
+            "349.999999"
+          ],
+          "text": [
+            "349.999999"
+          ]
+        },
+        {
+          "key": "西区",
+          "label": "西区",
+          "values": [
+            "100"
+          ],
+          "text": [
+            "100"
+          ]
+        }
+      ],
+      "ids": [
+        "EA",
+        "EB",
+        "WA"
+      ],
+      "totals": {
+        "priorRevenue": "1000",
+        "priorCost": "650",
+        "revenue": "1250",
+        "baseCost": "800.000001",
+        "priorProfit": "350",
+        "baseProfit": "449.999999",
+        "h1Revenue": "500",
+        "h2Revenue": "750",
+        "h1Base": "320",
+        "h2Base": "480.000001",
+        "h1Cost": "320",
+        "h2Cost": "480.000001",
+        "h1Profit": "180",
+        "h2Profit": "269.999999",
+        "cost": "800.000001",
+        "profit": "449.999999",
+        "delta": "0",
+        "margin": "36",
+        "growth": "28.5714"
+      }
+    },
+    {
+      "version": 17,
+      "branch": "main",
+      "type": "column",
+      "selected": "东区",
+      "points": [
+        {
+          "key": "东区",
+          "label": "东区",
+          "values": [
+            "349.999999"
+          ],
+          "text": [
+            "349.999999"
+          ]
+        },
+        {
+          "key": "西区",
+          "label": "西区",
+          "values": [
+            "150"
+          ],
+          "text": [
+            "150"
+          ]
+        }
+      ],
+      "ids": [
+        "EA",
+        "EB",
+        "WA",
+        "WB"
+      ],
+      "totals": {
+        "priorRevenue": "1200",
+        "priorCost": "800",
+        "revenue": "1500",
+        "baseCost": "1000.000001",
+        "priorProfit": "400",
+        "baseProfit": "499.999999",
+        "h1Revenue": "600",
+        "h2Revenue": "900",
+        "h1Base": "400",
+        "h2Base": "600.000001",
+        "h1Cost": "400",
+        "h2Cost": "600.000001",
+        "h1Profit": "200",
+        "h2Profit": "299.999999",
+        "cost": "1000.000001",
+        "profit": "499.999999",
+        "delta": "0",
+        "margin": "33.3333",
+        "growth": "25"
+      }
+    },
+    {
+      "version": 18,
+      "branch": "main",
+      "type": "line",
+      "selected": "东区",
+      "points": [
+        {
+          "key": "西区",
+          "label": "西区",
+          "values": [
+            "150"
+          ],
+          "text": [
+            "150"
+          ]
+        },
+        {
+          "key": "东区",
+          "label": "东区",
+          "values": [
+            "350"
+          ],
+          "text": [
+            "350"
+          ]
+        }
+      ],
+      "ids": [
+        "WB",
+        "WA",
+        "EB",
+        "EA"
+      ],
+      "totals": {
+        "priorRevenue": "1200",
+        "priorCost": "800",
+        "revenue": "1500",
+        "baseCost": "1000",
+        "priorProfit": "400",
+        "baseProfit": "500",
+        "h1Revenue": "600",
+        "h2Revenue": "900",
+        "h1Base": "400",
+        "h2Base": "600",
+        "h1Cost": "400",
+        "h2Cost": "600",
+        "h1Profit": "200",
+        "h2Profit": "300",
+        "cost": "1000",
+        "profit": "500",
+        "delta": "0",
+        "margin": "33.3333",
+        "growth": "25"
+      }
+    },
+    {
+      "version": 14,
+      "branch": "main",
+      "type": "column",
+      "selected": "东区",
+      "points": [
+        {
+          "key": "东区",
+          "label": "东区",
+          "values": [
+            "350"
+          ],
+          "text": [
+            "350"
+          ]
+        },
+        {
+          "key": "西区",
+          "label": "西区",
+          "values": [
+            "150"
+          ],
+          "text": [
+            "150"
+          ]
+        }
+      ],
+      "ids": [
+        "EA",
+        "EB",
+        "WA",
+        "WB"
+      ],
+      "totals": {
+        "priorRevenue": "1200",
+        "priorCost": "800",
+        "revenue": "1500",
+        "baseCost": "1000",
+        "priorProfit": "400",
+        "baseProfit": "500",
+        "h1Revenue": "600",
+        "h2Revenue": "900",
+        "h1Base": "400",
+        "h2Base": "600",
+        "h1Cost": "400",
+        "h2Cost": "600",
+        "h1Profit": "200",
+        "h2Profit": "300",
+        "cost": "1000",
+        "profit": "500",
+        "delta": "0",
+        "margin": "33.3333",
+        "growth": "25"
+      }
+    }
+  ],
+  "filtered": {
+    "version": 14,
+    "branch": "main",
+    "type": "column",
+    "selected": "东区",
+    "points": [
+      {
+        "key": "东区",
+        "label": "东区",
+        "values": [
+          "200"
+        ],
+        "text": [
+          "200"
+        ]
+      },
+      {
+        "key": "西区",
+        "label": "西区",
+        "values": [
+          "100"
+        ],
+        "text": [
+          "100"
+        ]
+      }
+    ],
+    "ids": [
+      "EA",
+      "WA"
+    ],
+    "totals": {
+      "priorRevenue": "700",
+      "priorCost": "450",
+      "revenue": "850",
+      "baseCost": "550",
+      "priorProfit": "250",
+      "baseProfit": "300",
+      "h1Revenue": "340",
+      "h2Revenue": "510",
+      "h1Base": "220",
+      "h2Base": "330",
+      "h1Cost": "220",
+      "h2Cost": "330",
+      "h1Profit": "120",
+      "h2Profit": "180",
+      "cost": "550",
+      "profit": "300",
+      "delta": "0",
+      "margin": "35.2941",
+      "growth": "20"
+    }
+  },
+  "drill": [
+    {
+      "where": {
+        "region": "东区"
+      },
+      "expected": "350",
+      "observed": "350"
+    },
+    {
+      "where": {
+        "region": "东区",
+        "product": "A"
+      },
+      "expected": "200",
+      "observed": "200"
+    },
+    {
+      "where": {},
+      "expected": "500",
+      "observed": "500"
+    }
+  ],
+  "density": {
+    "count": 96,
+    "labels": 32,
+    "diagnostics": [
+      "short-label"
+    ]
+  },
+  "comparison": [
+    "500",
+    "300",
+    "-200"
+  ],
+  "fileRoundTrip": [
+    {
+      "input": "100000002",
+      "expected": "100000002",
+      "text": "100000002",
+      "output": "100000002",
+      "tooltip": "100000002"
+    },
+    {
+      "input": "100000001",
+      "expected": "100000001",
+      "text": "100000001",
+      "output": "100000001",
+      "tooltip": "100000001"
+    }
+  ],
+  "errors": [],
+  "baseline": {
+    "count": 56,
+    "errors": []
+  },
+  "benchmark": {
+    "device": "Apple M4",
+    "arch": "arm64",
+    "node": "v22.22.2",
+    "samples": 21,
+    "warmup": 5,
+    "unit": "ms",
+    "tables": [
+      {
+        "size": 4,
+        "patch": {
+          "median": 0.0245,
+          "p95": 0.0355
+        },
+        "rebuild": {
+          "median": 0.1773,
+          "p95": 0.6655
+        },
+        "work": {
+          "visited": 1,
+          "changed": 1,
+          "formulas": 12,
+          "aggregates": 2
+        }
+      },
+      {
+        "size": 256,
+        "patch": {
+          "median": 0.0305,
+          "p95": 0.0727
+        },
+        "rebuild": {
+          "median": 2.041,
+          "p95": 3.9155
+        },
+        "work": {
+          "visited": 1,
+          "changed": 1,
+          "formulas": 12,
+          "aggregates": 2
+        }
+      },
+      {
+        "size": 4096,
+        "patch": {
+          "median": 0.0373,
+          "p95": 0.0694
+        },
+        "rebuild": {
+          "median": 24.8938,
+          "p95": 33.62
+        },
+        "work": {
+          "visited": 1,
+          "changed": 1,
+          "formulas": 12,
+          "aggregates": 2
+        }
+      }
+    ]
+  }
+}
