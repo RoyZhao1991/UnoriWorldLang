@@ -70,3 +70,28 @@ test('M2 V02 B1-B4 on an offline release with only public operations and visible
   assert.equal(exact,'100000001');assert.equal(await q.ev('document.querySelector("[data-id=revenue] .number span").textContent'),'100001001');
   assert.deepEqual(q.errors(),[]);
 });
+
+test('release shows first input and dynamic output, clears overrides on restore',async t=>{
+  const b=await launch({developer:false,width:1280,height:720});
+  const dir=mkdtempSync(join(tmpdir(),'wl-first-input-'));
+  t.after(async()=>{await b.close();rmSync(dir,{recursive:true,force:true});});
+  const file=join(dir,'main.wl'),html=join(dir,'index.html');
+  writeFileSync(file,`input rise:i32=0
+output profit:i32=500
+on tick(dt){profit=1500-(1000+10*rise)}
+presentation {controls:{rise:{min:0,max:30,unit:"%"}},chapters:[
+{id:"start",title:"预算",nodes:[
+{kind:"text",id:"result",text:"全年利润 {outputs.profit} 万元"},
+{kind:"control",id:"slider",control:"rise",label:"成本涨幅"}
+]}]}`);
+  writeFileSync(html,webPage(compile(file,{portable:true,release:true})));
+  const p=await b.page(pathToFileURL(html).href);await p.ready();
+  assert.equal(await p.ev(`(()=>{const e=document.querySelector('[data-id=slider] input');e.value=20;e.dispatchEvent(new Event('input'));return wl.io.state().values.rise})()`),20);
+  assert.equal(await p.ev(`(async()=>{const e=document.querySelector('[data-id=result]');for(let i=0;i<50&&!e.textContent.includes('300');i++)await new Promise(requestAnimationFrame);return e.textContent})()`),'全年利润 300 万元');
+  const act=(action,args)=>p.ev(`(()=>{const {revision,branch,generation}=wl.io.state();return wl.io.command({id:'${action}',source:'user',action:'${action}',revision,branch,generation,expires:Date.now()+30000,...${JSON.stringify(args)}}).status})()`);
+  assert.equal(await act('object',{key:'result',changes:{scale:2,angle:32,position:[6,12],opacity:0.3}}),'applied');
+  const styles=()=>p.ev(`(()=>{const e=document.querySelector('[data-id=result]').style;return [e.scale,e.rotate,e.translate,e.opacity]})()`);
+  assert.deepEqual(await styles(),['2','32deg','6px 12px','0.3']);
+  assert.equal(await act('reset',{}),'applied');assert.deepEqual(await styles(),['','','','']);
+  assert.deepEqual(p.errors(),[]);await p.close();
+});

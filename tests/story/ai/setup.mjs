@@ -1,0 +1,20 @@
+// Prepare identical stimuli and the public guide for the selected engine.
+import {execFileSync} from 'node:child_process';
+import {join,resolve} from 'node:path';
+import {mkdirSync,writeFileSync,readFileSync,copyFileSync,existsSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+const here=fileURLToPath(new URL('.',import.meta.url));
+const root=resolve(here,'../../..'),dir=resolve(process.argv[2]),ref=process.argv[3];
+const git=(...a)=>execFileSync('git',a,{cwd:root,maxBuffer:48000000});
+mkdirSync(dir,{recursive:true});
+const engine=join(dir,'toolchain');
+mkdirSync(engine,{recursive:true});
+execFileSync('tar',['-xf','-','-C',engine],{input:git('archive',ref,'wl.mjs','src','lib','LICENSE','NOTICE','verify','runtime','package.json')});
+const newer=existsSync(join(engine,'src/presentation.mjs'));
+let lang=String(git('show',ref+':docs/LANGUAGE.md'));
+let excerpt=lang.slice(0,lang.indexOf('## Phases'))+lang.slice(lang.indexOf('## Drawing vector'),lang.indexOf('## Running in a browser'));
+const guide=excerpt+'\n'+(newer?readFileSync(join(root,'docs/story/API.md'),'utf8'):String(git('show',ref+':docs/AI-GUIDE.md')).slice(0,4500));
+for(const file of ['tasks.md','starter.wl','pause.wl','rows.csv'])copyFileSync(join(here,file),join(dir,file));
+writeFileSync(join(dir,'guide.md'),guide);
+writeFileSync(join(dir,'version.txt'),String(git('rev-parse',ref)).trim()+'\n');
+mkdirSync(join(dir,'attempt1'),{recursive:true});

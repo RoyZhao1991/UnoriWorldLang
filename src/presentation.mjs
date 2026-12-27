@@ -73,7 +73,7 @@ export function checkPresentation(d,m,readFile,diags,ports){
       chapters.add(c.id);
       if(typeof c.title!=='string')error(path+'.title','expected title text');
       c.duration??=10;
-      if(!Number.isFinite(c.duration)||c.duration<=0||c.duration>86400)error(path+'.duration','duration must be in (0,86400] seconds');
+      if(!Number.isFinite(c.duration)||c.duration<0.001||c.duration>86400)error(path+'.duration','duration must be in [0.001,86400] seconds');
       const seen=new Set();
       function visit(nodes,base,parent){
         for(const [j,n] of nodes.entries()){
@@ -96,13 +96,13 @@ export function checkPresentation(d,m,readFile,diags,ports){
       for(const [k,v] of Object.entries(c.set??{})){
         try{
           checkValue(k,controls[k],v);
-          if(controls[k].bind)throw Error('bound clock is read only');
+          if(controls[k].bind||controls[k].readonly)throw Error('read only control');
           if(controls[k].domain==='ledger')params[k]=v;
         }catch(e){error(path+'.set.'+k,e.message);}
       }
       if(Object.keys(params).length)try{data.update({params});}catch(e){error(path+'.set',e.message);}
     }
-    for(const c of s.chapters){
+    for(const [i,c] of s.chapters.entries()){
       if(c.focus&&!objects[c.focus])throw Error('Unknown focus '+c.focus);
       if(c.next&&!chapters.has(c.next))throw Error('Unknown next chapter '+c.next);
       if(c.when){
@@ -110,10 +110,19 @@ export function checkPresentation(d,m,readFile,diags,ports){
         checkValue(c.when.control,controls[c.when.control],c.when.equals);
       }
       let previous=-1;
-      for(const cue of c.cues??[]){
+      for(const [j,cue] of (c.cues??[]).entries()){
+        const where='chapters.'+i+'.cues.'+j+'.set';
         if(!valid(cue.id)||!(cue.at>previous&&cue.at>0&&cue.at<=c.duration))throw Error('Invalid cue in '+c.id);
         previous=cue.at;
-        for(const [key,value] of Object.entries(cue.set??{}))checkValue(key,controls[key],value);
+        const params={};
+        for(const [key,value] of Object.entries(cue.set??{})){
+          try{
+            checkValue(key,controls[key],value);
+            if(controls[key].bind||controls[key].readonly)throw Error('Read only cue control '+key);
+            if(controls[key].domain==='ledger')params[key]=value;
+          }catch(e){error(where+'.'+key,e.message);}
+        }
+        if(Object.keys(params).length)try{data.update({params});}catch(e){error(where,e.message);}
       }
     }
     const resources=new Set(),length=s.chapters.reduce((a,c)=>a+c.duration,0);

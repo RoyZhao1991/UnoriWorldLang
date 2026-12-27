@@ -26,7 +26,7 @@ export function mountPresentation(stage,story){
   const extension=spec.extension?extensionSlot(root,story):null;
   if(extension)story.attach(extension);
   const typography=typeof createTypography==='function'?createTypography(root,spec):null;
-  let rev=-1,current,buttons=[],updates=[],active,state,timer,layoutDirty=true;
+  let rev=-1,current,buttons=[],updates=[],active,state,timer,layoutDirty=true,watch=[],watchInputs=[],previousSample;
   const setText=(x,v)=>{const s=String(v??'');if(x.textContent!==s)x.textContent=s;};
   const path=(obj,key)=>String(key).split('.').reduce((o,k)=>o&&Object.hasOwn(o,k)?o[k]:undefined,obj);
   const bind=v=>typeof v!=='string'?v:v.replace(/\{([\w.-]+)\}/g,(_,k)=>path(state,k)??'—');
@@ -116,7 +116,7 @@ export function mountPresentation(stage,story){
     a.type=f.type==='bool'?'checkbox':f.type==='text'?'text':'range';
     a.min=n.min??f.min??0;a.max=n.max??f.max??100;a.step=n.step??f.step??1;
     const get=()=>f.type==='bool'?a.checked:['text','integer','percent','decimal'].includes(f.type)?a.value:a.valueAsNumber;
-    a.oninput=()=>{if(state.owners[k]!=='user'&&!send('claim',{key:k}))return;send('set',{changes:{[k]:get()}});};
+    a.oninput=()=>{const value=get();if(state.owners[k]!=='user'&&!send('claim',{key:k}))return;send('set',{changes:{[k]:value}});};
     a.onchange=()=>{if(state.owners[k]==='user')send('release',{key:k});};
     updates.push(()=>{
       if(a.type==='checkbox')a.checked=state.values[k];else a.value=state.values[k];
@@ -140,11 +140,11 @@ export function mountPresentation(stage,story){
       updates.push(()=>{
         const o=state.overrides[n.id]??{};
         x.hidden=!(o.visible??n.visible??true)||!!(n.if&&path(state,n.if)!==(n.equals??true));
-        if(o.opacity!=null)x.style.opacity=o.opacity;
+        x.style.opacity=o.opacity??'';
         const pos=o.position??n.position;
-        if(pos)x.style.translate=pos[0]+'px '+pos[1]+'px';
-        if(o.angle!=null)x.style.rotate=o.angle+'deg';
-        if(o.scale!=null)x.style.scale=o.scale;
+        x.style.translate=pos?pos[0]+'px '+pos[1]+'px':'';
+        x.style.rotate=o.angle!=null?o.angle+'deg':'';
+        x.style.scale=o.scale??'';
       });
       const live=(target,v)=>updates.push(()=>setText(target,bind(v)));
       switch(n.kind){
@@ -215,6 +215,10 @@ export function mountPresentation(stage,story){
     setText(count,pad(i+1)+' / '+pad(chapters.length));setText(position,c.label??(c.layout==='stage'?c.title:''));
     buttons.forEach((b,j)=>{b.setAttribute('aria-current',i===j?'true':'false');slices[j].style.setProperty('--fill',j<i?1:0);});
     current=c;layoutDirty=true;
+    const source=JSON.stringify(c);
+    watch=Object.entries(api.schema).filter(([name,field])=>field.mode==='output'&&source.includes('outputs.'+name)).map(([name])=>name);
+    watchInputs=Object.entries(spec.controls).filter(([name,f])=>source.includes('values.'+name)&&(f.bind||spec.tracks?.some(t=>t.control===name))).map(([name])=>name);
+    previousSample=null;
   }
   function draw(){
     const c=story.chapter;
@@ -245,6 +249,10 @@ export function mountPresentation(stage,story){
   story.observe(draw);
   function frame(){
     extension?.frame();
+    if(watch.length||watchInputs.length){
+      const sample=JSON.stringify([watch.length&&api.read(...watch),watchInputs.length&&story.readInputs(watchInputs)]);
+      if(sample!==previousSample){rev=-1;previousSample=sample;}
+    }
     if(rev!==story.revision||layoutDirty)draw();
     const t=clock();
     if(!t.paused||t.progress===0)slices[t.index].style.setProperty('--fill',Math.max(.12,t.progress));

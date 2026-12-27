@@ -1,0 +1,5 @@
+region,product,priorRevenue,priorCost,revenue,cost
+East,A,400,250,500,300
+East,B,300,200,400,250
+West,A,300,200,350,250
+West,B,200,150,250,200

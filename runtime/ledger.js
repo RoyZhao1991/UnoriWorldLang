@@ -453,8 +453,12 @@ export function createLedger(spec) {
     let state = initialState, current = feed, mode = status, version = startVersion;
     let generation = ++sequence, ticket = null;
     const select = where => [...state.rows.values()].filter(predicate(where));
-    function update(batch,next = current,connection = mode) {
-      state = transact(state,batch);
+    function update(batch,next = current,connection = mode,preflight) {
+      // A filtered aggregate or branch delta can overflow even when company totals are valid.
+      // Validate only the affected view, keeping the fast unfiltered path in place.
+      const proposal = transact(preflight?{...state,rows:new Map(state.rows)}:state,batch);
+      if(preflight)preflight(instance(branch,proposal,next,connection,version+1));
+      state = proposal;
       current = next; mode = connection; ticket = null;
       return ++version;
     }
@@ -483,7 +487,7 @@ export function createLedger(spec) {
       get source(){return {...current,status:mode};},
       get stats(){return {...state.stats};},
       get size(){return state.rows.size;},
-      update(batch){return update(batch);},
+      update(batch,preflight){return update(batch,current,mode,preflight);},
       totals, snapshot,
       rows({where = {},sort,desc = false} = {}) {
         const rows = select(where);
@@ -561,11 +565,11 @@ export function createLedger(spec) {
       disconnect() {
         mode = 'offline'; ticket = null; generation = ++sequence;
       },
-      push(next,batch) {
+      push(next,batch,preflight) {
         const s = source(next);
         if (s.id !== current.id || s.version !== current.version + 1 || Date.parse(s.asOf) < Date.parse(current.asOf))
           fail('VERSION','source','expected the next version of the active data source');
-        return update(batch,s,'live');
+        return update(batch,s,'live',preflight);
       },
       request(id) {
         ticket = {id:label(id,'request'),branch,generation,version,sourceId:current.id,sourceVersion:current.version,serial:++sequence};

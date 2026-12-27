@@ -6,6 +6,7 @@ import {ROOT,diagnose,overlay,mem,src} from './util.mjs';
 import {verifyStory,author,headless} from '../src/contracts.mjs';
 import {compile} from '../src/compile.mjs';
 import {webPage} from '../src/web.mjs';
+import {validate} from '../verify/index.mjs';
 const file=resolve(ROOT,'examples/annual/main.wl');
 test('F02 reject ill-typed authoring before packaging',()=>{
   for(const [chapter,regex] of [
@@ -18,12 +19,12 @@ test('F02 reject ill-typed authoring before packaging',()=>{
   assert.equal(diagnose('input x:f32=1.0\npresentation {controls:{x:{bind:"time"}},chapters:[{id:"t",title:"一",duration:200ms}]}').length,0);
 });
 test('F02 unchanged check catches the first violating step even with valid optimized IR',()=>{
-  const negative=verifyStory(file,{readFile:overlay({[file]:s=>s.replace('if !stopped { elapsed+=dt }','elapsed+=dt')})});
+  const negative=verifyStory(file,{validate,readFile:overlay({[file]:s=>s.replace('if !stopped { elapsed+=dt }','elapsed+=dt')})});
   assert.equal(negative.ir,'proved');
   const f=negative.behaviour[0].failure;
   assert.equal(f.object,'outputs.elapsed');assert.equal(f.replay.at(-1).ticks,1);assert.equal(f.source.line,12);
   assert.notEqual(f.actual,f.expected);
-  const correct=verifyStory(file);
+  const correct=verifyStory(file,{validate});
   assert.equal(correct.ok,true);assert.equal(correct.visual,'unverified');
   const a=author(file),e=a.edit('budget','title','特别预算');
   assert.equal(e.text.replace('"特别预算"',e.before),readFileSync(file,'utf8'));
@@ -64,4 +65,39 @@ test('F02 feature selection in portable output, embedded input never becomes scr
   const page=webPage(compile(mem,{...src('presentation {chapters:[{id:"a",title:"</script>"}]}'),portable:true,release:true}));
   for(const fn of ['function createChart','function createLedger','function createRenderer','get prog()'])assert.ok(!page.includes(fn));
   assert.equal(page.match(/<\/script>/g).length,2);
+});
+test('review: invariant also checked at command boundaries, cue cannot target clocks',()=>{
+ const cases=[{id:'single',invariant:{'totals.profit':'500'},steps:[{action:'set',changes:{rise:'20'}}]}];
+ assert.equal(verifyStory(file,{cases}).behaviour[0].status,'failed');
+ assert.match(JSON.stringify(diagnose('input x:f32=0.0\npresentation {controls:{x:{bind:"time"}},chapters:[{id:"one",title:"x",cues:[{id:"bad",at:1,set:{x:1}}]}]}')),/chapters\.0\.cues\.0\.set\.x.*Read only cue/);
+});
+test('review: compare baseline belongs to a branch; no mutable public vector alias',()=>{
+ const {story}=headless(compile(file)),{send,api}=story;
+ send('fork',{key:'A'});send('set',{changes:{rise:'20'}});send('save',{key:'keep'});
+ send('fork',{key:'B'});send('switch',{key:'A'});
+ assert.equal(api.state().compare.base.profit,'500');send('restore',{key:'keep'});
+ assert.equal(api.state().compare.base.profit,'500');
+ const p=headless(compile(mem,src('presentation {extension:true,controls:{v:{type:"vec2",value:[0,0],max:2}},chapters:[{id:"one",title:"x"}]}'))).story;
+ const v=[1,2],reply=p.send('set',{changes:{v}});v[0]=10;p.api.state().values.v[0]=100;
+ reply.values.v[0]=123;assert.deepEqual(p.api.result(reply.id).values.v,[1,2]);
+ assert.deepEqual(p.api.state().values.v,[1,2]);p.send('grant',{key:'v'});p.send('claim',{source:'ai',key:'v'});p.send('rollback');
+ assert.equal(p.api.state().owners.v,null);
+});
+test('review: never publish failed group totals, even if company aggregation succeeds',()=>{
+ const path=resolve(ROOT,'examples/annual/ledger.json'),raw=JSON.parse(readFileSync(path));raw.formulas.growth.zero='error';
+ const {story}=headless(compile(file,{readFile:overlay({[path]:JSON.stringify(raw)})}));
+ story.send('filter',{value:{region:'东区'}});
+ const before=story.api.state();
+ assert.equal(story.send('update',{data:{patch:[{id:'EA',priorCost:'500'}]}}).status,'rejected');
+ assert.deepEqual(story.api.state(),before);
+});
+test('review: immutable reset point, removal and replacement reconcile data selections',()=>{
+ const {story:{send,api}}=headless(compile(file));
+ send('set',{changes:{rise:'20'}});
+ assert.equal(send('save',{key:'start'}).code,'RESERVED');
+ assert.equal(send('reset').totals.profit,'500');
+ const rows=JSON.parse(readFileSync(resolve(ROOT,'examples/annual/ledger.json'))).rows;
+ send('select',{key:'EA'});
+ assert.equal(send('update',{data:{rows:rows.filter(r=>r.id!=='EA')}}).status,'applied');
+ assert.equal(api.state().selected,null);
 });

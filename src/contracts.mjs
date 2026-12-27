@@ -1,5 +1,4 @@
 // Behaviour checking is sample-based. It never upgrades an IR proof into a user-intent proof.
-import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {parse} from './parser.mjs';
 import {Diags} from './diag.mjs';
@@ -8,7 +7,6 @@ import {ports} from '../runtime/ports.js';
 import {createStory} from '../runtime/story.js';
 import {createLedger} from '../runtime/ledger.js';
 import {checkValue} from '../runtime/values.js';
-import {validate} from '../verify/index.mjs';
 
 export function headless(c){
   const {exports:X}=new WebAssembly.Instance(new WebAssembly.Module(c.wasm));
@@ -47,7 +45,7 @@ export function author(file,{read=defaultRead}={}){
 }
 const pick=(state,path)=>path.split('.').reduce((a,k)=>a!=null&&Object.hasOwn(a,k)?a[k]:undefined,state);
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-export function verifyStory(file,{readFile=defaultRead,cases}={}){
+export function verifyStory(file,{readFile=defaultRead,cases,validate}={}){
   const c=compile(file,{readFile,verify:validate}),spec=c.meta.presentation;
   if(!spec)throw Error('No presentation');
   const source=author(resolve(file),{read:readFile});
@@ -71,7 +69,7 @@ export function verifyStory(file,{readFile=defaultRead,cases}={}){
       }
       return true;
     }
-    if(assert(scenario.before,'pre',{})){
+    if(assert(scenario.before,'pre',{})&&assert(scenario.invariant,'invariant',api.state())){
       for(const op of scenario.steps??[]){
         const before=api.state();
         if(!assert(op.before,'pre',before))break;
@@ -83,6 +81,7 @@ export function verifyStory(file,{readFile=defaultRead,cases}={}){
             failure={phase:'command',object:op.key??op.action,expected:expect,actual:result,source:source.position('contracts.'+i),replay:ops};
             kind='failed';break;
           }
+          if(!assert(scenario.invariant,'invariant',before))break;
         }
         const n=op.ticks??0;
         if(!Number.isInteger(n)||n<0||n>1000000)throw Error('Invalid tick count');

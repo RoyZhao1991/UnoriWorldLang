@@ -1,0 +1,123 @@
+[
+  {
+    "utterance": "把视角拉近一点。",
+    "steps": [
+      {
+        "action": "save",
+        "key": "talk"
+      },
+      {
+        "action": "pause"
+      },
+      {
+        "action": "set",
+        "changes": {
+          "zoom": 1.2
+        }
+      }
+    ]
+  },
+  {
+    "utterance": "展示一下内部结构。",
+    "steps": [
+      {
+        "action": "set",
+        "changes": {
+          "explode": 1
+        }
+      }
+    ]
+  },
+  {
+    "utterance": "把这个零件单独拿出来。",
+    "steps": [
+      {
+        "action": "set",
+        "changes": {
+          "isolate": 2
+        }
+      }
+    ]
+  },
+  {
+    "utterance": "如果明年成本增加 20%，利润会发生什么变化？",
+    "steps": [
+      {
+        "action": "jump",
+        "key": "finance"
+      },
+      {
+        "action": "save",
+        "key": "baseline"
+      },
+      {
+        "action": "fork",
+        "key": "cost20",
+        "from": "baseline"
+      },
+      {
+        "action": "set",
+        "changes": {
+          "rise": "20",
+          "settled": false
+        }
+      }
+    ]
+  },
+  {
+    "utterance": "把两种方案放在一起比较。",
+    "steps": [
+      {
+        "action": "fork",
+        "key": "scenario"
+      }
+    ]
+  },
+  {
+    "utterance": "从刚才的位置继续讲。",
+    "steps": [
+      {
+        "action": "restore",
+        "key": "talk"
+      },
+      {
+        "action": "resume"
+      }
+    ]
+  },
+  {
+    "utterance": "把这些数字变成一幅动态关系图。",
+    "steps": [
+      {
+        "action": "save",
+        "key": "talk2"
+      },
+      {
+        "action": "pause"
+      },
+      {
+        "action": "switch",
+        "key": "cost20"
+      },
+      {
+        "action": "generate",
+        "nodes": [
+          {
+            "path": "totals.profit",
+            "label": "利润"
+          },
+          {
+            "path": "totals.revenue",
+            "label": "收入",
+            "parent": 0
+          },
+          {
+            "path": "totals.cost",
+            "label": "成本",
+            "parent": 0
+          }
+        ]
+      }
+    ]
+  }
+]

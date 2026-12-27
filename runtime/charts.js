@@ -706,7 +706,8 @@ export function createChart(element, options = {}) {
   function frame(dt=0) {
     if(disposed||!layout)return false;
     if(!Number.isFinite(dt)||dt<0)error('invalid time step');
-    if(dirty) {
+    // A synchronous refresh (e.g. a paused seek) can beat ResizeObserver delivery.
+    if(dirty||dt===0) {
       dirty=false;
       if(element.clientWidth && (layout.W!==Math.max(180,element.clientWidth)||layout.H!==Math.max(128,element.clientHeight)))
         reconcile(plan(spec),0);

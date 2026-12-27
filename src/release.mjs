@@ -1,6 +1,10 @@
 // Only transform compiler-owned data. Public ports, displayed text and notices are ABI.
 export function releaseMetadata(meta) {
   const { state, stateRange, materials, sites, ...out } = meta;
+  if(meta.presentation){
+    const {contracts,...runtime}=meta.presentation;
+    out.presentation=runtime;
+  }
   const keys = new Map();
   out.state = [];
   function bind(key) {

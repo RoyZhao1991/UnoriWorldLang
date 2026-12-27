@@ -20,7 +20,23 @@ export function createStory(spec,{io,ledger,bridge,validate}){
   let aspect=16/9,blocked=false,alive=true,observer=null;
   const playing=()=>!paused&&!blocked;
   const clock=()=>({index:chapter,elapsed,time:start[chapter]+elapsed,simulation:sim,progress:elapsed/chapters[chapter].duration,paused:!playing(),aspect});
-  const props=()=>({...io.inputs(),...values,...ledger?.params});
+  const props=()=>({...io.inputs(),...clone(values),...ledger?.params});
+  function validateView(data,where){
+    data.totals(where);
+    if(baseline)baseline.compare(data,where);
+    for(const dimension of dimensions)data.groups(dimension,where);
+  }
+  const dimensions=new Set();
+  function collect(nodes){
+    for(const n of nodes??[]){
+      if(n.kind==='chart'){
+        if(n.group)dimensions.add(n.group);
+        for(const k of n.drill??[])dimensions.add(k);
+      }
+      if(n.nodes)collect(n.nodes);
+    }
+  }
+  for(const c of chapters)collect(c.nodes);
   function sync(){
     if(!bindings.length)return;
     const t=clock(),batch={};
@@ -64,9 +80,10 @@ export function createStory(spec,{io,ledger,bridge,validate}){
         if('params' in data)fail('FIELD','Use changes for parameters');
       }
       const updates={...data,params};
-      if(version)ledger.push(version,updates);else ledger.update(updates);
+      const review=(dimensions.size||baseline||Object.keys(filter).length)?trial=>validateView(trial,filter):undefined;
+      if(version)ledger.push(version,updates,review);else ledger.update(updates,review);
     }
-    write();Object.assign(values,locals);
+    write();Object.assign(values,clone(locals));
   }
   function log(type,id){append(events,{type,id,chapter:names[chapter],time:start[chapter]+elapsed});}
   function nextChapter(c){
@@ -108,7 +125,7 @@ export function createStory(spec,{io,ledger,bridge,validate}){
     sync();
   }
   function capture(){
-    return {version:1,branch,chapter,elapsed,sim,speed,paused,blocked,step,
+    return {version:1,branch,chapter,elapsed,sim,speed,paused,blocked,step,baseline,
       view:clone({values,focus,selected,filter,overrides,events}),data:ledger?.snapshot(),inputs:io.save(),machine:bridge?.save()};
   }
   function load(s,target=s.branch){
@@ -123,7 +140,7 @@ export function createStory(spec,{io,ledger,bridge,validate}){
     ({chapter,elapsed,sim,speed,paused,blocked,step}=s);
     ({values,focus,selected,filter,overrides}=v);
     events.splice(0,events.length,...v.events);
-    extension?.reset();branch=target;generation++;sync();
+    extension?.reset();baseline=s.baseline;branch=target;generation++;sync();
   }
   function mark(k){
     requireId(k);
@@ -149,6 +166,11 @@ export function createStory(spec,{io,ledger,bridge,validate}){
   function setFocus(k){
     if(k!==null&&(!valid(k)||!objects[k]))fail('OBJECT','Unknown object '+k);
     focus=k;
+  }
+  function reconcileSelection(){
+    if(selected==null||!ledger||own(objects,selected))return;
+    const text=Object.keys(spec.ledger.columns).filter(k=>spec.ledger.columns[k].type==='text');
+    if(!ledger.rows({where:filter}).some(row=>text.some(k=>row[k]===selected)))selected=null;
   }
   const actions=['pause','resume','next','back','jump','speed','claim','release','grant','revoke','set','update','disconnect','select','focus','filter','save','restore','forget','fork','switch','drop','reset','cancel','object'];
   const cancelled=new Set();
@@ -188,7 +210,7 @@ export function createStory(spec,{io,ledger,bridge,validate}){
       case 'set':case 'update':
         if(!changes&&!m.data)fail('TYPE','Expected change list');
         apply(changes??{},source,units,m.data,m.sourceVersion);
-        if(m.data?.remove?.includes(selected))selected=null;
+        if(m.data)reconcileSelection();
         break;
       case 'disconnect':if(!ledger)fail('NO_DATA','No feed');ledger.disconnect();break;
       case 'focus':setFocus(key);break;
@@ -208,10 +230,12 @@ export function createStory(spec,{io,ledger,bridge,validate}){
       }
       case 'filter':
         if(!ledger)fail('NO_DATA','No dataset');
-        ledger.totals(value);filter={...value};selected=null;break;
-      case 'save':mark(key);break;
+        validateView(ledger,value);filter={...value};
+        reconcileSelection();
+        break;
+      case 'save':if(key==='start')fail('RESERVED','start is the immutable initial state');mark(key);break;
       case 'restore':case 'reset':{
-        const s=get(marks,action==='reset'?'start':key);load(s);branches.clear();baseline=null;break;
+        const s=get(marks,action==='reset'?'start':key);load(s);branches.clear();break;
       }
       case 'forget':if(key==='start'||!marks.delete(key))fail('MISSING','Unknown or reserved point');break;
       case 'fork':{
@@ -219,8 +243,8 @@ export function createStory(spec,{io,ledger,bridge,validate}){
         if(key===branch||branches.has(key)||branches.size>=8)fail('BRANCH','Choose a new branch, limit 8');
         const s=m.from?get(marks,m.from):capture();
         branches.set(branch,capture());
-        if(ledger)baseline=ledger.fork('__reference_'+(++serial),s.data);
-        load(s,key);break;
+        const comparison=ledger?.fork('__reference_'+(++serial),s.data);
+        load(s,key);baseline=comparison;break;
       }
       case 'switch':swap(key);break;
       case 'drop':if(!branches.delete(key))fail('MISSING','Unknown or active branch');if(!branches.size)baseline=null;break;
@@ -231,7 +255,7 @@ export function createStory(spec,{io,ledger,bridge,validate}){
         cancelled.add(key);break;
       case 'extend':fail('PROTOCOL','Use the asynchronous extend method');break;
       case 'rollback':
-        extension?.rollback();generation++;grants.clear();break;
+        extension?.rollback();revokeTemporary();break;
     }
     sync();revision++;
   }
@@ -251,7 +275,7 @@ export function createStory(spec,{io,ledger,bridge,validate}){
     }catch(e){result={status:e.code==='CANCELLED'?'cancelled':'rejected',code:e.code??'INVALID',reason:e.message};}
     Object.assign(result,{id:m?.id,branch,generation,revision,step,elapsedMs:performance.now()-started});
     if(!duplicate&&typeof m?.id==='string'&&!ids.has(m.id)){
-      if(ids.size>=2048)ids.delete(ids.keys().next().value);ids.set(m.id,result);
+      if(ids.size>=2048)ids.delete(ids.keys().next().value);ids.set(m.id,clone(result));
     }
     append(audit,{request:clone(m),result:clone(result)});
     if(result.status==='applied')observer?.();
@@ -271,9 +295,17 @@ export function createStory(spec,{io,ledger,bridge,validate}){
       if(op==='trace')return ledger.trace(key,where);
       fail('QUERY','Unknown query');
     }});
+  function revokeTemporary(){
+    generation++;grants.clear();
+    for(const [k,a] of claims)if(a==='ai'){
+      if(controls[k].domain==='input')io.api.release(k,a);
+      claims.delete(k);
+    }
+  }
   enter(0);mark('start');
   return {api,send,spec,clock,advance,get ledger(){return ledger;},get revision(){return revision;},
     get chapter(){return chapters[chapter];},get rate(){return speed;},
+    readInputs(keys){const v=io.inputs();return keys.map(k=>v[k]);},
     accepts:t=>alive&&t.generation===generation&&t.revision===revision&&t.branch===branch,
     attach(slot){extension=slot;},
     reserve(id){
@@ -282,13 +314,7 @@ export function createStory(spec,{io,ledger,bridge,validate}){
       reserved.add(id);return true;
     },
     permitted:(actor,op)=>actor==='user'||actor==='ai'&&(grants.has('*')||grants.has(op)),
-    invalidate(){
-      generation++;revision++;grants.clear();
-      for(const [k,a] of claims)if(a==='ai'){
-        if(controls[k].domain==='input')io.api.release(k,a);
-        claims.delete(k);
-      }
-    },
+    invalidate(){revokeTemporary();revision++;},
     setAspect(n){aspect=n;sync();},
     frameDelta(){const dt=sim-lastStep;lastStep=sim;return Math.max(0,Math.min(dt,0.25));},
     observe(f){observer=f;},destroy(){alive=false;observer=null;marks.clear();branches.clear();}};

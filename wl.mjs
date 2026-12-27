@@ -145,7 +145,8 @@ async function main([cmd, file, ...rest]) {
   if(['contract','edit','refs'].includes(cmd)){
     const {author,verifyStory}=await import('./src/contracts.mjs');
     if(cmd==='contract'){
-      const result=verifyStory(file);console.log(JSON.stringify(result,null,2));
+      const {validate}=await import('./verify/index.mjs');
+      const result=verifyStory(file,{validate});console.log(JSON.stringify(result,null,2));
       if(!result.ok)process.exitCode=1;return;
     }
     const a=author(resolve(file)),id=required('--id');

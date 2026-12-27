@@ -1,0 +1,4 @@
+interface:
+  display_name: "沧循 · WorldLang 交互演示"
+  short_description: "创作、修改和检验 WorldLang 原生交互演示与离线单文件作品"
+  default_prompt: "请用 $worldlang-story 将给定内容编成可交互、可复验的离线演示。"

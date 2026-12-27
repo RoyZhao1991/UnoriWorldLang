@@ -197,7 +197,7 @@ function guard(f) {
   }
 }
 const deliver = () => { for (const [f, ...a] of queue) guard(() => prog.X[f](...a)); queue = []; };
-const tick = () => { /*story:start*/if(prog.story)prog.story.advance(prog.meta.tick);else /*story:end*/prog.inputs?.advance(prog.meta.tick);deliver(); if (guard(() => prog.X.tick())) clock += prog.meta.tick; drain(); };
+const tick = () => { /*story:start*/if(prog.story){if(!guard(()=>prog.story.advance(prog.meta.tick)))return;}else /*story:end*/prog.inputs?.advance(prog.meta.tick);deliver(); if (guard(() => prog.X.tick())) clock += prog.meta.tick; drain(); };
 function frame(alpha,prepared=false) {
   if (stopped) return false;
   if (!prepared && !guard(() => prog.X.view(alpha, canvas.width, canvas.height))) return false;
