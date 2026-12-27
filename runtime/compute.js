@@ -10,9 +10,14 @@ export async function createCompute(device,plan,cpu) {
   for(const b of plan.buffers){
     const bytes=(b.capacity??b.count)*b.width*4;
     if(bytes>device.limits.maxStorageBufferBindingSize)throw RangeError('Device limit for '+b.name);
-    const pair=[buffer(b.name,bytes),buffer(b.name+' back',bytes)];
+    const pair=[buffer(b.name,bytes)];
+    if(!b.immutable)pair.push(buffer(b.name+' back',bytes));
+    else{
+      q.writeBuffer(pair[0],0,cpu,b.addr/4,b.count*b.width);
+      stats.uploaded+=bytes;
+    }
     buffers.set(b.name,{...b,pair,slot:0,Type:b.type==='i32'?Int32Array:Float32Array});
-    stats.bytes+=bytes*2;
+    stats.bytes+=bytes*pair.length;
   }
   const stamp=buffer('WorldLang step',16,U.UNIFORM|U.COPY_DST);
   const tile=new ArrayBuffer(16),ints=new Int32Array(tile),floats=new Float32Array(tile);
@@ -69,7 +74,7 @@ export async function createCompute(device,plan,cpu) {
   }
   function write(name,values,offset=0,restoring=false){
     const b=get(name);
-    if(b.source&&!restoring)throw Error('Change the CPU source of '+name);
+    if(b.immutable||b.source&&!restoring)throw Error('Change the CPU source of '+name);
     if(!Array.isArray(values)&&!(values instanceof b.Type))throw TypeError('Expected '+b.Type.name+' or number array');
     const a=values instanceof b.Type?values:b.Type.from(values);
     span(b,offset,a.length/b.width);
@@ -86,6 +91,39 @@ export async function createCompute(device,plan,cpu) {
       await temp.mapAsync(GPUMapMode.READ);stats.downloaded+=size;
       return new b.Type(temp.getMappedRange().slice(0));
     }finally{temp.destroy();}
+  }
+  // Opt-in deterministic transfers. All enabled slices share one map and
+  // commit as a group. Read every guard and index before changing CPU state.
+  const transfers=plan.readbacks??[];
+  const byRate=rate=>transfers.filter(r=>r.rate===rate);
+  const initial=byRate('start'),repeating=byRate('tick');
+  const total=rows=>rows.reduce((n,r)=>n+r.words,0);
+  const maxWords=Math.max(total(initial),total(repeating));
+  const staging=maxWords?buffer('readback',maxWords*4,U.COPY_DST|U.MAP_READ):null;
+  if(staging)stats.bytes+=staging.size;
+  let closed=false;
+  function transfer(rows){
+    let words=0;
+    const active=[];
+    for(const r of rows){
+      if(r.flag!==undefined&&!cpu[r.flag>>2])continue;
+      const b=get(r.source),start=r.index===undefined?r.start:cpu[r.index>>2];
+      span(b,start,r.count);
+      active.push({r,b,start,at:words});words+=r.words;
+    }
+    if(!words)return;
+    const enc=device.createCommandEncoder();
+    for(const {r,b,start,at} of active)
+      enc.copyBufferToBuffer(b.pair[b.slot],start*b.width*4,staging,at*4,r.words*4);
+    q.submit([enc.finish()]);
+    return staging.mapAsync(GPUMapMode.READ,0,words*4).then(()=>{
+      try{
+        if(closed)return;
+        const data=new Int32Array(staging.getMappedRange(0,words*4));
+        for(const {r,at} of active)cpu.set(data.subarray(at,at+r.words),r.addr>>2);
+        stats.downloaded+=words*4;
+      }finally{staging.unmap();}
+    });
   }
   const sorts=new Map();
   // Bitonic argsort. The key and payload buffers remain intact. Equal keys use
@@ -135,7 +173,7 @@ fn before(a:u32,b:u32)->bool{
     stats.sortPasses+=stages.length;
   }
   async function snapshot(){
-    const steps={...counters},data=await Promise.all([...buffers.keys()].map(k=>read(k)));
+    const steps={...counters},data=await Promise.all([...buffers.values()].map(b=>b.immutable?null:read(b.name)));
     return {schema,steps,data};
   }
   function validate(state){
@@ -143,22 +181,28 @@ fn before(a:u32,b:u32)->bool{
     let i=0;
     for(const b of buffers.values()){
       const a=state.data[i++];
-      if(!(a instanceof b.Type)||a.length!==b.count*b.width)throw Error('Damaged snapshot for '+b.name);
+      if(b.immutable?a!==null:(!(a instanceof b.Type)||a.length!==b.count*b.width))throw Error('Damaged snapshot for '+b.name);
     }
   }
   function restore(state){
     validate(state);
     let i=0;
-    for(const b of buffers.values())write(b.name,state.data[i++],0,true);
+    for(const b of buffers.values()){const a=state.data[i++];if(!b.immutable)write(b.name,a,0,true);}
+    // Compare future CPU edits against the restored mirror, never against
+    // edits made after the checkpoint (which can otherwise be lost).
+    for(const {b,span} of mirrors){
+      const a=state.data[plan.buffers.findIndex(row=>row.name===b.name)];
+      span.update(new Int32Array(a.buffer,a.byteOffset,a.length),0,a.length);
+    }
     for(const key of Object.keys(counters))counters[key]=state.steps[key];
   }
   function destroy(){
-    stamp.destroy();
+    closed=true;staging?.destroy();stamp.destroy();
     for(const job of jobs.values())job.params?.destroy();
     for(const b of buffers.values())for(const part of b.pair)part.destroy();
     for(const v of sorts.values()){v.params.destroy();v.ids.destroy();}
   }
-  const mirrors=[...buffers.values()].filter(b=>b.source).map(b=>({b,span:new WordSpan()}));
+  const mirrors=[...buffers.values()].filter(b=>b.source&&!b.immutable).map(b=>({b,span:new WordSpan()}));
   function upload(){
     for(const {b,span} of mirrors){
       if(span.update(cpu,b.addr/4,b.count*b.width)){
@@ -169,7 +213,8 @@ fn before(a:u32,b:u32)->bool{
   }
   upload();
   submit('start');
+  if(initial.length)await transfer(initial);
   return {upload,read,write,sort,snapshot,validate,restore,destroy,stats,
     buffer(name){const b=get(name);return b.pair[b.slot];},
-    run:(name,dt)=>submit('manual',dt,name),tick:dt=>submit('tick',dt),frame:dt=>submit('frame',dt)};
+    run:(name,dt)=>submit('manual',dt,name),tick:dt=>{submit('tick',dt);if(repeating.length)return transfer(repeating);},frame:dt=>submit('frame',dt)};
 }

@@ -1,3 +1,4 @@
+import {bakeSamples} from './mesh-samples.mjs';
 import {readRig} from './rig.mjs';
 import { releaseMetadata, releaseShader } from './release.mjs';
 import {dfg} from './dfg.mjs';
@@ -265,6 +266,8 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
     proof.kept = [...keep]; lap('verify', t);
   } t = performance.now();
   const L = ir.layout, data = [], put = (name, view) => data.push({ addr: L[name].addr, bytes: new Uint8Array(view.buffer, view.byteOffset, view.byteLength) });
+  data.push(...bakeSamples(prog,raw,d3));
+  if(d3.errors.length)throw new CompileError(d3);
   if (order.length) {
     const inst = new Float32Array(order.length * 16), ii = new Int32Array(inst.buffer), bnd = new Float32Array(order.length * 4), nd = new Float32Array(nodes.length * 9), ndi = new Int32Array(nd.buffer);
     order.forEach((o, k) => { inst.set(baked.placed[o].f, k * 16); ii[k * 16 + 3] = baked.placed[o].i[3]; bnd.set(spheres[o], k * 4); });
@@ -283,12 +286,26 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
   const cat = (C, list, len) => { const o = new C(len); let p = 0; for (const x of list) { o.set(x, p); p += x.length; } return new Uint8Array(o.buffer); };
   const meta = { title: prog.program.title, aspect: prog.program.aspect, tick: ir.tickSeconds, budget: { frame_ms: prog.program.frame_ms, triangles: prog.program.triangles, draws: prog.program.draws }, lodPx: prog.program.lod_px, keys: Object.fromEntries(prog.keys), strings: prog.strings, materials: wgsl.mats, sky: wgsl.sky, skySlots: wgsl.skySlots, motion: wgsl.motion, clock: wgsl.clock,
     sourceInstances, clusters, nStatic: order.length, nodes: nodes.length, lodLevels: LODS, batches: batchMesh, meshes: table, vertices: nv, layout: pick, state: Object.fromEntries(Object.entries(L).filter(([k]) => k.startsWith('state:')).map(([k, v]) => [k.slice(6), v])), stateRange: ir.stateRange, sites: siteInfo(ir, d3) };
-  if(prog.universe||prog.cloud||prog.cinema||prog.storage.length){
+  if(prog.universe||prog.cloud||prog.cinema||prog.storage.length||prog.observe||prog.checkpoint){
     meta.universe=prog.universe??{};
     meta.rewind=ir.stateRange;
+    if(prog.observe)meta.observe=prog.observe.addr;
+    if(prog.checkpoint)meta.checkpoint={save:prog.checkpoint.save.addr,load:prog.checkpoint.load.addr};
     if(prog.cinema)meta.cinema=prog.cinema;
     if(prog.cloud)meta.cloud=prog.cloud;
-    if(prog.storage.length)meta.compute={buffers:prog.storage.map(b=>b.source?{...b,addr:L['state:'+b.source].addr}:b),jobs:wgsl.jobs};
+    if(prog.storage.length)meta.compute={buffers:prog.storage.map(b=>{
+      if(!b.source)return b;
+      const symbol=prog.main.syms.get(prog.main.syms.get(b.name).decl.source);
+      return {...b,addr:symbol.addr};
+    }),jobs:wgsl.jobs};
+    if(prog.storage.some(b=>b.immutable)){
+      const hash=createHash('sha256');
+      for(const f of d3.files)hash.update(f.text).update('\0');
+      for(const seg of data)hash.update(seg.bytes);
+      meta.compute.constants=hash.digest('hex');
+    }
+    if(prog.readbacks.length)meta.compute.readbacks=prog.readbacks.map(({dst,index,flag,...r})=>
+      ({...r,addr:dst.addr,index:index?.addr,flag:flag?.addr}));
     if(wgsl.cells)meta.cells=wgsl.cells;
   }
   if(wgsl.fields){

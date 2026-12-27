@@ -1,0 +1,240 @@
+[
+  {
+    "changes": {
+      "gi": 56,
+      "reflection": 210,
+      "contact": 30,
+      "scatter": 198,
+      "aperture": 200,
+      "flare": 178,
+      "exposure": 74,
+      "saturation": 107,
+      "contrast": 158
+    },
+    "history": 0,
+    "frames": 18,
+    "extraLights": 4096,
+    "droppedEntries": 341762,
+    "peakTile": 48,
+    "bytes": 1575840,
+    "passes": 6,
+    "oit": true,
+    "targetBytes": 15759360,
+    "rayTriangles": 0
+  },
+  {
+    "id": "08.01",
+    "metrics": [
+      {
+        "dx": -16,
+        "half": 8,
+        "horizontal": 16,
+        "double": 30,
+        "vertical": 0,
+        "stop": 0,
+        "center": 0,
+        "sharp": 40
+      }
+    ]
+  },
+  {
+    "id": "08.02",
+    "metrics": [
+      {
+        "dx": 16,
+        "half": 8,
+        "horizontal": 16,
+        "double": 30,
+        "vertical": 0,
+        "stop": 0,
+        "center": 0,
+        "sharp": 40
+      },
+      {
+        "dx": 0,
+        "half": 0,
+        "horizontal": 0,
+        "double": 0,
+        "vertical": 0,
+        "stop": 0,
+        "center": 0,
+        "sharp": 40
+      },
+      {
+        "dx": -16,
+        "half": 8,
+        "horizontal": 16,
+        "double": 30,
+        "vertical": 0,
+        "stop": 0,
+        "center": 0,
+        "sharp": 40
+      }
+    ]
+  },
+  {
+    "id": "08.03",
+    "cards": [
+      {
+        "edge": 11,
+        "control": 0,
+        "spot": {
+          "area": 413,
+          "rms": 7.884,
+          "outer": 12.981,
+          "axes": 1.052,
+          "sectors": [
+            11.769,
+            11.336,
+            12.748,
+            12.748,
+            12.981,
+            12.021,
+            12.748,
+            12.981,
+            10.607,
+            11.597,
+            11.511,
+            12.903
+          ]
+        },
+        "base": 16
+      },
+      {
+        "edge": 0,
+        "control": 0,
+        "spot": {
+          "area": 16,
+          "rms": 1.581,
+          "outer": 2.121,
+          "axes": 1,
+          "sectors": [
+            0,
+            1.581,
+            2.121,
+            0,
+            1.581,
+            2.121,
+            0,
+            1.581,
+            2.121,
+            0,
+            1.581,
+            2.121
+          ]
+        },
+        "base": 16
+      },
+      {
+        "edge": 11,
+        "control": 0,
+        "spot": {
+          "area": 413,
+          "rms": 7.88,
+          "outer": 12.981,
+          "axes": 1.052,
+          "sectors": [
+            11.769,
+            11.336,
+            12.748,
+            12.748,
+            12.981,
+            12.021,
+            12.748,
+            12.981,
+            10.607,
+            11.597,
+            11.511,
+            12.903
+          ]
+        },
+        "base": 16
+      }
+    ],
+    "bleed": 0,
+    "foreground": 0
+  },
+  {
+    "id": "08.04",
+    "ghost": 146,
+    "streak": 197,
+    "dim": 0,
+    "halo": 38,
+    "together": 140
+  },
+  {
+    "id": "08.05",
+    "frames": 24,
+    "off": {
+      "low": {
+        "flicker": 0.92,
+        "contrast": 27.676,
+        "trail": 0
+      },
+      "high": {
+        "flicker": 23.567,
+        "contrast": 23.617,
+        "trail": 0
+      }
+    },
+    "on": {
+      "low": {
+        "flicker": 4.97,
+        "contrast": 24.296,
+        "trail": 0
+      },
+      "high": {
+        "flicker": 8.902,
+        "contrast": 10.015,
+        "trail": 0
+      }
+    }
+  },
+  {
+    "id": "08.06",
+    "evMinus": [
+      1,
+      4,
+      12,
+      27,
+      52,
+      90,
+      139,
+      187,
+      221,
+      239,
+      248,
+      252
+    ],
+    "evZero": [
+      4,
+      12,
+      28,
+      52,
+      89,
+      139,
+      187,
+      220,
+      239,
+      248,
+      252,
+      254
+    ],
+    "steep": [
+      0,
+      2,
+      12,
+      36,
+      80,
+      149,
+      209,
+      239,
+      251,
+      255,
+      255,
+      255
+    ],
+    "color": 126,
+    "gray": 0
+  }
+]

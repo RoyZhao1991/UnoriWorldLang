@@ -1,0 +1,55 @@
+{
+  "scope": "CPU startup to bit-identical vec4 tables. Excludes network, Base64, GPU and rendering.",
+  "reference": "minimal Wasm startup plus runtime sample, match and vec4 packing from pre-parsed OBJ",
+  "baked": "Wasm startup with sample_mesh and match_samples data segments",
+  "node": "v22.22.2",
+  "cpu": "Apple M4",
+  "counts": [
+    65536,
+    39977
+  ],
+  "rounds": 24,
+  "verifiedBytes": 2736784,
+  "build": {
+    "reference": {
+      "compileMs": 60.115,
+      "wasmBytes": 24736,
+      "gzipBytes": 8483
+    },
+    "baked": {
+      "compileMs": 59.918,
+      "wasmBytes": 2761567,
+      "gzipBytes": 1412811
+    }
+  },
+  "rawWasm": {
+    "referenceMs": {
+      "n": 24,
+      "median": 4.421,
+      "p95": 5.96362,
+      "p99": 8.99358
+    },
+    "bakedMs": {
+      "n": 24,
+      "median": 0.47458,
+      "p95": 0.579,
+      "p99": 0.59771
+    },
+    "medianRatio": 9.316
+  },
+  "gunzipAndWasm": {
+    "referenceMs": {
+      "n": 24,
+      "median": 4.42346,
+      "p95": 5.49933,
+      "p99": 5.58763
+    },
+    "bakedMs": {
+      "n": 24,
+      "median": 5.51433,
+      "p95": 6.30596,
+      "p99": 6.33808
+    },
+    "medianRatio": 0.802
+  }
+}

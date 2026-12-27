@@ -23,7 +23,7 @@ on view(_alpha){camera{eye:vec3(0.0,0.0,4.0),look:vec3(0.0)}}
 ## Compute contract
 
 - An invocation returns one element at its own zero-based index. Optional arguments are a zero-based dispatch clock for the stage and the step in seconds. Supported elements are i32, f32, vec2 and vec4. Per array limits are 4,194,240 elements and 64 MiB. Count both buffers against the storage budget (default 512 MiB). Device limits still apply.
-- Start runs on creation, tick follows fixed-step Wasm updates, frame runs before a view, manual runs via `wl.world.compute.run(name,dt)`. Jobs in a stage run in declaration order. Each sees a consistent input view, then swaps one output. Out-of-range reads clamp. Frame outputs cannot feed a tick. Only GPU-compatible functions are allowed. A CPU mirror uses `from` with matching type and length and only uploads its changed span. A CPU mirror is read-only to kernels.
+- Start runs on creation, tick follows fixed-step Wasm updates, frame runs before a view, manual runs via `wl.world.compute.run(name,dt)`. Jobs in a stage run in declaration order. Each sees a consistent input view, then swaps one output. Out-of-range reads clamp. Frame outputs cannot feed a tick. Only GPU-compatible functions are allowed. An input, state or constant array can supply a matching mirror. For instance, `input t:f32=0.0` feeds `storage time:[f32;1] from t`. A CPU mirror uses `from` with matching type and length and only uploads its changed span. A CPU mirror is read-only to kernels.
 - `const g=wl.world.compute`. Use `g.write('points', [x,y,z,w], index)` for an independent storage buffer and `await g.read('points',index,1)` for explicit download. Ranges count elements, vector data are flat. `g.sort('points','order',2,true)` writes descending Z indices into a separate i32 array of the same count, breaking finite ties by input index. Use finite keys. `g.buffer(name)` returns the current GPU buffer, which can change after a dispatch. A material surface may read the declared storage directly.
 - For a single static layout animated by a shader, prefer `world` placement and a bounded `displace` function. This can avoid per-frame matrix uploads. Use ordinary dynamic draws where CPU transformations or draw counts change. Examples are in [the matched benchmark](../tests/compare-engines.mjs).
 
@@ -71,7 +71,7 @@ w.restore(s)
 w.resume()
 ```
 
-The snapshot covers simulation state, inputs and clock, story when present, storage, cloud, selection, records and cinema controls. Temporal history restarts. Keep snapshots in memory with the same build. Caller-owned tile resources, event handlers, external media and driver state are outside the snapshot. Pausing stops simulation, leaving the view and interaction available.
+For language-controlled transfers and checkpoints, see [Execution](EXECUTION.md). The snapshot covers simulation state, budget hysteresis, inputs and clock, story when present, storage, cloud, selection, records and cinema controls. Temporal history restarts. Keep snapshots in memory with the same build. Caller-owned tile resources, event handlers, external media and driver state are outside the snapshot. Pausing stops simulation, leaving the view and interaction available.
 
 ## Quality and timing
 

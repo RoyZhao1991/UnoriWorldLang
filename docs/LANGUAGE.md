@@ -75,7 +75,11 @@ Every block runs in one phase, and the compiler rejects anything a phase may not
 | view | `on view` | once per displayed frame, WebAssembly | read state, set uniforms, `draw`, scene statements, HUD |
 | GPU | `surface`, `displace`, `sky` | per pixel or vertex, WGSL | read uniforms and their inputs |
 
-So rendering cannot change the simulation, and a shader cannot silently read stale state.
+| GPU compute | `compute` | `start`, `tick`, `frame` or `manual` | read storage and write one destination |
+| CPU transfer | `readback` | after start or fixed tick kernels | copy explicitly selected elements into state |
+| execution | `checkpoint`, `observe` | tick boundary or frame report | save and restore state or expose measured costs |
+
+An ordinary view cannot write the simulation. A program may opt into [synchronization and performance observations](EXECUTION.md).
 
 ## Lexical rules and grammar
 
@@ -88,7 +92,14 @@ Comments start with `//`. A newline or `;` ends a statement. A line continues in
 
 ```ebnf
 module    = { decl } ;
-decl      = [ "pub" ] ( use | const | state | uniform | struct | fn | event | on | mesh | patch | material | sky | timeline | world | program ) ;
+decl      = [ "pub" ] ( use | const | state | uniform | struct | fn | event | on | mesh | patch | material | sky | timeline | world | program | spline | part | texture | port | presentation | storage | compute | readback | checkpoint | observe | cloud | universe | cinema ) ;
+port      = ( "input" | "output" ) NAME ":" type "=" expr ;
+storage   = "storage" NAME ":" type [ "from" NAME ] ;
+compute   = "compute" NAME ( names rate "->" NAME block | rate "->" NAME "=" "argsort" "(" NAME [ "." NAME ] [ "," ( "ascending" | "descending" ) ] ")" ) ;
+rate      = "start" | "tick" | "frame" | "manual" ;
+readback  = "readback" ( "start" | "tick" ) "->" NAME "=" NAME "[" ( INT | NAME ) "]" [ "when" NAME ] ;
+checkpoint = "checkpoint" "when" NAME "restore" "when" NAME ;
+observe   = "observe" NAME ;
 use       = "use" NAME "from" STRING ;
 const     = "const" NAME ":" type "=" expr ;            state = "state" … ;   uniform = "uniform" … ;   (* same shape *)
 struct    = "struct" NAME "{" { NAME ":" type [ "=" expr ] sep } "}" ;
@@ -282,7 +293,7 @@ Pointer coordinates use the stage centre and half-height as the unit. Positive y
 
 `node wl.mjs web examples/binary/main.wl --verify -o binary.html` builds a standalone page. The program is data inside the page. The host loads it locally with WebAssembly. Larger modules use gzip and the browser's `DecompressionStream`. The standalone page needs no network request. Open only trusted programs.
 
-Programs without mesh batches or a custom sky use only SVG and WebAssembly. A 3D program also needs WebGPU. The renderer scales 3D targets under sustained load, keeps the SVG layer separate and returns to full detail when the 3D scene stands still. Use `?quality=native` for a fixed comparison. Automatic 3D targets are capped at 4096 pixels on either edge and 8,294,400 total pixels. Manual stepping and forced-size benchmarks turn adaptation off.
+A program can use just SVG and WebAssembly when it needs no mesh batch, sky, local fog or world runtime. Compute, cloud, cinema, universe, checkpoint and observe programs initialize WebGPU even with no visible meshes. A 3D program also needs WebGPU. The renderer scales 3D targets under sustained load, keeps the SVG layer separate and returns to full detail when the 3D scene stands still. Use `?quality=native` for a fixed comparison. Automatic 3D targets are capped at 4096 pixels on either edge and 8,294,400 total pixels. Manual stepping and forced-size benchmarks turn adaptation off.
 
 
 Built-in functions: `abs floor ceil fract sqrt sin cos tan asin acos atan atan2 exp exp2 log log2 pow min max sign step clamp mix smoothstep dot cross length distance normalize reflect len`.
@@ -297,7 +308,7 @@ error[E0240]: `on view` cannot call `bump_score`, which writes state `score`
 
 What cannot be proven at compile time is checked at run time: array indices, integer division by zero and its one overflow (`-2147483648 / -1`), `while` loops over 2^24 iterations and event overflow. A check that can fail stays even if its result is unused or multiplied by zero. `wl inspect --proofs` lists every check as *retained*, *proved* (cannot fail, removed), *eliminated* (cannot fail, and the guarded operation is gone too) or *unreachable*. A failed check stops the program, shows the source position on screen, and offers a restart. It never continues with a wrong value.
 
-GPU code has no such checks. There, out-of-range indexing follows WGSL (some element of the array is read), and maths functions use the GPU's own precision. That affects pixels only, since nothing flows back to the simulation.
+GPU code has no such checks. There, out-of-range indexing follows WGSL (some element of the array is read), and maths functions use the GPU's own precision. The results of explicit readback can affect later simulation steps. Bounds on transfer slices are checked separately. Floating point compute results can vary across devices.
 
 ## Compiler pipeline
 

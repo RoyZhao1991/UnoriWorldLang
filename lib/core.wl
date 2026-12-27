@@ -99,6 +99,15 @@ pub fn transform_mul(a: Transform, b: Transform) -> Transform { return Transform
 // ---- scene statements: camera { ... }, sun { ... }, light { ... }, fog { ... }, grade { ... }
 // Medium containing the camera. Depth is measured from the moving free surface.
 pub struct Immersion { depth:f32=0.0, absorption:vec3=vec3(0.0), scattering:vec3=vec3(0.0) }
+// Previous reported frame. Milliseconds and MiB. A negative value means
+// unavailable, so a missing timestamp or heap reading never looks free.
+pub struct FrameStats {
+  frame_ms:f32=0.0, cpu_ms:f32=0.0, render_gpu_ms:f32=-1.0,
+  compute_cpu_ms:f32=0.0, cloud_cpu_ms:f32=0.0, post_cpu_ms:f32=0.0,
+  wasm_mib:f32=0.0, heap_mib:f32=-1.0, gpu_known_mib:f32=0.0,
+  storage_mib:f32=0.0, cloud_mib:f32=0.0,
+  scale:f32=1.0, density:f32=1.0, level:f32=0.0, wait_ms:f32=0.0, contact_overflow:f32=-1.0
+}
 pub struct Camera { eye: vec3, look: vec3, up: vec3 = vec3(0.0, 1.0, 0.0), fov: f32 = 0.87266, near: f32 = 0.1, range: f32 = 600.0, immersion:Immersion=Immersion{} }
 pub struct Sun { dir: vec3, color: vec3 = vec3(1.0), ambient: f32 = 1.0, shadow_range: f32 = 90.0, source_angle: f32 = 0.0 }
 pub struct Light { at: vec3, color: vec3, radius: f32 = 10.0, size: f32 = 0.0, axis: vec3 = vec3(0.0,-1.0,0.0), cone: f32 = 0.0 }

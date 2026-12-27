@@ -564,8 +564,16 @@ fn highlight(uv:vec2f)->vec3f{
         if(v.w<.99){continue;}
         let speed=(v.xy*extent()+Q.jitterSize.xy)*Q.lens.x;
         let span=length(speed);
-        if(span<2.0*length(offset)||abs(dot(speed,dir))<.86*span){continue;}
-        closest=vz;trail=speed*min(1.0,56.0/span);carried=true;
+        if(span<.45||abs(dot(speed,dir))<.86*span){continue;}
+        let sweep=speed*min(1.0,56.0/span);
+        // A probe finds a candidate velocity, not the distance to the edge.
+        // When it lies beyond the shutter interval, verify the actual end
+        // of the swept segment against the candidate's depth instead.
+        if(length(offset)>.5*length(sweep)){
+          let end=uv+.5*sign(dot(speed,dir))*sweep/extent();
+          if(!inside(end)||abs(textureLoad(image,pixel(end),0).a-vz)>.03*vz){continue;}
+        }
+        closest=vz;trail=sweep;carried=true;
       }
     }
   }
@@ -581,10 +589,22 @@ fn highlight(uv:vec2f)->vec3f{
       let angle=(atan2(tap.y,tap.x)+3.14159265)*6.0/6.2831853;
       let blade=.8660254/cos((fract(angle)-.5)*1.04719755);
       let v=uv+(tap*radius*blade+t*trail)/extent();
-      let sample_=textureSampleLevel(image,smp,v,0.0);
-      let spread=abs(circle(sample_.w));
+      var sample_=textureSampleLevel(image,smp,v,0.0);
+      // A bilinear tap straddling two depth planes invents a third focal
+      // distance and carries the sharp foreground's colour into a blurred
+      // background. Use the actual surface sample at such discontinuities.
+      if(abs(coc)>.4&&abs(sample_.w-z)>max(.001,.002*z)){
+        let surface=textureLoad(image,pixel(v),0);
+        if(abs(surface.w-sample_.w)>max(.001,.002*surface.w)){sample_=surface;}
+      }
+      let sampleCoc=circle(sample_.w);let spread=abs(sampleCoc);
       let same=abs(sample_.w-z)<max(.001,.025*z);
       var w=select(smoothstep(radius-1.0,radius+1.0,spread),1.0,same);
+      // A nearer plane on the far side of focus has a smaller footprint
+      // for this aperture ray. Mixed MSAA edge pixels are in that interval
+      // too. They must not deposit sharp foreground colour into the far blur.
+      // Near-field defocus and covered shutter sweeps still contribute.
+      if(coc>.4&&sampleCoc>=-.4&&sample_.w<z*.975){w=0.0;}
       if(sample_.w<z*.96&&spread<.5*radius){w=0.0;}
       if(carried&&sample_.w<z*.97&&textureLoad(velocity,pixel(v),0).w>.97){w=1.0;}
       // Do not blend past the outer edge of the framebuffer.

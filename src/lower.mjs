@@ -21,7 +21,7 @@ export function lower(prog, { bake = false, inspectParts = false, compact = fals
   const isRt = s => s.rt;
   const states = prog.states.filter(s => inspectParts || !s.decl.attrs.trace);
   for (const s of states) if (isRt(s)) { s.addr = alloc(s.ty.words); out.layout[s.name] = { addr: s.addr, words: s.ty.words }; }
-  for (const s of prog.consts) if (s.ty.k === 'array') s.addr = alloc(s.ty.words);
+  for (const s of prog.consts) if (s.ty.k === 'array' && !(bake && s.meshSample)) s.addr = alloc(s.ty.words);
   const uniBase = alloc(4 * Math.max(1, prog.uniforms.length)); prog.uniforms.forEach((u, i) => { u.addr = uniBase + i * 16; });
   out.layout.uniforms = { addr: uniBase, words: 4 * Math.max(1, prog.uniforms.length) };
   const stateBase = alloc(0, 16), TICKS = alloc(1, 4), RESTART = alloc(1, 4), HEAD = alloc(1, 4), TAIL = alloc(1, 4), KEYS = alloc(nk, 4), QUEUE = alloc(EVQ * evWords, 4);

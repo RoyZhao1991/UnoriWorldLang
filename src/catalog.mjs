@@ -6,6 +6,10 @@ import {controls,mediumControls} from './surface.mjs';
 import {Diags} from './diag.mjs';
 
 const modules = {
+  budget: ['budget','Time shares, pressure and recovery · 预算 分配 负载 滞回','pure / tick','acceptance/10/10.02.wl'],
+  air: ['air','Optical depth, transmittance and scattering · 大气 消光 透射 散射','pure / surface','acceptance/07/07.07.wl'],
+  selection: ['selection','Geometric hits, area selection and layer tests · 拾取 框选 穿透','pure / compute','acceptance/09/09.03.wl'],
+  sampling: ['samples','sample_mesh, match_samples, wire and volume · 几何采样 轮廓 体积 匹配 点云','pure / compute / view','acceptance/04/04.05.wl'],
   lineage: ['lineage','Stable identities, split, merge, origin tracing and selection · 对象身份 合并 拆分 溯源 关系 焦点','start / tick / view','acceptance/05/05.07.wl'],
   spatialindex: ['spaceIndex','Dynamic multilevel index and exact sphere or frustum queries · 空间索引 移动 裁剪 范围查询','start / tick / view','acceptance/03/03.07.wl'],
   streaming: ['stream','Spatial partitions, prediction, residency and memory budgets · 分区 预取 资源驻留 空间调度','start / tick / view','acceptance/03/03.04.wl'],
@@ -64,11 +68,18 @@ function fieldsOf(type,source,schema={}){
 
 export function catalog(search='') {
   const query=search.trim().toLowerCase().replace(/^std\//,'');
-  if(['argsort','排序','gpu','compute','storage','cloud','universe','cinema','shader','并行计算','粒子场','着色器'].includes(query))return [{
+  if(['observe','checkpoint','监测','快照','恢复'].includes(query))return [{
+    id:'execution',stage:'fixed tick / frame report',description:'Simulation checkpoints and read-only FrameStats',
+    use:'observe perf',example:'docs/EXECUTION.md',
+    exports:[{signature:'checkpoint when saveNow restore when loadNow'},{signature:'observe perf'}]
+  }];
+  if(['readback','回读','argsort','排序','gpu','compute','storage','cloud','universe','cinema','shader','并行计算','粒子场','着色器'].includes(query))return [{
     id:'compute',stage:'start / tick / frame / manual',description:'GPU stages, shared storage, particle clouds, HDR and record identity. 通用计算 粒子 数据溯源',
     use:'storage pos:[vec4;1024]',example:'examples/flux/main.wl',
     exports:[{signature:'compute seed(i) start -> pos {return vec4(f32(i),0.0,0.0,1.0)}'},
       {signature:'compute nearest frame -> ids = argsort(keys.x, ascending)'},
+      {signature:'readback tick -> selected = hits[0]'},
+      {signature:'readback tick -> selected = hits[index] when requested'},
       {signature:'cloud {count:1024,positions:"pos"}'},{signature:'universe {inspect:true,pauseKey:"Space"}'},
       {signature:'cinema {taa:0.6,reflection:0.3}'}]
   }];

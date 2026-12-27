@@ -2,7 +2,7 @@ import { spline } from './spline.mjs';
 import { lex } from './lexer.mjs';
 
 export const RESERVED = new Set(['use', 'pub', 'const', 'state', 'uniform', 'struct', 'fn', 'on', 'let', 'var', 'if', 'else', 'while', 'for', 'in', 'return', 'break', 'continue', 'true', 'false', 'draw', 'place', 'emit', 'with']);
-const DECLS = new Set(['storage','compute','cinema','cloud','universe','texture', 'input', 'output', 'use', 'pub', 'const', 'state', 'uniform', 'struct', 'fn', 'event', 'on', 'mesh', 'patch', 'spline', 'part', 'material', 'sky', 'timeline', 'world', 'program', 'presentation', '@']);
+const DECLS = new Set(['storage','checkpoint','observe','readback','compute','cinema','cloud','universe','texture', 'input', 'output', 'use', 'pub', 'const', 'state', 'uniform', 'struct', 'fn', 'event', 'on', 'mesh', 'patch', 'spline', 'part', 'material', 'sky', 'timeline', 'world', 'program', 'presentation', '@']);
 const PREC = { '||': 1, '&&': 2, '==': 3, '!=': 3, '<': 4, '<=': 4, '>': 4, '>=': 4, '|': 5, '^': 6, '&': 7, '<<': 8, '>>': 8, '+': 9, '-': 9, '*': 10, '/': 10, '%': 10 };
 const join = (a, b) => [a[0], a[1], b[2]];
 class Bail extends Error {}
@@ -306,6 +306,22 @@ export function parse(text, file, diags) {
         const n=ident('storage name'); op(':');
         const tyx=type(),source=eatId('from')?ident('CPU state').v:null;
         return D({k:'storage', name:n.v, nsp:n.sp, tyx, source});
+      }
+      case 'observe': {
+        const {v:name,sp}=ident('a frame statistics name');
+        return D({k:'state',name,nsp:sp,observe:true,tyx:{k:'tname',name:'FrameStats',sp},
+          e:{k:'struct',name:{k:'name',name:'FrameStats',sp},fields:[],sp}});
+      }
+      case 'checkpoint': {
+        kw('when');const save=ident('a bool state');kw('restore');kw('when');
+        return D({k:'checkpoint',save,load:ident('a bool state')});
+      }
+      case 'readback': {
+        const rate=ident('start or tick');
+        op('->');const target=ident('CPU state');op('=');const source=ident('GPU buffer');
+        op('[');const offset=peek().k==='int'?next():ident('index or integer literal');op(']');
+        const when=eatId('when')?ident('bool state'):null;
+        return D({k:'readback',rate:rate.v,target,source,offset,when});
       }
       case 'compute': {
         const n=ident('kernel name'),args=isOp('(')?params(false):null,rate=ident('start, tick, frame or manual');

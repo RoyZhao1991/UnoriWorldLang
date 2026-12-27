@@ -2,6 +2,7 @@
 import { dirname, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { controls, mediumControls } from './surface.mjs';
+import {sampleDeclarations} from './sample-types.mjs';
 import { rankShape } from './rank.mjs';
 import { worldOptions } from './universe.mjs';
 import { checkPresentation } from './presentation.mjs';
@@ -22,8 +23,8 @@ const KEYS = new Set(['Space', 'Enter', 'Escape', 'Tab', 'Backspace', 'ShiftLeft
 const HANDLERS = { start: [], tick: ['f32'], view: ['f32'], key: [], 'pointer move': ['vec2', 'vec2'], 'pointer down': ['vec2', 'i32'], 'pointer up': ['vec2', 'i32'], 'pointer wheel': ['f32'] };
 const CTX = {
   pure: { what: 'a constant or initial value', ok: ['cpu'] },
-  sim: { what: 'simulation code', ok: ['cpu', 'state.read', 'state.write', 'print'] },
-  view: { what: '`on view`', ok: ['cpu', 'state.read', 'uniform.read', 'uniform.write', 'draw', 'ink', 'assemble', 'print'] },
+  sim: { what: 'simulation code', ok: ['sample.read', 'cpu', 'state.read', 'state.write', 'print'] },
+  view: { what: '`on view`', ok: ['sample.read', 'cpu', 'state.read', 'uniform.read', 'uniform.write', 'draw', 'ink', 'assemble', 'print'] },
   world: { what: 'a `world` block', ok: ['cpu', 'place', 'assemble', 'require', 'print'] },
   part: { what: 'a part', ok: ['cpu','assemble','require'] },
   patch: { what: 'a parametric surface', ok: [] },
@@ -36,6 +37,7 @@ const CTX = {
 const WHY = {
   assemble: 'mount parts from world, on view or another part',
   require: 'put build-time checks inside mesh or world',
+  'sample.read': 'read samples during simulation or view, or bind them to GPU storage with from',
   'storage.read': 'read GPU buffers in a compute kernel',
   'state.write': '`on view` is read-only so rendering can never change the simulation; move the write to `on tick` or an input handler',
   'state.read': 'compile-time and GPU code cannot see simulation state; pass values through a `uniform` or a per-draw `tint`',
@@ -200,7 +202,10 @@ export function check(entry, readFile, diags, overrides = {}) {
   }
   function useSym(e, s) { // a symbol used as a value
     if (!s) return T.err;
-    if (s.k === 'const') return constType(s);
+    if (s.k === 'const') {
+      if(s.meshSample)effect('sample.read',e.sp,'reads baked samples '+s.name);
+      return constType(s);
+    }
     if (s.k === 'storage') { effect('storage.read',e.sp,'reads storage '+s.name); return s.ty??T.err; }
     if (s.k === 'cue') { e.cv = s.value; return T.f32; }
     if (s.k === 'state') { if (!s.rt) effect('state.read', e.sp, `reads state \`${s.name}\``); return stateType(s); }
@@ -457,7 +462,7 @@ export function check(entry, readFile, diags, overrides = {}) {
         const v = r.ref; if (v === null) { ex(s.e); return false; }
         if (r.k !== 'name' && r.k !== 'member') err('E0226', s.target.sp, 'cannot assign to this expression');
         else if (v?.k === 'local') { if (!v.mut) err('E0226', s.target.sp, `cannot assign to \`${v.name}\` because it is immutable`, v.loop ? 'loop variables cannot be changed' : v.param ? 'parameters are immutable; copy it into a `var`' : 'declare it with `var` instead of `let`', [{ msg: 'declared here', sp: v.sp }]); }
-        else if (v?.k === 'state') { if(v.decl.port==='input')err('E0226',s.sp,'host inputs are read-only'); if (v.mod !== mod) err('E0226', s.target.sp, `state \`${v.name}\` can only be changed inside its own module`, 'export a function that changes it'); if (!v.rt) effect('state.write', s.sp, `writes state \`${v.name}\``); }
+        else if (v?.k === 'state') { if(v.decl.observe)err('E0226',s.sp,'frame statistics are read-only'); if(v.decl.port==='input')err('E0226',s.sp,'host inputs are read-only'); if (v.mod !== mod) err('E0226', s.target.sp, `state \`${v.name}\` can only be changed inside its own module`, 'export a function that changes it'); if (!v.rt) effect('state.write', s.sp, `writes state \`${v.name}\``); }
         else if (v?.k === 'uniform') effect('uniform.write', s.sp, `sets uniform \`${v.name}\``);
         else if (v) err('E0226', s.target.sp, `cannot assign to ${v.k} \`${v.name ?? ''}\``);
         ex(s.e, t); if (s.op === '=') expect(s.e, t); else { s.sp0 = s.sp; const r2 = bin(s, s.op[0], s.target, s.e); if (!same(r2, t)) err('E0203', s.sp, `\`${s.op}\` would change the type from ${t.name} to ${r2.name}`); }
@@ -564,7 +569,7 @@ export function check(entry, readFile, diags, overrides = {}) {
   // ---- driver
   core = load(resolve(LIB, 'core.wl'), null, []); rt = load(resolve(LIB, 'rt.wl'), null, []);
   const main = load(resolve(entry), null, []);
-  const options={},storage=[],kernels=[];
+  const options={},storage=[],kernels=[],readbacks=[];
   let presentation = null, program = null, sky = null; const world = [], entries = [];
   for (const m of order) for (const d of m.decls) if (d.nsp && d.name && !['use', 'on'].includes(d.k)) define(m, { k: d.k, name: d.name, pub: d.pub, decl: d, sp: d.nsp, ty: d.k === 'struct' ? { k: 'struct', name: d.name, mod: m, words: 0 } : null });
   for (const m of order) for (const s of m.syms.values()) if (s.k === 'struct') struct(s);
@@ -589,8 +594,9 @@ export function check(entry, readFile, diags, overrides = {}) {
     if (s.k === 'uniform') { s.slot = uniforms.push(s) - 1; s.ty = type(d.tyx, m); if (s.ty.words > 4 || !s.ty.words) err('E0232', s.sp, 'uniforms must be a scalar, vector or quat'); }
     if (s.k === 'const') consts.push(s);
   }
+  const sampled=sampleDeclarations(consts,type,err);
   const arrayInit = (s, ty) => { const e = s.decl.e; if (e.ty || s.decl.attrs.baked) return; const save = [cur, scopes, mod]; cur = { direct: [], calls: [], arrayOk: ty.k === 'array' }; scopes = [new Map()]; mod = s.mod; ex(e, ty); expect(e, ty); checkContext({ name: s.name, ...cur }, 'pure'); s.initFns = cur.calls; [cur, scopes, mod] = save; };
-  for (const s of consts) { const ty = type(s.decl.tyx, s.mod); if (ty.k === 'array') { arrayInit(s, ty); s.ty = ty; } else constType(s); }
+  for (const s of consts) { if(sampled.has(s))continue; const ty = type(s.decl.tyx, s.mod); if (ty.k === 'array') { arrayInit(s, ty); s.ty = ty; } else constType(s); }
   for (const s of [...states, ...uniforms]) arrayInit(s, s.k === 'state' ? stateType(s) : s.ty);
   let meshId = 0;
   for (const m of order) for (const s of m.syms.values()) {
@@ -661,6 +667,51 @@ export function check(entry, readFile, diags, overrides = {}) {
       if(m!==main||d.pub||options[d.k])err('E0260',d.sp,d.k+' must occur once in the main module');
       options[d.k]=worldOptions(d,diags);
     }
+    if(d.observe){
+      if(m!==main||d.pub||options.observe||m.syms.has('FrameStats'))
+        err('E0264',d.sp,'observe binds one read-only core FrameStats in the main module');
+      else options.observe=m.syms.get(d.name);
+    }
+    if(d.k==='checkpoint'){
+      const save=m.syms.get(d.save.v),load=m.syms.get(d.load.v);
+      if(m!==main||d.pub||options.checkpoint||save===load||
+        [save,load].some(s=>s?.k!=='state'||s.decl.port||stateType(s)!==T.bool))
+        err('E0264',d.sp,'checkpoint needs two distinct local bool states in the main module');
+      else options.checkpoint={save,load};
+    }
+    if(d.k==='readback'){
+      const {rate,target,source,offset,when}=d;
+      const bad=(msg,where=d)=>err('E0263',where.sp,msg);
+      if(m!==main||d.pub||!['start','tick'].includes(rate)){
+        bad('readback belongs in main after start or tick computations');continue;
+      }
+      const src=storage.find(b=>b.name===source.v),dst=m.syms.get(target.v);
+      if(!src){bad('expected a declared GPU storage buffer',source);continue;}
+      if(dst?.k!=='state'||dst.decl.port==='input'){
+        bad('readback requires a writable state or output',target);continue;
+      }
+      const ty=stateType(dst),el=ty.k==='array'?ty.el:ty,count=ty.k==='array'?ty.n:1;
+      if(el!==T[src.type]){bad('expected '+src.type+' or an array of '+src.type,target);continue;}
+      const index=offset.k==='id'?m.syms.get(offset.v):undefined,flag=when&&m.syms.get(when.v);
+      if(offset.k!=='int'&&(index?.k!=='state'||stateType(index)!==T.i32)){
+        bad('readback index must be an i32 state or integer literal',offset);continue;
+      }
+      if(when&&(flag?.k!=='state'||stateType(flag)!==T.bool)){
+        bad('readback condition must be a bool state',when);continue;
+      }
+      const start=index?0:offset.v;
+      if(start+count>src.count){bad('readback exceeds '+src.name+' length '+src.count,offset);continue;}
+      if(readbacks.some(r=>r.dst===dst&&r.rate===rate)){
+        bad('a state may receive only one readback per phase',target);continue;
+      }
+      const writers=main.decls.filter(k=>k.k==='compute'&&k.target===source.v);
+      if(writers.some(k=>k.rate==='frame'||k.rate==='manual')||
+         (rate==='start'&&writers.length&&!writers.some(k=>k.rate==='start'))){
+        bad('readback needs data available at the '+rate+' boundary, independent of display timing',source);continue;
+      }
+      readbacks.push({rate,source:src.name,dst,start,index,flag,count,words:count*src.width});
+      continue;
+    }
     if(d.k==='compute'){
       const dest=m.syms.get(d.target);
       if(m!==main||d.pub||dest?.k!=='storage'||!dest.ty.el){err('E0260',d.sp,'compute needs a storage output in the main module');continue;}
@@ -714,12 +765,18 @@ export function check(entry, readFile, diags, overrides = {}) {
       const h = { on: nm, fn, slot: d.arg !== null && d.arg !== undefined ? keySlot(d.arg, d.nsp) : 0, down: d.sub === 'down' }; ev ? ev.handlers.push(h) : handlers.push(h); entries.push([fn, d.name === 'view' ? 'view' : 'sim']);
     }
   }
+  for(const s of sampled.keys()){
+    const d=s.meshSample;
+    if(d?.mesh&&d.index>=d.mesh.count)err('E0262',s.sp,'sample_mesh index exceeds mesh count '+d.mesh.count);
+  }
   for(const b of storage){
     const d=main.syms.get(b.name)?.decl;
     if(!d?.source)continue;
-    const a=main.syms.get(d.source),t=a?.k==='state'&&stateType(a);
-    if(!t||!((t.k==='array'&&t.el.name===b.type&&t.n===b.count)||(b.count===1&&t.name===b.type)))
-      err('E0260',d.sp,'CPU storage source must be a state or input with the same element type and count');
+    const a=main.syms.get(d.source);
+    const t=a?.k==='state'?stateType(a):a?.k==='const'?a.ty:null;
+    if(a?.k==='const')b.immutable=true;
+    if(!t||!((t.k==='array'&&t.el.name===b.type&&t.n===b.count)||(!b.immutable&&b.count===1&&t.name===b.type)))
+      err('E0260',d.sp,'CPU storage source must be a state, input or immutable array with the same element type and count');
     else b.source=a.mod.name+'.'+a.name;
   }
   const channels={positions:'vec4',colors:'vec4',field:'vec4',rotations:'vec4',scales:'vec4',data:'i32',flags:'i32',radii:'f32'};
@@ -728,7 +785,8 @@ export function check(entry, readFile, diags, overrides = {}) {
     const count=key==='field'?(Array.isArray(options.cloud.dims)?options.cloud.dims.reduce((a,b)=>a*b,1):Infinity):(options.cloud.count??100000);
     if(!buf||buf.type!==kind||buf.count<count)err('E0260',main.decls.find(d=>d.k==='cloud').sp,'cloud.'+key+' needs a '+kind+' storage entry per point or field cell');
   }
-  const computeBytes=storage.reduce((n,b)=>n+b.width*(b.capacity??b.count)*8,0)+
+  const stagingWords=Math.max(...['start','tick'].map(rate=>readbacks.reduce((n,r)=>n+(r.rate===rate?r.words:0),0)));
+  const computeBytes=stagingWords*4+storage.reduce((n,b)=>n+b.width*(b.capacity??b.count)*(b.immutable?4:8),0)+
     kernels.reduce((n,k)=>n+256*(k.rank?.passes??0),0);
   if(kernels.length>128||computeBytes>(options.universe?.budgetMB??512)*1048576)err('E0260',[main.file,0,1],'GPU plan exceeds the storage or kernel budget');
   const parts=fns.filter(f=>f.decl?.part);
@@ -737,5 +795,5 @@ export function check(entry, readFile, diags, overrides = {}) {
   for (const [f, c] of entries) checkContext(f, c);
   if (!presentation && !handlers.some(h => h.on === 'view') && !diags.errors.length) err('E0239', [main.file, 0, 1], 'this program never draws anything', 'add an `on view(alpha) { camera { ... } }` block');
   if (diags.errors.length) throw new CompileError(diags);
-  return { main, ...options, storage, kernels, presentation, modules: order, core, rt, fns, parts, meshes, meshCount: meshId, materials, textures,states, consts, uniforms, events, handlers, batches: [...batches.values()], keys, strings, program: { title: main.name, tick_rate: 60, frame_ms: 16.6, lod_px: 1, triangles: 2000000, draws: 1000, ...program }, sky, world, reflection, penumbra, shafts, rain, localFog };
+  return { main, ...options, storage, kernels, readbacks, presentation, modules: order, core, rt, fns, parts, meshes, meshCount: meshId, materials, textures,states, consts, uniforms, events, handlers, batches: [...batches.values()], keys, strings, program: { title: main.name, tick_rate: 60, frame_ms: 16.6, lod_px: 1, triangles: 2000000, draws: 1000, ...program }, sky, world, reflection, penumbra, shafts, rain, localFog };
 }

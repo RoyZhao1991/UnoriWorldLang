@@ -194,10 +194,12 @@ fn px(c:vec4f)->vec2f {
 fn slot(i:u32)->u32 {
   return select(i,u32(F[5].y),i>=u32(F[5].x));
 }
+/*slot-bindings*/
 fn getItem(i:u32)->Item {
   var a=dots[i];
   if(F[5].w>0.0){a.p=vec4f(externalPos[i].xyz,a.p.w);}
   if(F[5].z>0.0){let c=externalColor[i];a.tint=vec4f(max(c.rgb,vec3f(0.0)),saturate(c.a));}
+  /*slot-values*/
   return a;
 }
 fn marked(a:Item)->bool {
@@ -247,8 +249,16 @@ fn rotateY(p:vec3f,angle:f32)->vec3f {
   let b=cos(angle);let s=sin(angle);
   return vec3f(p.x*b+p.z*s,p.y,p.z*b-p.x*s);
 }
+fn localScale(p:vec3f,a:Item)->vec3f {
+  return p/*axis-scale*/;
+}
+fn poseRotate(p:vec3f,a:Item)->vec3f {
+  let v=rotateY(p,a.shape.w);
+  /*quaternion*/
+  return v;
+}
 fn meshPos(i:u32,a:Item)->vec3f {
-  return a.p.xyz+rotateY(triangles[i].xyz*a.shape.y,a.shape.w);
+  return a.p.xyz+poseRotate(localScale(triangles[i].xyz,a)*a.shape.y,a);
 }
 `;
 
@@ -277,7 +287,11 @@ fn projectVertex(j:u32,i:u32)->Vary {
   if(F[7].x>0.0) {
     o.pos=project(meshPos(j,a));
     let k=j-j%3u;
-    let n=rotateY(cross(triangles[k+1u].xyz-triangles[k].xyz,triangles[k+2u].xyz-triangles[k].xyz),a.shape.w);
+    // Transform edges before crossing so a non-uniform or mirrored scale
+    // affects the light just as it affects the silhouette.
+    let e0=localScale(triangles[k+1u].xyz-triangles[k].xyz,a);
+    let e1=localScale(triangles[k+2u].xyz-triangles[k].xyz,a);
+    let n=poseRotate(cross(e0,e1),a);
     let l=0.25+0.75*abs(dot(n,vec3f(0.4,0.8,0.4472136)))*inverseSqrt(max(1e-20,dot(n,n)));
     o.tint=vec4f(o.tint.rgb*l,o.tint.w);
     return o;
@@ -431,7 +445,44 @@ fn reduce(@builtin(local_invocation_index) l:u32) {
 }
 `;
 
-// Buffers bound through bindPositions or bindField remain owned by the caller.
+// Generate only the channels declared by this program. Vertex shaders
+// directly read the active compute buffers. A query already needs seven
+// storage bindings, so its extra streams share one raw u32 address space.
+// No user-provided identifier or expression is inserted into shader code.
+const cloudStreams={rotations:4,scales:4,radii:1,data:1,flags:1};
+function cloudShader(code,streams,query){
+  let bindings='',values='';
+  if(query&&streams.length)bindings='@group(0) @binding(10) var<storage,read> channels:array<u32>;\n';
+  for(const [index,{key,width,offset}] of streams.entries()){
+    const type=width===4?'vec4f':key==='radii'?'f32':'u32';
+    let read;
+    if(query){
+      const words=width===4?'vec4u(channels[j],channels[j+1u],channels[j+2u],channels[j+3u])':'channels[j]';
+      read='let j='+offset+'u+i*'+width+'u;return '+(type==='u32'?words:'bitcast<'+type+'>('+words+')')+';';
+    }else{
+      bindings+='@group(0) @binding('+(10+index)+') var<storage,read> stream_'+key+':array<'+type+'>;\n';
+      read='return stream_'+key+'[i];';
+    }
+    bindings+='fn read_'+key+'(i:u32)->'+type+'{'+read+'}\n';
+    if(key==='radii')values+='a.shape.x=max(0.0,read_radii(i));if(a.shape.x<=0.0){a.tint.w=0.0;}';
+    if(key==='data')values+='a.ids.z=read_data(i);';
+    if(key==='flags')values+='a.ids.w=read_flags(i);';
+  }
+  const has=key=>streams.some(s=>s.key===key);
+  return code.replace('/*slot-bindings*/',bindings).replace('/*slot-values*/',values)
+    .replace('/*axis-scale*/',has('scales')?'*read_scales(a.ids.x-bitcast<u32>(F[7].w)).xyz':'')
+    .replace('/*quaternion*/',has('rotations')?`
+      let raw=read_rotations(a.ids.x-bitcast<u32>(F[7].w));
+      let norm2=dot(raw,raw);
+      if(norm2>1e-20){
+        let rotor=raw*inverseSqrt(norm2);
+        let twice=2.0*cross(rotor.xyz,v);
+        return v+rotor.w*twice+cross(rotor.xyz,twice);
+      }
+    `:'');
+}
+
+// Buffers bound through bindPositions, bindField or bindChannels remain owned by the caller.
 // Positions are an optional render/query override, never a CPU readback loop.
 export function createCloud(device,options={}) {
   const d=device, G=GPUBufferUsage, X=GPUTextureUsage, q=d.queue, stride=96, resultSize=stride+16;
@@ -464,7 +515,8 @@ export function createCloud(device,options={}) {
     velocity:[0,0,0],spread:0,life:0,radius:1,color:[1,1,1,1],
     gravity:[0,0,0],flow:[0,0,0],drag:0,attract:0,vortex:0,noise:0,frequency:1,target:null,
     density:1,lodNear:0,lodFar:0,lodDensity:0.25,trail:0,segments:1,collision:0,stiffness:40,restitution:0.6,
-    spin:0,scale:1,loop:true,stagger:0,delay:0,mesh:null,surface:null,additive:true,positions:null,colors:null};
+    spin:0,scale:1,loop:true,stagger:0,delay:0,mesh:null,surface:null,additive:true,positions:null,colors:null,
+    rotations:null,scales:null,radii:null,data:null,flags:null};
   function pack(coords,area){
     if(!coords)return;
     if(!coords.length||coords.length%9!==0||coords.length*16/3>d.limits.maxStorageBufferBindingSize)
@@ -491,6 +543,12 @@ export function createCloud(device,options={}) {
     const o={...baseConfig,...delta};
     for(const k of Object.keys(delta))if(!Object.hasOwn(defaults,k))throw Error('unknown cloud option '+k);
     if(n!==o.count||base!==o.baseId)throw RangeError('cloud count and baseId are immutable');
+    for(const k of Object.keys(cloudStreams)){
+      if(o[k]!=null&&(typeof o[k]!=='string'||!o[k]))throw TypeError('cloud '+k+' needs a storage name');
+      if(baseConfig!==defaults&&o[k]!==baseConfig[k])throw RangeError('cloud '+k+' binding is immutable');
+    }
+    if((o.scales||o.rotations)&&!o.mesh)throw RangeError('cloud scales and rotations require a mesh');
+    if(o.radii&&o.mesh)throw RangeError('cloud radii apply to points only');
     if(!emitters.includes(o.emitter)||o.emitter==='surface'&&!o.surface)throw RangeError('cloud emitter or surface');
     for(const k of ['gravity','velocity','extent','origin','flow'])o[k]=tuple(o[k],3,k);
     if(o.target!=null)o.target=tuple(o.target,3,'target');
@@ -506,6 +564,28 @@ export function createCloud(device,options={}) {
     return o;
   }
   let config=settings(defaults,options);
+  const streams=[];
+  let packedWords=0,queryScratch;
+  for(const [key,width] of Object.entries(cloudStreams))if(config[key]){
+    streams.push({key,width,offset:packedWords,buffer:null});
+    packedWords+=n*width;
+  }
+  const drawing=streams.filter(s=>s.key!=='data'&&s.key!=='flags');
+  function bindChannels(compute){
+    guard();
+    for(const s of streams){
+      const b=compute.buffer(config[s.key]);
+      if(!b||!(b.usage&G.STORAGE)||!(b.usage&G.COPY_SRC)||b.size<n*s.width*4||b.size>d.limits.maxStorageBufferBindingSize)
+        throw RangeError('invalid cloud storage for '+s.key);
+      s.buffer=b;
+    }
+  }
+  function queryStreams(encoder){
+    if(streams.length<2)return streams.map(s=>s.buffer);
+    queryScratch??=buf(packedWords*4);
+    for(const s of streams)encoder.copyBufferToBuffer(s.buffer,0,queryScratch,s.offset*4,n*s.width*4);
+    return [queryScratch];
+  }
   const initialMesh=pack(config.mesh,false),initialSurface=pack(config.surface,true);
   const items=buf(n*stride),blank=buf(16),blankRW=buf(16),simulation=buf(15*16,G.UNIFORM),view=buf(8*16,G.UNIFORM);
   const fallback=d.createTexture({size:[1,1],format:'rg16float',usage:X.TEXTURE_BINDING});
@@ -534,7 +614,7 @@ export function createCloud(device,options={}) {
   }
   resizeRibbon();
   resizeGrid();
-  const mod=d.createShaderModule({code:cloudDynamics}),drawModule=d.createShaderModule({code:cloudDisplay});
+  const mod=d.createShaderModule({code:cloudDynamics}),drawModule=d.createShaderModule({code:cloudShader(cloudDisplay,drawing,false)});
   const compute=(module,entryPoint)=>d.createComputePipeline({layout:'auto',compute:{module,entryPoint}});
   const init=compute(mod,'init'),advance=compute(mod,'advance');
   let insert,contacts,find,reduce;
@@ -623,7 +703,19 @@ export function createCloud(device,options={}) {
   function bindPositions(buffer) {
     guard();checkBuffer(buffer,n);
     if(buffer&&!(buffer.usage&G.COPY_SRC))throw RangeError('cloud positions must support copy source for tracking');
+    const changedSource=!!external!==!!buffer;
     external=buffer;resizeRibbon();
+    // The initial simulation may have already filled a multi-segment ribbon
+    // from its emitter. Start the history at the bound WL position instead.
+    // Swapping ping-pong buffers on subsequent ticks must preserve the trail.
+    if(changedSource&&history){
+      uniforms(0);
+      const encoder=d.createCommandEncoder();
+      encoder.clearBuffer(history);
+      const pass=encoder.beginComputePass();
+      advanceHistory(pass);
+      pass.end();q.submit([encoder.finish()]);
+    }
   }
   function bindField(buffer,{dims,origin=[0,0,0],extent=[1,1,1],gain=1}={}) {
     guard();groups=null;if(!buffer){field=null;return;}
@@ -689,7 +781,7 @@ export function createCloud(device,options={}) {
       pipelines.set(key,pipe);
     }
     const pipe=pipelines.get(key);
-    pass.setPipeline(pipe);pass.setBindGroup(0,bind(pipe,[view,items,external??blank,mesh,null,null,null,null,externalColor??blank,history??blank]));
+    pass.setPipeline(pipe);pass.setBindGroup(0,bind(pipe,[view,items,external??blank,mesh,null,null,null,null,externalColor??blank,history??blank,...drawing.map(s=>s.buffer)]));
     pass.draw(strip?4:config.mesh?config.mesh.length/3:6*(history?config.segments:1),instances);
     updateAnnotation();
   }
@@ -697,7 +789,7 @@ export function createCloud(device,options={}) {
     const staging=d.createBuffer({size:bytes+append.length*16,usage:G.MAP_READ|G.COPY_DST});
     try {
       encoder.copyBufferToBuffer(src,offset,staging,0,bytes);
-      append.forEach(({buffer,offset},i)=>encoder.copyBufferToBuffer(buffer,offset,staging,bytes+i*16,16));
+      append.forEach(({buffer,offset,size=16},i)=>encoder.copyBufferToBuffer(buffer,offset,staging,bytes+i*16,size));
       q.submit([encoder.finish()]);
       await staging.mapAsync(GPUMapMode.READ);
       return staging.getMappedRange().slice(0);
@@ -712,7 +804,8 @@ export function createCloud(device,options={}) {
   async function track(id){
     guard();const slot=uint(id-base,'id',n-1),v=screen;
     const overrides=[external,externalColor].filter(Boolean).map(buffer=>({buffer,offset:slot*16}));
-    const hasPos=!!external,hasColor=!!externalColor;
+    const hasPos=!!external,hasColor=!!externalColor,first=stride+overrides.length*16;
+    for(const s of streams)overrides.push({buffer:s.buffer,offset:slot*s.width*4,size:s.width*4});
     const bytes=await download(d.createCommandEncoder(),items,slot*stride,stride,overrides);
     if(hasPos)new Float32Array(bytes,0,3).set(new Float32Array(bytes,stride,3));
     if(hasColor) {
@@ -720,6 +813,13 @@ export function createCloud(device,options={}) {
       new Float32Array(bytes,32,4).set([Math.max(0,c[0]),Math.max(0,c[1]),Math.max(0,c[2]),Math.max(0,Math.min(1,c[3]))]);
     }
     const hit=unpack(bytes);
+    streams.forEach(({key},j)=>{
+      const at=first+j*16;
+      if(key==='data'||key==='flags')hit[key]=new Uint32Array(bytes,at,1)[0];
+      if(key==='radii')hit.radius=Math.max(0,new Float32Array(bytes,at,1)[0]);
+      if(key==='scales')hit.scaleXYZ=Array.from(new Float32Array(bytes,at,3));
+      if(key==='rotations')hit.rotation=Array.from(new Float32Array(bytes,at,4));
+    });
     if(hit.age<0||(hit.life>0&&hit.age>=hit.life))return null;
     if(v) {
       const m=v.frame,p=hit.position;
@@ -770,7 +870,7 @@ export function createCloud(device,options={}) {
     if(!count)return {hits:[],total:0,truncated:false};
     a.set([polygon.length,count,nearest?1:0],12);
     if(!find){
-      const searchModule=d.createShaderModule({code:cloudSearch});
+      const searchModule=d.createShaderModule({code:cloudShader(cloudSearch,streams,true)});
       find=compute(searchModule,'search');reduce=compute(searchModule,'reduce');
     }
     const params=buf(a.byteLength,G.UNIFORM);
@@ -778,8 +878,10 @@ export function createCloud(device,options={}) {
     const winners=buf(Math.ceil(count/128)*8);
     try{
       q.writeBuffer(params,0,a);
-      const args=[view,items,external??blank,mesh,screen.depth??clearView,params,out,winners,externalColor??blank,history??blank];
-      const encoder=d.createCommandEncoder(),p=encoder.beginComputePass();
+      const encoder=d.createCommandEncoder();
+      const args=[view,items,external??blank,mesh,screen.depth??clearView,params,out,winners,
+        externalColor??blank,history??blank,...queryStreams(encoder)];
+      const p=encoder.beginComputePass();
       run(p,find,bind(find,args),count);
       if(nearest)run(p,reduce,bind(reduce,args),128);
       p.end();
@@ -830,7 +932,7 @@ export function createCloud(device,options={}) {
   }
   stats.density=config.density;
   reset();
-  return {stats,get additive(){return config.additive;},reset,configure,budget,step,write,bindPositions,bindColors,bindField,draw,
+  return {stats,get additive(){return config.additive;},reset,configure,budget,step,write,bindPositions,bindColors,bindField,bindChannels,draw,
     select,track,annotate,query:(o={})=>search(o,null,false),
     layers:(x,y,o={})=>search(o,[x,y],false),
     async pick(x,y,o={}){return (await search(o,[x,y],true)).hits[0]??null;},
