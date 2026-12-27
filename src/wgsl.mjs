@@ -59,8 +59,8 @@ export function emitWgsl(prog, diags, light, kernel=null) {
       case 'name': case 'member': {
         if (e.cv !== undefined) return num(e.cv); const s = e.ref;
         if (s?.k==='storage') {
-          now.rayExternal=true;
           if(!reads.has(s))reads.set(s,'wl_cell_'+reads.size);
+          (now.cells??=new Set()).add(reads.get(s));
           return reads.get(s);
         }
         if (s?.k === 'local') return V(s.name);
@@ -317,12 +317,19 @@ export function emitWgsl(prog, diags, light, kernel=null) {
   });
   // Only media can be absent from the reflection camera. Their footprint
   // is also a safe redraw bound if no other material samples the clock.
+  const cellMask=deps=>{
+    let mask=0;
+    for(const f of deps)for(const id of uses.get(f).cells??[])mask|=1<<cellIndices.get(id);
+    return mask;
+  };
+  const cellIndices=new Map([...reads.values()].map((id,i)=>[id,i]));
+  let mirrorCells=0;
   if(prog.reflection || motion.casters){
     const deps=new Set();
     for(const m of prog.materials)if(!m.decl.medium)for(const f of Object.values(m.fns))reach(f,deps);
     const other=changes(deps);
     if(readsField(deps))other.field=true;
-    if(prog.reflection)motion.mirror=other;
+    if(prog.reflection){motion.mirror=other;mirrorCells=cellMask(deps);}
     else if(!other.clock && !other.field && mats.every(m=>!m.medium || (m.displace && m.medium==='deep')))
       motion.local=other.slots;
   }
@@ -331,6 +338,14 @@ export function emitWgsl(prog, diags, light, kernel=null) {
   if(prog.program.transparent && output!=='direct' && (shown.length||prog.sky||prog.localFog))
     diags.error('E0242',[prog.main.file,0,1],'transparent output requires display materials without sky or reflection or local fog');
   const module = { optical, output, mapped, samplers, code: out.join('\n'), patches, mats, sky, skySlots, motion, clock, labels };
+  if(reads.size){
+    module.cells=[...reads].map(([s,id])=>({id,name:s.name,type:ty(s.ty.el)}));
+    const vertex=new Set(movement);
+    for(const m of prog.materials)if(m.fns.varying)reach(m.fns.varying,vertex);
+    const inputs={vertex:cellMask(vertex),displaced:cellMask(movement),casters:cellMask(casters),
+      sky:prog.sky?cellMask(reach(prog.sky)):0,mirror:mirrorCells};
+    if(inputs.vertex||inputs.sky||inputs.mirror)motion.cells=inputs;
+  }
   if(prog.cinema?.rayMaterials)
     emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,helpers:out,sampler,changes,mediaLets});
   if(fields.size){
@@ -350,9 +365,25 @@ export function emitWgsl(prog, diags, light, kernel=null) {
       bad(prog.kernels[i].sp??prog.kernels[i].fn.sp,'a simulation kernel cannot depend on a render frame');
   }
   if(reads.size>6)bad(prog.main.decls.at(-1).sp,'surfaces share a maximum of six GPU storage inputs');
-  if(reads.size)module.cells=[...reads].map(([s,id])=>({id,name:s.name,type:ty(s.ty.el)}));
   if(output==='direct')module.solid=solidOutputs(prog,mats,uses,reach,ex);
   module.code = link(prog,module,diags,light);
+  if(module.rayCells||motion.cells?.vertex){
+    // Screen tiles belong only to direct lighting. The ray stages retain
+    // the BVH, face attributes and off-screen lights. Count each stage
+    // separately, including the vertex history and optional skin buffers.
+    const vertexInputs=module.cells.filter((_,i)=>motion.cells?.vertex&(1<<i)).length;
+    const vertex=3+Number(!!prog.cinema)+2*Number(prog.meshes.some(m=>m.decl.pose))+Number(!!module.fields)+vertexInputs;
+    const fragment=3+(module.rayCells?.length??0)+Number(!!module.rayFields);
+    const deform=4+(module.rayDeform?.cells?.length??0)+Number(!!module.rayDeform?.fields);
+    const count=Math.max(vertex,fragment,deform);
+    if(count>8){
+      module.requiredLimits={...module.requiredLimits,maxStorageBuffersPerShaderStage:count};
+      const at=prog.main.decls.find(d=>d.k==='cinema'||d.k==='storage');
+      diags.warn('W0308',at.sp,
+        'material programs require '+count+' storage buffers in one shader stage',
+        'the player requests this adapter limit. Combine related scalar inputs into vectors to stay within eight');
+    }
+  }
   if(module.rayImages){
     const envSlots=prog.cinema.rayEnvironment?2+(light?1+Number(!!light.transport):0):0;
     const slots=8+envSlots+module.rayImages.ids.length;

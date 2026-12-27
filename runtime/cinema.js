@@ -92,7 +92,8 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
   // Identical layouts for all full-screen passes. Distinct read and write
   // views, including the two history images. No read-after-write aliases.
   const frag=GPUShaderStage.FRAGMENT;
-  const layout=dev.createBindGroupLayout({entries:[
+  /*raycells:start*/let baseEntries;
+  /*raycells:end*/const layout=dev.createBindGroupLayout({entries:/*raycells:start*/baseEntries=/*raycells:end*/[
     {buffer:{}},{buffer:{}},{sampler:{}},...Array.from({length:8},()=>({texture:{}})),
     {buffer:{type:'read-only-storage'}},{buffer:{type:'read-only-storage'}},{buffer:{}},{buffer:{}},{buffer:{type:'read-only-storage'}},
     ...(meta.rayShader?[{buffer:{type:'read-only-storage'}},{buffer:{}}]:[]),
@@ -114,13 +115,41 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     if(screen)for(const item of screen.stages)item[3]=imageGroup;
   }
   const pipelineLayout=dev.createPipelineLayout({bindGroupLayouts:refs?[layout,imageLayout]:[layout]});
-  const effects={};
+  /*raycells:start*/// Only the direct lighting pass consults the tile index (binding 12).
+  // Material passes share the BVH and lights, plus the active kernel outputs.
+  const cells=meta.rayCells;
+  const rayStage=name=>cells&&(name==='transport'||name==='bounce'||name==='relay');
+  const rayLayout=cells&&dev.createBindGroupLayout({entries:baseEntries.filter(e=>e.binding!==12)});
+  const cellLayout=cells&&dev.createBindGroupLayout({entries:cells.map((_,binding)=>({
+    binding,visibility:frag,buffer:{type:'read-only-storage'}
+  }))});
+  const cellPipeline=cells&&dev.createPipelineLayout({bindGroupLayouts:refs?[rayLayout,imageLayout,cellLayout]:[rayLayout,cellLayout]});
+  const cellGroups=cells&&[],cellSlot=refs?4:3;
+  let cellGroup;
+  function bindStorage(views,mask){
+    // A kernel alternates two buffers. Mask only the reachable inputs
+    // so changes in unrelated primary slots do not create new groups.
+    let key=0;
+    for(const i of cells)key|=mask&(1<<i);
+    let next=cellGroups[key];
+    if(!next){
+      const entries=cells.map((i,binding)=>({binding,resource:{buffer:views[i]}}));
+      next=cellGroups[key]=dev.createBindGroup({layout:cellLayout,entries});
+      stats.rayStorageBindings++;
+    }
+    if(next===cellGroup)return;
+    cellGroup=next;
+    stats.rayStorageSwitches++;
+    if(screen)for(const item of screen.cellStages)item[cellSlot]=next;
+  }
+  /*raycells:end*/const effects={};
   for(const name of schedule)ready.push(dev.createRenderPipelineAsync({
-    layout:pipelineLayout,vertex:{module:post,entryPoint:'full'},fragment:{module:post,entryPoint:name,targets:[{format:hdr}]}
+    layout:/*raycells:start*/rayStage(name)?cellPipeline:/*raycells:end*/pipelineLayout,vertex:{module:post,entryPoint:'full'},fragment:{module:post,entryPoint:name,targets:[{format:hdr}]}
   }).then(p=>{effects[name]=p;}));
   await Promise.all(ready);
   const stats={history:0,restoredHistory:0,historyDownloads:0,historyBytes:0,historyDrops:0,frames:0,extraLights:0,droppedEntries:0,peakTile:0,bytes:0,passes:0,oit:hasOIT};
-  const maxLights=4096,planes=8;
+  /*raycells:start*/if(cells)stats.rayStorageBindings=stats.rayStorageSwitches=0;
+  /*raycells:end*/const maxLights=4096,planes=8;
   const table=meta.cinemaLights;
   const authored=table&&new Float32Array(table.capacity*8);
   let lightRevision=0;
@@ -411,15 +440,19 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     const [velocity,normal,base]=geometry?geometry.resolved:[black,black,black];
     const [acc,tau]=transparent?transparent.resolved:[black,black];
     const scene=make(),diffuse=make(),outgoing=make(),images=[],hist=[make(hdr,1,images),make(hdr,1,images)];
-    const stages=[];
+    const stages=[];/*raycells:start*/
+    const cellStages=[];/*raycells:end*/
     const stage=(name,src,extra,dst)=>{
       const resources=[binding(B.frame),binding(params),smp,z,src,extra,velocity,normal,base,acc,tau,binding(lamps),binding(tiles),binding(B.lights),binding(prior),binding(geometryBuffer)];
       if(attributesBuffer)resources.push(binding(attributesBuffer),binding(B.uniforms));
       if(environment)resources.push(...environment);
-      const group=dev.createBindGroup({layout,entries:resources.map((resource,binding)=>({resource,binding}))/*rayfields:start*/
+      /*raycells:start*/const readCells=rayStage(name);
+      /*raycells:end*/const group=dev.createBindGroup({layout/*raycells:start*/:readCells?rayLayout:layout/*raycells:end*/,entries:resources.map((resource,binding)=>({resource,binding}))/*raycells:start*/
+        .filter(e=>!readCells||e.binding!==12)/*raycells:end*//*rayfields:start*/
         .concat(meta.rayFields?[{binding:23,resource:binding(B.fields)}]:[])/*rayfields:end*/});
       const item=[{colorAttachments:[{view:dst,loadOp:'clear',storeOp:'store',clearValue:[0,0,0,0]}]},effects[name],group,imageGroup];
-      if(refs)stages.push(item);
+      /*raycells:start*/if(readCells){item[cellSlot]=cellGroup;cellStages.push(item);}
+      /*raycells:end*/if(refs)stages.push(item);
       return item;
     };
     // Ping-pong: scene -> diffuse -> outgoing; re-use diffuse after the
@@ -430,7 +463,7 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     const integrate=stage('transport',outgoing,black,diffuse);
     const direct=stage('transport',scene,black,diffuse);
     const history=hist.map((dst,i)=>[stage('temporal',diffuse,hist[i^1],dst),stage('lens',dst,black,scene)]);
-    screen={...grid,stages,tiles,source,first,second,integrate,direct,history,geometry,transparent,images};
+    screen={...grid,stages,/*raycells:start*/cellStages,/*raycells:end*/tiles,source,first,second,integrate,direct,history,geometry,transparent,images};
     return scene;
   }
   const samples=[[.5,1/3],[.25,2/3],[.75,1/9],[.125,4/9],[.625,7/9],[.375,2/9],[.875,5/9],[.0625,8/9]];
@@ -617,7 +650,7 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     next=t.next;lastTime=t.time;jitter=[...t.jitter];
     stats.restoredHistory=t.age;
   }
-  return {api:{stats,set,lights,geometry,reset,save,load,snapshot,validate},resize,prepare,encode,hasOIT,syncLights,syncGeometry,bindImages,activeImages,deform,get geometryReady(){return geometryReady;}};
+  return {api:{stats,set,lights,geometry,reset,save,load,snapshot,validate},resize,prepare,encode,hasOIT,syncLights,syncGeometry,bindImages,/*raycells:start*/bindStorage,/*raycells:end*/activeImages,deform,get geometryReady(){return geometryReady;}};
 }
 
 // Project a triangle along the ray's dominant axis. Both triangles on a

@@ -56,9 +56,9 @@ export function emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,h
     if((m.medium&&!medium)||m.display||(m.blend&&!sheet)||[...sub].some(f=>{
       const u=uses.get(f);return (u.cutout&&!sheet)||u.rayExternal||(u.rayAttribute&&!m.varying);
     }))diags.error('E0266',b.autoRay,m.medium?
-      'cinema.rayMaterials needs rayMedia:true and a finite Medium without coverage masks, unbound attributes, labels or storage reads':sheet?
-      'cinema.reflectionLayers needs a blend Surface without display, unbound attributes, particles, label or storage reads':
-      'cinema.rayMaterials needs an opaque procedural Surface without unbound attributes, particles, cutout, label or storage reads',
+      'cinema.rayMaterials needs rayMedia:true and a finite Medium without coverage masks, unbound attributes, labels or particles':sheet?
+      'cinema.reflectionLayers needs a blend Surface without display, unbound attributes, particles or labels':
+      'cinema.rayMaterials needs an opaque procedural Surface without unbound attributes, particles, cutout or labels',
       m.medium&&!prog.cinema.rayMedia?'enable cinema.rayMedia and set reflectionLayers, or provide explicit radiance vec3':
       m.blend&&!sheet?'enable cinema.reflectionLayers for thin blend materials, or provide explicit radiance vec3':
       'use explicit radiance vec3 on this placement or remove the unsupported dependency');
@@ -70,7 +70,7 @@ export function emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,h
       for(const f of stage){
         const dependency=uses.get(f);
         if(dependency.rayExternal||dependency.textures.size)
-          diags.error('E0266',b.autoRay,'secondary vertex programs require pure functions of vertex data, uniforms, time and sample_field');
+          diags.error('E0266',b.autoRay,'secondary vertex programs require pure functions of vertex data, uniforms, time, storage and sample_field');
         vertexFns.add(f);
       }
       drivers.push(i);
@@ -83,6 +83,15 @@ export function emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,h
   const fieldBases=stage=>[...new Set([...stage].flatMap(f=>[...(uses.get(f).field??[])]))];
   const sampled=fieldBases(deps);
   if(sampled.length)module.rayFields=sampled;
+  // Bind only storage used by reachable secondary surface closures.
+  // Keep the primary identifiers even when some buffers are raster-only.
+  function cellSlots(stage){
+    if(!module.cells)return [];
+    const active=new Set([...stage].flatMap(f=>[...(uses.get(f).cells??[])]));
+    return module.cells.flatMap((b,i)=>active.has(b.id)?[i]:[]);
+  }
+  const rayCells=cellSlots(deps);
+  if(rayCells.length)module.rayCells=rayCells;
   const volumes=solids.length!==0;
   const scatter=[...scattering].some(f=>uses.get(f).mediumWrites?.some(w=>
     w.name==='scattering'&&!disabledControl(w.name,w.value,mediaLets)));
@@ -134,11 +143,15 @@ export function emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,h
     module.rayDeform={ids:drivers,displaced:drivers.filter(i=>module.mats[i].displace),
       varying:drivers.some(i=>module.mats[i].varying),code,...changes(vertexFns)};
     const moved=fieldBases(vertexFns);
+    const vertexCells=cellSlots(vertexFns),positions=new Set();
+    for(const i of drivers)if(module.mats[i].displace)reach(roots.get(i).mat.fns.displace,positions);
     if(moved.length){
-      const positions=new Set();
-      for(const i of drivers)if(module.mats[i].displace)reach(roots.get(i).mat.fns.displace,positions);
       module.rayDeform.fields=moved;
       module.rayDeform.positionFields=fieldBases(positions);
+    }
+    if(vertexCells.length){
+      module.rayDeform.cells=vertexCells;
+      module.rayDeform.positionCells=cellSlots(positions);
     }
   }
   // Only the secondary material dispatch matters. Explicit radiance is

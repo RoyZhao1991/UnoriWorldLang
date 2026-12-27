@@ -1,5 +1,7 @@
 # UnoriWorldLang
 
+[《绯织》源码](examples/silkfall/main.wl) · [镜中光谱](acceptance/07/mirror-storage.wl) · [镜中游标](acceptance/07/mirror-storage-motion.wl) · [GPU 直读与性能实测](docs/STORAGE.zh-CN.md) · [几何数据与绘制命令实验](docs/DIRECT-DELIVERY.zh-CN.md)
+
 [《潮镜》源码](examples/tideglass/main.wl) · [镜中网格](acceptance/07/mirror-field.wl) · [动态网格与光束实测](docs/BEAM.zh-CN.md) · [动态四色六组优化](docs/CHROMA-PROBES.zh-CN.md)
 
 [《灯阙》源码](examples/lantern/main.wl) · [镜中光束实验](acceptance/07/mirror-scatter.wl) · [体积散射与光束加速](docs/SCATTER.zh-CN.md) · [GPU 计时与慢帧](docs/TIMERS.zh-CN.md)

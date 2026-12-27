@@ -164,7 +164,7 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
     ...Array.from({length:slots},()=>({visibility:S.FRAGMENT,texture:{}})),
     ...(meta.samplers??[]).map(()=>({visibility:S.FRAGMENT,sampler:{}})),
     ...(skin?[skin.source,skin.motion].map(()=>({visibility:S.VERTEX,buffer:{type:'read-only-storage'}})):[]),
-    ...(meta.cells??[]).map(({binding})=>({binding,visibility:S.FRAGMENT,buffer:{type:'read-only-storage'}})),
+    ...(meta.cells??[]).map(({binding}/*cellmotion:start*/,i/*cellmotion:end*/)=>({binding,visibility:/*cellmotion:start*/(meta.motion.cells?.vertex&(1<<i))?V:/*cellmotion:end*/S.FRAGMENT,buffer:{type:'read-only-storage'}})),
     ...(fields?[{binding:meta.fieldBinding,visibility:V,buffer:{type:'read-only-storage'}}]:[])]);
   const litBindings = [{ visibility: S.FRAGMENT, texture: { sampleType: 'depth', viewDimension: '2d-array' } }, { visibility: S.FRAGMENT, sampler: { type: 'comparison' } }, { visibility: S.FRAGMENT, texture: {} }, { visibility: S.FRAGMENT, sampler: {} }];
   const indirect = [];
@@ -289,7 +289,25 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
     if(fields)entries.push({binding:meta.fieldBinding,resource:b(fieldBuffer)});
     return dev.createBindGroup({layout:g0,entries});
   };
-  let data,groups,storageViews;
+  let data,groups,storageViews;/*cellviews:start*/
+  let firstViews;
+  const viewCache=(meta.rayCells||meta.motion.cells)&&[];
+  let viewMask=0;/*cellviews:end*//*cellmotion:start*/
+  const stages=meta.motion.cells,versions=[];
+  const maskOf=ids=>ids?.reduce((mask,id)=>mask|(1<<id),0)??0;
+  const rayMoves=maskOf(meta.rayDeform?.positionCells);
+  const rayInputs=maskOf(meta.rayDeform?.cells);
+  function changedInputs(){
+    if(!stages)return 0;
+    // Bindings can be unchanged after two ticks or an in-place upload.
+    // A write generation tracks content separately from buffer identity.
+    let dirty=0;
+    for(let i=0;i<meta.cells.length;i++){
+      const v=r.compute.revision(meta.cells[i].name);
+      if(v!==versions[i]){versions[i]=v;dirty|=1<<i;}
+    }
+    return dirty;
+  }/*cellmotion:end*/
   const lit = !direct && lighting(g1), none = bg(empty);
   const casc = (direct?[]:[0, 1, 2]).map(i => { const u = buf(16, G.UNIFORM); dev.queue.writeBuffer(u, 0, new Uint32Array([i, 0, 0, 0])); return bg(g2, b(u)); }), black = !direct && tex(1, 1, HDR).createView(), z1 = !direct && tex(1, 1, 'r32float').createView();
   const pg = (src, aux = black, bloom = black, z = z1, display=black,sampler=smp,air=black) => {
@@ -737,26 +755,38 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
       }
       const painted=bank?.flush(counts || !data || rayUpdate,cinema?.activeImages);
       if(meta.cells&&meta.cells.some(({name},i)=>storageViews?.[i]!==r.compute.buffer(name))){
-        data=null;storageViews=meta.cells.map(({name})=>r.compute.buffer(name));
+        data=null;storageViews=meta.cells.map(({name})=>r.compute.buffer(name));/*cellviews:start*/
+        if(viewCache){
+          firstViews??=storageViews;
+          viewMask=0;
+          for(let i=0;i<storageViews.length;i++)if(firstViews[i]!==storageViews[i])viewMask|=1<<i;
+          if(meta.rayCells)cinema.bindStorage(storageViews,viewMask);
+          if(meta.rayDeform?.cells)cinema.deform.bindStorage(storageViews,viewMask);
+          const cached=viewCache[viewMask];
+          if(cached){data=cached.data;groups=cached.groups;if(envPasses.length)envPasses[0][2]=data;}
+        }/*cellviews:end*/
       }
-      if(!data || bank?.resized){
+      /*cellviews:start*/if(bank?.resized&&viewCache)viewCache.length=0;
+      /*cellviews:end*/if(!data || bank?.resized){
         const images=bank?.resources??[];
         if(meta.rayImages)cinema.bindImages(images,bank.samplers);
         if(pages){
           groups=pages.map(page=>bind(Array.from({length:slots},(_,i)=>images[page[i]??page[0]])));
           data=groups[0];
         }else data=bind(images);
-        if(envPasses.length)envPasses[0][2]=data;
+        /*cellviews:start*/if(viewCache)viewCache[viewMask]={data,groups};
+        /*cellviews:end*/if(envPasses.length)envPasses[0][2]=data;
       }
-      const fieldChanged=fields && syncFields();
+      const fieldChanged=fields && syncFields();/*cellmotion:start*/
+      const mutations=changedInputs();/*cellmotion:end*/
       const changed=rayUpdate || fogChanged || fieldChanged || pose || volumeChanged || lights || uniforms || instances || geometry || painted;
       if (!meta.cells && !r.clouds.length && !changed && shown === T && !target) return;
       cinema?.prepare(f32.subarray(at('frame'),at('frame')+L.frame.words),time,i32[at('n_dyn')]);
       shown = target ? null : T;
-      const displaced = !direct && (verticesChanged() || (meta.motion.field && fieldChanged));
-      const casterMoved = castersChanged ? castersChanged() || (meta.motion.casterField && fieldChanged) : displaced;
+      const displaced = !direct && (verticesChanged() || (meta.motion.field && fieldChanged)/*cellmotion:start*/ || (mutations&stages?.displaced)/*cellmotion:end*/);
+      const casterMoved = castersChanged ? castersChanged() || (meta.motion.casterField && fieldChanged)/*cellmotion:start*/ || (mutations&stages?.casters)/*cellmotion:end*/ : displaced;
       const shadows = !direct && !emptyDepth && dirtyShadows(geometry || casterMoved);
-      const e = dev.createCommandEncoder(), slot = (target || timingFrame++ % r.gpuSampleInterval===0) && ring.find(x => !x.busy), sky = !direct && (skyChanged() || (meta.fieldSky && fieldChanged));
+      const e = dev.createCommandEncoder(), slot = (target || timingFrame++ % r.gpuSampleInterval===0) && ring.find(x => !x.busy), sky = !direct && (skyChanged() || (meta.fieldSky && fieldChanged)/*cellmotion:start*/ || (mutations&stages?.sky)/*cellmotion:end*/);
       const plane=at('frame')+96;
       // A moving interface is never part of its own reflected scene.
       // Ignore its clock, but track geometry, poses, lighting and exposure
@@ -766,7 +796,7 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
         const key=T.reflected.key??=new Int32Array(L.frame.words);
         const changed=mirrorChanged() | frameChanged(key);
         reflect=(f32[plane] || f32[plane+1] || f32[plane+2]) &&
-          (changed || instances || geometry || sky || lights || painted || (fieldChanged && mirrorMotion.field));
+          (changed || instances || geometry || sky || lights || painted || (fieldChanged && mirrorMotion.field)/*cellmotion:start*/ || (mutations&stages?.mirror)/*cellmotion:end*/);
       }
       // The first work may be a paint, mip, geometry, sky or scene pass.
       // Bracket the actual span, including a single-pass direct output.
@@ -782,16 +812,16 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
       }
       const begin=d=>e.beginRenderPass(track(d));
       if(painted)bank.encode(begin,()=>e.beginComputePass(track({})));
-      if(rayVerticesChanged&&(rayVerticesChanged()||rayUpdate/*gridmotion:start*/||rayPositionChanged/*gridmotion:end*/))cinema.deform.encode(e,track);/*gridmotion:start*/
-      else if(rayFieldChanged)cinema.deform.encode(e,track,false);/*gridmotion:end*/
+      if(rayVerticesChanged&&(rayVerticesChanged()||rayUpdate/*gridmotion:start*/||rayPositionChanged/*gridmotion:end*//*vertexcells:start*/||(mutations&rayMoves)/*vertexcells:end*/))cinema.deform.encode(e,track);/*gridmotion:start*/
+      else if(rayFieldChanged/*vertexcells:start*/||(mutations&rayInputs)/*vertexcells:end*/)cinema.deform.encode(e,track,false);/*gridmotion:end*/
       patches?.prepare(e,track,shadows,reflect);
-      const run = ([d, pipe, g, more], rect, vertices=3, instances=1) => {
+      const run = ([d, pipe, g, more/*raycells:start*/, cells/*raycells:end*/], rect, vertices=3, instances=1) => {
         const p = begin(rect ? {colorAttachments:[{...d.colorAttachments[0],loadOp:'load'}]} : d);
         if(rect)p.setScissorRect(...rect);
-        p.setPipeline(pipe); p.setBindGroup(0, g); if (more) p.setBindGroup(1, more); p.draw(vertices,instances); p.end(); };
+        p.setPipeline(pipe); p.setBindGroup(0, g); if (more) p.setBindGroup(1, more); /*raycells:start*/if (cells) p.setBindGroup(2,cells); /*raycells:end*/p.draw(vertices,instances); p.end(); };
       if (sky) for(const args of envPasses)run(args);
       if (shadows) for (let k=0;k<3;k++){
-        const box=shadowRegion(k,(casterMoved && !meta.motion.fixedCasters) || refined);
+        const box=shadowRegion(k,(casterMoved && !meta.motion.fixedCasters)/*cellmotion:start*/ || (mutations&stages?.casters)/*cellmotion:end*/ || refined);
         if(box===false)continue;
         const pass=shadowPasses[k];
         pass.depthStencilAttachment.depthLoadOp=box?'load':'clear';

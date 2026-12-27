@@ -94,11 +94,12 @@ programBytes.catch(()=>{});`;
   code=meta.cinema?.rayMediumDepth?code.replace(/\/\*volume:(?:start|end)\*\//g,''):
     code.replace(/\/\*volume:start\*\/[\s\S]*?\/\*volume:end\*\//g,'');
   const slabs=projectRays&&meta.cinema?.rayRoughSamples&&meta.cinema.rayMediumDepth&&meta.cinema.reflectionLayers&&!meta.rayDeform;
-  const rough=meta.cinema?.rayRoughSamples,gridmotion=meta.rayDeform?.fields;
+  const vertexcells=meta.rayDeform?.cells,cellmotion=meta.motion?.cells,cellviews=meta.rayCells||cellmotion;
+  const rough=meta.cinema?.rayRoughSamples,gridmotion=meta.rayDeform?.fields||vertexcells;
   // Multi-segment and layered programs already project shared endpoints.
   const seam=watertightRays&&meta.layout.ray_colors&&!meta.cinema?.reflectionLayers&&!(meta.cinema?.reflectionBounces>1);
   for(const [tag,keep] of Object.entries({rough,reuse:rough,origin:meta.cinema?.rayOriginSolids,seam,
-    projection:slabs,rayfields:meta.rayFields||gridmotion,gridmotion,fieldstats:meta.fields&&meta.universe})){
+    projection:slabs,cellviews,cellmotion,vertexcells,raycells:meta.rayCells,rayfields:meta.rayFields||meta.rayDeform?.fields,gridmotion,fieldstats:meta.fields&&meta.universe})){
     const mark='\\/\\*'+tag+':';
     const end='\\*\\/';
     code=keep?code.replace(new RegExp(mark+'(?:start|end)'+end,'g'),''):

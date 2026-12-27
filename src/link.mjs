@@ -260,6 +260,12 @@ fn grid_sample(start:u32,width:u32,height:u32,uv:vec2f)->vec4f {
     b.binding=fieldBinding+1+i;
     return '@group(0) @binding('+b.binding+') var<storage,read> '+b.id+':array<'+b.type+'>;\n';
   }).join('');
+  const inputs=(slots,group)=>slots.map((index,binding)=>{
+    const b=meta.cells[index];
+    return '@group('+group+') @binding('+binding+') var<storage,read> '+b.id+':array<'+b.type+'>;\n';
+  }).join('');
+  if(meta.rayCells)meta.rayShader=inputs(meta.rayCells,meta.rayImages?2:1)+meta.rayShader;
+  if(meta.rayDeform?.cells)meta.rayDeform.code=inputs(meta.rayDeform.cells,1)+meta.rayDeform.code;
   const code = cells + field + optics + lighting + rays + skin + images + pair + labels + lightShader(light) + '\n' + renderer
     .replace(spotSections,prog.rt.spots?'$1':'')
     .replace(/\/\*particle\*\/([\s\S]*?)\/\*end-particle\*\//g,meta.optical.has('particle')?'$1':'')

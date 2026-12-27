@@ -128,7 +128,7 @@ export async function createCompute(device,plan,cpu,observe=false) {
       }else{
         pass.setBindGroup(0,binding);pass.dispatchWorkgroups(Math.ceil(to.count/64));stats.dispatches++;
       }
-      to.slot^=1;
+      to.slot^=1;/*cellmotion:start*/to.revision=(to.revision??0)+1;/*cellmotion:end*/
     }
     pass.end();
     if(slot)timing.copy(enc,slot);
@@ -146,7 +146,8 @@ export async function createCompute(device,plan,cpu,observe=false) {
     const a=values instanceof b.Type?values:b.Type.from(values);
     span(b,offset,a.length/b.width);
     if(a.byteLength)q.writeBuffer(b.pair[b.slot],offset*b.width*4,a);
-    stats.uploaded+=a.byteLength;
+    stats.uploaded+=a.byteLength;/*cellmotion:start*/
+    if(a.byteLength)b.revision=(b.revision??0)+1;/*cellmotion:end*/
   }
   async function read(name,offset=0,count){
     const b=get(name);count??=b.count-offset;span(b,offset,count);
@@ -236,7 +237,8 @@ fn before(a:u32,b:u32)->bool{
         {binding:2,resource:{buffer:params,offset:i*stride,size:8}}]});
       pass.setBindGroup(0,group);pass.dispatchWorkgroups(Math.ceil(n/128));
     }
-    pass.end();enc.copyBufferToBuffer(ids,0,out.pair[out.slot],0,b.count*4);q.submit([enc.finish()]);
+    pass.end();enc.copyBufferToBuffer(ids,0,out.pair[out.slot],0,b.count*4);q.submit([enc.finish()]);/*cellmotion:start*/
+    out.revision=(out.revision??0)+1;/*cellmotion:end*/
     stats.sortPasses+=stages.length;
   }
   async function snapshot(){
@@ -276,7 +278,8 @@ fn before(a:u32,b:u32)->bool{
     for(const {b,span} of mirrors){
       if(span.update(cpu,b.addr/4,b.count*b.width)){
         q.writeBuffer(b.pair[b.slot],span.first*4,span.data,span.first,span.length);
-        stats.uploaded+=span.length*4;
+        stats.uploaded+=span.length*4;/*cellmotion:start*/
+        b.revision=(b.revision??0)+1;/*cellmotion:end*/
       }
     }
   }
@@ -284,6 +287,7 @@ fn before(a:u32,b:u32)->bool{
   submit('start');
   if(initial.length)await transfer(initial);
   return {upload,read,write,sort,snapshot,validate,restore,destroy,stats,
-    buffer(name){const b=get(name);return b.pair[b.slot];},
+    buffer(name){const b=get(name);return b.pair[b.slot];},/*cellmotion:start*/
+    revision(name){return get(name).revision??0;},/*cellmotion:end*/
     run:(name,dt)=>submit('manual',dt,name),tick:dt=>{submit('tick',dt);if(repeating.length)return transfer(repeating);},frame:dt=>submit('frame',dt)};
 }

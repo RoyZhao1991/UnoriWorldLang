@@ -1,0 +1,103 @@
+[
+  {
+    "label": "绯织",
+    "width": 1280,
+    "height": 720,
+    "local": true,
+    "offline": true,
+    "hidden": true,
+    "release": true,
+    "downloaded": 0,
+    "changed": 319431,
+    "residual": 0,
+    "before": "69e33d6fd565352853b2424a3be69188e403cae5c4e3fd23d973282d1bcb912d",
+    "after": "a6b667408fb1780ca8b848a0d0b057f3d732cafcf0497a9f8db07ec91086cbb0",
+    "restored": "69e33d6fd565352853b2424a3be69188e403cae5c4e3fd23d973282d1bcb912d",
+    "interactions": [
+      {
+        "action": "KeyC",
+        "changed": 319431,
+        "sha256": "a6b667408fb1780ca8b848a0d0b057f3d732cafcf0497a9f8db07ec91086cbb0"
+      }
+    ],
+    "motion": {
+      "resume": "Space",
+      "changed": 423329
+    },
+    "dynamic": true,
+    "note": "Free-running clock. Paused pose, hashes and changed counts can vary between runs. Exact restoration is checked within this run."
+  },
+  {
+    "label": "镜中光谱",
+    "width": 1280,
+    "height": 720,
+    "local": true,
+    "offline": true,
+    "hidden": true,
+    "release": true,
+    "downloaded": 0,
+    "changed": 921450,
+    "residual": 0,
+    "before": "225469154294577571ca6d737fc8796934367078e7eaa7f4a89d6adcee5fc41d",
+    "after": "be466df8ff7cab54e14534854bef146fd511866b07f896d9a7fce53827a9e7fd",
+    "restored": "225469154294577571ca6d737fc8796934367078e7eaa7f4a89d6adcee5fc41d",
+    "interactions": [
+      {
+        "action": "Digit1",
+        "changed": 886750,
+        "sha256": "fd6f0e1f435910d9f2bcb8273789f6578db086390d7e19b27869ee64064cfdf6"
+      },
+      {
+        "action": "Digit2",
+        "changed": 828408,
+        "sha256": "5e7a0a610b787294d5ff41b5abed240bc74ecc0d36becacc91efe62aa6e6e6e6"
+      },
+      {
+        "action": "Digit3",
+        "changed": 921590,
+        "sha256": "be466df8ff7cab54e14534854bef146fd511866b07f896d9a7fce53827a9e7fd"
+      }
+    ],
+    "dynamic": false,
+    "note": "Static controls."
+  },
+  {
+    "label": "镜中游标",
+    "width": 1280,
+    "height": 720,
+    "local": true,
+    "offline": true,
+    "hidden": true,
+    "release": true,
+    "downloaded": 0,
+    "changed": 10920,
+    "residual": 0,
+    "before": "1fe716f927b27f2ca2e4fe39e25d8eabf9319d0bb485aba093c08c856b2703fb",
+    "after": "1fd05ff5338c0b3ae584f73b6d93711ab5a06475ae2f23f00063161c166b0991",
+    "restored": "1fe716f927b27f2ca2e4fe39e25d8eabf9319d0bb485aba093c08c856b2703fb",
+    "interactions": [
+      {
+        "action": {
+          "bias": 0.0625,
+          "gain": 1
+        },
+        "changed": 10920,
+        "sha256": "f2d6a83ebe34ce714b3fa267ef3a5aeab65b6e0b936faf7ee69a8f284236f377"
+      },
+      {
+        "action": {
+          "bias": 0.0625,
+          "gain": 0.5
+        },
+        "changed": 10920,
+        "sha256": "1fd05ff5338c0b3ae584f73b6d93711ab5a06475ae2f23f00063161c166b0991"
+      }
+    ],
+    "motion": {
+      "resume": "ArrowLeft",
+      "changed": 21870
+    },
+    "dynamic": true,
+    "note": "Free-running clock. Paused pose, hashes and changed counts can vary between runs. Exact restoration is checked within this run."
+  }
+]

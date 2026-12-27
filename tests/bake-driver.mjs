@@ -23,5 +23,7 @@ export function archivedDriver(current){
   const rays='    if(wgsl.rayFields)meta.rayFields=wgsl.rayFields;\n';
   assert.equal(src.split(fields).length,2);
   assert.equal(src.split(rays).length,2);
-  return sha(src.replace(line,'').replace(fields,previous).replace(rays,''));
+  const cells='    if(wgsl.rayCells)meta.rayCells=wgsl.rayCells;\n';
+  assert.equal(src.split(cells).length,2);
+  return sha(src.replace(line,'').replace(fields,previous).replace(rays,'').replace(cells,''));
 }

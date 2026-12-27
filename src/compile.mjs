@@ -341,6 +341,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
     if(prog.readbacks.length)meta.compute.readbacks=prog.readbacks.map(({dst,index,flag,...r})=>
       ({...r,addr:dst.addr,index:index?.addr,flag:flag?.addr}));
     if(wgsl.cells)meta.cells=wgsl.cells;
+    if(wgsl.rayCells)meta.rayCells=wgsl.rayCells;
   }
   if(wgsl.fields){
     // The final layout is lowered from a fresh check. Match the module

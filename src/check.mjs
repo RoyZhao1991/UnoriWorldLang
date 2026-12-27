@@ -32,13 +32,13 @@ const CTX = {
   paint: {what:'texture drawing',ok:['cpu','state.read','uniform.read','draw','ink']},
   surface: { what: 'GPU code', ok: ['storage.read','uniform.read','sample_field', 'label_mask','sample2d'] },
   compute: { what: 'a compute kernel', ok: ['storage.read'] },
-  gpu: { what: 'GPU code', ok: ['uniform.read','sample_field'] },
+  gpu: { what: 'GPU code', ok: ['uniform.read','sample_field','storage.read'] },
 };
 const WHY = {
   assemble: 'mount parts from world, on view or another part',
   require: 'put build-time checks inside mesh or world',
   'sample.read': 'read samples during simulation or view, or bind them to GPU storage with from',
-  'storage.read': 'read GPU buffers in a compute kernel',
+  'storage.read': 'read GPU buffers in a compute kernel, a material stage or sky',
   'state.write': '`on view` is read-only so rendering can never change the simulation; move the write to `on tick` or an input handler',
   'state.read': 'compile-time and GPU code cannot see simulation state; pass values through a `uniform` or a per-draw `tint`',
   'uniform.write': 'uniforms are set once per frame inside `on view`', 'uniform.read': 'uniforms only exist while rendering',

@@ -1,0 +1,20 @@
+{
+  "revision": "42d3a1a",
+  "prior": {
+    "source": "5255398fd4fd631e6616e2efb3478269f5b143648d374998a5572c62ce162ccb",
+    "wasm": "d45b4517862c963428f4e28a7dd61df3e4cacfc8b1829b0e869beb648ee186ba",
+    "page": "2dfe95ae79a985e74dfb1a5c42b01aed0165c253b42048d0f2e2d4f025e02f09",
+    "sourceBytes": 8072,
+    "wasmBytes": 115489,
+    "pageBytes": 306443,
+    "jobs": "75fc5ea8edfdc5a05d13c3b806ab15fd2daeae054b22775fedcf08fd24907895"
+  },
+  "errors": [
+    {
+      "code": "E0266",
+      "message": "cinema.rayMaterials needs an opaque procedural Surface without unbound attributes, particles, cutout, label or storage reads",
+      "line": 189,
+      "col": 3
+    }
+  ]
+}

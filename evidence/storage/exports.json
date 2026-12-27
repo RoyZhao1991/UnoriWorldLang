@@ -1,0 +1,32 @@
+{
+  "WorldLang_绯织.html": {
+    "source": "examples/silkfall/main.wl",
+    "bytes": 257512,
+    "sha256": "89b6bfecd868c67e3a0f89ce0c6e2e1d7aaa266d1e9f2cecde6c108bb72f9cac"
+  },
+  "WorldLang_绯织.wl": {
+    "source": "examples/silkfall/main.wl",
+    "bytes": 7874,
+    "sha256": "1eac876e37ec7eff103c0eb85cf8786638933ddfd5b513762d7e256b8b7b1626"
+  },
+  "WorldLang_镜中光谱.html": {
+    "source": "acceptance/07/mirror-storage.wl",
+    "bytes": 263835,
+    "sha256": "5206aa72b177b78d47f2416315441a6fbcf17422c800f4ac43a271c336801d5a"
+  },
+  "WorldLang_镜中光谱.wl": {
+    "source": "acceptance/07/mirror-storage.wl",
+    "bytes": 3041,
+    "sha256": "8cf365a2d37d9bd8d31ffce598fc95159446b4c6a6a3593a08af1348f16f0368"
+  },
+  "WorldLang_镜中游标.html": {
+    "source": "acceptance/07/mirror-storage-motion.wl",
+    "bytes": 262432,
+    "sha256": "f062f12b4f45ada64bc13eba5214bb925542604b5e80ce40168838aef8d5e7d8"
+  },
+  "WorldLang_镜中游标.wl": {
+    "source": "acceptance/07/mirror-storage-motion.wl",
+    "bytes": 2161,
+    "sha256": "838ce4e796e7be4a020d6c8a6fcf40280a0bbd28f801fe1c01db95a21d107ee8"
+  }
+}

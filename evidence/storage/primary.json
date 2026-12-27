@@ -1,0 +1,130 @@
+[
+  {
+    "phase": 0,
+    "n": 0,
+    "slot": "sequence",
+    "dispatches": 0,
+    "uploaded": 0,
+    "downloaded": 0,
+    "sky": [
+      34,
+      85,
+      64
+    ],
+    "card": [
+      98,
+      90,
+      210
+    ],
+    "light": [
+      128,
+      81,
+      220
+    ],
+    "hash": "bf478dcd99ee24973d0a38dd9e0b7ec17c6c336bc711c8ab1c38d26e7ec7023f"
+  },
+  {
+    "phase": 2,
+    "n": 2,
+    "slot": "sequence",
+    "dispatches": 2,
+    "uploaded": 0,
+    "downloaded": 0,
+    "sky": [
+      32,
+      104,
+      66
+    ],
+    "card": [
+      181,
+      94,
+      211
+    ],
+    "light": [
+      196,
+      85,
+      201
+    ],
+    "hash": "54703053e30f55ed4293fe06f08a104bade91ac3e329da514f62f99bcae270f1"
+  },
+  {
+    "phase": 3,
+    "n": 1,
+    "slot": "sequence back",
+    "dispatches": 3,
+    "uploaded": 0,
+    "downloaded": 0,
+    "sky": [
+      31,
+      113,
+      67
+    ],
+    "card": [
+      203,
+      98,
+      211
+    ],
+    "light": [
+      214,
+      88,
+      184
+    ],
+    "hash": "7f19a33174854de8ec0bece9e744bbd61f4a720ab093a93dff02eb9a4324b98a"
+  },
+  {
+    "phase": 4,
+    "n": 1,
+    "slot": "sequence",
+    "dispatches": 4,
+    "uploaded": 0,
+    "downloaded": 0,
+    "sky": [
+      31,
+      120,
+      67
+    ],
+    "card": [
+      217,
+      100,
+      210
+    ],
+    "light": [
+      229,
+      92,
+      161
+    ],
+    "hash": "2c345b1d5b285acbdffce49b1da117d60fa201c406bdcfce3f4533497c473482"
+  },
+  {
+    "phase": 0,
+    "n": 1,
+    "slot": "sequence back",
+    "dispatches": 5,
+    "uploaded": 0,
+    "downloaded": 0,
+    "sky": [
+      34,
+      85,
+      64
+    ],
+    "card": [
+      98,
+      90,
+      210
+    ],
+    "light": [
+      128,
+      81,
+      220
+    ],
+    "hash": "bf478dcd99ee24973d0a38dd9e0b7ec17c6c336bc711c8ab1c38d26e7ec7023f"
+  },
+  {
+    "replay": {
+      "slot": "sequence back",
+      "dispatches": 9,
+      "uploaded": 4,
+      "downloaded": 4
+    }
+  }
+]

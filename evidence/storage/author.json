@@ -1,0 +1,245 @@
+{
+  "source": "examples/silkfall/main.wl",
+  "stages": [
+    {
+      "id": "primary1",
+      "sha256": "35c5043850f25d381531c3b00d42adf9d6b6abc7db23f0333476226f576985e8",
+      "bytes": 6446,
+      "lines": 184,
+      "nonempty": 179,
+      "o200k_base": 2736,
+      "wasmFileBytes": 86818
+    },
+    {
+      "id": "primary2",
+      "sha256": "7429e76588a2e4afed6fcdbea60071e810425ef7db076ea597a6608e1bcb1174",
+      "bytes": 7301,
+      "lines": 199,
+      "nonempty": 194,
+      "o200k_base": 3128,
+      "wasmFileBytes": 88501
+    },
+    {
+      "id": "mirror1",
+      "sha256": "824cfa2dab1282b6af4a8477c42330ff7e422ff37047cd06a789a7e2fd142e10",
+      "bytes": 7393,
+      "lines": 200,
+      "nonempty": 195,
+      "o200k_base": 3164,
+      "wasmFileBytes": 112241
+    },
+    {
+      "id": "final",
+      "sha256": "1eac876e37ec7eff103c0eb85cf8786638933ddfd5b513762d7e256b8b7b1626",
+      "bytes": 7874,
+      "lines": 213,
+      "nonempty": 208,
+      "o200k_base": 3375,
+      "wasmFileBytes": 114729
+    },
+    {
+      "id": "release",
+      "sha256": "1eac876e37ec7eff103c0eb85cf8786638933ddfd5b513762d7e256b8b7b1626",
+      "bytes": 7874,
+      "lines": 213,
+      "nonempty": 208,
+      "o200k_base": 3375,
+      "wasmFileBytes": 100215
+    }
+  ],
+  "author": {
+    "firstPrimaryCompile": true,
+    "firstReflectedCompile": true,
+    "sourceCompileRepairs": 0,
+    "visualRevisions": 2,
+    "browserHarnessRepair": 1,
+    "releaseCaptureHarnessRepairs": 2
+  },
+  "evidence": [
+    {
+      "id": "final",
+      "width": 1280,
+      "height": 720,
+      "offline": true,
+      "release": false,
+      "htmlSHA256": "5dd87bae9bd72af4e1397ef54fe1ff09340bf053dcd83408b114087f77efc285",
+      "gpuKnownBytes": 236659440,
+      "storageBytes": 164544,
+      "wasmMemoryBytes": 655360,
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "description": "",
+        "fallback": false
+      },
+      "captures": [
+        {
+          "file": "final-0.png",
+          "sha256": "9289b67b83192044abeb9ed21a672b82d723d5685f7b80eaf22f6f03bedda318",
+          "frame": 1,
+          "dispatches": 3,
+          "uploaded": 48,
+          "bindings": 2
+        },
+        {
+          "file": "final-1.png",
+          "sha256": "ba5f6c1ae8e1fc41a31e87f43db99dc747beff86acce485cb0b8506ca2334dea",
+          "frame": 64,
+          "dispatches": 66,
+          "uploaded": 300,
+          "bindings": 2
+        },
+        {
+          "file": "final-2.png",
+          "sha256": "35052cada1093edc919c46b1fe29d996204270396b25ff8f0adf471d9b547fa8",
+          "frame": 65,
+          "dispatches": 67,
+          "uploaded": 304,
+          "bindings": 2
+        },
+        {
+          "file": "final-3.png",
+          "sha256": "b961bf2c78de3a8aa2a11cffe3491f9470f14eb1117e501e32d607d900e9593e",
+          "frame": 77,
+          "dispatches": 79,
+          "uploaded": 372,
+          "bindings": 2
+        },
+        {
+          "file": "final-4.png",
+          "sha256": "331704312dac1c73f7c3eec05cea7b090dba4dbb9faff0a6644a77fcc508cc04",
+          "frame": 89,
+          "dispatches": 91,
+          "uploaded": 428,
+          "bindings": 2
+        },
+        {
+          "file": "final-5.png",
+          "sha256": "3a67263c2895ade042664abf4f7a26c8847e347a837b0c179e94969eabb066ec",
+          "frame": 101,
+          "dispatches": 103,
+          "uploaded": 484,
+          "bindings": 2
+        },
+        {
+          "file": "final-6.png",
+          "sha256": "ef276e4e8ec85777d4144662df65751dc9ae40d7286f6585db3646fda3473d1b",
+          "frame": 149,
+          "dispatches": 151,
+          "uploaded": 676,
+          "bindings": 2
+        },
+        {
+          "file": "final-7.png",
+          "sha256": "022d1c2c87e03f53a4c3bacf3c8491563d05685ba48a3ee6ec3bc078e83fccba",
+          "frame": 0,
+          "dispatches": 152,
+          "uploaded": 692,
+          "bindings": 2
+        },
+        {
+          "file": "final-8.png",
+          "sha256": "ca2be652f7a306623229741ae2a639afa2ca72239641e59ccfc3373b6afd6915",
+          "frame": 1,
+          "dispatches": 153,
+          "uploaded": 696,
+          "bindings": 2
+        }
+      ]
+    },
+    {
+      "id": "release",
+      "width": 1280,
+      "height": 720,
+      "offline": true,
+      "release": true,
+      "htmlSHA256": "89b6bfecd868c67e3a0f89ce0c6e2e1d7aaa266d1e9f2cecde6c108bb72f9cac",
+      "gpuKnownBytes": 236659440,
+      "storageBytes": 164544,
+      "wasmMemoryBytes": 655360,
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "description": "",
+        "fallback": false
+      },
+      "captures": [
+        {
+          "file": "release-0.png",
+          "sha256": "69a670fd3ae7c726dd8636d1025b1db438bbe67f90025d936c8313a478b160fc",
+          "dispatches": 48,
+          "uploaded": 228,
+          "bindings": 2
+        },
+        {
+          "file": "release-1.png",
+          "sha256": "b632dce29876adeb5c305c034b045f7d024599d617a210f59af667e5afe717d7",
+          "dispatches": 107,
+          "uploaded": 232,
+          "bindings": 2
+        },
+        {
+          "file": "release-2.png",
+          "sha256": "5ddff1c1e639ca72df883e49fc5347a4c13a72723670783b1fc6772bb3d28ab2",
+          "dispatches": 155,
+          "uploaded": 232,
+          "bindings": 2
+        },
+        {
+          "file": "release-3.png",
+          "sha256": "046726d4ce325a07f74c34218cee147e27f2dcebc1aed643029456e355d7cf4a",
+          "dispatches": 191,
+          "uploaded": 232,
+          "bindings": 2
+        }
+      ]
+    }
+  ],
+  "model": {
+    "hz": 60,
+    "ribbons": 10,
+    "clampedJointsPerRibbon": 2,
+    "totalJoints": 2570,
+    "componentsPerJoint": 4
+  },
+  "checks": {
+    "test": "tests/silkfall.browser.test.mjs",
+    "sha256": "30bf36933c6bee7d1215c76923c69b423b7ba29dbd2b4cbea753736644249aba",
+    "width": 320,
+    "height": 180,
+    "error": 4.0961586278420725e-7,
+    "initial": "3d7795b8cea074c2d8ade73c17450a96eff2801ceb3ca9218de82295976dc7b2",
+    "blue": "40f1294ed71b673c536beee9734c9862968b286513693f5c4959287d7933130f",
+    "lifted": "d03b8ee487fbb2a28ae43c1bd303a9b3c5d2f38046db5ffdc26ca742cc4a00b2",
+    "delta": {
+      "meanAbs": 21.36,
+      "pctOver16": 22.811,
+      "max": 233,
+      "psnr": 16.77
+    },
+    "released": 3105.430544648323,
+    "decay": 7.928799373297387,
+    "animated": {
+      "display": "a9265f160da5b9a9adad64d4952c6d2de1e9c2c791e3a3be2ed68da5e3e3e535",
+      "storage": "a65d9212ca1d2c64e0a6625e8a795a48ccd78e717ab658cbd24969c4cc134d1b"
+    },
+    "dye": {
+      "meanAbs": 22.613,
+      "pctOver16": 28.01,
+      "max": 211,
+      "psnr": 16.85
+    },
+    "motion": {
+      "meanAbs": 19.983,
+      "pctOver16": 32.825,
+      "max": 215,
+      "psnr": 18.87
+    },
+    "stats": {
+      "rayTriangles": 4,
+      "rayStorageBindings": 2,
+      "rayBuilds": 1,
+      "downloaded": 0
+    }
+  }
+}

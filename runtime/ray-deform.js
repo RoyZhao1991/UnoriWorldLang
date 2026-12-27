@@ -20,7 +20,13 @@ export async function rayDeformer(dev,B,plan,capacity,nodes,faces,faceType,stats
     ...(plan.fields?[{binding:7,resource:{buffer:B.fields}}]:[])/*rayfields:end*/
   ]});
   const module=dev.createShaderModule({code:plan.code+'\n'+faceType+deformation(plan.varying,endpoints)});
-  const layout=dev.createPipelineLayout({bindGroupLayouts:[bgl]});
+  /*vertexcells:start*/const slots=plan.cells,cache=slots&&[];
+  const inputs=slots&&dev.createBindGroupLayout({entries:slots.map((_,binding)=>({
+    binding,visibility:GPUShaderStage.COMPUTE,buffer:{type:'read-only-storage'}
+  }))});
+  let active;
+  if(slots)stats.rayVertexStorageBindings=0;
+  /*vertexcells:end*/const layout=dev.createPipelineLayout({bindGroupLayouts:/*vertexcells:start*/slots?[bgl,inputs]:/*vertexcells:end*/[bgl]});
   const [move,refit]=await Promise.all(['moveFaces','fitParents'].map(entryPoint=>
     dev.createComputePipelineAsync({layout,compute:{module,entryPoint}})));
   const movers=new Set(plan.ids),shifters=new Set(plan.displaced);
@@ -28,7 +34,17 @@ export async function rayDeformer(dev,B,plan,capacity,nodes,faces,faceType,stats
   stats.rayRefits=stats.rayVertexPasses=0;
   return {
     bytes:rest.size+parents.size+ranges.size,
-    movers,shifters,
+    movers,shifters,/*vertexcells:start*/
+    bindStorage(views,mask){
+      let key=0;
+      for(const i of slots)key|=mask&(1<<i);
+      active=cache[key];
+      if(!active){
+        const entries=slots.map((i,binding)=>({binding,resource:{buffer:views[i]}}));
+        active=cache[key]=dev.createBindGroup({layout:inputs,entries});
+        stats.rayVertexStorageBindings++;
+      }
+    },/*vertexcells:end*/
     update(points,levels){
       jobs=[];
       if(!points.length)return;
@@ -51,7 +67,8 @@ export async function rayDeformer(dev,B,plan,capacity,nodes,faces,faceType,stats
     encode(e,track/*gridmotion:start*/,refitBounds=true/*gridmotion:end*/){
       if(!jobs.length)return;
       const p=e.beginComputePass(track({}));
-      p.setPipeline(move);
+      p.setPipeline(move);/*vertexcells:start*/
+      if(active)p.setBindGroup(1,active);/*vertexcells:end*/
       for(let i=0;i<jobs.length;i++){/*gridmotion:start*/
         if(i&&!refitBounds)break;/*gridmotion:end*/
         if(i===1)p.setPipeline(refit);
