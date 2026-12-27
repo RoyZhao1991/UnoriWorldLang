@@ -1,0 +1,1748 @@
+{
+  "method": "Trusted slider pointerdown to first matching CDP Page.screencastFrame timestamp. Not hardware or photon latency.",
+  "html": "examples/annual/index.html",
+  "sha256": "c319321c932eb851f1c88d7a124323535993ae69b6794d75352ec30b6ed49da8",
+  "cpu": "Apple M4",
+  "os": "25.2.0",
+  "node": "v22.22.2",
+  "viewport": [
+    1280,
+    720
+  ],
+  "chapter": "half",
+  "quality": "native",
+  "area": {
+    "x": 456,
+    "y": 267,
+    "w": 85,
+    "h": 56
+  },
+  "slider": [
+    195.3125,
+    951.90625,
+    354
+  ],
+  "initial": "500",
+  "dpr": 1,
+  "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "online": false,
+  "origin": 1798378351823.8,
+  "calibrationClicks": 2,
+  "warmup": 6,
+  "n": 60,
+  "frames": 1046,
+  "refs": {
+    "380": "acfc247b28c43f52222ab6af8171fd725f2f88da3222e0be39619ab0f6002008",
+    "440": "9c30975426b65c531ab413a2ceb63f6cc4f508914b636d59b1ea47d3cf769042"
+  },
+  "separation": 1113,
+  "downMs": {
+    "min": 16.374,
+    "p50": 24.93,
+    "p95": 34.305,
+    "p99": 234.622,
+    "max": 234.622,
+    "above50": 2
+  },
+  "inputMs": {
+    "min": 16.274,
+    "p50": 24.686,
+    "p95": 34.105,
+    "p99": 234.422,
+    "max": 234.422,
+    "above50": 2
+  },
+  "samples": [
+    {
+      "down": 1798378354132.3,
+      "trusted": true,
+      "input": 1798378354132.5,
+      "trustedInput": true,
+      "count": 3,
+      "amount": "440",
+      "value": 10,
+      "x": 578,
+      "y": 354,
+      "warmup": true,
+      "checked": [
+        {
+          "timestamp": 1798378354134.987,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378354151.655,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 19.355,
+      "inputMs": 19.155
+    },
+    {
+      "down": 1798378354390.1,
+      "trusted": true,
+      "input": 1798378354390.3,
+      "trustedInput": true,
+      "count": 4,
+      "amount": "380",
+      "value": 20,
+      "x": 765,
+      "y": 354,
+      "warmup": true,
+      "checked": [
+        {
+          "timestamp": 1798378354401.643,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378354418.309,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 28.209,
+      "inputMs": 28.009
+    },
+    {
+      "down": 1798378354655.1,
+      "trusted": true,
+      "input": 1798378354655.4001,
+      "trustedInput": true,
+      "count": 5,
+      "amount": "440",
+      "value": 10,
+      "x": 578,
+      "y": 354,
+      "warmup": true,
+      "checked": [
+        {
+          "timestamp": 1798378354668.298,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378354684.9639,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 29.864,
+      "inputMs": 29.564
+    },
+    {
+      "down": 1798378354929.9001,
+      "trusted": true,
+      "input": 1798378354930.1,
+      "trustedInput": true,
+      "count": 6,
+      "amount": "380",
+      "value": 20,
+      "x": 765,
+      "y": 354,
+      "warmup": true,
+      "checked": [
+        {
+          "timestamp": 1798378354934.9539,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378354951.619,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 21.719,
+      "inputMs": 21.519
+    },
+    {
+      "down": 1798378355213.1,
+      "trusted": true,
+      "input": 1798378355213.6,
+      "trustedInput": true,
+      "count": 7,
+      "amount": "440",
+      "value": 10,
+      "x": 578,
+      "y": 354,
+      "warmup": true,
+      "checked": [
+        {
+          "timestamp": 1798378355218.2742,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378355234.94,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 21.84,
+      "inputMs": 21.34
+    },
+    {
+      "down": 1798378355479.8,
+      "trusted": true,
+      "input": 1798378355480.1,
+      "trustedInput": true,
+      "count": 8,
+      "amount": "380",
+      "value": 20,
+      "x": 765,
+      "y": 354,
+      "warmup": true,
+      "checked": [
+        {
+          "timestamp": 1798378355484.9292,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378355501.596,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 21.796,
+      "inputMs": 21.496
+    },
+    {
+      "down": 1798378355751.3,
+      "trusted": true,
+      "input": 1798378355751.7,
+      "trustedInput": true,
+      "count": 9,
+      "amount": "440",
+      "value": 10,
+      "x": 578,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378355751.584,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378355768.25,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 16.95,
+      "inputMs": 16.55
+    },
+    {
+      "down": 1798378356030.9001,
+      "trusted": true,
+      "input": 1798378356031.2,
+      "trustedInput": true,
+      "count": 10,
+      "amount": "380",
+      "value": 20,
+      "x": 765,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378356034.905,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378356051.5698,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 20.67,
+      "inputMs": 20.37
+    },
+    {
+      "down": 1798378356293.9001,
+      "trusted": true,
+      "input": 1798378356294.1,
+      "trustedInput": true,
+      "count": 11,
+      "amount": "440",
+      "value": 10,
+      "x": 578,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378356301.561,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378356318.226,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 24.326,
+      "inputMs": 24.126
+    },
+    {
+      "down": 1798378356565.1,
+      "trusted": true,
+      "input": 1798378356565.4001,
+      "trustedInput": true,
+      "count": 12,
+      "amount": "380",
+      "value": 20,
+      "x": 765,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378356568.216,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378356584.881,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 19.781,
+      "inputMs": 19.481
+    },
+    {
+      "down": 1798378356841.9001,
+      "trusted": true,
+      "input": 1798378356842.1,
+      "trustedInput": true,
+      "count": 13,
+      "amount": "440",
+      "value": 10,
+      "x": 578,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378356851.5361,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378356868.203,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 26.303,
+      "inputMs": 26.103
+    },
+    {
+      "down": 1798378357100.1,
+      "trusted": true,
+      "input": 1798378357100.4001,
+      "trustedInput": true,
+      "count": 14,
+      "amount": "380",
+      "value": 20,
+      "x": 765,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378357101.5261,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378357118.192,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 18.092,
+      "inputMs": 17.792
+    },
+    {
+      "down": 1798378357365.9001,
+      "trusted": true,
+      "input": 1798378357366.2,
+      "trustedInput": true,
+      "count": 15,
+      "amount": "440",
+      "value": 10,
+      "x": 578,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378357368.181,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378357384.847,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 18.947,
+      "inputMs": 18.647
+    },
+    {
+      "down": 1798378357639.7,
+      "trusted": true,
+      "input": 1798378357639.9001,
+      "trustedInput": true,
+      "count": 16,
+      "amount": "380",
+      "value": 20,
+      "x": 765,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378357651.502,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378357668.168,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 28.468,
+      "inputMs": 28.268
+    },
+    {
+      "down": 1798378357919.6,
+      "trusted": true,
+      "input": 1798378357920.6,
+      "trustedInput": true,
+      "count": 17,
+      "amount": "440",
+      "value": 10,
+      "x": 578,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378357934.823,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378357951.49,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 31.89,
+      "inputMs": 30.89
+    },
+    {
+      "down": 1798378358185.1,
+      "trusted": true,
+      "input": 1798378358186.2,
+      "trustedInput": true,
+      "count": 18,
+      "amount": "380",
+      "value": 20,
+      "x": 765,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378358201.479,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378358218.144,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 33.044,
+      "inputMs": 31.944
+    },
+    {
+      "down": 1798378358456.9001,
+      "trusted": true,
+      "input": 1798378358457.2,
+      "trustedInput": true,
+      "count": 19,
+      "amount": "440",
+      "value": 10,
+      "x": 578,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378358468.133,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378358484.7988,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 27.899,
+      "inputMs": 27.599
+    },
+    {
+      "down": 1798378358735.5,
+      "trusted": true,
+      "input": 1798378358736.3,
+      "trustedInput": true,
+      "count": 20,
+      "amount": "380",
+      "value": 20,
+      "x": 765,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378358751.453,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378358768.12,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 32.62,
+      "inputMs": 31.82
+    },
+    {
+      "down": 1798378358997.8,
+      "trusted": true,
+      "input": 1798378358997.9001,
+      "trustedInput": true,
+      "count": 21,
+      "amount": "440",
+      "value": 10,
+      "x": 578,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378359001.4429,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378359018.1091,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 20.309,
+      "inputMs": 20.209
+    },
+    {
+      "down": 1798378359266.8,
+      "trusted": true,
+      "input": 1798378359267,
+      "trustedInput": true,
+      "count": 22,
+      "amount": "380",
+      "value": 20,
+      "x": 765,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378359501.4219,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 234.622,
+      "inputMs": 234.422
+    },
+    {
+      "down": 1798378359543.2,
+      "trusted": true,
+      "input": 1798378359543.4001,
+      "trustedInput": true,
+      "count": 23,
+      "amount": "440",
+      "value": 10,
+      "x": 578,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378359551.42,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378359568.086,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 24.886,
+      "inputMs": 24.686
+    },
+    {
+      "down": 1798378359801.7,
+      "trusted": true,
+      "input": 1798378359801.8,
+      "trustedInput": true,
+      "count": 24,
+      "amount": "380",
+      "value": 20,
+      "x": 765,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378359818.074,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 16.374,
+      "inputMs": 16.274
+    },
+    {
+      "down": 1798378360067.8,
+      "trusted": true,
+      "input": 1798378360068,
+      "trustedInput": true,
+      "count": 25,
+      "amount": "440",
+      "value": 10,
+      "x": 578,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378360068.062,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378360084.73,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 16.93,
+      "inputMs": 16.73
+    },
+    {
+      "down": 1798378360343.5,
+      "trusted": true,
+      "input": 1798378360343.7,
+      "trustedInput": true,
+      "count": 26,
+      "amount": "380",
+      "value": 20,
+      "x": 765,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378360351.385,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378360368.051,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 24.551,
+      "inputMs": 24.351
+    },
+    {
+      "down": 1798378360605.6,
+      "trusted": true,
+      "input": 1798378360605.7,
+      "trustedInput": true,
+      "count": 27,
+      "amount": "440",
+      "value": 10,
+      "x": 578,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378360618.04,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378360634.706,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 29.106,
+      "inputMs": 29.006
+    },
+    {
+      "down": 1798378360870.7,
+      "trusted": true,
+      "input": 1798378360870.9001,
+      "trustedInput": true,
+      "count": 28,
+      "amount": "380",
+      "value": 20,
+      "x": 765,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378360884.695,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378360901.361,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 30.661,
+      "inputMs": 30.461
+    },
+    {
+      "down": 1798378361142.4001,
+      "trusted": true,
+      "input": 1798378361142.6,
+      "trustedInput": true,
+      "count": 29,
+      "amount": "440",
+      "value": 10,
+      "x": 578,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378361151.35,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378361168.0159,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 25.616,
+      "inputMs": 25.416
+    },
+    {
+      "down": 1798378361426.1,
+      "trusted": true,
+      "input": 1798378361426.3,
+      "trustedInput": true,
+      "count": 30,
+      "amount": "380",
+      "value": 20,
+      "x": 765,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378361434.671,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378361451.3372,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 25.237,
+      "inputMs": 25.037
+    },
+    {
+      "down": 1798378361688.5,
+      "trusted": true,
+      "input": 1798378361688.7,
+      "trustedInput": true,
+      "count": 31,
+      "amount": "440",
+      "value": 10,
+      "x": 578,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378361701.325,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378361717.993,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 29.493,
+      "inputMs": 29.293
+    },
+    {
+      "down": 1798378361958.2,
+      "trusted": true,
+      "input": 1798378361958.4001,
+      "trustedInput": true,
+      "count": 32,
+      "amount": "380",
+      "value": 20,
+      "x": 765,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378361967.9812,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378361984.648,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 26.448,
+      "inputMs": 26.248
+    },
+    {
+      "down": 1798378362234.5,
+      "trusted": true,
+      "input": 1798378362234.6,
+      "trustedInput": true,
+      "count": 33,
+      "amount": "440",
+      "value": 10,
+      "x": 578,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378362234.636,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378362251.302,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 16.802,
+      "inputMs": 16.702
+    },
+    {
+      "down": 1798378362495.8,
+      "trusted": true,
+      "input": 1798378362496,
+      "trustedInput": true,
+      "count": 34,
+      "amount": "380",
+      "value": 20,
+      "x": 765,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378362501.291,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378362517.957,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 22.157,
+      "inputMs": 21.957
+    },
+    {
+      "down": 1798378362764.6,
+      "trusted": true,
+      "input": 1798378362764.8,
+      "trustedInput": true,
+      "count": 35,
+      "amount": "440",
+      "value": 10,
+      "x": 578,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378362767.947,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378362784.6128,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 20.013,
+      "inputMs": 19.813
+    },
+    {
+      "down": 1798378363040,
+      "trusted": true,
+      "input": 1798378363040.2,
+      "trustedInput": true,
+      "count": 36,
+      "amount": "380",
+      "value": 20,
+      "x": 765,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378363051.268,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378363067.933,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 27.933,
+      "inputMs": 27.733
+    },
+    {
+      "down": 1798378363300.8,
+      "trusted": true,
+      "input": 1798378363301.1,
+      "trustedInput": true,
+      "count": 37,
+      "amount": "440",
+      "value": 10,
+      "x": 578,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378363301.2559,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378363317.922,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 17.122,
+      "inputMs": 16.822
+    },
+    {
+      "down": 1798378363567.1,
+      "trusted": true,
+      "input": 1798378363567.3,
+      "trustedInput": true,
+      "count": 38,
+      "amount": "380",
+      "value": 20,
+      "x": 765,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378363567.912,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378363584.5781,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 17.478,
+      "inputMs": 17.278
+    },
+    {
+      "down": 1798378363843.2,
+      "trusted": true,
+      "input": 1798378363843.4001,
+      "trustedInput": true,
+      "count": 39,
+      "amount": "440",
+      "value": 10,
+      "x": 578,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378363851.232,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378363867.899,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 24.699,
+      "inputMs": 24.499
+    },
+    {
+      "down": 1798378364123.4001,
+      "trusted": true,
+      "input": 1798378364123.6,
+      "trustedInput": true,
+      "count": 40,
+      "amount": "380",
+      "value": 20,
+      "x": 765,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378364134.554,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378364151.22,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 27.82,
+      "inputMs": 27.62
+    },
+    {
+      "down": 1798378364387.5,
+      "trusted": true,
+      "input": 1798378364387.7,
+      "trustedInput": true,
+      "count": 41,
+      "amount": "440",
+      "value": 10,
+      "x": 578,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378364401.2092,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378364417.875,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 30.375,
+      "inputMs": 30.175
+    },
+    {
+      "down": 1798378364659.6,
+      "trusted": true,
+      "input": 1798378364659.9001,
+      "trustedInput": true,
+      "count": 42,
+      "amount": "380",
+      "value": 20,
+      "x": 765,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378364667.864,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378364684.53,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 24.93,
+      "inputMs": 24.63
+    },
+    {
+      "down": 1798378364936.9001,
+      "trusted": true,
+      "input": 1798378364937.1,
+      "trustedInput": true,
+      "count": 43,
+      "amount": "440",
+      "value": 10,
+      "x": 578,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378364951.185,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378364967.8499,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 30.95,
+      "inputMs": 30.75
+    },
+    {
+      "down": 1798378365200.2,
+      "trusted": true,
+      "input": 1798378365200.4001,
+      "trustedInput": true,
+      "count": 44,
+      "amount": "380",
+      "value": 20,
+      "x": 765,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378365201.174,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378365234.505,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 34.305,
+      "inputMs": 34.105
+    },
+    {
+      "down": 1798378365471,
+      "trusted": true,
+      "input": 1798378365471.2,
+      "trustedInput": true,
+      "count": 45,
+      "amount": "440",
+      "value": 10,
+      "x": 578,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378365517.8271,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 46.827,
+      "inputMs": 46.627
+    },
+    {
+      "down": 1798378365746.7,
+      "trusted": true,
+      "input": 1798378365746.9001,
+      "trustedInput": true,
+      "count": 46,
+      "amount": "380",
+      "value": 20,
+      "x": 765,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378365751.1511,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378365767.8162,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 21.116,
+      "inputMs": 20.916
+    },
+    {
+      "down": 1798378366006.8,
+      "trusted": true,
+      "input": 1798378366007,
+      "trustedInput": true,
+      "count": 47,
+      "amount": "440",
+      "value": 10,
+      "x": 578,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378366017.8062,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378366034.471,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 27.671,
+      "inputMs": 27.471
+    },
+    {
+      "down": 1798378366275.3,
+      "trusted": true,
+      "input": 1798378366275.5,
+      "trustedInput": true,
+      "count": 48,
+      "amount": "380",
+      "value": 20,
+      "x": 765,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378366284.461,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378366301.126,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 25.826,
+      "inputMs": 25.626
+    },
+    {
+      "down": 1798378366552.4001,
+      "trusted": true,
+      "input": 1798378366553,
+      "trustedInput": true,
+      "count": 49,
+      "amount": "440",
+      "value": 10,
+      "x": 578,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378366567.782,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378366584.446,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 32.046,
+      "inputMs": 31.446
+    },
+    {
+      "down": 1798378366811.2,
+      "trusted": true,
+      "input": 1798378366811.3,
+      "trustedInput": true,
+      "count": 50,
+      "amount": "380",
+      "value": 20,
+      "x": 765,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378366817.771,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378366834.437,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 23.237,
+      "inputMs": 23.137
+    },
+    {
+      "down": 1798378367077.4001,
+      "trusted": true,
+      "input": 1798378367077.6,
+      "trustedInput": true,
+      "count": 51,
+      "amount": "440",
+      "value": 10,
+      "x": 578,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378367084.426,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378367101.092,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 23.692,
+      "inputMs": 23.492
+    },
+    {
+      "down": 1798378367352.2,
+      "trusted": true,
+      "input": 1798378367353.7,
+      "trustedInput": true,
+      "count": 52,
+      "amount": "380",
+      "value": 20,
+      "x": 765,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378367367.746,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378367384.412,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 32.212,
+      "inputMs": 30.712
+    },
+    {
+      "down": 1798378367632.6,
+      "trusted": true,
+      "input": 1798378367632.8,
+      "trustedInput": true,
+      "count": 53,
+      "amount": "440",
+      "value": 10,
+      "x": 578,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378367634.402,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378367651.0662,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 18.466,
+      "inputMs": 18.266
+    },
+    {
+      "down": 1798378367898.8,
+      "trusted": true,
+      "input": 1798378367899.2,
+      "trustedInput": true,
+      "count": 54,
+      "amount": "380",
+      "value": 20,
+      "x": 765,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378367901.057,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378367917.723,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 18.923,
+      "inputMs": 18.523
+    },
+    {
+      "down": 1798378368168.8,
+      "trusted": true,
+      "input": 1798378368169.2,
+      "trustedInput": true,
+      "count": 55,
+      "amount": "440",
+      "value": 10,
+      "x": 578,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378368184.378,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378368201.0442,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 32.244,
+      "inputMs": 31.844
+    },
+    {
+      "down": 1798378368445.2,
+      "trusted": true,
+      "input": 1798378368445.4001,
+      "trustedInput": true,
+      "count": 56,
+      "amount": "380",
+      "value": 20,
+      "x": 765,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378368451.0332,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378368467.699,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 22.499,
+      "inputMs": 22.299
+    },
+    {
+      "down": 1798378368709.4001,
+      "trusted": true,
+      "input": 1798378368709.6,
+      "trustedInput": true,
+      "count": 57,
+      "amount": "440",
+      "value": 10,
+      "x": 578,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378368717.687,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378368734.354,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 24.954,
+      "inputMs": 24.754
+    },
+    {
+      "down": 1798378368980.9001,
+      "trusted": true,
+      "input": 1798378368981.3,
+      "trustedInput": true,
+      "count": 58,
+      "amount": "380",
+      "value": 20,
+      "x": 765,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378369201.001,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 220.101,
+      "inputMs": 219.701
+    },
+    {
+      "down": 1798378369256.6,
+      "trusted": true,
+      "input": 1798378369256.7,
+      "trustedInput": true,
+      "count": 59,
+      "amount": "440",
+      "value": 10,
+      "x": 578,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378369267.664,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378369284.3298,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 27.73,
+      "inputMs": 27.63
+    },
+    {
+      "down": 1798378369517.8,
+      "trusted": true,
+      "input": 1798378369518,
+      "trustedInput": true,
+      "count": 60,
+      "amount": "380",
+      "value": 20,
+      "x": 765,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378369534.3188,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 16.519,
+      "inputMs": 16.319
+    },
+    {
+      "down": 1798378369784.5,
+      "trusted": true,
+      "input": 1798378369785.6,
+      "trustedInput": true,
+      "count": 61,
+      "amount": "440",
+      "value": 10,
+      "x": 578,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378369800.975,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378369817.6401,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 33.14,
+      "inputMs": 32.04
+    },
+    {
+      "down": 1798378370058.6,
+      "trusted": true,
+      "input": 1798378370058.9001,
+      "trustedInput": true,
+      "count": 62,
+      "amount": "380",
+      "value": 20,
+      "x": 765,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378370067.6292,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378370084.296,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 25.696,
+      "inputMs": 25.396
+    },
+    {
+      "down": 1798378370344.6,
+      "trusted": true,
+      "input": 1798378370344.9001,
+      "trustedInput": true,
+      "count": 63,
+      "amount": "440",
+      "value": 10,
+      "x": 578,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378370350.951,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378370367.616,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 23.016,
+      "inputMs": 22.716
+    },
+    {
+      "down": 1798378370609.2,
+      "trusted": true,
+      "input": 1798378370609.5,
+      "trustedInput": true,
+      "count": 64,
+      "amount": "380",
+      "value": 20,
+      "x": 765,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378370617.606,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378370634.2722,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 25.072,
+      "inputMs": 24.772
+    },
+    {
+      "down": 1798378370883.1,
+      "trusted": true,
+      "input": 1798378370883.3,
+      "trustedInput": true,
+      "count": 65,
+      "amount": "440",
+      "value": 10,
+      "x": 578,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378370884.26,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378370900.927,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 17.827,
+      "inputMs": 17.627
+    },
+    {
+      "down": 1798378371161.7,
+      "trusted": true,
+      "input": 1798378371162,
+      "trustedInput": true,
+      "count": 66,
+      "amount": "380",
+      "value": 20,
+      "x": 765,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378371167.581,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378371184.247,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 22.547,
+      "inputMs": 22.247
+    },
+    {
+      "down": 1798378371426.3,
+      "trusted": true,
+      "input": 1798378371426.5,
+      "trustedInput": true,
+      "count": 67,
+      "amount": "440",
+      "value": 10,
+      "x": 578,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378371434.237,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378371450.902,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 24.602,
+      "inputMs": 24.402
+    },
+    {
+      "down": 1798378371694.9001,
+      "trusted": true,
+      "input": 1798378371695.2,
+      "trustedInput": true,
+      "count": 68,
+      "amount": "380",
+      "value": 20,
+      "x": 765,
+      "y": 354,
+      "warmup": false,
+      "checked": [
+        {
+          "timestamp": 1798378371700.892,
+          "change": 0,
+          "residual": 1113
+        },
+        {
+          "timestamp": 1798378371717.5579,
+          "change": 1113,
+          "residual": 0
+        }
+      ],
+      "downMs": 22.658,
+      "inputMs": 22.358
+    }
+  ]
+}
