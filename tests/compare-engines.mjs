@@ -31,7 +31,16 @@ const width=960*scale,height=540*scale,X=80*scale,Y=48*scale,count=X*Y,eye=(scal
 const grid=scale===1?[.2,.077,.05,.05,.66,.8,.6]:[.25,.09375,.0625,.0625,.625,.5,.5];
 const [spacing,sx,sy,sz,amp,fx,fy]=grid;
 const reference=scale===1?'world':'worldGPU';
-const frames=Number(process.env.SAMPLES??120);
+// Diagnostic crossover for the same uninstrumented chroma pages.
+const queueTest=process.argv.includes('--queue')?await import('./engine-queue.mjs'):null;
+const round=Number(process.env.QUEUE_ROUND??1);
+if(queueTest){
+  assert.ok(chroma&&!profile&&!process.env.ORDER&&!process.env.SAMPLES&&
+    !process.env.INTERVALS&&!process.env.PRESENT&&!process.env.WL_INTERVAL,
+    'use --queue on its own with WL_CHROMA=1 and QUEUE_ROUND=1..6');
+  queueTest.schedule(round);
+}
+const frames=queueTest?6*queueTest.config.blockSize:Number(process.env.SAMPLES??120);
 assert.ok(Number.isSafeInteger(frames)&&frames>0);
 if(latency){
   assert.ok(frames<=128,'--latency reserves eight timestamp pairs per frame, up to 128 frames');
@@ -204,6 +213,7 @@ const other=`<!doctype html><style>body{margin:0}canvas{display:block}</style>
 const sha=data=>createHash('sha256').update(data).digest('hex');
 const builds={driver:sha(readFileSync(new URL(import.meta.url))),other:sha(other),
   worldGPU:sha(wlGPU),...(wl?{world:sha(wl)}:{})};
+if(queueTest)queueTest.pageGate(builds,height);
 if(process.argv.includes('--builds')){
   console.log(JSON.stringify(builds));
   process.exit(0);
@@ -238,7 +248,13 @@ if(chroma){
 report.variants={world:'CPU transforms',three:'CPU instance matrices',babylon:'CPU thin instance matrices',worldGPU:'WL baked placement + vertex displacement',threeGPU:'TSL instanced position node',babylonGPU:'WGSL thin instance vertex shader'};
 if(chroma)for(const key of ['worldGPU','threeGPU','babylonGPU'])report.variants[key]+=' + dynamic vertex colour';
 if(scale>1)for(const key of ['world','three','babylon'])delete report.variants[key];
-report.order=process.env.ORDER?.split(',')??Object.keys(report.variants);
+if(queueTest){
+  report.experiment={round,config:queueTest.config,code:{
+    trial:sha(readFileSync(new URL('./engine-queue.mjs',import.meta.url))),capture:sha(String(queueTest.capture))}};
+  report.queue={};
+  delete report.timings;
+}
+report.order=queueTest?queueTest.orders[round-1]:process.env.ORDER?.split(',')??Object.keys(report.variants);
 assert.deepEqual(report.order.slice().sort(),Object.keys(report.variants).sort());
 try{
   for(const engine of report.order){
@@ -276,45 +292,52 @@ try{
       assert.equal(report.canvas[engine].height,height);
       if(engine.startsWith('world'))assert.equal(report.canvas[engine].transientDepth,
         transientDepth && !!report.canvas[engine].transientBit);
-      const run=async n=>{
-        const {draw,queue}=window.ctxBench;
-        for(let j=0;j<60;j++)draw(j*.057);
-        await queue.onSubmittedWorkDone();
-        const samples=[],cpu=[];
-        for(let i=0;i<n;i++){
-          const t=performance.now();draw((i+1)*.047);cpu.push(performance.now()-t);
-          await queue.onSubmittedWorkDone();samples.push(performance.now()-t);
+      if(queueTest){
+        const {capture,schedule,config}=queueTest;
+        const data=await page.ev('('+capture+')('+JSON.stringify(schedule(round))+','+JSON.stringify(config)+')',120000);
+        report.browser=data.browser;
+        report.queue[engine]=data;
+      }else{
+        const run=async n=>{
+          const {draw,queue}=window.ctxBench;
+          for(let j=0;j<60;j++)draw(j*.057);
+          await queue.onSubmittedWorkDone();
+          const samples=[],cpu=[];
+          for(let i=0;i<n;i++){
+            const t=performance.now();draw((i+1)*.047);cpu.push(performance.now()-t);
+            await queue.onSubmittedWorkDone();samples.push(performance.now()-t);
+          }
+          const grouped=[];
+          for(let j=0;j<20;j++){
+            const t=performance.now();
+            for(let i=0;i<16;i++)draw((j*16+i)*.047);
+            await queue.onSubmittedWorkDone();grouped.push((performance.now()-t)/16);
+          }
+          return {samples,cpu,grouped,userAgent:navigator.userAgent};
+        };
+        const {samples,cpu,grouped,userAgent}=await page.ev('('+run+')('+frames+')',90000);
+        report.browser=userAgent;
+        const summary=arr=>{const a=arr.map(v=>+v.toFixed(4)).sort((a,b)=>a-b);return {median:a[Math.floor(a.length/2)],p95:a[Math.ceil(a.length*.95)-1],p99:a[Math.ceil(a.length*.99)-1],ms:a};};
+        report.timings[engine]={endToEnd:summary(samples),submit:summary(cpu),batched:summary(grouped)};
+        if(latency){
+          const {summarize}=await import('./engine-latency.mjs');
+          const replay=await page.ev('('+latencyProbe+')('+frames+')',90000);
+          // The ordinary pass returns both arrays before independent
+          // sorting. Its wall frames have no corresponding GPU queries.
+          const control=samples.map((completeMs,i)=>({frame:i+1,submitMs:cpu[i],completeMs}));
+          const trace={control,replay};
+          report.latency.traces[engine]={...trace,summary:summarize(trace,frames)};
+        }else if(profile){
+          const {gpu,counts}=await page.ev('('+probe+')()',30000);
+          report.timings[engine].render=summary(gpu);
+          report.timings[engine].perFrame=counts;
         }
-        const grouped=[];
-        for(let j=0;j<20;j++){
-          const t=performance.now();
-          for(let i=0;i<16;i++)draw((j*16+i)*.047);
-          await queue.onSubmittedWorkDone();grouped.push((performance.now()-t)/16);
+        if(process.env.INTERVALS==='1' && engine.startsWith('world')){
+          report.timings[engine].intervals=await page.ev('('+intervals+')()',60000);
         }
-        return {samples,cpu,grouped,userAgent:navigator.userAgent};
-      };
-      const {samples,cpu,grouped,userAgent}=await page.ev('('+run+')('+frames+')',90000);
-      report.browser=userAgent;
-      const summary=arr=>{const a=arr.map(v=>+v.toFixed(4)).sort((a,b)=>a-b);return {median:a[Math.floor(a.length/2)],p95:a[Math.ceil(a.length*.95)-1],p99:a[Math.ceil(a.length*.99)-1],ms:a};};
-      report.timings[engine]={endToEnd:summary(samples),submit:summary(cpu),batched:summary(grouped)};
-      if(latency){
-        const {summarize}=await import('./engine-latency.mjs');
-        const replay=await page.ev('('+latencyProbe+')('+frames+')',90000);
-        // The ordinary pass returns both arrays before independent
-        // sorting. Its wall frames have no corresponding GPU queries.
-        const control=samples.map((completeMs,i)=>({frame:i+1,submitMs:cpu[i],completeMs}));
-        const trace={control,replay};
-        report.latency.traces[engine]={...trace,summary:summarize(trace,frames)};
-      }else if(profile){
-        const {gpu,counts}=await page.ev('('+probe+')()',30000);
-        report.timings[engine].render=summary(gpu);
-        report.timings[engine].perFrame=counts;
-      }
-      if(process.env.INTERVALS==='1' && engine.startsWith('world')){
-        report.timings[engine].intervals=await page.ev('('+intervals+')()',60000);
-      }
-      if(process.env.PRESENT==='1' && engine.startsWith('world')){
-        report.timings[engine].presentation=await page.ev('('+presentation+')()',60000);
+        if(process.env.PRESENT==='1' && engine.startsWith('world')){
+          report.timings[engine].presentation=await page.ev('('+presentation+')()',60000);
+        }
       }
       shots[engine]=[];
       for(const t of captureTimes){
@@ -330,7 +353,7 @@ try{
         assert.equal(report[engine+'Statistics'].triangles,12*count);
         assert.deepEqual(await page.ev('wl.renderer.errors'),[]);
       }
-      console.error(engine,report.timings[engine].endToEnd.median,report.timings[engine].batched.median,stats(shots[engine][0]).mean);
+      if(!queueTest)console.error(engine,report.timings[engine].endToEnd.median,report.timings[engine].batched.median,stats(shots[engine][0]).mean);
       assert.deepEqual(page.errors(),[]);
     }catch(e){console.error(page.errors().slice(0,4));throw e;}finally{await page.close();}
   }
@@ -386,5 +409,6 @@ try{
     report.latency.controlTimings=report.timings;
     delete report.timings;
   }
-  console.log(JSON.stringify(report,null,2));assert.ok(report.comparable);
+  if(queueTest)queueTest.verify(report);
+  console.log(JSON.stringify(report,null,queueTest?0:2));assert.ok(report.comparable);
 }finally{await b.close();srv.close();srv.closeAllConnections();}

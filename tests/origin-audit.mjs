@@ -55,6 +55,9 @@ for(const r of values)assert.ok(r.hdrMax>=0&&r.codes<=1&&r.hdrMean<.0005&&r.disp
 assert.ok(groups[0].some(r=>r.depth===8&&r.budget===32&&r.spare===24&&r.hdrMax>0));
 assert.ok(groups[0].some(r=>r.budget===32&&r.spare===25&&r.hdrMax===0));
 for(const r of groups[2])assert.equal(r.hdrMax===0,r.block);
+const grazing=load('grazing-before');
+assert.deepEqual(grazing.map(r=>[r.swap,r.codes]),[[false,1],[true,41]]);
+assert.ok(grazing[1].hdrMax>.2);
 assert.deepEqual(groups[4].map(r=>r.swap),[false,true]);
 assert.ok(groups[4].every(r=>r.codes<=1&&r.hdrMax<.00049));
 assert.deepEqual(groups[5].map(r=>[r.capacity,r.hdrMax===0]),[[1,true],[2,false]]);
@@ -99,7 +102,9 @@ for(const h of [1080,2160]){
   const r=load('paired-'+h),prior=load(h===1080?'1080e':'4ke','chroma').rounds;
   assert.deepEqual([r.height,r.width,r.count,r.frames,r.three,r.babylon],[h,h*16/9,h===1080?15360:61440,120,'0.180.0','8.30.0']);
   assert.deepEqual(r.order,['worldGPU','threeGPU','babylonGPU']);
-  assert.equal(r.builds.driver,sha(read('tests/compare-engines.mjs')));
+  // This historical driver predates --queue. The new driver and
+  // unchanged browser payloads are rebuilt in queue-audit.mjs.
+  assert.equal(r.builds.driver,'9bdbabf61d1e5a7e7340b39fce783fdd1dc75bd3ca203cbcf17f989e2a8769a7');
   assert.equal(r.latency.probe,sha(read('tests/engine-probe.mjs')));
   assert.equal(r.latency.analysis,sha(read('tests/engine-latency.mjs')));
   for(const other of prior)for(const k of ['other','worldGPU'])assert.equal(other.builds[k],r.builds[k]);
