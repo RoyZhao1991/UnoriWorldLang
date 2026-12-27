@@ -1,0 +1,12 @@
+[
+  {
+    "name": "beijing",
+    "entry": "examples/beijing/main.wl",
+    "path": "examples/beijing/index.html",
+    "command": "node wl.mjs web examples/beijing/main.wl --release --verify --gpu-check -o examples/beijing/index.html",
+    "ms": 2203,
+    "bytes": 709304,
+    "sha256": "b4f4cf6d88b11806a4d57dac9588b69d8074b842fbe3ab19a46ea89e49497a2c",
+    "output": "examples/beijing/index.html  693 KiB offline HTML"
+  }
+]

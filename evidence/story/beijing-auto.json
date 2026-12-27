@@ -1,0 +1,200 @@
+{
+  "sha256": "b4f4cf6d88b11806a4d57dac9588b69d8074b842fbe3ab19a46ea89e49497a2c",
+  "changes": [
+    {
+      "key": "profile/0/0/0",
+      "wall": 9,
+      "time": 8.016666667535901,
+      "paused": false
+    },
+    {
+      "key": "scope/0/0/0",
+      "wall": 13064,
+      "time": 21.06666734814644,
+      "paused": false
+    },
+    {
+      "key": "scope/1/0/0",
+      "wall": 19104,
+      "time": 27.100000996142626,
+      "paused": false
+    },
+    {
+      "key": "scope/2/0/0",
+      "wall": 25148,
+      "time": 33.150001311674714,
+      "paused": false
+    },
+    {
+      "key": "compute/2/0/0",
+      "wall": 30224,
+      "time": 38.23333491012454,
+      "paused": false
+    },
+    {
+      "key": "connect/2/0/0",
+      "wall": 42077,
+      "time": 50.0833355281502,
+      "paused": false
+    },
+    {
+      "key": "connect/2/1/0",
+      "wall": 45219,
+      "time": 53.2166690248996,
+      "paused": false
+    },
+    {
+      "key": "connect/2/2/0",
+      "wall": 48122,
+      "time": 56.13333584368229,
+      "paused": false
+    },
+    {
+      "key": "connect/2/3/0",
+      "wall": 51025,
+      "time": 59.033335994929075,
+      "paused": false
+    },
+    {
+      "key": "connect/2/0/0",
+      "wall": 54169,
+      "time": 62.166669491678476,
+      "paused": false
+    },
+    {
+      "key": "case/2/0/0",
+      "wall": 56101,
+      "time": 64.100002925843,
+      "paused": false
+    },
+    {
+      "key": "case/2/0/1",
+      "wall": 61177,
+      "time": 69.18333652429283,
+      "paused": false
+    },
+    {
+      "key": "case/2/0/2",
+      "wall": 66020,
+      "time": 74.03333677724004,
+      "paused": false
+    },
+    {
+      "key": "impact/2/0/2",
+      "wall": 72081,
+      "time": 80.08333709277213,
+      "paused": false
+    },
+    {
+      "key": "references/2/0/2",
+      "wall": 84030,
+      "time": 92.0333377160132,
+      "paused": false
+    },
+    {
+      "key": "references/2/0/2",
+      "wall": 94071,
+      "time": 102,
+      "paused": true
+    }
+  ],
+  "events": [
+    {
+      "type": "enter",
+      "id": "start",
+      "chapter": "start",
+      "time": 0
+    },
+    {
+      "type": "enter",
+      "id": "profile",
+      "chapter": "profile",
+      "time": 8
+    },
+    {
+      "type": "enter",
+      "id": "scope",
+      "chapter": "scope",
+      "time": 21
+    },
+    {
+      "type": "cue",
+      "id": "market",
+      "chapter": "scope",
+      "time": 27.00000099092722
+    },
+    {
+      "type": "cue",
+      "id": "ecosystem",
+      "chapter": "scope",
+      "time": 33.000001303851604
+    },
+    {
+      "type": "enter",
+      "id": "compute",
+      "chapter": "compute",
+      "time": 38
+    },
+    {
+      "type": "enter",
+      "id": "connect",
+      "chapter": "connect",
+      "time": 50
+    },
+    {
+      "type": "cue",
+      "id": "province",
+      "chapter": "connect",
+      "time": 53.00000234693289
+    },
+    {
+      "type": "cue",
+      "id": "city",
+      "chapter": "connect",
+      "time": 56.00000250339508
+    },
+    {
+      "type": "cue",
+      "id": "enterprise",
+      "chapter": "connect",
+      "time": 59.00000265985727
+    },
+    {
+      "type": "cue",
+      "id": "all",
+      "chapter": "connect",
+      "time": 62.000002816319466
+    },
+    {
+      "type": "enter",
+      "id": "case",
+      "chapter": "case",
+      "time": 64
+    },
+    {
+      "type": "cue",
+      "id": "test",
+      "chapter": "case",
+      "time": 69.00000318139791
+    },
+    {
+      "type": "cue",
+      "id": "assess",
+      "chapter": "case",
+      "time": 74.00000344216824
+    },
+    {
+      "type": "enter",
+      "id": "impact",
+      "chapter": "impact",
+      "time": 80
+    },
+    {
+      "type": "enter",
+      "id": "references",
+      "chapter": "references",
+      "time": 92
+    }
+  ],
+  "errors": []
+}

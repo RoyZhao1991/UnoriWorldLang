@@ -1,0 +1,314 @@
+{
+  "sha256": "b4f4cf6d88b11806a4d57dac9588b69d8074b842fbe3ab19a46ea89e49497a2c",
+  "views": [
+    {
+      "width": 1920,
+      "height": 1080,
+      "dpr": 1,
+      "steps": [
+        {
+          "key": "start",
+          "title": "北京数据集团",
+          "clip": [],
+          "overflow": [
+            0,
+            0
+          ],
+          "paused": true,
+          "issue": null
+        },
+        {
+          "key": "profile",
+          "title": "集团承担两项授权",
+          "clip": [],
+          "overflow": [
+            0,
+            0
+          ],
+          "paused": true,
+          "issue": null
+        },
+        {
+          "key": "scope",
+          "title": "数据如何用起来？",
+          "clip": [],
+          "overflow": [
+            0,
+            0
+          ],
+          "paused": true,
+          "issue": null
+        },
+        {
+          "key": "compute",
+          "title": "全市共享的算力",
+          "clip": [],
+          "overflow": [
+            0,
+            0
+          ],
+          "paused": true,
+          "issue": null
+        },
+        {
+          "key": "connect",
+          "title": "北京节点，连向全国",
+          "clip": [],
+          "overflow": [
+            0,
+            0
+          ],
+          "paused": true,
+          "issue": null
+        },
+        {
+          "key": "case",
+          "title": "先验证，再申请授权",
+          "clip": [],
+          "overflow": [
+            0,
+            0
+          ],
+          "paused": true,
+          "issue": null
+        },
+        {
+          "key": "impact",
+          "title": "让更多机构参与创新",
+          "clip": [],
+          "overflow": [
+            0,
+            0
+          ],
+          "paused": true,
+          "issue": null
+        },
+        {
+          "key": "references",
+          "title": "数据与出处",
+          "clip": [],
+          "overflow": [
+            0,
+            0
+          ],
+          "paused": true,
+          "issue": null
+        }
+      ],
+      "spread": 0.2199999988079071,
+      "references": [
+        "https://www.beijing.gov.cn/fuwu/lqfw/gggs/202609/t20260914_4863195.html",
+        "https://www.bsam.com.cn/newsInfo_5b307453bf064983bee5f4e338f6ba2e.html",
+        "https://www.beijing.gov.cn/fuwu/bmfw/sy/jrts/202603/t20260330_4569752.html"
+      ],
+      "rotation": 0.9980679601430893,
+      "errors": []
+    },
+    {
+      "width": 1280,
+      "height": 720,
+      "dpr": 1,
+      "steps": [
+        {
+          "key": "start",
+          "title": "北京数据集团",
+          "clip": [],
+          "overflow": [
+            0,
+            0
+          ],
+          "paused": true,
+          "issue": null
+        },
+        {
+          "key": "profile",
+          "title": "集团承担两项授权",
+          "clip": [],
+          "overflow": [
+            0,
+            0
+          ],
+          "paused": true,
+          "issue": null
+        },
+        {
+          "key": "scope",
+          "title": "数据如何用起来？",
+          "clip": [],
+          "overflow": [
+            0,
+            0
+          ],
+          "paused": true,
+          "issue": null
+        },
+        {
+          "key": "compute",
+          "title": "全市共享的算力",
+          "clip": [],
+          "overflow": [
+            0,
+            0
+          ],
+          "paused": true,
+          "issue": null
+        },
+        {
+          "key": "connect",
+          "title": "北京节点，连向全国",
+          "clip": [],
+          "overflow": [
+            0,
+            0
+          ],
+          "paused": true,
+          "issue": null
+        },
+        {
+          "key": "case",
+          "title": "先验证，再申请授权",
+          "clip": [],
+          "overflow": [
+            0,
+            0
+          ],
+          "paused": true,
+          "issue": null
+        },
+        {
+          "key": "impact",
+          "title": "让更多机构参与创新",
+          "clip": [],
+          "overflow": [
+            0,
+            0
+          ],
+          "paused": true,
+          "issue": null
+        },
+        {
+          "key": "references",
+          "title": "数据与出处",
+          "clip": [],
+          "overflow": [
+            0,
+            0
+          ],
+          "paused": true,
+          "issue": null
+        }
+      ],
+      "spread": 0.2199999988079071,
+      "references": [
+        "https://www.beijing.gov.cn/fuwu/lqfw/gggs/202609/t20260914_4863195.html",
+        "https://www.bsam.com.cn/newsInfo_5b307453bf064983bee5f4e338f6ba2e.html",
+        "https://www.beijing.gov.cn/fuwu/bmfw/sy/jrts/202603/t20260330_4569752.html"
+      ],
+      "rotation": 0.9980679601430893,
+      "errors": []
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "dpr": 2,
+      "steps": [
+        {
+          "key": "start",
+          "title": "北京数据集团",
+          "clip": [],
+          "overflow": [
+            0,
+            0
+          ],
+          "paused": true,
+          "issue": null
+        },
+        {
+          "key": "profile",
+          "title": "集团承担两项授权",
+          "clip": [],
+          "overflow": [
+            0,
+            0
+          ],
+          "paused": true,
+          "issue": null
+        },
+        {
+          "key": "scope",
+          "title": "数据如何用起来？",
+          "clip": [],
+          "overflow": [
+            0,
+            0
+          ],
+          "paused": true,
+          "issue": null
+        },
+        {
+          "key": "compute",
+          "title": "全市共享的算力",
+          "clip": [],
+          "overflow": [
+            0,
+            0
+          ],
+          "paused": true,
+          "issue": null
+        },
+        {
+          "key": "connect",
+          "title": "北京节点，连向全国",
+          "clip": [],
+          "overflow": [
+            0,
+            0
+          ],
+          "paused": true,
+          "issue": null
+        },
+        {
+          "key": "case",
+          "title": "先验证，再申请授权",
+          "clip": [],
+          "overflow": [
+            0,
+            0
+          ],
+          "paused": true,
+          "issue": null
+        },
+        {
+          "key": "impact",
+          "title": "让更多机构参与创新",
+          "clip": [],
+          "overflow": [
+            0,
+            0
+          ],
+          "paused": true,
+          "issue": null
+        },
+        {
+          "key": "references",
+          "title": "数据与出处",
+          "clip": [],
+          "overflow": [
+            0,
+            0
+          ],
+          "paused": true,
+          "issue": null
+        }
+      ],
+      "spread": 0.20000000298023224,
+      "references": [
+        "https://www.beijing.gov.cn/fuwu/lqfw/gggs/202609/t20260914_4863195.html",
+        "https://www.bsam.com.cn/newsInfo_5b307453bf064983bee5f4e338f6ba2e.html",
+        "https://www.beijing.gov.cn/fuwu/bmfw/sy/jrts/202603/t20260330_4569752.html"
+      ],
+      "rotation": 0.2560173561796546,
+      "errors": []
+    }
+  ]
+}
