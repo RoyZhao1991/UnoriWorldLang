@@ -99,7 +99,7 @@ programBytes.catch(()=>{});`;
   // Multi-segment and layered programs already project shared endpoints.
   const seam=watertightRays&&meta.layout.ray_colors&&!meta.cinema?.reflectionLayers&&!(meta.cinema?.reflectionBounces>1);
   for(const [tag,keep] of Object.entries({rough,reuse:rough,origin:meta.cinema?.rayOriginSolids,seam,
-    projection:slabs,cellviews,cellmotion,vertexcells,lightwords:meta.rayLightWords,raydust:meta.rayParticle,raycells:meta.rayCells,rayfields:meta.rayFields||meta.rayDeform?.fields,gridmotion,fieldstats:meta.fields&&meta.universe})){
+    projection:slabs,cellviews,cellmotion,vertexcells,raylabels:meta.rayImages?.labels,lightwords:meta.rayLightWords,raydust:meta.rayParticle,raycells:meta.rayCells,rayfields:meta.rayFields||meta.rayDeform?.fields,gridmotion,fieldstats:meta.fields&&meta.universe})){
     const mark='\\/\\*'+tag+':';
     const end='\\*\\/';
     code=keep?code.replace(new RegExp(mark+'(?:start|end)'+end,'g'),''):

@@ -55,11 +55,11 @@ export function emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,h
       }
     }
     if((m.medium&&!medium)||m.display||(m.blend&&!sheet)||[...sub].some(f=>{
-      const u=uses.get(f);return (u.cutout&&!sheet)||u.rayExternal||(u.rayAttribute&&!m.varying);
+      const u=uses.get(f);return (u.cutout&&!sheet)||(u.rayAttribute&&!m.varying);
     }))diags.error('E0266',b.autoRay,m.medium?
-      'cinema.rayMaterials needs rayMedia:true and a finite Medium without coverage masks, unbound attributes or labels':sheet?
-      'cinema.reflectionLayers needs a layered Surface without display, unbound attributes or labels':
-      'cinema.rayMaterials needs an opaque procedural Surface without unbound attributes, cutout or labels',
+      'cinema.rayMaterials needs rayMedia:true and a finite Medium without coverage masks or unbound attributes':sheet?
+      'cinema.reflectionLayers needs a layered Surface without display or unbound attributes':
+      'cinema.rayMaterials needs an opaque procedural Surface without unbound attributes or cutout',
       m.medium&&!prog.cinema.rayMedia?'enable cinema.rayMedia and set reflectionLayers, or provide explicit radiance vec3':
       (m.blend||m.mask)&&!sheet?'enable cinema.reflectionLayers for blend or two-sided cutout surfaces, or provide explicit radiance vec3':
       'use explicit radiance vec3 on this placement or remove the unsupported dependency');
@@ -70,7 +70,7 @@ export function emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,h
       if(m.varying)reach(b.mat.fns.varying,stage);
       for(const f of stage){
         const dependency=uses.get(f);
-        if(dependency.rayExternal||dependency.textures.size)
+        if(dependency.rayLabels||dependency.textures.size)
           diags.error('E0266',b.autoRay,'secondary vertex programs require pure functions of vertex data, uniforms, time, storage and sample_field');
         vertexFns.add(f);
       }
@@ -107,7 +107,10 @@ export function emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,h
       'The primary view keeps this setting. Omit it if unnecessary or set radiance vec3(...) on the placement to supply an opaque reflected color.');
   }
   const ids=[...textures],filters=[...new Set(ids.map(id=>sampler[id]))];
-  if(ids.length)module.rayImages={ids,filters};
+  // An explicit LOD label read uses the original array layer, even if
+  // earlier labels are only reachable from the primary view.
+  const labels=[...deps].some(f=>uses.get(f).rayLabels);
+  if(ids.length||labels)module.rayImages={ids,filters,...(labels?{labels:true}:{})};
   const bodies=[...deps].map(f=>fns.get(f)).join('\n');
   // Only texture sets used by this stage need the PBR sampling helpers.
   const sets=helpers.filter(s=>s.startsWith('fn sample_set_')&&new RegExp('\\b'+s.split('(')[0].slice(3)+'\\(').test(bodies));

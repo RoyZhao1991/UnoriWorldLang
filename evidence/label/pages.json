@@ -1,0 +1,57 @@
+{
+  "label": "山海",
+  "width": 1280,
+  "height": 720,
+  "htmlSHA256": "1b03c3a667901cb85575a3dc5ebbcfcfb0abfdd6b30204e9fcc6942beca07678",
+  "sourceSHA256": "d4645704d2e6b0e548db46d657eb9c6a0e055786151e37bceaa9cbf27612d201",
+  "sourceBytes": 3913,
+  "wasmFileBytes": 87496,
+  "previewSHA256": "192ffd77869ff578abac1c100c9bc3186e239cdcb072abfa989b755c763d7e7d",
+  "before": "c2b8390f62f2a980f1f793d1c02ea75267121bab8d0b907946f5f32ca06d33d8",
+  "interactions": [
+    {
+      "action": "ArrowRight",
+      "undo": "ArrowLeft",
+      "changed": 35511,
+      "residual": 0,
+      "after": "98da2c5fdaa2759d2a18cd280635fe2021d0e545bee13d46f810a3211e272edd",
+      "restored": "c2b8390f62f2a980f1f793d1c02ea75267121bab8d0b907946f5f32ca06d33d8"
+    },
+    {
+      "action": "ArrowLeft",
+      "undo": "ArrowRight",
+      "changed": 26777,
+      "residual": 0,
+      "after": "346925ed176914ec5bfdf79c25960c640c2ca6108b99dfa4e6e648fea8991195",
+      "restored": "c2b8390f62f2a980f1f793d1c02ea75267121bab8d0b907946f5f32ca06d33d8"
+    },
+    {
+      "action": "Space",
+      "undo": "Space",
+      "changed": 27222,
+      "residual": 0,
+      "after": "b2fbebed9e6f8961cf3667d7e74c7f0a00863a4d06ead6b499d0e14cb8ed466a",
+      "restored": "c2b8390f62f2a980f1f793d1c02ea75267121bab8d0b907946f5f32ca06d33d8"
+    },
+    {
+      "action": "KeyM",
+      "undo": "KeyM",
+      "changed": 36166,
+      "residual": 0,
+      "after": "96b28fcfbf4054f56aee1761437fa690ddaa5d73faf4f6dacfa5216ebdb42b23",
+      "restored": "c2b8390f62f2a980f1f793d1c02ea75267121bab8d0b907946f5f32ca06d33d8"
+    },
+    {
+      "action": "KeyD",
+      "undo": "KeyD",
+      "changed": 778532,
+      "residual": 0,
+      "after": "5401584add1cbcfa21e1835328b99e05946d729a0121c9614795ab6bc8ee551c",
+      "restored": "c2b8390f62f2a980f1f793d1c02ea75267121bab8d0b907946f5f32ca06d33d8"
+    }
+  ],
+  "local": true,
+  "offline": true,
+  "hidden": true,
+  "release": true
+}

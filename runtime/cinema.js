@@ -105,12 +105,13 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
   // with raster passes. Only the reachable secondary union is bound here.
   const refs=meta.rayImages;
   const imageLayout=refs&&dev.createBindGroupLayout({entries:[
-    ...refs.ids.map(()=>({texture:{}})),...refs.filters.map(()=>({sampler:{}}))
+    ...refs.ids.map(()=>({texture:{}})),...refs.filters.map(()=>({sampler:{}}))/*raylabels:start*/,
+    ...(refs.labels?[{texture:{viewDimension:'2d-array'}},{sampler:{}}]:[])/*raylabels:end*/
   ].map((r,binding)=>({...r,binding,visibility:frag}))});
   const activeImages=refs&&new Set();
   let imageGroup;
-  function bindImages(views,samplers){
-    const resources=[...refs.ids.map(id=>views[id]),...refs.filters.map(id=>samplers[id])];
+  function bindImages(views,samplers/*raylabels:start*/,labels=[]/*raylabels:end*/){
+    const resources=[...refs.ids.map(id=>views[id]),...refs.filters.map(id=>samplers[id])/*raylabels:start*/,...labels/*raylabels:end*/];
     imageGroup=dev.createBindGroup({layout:imageLayout,entries:resources.map((resource,binding)=>({resource,binding}))});
     if(screen)for(const item of screen.stages)item[3]=imageGroup;
   }

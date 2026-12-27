@@ -90,16 +90,11 @@ test('07.03 a reachable implicit placement survives a shared explicit override i
 });
 
 test('07.03 secondary sheets reject display and transitive forbidden dependencies at the WL placement',()=>{
-  const cases=[
-    ['', 'return f.attr.x'],
-    ['', 'return label_mask("A",0,f.uv,0.0)']
-  ];
-  for(const [declaration,body] of cases){
-    const helpers=`${declaration}
-fn inner(f:Fragment)->f32{${body}}
-fn alpha(f:Fragment)->f32{return inner(f)}`;
-    rejected(source(layered,helpers+'\n'+sheet.replace('f.tint.w','alpha(f)')),/reflectionLayers/);
-  }
+  const indirect=body=>source(layered,`fn inner(f:Fragment)->f32{${body}}
+fn alpha(f:Fragment)->f32{return inner(f)}\n`+sheet.replace('f.tint.w','alpha(f)'));
+  rejected(indirect('return f.attr.x'),/reflectionLayers/);
+  const letters=compileScene(indirect('return label_mask("A",0,f.uv,0.0)'));
+  assert.deepEqual(payload(letters).meta.rayImages,{ids:[],filters:[],labels:true});
   const storage=`storage values:[f32;8]
 fn inner(f:Fragment)->f32{return values[i32(f.uv.x*7.0)]}
 fn alpha(f:Fragment)->f32{return inner(f)}`;

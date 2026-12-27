@@ -165,9 +165,15 @@ export function catalog(search='') {
     use:environmentUse,example:'acceptance/07/mirror-environment.wl',
     fields:{rayEnvironment:{type:'bool',default:false,help:'Enable rayMaterials:true and keep rayTriangles positive. Omit or set false to skip sky probe sampling on secondary surfaces.'}}
   }];
+  if(['label_mask','镜中文字','题签'].includes(query))return [{
+    id:'label_mask',stage:'surface',
+    description:'Sample a literal list of label masks by clamped zero-based index and explicit mip level (0..7). Reflected surfaces with rayMaterials reuse the primary array. System fonts can vary across devices.',
+    use:'label_mask("山|海",0,f.uv,0.0)',example:'acceptance/07/mirror-label.wl',
+    exports:[{signature:'label_mask(literal,index:i32,uv:vec2,lod:f32)->f32'}]
+  }];
   if(['raymaterials','cinema.raymaterials','离屏材质','间接反射'].includes(query))return [{
     id:'cinema.rayMaterials',stage:'world / view / surface',
-    description:'Evaluate WL surfaces on resident indexed meshes at secondary hits, including textures, skeletal animation and Surface.particle with signed phase. Particle shading uses mesh hits. See acceptance/07/mirror-particle.wl. For sky lighting see rayEnvironment. For extra mirror segments see reflectionBounces. Reflected blend surfaces need reflectionLayers. Reflected media also need rayMedia. Explicit radiance overrides the surface.',
+    description:'Evaluate WL surfaces on resident indexed meshes at secondary hits, including textures, label_mask, skeletal animation and Surface.particle with signed phase. Particle shading uses mesh hits. See acceptance/07/mirror-particle.wl. For sky lighting see rayEnvironment. For extra mirror segments see reflectionBounces. Reflected blend surfaces need reflectionLayers. Reflected media also need rayMedia. Explicit radiance overrides the surface.',
     use:'cinema {gi:1.0,reflection:1.0,rayMaterials:true,rayTriangles:128}',example:'acceptance/07/relay-indirect.wl',
     exports:[{signature:'cinema {rayMaterials:true}'},{signature:'draw stock.Panel with Matte at pose tint vec4(rgb,1.0)'}]
   }];

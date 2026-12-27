@@ -1,0 +1,219 @@
+{
+  "digest": "cebb0e73991e3fc59c3373d10025ecffc3d1fcb3bb60ad8d7499bb005cab5beb",
+  "rows": [
+    {
+      "layered": false,
+      "index": 0,
+      "lod": 0,
+      "hash": "96f438512f39dc87ab741d1cca07644176e6e5870c88f3559f8827c748413378",
+      "counts": [
+        621,
+        804,
+        148,
+        64,
+        0
+      ],
+      "n": 19716,
+      "max": 0.01513671875,
+      "mean": 0.004157086854339928,
+      "codes": 3
+    },
+    {
+      "layered": false,
+      "index": 1,
+      "lod": 0,
+      "hash": "a8df164f1518489e93a8df8eb80432b7ace4390f10dc501d7f83bc2b37024cab",
+      "counts": [
+        985,
+        658,
+        142,
+        64,
+        0
+      ],
+      "n": 19716,
+      "max": 0.015625,
+      "mean": 0.004145599809469764,
+      "codes": 3
+    },
+    {
+      "layered": false,
+      "index": 2,
+      "lod": 0,
+      "hash": "70fef40a070efd6a36ca6679683b19f35baf30800ff664ecc33dd85f94a89a1f",
+      "counts": [
+        729,
+        950,
+        128,
+        64,
+        0
+      ],
+      "n": 19716,
+      "max": 0.01513671875,
+      "mean": 0.0040184419763139015,
+      "codes": 3
+    },
+    {
+      "layered": false,
+      "index": 0,
+      "lod": 2.5,
+      "hash": "417fb6c2ff10719504e6afa4451bc2cc777ee55c9f972b938a82d6d6f274226a",
+      "counts": [
+        897,
+        1193,
+        333,
+        64,
+        0
+      ],
+      "n": 19716,
+      "max": 0.01611328125,
+      "mean": 0.0042301265239038386,
+      "codes": 3
+    },
+    {
+      "layered": false,
+      "index": 1,
+      "lod": 2.5,
+      "hash": "80f205ecd33dbdbdd3b8578d190b9bfedc57bb1892f1c84c8976e5955077c9a4",
+      "counts": [
+        1271,
+        1042,
+        307,
+        64,
+        0
+      ],
+      "n": 19716,
+      "max": 0.015625,
+      "mean": 0.004137680191470343,
+      "codes": 3
+    },
+    {
+      "layered": false,
+      "index": 2,
+      "lod": 2.5,
+      "hash": "b0ed868b0d2c42b9a09a9f17f5b31a3a68f0ad81d441afe30086037fa4da590a",
+      "counts": [
+        1107,
+        1349,
+        268,
+        64,
+        0
+      ],
+      "n": 19716,
+      "max": 0.01513671875,
+      "mean": 0.004071643807675684,
+      "codes": 3
+    },
+    {
+      "layered": true,
+      "index": 0,
+      "lod": 0,
+      "hash": "96f438512f39dc87ab741d1cca07644176e6e5870c88f3559f8827c748413378",
+      "counts": [
+        621,
+        804,
+        148,
+        64,
+        0
+      ],
+      "n": 19716,
+      "max": 0.00390625,
+      "mean": 0.000010565972323348977,
+      "codes": 2
+    },
+    {
+      "layered": true,
+      "index": 1,
+      "lod": 0,
+      "hash": "a8df164f1518489e93a8df8eb80432b7ace4390f10dc501d7f83bc2b37024cab",
+      "counts": [
+        985,
+        658,
+        142,
+        64,
+        0
+      ],
+      "n": 19716,
+      "max": 0.00341796875,
+      "mean": 0.0000118906489732324,
+      "codes": 1
+    },
+    {
+      "layered": true,
+      "index": 2,
+      "lod": 0,
+      "hash": "70fef40a070efd6a36ca6679683b19f35baf30800ff664ecc33dd85f94a89a1f",
+      "counts": [
+        729,
+        950,
+        128,
+        64,
+        0
+      ],
+      "n": 19716,
+      "max": 0.00390625,
+      "mean": 0.00001389783447909534,
+      "codes": 1
+    },
+    {
+      "layered": true,
+      "index": 0,
+      "lod": 2.5,
+      "hash": "417fb6c2ff10719504e6afa4451bc2cc777ee55c9f972b938a82d6d6f274226a",
+      "counts": [
+        897,
+        1193,
+        333,
+        64,
+        0
+      ],
+      "n": 19716,
+      "max": 0.00146484375,
+      "mean": 0.000010952840206419438,
+      "codes": 1
+    },
+    {
+      "layered": true,
+      "index": 1,
+      "lod": 2.5,
+      "hash": "80f205ecd33dbdbdd3b8578d190b9bfedc57bb1892f1c84c8976e5955077c9a4",
+      "counts": [
+        1271,
+        1042,
+        307,
+        64,
+        0
+      ],
+      "n": 19716,
+      "max": 0.0010986328125,
+      "mean": 0.000009593820446135912,
+      "codes": 1
+    },
+    {
+      "layered": true,
+      "index": 2,
+      "lod": 2.5,
+      "hash": "b0ed868b0d2c42b9a09a9f17f5b31a3a68f0ad81d441afe30086037fa4da590a",
+      "counts": [
+        1107,
+        1349,
+        268,
+        64,
+        0
+      ],
+      "n": 19716,
+      "max": 0.0009765625,
+      "mean": 0.000009335134594840484,
+      "codes": 1
+    },
+    {
+      "release": true,
+      "hashes": [
+        "96f438512f39dc87ab741d1cca07644176e6e5870c88f3559f8827c748413378",
+        "70fef40a070efd6a36ca6679683b19f35baf30800ff664ecc33dd85f94a89a1f",
+        "b0ed868b0d2c42b9a09a9f17f5b31a3a68f0ad81d441afe30086037fa4da590a",
+        "26c4dc9af10fe3dfdcda2fa1152c7d7b060b59822a942f57cad8621383170fff",
+        "c46a056dc38b96112fe3ff92a36d88221777852ebf52573b42c9aed8804781d9"
+      ]
+    }
+  ]
+}

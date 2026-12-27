@@ -166,13 +166,18 @@ ${prog.reflection ? emit('mv','project_mirror(o.world)') : ''}`;
   ${m.mask?'if(s.opacity_<0.38){discard;}':''}
   return vec4f(${m.display?'s.albedo_':'shade(o, s, v, d, variance).rgb'}, saturate(s.opacity_));
 }` : '';
-  const labels = meta.labels.length ? `
-@group(0) @binding(6) var labels: texture_2d_array<f32>;
-@group(0) @binding(7) var labelSampler: sampler;
+  const labelShader=(group,slot)=>`
+@group(${group}) @binding(${slot}) var labels: texture_2d_array<f32>;
+@group(${group}) @binding(${slot+1}) var labelSampler: sampler;
 fn label_mask(p:vec2f, i:i32, lod:f32) -> f32 {
   return textureSampleLevel(labels, labelSampler, p, i, lod).r;
 }
-` : '';
+`;
+  const labels=meta.labels.length?labelShader(0,6):'';
+  if(meta.rayImages?.labels){
+    const {ids,filters}=meta.rayImages;
+    meta.rayShader=labelShader(1,ids.length+filters.length)+meta.rayShader;
+  }
   const mixed=meta.output==='mixed';
   const firstImage=labels?8:6;
   const images=[

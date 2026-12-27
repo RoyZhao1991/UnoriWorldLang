@@ -1,5 +1,7 @@
 # UnoriWorldLang
 
+[《山海》源码](acceptance/07/mirror-label.wl) · [镜中题签及字形复用](docs/LABEL.zh-CN.md)
+
 [《鳞光》源码](examples/motes/main.wl) · [镜中粒子与百周期实测](docs/PARTICLE.zh-CN.md) · [动态实例三引擎对照](docs/DYNAMIC-TINT.zh-CN.md)
 
 [镜中裁切源码](acceptance/07/mirror-masks.wl) · [四样本覆盖与单次遍历实测](docs/MASKS.zh-CN.md)

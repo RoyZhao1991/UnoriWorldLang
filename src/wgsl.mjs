@@ -138,7 +138,7 @@ export function emitWgsl(prog, diags, light, kernel=null) {
           return `map_normal(${A.join(', ')})`;
         }
         if (c.name === 'label_mask') {
-          now.rayExternal=true;
+          now.rayLabels=true;
           const literal = e.args[0].v, parts = literal.split('|');
           if (!runs.has(literal)) { runs.set(literal, labels.length); labels.push(...parts); }
           if (labels.length > 128) return bad(e.sp, 'more than 128 label layers');
@@ -386,7 +386,7 @@ export function emitWgsl(prog, diags, light, kernel=null) {
   }
   if(module.rayImages){
     const envSlots=prog.cinema.rayEnvironment?2+(light?1+Number(!!light.transport):0):0;
-    const slots=8+envSlots+module.rayImages.ids.length;
+    const slots=8+envSlots+module.rayImages.ids.length+Number(!!module.rayImages.labels);
     if(slots>16){
       module.requiredLimits={...module.requiredLimits,maxSampledTexturesPerShaderStage:Math.max(slots,module.requiredLimits?.maxSampledTexturesPerShaderStage??0)};
       diags.warn('W0305',prog.main.decls.find(d=>d.k==='cinema').sp,

@@ -769,7 +769,9 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
       /*cellviews:start*/if(bank?.resized&&viewCache)viewCache.length=0;
       /*cellviews:end*/if(!data || bank?.resized){
         const images=bank?.resources??[];
-        if(meta.rayImages)cinema.bindImages(images,bank.samplers);
+        if(meta.rayImages)cinema.bindImages(images,/*raylabels:start*/bank==null?[]:/*raylabels:end*/bank.samplers/*raylabels:start*/,
+          // Reuse the label atlas view and sampler from the primary group.
+          meta.rayImages.labels?common.slice(6,8):[]/*raylabels:end*/);
         if(pages){
           groups=pages.map(page=>bind(Array.from({length:slots},(_,i)=>images[page[i]??page[0]])));
           data=groups[0];
