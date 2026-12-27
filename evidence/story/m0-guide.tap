@@ -1,0 +1,46 @@
+TAP version 13
+# Subtest: catalog lists real public declarations and resolves bilingual queries and aliases
+ok 1 - catalog lists real public declarations and resolves bilingual queries and aliases
+  ---
+  duration_ms: 186.206458
+  type: 'test'
+  ...
+# Subtest: assembly constraints reject bad spacing, diameter, relative pose and non-rigid scale at bake time
+ok 2 - assembly constraints reject bad spacing, diameter, relative pose and non-rigid scale at bake time
+  ---
+  duration_ms: 191.273292
+  type: 'test'
+  ...
+# Subtest: mesh kit rejects thin walls, collapsed sweeps and invalid shoulders
+ok 3 - mesh kit rejects thin walls, collapsed sweeps and invalid shoulders
+  ---
+  duration_ms: 64.495125
+  type: 'test'
+  ...
+# Subtest: quintics reproduce independently sampled 3D polynomials, including second derivatives on both sides of a join
+ok 4 - quintics reproduce independently sampled 3D polynomials, including second derivatives on both sides of a join
+  ---
+  duration_ms: 32.443375
+  type: 'test'
+  ...
+# Subtest: two-axis surface grids keep declared folds, stay ordered and shrink elongated patches
+ok 5 - two-axis surface grids keep declared folds, stay ordered and shrink elongated patches
+  ---
+  duration_ms: 6.758
+  type: 'test'
+  ...
+# Subtest: manual examples compile, include baked lighting and reject the impossible assembly
+ok 6 - manual examples compile, include baked lighting and reject the impossible assembly
+  ---
+  duration_ms: 548.802042
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1445.256459

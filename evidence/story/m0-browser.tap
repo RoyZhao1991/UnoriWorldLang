@@ -1,0 +1,440 @@
+TAP version 13
+# Subtest: offline assemblies retain exact geometry, respond to input and reassemble in place
+ok 1 - offline assemblies retain exact geometry, respond to input and reassemble in place
+  ---
+  duration_ms: 8683.808583
+  type: 'test'
+  ...
+# Subtest: film: source edits alone change simulation and picture
+ok 2 - film: source edits alone change simulation and picture
+  ---
+  duration_ms: 6234.474375
+  type: 'test'
+  ...
+# Subtest: game: source edits alone change simulation and picture
+ok 3 - game: source edits alone change simulation and picture
+  ---
+  duration_ms: 3901.906416
+  type: 'test'
+  ...
+# Subtest: every shot renders a lit, detailed image on a hardware adapter
+ok 4 - every shot renders a lit, detailed image on a hardware adapter
+  ---
+  duration_ms: 4783.600667
+  type: 'test'
+  ...
+# Subtest: the same film time gives the same pixels whether played, paused or sought
+ok 5 - the same film time gives the same pixels whether played, paused or sought
+  ---
+  duration_ms: 514.596125
+  type: 'test'
+  ...
+# Subtest: live playback, Space, arrows and the scrub bar work with real input
+ok 6 - live playback, Space, arrows and the scrub bar work with real input
+  ---
+  duration_ms: 1359.348042
+  type: 'test'
+  ...
+# Subtest: a frame whose inputs did not change costs no GPU work and stays on screen; any change draws again
+ok 7 - a frame whose inputs did not change costs no GPU work and stays on screen; any change draws again
+  ---
+  duration_ms: 954.500125
+  type: 'test'
+  ...
+# Subtest: a trap shows the source position; restarting recovers
+ok 8 - a trap shows the source position; restarting recovers
+  ---
+  duration_ms: 658.278542
+  type: 'test'
+  ...
+# Subtest: losing the GPU device rebuilds the renderer and keeps the program state
+ok 9 - losing the GPU device rebuilds the renderer and keeps the program state
+  ---
+  duration_ms: 442.389292
+  type: 'test'
+  ...
+# Subtest: an even floor shades smoothly at 1080p: occlusion draws no bands on slanted surfaces
+ok 10 - an even floor shades smoothly at 1080p: occlusion draws no bands on slanted surfaces
+  ---
+  duration_ms: 496.993333
+  type: 'test'
+  ...
+# Subtest: only inputs to displacement invalidate the shadow and depth caches
+ok 11 - only inputs to displacement invalidate the shadow and depth caches
+  ---
+  duration_ms: 514.272042
+  type: 'test'
+  ...
+# Subtest: per-instance colour keeps depth unless a transform or tint-driven position moves
+ok 12 - per-instance colour keeps depth unless a transform or tint-driven position moves
+  ---
+  duration_ms: 568.37775
+  type: 'test'
+  ...
+# Subtest: animated fog only rebuilds the camera depth passes when it drives shafts
+ok 13 - animated fog only rebuilds the camera depth passes when it drives shafts
+  ---
+  duration_ms: 582.449291
+  type: 'test'
+  ...
+# Subtest: keys roll the ball, dragging turns the camera, the wheel zooms, a click pulses
+ok 14 - keys roll the ball, dragging turns the camera, the wheel zooms, a click pulses
+  ---
+  duration_ms: 4074.129041
+  type: 'test'
+  ...
+# Subtest: a player that steers toward whatever mote is nearest scores points
+ok 15 - a player that steers toward whatever mote is nearest scores points
+  ---
+  duration_ms: 3970.307708
+  type: 'test'
+  ...
+# Subtest: R restores the opening state exactly
+ok 16 - R restores the opening state exactly
+  ---
+  duration_ms: 13.323542
+  type: 'test'
+  ...
+# Subtest: sudden camera jumps: culled and unculled frames are pixel-identical in the very next frame
+ok 17 - sudden camera jumps: culled and unculled frames are pixel-identical in the very next frame
+  ---
+  duration_ms: 1245.16375
+  type: 'test'
+  ...
+# Subtest: browser and headless runs agree bit for bit on the same input log
+ok 18 - browser and headless runs agree bit for bit on the same input log
+  ---
+  duration_ms: 301.558209
+  type: 'test'
+  ...
+# Subtest: offline WebGPU samples a baked emitter, occluded by a non-rendered wall, without a mirror pass
+ok 19 - offline WebGPU samples a baked emitter, occluded by a non-rendered wall, without a mirror pass
+  ---
+  duration_ms: 2751.962709
+  type: 'test'
+  ...
+# Subtest: a changing lamp behind a face reaches it through a diffuse reflector and leaves no stale light
+ok 20 - a changing lamp behind a face reaches it through a diffuse reflector and leaves no stale light
+  ---
+  duration_ms: 1213.7285
+  type: 'test'
+  ...
+# Subtest: surface response under analytic lighting, thin contact shadow and signed bump slopes
+ok 21 - surface response under analytic lighting, thin contact shadow and signed bump slopes
+  ---
+  duration_ms: 1853.510916
+  type: 'test'
+  ...
+# [186.3125,186.75,186.75,186.75,162.6875,74.9375,132.625,0,150.125,0,246.75,0]
+# Subtest: local reflections follow a changing emitter, layer attenuation is spectral and the sky remains available
+ok 22 - local reflections follow a changing emitter, layer attenuation is spectral and the sky remains available
+  ---
+  duration_ms: 2610.393625
+  type: 'test'
+  ...
+# [[233,0,13],[0,0,216],[111,111,111],[102,102,102],[0,101,101],[233,0,13],[111,111,111],[0,0,216],[0,0,158],[33,156,255],[233,0,13],[51,53,202]]
+# Subtest: one sheet casts from either side and stays visible in front and reflected views
+ok 23 - one sheet casts from either side and stays visible in front and reflected views
+  ---
+  duration_ms: 1709.309375
+  type: 'test'
+  ...
+# Subtest: camera, off-screen ray volumes, nested films and the subpixel slope limit
+ok 24 - camera, off-screen ray volumes, nested films and the subpixel slope limit
+  ---
+  duration_ms: 2551.060375
+  type: 'test'
+  ...
+# [[234,0,13],[0,0,216],[234,0,13],[0,0,0],[132,132,131],[156,132,99],[98,131,154],[255,255,255],[0,0,0],[124,123,123],[0,121,121],[0,0,114],[82,147,0],[180,0,3]]
+# Subtest: a vertical mirror shows geometry behind the camera, respects depth and clears on a plane change
+ok 25 - a vertical mirror shows geometry behind the camera, respects depth and clears on a plane change
+  ---
+  duration_ms: 2088.953125
+  type: 'test'
+  ...
+# [[3844,0,0],[3844,0,1332],[0,0,0],[3844,0,1332]]
+# Subtest: single-interface transmission respects distance, refraction, foreground and mixed layers
+ok 26 - single-interface transmission respects distance, refraction, foreground and mixed layers
+  ---
+  duration_ms: 1814.167125
+  type: 'test'
+  ...
+# {"white":[[211,211,211],[210,210,210],[198,205,209],[131,176,204],[209,208,207],[0,0,0],[211,211,211]],"card":[44,44,44],"display":[137,160,186],"front":[233,0,13]}
+# Subtest: bounded noncaster movement matches full AO and shafts, even when crossing the near plane
+ok 27 - bounded noncaster movement matches full AO and shafts, even when crossing the near plane
+  ---
+  duration_ms: 1636.831209
+  type: 'test'
+  ...
+# Subtest: a broken interface leaves open samples transparent and keeps intervening depth
+ok 28 - a broken interface leaves open samples transparent and keeps intervening depth
+  ---
+  duration_ms: 1005.434875
+  type: 'test'
+  ...
+# Subtest: moving, removed and returning casters leave no shadow outside their bounds
+ok 29 - moving, removed and returning casters leave no shadow outside their bounds
+  ---
+  duration_ms: 1375.56875
+  type: 'test'
+  ...
+# Subtest: eye-segment absorption works without a visible interface, preserves the HUD and clears on exit
+ok 30 - eye-segment absorption works without a visible interface, preserves the HUD and clears on exit
+  ---
+  duration_ms: 1520.991291
+  type: 'test'
+  ...
+# {"near":[134,173,185],"far":[0,111,166],"dry":[192,192,192],"overlay":[149,203,245]}
+# Subtest: underwater exit transmits the sky inside the Snell cone and reflects beyond it
+ok 31 - underwater exit transmits the sky inside the Snell cone and reflects beyond it
+  ---
+  duration_ms: 2050.213083
+  type: 'test'
+  ...
+# {"normal":214,"grazing":0}
+# Subtest: refraction backdrop matches the live shader across sky uniforms, camera changes and cache reuse
+ok 32 - refraction backdrop matches the live shader across sky uniforms, camera changes and cache reuse
+  ---
+  duration_ms: 1548.98275
+  type: 'test'
+  ...
+# Subtest: reflected atmosphere joins the horizon without fogging a clear near field
+ok 33 - reflected atmosphere joins the horizon without fogging a clear near field
+  ---
+  duration_ms: 740.440458
+  type: 'test'
+  ...
+# {"sky":197,"horizon":197,"near":7}
+# Subtest: a particulate medium scatters toward the viewer with a reversible light direction
+ok 34 - a particulate medium scatters toward the viewer with a reversible light direction
+  ---
+  duration_ms: 1272.648125
+  type: 'test'
+  ...
+# {"forward":162,"backward":12,"positive":255,"negative":255}
+# Subtest: offline patches on WebGPU, cached levels, folds, reflection, input and device recovery
+not ok 35 - offline patches on WebGPU, cached levels, folds, reflection, input and device recovery
+  ---
+  duration_ms: 5420.780958
+  type: 'test'
+  location: 'baseline/tests/patch.browser.test.mjs:12:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://baseline/tests/patch.browser.test.mjs:52:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: crossing each parametric level keeps normals and UV detail continuous on screen
+ok 36 - crossing each parametric level keeps normals and UV detail continuous on screen
+  ---
+  duration_ms: 1232.244625
+  type: 'test'
+  ...
+# Subtest: signed vector playback accepts keys and public ports without inspector or GPU
+ok 37 - signed vector playback accepts keys and public ports without inspector or GPU
+  ---
+  duration_ms: 1899.196417
+  type: 'test'
+  ...
+# Subtest: signed release draws interactive GPU content and preserves the public surface
+ok 38 - signed release draws interactive GPU content and preserves the public surface
+  ---
+  duration_ms: 3254.473458
+  type: 'test'
+  ...
+# Subtest: independent hinge and extension of a flat mechanical blade change actual GPU pixels offline
+ok 39 - independent hinge and extension of a flat mechanical blade change actual GPU pixels offline
+  ---
+  duration_ms: 1220.95
+  type: 'test'
+  ...
+# Subtest: HTTP refinement is demand-driven, tolerant of a missing page and identical to offline
+ok 40 - HTTP refinement is demand-driven, tolerant of a missing page and identical to offline
+  ---
+  duration_ms: 28969.036167
+  type: 'test'
+  ...
+# {"initial":{"total":44,"requested":5,"ready":0,"bytes":0,"failed":0},"refined":{"total":44,"requested":44,"ready":44,"bytes":384805,"failed":0},"htmlBytes":4221791,"offlineBytes":4734838,"detailBytes":384805}
+# {"samples":[{"drawn":true,"max":0},{"drawn":true,"max":0},{"drawn":true,"max":0},{"drawn":true,"max":0},{"drawn":true,"max":0},{"drawn":false,"max":0}],"settled":{"meanAbs":0,"pctOver16":0,"max":0,"psnr":null}}
+# Subtest: colour chart, alpha, coverage behind glass, depth, pass pruning and offline image validation
+ok 41 - colour chart, alpha, coverage behind glass, depth, pass pruning and offline image validation
+  ---
+  duration_ms: 964.43825
+  type: 'test'
+  ...
+# {"name":"direct","max":0,"mae":0,"alpha":255,"mode":"direct","hud":"UI"}
+# {"name":"mixed","max":1,"mae":0.026041666666666668,"alpha":255,"mode":"mixed","hud":"UI"}
+# {"name":"alpha","max":1,"mae":0.01953125,"alpha":128,"mode":"direct","hud":"UI"}
+# Subtest: shared paint targets, independent updates, external frames, visibility and teardown
+ok 42 - shared paint targets, independent updates, external frames, visibility and teardown
+  ---
+  duration_ms: 1654.411458
+  type: 'test'
+  ...
+# {"out":[[1,1,0],[2,1,0],[3,2,0],[3,2,0],[3,2,1],[3,2,2]],"images":[[1,1,1,1,1,1],[1,1,1,1,1,1],[1,1,1,1,1,1],[1,1,1,1,1,1],[1,1,1,1,1,1],[1,1,1,1,1,1]],"total":7649136,"off":138312497,"on":136286000,"frame":140402960,"restored":136286000,"rejected":3,"freed":true,"unused":0,"allocated":2073600,"sent":2073600,"cleared":[0,2073600]}
+# Subtest: standalone pages work offline, with live controls and no uploads while paused
+ok 43 - standalone pages work offline, with live controls and no uploads while paused
+  ---
+  duration_ms: 2562.330833
+  type: 'test'
+  ...
+# Subtest: resident vectors preserve paint order, update native text only on change and release resources
+ok 44 - resident vectors preserve paint order, update native text only on change and release resources
+  ---
+  duration_ms: 1112.8465
+  type: 'test'
+  ...
+# Subtest: projected density follows the largest visible use and avoids reallocation near the boundary
+ok 45 - projected density follows the largest visible use and avoids reallocation near the boundary
+  ---
+  duration_ms: 536.459917
+  type: 'test'
+  ...
+# Subtest: a hidden magnified canvas yields its budget to the next visible one, in either order
+ok 46 - a hidden magnified canvas yields its budget to the next visible one, in either order
+  ---
+  duration_ms: 1075.332709
+  type: 'test'
+  ...
+# Subtest: dirty RGBA updates merge before display, keep old pixels and never sample stale mips
+ok 47 - dirty RGBA updates merge before display, keep old pixels and never sample stale mips
+  ---
+  duration_ms: 1028.747709
+  type: 'test'
+  ...
+# Subtest: rounded surfaces keep straight corners and upload only changing glyph runs
+ok 48 - rounded surfaces keep straight corners and upload only changing glyph runs
+  ---
+  duration_ms: 1689.450417
+  type: 'test'
+  ...
+# Subtest: GPU query span follows actual work through paint, mip, geometry and single-pass frames
+ok 49 - GPU query span follows actual work through paint, mip, geometry and single-pass frames
+  ---
+  duration_ms: 1619.910917
+  type: 'test'
+  ...
+# Subtest: dynamic paint filters sRGB in linear light and keeps straight alpha down to one pixel
+ok 50 - dynamic paint filters sRGB in linear light and keeps straight alpha down to one pixel
+  ---
+  duration_ms: 1290.508667
+  type: 'test'
+  ...
+# Subtest: dirty mip regions match full regeneration at every level of an odd-sized texture
+ok 51 - dirty mip regions match full regeneration at every level of an odd-sized texture
+  ---
+  duration_ms: 1522.178167
+  type: 'test'
+  ...
+# Subtest: canvas and bitmap damage uses matching source and destination origins across hidden frames
+ok 52 - canvas and bitmap damage uses matching source and destination origins across hidden frames
+  ---
+  duration_ms: 1565.586959
+  type: 'test'
+  ...
+# Subtest: subpixel chart marks integrate the pixel footprint at centres and edges
+ok 53 - subpixel chart marks integrate the pixel footprint at centres and edges
+  ---
+  duration_ms: 749.197167
+  type: 'test'
+  ...
+# Subtest: PBR import keeps data linear and transforms normal maps under UV rotation and reflection
+ok 54 - PBR import keeps data linear and transforms normal maps under UV rotation and reflection
+  ---
+  duration_ms: 1411.886166
+  type: 'test'
+  ...
+# [[225,225,237],[136,136,237],[136,225,237],[188,188,255],[225,225,237],[59,203,240],[59,203,240],[188,255,0],[115,41,170],[225,225,237]]
+# Subtest: shared samplers survive changes of texture page across twenty materials
+ok 55 - shared samplers survive changes of texture page across twenty materials
+  ---
+  duration_ms: 1364.813875
+  type: 'test'
+  ...
+# [[0,188,0],[13,188,0],[26,188,0],[38,188,0],[51,188,0],[64,188,0],[77,188,0],[89,188,0],[102,188,0],[115,188,0],[128,188,0],[140,188,0],[153,188,0],[166,188,0],[178,188,0],[191,188,0],[204,188,0],[217,188,0],[229,188,0],[242,188,0]]
+# Subtest: a mirror sees the same material pages as the camera, including off-screen textures
+ok 56 - a mirror sees the same material pages as the camera, including off-screen textures
+  ---
+  duration_ms: 1655.914083
+  type: 'test'
+  ...
+# Subtest: wide static maps negotiate device dimensions, preserve split sizes and accept linear base colour
+ok 57 - wide static maps negotiate device dimensions, preserve split sizes and accept linear base colour
+  ---
+  duration_ms: 63.0625
+  type: 'test'
+  ...
+# Subtest: both published material recipes compile and draw without host extensions
+ok 58 - both published material recipes compile and draw without host extensions
+  ---
+  duration_ms: 800.539834
+  type: 'test'
+  ...
+# Subtest: a minified packed PBR set preserves slope variance, linear masks and its offline restart
+ok 59 - a minified packed PBR set preserves slope variance, linear masks and its offline restart
+  ---
+  duration_ms: 1213.461708
+  type: 'test'
+  ...
+# {"expected":[175,124,156],"rgb":[175,124,156]}
+# {"expected":[175,124,156],"rgb":[175,124,156]}
+# Subtest: successive optical layers, offscreen camera and simulation fields resolve independently
+ok 60 - successive optical layers, offscreen camera and simulation fields resolve independently
+  ---
+  duration_ms: 2657.184125
+  type: 'test'
+  ...
+# layer RGB [[216,216,216],[170,216,215],[145,141,215],[139,139,138],[170,216,215],[216,216,216]]
+# offscreen red pixels [0,0,3022,0,3022]
+# field [[136,0,0],[136,187,0]]
+# independent grids [[224,0,0],[224,224,0]]
+# Subtest: volumes on real WebGPU: depth, optical addition, inside, drift, disable, behind camera
+ok 61 - volumes on real WebGPU: depth, optical addition, inside, drift, disable, behind camera
+  ---
+  duration_ms: 1572.902625
+  type: 'test'
+  ...
+# {"red":63,"center":[0,71,108,108,71],"wind":{"meanAbs":14.284,"pctOver16":29.599,"max":156,"psnr":19.68}}
+# Subtest: a vector-only program handles navigation and dragging offline with GPU disabled
+ok 62 - a vector-only program handles navigation and dragging offline with GPU disabled
+  ---
+  duration_ms: 1049.316083
+  type: 'test'
+  ...
+# Subtest: an offline film keeps vector text at the same output size across display scales
+ok 63 - an offline film keeps vector text at the same output size across display scales
+  ---
+  duration_ms: 4379.910584
+  type: 'test'
+  ...
+# Subtest: the packaged game runs locally, takes input and resets
+ok 64 - the packaged game runs locally, takes input and resets
+  ---
+  duration_ms: 5318.159458
+  type: 'test'
+  ...
+# Subtest: Nightport works offline, requires proximity, connects three beacons and restarts
+ok 65 - Nightport works offline, requires proximity, connects three beacons and restarts
+  ---
+  duration_ms: 2738.430666
+  type: 'test'
+  ...
+1..65
+# tests 65
+# suites 0
+# pass 64
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 82249.326625

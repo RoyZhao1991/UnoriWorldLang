@@ -6,11 +6,14 @@
 
 ```wl
 use path from "std/route"
-// a、b、c、d 是连续的 vec2 控制点。以下写在函数里。
+fn follow(a:vec2,b:vec2,c:vec2,d:vec2,u:f32,lateral:f32,speed:f32,dt:f32)->f32{
 let f=path.segment(a,b,c,d,u)
 let marker=path.pose(f,3.0,0.0)
 let eye=path.point(f,-1.0,2.2)
 let du=path.advance(f,lateral,speed*dt)
+return du
+}
+on view(_alpha){}
 ```
 
 小步推进时给参数加 `du`，跨段保留小数部分并移动控制点窗口。闭合线路可直接复用 [course.wl](../examples/wake/course.wl) 的 `at`。曲率右转为正，侧向加速度可用 `f.curvature*speed*speed` 估计。使偏移量小于当地曲率半径。切线退化时前进量为零，检查重复点和急折返。见[逐浪的完整构建与调参](../examples/wake/README.md)。
