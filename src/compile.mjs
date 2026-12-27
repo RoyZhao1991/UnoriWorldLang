@@ -353,6 +353,8 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
     if(prog.checkpoint)meta.checkpoint={save:prog.checkpoint.save.addr,load:prog.checkpoint.load.addr};
     if(prog.cinema)meta.cinema=prog.cinema;
     if(wgsl.rayGradients)meta.rayGradients=true;
+    if(wgsl.rayMedia)meta.rayMedia=true;
+    if(wgsl.rayDeferred)meta.rayDeferred=true;
     if(wgsl.rayDeform){
       const d=wgsl.rayDeform;
       meta.rayDeform=release?{...d,code:releaseShader(d.code)}:d;

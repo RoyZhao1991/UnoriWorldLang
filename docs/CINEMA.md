@@ -42,7 +42,9 @@ Set either limit independently in the main module. Both use unitless integer lit
 | Option | Values | When omitted | What counts |
 |---|---|---|---|
 | `reflectionBounces` | 1–8 | 1 | Reflection segments starting at the visible surface |
-| `reflectionLayers` | 1–16 | Disabled | Thin `blend` hits along each segment, with the count reset at each reflection |
+| `reflectionLayers` | 1–16 | Disabled | Combined `blend` and enabled `medium` hits along each segment, with the count reset at each reflection |
+
+With `rayMedia:true`, a full-coverage finite `medium` also uses the layer budget. The option defaults to false and requires an explicit positive layer count.
 
 More than one segment, or any explicit layer limit, requires `rayMaterials:true` and positive `rayTriangles` capacity. Omitting `rayTriangles` uses 8,192. The limit applies to the total number of registered triangles across all instances. A hit reuses the same geometry. The compiler reports `E0260` at an invalid count or configuration value. Use `2` for a two-segment reflection. Floating-point values like `2.0`, physical quantities like `2s` and computed expressions are invalid here.
 
@@ -52,8 +54,8 @@ The [layer example](../acceptance/07/mirror-layers.wl) uses a separate budget fo
 
 - `material Film blend` is visible from the front. Add `two_sided` for both faces. A closed two-sided shell can use two hits.
 - Layers use front-to-back straight alpha. Each layer contributes its lit color times `Surface.opacity` times the remaining weight. It passes the unabsorbed fraction straight through. Transparent sheets do not launch extra reflected or refracted branches. On a secondary sun, local light or light array shadow ray, each accepted sheet multiplies the incoming light by one minus its opacity. Light arrays also apply the contact strength. Sheets beyond the same per-ray limit are skipped but opaque blockers still stop light. The diffuse bounce query ignores the sheets. Primary raster shadow maps remain opaque-only.
-- Explicit `radiance vec3(...)` on a placement overrides its material for these rays and behaves as an opaque hit. Without a layer budget, automatic secondary `blend` shading is rejected. Refracting `medium` materials still need their separate rendering path.
-- At most `reflectionBounces × (reflectionLayers + 1)` path intersections are queried per eligible pixel, counting the opaque backing and treating omitted layers as zero. Shading, texture filtering and light visibility have additional costs.
+- Explicit `radiance vec3(...)` on a placement overrides its material for these rays and behaves as an opaque hit. Without a layer budget, automatic secondary `blend` shading is rejected. Finite refracting interfaces also require `rayMedia:true`.
+- Without secondary media, at most `reflectionBounces × (reflectionLayers + 1)` path intersections are queried per eligible pixel, counting the opaque backing and treating omitted layers as zero. Shading, texture filtering and light visibility have additional costs.
 
 Use `node wl.mjs catalog reflectionBounces` and `node wl.mjs catalog reflectionLayers` for the syntax. [Compiler tests](../tests/reflection-options.test.mjs) check types, limits and preserved release metadata.
 
@@ -62,3 +64,23 @@ Use `node wl.mjs catalog reflectionBounces` and `node wl.mjs catalog reflectionL
 The auxiliary pass reconstructs the previous position from the previous camera and rigid instance transform. Preserve draw slot order across adjacent frames. Skinning, changing topology and a rapidly recycled slot cannot recover exact per-vertex history from rigid transforms. The final pipeline uses motion vectors, depth rejection and neighborhood bounds, jittered history, a signed defocus circle and multiple aperture samples, highlights and a flare term. Exposure is in stops. Color stays linear HDR before the existing output curve. Use [extended output](OUTPUT.md) to request a floating-point canvas with additional headroom.
 
 Use `c.set({...})` for numeric controls, `c.reset()` after a camera cut or a discontinuous edit. OIT, triangle capacity and the two mirror path limits are fixed at compile time. World restore reloads settings, lights and mesh data. Compatible checkpoints can restore temporal history at matching dimensions. See [history conditions](TEMPORAL-REPLAY.md). High-motion and translucent scenes should be checked at the final output size. `stats` counts history frames, passes and memory. Standard render-target estimates count auxiliary textures once.
+
+### Secondary media
+
+```wl
+cinema {reflection:1.0,rayMaterials:true,reflectionLayers:2,rayMedia:true,reflectionBounces:2}
+material Pane medium {
+  surface(f){
+    return Medium{normal:f.normal,ior:1.5,rough:0.0,thickness:0.95,
+                  absorption:vec3(0.52,0.18,0.035)}
+  }
+}
+```
+
+Use the same material on geometry behind the eye. [An independent program](../acceptance/07/mirror-medium.wl) and [an interactive fluted lens](../examples/solstice/main.wl) show both paths. Explicit placement radiance replaces the material and blocks transmission. A finite interface and a straight blend sheet each consume one layer on that segment. Omit `rayMedia` to keep the default path.
+
+The secondary model starts in air. It applies Snell refraction and unpolarized Fresnel power at entry, followed by channel-wise extinction along the actual interior distance. Positive thickness sets a parallel exit. The path tests the interior for hits first, then resumes the incident direction at the displaced exit without a second Fresnel loss. Zero thickness continues to the next surface. A straight visibility ray from a secondary hit to a light uses RGB attenuation clipped to the source. No caustics are solved. Filtering uses angular and positional offsets with a locally constant interface normal.
+
+With one segment, only the transmitted fraction contributes at the glass. With a remaining segment, the main path can also trace a reflected child, weighted by Fresnel and reflection strength. Each child gets a fresh layer counter and the remaining segment budget. It can transmit through glass or bounce off a mirror, without further splitting. It starts with a black background. For B segments and L layers a path takes at most B × (2L + 1) intersection queries including possible exits. The main path can launch up to (B − 1) × L children. Light visibility and texture work are additional.
+
+Deep media and partial coverage are rejected by E0266. W0307 identifies explicit settings that are inactive on this secondary path, including rough refraction, dispersion and foam. Scattering contributes only to extinction. The primary view retains its settings. Nested index tracking, internal reflection and complete environment lighting are still open. See [measurements and limits](PRISM.zh-CN.md).

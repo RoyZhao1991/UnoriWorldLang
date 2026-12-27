@@ -1,0 +1,32 @@
+{
+  "headless": {
+    "tests": 559,
+    "pass": 559,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "duration_ms": 72213.798625
+  },
+  "browser": {
+    "tests": 259,
+    "pass": 259,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "duration_ms": 257436.810084
+  },
+  "opticsIncludingGlassTrial": {
+    "tests": 14,
+    "pass": 14,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "duration_ms": 19069.976959
+  },
+  "scope": "Browser suite ran before addition of glass-trial. Targeted suite includes that new trial and 13 tests already in browser suite. Do not sum counts.",
+  "earlierIssues": [
+    "An initial off-camera assertion counted conservative submissions. Replaced with full RGB-black check with reflection disabled.",
+    "An off-axis filter was directly visible outside the tested region. Large Node deep equality diagnostics received SIGKILL. Corrected the layout, kept whole-frame equality, bounded diagnostics.",
+    "A new scene catalog fixture contained adjacent statements without a line break. Corrected the fixture. The independent first WL trial remains a recorded E0219 failure."
+  ]
+}

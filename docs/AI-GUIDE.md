@@ -4,6 +4,8 @@
 
 适合让编程智能体在已有仓库里新建或修改一个交互场景。开发机需要 Node.js 22 或更高版本。接收者只需要用支持 WebGPU 的浏览器打开 HTML。
 
+**视图语句**　用 `node wl.mjs catalog view.sun --json` 查必填字段和默认值。日光强度为零时仍要传入 `dir`。用 `catalog view` 一次查看 camera、sun、light、fog、grade 和 reflection。`catalog light` 查询标准库，`catalog view.light` 查询局部灯光语句。
+
 **沿线摆放与运动**　用 `node wl.mjs catalog 路线 --json` 找到 `std/route`。只写一条 XZ 中线，几何、相机、移动物体、小地图都可从它取样。输入四个相邻控制点，参数从 0 到 1 走过中间两点。单位为米，局部负 Z 朝前，偏移正数靠右。
 
 ```wl
@@ -245,6 +247,7 @@ on view(_a) { camera { eye:vec3(1.1,1.2,2.1),look:vec3(0.0,0.29,0.0) } }
 - 已知吸收系数和厚度时用 `finish.layer`，单位分别为每米和米。只有透光率时用 `finish.glaze(base, 1.0, 0.21, vec3(0.8, 0.4, 1.0), 2.0)`。这里给出一层基准厚度的线性 RGB 单程透光率，排除界面反光。两倍厚度下单程透光率变为 `(0.64, 0.16, 1.0)`。引擎处理入射和出射的路径。保留底层法线、起伏和纹理方向。两种接口设置的是同一层，后一次会替换前一次。
 - 让相机移动，灯和物体固定。看同一世界位置时，高光和倒影随视线移动，投影由遮挡物和光源决定。用 `wl catalog Surface` 查询单位。先写出基材，再用 `finish.glaze` 加清漆，最后用 `finish.film` 加液膜。要保留所有层就复制整个 Surface，避免重建时漏字段。
 - 同画质比较时显式写 `universe {adaptive:false}`，另外核对实际画布尺寸和渲染比例。只写相机视角无法固定分辨率。
+- 透过镜中玻璃观察目标时，设置 `cinema {reflection:1.0,rayMaterials:true,rayMedia:true,reflectionLayers:1,reflectionBounces:2}`。用 `material Glass medium` 返回 `Medium{normal:f.normal,ior:1.5,rough:0.0,thickness:1.0,absorption:vec3(0.85,0.2,0.03)}`。正厚度控制光程，零厚度会一直追到下一个表面。移走玻璃检查底图，再设折射率为 1 且吸收为零验证同色。镜中玻璃与 blend 共用层数。见 [独立程序](../acceptance/07/mirror-medium.wl) 和 [适用范围](RAY-INSTANCES.md#镜中介质)。
 - 需要从镜面看到另一个镜面后的目标时，可用 `cinema {reflection:1.0,rayMaterials:true,reflectionBounces:2,reflectionLayers:1}`。每段允许穿过一张薄片。先用白色金属镜、黑天光及自发光目标检查光路，再逐项加入灯光和材质。将段数改为 1 验证第二段目标确实消失。参见 [三段镜面](../acceptance/07/mirror-chain.wl)、[薄片顺序](../acceptance/07/mirror-layers.wl) 和 [折光仪](../examples/periscope/main.wl)。
 - 平面镜需要真实角色、遮挡和姿势时，在 `on view` 写 `reflection{normal:vec3(0.0,0.0,1.0),height:0.0}`。把镜面模型放到与之匹配的 Z=0 平面，正面朝 +Z。镜面材质用 `mirror:1.0,metal:1.0,rough:0.0`。声明常量 `mirror:1.0,rough:0.0` 时反射图跟随主视图分辨率。其他情况默认半宽半高。每个视图一个平面，不递归。第一人称也要画出角色模型，镜子只能反射场景中存在的几何。
 - 光滑曲面使用 `scene_reflection:1.0`，按当前帧追踪最强反射方向。画外光板可在 `on view` 用 `reflection_box(center,halfExtent,radiance)` 或 `reflection_sphere(center,radius,radiance)`，总共最多 16 个，每帧重新声明。它们仅为未命中的方向提供近似反射，不照亮场景。其它方向由环境补齐。需要完整镜像时用上面的平面镜。

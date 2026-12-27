@@ -1,0 +1,32 @@
+{
+  "WorldLang_日晷.html": {
+    "source": "examples/solstice/main.wl",
+    "bytes": 271834,
+    "sha256": "aae6e8b56eaeeb931c996695793b32370977c234b2546baed1e965ade465da2b"
+  },
+  "WorldLang_日晷.wl": {
+    "source": "examples/solstice/main.wl",
+    "bytes": 5353,
+    "sha256": "a1b3bd62d3907bac0f47d9ce9d6e737ae5c35680d2c0b8c538caa4348a0fe8fc"
+  },
+  "WorldLang_折光仪_延迟光照.html": {
+    "source": "examples/periscope/main.wl",
+    "bytes": 274838,
+    "sha256": "ecc1f141e1373f4f33ecbb37b6b8bc6a685ddd9faf1f7bc8a68c05cf815a1d45"
+  },
+  "WorldLang_折光仪_延迟光照.wl": {
+    "source": "examples/periscope/main.wl",
+    "bytes": 6931,
+    "sha256": "571d9615be0b7cc64fd555dc58ef53ec2288ae85e0402b151d49f9df22314c49"
+  },
+  "WorldLang_镜中玻璃验证.html": {
+    "source": "acceptance/07/mirror-medium.wl",
+    "bytes": 250930,
+    "sha256": "1e10a14a2f485b0b8a8c8a055327d760a23837ebc863db66e3cfd7a15378a93f"
+  },
+  "WorldLang_镜中玻璃验证.wl": {
+    "source": "acceptance/07/mirror-medium.wl",
+    "bytes": 2282,
+    "sha256": "8d4c04d96bf2892185342b66af4bfaeb4466b2856f86c146250f77c5150df7a0"
+  }
+}

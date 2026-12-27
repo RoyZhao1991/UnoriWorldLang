@@ -1,4 +1,4 @@
-// A/B two partitions of identical WL geometry. Measure without readback.
+// A/B either two geometry partitions or eager vs deferred lighting. Measure without readback.
 // Independent replay hashes every RGBA byte at the same simulation steps.
 import {join} from 'node:path';
 import {mkdtempSync,rmSync,writeFileSync,readFileSync} from 'node:fs';
@@ -15,6 +15,16 @@ const width=+(process.env.WIDTH??1280),height=width*9/16;
 const source='examples/periscope/main.wl',file=join(ROOT,source);
 const c=compile(file,{portable:true});
 const page=webPage(c);
+const lighting=process.argv.includes('--lighting');
+let reference;
+if(lighting){
+  assert.equal(c.meta.rayDeferred,true);
+  const decision='if(canDefer&&sheetAlpha<0.0&&all(weight==vec3f(1.0)))';
+  const eager=decision.replace('canDefer','false');
+  assert.equal(page.split(decision).length,2);
+  reference=page.replace(decision,eager);
+  assert.equal(reference.replace(eager,decision),page);
+}else{
 // Restore the original median-only split, leaving all other bytes intact.
 const start='      const separateSpans=true;',stop='      const left=flatten(';
 const pos=page.indexOf(start),end=page.indexOf(stop,pos);
@@ -22,12 +32,13 @@ assert.ok(pos>0&&end>pos&&page.lastIndexOf(start)===pos);
 const median=`      const mid=set.length>>1;
       set.sort((a,b)=>a.lo[axis]+a.hi[axis]-b.lo[axis]-b.hi[axis]);
 `;
-const reference=page.slice(0,pos)+median+page.slice(end);
+reference=page.slice(0,pos)+median+page.slice(end);
 assert.equal(reference.replace(median,()=>page.slice(pos,end)),page);
+}
 const cfg={width,height,frames:40,warmup:8,triangles:7126};
 const report={...cfg,source,sourceSHA256:digest(readFileSync(file)),wasmSHA256:digest(c.wasm),
   host:cpus()[0].model,html:[digest(reference),digest(page)],runs:[],
-  scope:'ms per WL tick plus render and queue fence. No readbacks in timings. Exactly one partition policy changes, ABBA order. Fresh untimed replay for all states.'};
+  lighting,scope:'ms per WL tick plus render and queue fence. No readbacks in timings. Exactly one '+(lighting?'lighting':'partition')+' policy changes, ABBA order. Fresh untimed replay for all states.'};
 async function run({width,height,frames,warmup,triangles},round,verify){
   const q=wl.renderer.device.queue,c=wl.world.cinema.stats,canvas=document.querySelector('canvas');
   const check=(ok,msg)=>{if(!ok)throw Error(msg);};
@@ -89,6 +100,7 @@ try{
         for(const k of [1,4])assert.equal(r.results[k].refits,report.runs[policy].results[k].refits);
       }else{
         console.error(round,policy,summary(r.results[1].completed),summary(r.results[4].completed));
+        if(lighting)for(const batch of [1,4])assert.equal(r.results[batch].refits,cfg.frames);
         report.runs.push({round,policy,...r});
       }
     }finally{await p.close();}

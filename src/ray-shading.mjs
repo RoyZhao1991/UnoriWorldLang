@@ -7,21 +7,46 @@ const tangent=renderer.split('/*mapped*/')[1].split('/*end-mapped*/')[0]
   .replace('let dx=dpdx(p); let dy=dpdy(p);','let dx=rayWorldX; let dy=rayWorldY;')
   .replace('let u=dpdx(uv); let v=dpdy(uv);','let gradient=rayGradient(0u,uv); let u=gradient.xy; let v=gradient.zw;');
 
-export function emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,helpers,sampler,changes}){
+// Coverage is checked separately as a hard requirement. Scattering is
+// supported for extinction, but there is no source of in-scattered light.
+const rayMediumFields=new Set(['normal','ior','thickness','absorption','coverage']);
+function disabledControl(name,e,locals){
+  if(!e)return false;
+  if(e.ref?.k==='const')return disabledControl(name,e.ref.decl.e,locals);
+  if(locals.has(e.ref))return disabledControl(name,locals.get(e.ref),locals);
+  if(e.k==='ifx'){
+    if(e.c.k==='bool')return disabledControl(name,e.c.v?e.a:e.b,locals);
+    return disabledControl(name,e.a,locals)&&disabledControl(name,e.b,locals);
+  }
+  if(e.k==='color')return e.v.every(v=>v===0);
+  if(e.call?.k==='ctor')return e.args.every(a=>disabledControl(name,a,locals));
+  if(e.call?.k==='conv')return disabledControl(name,e.args[0],locals);
+  if(name==='pixel_variance')return e.k==='un'&&e.op==='-'&&e.a.v===1;
+  if(name==='boundary')return e.v===false;
+  if(e.k==='un'&&e.op==='-')return disabledControl(name,e.a,locals);
+  return e.v===0||e.cv===0;
+}
+
+export function emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,helpers,sampler,changes,mediaLets}){
   const roots=new Map(),deps=new Set(),textures=new Set();
   for(const b of prog.batches)if(b.autoRay&&b.reachable)roots.set(b.mat.id,b);
   if(!roots.size)return;
-  const drivers=[],vertexFns=new Set();
+  const drivers=[],vertexFns=new Set(),mediaFns=mediaLets&&new Set();
   for(const [i,b] of roots){
     const m=module.mats[i],sub=reach(b.mat.fns.surface);
     const sheet=m.blend&&prog.cinema.reflectionLayers;
-    if(m.medium||m.display||(m.blend&&!sheet)||[...sub].some(f=>{
+    const medium=m.medium==='layer'&&prog.cinema.rayMedia&&!m.mask;
+    if(medium)module.rayMedia=true;
+    if((m.medium&&!medium)||m.display||(m.blend&&!sheet)||[...sub].some(f=>{
       const u=uses.get(f);return (u.cutout&&!sheet)||u.rayExternal||u.field||(u.rayAttribute&&!m.varying);
-    }))diags.error('E0266',b.autoRay,sheet?
+    }))diags.error('E0266',b.autoRay,m.medium?
+      'cinema.rayMaterials needs rayMedia:true and a finite Medium without coverage masks, unbound attributes, labels or storage reads':sheet?
       'cinema.reflectionLayers needs a blend Surface without display, unbound attributes, particles, label or storage reads':
       'cinema.rayMaterials needs an opaque procedural Surface without unbound attributes, particles, cutout, label or storage reads',
+      m.medium&&!prog.cinema.rayMedia?'enable cinema.rayMedia and set reflectionLayers, or provide explicit radiance vec3':
       m.blend&&!sheet?'enable cinema.reflectionLayers for thin blend materials, or provide explicit radiance vec3':
       'use explicit radiance vec3 on this placement or remove the unsupported dependency');
+    else if(medium)for(const f of sub)mediaFns.add(f);
     if(m.displace||m.varying){
       const stage=new Set();
       if(m.displace)reach(b.mat.fns.displace,stage);
@@ -36,6 +61,13 @@ export function emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,h
     }
     for(const f of sub)deps.add(f);
     for(const id of m.textures??[])textures.add(id);
+  }
+  if(mediaFns)for(const fn of mediaFns)for(const {name,sp,value} of uses.get(fn).mediumWrites??[]){
+    if(rayMediumFields.has(name)||disabledControl(name,value,mediaLets))continue;
+    const effect=name==='scattering'?'uses Medium.scattering only for extinction, without in-scattered light':
+      'ignores Medium.'+name;
+    diags.warn('W0307',sp,'cinema.rayMedia '+effect+' on reflected rays',
+      'The primary view keeps this setting. Omit it if unnecessary or set radiance vec3(...) on the placement to supply an opaque reflected color.');
   }
   const ids=[...textures],filters=[...new Set(ids.map(id=>sampler[id]))];
   if(ids.length)module.rayImages={ids,filters};
@@ -75,6 +107,10 @@ export function emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,h
     module.rayDeform={ids:drivers,displaced:drivers.filter(i=>module.mats[i].displace),
       varying:drivers.some(i=>module.mats[i].varying),code,...changes(vertexFns)};
   }
+  const cases=medium=>[...roots.keys()].filter(i=>!!module.mats[i].medium===medium).map(i=>{
+    const m=module.mats[i],args=(m.textures??[]).map(id=>',rayImage_'+id).join('');
+    return 'case '+i+'u:{return '+m.surface+'(f'+args+');}';
+  });
   module.rayShader=[
     '@group(0) @binding(17) var<uniform> U:array<vec4f,'+Math.max(1,prog.uniforms.length)+'>;',
     ...ids.map((id,i)=>'@group(1) @binding('+i+') var rayImage_'+id+': texture_2d<f32>;'),
@@ -82,13 +118,15 @@ export function emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,h
     ...shared,
     relief.length?heightGradient:'',module.rayGradients?gradients:'',normal?tangent:'',stage,
     'fn rayMaterial(id:u32,f:S_core_Fragment)->S_core_Surface{switch id{',
-    ...[...roots.keys()].map(i=>{
-      const m=module.mats[i],args=(m.textures??[]).map(id=>',rayImage_'+id).join('');
-      return 'case '+i+'u:{return '+m.surface+'(f'+args+');}';
-    }),
+    ...cases(false),
     'default:{return S_core_Surface();}}}'
   ].join('\n');
-  module.rayShader+=reflectionPath(prog.cinema,module.mats,roots,module.rayGradients);
+  if(module.rayMedia)module.rayShader+=[
+    '\nfn rayMedium(id:u32,f:S_core_Fragment)->S_core_Medium{switch id{',
+    ...cases(true),'default:{return S_core_Medium();}}}'
+  ].join('\n');
+  if(prog.cinema.reflectionBounces>1&&!module.rayGradients&&!module.rayMedia)module.rayDeferred=true;
+  module.rayShader+=reflectionPath(prog.cinema,module.mats,roots,module.rayGradients,module.rayMedia,module.rayDeferred);
   if(module.rayGradients){
     // Skip differential evaluation for other materials in the same scene.
     const match=ids=>ids.map(i=>'id=='+i+'u').join('||')||'false';
@@ -150,7 +188,7 @@ function section(begin,end){
   if(a<0||b<a)throw Error('Missing shared shading section '+begin);
   return renderer.slice(a,b);
 }
-export function secondaryDirect(lighting,spotSections,spots,sheets){
+export function secondaryDirect(lighting,spotSections,spots,sheets,media){
   const lamps=section('@group(0) @binding(1) var<uniform> lamps','@group(0) @binding(2)')
     .replace('@binding(1)','@binding(13)').replace(spotSections,spots?'$1':'');
   const setup=section('let n = normalize(s.normal_); let n1','// A single direction for the distant field')
@@ -182,7 +220,7 @@ export function secondaryDirect(lighting,spotSections,spots,sheets){
         let axis=${spots?'cone_gain(i,l)':'1.0'};
         ${sheets?`if(axis<=0.0){continue;}
         let trans=rayTransmission(x+l*.0002,l,max(0.0,sqrt(d2)-.0002));
-        if(trans==0.0){continue;}`:'if(axis<=0.0 || rayHit(x+l*.0002,l,max(0.0,sqrt(d2)-.0002),true).w>0.0){continue;}'}
+        if(${media?'all(trans==vec3f(0.0))':'trans==0.0'}){continue;}`:'if(axis<=0.0 || rayHit(x+l*.0002,l,max(0.0,sqrt(d2)-.0002),true).w>0.0){continue;}'}
         let size=max(0.0,lamp.c.w);
         let spread=0.5*size*inverseSqrt(d2+size*size+1e-6);
         let q=d2/(r*r);let w=1.0-q*q;

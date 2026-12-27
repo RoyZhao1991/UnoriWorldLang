@@ -42,7 +42,7 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
   });
   const varying=!!meta.rayDeform?.varying;
   const endpoints=!!(cfg.reflectionBounces>1||cfg.reflectionLayers);
-  const post=dev.createShaderModule({code:'const packedRays='+rays+';\n'+cinemaShader(meta.rayShader,meta.rayGradients,varying,cfg)});
+  const post=dev.createShaderModule({code:'const packedRays='+rays+';\n'+cinemaShader(meta.rayShader,meta.rayGradients,varying,cfg,meta.rayMedia,meta.rayDeferred)});
   const e=(await post.getCompilationInfo()).messages.filter(w=>w.type==='error');
   if(e.length)throw Error('cinema WGSL: '+e.map(w=>w.lineNum+' '+w.message).join('\n'));
   const schedule=['sources','bounce','transport','temporal','lens'];
@@ -528,7 +528,7 @@ fn rayEdge(a:vec2f,b:vec2f)->f32{
 // HDR texture A is current radiance. Texture B is either direct light or
 // previous radiance with eye-space depth in alpha. All taps use the target
 // resolution, independent of the host device pixel ratio.
-function cinemaShader(materials,gradients,varying,cfg){
+function cinemaShader(materials,gradients,varying,cfg,media,deferred){
   const layers=!!(materials&&cfg.reflectionLayers);
   const geometryFirst=!!(cfg.reflectionBounces>1||cfg.reflectionLayers);
   const path=!!materials&&geometryFirst;
@@ -626,7 +626,7 @@ fn rayReflectedHit(p:vec3f,d:vec3f,limit:f32,anyHit:bool,previous:u32)->vec4f{`:
     // determinant. Explicit radiance overrides always stay opaque.
     if(node.color.w>=2.0){
       let mode=rayLayerMode(u32(node.color.x));
-      if(mode!=0u&&(!specularPath||(mode==1u&&det<0.0))){continue;}
+      if(mode!=0u&&(!specularPath||(${media?'(mode==1u||mode==3u)':'mode==1u'}&&det<0.0))){continue;}
     }`:''}
     let s=w.y/den;let t=w.z/den;
     let dist=dot(w,vec3f(a.z,b.z,c.z))/det;`:`
@@ -650,7 +650,7 @@ fn rayReflectedHit(p:vec3f,d:vec3f,limit:f32,anyHit:bool,previous:u32)->vec4f{`:
   return result;
 }
 
-${materials?rayLighting(materials,gradients,varying,path,layers):''}
+${materials?rayLighting(materials,gradients,varying,path,layers,media,deferred):''}
 fn contact(p:vec3f,toLight:vec3f,z:f32)->f32 {
   if(Q.light.z==0.0){return 0.0;}
   if(rayHit(p,unit(toLight),length(toLight),true).w>0.0){return Q.light.z;}
@@ -1119,21 +1119,26 @@ function rayFaceType(varying){
     ${varying?', va:vec4f, vb:vec4f, vc:vec4f':''}
   }`;
 }
-function rayLighting(materials,gradients,varying,path,layers){
+function rayLighting(materials,gradients,varying,path,layers,media,lazy){
   // Separate surface evaluation from lighting when a shadow ray can
   // evaluate opacity. Keep the opaque shader's original inline code.
-  const evaluate=`let a=rayFaces[u32(tag.y)];
+  const fragment=`let a=rayFaces[u32(tag.y)];
   let w=1.0-hit.y-hit.z;
   let pt=w*a.a+hit.y*a.b+hit.z*a.c;
   let ns=w*a.na+hit.y*a.nb+hit.z*a.nc;
   let n=unit(ns.xyz);
   var f=S_core_Fragment(x,pt.xyz,n,-d,a.tint,vec2f(pt.w,ns.w),F[4].w,hit.w,${varying?'w*a.va+hit.y*a.vb+hit.z*a.vc':'vec4f(0.0)'},0.0,vec3f(0.0),vec3f(0.0));
   ${gradients?'if(rayNeedsGradients(u32(tag.x))){f=rayOffsets(hit,a,d,f,u32(tag.x));}':''}
-  let s=${gradients?'rayFinish(u32(tag.x),rayMaterial(u32(tag.x),f))':'rayMaterial(u32(tag.x),f)'};`;
+  `;
+  const evaluate=fragment+`let s=${gradients?'rayFinish(u32(tag.x),rayMaterial(u32(tag.x),f))':'rayMaterial(u32(tag.x),f)'};`;
+  const one=media?'vec3f(1.0)':'1.0';
   return materials+'\n'+rayFaceType(varying)+`
 @group(0) @binding(16) var<storage,read> rayFaces:array<RayFace>;
 struct RaySample { radiance:vec3f, diffuse:vec3f, normal:vec3f${path?', optics:vec4f':''} }
-${gradients?rayDifferentials(varying,path):''}
+${gradients?rayDifferentials(varying,path,media):''}
+${media?`fn rayInterfaceAt(hit:vec4f,x:vec3f,d:vec3f,tag:vec4f)->RayInterface{
+  ${fragment}return rayInterface(rayMedium(u32(tag.x),f),n,d);
+}`:''}
 fn rayLamps(world:vec3f,n:vec3f,albedo:vec3f)->vec3f{
   let count=u32(Q.flags.z);
   if(count==0u||!any(albedo>vec3f(0.0))){return vec3f(0.0);}
@@ -1156,9 +1161,9 @@ fn rayLamps(world:vec3f,n:vec3f,albedo:vec3f)->vec3f{
       if(d2>=r2||dot(n,delta)<=0.0){continue;}
       let direction=unit(delta);
       let falloff=1.0-d2*d2/(r2*r2);
-      var visibility=1.0;
+      var visibility=${one};
       ${layers?`if(Q.light.z>0.0){
-        visibility=mix(1.0,rayTransmission(world+direction*.0002,direction,sqrt(d2)-.0002),Q.light.z);
+        visibility=mix(${one},rayTransmission(world+direction*.0002,direction,sqrt(d2)-.0002),Q.light.z);
       }`:`if(Q.light.z>0.0&&rayHit(world+direction*.0002,direction,sqrt(d2)-.0002,true).w>0.0){
         visibility-=Q.light.z;
       }`}
@@ -1171,7 +1176,7 @@ ${layers?`fn raySurfaceAt(hit:vec4f,x:vec3f,d:vec3f,tag:vec4f)->S_core_Surface{
   ${evaluate}
   return s;
 }
-`:''}fn sampleRay(hit:vec4f,x:vec3f,d:vec3f)->RaySample{
+`:''}fn sampleRay(hit:vec4f,x:vec3f,d:vec3f${lazy?',canDefer:bool':''})->RaySample{
   let tag=rayScene[u32(hit.x)].color;
   if(tag.w<2.0){return RaySample(tag.xyz,vec3f(0.0),vec3f(0.0)${path?',vec4f(0.,0.,0.,-1.)':''});}
   ${layers?'let s=raySurfaceAt(hit,x,d,tag); let n=unit(s.normal_);':evaluate}
@@ -1181,12 +1186,16 @@ ${layers?`fn raySurfaceAt(hit:vec4f,x:vec3f,d:vec3f,tag:vec4f)->S_core_Surface{
   // Face the outgoing hemisphere on either side of the triangle.
   let normal=unit(s.normal_)*select(1.0,-1.0,dot(s.normal_,d)>0.0);
   let rho=saturate(s.albedo_)*(1.0-saturate(s.metal_));
+  ${lazy?`let weight=rayResponse(s,normal,d);
+  if(canDefer&&sheetAlpha<0.0&&all(weight==vec3f(1.0))){
+    return RaySample(vec3f(0.0),rho,normal,vec4f(weight,-2.0));
+  }`:''}
   let outgoing=glow+rayDirect(x,normal,-d,s)+rayLamps(x,normal,rho);
-  return RaySample(outgoing,rho,normal${path?',vec4f(rayResponse(s,normal,d),sheetAlpha)':''});
+  return RaySample(outgoing,rho,normal${lazy?',vec4f(weight,sheetAlpha)':path?',vec4f(rayResponse(s,normal,d),sheetAlpha)':''});
 }
 fn returnedLight(hit:vec4f,p:vec3f,d:vec3f,again:bool,k:i32)->vec3f {
   let x=p+hit.w*d;
-  let a=sampleRay(hit,x,d);
+  let a=sampleRay(hit,x,d${lazy?',false':''});
   if(!again || !any(a.diffuse>vec3f(0.0)) || dot(a.normal,a.normal)<.5){return a.radiance;}
   // Permute the second set of strata so parallel cards do not cause
   // every path to retrace the lateral offset of the first segment.
@@ -1200,7 +1209,7 @@ fn returnedLight(hit:vec4f,p:vec3f,d:vec3f,again:bool,k:i32)->vec3f {
   let start=x+n*.0002;
   let otherHit=rayHit(start,outgoing,1e12,false);
   if(otherHit.w==0.0){return a.radiance;}
-  let b=sampleRay(otherHit,start+otherHit.w*outgoing,outgoing);
+  let b=sampleRay(otherHit,start+otherHit.w*outgoing,outgoing${lazy?',false':''});
   return a.radiance+Q.light.x*a.diffuse*b.radiance;
 }
 `;
@@ -1209,19 +1218,22 @@ fn returnedLight(hit:vec4f,p:vec3f,d:vec3f,again:bool,k:i32)->vec3f {
 // Reflect the two camera ray offsets through the local tangent plane.
 // Extend the hit triangle continuously beyond its edges, exactly as a
 // rasterizer uses helper lanes for derivatives at a primitive boundary.
-function rayDifferentials(varying,path){return `
+function rayDifferentials(varying,path,media){return `
 var<private> rayTravel:f32;
 var<private> raySpreadX:vec3f;
 var<private> raySpreadY:vec3f;
-fn rayNeighbour(f:S_core_Fragment,h:vec4f,a:RayFace,d:vec3f,step:vec3f)->S_core_Fragment{
+fn rayNeighbour(f:S_core_Fragment,h:vec4f,a:RayFace,d:vec3f,step:vec3f${media?',isX:bool':''})->S_core_Fragment{
   let node=rayScene[u32(h.x)];
   let u=node.b.xyz${path?'-node.a.xyz':''};let v=node.c.xyz${path?'-node.a.xyz':''};
   let dir=d+step;
   let det=dot(u,cross(dir,v));
   if(abs(det)<1e-12){return f;}
   let travel=rayTravel+h.w;
-  let ds=-travel*dot(d,cross(dir,v))/det;
-  let dt=-travel*dot(dir,cross(d,u))/det;
+  ${media?`let shift=select(vec3f(0.),select(rayShiftY,rayShiftX,isX),rayTravel>0.);
+  let diff=travel*step+shift;
+  let ds=dot(diff,cross(dir,v))/det;
+  let dt=dot(dir,cross(diff,u))/det;`:`let ds=-travel*dot(d,cross(dir,v))/det;
+  let dt=-travel*dot(dir,cross(d,u))/det;`}
   let s=h.y+ds;let t=h.z+dt;
   let pt=(1.0-s-t)*a.a+s*a.b+t*a.c;
   let ns=(1.0-s-t)*a.na+s*a.nb+t*a.nc;
@@ -1248,11 +1260,17 @@ fn rayOffsets(hit:vec4f,a:RayFace,d:vec3f,f:S_core_Fragment,id:u32)->S_core_Frag
     dx=unit(cross(axis,d))*(2.*length(F[5].xyz)/extent().x);
     dy=unit(cross(d,dx))*(2.*length(F[6].xyz)/extent().y);
   }
-  let gx=rayNeighbour(f,hit,a,d,dx);
-  let gy=rayNeighbour(f,hit,a,d,dy);
+  let gx=rayNeighbour(f,hit,a,d,dx${media?',true':''});
+  let gy=rayNeighbour(f,hit,a,d,dy${media?',false':''});
   rayWorldX=gx.world_-f.world_;rayWorldY=gy.world_-f.world_;
   rayNative=vec4f(gx.uv_-f.uv_,gy.uv_-f.uv_);
   if(rayNeedsOffsets(id)){
+    ${media?`if(rayLayerMode(id)>=3u){
+      rayIndex=0u;rayPhase=1u;_=rayMedium(id,footprint(gx));rayLength.x=rayIndex;
+      rayIndex=0u;rayPhase=2u;_=rayMedium(id,footprint(gy));rayLength.y=rayIndex;
+      rayIndex=0u;rayPhase=0u;
+      return footprint(f);
+    }`:''}
     rayIndex=0u;rayPhase=1u;let sx=rayMaterial(id,footprint(gx));rayLength.x=rayIndex;
     rayIndex=0u;rayPhase=2u;let sy=rayMaterial(id,footprint(gy));rayLength.y=rayIndex;
     rayHeightX=vec3f(sx.height_,sx.coat_height_,sx.grain_);

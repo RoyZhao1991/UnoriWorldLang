@@ -3,6 +3,7 @@
 import {readFileSync} from 'node:fs';
 import {parse} from './parser.mjs';
 import {controls,mediumControls} from './surface.mjs';
+import {SCENE} from './scene.mjs';
 import {Diags} from './diag.mjs';
 
 const modules = {
@@ -72,8 +73,25 @@ function fieldsOf(type,source,schema={}){
   }]));
 }
 
+const scenes={
+  camera:['eye:vec3(0.0,0.0,2.0),look:vec3(0.0)','Camera pose and lens · 相机'],
+  sun:['dir:vec3(0.0,1.0,0.0),color:vec3(0.0),ambient:0.0','Directional light. A direction is required even with zero intensity · 日光'],
+  light:['at:vec3(1.0,2.0,3.0),color:vec3(1.0)','Point or spot light · 局部光'],
+  fog:['color:vec3(0.7),density:0.02','Atmospheric fog · 雾'],
+  grade:['bloom:0.0,vignette:0.0','Post-processing parameters · 调色'],
+  reflection:['height:0.0','Planar reflection · 平面反射']
+};
 export function catalog(search='') {
   const query=search.trim().toLowerCase().replace(/^std\//,'');
+  const name=query.startsWith('view.')?query.slice(5):query;
+  // Preserve 'light' (a standard library) and 'reflection' (ray segments).
+  if(query==='view'||(Object.hasOwn(SCENE,name)&&!['light','reflection'].includes(query))){
+    return (query==='view'?Object.keys(SCENE):[name]).map(key=>{
+      const [args,description]=scenes[key];
+      return {id:'view.'+key,stage:'on view',description,use:key+'{'+args+'}',
+        example:'docs/LANGUAGE.md',fields:surfaceSchema(SCENE[key],{})};
+    });
+  }
   if(['adaptive','universe.adaptive','自适应','自适应分辨率','固定分辨率'].includes(query))return [{
     id:'universe.adaptive',stage:'world',
     description:'Keep a world at its initial quality with adaptive:false. World budgets only adapt when enabled. For pixel comparisons also specify a fixed viewport and check the actual canvas size.',
@@ -88,13 +106,19 @@ export function catalog(search='') {
   }];
   if(['reflectionlayers','cinema.reflectionlayers','透明反射','透明层','镜中透明层'].includes(query))return [{
     id:'cinema.reflectionLayers',stage:'compile time',
-    description:'Limit blend hits per reflected segment. Enable rayMaterials and keep rayTriangles positive. Omit to disable reflected blend surfaces.',
+    description:'Limit blend and rayMedia hits per reflected segment. Enable rayMaterials and keep rayTriangles positive. Omit to disable reflected blend surfaces and media.',
     use:'cinema {reflection:1.0,rayMaterials:true,reflectionLayers:4}',example:'acceptance/07/mirror-layers.wl',
     fields:{reflectionLayers:{type:'i32',default:'omitted',minimum:1,maximum:16,help:'Integer literal from 1 to 16. The opaque hit behind the layers does not consume a layer.'}}
   }];
+  if(['raymedia','cinema.raymedia','secondary refraction','镜中介质','镜中折射','有色透射'].includes(query))return [{
+    id:'cinema.rayMedia',stage:'compile time',
+    description:'Refract reflected rays through finite Medium interfaces. Enable rayMaterials and set reflectionLayers to 1..16. 镜中折射与透明薄片共用每段层数。',
+    use:'cinema {reflection:1.0,rayMaterials:true,reflectionLayers:2,rayMedia:true}',example:'acceptance/07/mirror-medium.wl',
+    fields:{rayMedia:{type:'bool',default:false,help:'Use a medium material with full coverage. Deep media and coverage masks are unsupported. Keep rayTriangles positive. Explicit radiance overrides transmission.'}}
+  }];
   if(['raymaterials','cinema.raymaterials','离屏材质','间接反射'].includes(query))return [{
     id:'cinema.rayMaterials',stage:'world / view / surface',
-    description:'Evaluate WL surfaces on resident indexed meshes at secondary hits, including textures and skeletal animation. For extra mirror segments see reflectionBounces. Reflected blend surfaces need reflectionLayers. Explicit radiance overrides the surface.',
+    description:'Evaluate WL surfaces on resident indexed meshes at secondary hits, including textures and skeletal animation. For extra mirror segments see reflectionBounces. Reflected blend surfaces need reflectionLayers. Reflected media also need rayMedia. Explicit radiance overrides the surface.',
     use:'cinema {gi:1.0,reflection:1.0,rayMaterials:true,rayTriangles:128}',example:'acceptance/07/relay-indirect.wl',
     exports:[{signature:'cinema {rayMaterials:true}'},{signature:'draw stock.Panel with Matte at pose tint vec4(rgb,1.0)'}]
   }];
@@ -137,7 +161,8 @@ export function catalog(search='') {
       {signature:'readback tick -> selected = hits[index] when requested'},
       {signature:'cloud {count:1024,positions:"pos"}'},{signature:'universe {inspect:true,pauseKey:"Space"}'},
       {signature:'cinema {taa:0.6,reflection:0.3}'},
-      {signature:'cinema {reflection:1.0,rayMaterials:true,reflectionBounces:2,reflectionLayers:4}'}]
+      {signature:'cinema {reflection:1.0,rayMaterials:true,reflectionBounces:2,reflectionLayers:4}'},
+      {signature:'cinema {reflection:1.0,rayMaterials:true,reflectionLayers:2,rayMedia:true}'}]
   }];
   if(query&&['presentation','story','演示','图表','叙事','章节','ledger','账本','汇报'].includes(query))return [{
     id:'presentation',version:1,stage:'build / fixed tick / view',description:'离线章节、图表、精确数据与可控叙事',
@@ -175,7 +200,7 @@ export function catalog(search='') {
     example:'docs/FLOW.md',exports:[{name:'sample_field',kind:'intrinsic',signature:'sample_field(data,12,uv:vec2) -> vec4'}]
   }];
   if(['medium','refraction','介质','折射'].includes(query))return [{
-    id:'Medium',stage:'surface',description:'Layered optical interfaces, far to near · linear coefficients per metre · 多层透光',
+    id:'Medium',stage:'surface',description:'Layered optical interfaces, far to near · linear coefficients per metre · 多层透光. For a finite interface seen in a mirror, see cinema.rayMedia.',
     use:'material Pane medium layer 1 { surface(f) { return Medium{normal:f.normal,ior:1.52,thickness:0.01} } }',
     example:'examples/optics/main.wl',fields:surfaceSchema('Medium',mediumControls)
   }];
@@ -216,7 +241,7 @@ export function showCatalog(args) {
     console.log(m.id+'  ['+m.stage+']  '+m.description);
     console.log('  '+m.use+'    '+m.example);
     for(const [name,f] of Object.entries(m.fields??{}))
-      console.log(`  ${name}: ${f.type} ${f.required?'(required)':'= '+f.default}  ${f.help}`);
+      console.log(`  ${name}: ${f.type} ${f.required?'(required)':'= '+f.default}${f.help?'  '+f.help:''}`);
     for(const d of m.exports??[]){
       console.log('  '+d.signature+(d.help?'  '+d.help:''));
       for(const [key,f] of Object.entries(d.fields??{}))

@@ -1,5 +1,7 @@
 # UnoriWorldLang
 
+[《日晷》源码](examples/solstice/main.wl) · [镜中玻璃](docs/RAY-INSTANCES.md#镜中介质) · [光学复核与延迟光照实测](docs/PRISM.zh-CN.md)
+
 [《折光仪》源码](examples/periscope/main.wl) · [多段镜面与薄层](docs/RAY-INSTANCES.md#多段镜面与薄片) · [画面与性能实测](docs/MIRROR-RESULTS.zh-CN.md)
 
 [《回环》运行与操作](examples/filament/README.md) · [完整 .wl 源码](examples/filament/main.wl) · [次级光线材质](docs/RAY-INSTANCES.md) · [动态骨骼反射](docs/RAY-SKIN.md) · [快照验证](docs/BUDGET-VALIDATION.md)

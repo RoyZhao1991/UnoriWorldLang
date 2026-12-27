@@ -3,6 +3,7 @@ import { dirname, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { controls, mediumControls } from './surface.mjs';
 import {sampleDeclarations} from './sample-types.mjs';
+import {SCENE} from './scene.mjs';
 import { rankShape } from './rank.mjs';
 import { worldOptions } from './universe.mjs';
 import { checkPresentation } from './presentation.mjs';
@@ -17,7 +18,6 @@ const GEN2 = new Set(['min', 'max', 'step', 'pow', 'atan2']);
 export const LIBM = new Set(['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'exp', 'exp2', 'log', 'log2', 'pow', 'atan2']);
 const INT_OK = new Set(['abs', 'sign', 'min', 'max', 'clamp']);
 const INTRINSICS = [...GEN1, ...GEN2, 'clamp', 'mix', 'smoothstep', 'dot', 'length', 'distance', 'normalize', 'cross', 'reflect', 'len', 'key', 'require', 'sample_field', 'sample_pbr', 'tangent_normal', 'sample2d', 'label_mask', 'now', 'restart', 'print', 'text', 'bits', 'from_bits'];
-const SCENE = { camera: 'Camera', sun: 'Sun', light: 'Light', fog: 'Fog', grade: 'Grade', reflection: 'Reflection' };
 const KEYS = new Set(['Space', 'Enter', 'Escape', 'Tab', 'Backspace', 'ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight', 'AltLeft', 'AltRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End',
   'Minus', 'Equal', 'Comma', 'Period', 'Slash', 'BracketLeft', 'BracketRight', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(c => 'Key' + c), ...'0123456789'.split('').map(c => 'Digit' + c)]);
 const HANDLERS = { start: [], tick: ['f32'], view: ['f32'], key: [], 'pointer move': ['vec2', 'vec2'], 'pointer down': ['vec2', 'i32'], 'pointer up': ['vec2', 'i32'], 'pointer wheel': ['f32'] };
@@ -281,7 +281,8 @@ export function check(entry, readFile, diags, overrides = {}) {
       checkSurface(t,f.name,f.value);
     }
     const missing = t.fields.filter(f => !given.has(f.name) && !f.def).map(f => f.name);
-    if (missing.length) err('E0219', sp, `missing field${missing.length > 1 ? 's' : ''} ${missing.map(m => `\`${m}\``).join(', ')} in \`${t.name}\``);
+    if (missing.length) err('E0219', sp, `missing field${missing.length > 1 ? 's' : ''} ${missing.map(m => `\`${m}\``).join(', ')} in \`${t.name}\``,
+      e.k==='scene'?'run wl catalog view.'+e.name+' for required fields, defaults and an example':undefined);
     e.vals = t.fields.map(f => given.get(f.name) ?? f.def); return t;
   }
   function bin(e, op, a, b) {
@@ -479,7 +480,7 @@ export function check(entry, readFile, diags, overrides = {}) {
       case 'scene': {
         cur.scene=true;
         if (s.name === 'reflection') reflection = true;
-        const sn = SCENE[s.name]; if (!sn) { s.fields.forEach(f => ex(f.value)); err('E0228', s.nsp, `unknown scene statement \`${s.name}\``, suggest(s.name, Object.keys(SCENE)) ?? `use one of ${Object.keys(SCENE).join(', ')}`); return false; }
+        const sn = Object.hasOwn(SCENE,s.name)?SCENE[s.name]:null; if (!sn) { s.fields.forEach(f => ex(f.value)); err('E0228', s.nsp, `unknown scene statement \`${s.name}\``, suggest(s.name, Object.keys(SCENE)) ?? `use one of ${Object.keys(SCENE).join(', ')}`); return false; }
         effect('draw', s.sp, `sets the ${s.name}`); s.ty = fieldsOf(s, struct(core.syms.get(sn)), s.nsp);
         // A scene helper or a later branch can enable a channel. Only
         // remove it when every assignment is provably zero.

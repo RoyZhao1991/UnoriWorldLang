@@ -20,6 +20,10 @@ export function emitWgsl(prog, diags, light, kernel=null) {
   const gradients=new Set(['height','coat_height','grain']);
   const medium=prog.core.syms.get('Medium').ty;
   const surface=prog.core.syms.get('Surface').ty;
+  // Collect explicit writes while the typed expressions still have source
+  // spans. The ray stage decides which of these closures are actually used.
+  const mediaLets=prog.cinema?.rayMedia&&!kernel&&
+    prog.batches.some(b=>b.reachable&&b.autoRay&&b.mat.decl.medium)?new Map():null;
   // Only flag a direct, partial rebuild from a known Surface. A channel
   // read in isolation (for a mask, for instance) is not a copy.
   const originals=new Map();
@@ -77,6 +81,7 @@ export function emitWgsl(prog, diags, light, kernel=null) {
         if(e.ty===surface && e.fields.some(f=>f.name==='particle' && f.value.v!==false))now.rayExternal=true;
         if(e.ty===surface && e.fields.some(f=>f.name==='opacity' && f.value.v!==1))now.cutout=true;
         if(e.ty===medium && e.fields.some(f=>f.name==='coverage' && f.value.v!==1))now.mask=true;
+        if(mediaLets&&e.ty===medium)(now.mediumWrites??=[]).push(...e.fields);
         if(e.ty===surface){
           inspectCopy(e);
           // A declared, optically sharp mirror needs a sample per output pixel.
@@ -153,6 +158,7 @@ export function emitWgsl(prog, diags, light, kernel=null) {
     const I = '  '.repeat(d);
     switch (s.k) {
       case 'let': {
+        if(mediaLets&&!s.mut)mediaLets.set(s.v,s.e);
         if(s.v.ty===surface && !s.mut){
           const init=s.e.call?.fn?.body?.body?.at(-1)?.e ?? s.e;
           if(init.k==='struct' && init.ty===surface) originals.set(s.v,init.fields.filter(
@@ -162,6 +168,11 @@ export function emitWgsl(prog, diags, light, kernel=null) {
         return `${I}${s.mut ? 'var' : 'let'} ${V(s.name)}: ${ty(s.v.ty)} = ${ex(s.e)};\n`;
       }
       case 'assign':
+        // A single component, e.g. m.scattering.x, also writes the field.
+        if(mediaLets)for(let a=s.target;a.k==='member';a=a.a)if(a.a.ty===medium){
+          (now.mediumWrites??=[]).push({name:a.name,sp:a.nsp,value:s.op==='='?s.e:null});
+          break;
+        }
         if(s.target.k==='member' && s.target.name==='particle' && s.target.a.ty===surface)now.rayExternal=true;
         if(s.target.k==='member' && s.target.name==='opacity' && s.target.a.ty===surface)now.cutout=true;
         if(s.target.k==='member' && s.target.name==='coverage' && s.target.a.ty===medium)now.mask=true;
@@ -263,7 +274,7 @@ export function emitWgsl(prog, diags, light, kernel=null) {
     diags.error('E0242',[prog.main.file,0,1],'transparent output requires display materials without sky or reflection or local fog');
   const module = { optical, output, mapped, samplers, code: out.join('\n'), patches, mats, sky, skySlots, motion, clock, labels };
   if(prog.cinema?.rayMaterials)
-    emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,helpers:out,sampler,changes});
+    emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,helpers:out,sampler,changes,mediaLets});
   if(fields.size){
     module.fields=[...fields.values()];
     if(prog.sky && readsField(reach(prog.sky)))module.fieldSky=true;
