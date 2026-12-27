@@ -96,7 +96,8 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
   const frag=GPUShaderStage.FRAGMENT;
   /*raycells:start*/let baseEntries;
   /*raycells:end*//*cloudrays:start*/const tree=cfg.rayCloud&&cloudTree(meta.cloud);
-  const cloudBuffer=tree&&storage(tree.bytes);
+  /*cloudgaps:start*/if(tree)tree.gaps=!!cfg.rayCloudGaps;
+  /*cloudgaps:end*/const cloudBuffer=tree&&storage(tree.bytes);
   /*cloudrays:end*/const layout=dev.createBindGroupLayout({entries:/*raycells:start*/baseEntries=/*raycells:end*/[
     {buffer:{}},{buffer:{}},{sampler:{}},...Array.from({length:8},()=>({texture:{}})),
     {buffer:{type:'read-only-storage'}},{buffer:{type:'read-only-storage'}},{buffer:{}},{buffer:{}},{buffer:{type:'read-only-storage'}},

@@ -13,10 +13,21 @@ export function cloudTree(c){
 
 // Each leaf summarizes eight consecutive primitives. Unoccupied children
 // have negative radius. Reduction dispatches synchronize tree levels.
-function buildShader({count,faces,segments,stride,leaf,start}){
+function buildShader({count,faces,segments,stride,leaf,start/*cloudgaps:start*/,gaps/*cloudgaps:end*/}){
   return `
 @group(0) @binding(4) var<storage,read_write> tree:array<vec4f>;
-@group(0) @binding(5) var<uniform> level:vec4u;
+@group(0) @binding(5) var<uniform> level:vec4u;/*cloudgaps:start*/${gaps?`
+// A lower bound on the distance from the centre to any point, in
+// the maximum norm. A child supplies two independent lower bounds.
+// Round inwards before propagating so cancellation only costs pruning.
+fn cloudNorm(v:vec3f)->f32{return max(max(abs(v.x),abs(v.y)),abs(v.z));}
+fn cloudBound(p:vec3f,lo:vec4f,hi:vec4f)->f32{
+  if(lo.w<0.){return 1.e30;}
+  let centre=.5*(lo.xyz+hi.xyz);
+  let box=cloudNorm(max(vec3f(0.),max(lo.xyz-p,p-hi.xyz)));
+  let margin=.000004*(1.+cloudNorm(p)+cloudNorm(centre)+hi.w);
+  return max(0.,max(box,hi.w-cloudNorm(centre-p))-margin);
+}`:''}/*cloudgaps:end*/
 ${segments?`fn previousPoint(a:Item,k:u32)->vec3f{
   if(F[7].y>0.){
     let i=a.ids.x-bitcast<u32>(F[7].w);
@@ -63,7 +74,16 @@ fn buildCloud(@builtin(global_invocation_id) gid:vec3u){
   }
   let base=2u*(j+${leaf}u);
   tree[base]=vec4f(lo,radius);
-  tree[base+1u]=vec4f(hi,0.);
+  tree[base+1u]=vec4f(hi,0.);/*cloudgaps:start*/${gaps?`
+  if(radius>=0.){
+    let mid=.5*(lo+hi);
+    var gap=1.e30;
+    for(var i=j*8u;i<min(j*8u+8u,${count}u);i++){
+      let k=${start}u+i*${stride}u;
+      if(tree[k+1u].w>0.){gap=min(gap,cloudNorm(tree[k].xyz-mid));}
+    }
+    tree[base+1u].w=max(0.,gap-.000004*(1.+cloudNorm(mid)+gap));
+  }`:''}/*cloudgaps:end*/
 }
 @compute @workgroup_size(64)
 fn refitCloud(@builtin(global_invocation_id) gid:vec3u){
@@ -71,7 +91,11 @@ fn refitCloud(@builtin(global_invocation_id) gid:vec3u){
   let k=2u*(level.x+gid.x);
   let a=tree[2u*k];let b=tree[2u*k+2u];
   tree[k]=vec4f(min(a.xyz,b.xyz),max(a.w,b.w));
-  tree[k+1u]=max(tree[2u*k+1u],tree[2u*k+3u]);
+  tree[k+1u]=max(tree[2u*k+1u],tree[2u*k+3u]);/*cloudgaps:start*/${gaps?`
+  if(tree[k].w>=0.){
+    let mid=.5*(tree[k].xyz+tree[k+1u].xyz);
+    tree[k+1u].w=min(cloudBound(mid,a,tree[2u*k+1u]),cloudBound(mid,b,tree[2u*k+3u]));
+  }`:''}/*cloudgaps:end*/
 }`;
 }
 

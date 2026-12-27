@@ -47,6 +47,28 @@ test('07.03 rayCloud is a typed opt-in with a reachable automatic reflection sur
   }
 });
 
+test('07.03 gap bounds require plain reflected points and leave ordinary programs unchanged',()=>{
+  const base=mirror.replace('rayCloud:true','rayCloud:true,rayCloudGaps:true');
+  for(const [code,pattern] of [
+    [base.replace('rayCloud:true,',''),/requires rayCloud/],
+    [base.replace('rayCloudGaps:true','rayCloudGaps:1'),/boolean/],
+    [base.replace('count:1','count:1,trail:0.15'),/without mesh or trails/],
+    [base.replace('count:1','count:1,mesh:[0,0,0,1,0,0,0,1,0]'),/without mesh or trails/]
+  ])assert.ok(diagnose(code).some(d=>d.code==='E0260'&&pattern.test(d.message)),code);
+  for(const release of [false,true]){
+    const a=build(base,release),b=build(mirror,release);
+    assert.match(a.meta.rayShader,/extent\+margin/);
+    assert.match(webPage(a),/cloudBound/);
+    assert.doesNotMatch(webPage(b),/cloudBound|cloudNorm|extent\+margin/);
+    assert.deepEqual(a.meta.requiredLimits,b.meta.requiredLimits);
+  }
+  for(const q of ['rayCloudGaps','cinema.rayCloudGaps','空区剔除']){
+    const [row]=catalog(q);
+    assert.equal(row.fields.rayCloudGaps.default,false);
+    assert.equal(row.example,'acceptance/07/order.wl');
+  }
+});
+
 test('07.03 cloud tree capacity preserves padding, trail generations and mesh face multiplicity',()=>{
   for(const n of [1,8,9,129,257,4095,4096,65537,1048576]){
     for(const segments of [0,1,4]){

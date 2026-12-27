@@ -861,6 +861,8 @@ export function check(entry, readFile, diags, overrides = {}) {
   if(options.cinema?.rayCloud===true){
     const d=main.decls.find(d=>d.k==='cinema'),at=d.spans.get('rayCloud')??d.sp;
     if(!options.cloud)err('E0260',at,'cinema.rayCloud needs a cloud declaration in the main program');
+    else if(options.cinema.rayCloudGaps&&(options.cloud.mesh||options.cloud.trail>0))
+      err('E0260',d.spans.get('rayCloudGaps')??at,'cinema.rayCloudGaps needs a point cloud without mesh or trails');
     else if((options.cloud.count??100000)*((options.cloud.mesh?.length??9)/9)>1048576)
       err('E0260',at,'cinema.rayCloud supports up to 1048576 triangle instances in the cloud');
   }

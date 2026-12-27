@@ -171,6 +171,13 @@ export function catalog(search='') {
     use:'label_mask("山|海",0,f.uv,0.0)',example:'acceptance/07/mirror-label.wl',
     exports:[{signature:'label_mask(literal,index:i32,uv:vec2,lod:f32)->f32'}]
   }];
+  if(['raycloudgaps','cinema.raycloudgaps','空区剔除'].includes(query))return [{
+    id:'cinema.rayCloudGaps',stage:'world / view / cloud',
+    description:'Cull empty regions inside bounds of sparse reflected points while preserving slot order. Requires rayCloud:true and a point cloud without a mesh or trails. Measure the cost on dense clouds.',
+    use:'cinema {reflection:1.0,rayMaterials:true,rayCloud:true,rayCloudGaps:true}',example:'acceptance/07/order.wl',
+    fields:{rayCloudGaps:{type:'bool',default:false,help:'Use a conservative inner exclusion cube for each node.'}},
+    exports:[{signature:'cinema {rayMaterials:true,rayCloud:true,rayCloudGaps:true}'}]
+  }];
   if(['raycloud','cinema.raycloud','点云反射','镜中点云'].includes(query))return [{
     id:'cinema.rayCloud',stage:'world / view / cloud',
     description:'Trace the current GPU cloud in reflections. Requires rayMaterials:true, a cloud and a reachable indexed surface with automatic ray materials. Up to 1048576 point slots or instanced cloud triangles. Preserves slot order.',

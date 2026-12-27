@@ -14,6 +14,19 @@ export function cloudRays(cloud,cinema){
   // tail can be on either side of the ray interval, even behind its origin.
   // Test the unbounded line against the tree and clip individual heads.
   const enter=segments?'-3.4e38':'after',leave=segments?'3.4e38':'stop';
+  const inside=cinema.rayCloudGaps?`let t0=max(after,max(near.x,max(near.y,near.z)));
+    let t1=min(stop,min(far.x,min(far.y,far.z)));
+    var hit=lower.w>=0.&&!any(parallel&((lo>pad)|(hi< -pad)))&&t0<=t1;
+    if(hit&&upper.w>r){
+      // The clipped ray is convex. It misses every padded point if
+      // both ends stay strictly within the shrunken empty cube.
+      let offset=p-.5*(lower.xyz+upper.xyz);
+      let extent=max(abs(offset+t0*d),abs(offset+t1*d));
+      let margin=pad+.000008*(vec3f(1.)+abs(offset)+max(abs(lo),abs(hi)));
+      if(all(extent+margin<vec3f(upper.w))){hit=false;}
+    }
+    if(hit){`:`if(lower.w>=0.&&!any(parallel&((lo>pad)|(hi< -pad)))&&
+       max(${enter},max(near.x,max(near.y,near.z)))<=min(${leave},min(far.x,min(far.y,far.z)))){`;
   const lod=cloud.lodFar>(cloud.lodNear??0);
   const additive=cloud.additive!==false;
   const oit=!additive&&cinema.oit;
@@ -79,8 +92,7 @@ fn cloudOwn(a:vec2f,b:vec2f,positive:bool)->bool{
     let aa=(lo-pad)*inv;let bb=(hi+pad)*inv;
     let near=select(min(aa,bb),vec3f(${enter}),parallel);
     let far=select(max(aa,bb),vec3f(${leave}),parallel);
-    if(lower.w>=0.&&!any(parallel&((lo>pad)|(hi< -pad)))&&
-       max(${enter},max(near.x,max(near.y,near.z)))<=min(${leave},min(far.x,min(far.y,far.z)))){
+    ${inside}
       if(node<${leaf}u){node*=2u;continue;}
       let base=(node-${leaf}u)*8u;
       for(var i=base;i<min(base+8u,${count}u);i++){
