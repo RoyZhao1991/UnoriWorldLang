@@ -1,0 +1,51 @@
+# 高级文本、字库与现场检查
+
+[潮汐手记](../examples/typebook/main.wl) 依次演示三语图文、异形绕排与竖排、正文数字放大并进入柱状图。可离线首次打开。第一章修改站点名称，第二章切换横竖屏，第三章在播放中调节潮差。示范数据用于检验绑定与动画。
+
+## 声明与排版
+
+在 presentation 的 text 节点添加下列字段，由浏览器使用本机排版器和嵌入字体完成字形塑造。布局与动画采用同一组 DOM 和 SVG 元素。
+
+| 字段 | 作用 |
+| --- | --- |
+| rich | 有序的文字片段列表。支持 text、id、lang、dir、font、size、spacing、weight、color、italic、underline、background、nowrap、format 及 motion。size 与 spacing 传数值时使用 em，外层节点的 size 按正文比例指定。保留换行符。 |
+| format | 数值字符串可配置 group、minDigits、prefix、suffix。逐字符添加千分位并补齐小数，不会舍弃已有数字。舍入由数据源处理。 |
+| flow | leading 是行距比例，indent 是首行缩进，columns 为最多列数，minColumn 为最小列宽，gap 为列距，后三者中长度单位为 em。balance 平衡短标题。transition 用模拟秒控制相邻单行片段重排的平滑过渡。 |
+| flow.avoid | 数组元素含 side、width、height、shape、margin、x、y。shape 使用 CSS 圆、多边形等形状。可直接提供 label 和 background，也可用 id 将同屏图形放入浮动避让区。例如 `{id:"figure",width:150,height:150,shape:"circle(48%)",side:"right"}`。三维投影须由场景提供对应屏幕占位。 |
+| vertical | true 为自右向左的竖排，"lr" 为自左向右。用 flow.height 约束每列高度。 |
+| path | d 为 SVG 路径，viewBox、offset、anchor、stroke、width 控制坐标、沿线起点、对齐与引导线。曲线使用矢量文本，仍可替换与复制。 |
+| motion | unit 可为 paragraph、line、word、char 或 run。按显示行、分词和字素分组，避免把组合附加符切成两半。duration、delay、stagger 用秒。from、to 允许 x/y/z 位移、rotate 角度、scale 和 opacity。path 为二维或三维路径点列表。easing 为 spring 时可设 damping 与 frequency。 |
+| motion.target | 指向同屏柱图的 id，key 是数据行标识，series 指定系列字段。peak 为额外放大比例。动画保留原句中的数字，屏幕上的同值副本移向对应柱顶。 |
+
+每个动画默认读取章节 elapsed，可选 clock 为 time 或 simulation。暂停和跳转均由宿主驱动。保留相邻片段，数据更新时只替换发生变化的文字。将需要连写或复杂塑形的文字按词或整段处理。逐字拆分可能破坏原有连字。需要真实三维字形与逐笔分解时，使用[金属字示例](MORPH.md)。
+
+## 检查与边界
+
+用 `wl.io.diagnose()` 按需检查当前页面，记录 code、object、bounds、chapter、time、reason 与 help。报告覆盖越界、意外重叠、异常断行、小字号、内容密度、前景对比度、标题层级、动画遮挡及动态布局跳动。诊断还识别替换字符、缺失的图表目标与不一致的数值。声明字体的 coverage 后可检查额外字符。随附的 Tide.json 与 TideBold.json 提供子集实际覆盖范围。
+
+字号、密度、层级与对比度采用可复查的启发式阈值。重叠检查以外框为准，复杂图案、透明背景和作者有意叠放的效果需人工复核。动态检测只覆盖取样时刻。测试在同一台设备上使用 Chrome 的三个视口，不能推断不同操作系统所有字体的像素结果相同。
+
+## 创作期子集
+
+```sh
+python3 -m venv toolkits/fonts/.venv
+toolkits/fonts/.venv/bin/python -m pip install -r toolkits/fonts/requirements.txt
+for weight in 400 700
+do
+  target=Tide
+  if test "$weight" = 700
+  then target=TideBold
+  fi
+  toolkits/fonts/.venv/bin/python toolkits/fonts/subset.py "$NOTO_SC" "examples/typebook/$target.woff2" --weight "$weight" --text examples/typebook/main.wl --extra "北岸码头晨间水文观测点站海峡两岸" --license examples/typebook/OFL.txt --family "Tide SC"
+done
+node wl.mjs web examples/typebook/main.wl --verify --release --notice examples/typebook/OFL.txt -o examples/typebook/index.html
+node --test tests/typography.browser.test.mjs
+```
+
+已提交可直接构建的两个 WOFF2 子集，无需安装 Python 依赖。仅重做子集时把 NOTO_SC 指向 Noto Sans SC 2.004 可变 TTF 原件。源文件校验和与覆盖清单见同目录 JSON。示例使用本机已提供的 Noto Sans SC，按原附 [OFL 1.1](../examples/typebook/OFL.txt) 保留版权和许可，修改后的字体家族名为 Tide SC。创作期使用 FontTools 4.69.1 和 Brotli 1.2.1，两个包的本地许可均为 MIT。只把裁剪结果与字体许可随作品分发。其他字库需使用其对应许可。
+
+## 复用决策
+
+- 保持项目已有的 DOM、CSS 网格和 SVG 支持，原生换行、浮动避让、竖排和文本路径可直接测量最终字形位置。[Pretext](https://github.com/chenglou/pretext) 的文本测量与预测排版可用于以后批量离屏预排。当前验证需要真实 DOM 行框，未新增独立测量器。
+- [HarfBuzz](https://harfbuzz.github.io/what-is-harfbuzz.html) 可显式获得字形定位。现有浏览器执行塑形，编译期沿用 WorldLang 的轮廓工具。[Yoga](https://www.yogalayout.dev/) 与 [Taffy](https://github.com/DioxusLabs/taffy) 可作为非浏览器宿主布局候选，此处避免重复建立并维护一份布局树。
+- [subset-font](https://github.com/papandreou/subset-font) 提供基于 Wasm 的字体裁剪。选用 [FontTools](https://fonttools.readthedocs.io/en/latest/subset/index.html) 是为了在同一创作脚本内完成字重实例化、裁剪、字体改名与实际字表核查。未来可在相同输入、覆盖率和字重测试下替换。以上候选不作为浏览器运行依赖。
