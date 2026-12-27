@@ -1,0 +1,38 @@
+--- a/runtime/render.js
++++ b/runtime/render.js
+@@ -420,6 +420,10 @@
+   // when the Wasm visibility pass hits its cache.
+   const reuseLists=!!L.visibility_revision && !sections.detail;
+   const identityDirect=direct && L.staticFields && meta.batches.every(b=>meta.materials[b.mat].entry.identity);
++  // Bundle handles retain bindings, not their buffer contents.
++  const eligibleBundle=direct && reuseLists && L.staticFields && !meta.residency && !meta.cells &&
++    !meta.textures && !patches && !meta.materials.some(m=>m.blend||m.medium);
++  let recorded;
+   let listRevision, mainKind='main';
+   const qs = timing && dev.createQuerySet({ type: 'timestamp', count: 2 }), resolve = timing && dev.createBuffer({ size: 16, usage: G.QUERY_RESOLVE | G.COPY_SRC }), ring = timing ? Array.from({ length: 4 }, () => ({ b: dev.createBuffer({ size: 16, usage: G.COPY_DST | G.MAP_READ }), busy: false })) : [];
+   const i32 = new Int32Array(mem.buffer), f32 = new Float32Array(mem.buffer), at = n => L[n].addr >> 2, LOD = meta.lodLevels, NB = Math.max(1, meta.batches.length), STEP = 3;
+@@ -859,9 +863,21 @@
+       }else T.skyValid=false;
+       let p=begin(clip?T.slice:layer?layer.opaque:T.main);
+       if(clip)p.setScissorRect(...clip);
+-      p.setBindGroup(0, data);
+-      if(!direct)p.setBindGroup(1, T.primary);
+-      p.setVertexBuffer(0, B.vb); p.setIndexBuffer(B.ib, indexFormat); drawView(p, 0, mainKind);
++      if(eligibleBundle && !r.clouds.length && revision!==undefined){
++        if(!recorded || recorded.vb!==B.vb || recorded.data!==data ||
++          recorded.revision!==revision || recorded.kind!==mainKind || counts){
++          const b=dev.createRenderBundleEncoder({colorFormats:[fmt],depthStencilFormat:'depth32float'});
++          b.setBindGroup(0,data);
++          b.setVertexBuffer(0,B.vb);b.setIndexBuffer(B.ib,indexFormat);
++          drawView(b,0,mainKind);
++          recorded={vb:B.vb,data,revision,kind:mainKind,commands:[b.finish()]};
++        }
++        p.executeBundles(recorded.commands);
++      }else{
++        p.setBindGroup(0, data);
++        if(!direct)p.setBindGroup(1, T.primary);
++        p.setVertexBuffer(0, B.vb); p.setIndexBuffer(B.ib, indexFormat); drawView(p, 0, mainKind);
++      }
+       if(deep){
+         p.setVertexBuffer(0,B.vb);p.setIndexBuffer(B.ib,indexFormat);
+         drawView(p,0,'main',deep);

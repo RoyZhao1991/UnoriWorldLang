@@ -1,0 +1,133 @@
+--- a/runtime/render.js
++++ b/runtime/render.js
+@@ -229,10 +229,11 @@
+   for (const [i,m] of meta.materials.entries()) if (!direct && needed.has(i) && !m.blend && !m.medium && !depth.has(m.entry.sh)) {
+     depth.set(m.entry.sh, P({ layout: shadowLayout, vertex: { module: mod, entryPoint: m.entry.sh, buffers: vbl }, primitive: { cullMode: 'none' }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'less', depthBias: 1, depthBiasSlopeScale: 1.5 } }));
+   }
++  const strideBytes=geometryStride(meta);
+   const mainSurface=(m,entryPoint)=>P({
+     label:entryPoint===m.entry.identity?entryPoint:'',
+     layout:m.medium==='layer'?mediumLayout:mainLayout,
+-    vertex:{module:mod,entryPoint,buffers:m.positionOnly?[{arrayStride:48,attributes:[vbl[0].attributes[0]]}]:vbl},
++    vertex:{module:mod,entryPoint,buffers:m.positionOnly?[{arrayStride:strideBytes,attributes:[vbl[0].attributes[0]]}]:vbl},
+     fragment:{module:mod,entryPoint:m.entry.fs,targets:outputs(m)},
+     primitive:{cullMode:m.twoSided?'none':'back'},
+     depthStencil:{format:'depth32float',depthWriteEnabled:!m.blend,depthCompare:'greater'},
+@@ -997,26 +998,34 @@
+       for(let j=first;j<=last;j++) bits[8+4*j+axis]|=1<<i;
+     }
+   }
++}
++
++// The direct position-only proof excludes skin, patches, and LOD
++// endpoints. Keep full records when *any* batch can use those attributes.
++function geometryStride(meta) {
++  return meta.output==='direct' && meta.batches.length &&
++    meta.batches.every(b=>meta.materials[b.mat].positionOnly) ? 12 : 48;
+ }
+
+ // Physical pages for indexed geometry. CPU sections remain the backing
+ // store. A frame pins the union of its camera, cascades and mirror views.
+ // Formula patches have their own generated GPU pages in patchCache.
+ export function geometryPages(dev,meta,sections,counts,state) {
++  const pitch=geometryStride(meta);
+   const width=meta.indexFormat==='uint16'?2:4, stride=meta.batches.length*meta.lodLevels;
+   // The three input sections were decoded before initialization. Check the
+   // combined size before allocating lookup, packed vertices or local indices.
+   // Typed views of existing sections share their backing stores.
+   const backing=sections.vertices.byteLength+sections.indices.byteLength+(sections.parents?.byteLength??0);
+   const localLength=sections.indices.byteLength/width+(width===2?1:0);
+-  const hostBytes=backing+meta.vertices*(4+48)+localLength*width;
++  const hostBytes=backing+meta.vertices*(4+pitch)+localLength*width;
+   const hostLimit=meta.universe?.geometryHostBytes??Infinity;
+   if(hostBytes>hostLimit)throw RangeError('Indexed geometry requires '+hostBytes+' host bytes, geometryHostBytes limit '+hostLimit);
+   // Preserve the original vertex order on the wire (better byte deltas).
+   // Remap a level once, on first demand, into the mesh's shared prefix.
+   const slots=[], pages=[], meshes=[];
+   const Index=width===2?Uint16Array:Uint32Array;
+-  const lookup=new Uint32Array(meta.vertices), packed=new Uint32Array(meta.vertices*12);
++  const lookup=new Uint32Array(meta.vertices), packed=new Uint32Array(meta.vertices*(pitch/4));
+   const parents=new Uint32Array(sections.parents), normals=new Float32Array(sections.vertices);
+   const vertices=new Uint32Array(sections.vertices), indices=new Index(sections.indices);
+   // Individual uint16 ranges may start and end on odd indices.
+@@ -1035,7 +1044,7 @@
+   }
+   function resolve(p){
+     const m=p.mesh;
+-    const off=m.src/48;
++    const off=m.src/pitch;
+     for(let l=m.finest-1;l>=p.level;l--){
+       const row=m.levels[l];
+       for(let j=row.start;j<row.start+row.length;j++){
+@@ -1043,22 +1052,27 @@
+         if(!lookup[i]){
+           const dst=off+m.used;
+           lookup[i]=++m.used;
+-          const code=parents[i]||0, to=code?off+((code&0x7fffffff)>>>3):i, d=dst*12;
+-          endpoint(d,i,-1);
+-          endpoint(d+6,code&0x80000000?i:to,code&7,to);
+-          const rig=meta.meshes[m.id].rig;
+-          if(rig!=null)packed[d+9]=((rig+2*(i-off))<<3)|7;
++          if(pitch===12){
++            const d=dst*3, j=i*8;
++            packed[d]=vertices[j];packed[d+1]=vertices[j+1];packed[d+2]=vertices[j+2];
++          }else{
++            const code=parents[i]||0, to=code?off+((code&0x7fffffff)>>>3):i, d=dst*12;
++            endpoint(d,i,-1);
++            endpoint(d+6,code&0x80000000?i:to,code&7,to);
++            const rig=meta.meshes[m.id].rig;
++            if(rig!=null)packed[d+9]=((rig+2*(i-off))<<3)|7;
++          }
+         }
+         local[j]=lookup[i]-1;
+       }
+-      row.vertices=m.used*48;
++      row.vertices=m.used*pitch;
+     }
+     m.finest=p.level;
+   }
+-  const align=n=>Math.ceil(n/48)*48;
++  const align=n=>Math.ceil(n/pitch)*pitch;
+   for(const [id,m] of meta.meshes.entries()) {
+     if(m.grids)continue;
+-    const mesh=meshes[id]={id,src:m.base*48,bytes:0,need:0,levels:[],used:0,finest:m.lods.length};
++    const mesh=meshes[id]={id,src:m.base*pitch,bytes:0,need:0,levels:[],used:0,finest:m.lods.length};
+     for(const [first,n] of m.lods){
+       const entry={src:first*width,bytes:Math.ceil(n*width/4)*4,start:first,length:n,level:mesh.levels.length,mesh,first:-1,refs:[]};
+       pages.push(entry);mesh.levels.push(entry);
+@@ -1071,7 +1085,7 @@
+   });
+   const stats={backing,hostBytes,active:0,capacity:0,uploaded:0,rebuilds:0};
+   const owners=meta.residency?.map(r=>({...r,meshes:r.ids.map(id=>meshes[id]),last:-1,code:0}));
+-  const limit=Math.floor(Math.min(meta.universe?.geometryBytes??Infinity,dev.limits.maxBufferSize)/48)*48;
++  const limit=Math.floor(Math.min(meta.universe?.geometryBytes??Infinity,dev.limits.maxBufferSize)/pitch)*pitch;
+   if(owners){stats.evictions=0;stats.denied=0;}
+   let arena,end=0,idle=0;
+   function prepare(changed=true){
+@@ -1142,14 +1156,14 @@
+     if(evict)stats.evictions++;
+     if(!arena || end+extra>arena.size || shrink) {
+       const goal=Math.max(live,shrink?0:stats.capacity)*1.25;
+-      const reserve=Math.min(goal,live+4*1024*1024,stats.backing,Math.floor(dev.limits.maxBufferSize/48)*48);
+-      const size=Math.min(limit,Math.max(48,live,align(reserve)));
++      const reserve=Math.min(goal,live+4*1024*1024,stats.backing,Math.floor(dev.limits.maxBufferSize/pitch)*pitch);
++      const size=Math.min(limit,Math.max(pitch,live,align(reserve)));
+       if(size>dev.limits.maxBufferSize)throw Error('Visible geometry exceeds the GPU buffer limit');
+       const G=GPUBufferUsage, next=dev.createBuffer({size,usage:G.VERTEX|G.INDEX|G.COPY_DST,mappedAtCreation:true});
+       const dest=new Uint8Array(next.getMappedRange());
+       end=0;
+       for(const m of meshes)if(m) {
+-        m.bytes=m.need; m.base=end/48;
++        m.bytes=m.need; m.base=end/pitch;
+         if(m.bytes)dest.set(new Uint8Array(packed.buffer,m.src,m.bytes),end);
+         end+=m.bytes;
+       }
+@@ -1163,7 +1177,7 @@
+       stats.rebuilds++;stats.capacity=size;stats.uploaded+=live;
+     } else if(extra) {
+       for(const m of meshes)if(m && m.need>m.bytes) {
+-        m.base=end/48;m.bytes=m.need;
++        m.base=end/pitch;m.bytes=m.need;
+         dev.queue.writeBuffer(arena,end,packed.buffer,m.src,m.need);end+=m.need;
+       }
+       for(const p of pages)if(p.show && p.first<0){
