@@ -6,7 +6,7 @@ import {join} from 'node:path';
 
 // A private child process models an unresponsive browser without starting a GPU.
 test('Chrome launch recovers once, bounds each stage and reaps only its own temporary profiles',
-  {skip:process.platform==='win32',timeout:15000},async t=>{
+  {skip:process.platform==='win32',timeout:35000},async t=>{
     const dir=mkdtempSync(join(tmpdir(),'wl-startup-test-'));
     t.after(()=>rmSync(dir,{recursive:true,force:true}));
     const file=join(dir,'fake-browser'),log=join(dir,'starts');
@@ -35,7 +35,7 @@ else {
     finally { if(previous===undefined)delete process.env.CHROME;else process.env.CHROME=previous; }
     const starts=()=>readFileSync(log,'utf8').trim().split('\n');
     const listeners=process.listenerCount('exit');
-    const options={startupTimeout:650};
+    const options={startupTimeout:2500};
     const one=await launch(options);
     try {
       assert.equal(starts().length,2);

@@ -85,8 +85,12 @@ export function mountPresentation(stage,story){
       }
     };
     const chart=createChart(x,{onSelect:(key,row)=>{
-      send('select',{key});
-      if(n.select&&row&&row[n.select.field]!=null)send('set',{changes:{[n.select.control]:row[n.select.field]}});
+      const args={key};
+      if(n.select&&row&&row[n.select.field]!=null){
+        const k=n.select.control,v=row[n.select.field],f=spec.controls[k];
+        args.changes={[k]:typeof v==='string'&&v.trim()&&['i32','f32'].includes(f.type)?Number(v):v};
+      }
+      if(!send('select',args))chart.select(state.selected);
     },onDrill:drill});
     charts.set(n.id,chart);
     let prior;
@@ -225,6 +229,7 @@ export function mountPresentation(stage,story){
     if(c!==current)compose(c);
     const prev=state;
     state=api.state();
+    if(state.issue&&state.issue.step!==prev?.issue?.step)show(state.issue.target+' · '+state.issue.reason);
     if(state.source&&state.source.status!=='embedded'){
       setText(tag,(state.source.status==='offline'?'离线快照':'在线数据')+' · '+state.source.id+' · '+state.source.asOf);
       head.hidden=false;head.classList.add('feed');

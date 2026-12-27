@@ -52,7 +52,7 @@ nodes 是数组，每项有 id 和 kind。if 写状态路径，equals 指定可�
 |comparison|field 指定合计字段，显示基准、目标和差额。labels 可改 base、target、delta。需先创建平行分支。|
 |action|label、action 及宿主命令字段。actions 顺序执行至首次拒绝。active 加 equals 可显示选中态。动作组的每项独立提交，需要原子性的值放在同一 changes。|
 |control|control 指向参数。布尔用开关，文本用文本框，数字用滑块。min、max、step 可局部覆盖。|
-|chart|type、rows、series、unit、title。可用 fields 从合计中选指标，或用 group、measure、drill 关联层级。点击选择，双击或回车下钻。20 种映射和事件见 [图表](../CHARTS.md)。|
+|chart|type、rows、series、unit、title。可用 fields 从合计中选指标，或用 group、measure、drill 关联层级。点击选择，双击或回车下钻。可用 select:{field:"value",control:"demand"} 将值和选择同时提交，见 examples/linked。映射到 i32 或 f32 的十进制字符串只用于几何投影。20 种映射和事件见 [图表](../CHARTS.md)。|
 |list、source、image|items 和 ordered，或 label、text、url，或本地 src。链接仅在明确点击时打开。|
 
 ## 媒体、验证和迁移

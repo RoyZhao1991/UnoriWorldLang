@@ -81,9 +81,17 @@ export function checkPresentation(d,m,readFile,diags,ports){
           if(!kinds.includes(n.kind))error(key,'unknown node kind',kinds.join(', '));
           if(seen.has(n.id))error(key,'duplicate object '+n.id);
           seen.add(n.id);add(n,key,parent);
+          const obj=objects[n.id];
+          obj.writable=['visible','opacity','position','angle','scale'];
+          if(n.kind==='chart')obj.writable.push('type');
+          if(n.kind==='label'||n.kind==='text'&&!n.rich&&!n.path&&!n.flow&&!n.motion&&!n.vertical)obj.writable.push('text');
           if(n.kind==='image')n.src=picture(n.src,key);
           if(n.kind==='chart'){
             if(!charts.includes(n.type))error(key+'.type','invalid chart type',charts.join(', '));
+            if(n.select){
+              const def=controls[n.select.control];
+              if(!def||def.bind||def.readonly||typeof n.select.field!=='string')error(key+'.select','expected a writable control and a data field');
+            }
             if(!Array.isArray(n.rows)&&!n.dataset&&!n.group&&!n.fields)error(key,'chart needs rows, fields, group or dataset');
           }
           if(n.kind==='control'&&!controls[n.control])error(key,'unknown control '+n.control);

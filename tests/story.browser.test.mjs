@@ -95,3 +95,29 @@ presentation {controls:{rise:{min:0,max:30,unit:"%"}},chapters:[
   assert.equal(await act('reset',{}),'applied');assert.deepEqual(await styles(),['','','','']);
   assert.deepEqual(p.errors(),[]);await p.close();
 });
+
+test('06.04.02 + .07 one selected datum drives geometry, material, particles and text atomically',async t=>{
+  const b=await launch({width:1280,height:720,developer:false});
+  const dir=mkdtempSync(join(tmpdir(),'wl-linked-'));
+  t.after(async()=>{await b.close();rmSync(dir,{recursive:true,force:true});});
+  const html=join(dir,'index.html');
+  writeFileSync(html,webPage(compile(join(ROOT,'examples/linked/main.wl'),{portable:true,release:true})));
+  const p=await b.page(pathToFileURL(html).href);await p.ready();
+  assert.ok(await p.until("wl.io.state().outputs.height<0.84"));
+  const before=await p.ev('wl.io.state().outputs');
+  const select=async key=>{
+    const [x,y]=await p.ev(`(()=>{const b=document.querySelector('[data-key="${key}"] [data-mark=mark]').getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2]})()`);
+    await p.mouse('mousePressed',x,y,{buttons:1,button:'left',clickCount:1});
+    await p.mouse('mouseReleased',x,y,{buttons:0,button:'left',clickCount:1});
+  };
+  await select('b');
+  assert.ok(await p.until('wl.io.state().outputs.dots===88'));
+  const after=await p.ev('wl.io.state()');
+  assert.equal(after.selected,'b');assert.equal(after.values.demand,88);
+  assert.ok(after.outputs.height>before.height*2);assert.ok(after.outputs.tint[0]>before.tint[0]);
+  assert.match(await p.ev('document.querySelector("[data-id=reading]").textContent'),/88 MW/);
+  assert.equal(await p.ev(`(()=>{const {revision,branch,generation}=wl.io.state();return wl.io.command({id:'bad',source:'user',action:'select',key:'c',changes:{demand:101},units:{demand:'MW'},revision,branch,generation,expires:Date.now()+5000}).status})()`),'rejected');
+  assert.equal(await p.ev('wl.io.state().selected'),'b');
+  await select('c');assert.ok(await p.until('wl.io.state().outputs.dots===59'));
+  assert.deepEqual(p.errors(),[]);await p.close();
+});

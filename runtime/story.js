@@ -17,7 +17,7 @@ export function createStory(spec,{io,ledger,bridge,validate}){
   for(const c of chapters)start.push(start.at(-1)+c.duration);
   let generation=1,revision=0,serial=0,step=0,elapsed=0,sim=0,chapter=0,paused=!spec.autoplay,speed=1;
   let values={},filter={},focus=null,selected=null,branch='main',baseline,overrides={},lastStep=0;
-  let aspect=16/9,blocked=false,alive=true,observer=null;
+  let aspect=16/9,blocked=false,alive=true,observer=null,issue=null;
   const playing=()=>!paused&&!blocked;
   const clock=()=>({index:chapter,elapsed,time:start[chapter]+elapsed,simulation:sim,progress:elapsed/chapters[chapter].duration,paused:!playing(),aspect});
   const props=()=>({...io.inputs(),...clone(values),...ledger?.params});
@@ -95,7 +95,7 @@ export function createStory(spec,{io,ledger,bridge,validate}){
     if(!c||!Number.isFinite(at)||at<0||at>c.duration)fail('RANGE','Invalid chapter time');
     const batch=Object.fromEntries(entries(c.set??{}).filter(([k])=>!claims.has(k)));
     apply(batch,'auto');
-    chapter=i;elapsed=at;blocked=false;selected=null;focus=c.focus??null;
+    chapter=i;elapsed=at;blocked=false;selected=null;focus=c.focus??null;issue=null;
     if(!automatic)io.seekStory(start[i]+at);
     if(c.clearFilter)filter={};
     log('enter',c.id);sync();
@@ -109,16 +109,27 @@ export function createStory(spec,{io,ledger,bridge,validate}){
       const c=chapters[chapter],old=elapsed;
       const delta=Math.min(remaining,c.duration-elapsed);
       remaining-=delta;elapsed+=delta;
-      for(const cue of c.cues??[])if(cue.at>old&&cue.at<=elapsed){
-        if(cue.set)apply(Object.fromEntries(entries(cue.set).filter(([k])=>!claims.has(k))),'auto');
-        log('cue',cue.id);revision++;
+      let target;
+      try{
+        for(const cue of c.cues??[])if(cue.at>old&&cue.at<=elapsed){
+          target=cue.id;
+          if(cue.set)apply(Object.fromEntries(entries(cue.set).filter(([k])=>!claims.has(k))),'auto');
+          log('cue',cue.id);revision++;
+        }
+        if(elapsed<c.duration-1e-9)break;
+        elapsed=c.duration;revision++;
+        if(c.wait){blocked=true;break;}
+        const jump=c.when&&props()[c.when.control]===c.when.equals?c.when.then:c.next;
+        if(!jump&&!spec.loop&&chapter===names.length-1){paused=true;break;}
+        const next=jump?index(jump):(chapter+1)%names.length;
+        target=names[next];enter(next,0,true);
+      }catch(e){
+        // A live dataset can invalidate a once-valid automation. Do not
+        // terminate the canvas or re-apply an already consumed cue.
+        paused=true;revision++;
+        issue={target,step,code:e.code??'AUTO',reason:e.message};
+        log('rejected',target);break;
       }
-      if(elapsed<c.duration-1e-9)break;
-      elapsed=c.duration;revision++;
-      if(c.wait){blocked=true;break;}
-      const jump=c.when&&props()[c.when.control]===c.when.equals?c.when.then:c.next;
-      if(!jump&&!spec.loop&&chapter===names.length-1){paused=true;break;}
-      enter(jump?index(jump):(chapter+1)%names.length,0,true);
     }
     io.advance(dt,before-remaining);
     if(before>0&&elapsed<before)io.seekStory(start[chapter]+elapsed);
@@ -126,7 +137,7 @@ export function createStory(spec,{io,ledger,bridge,validate}){
   }
   function capture(){
     return {version:1,branch,chapter,elapsed,sim,speed,paused,blocked,step,baseline,
-      view:clone({values,focus,selected,filter,overrides,events}),data:ledger?.snapshot(),inputs:io.save(),machine:bridge?.save()};
+      view:clone({values,focus,selected,filter,overrides,events,issue}),data:ledger?.snapshot(),inputs:io.save(),machine:bridge?.save()};
   }
   function load(s,target=s.branch){
     if(s.version!==1)fail('VERSION','Incompatible snapshot');
@@ -138,7 +149,7 @@ export function createStory(spec,{io,ledger,bridge,validate}){
     bridge?.restore(s.machine);
     io.restore(s.inputs);claims.clear();grants.clear();
     ({chapter,elapsed,sim,speed,paused,blocked,step}=s);
-    ({values,focus,selected,filter,overrides}=v);
+    ({values,focus,selected,filter,overrides,issue}=v);
     events.splice(0,events.length,...v.events);
     extension?.reset();baseline=s.baseline;branch=target;generation++;sync();
   }
@@ -154,7 +165,7 @@ export function createStory(spec,{io,ledger,bridge,validate}){
     load(state);
   }
   const state=()=>({version:spec.version??1,protocol:1,revision,generation,branch,step,chapter:names[chapter],...clock(),speed,blocked,
-    selected,focus,filter:{...filter},values:props(),outputs:io.api.read(),owners:owners(),overrides:clone(overrides),
+    selected,focus,filter:{...filter},values:props(),outputs:io.api.read(),owners:owners(),overrides:clone(overrides),issue:clone(issue),
     marks:[...marks.keys()],branches:[branch,...branches.keys()],grants:[...grants],
     tracks:Object.fromEntries([...trackControls].map(k=>[k,io.api.status(k).track])),
     source:ledger?.source,dataVersion:ledger?.version,totals:ledger?.totals(filter),
@@ -183,7 +194,7 @@ export function createStory(spec,{io,ledger,bridge,validate}){
       case 'pause':paused=true;break;
       case 'resume':
         if(blocked||elapsed>=chapters[chapter].duration)enter(nextChapter(chapters[chapter]));
-        paused=false;break;
+        paused=false;issue=null;break;
       case 'next':enter(nextChapter(chapters[chapter]));break;
       case 'back':enter((chapter+names.length-1)%names.length);break;
       case 'jump':enter(index(key),m.at??0);break;
@@ -216,13 +227,14 @@ export function createStory(spec,{io,ledger,bridge,validate}){
       case 'focus':setFocus(key);break;
       case 'select':
         if(key!==null&&(typeof key!=='string'||key.length>256))fail('OBJECT','Invalid selection');
+        if(changes)apply(changes,source,units);
         selected=key;break;
       case 'object':{
         if(!valid(key)||!objects[key])fail('OBJECT','Unknown object '+key);
         if(!changes||typeof changes!=='object')fail('TYPE','Object changes missing');
         const fields={visible:'bool',opacity:'f32',position:'vec2',angle:'f32',scale:'f32',text:'text',type:'text'};
         for(const [k,v] of entries(changes)){
-          if(!own(fields,k))fail('FIELD','Unsupported object property '+k);
+          if(!own(fields,k)||!objects[key].writable?.includes(k))fail('FIELD','Unsupported property '+key+'.'+k+'; check writable and controls');
           if(k==='type'&&(!spec.chartTypes?.includes(v)||objects[key].kind!=='chart'))fail('FIELD','Unsupported chart');
           validate(k,{type:fields[k],...k==='opacity'?{min:0,max:1}:k==='scale'?{min:0.001,max:100}:{}},v);
         }

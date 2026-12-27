@@ -101,3 +101,22 @@ test('review: immutable reset point, removal and replacement reconcile data sele
  assert.equal(send('update',{data:{rows:rows.filter(r=>r.id!=='EA')}}).status,'applied');
  assert.equal(api.state().selected,null);
 });
+test('failed live cue pauses only narration, preserves current data and can resume',()=>{
+ const raw=JSON.parse(readFileSync(resolve(ROOT,'examples/annual/ledger.json')));
+ raw.formulas.risk={expr:['ratio','revenue','profit'],scale:4,aggregate:'formula',zero:'error'};
+ const spec={ledger:raw,autoplay:true,chapters:[{id:'opening',title:'Cue',duration:4,cues:[{id:'adjust',at:0.05,set:{rise:'20'}}]}]};
+ const {story,step}=headless(compile(mem,src('presentation '+JSON.stringify(spec))));
+ const {api,send}=story;
+ assert.equal(send('update',{data:{patch:[{id:'EA',revenue:'360'}]}}).status,'applied');
+ step(10);const s=api.state();
+ assert.equal(s.issue.target,'adjust');assert.equal(s.issue.code,'ZERO');assert.equal(s.paused,true);
+ assert.equal(s.values.rise,'0');assert.equal(s.totals.profit,'360');
+ assert.equal(send('resume').status,'applied');step(12);
+ assert.equal(api.state().issue,null);assert.ok(api.state().time>s.time);assert.equal(api.events().filter(e=>e.type==='rejected').length,1);
+});
+test('object mutation targets only actual writable properties',()=>{
+ const {story:{send,api}}=headless(compile(file));
+ const s=api.state();
+ assert.equal(send('object',{key:'camera',changes:{opacity:1}}).code,'FIELD');
+ assert.equal(send('object',{key:'distribution',changes:{text:'bad'}}).code,'FIELD');assert.deepEqual(api.state(),s);
+});
