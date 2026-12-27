@@ -5,7 +5,7 @@ export function worldOptions(d,diags) {
   const o=d.value;
   if(!o||typeof o!=='object'||Array.isArray(o)||d.file){ fail('','expects an inline record');return {}; }
   const rules={
-    cinema:{lights:'string',lightCount:'string',gamut:'string',curve:'string',headroom:[1,16],rayTriangles:[0,131072],rayMaterials:'boolean',rayMedia:'boolean',rayEnvironment:'boolean',
+    cinema:{lights:'string',lightCount:'string',gamut:'string',curve:'string',headroom:[1,16],rayTriangles:[0,131072],rayMaterials:'boolean',rayCloud:'boolean',rayMedia:'boolean',rayEnvironment:'boolean',
       reflectionBounces:{maxCount:8,materialsFrom:2},reflectionLayers:{maxCount:16,materialsFrom:1},
       reflectionBranches:{maxCount:128},rayMediumDepth:{maxCount:8},rayOverlap:'boolean',rayOriginSolids:{maxCount:32},
       rayScatterSteps:{maxCount:32},rayRoughSamples:{minCount:2,maxCount:64},
@@ -55,6 +55,8 @@ export function worldOptions(d,diags) {
     fail('rayOverlap','requires rayMediumDepth in 2..8');
   if(d.k==='cinema'&&o.rayEnvironment===true&&(!Object.hasOwn(o,'rayMaterials')||o.rayMaterials===false))
     fail('rayEnvironment','requires rayMaterials:true and positive rayTriangles');
+  if(d.k==='cinema'&&o.rayCloud===true&&o.rayMaterials!==true)
+    fail('rayCloud','requires rayMaterials:true and a cloud declaration');
   if(o.rayMaterials&&o.rayTriangles===0)fail('rayTriangles','must be positive with rayMaterials');
   if(o.gamut&&!['srgb','display-p3'].includes(o.gamut))fail('gamut','expects srgb or display-p3');
   if(o.curve&&!['aces','linear','reinhard'].includes(o.curve))fail('curve','expects aces, linear or reinhard');

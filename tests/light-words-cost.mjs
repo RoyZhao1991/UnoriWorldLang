@@ -12,7 +12,45 @@ import {digest,openPages} from './scatter-beam.mjs';
 import {stats,replay} from './beam-cost.mjs';
 import {replaceShader} from './mirror-archive.mjs';
 
-export function wordBuild(mode){
+import {releaseShader} from '../src/release.mjs';
+
+// Reconstruct only the previously shipped loop in the archived WGSL.
+// Keep the current source, other shader functions and all executable
+// Wasm sections. The historical page digests must still match.
+export function priorParticle(c){
+  const loop=`  let count=u32(Q.flags.z);
+  let words=(count+31u)/32u;
+  var cells=vec3u(0u);
+  if(count>32u){
+    let pos=(x-extra.origin.xyz)*extra.scale.xyz;
+    cells=(vec3u(clamp(pos,vec3f(0.),vec3f(31.)))+vec3u(0u,32u,64u))*words;
+  }
+  var pending=0u;
+  for(var w=0u;w<words;w++){
+    if(words>8u){
+      let next=rayWord(cells,words,w,&pending);
+      w=next&0x7fffffffu;
+      if((next&0x80000000u)!=0u){continue;}
+    }
+    var mask=0xffffffffu>>(32u-min(32u,count-w*32u));
+    if(count>32u){mask=extra.bits[cells.x+w]&extra.bits[cells.y+w]&extra.bits[cells.z+w];}
+    while(mask!=0u){
+      let i=w*32u+firstTrailingBit(mask);
+      mask=mask&(mask-1u);
+      light+=moteLamp(extra.items[i],32u,x,d,k,Q.light.z);
+    }
+  }
+`;
+  return replaceShader(c,s=>{
+    const entry=s.indexOf('fn rayParticle(');
+    const start=s.indexOf(c.release?'let count=u32(Q.flags.z);':'  let count=u32(Q.flags.z);',entry);
+    const end=s.indexOf(c.release?'return s.glow_+s.albedo_*light;':'  return s.glow_+s.albedo_*light;',start);
+    assert.ok(entry>=0&&start>entry&&end>start&&s.slice(start,end).includes('if(words<=8u)'));
+    return s.slice(0,start)+(c.release?releaseShader(loop):loop)+s.slice(end);
+  });
+}
+
+export function wordBuild(mode,split=false){
   let source=readFileSync(join(ROOT,'acceptance/07/mirror-particle-table.wl'),'utf8');
   assert.ok(['sparse','busy','near'].includes(mode));
   if(mode==='busy'){
@@ -24,9 +62,15 @@ export function wordBuild(mode){
   }
   if(mode==='near')source=source.replace('count:i32=4096','count:i32=64');
   const start=performance.now();
-  const indexed=compile(mem,{...src(source),portable:true,verify:validate});
+  const proposed=compile(mem,{...src(source),portable:true,verify:validate});
   const compileMs=performance.now()-start;
-  assert.ok(indexed.proof.ok&&indexed.meta.rayLightWords);
+  assert.ok(proposed.proof.ok&&proposed.meta.rayLightWords);
+  const indexed=priorParticle(proposed);
+  if(split){
+    const pages={indexed:webPage(indexed),proposed:webPage(proposed)};
+    const info={source:digest(source),proposed:digest(pages.proposed),indexed:digest(pages.indexed)};
+    return {pages,info,compileMs};
+  }
   const flat=replaceShader(indexed,s=>s
     .replace('var pending=0u;\n  for(var w=','for(var w=')
     .replace(/    if\(words>8u\)\{\n      let next=rayWord\([\s\S]*?\n    \}\n    var mask=/,'    var mask='));
@@ -38,8 +82,9 @@ export function wordBuild(mode){
   return {pages,compileMs,info};
 }
 
-export function schedule(mode,height,round){
-  const [a,b]=round===1?['flat','indexed']:['indexed','flat'];
+export function schedule(mode,height,round,split=false){
+  const variant=split?'proposed':'flat';
+  const [a,b]=round===1?[variant,'indexed']:['indexed',variant];
   assert.ok([180,720,1080,2160].includes(height)&&[1,2].includes(round));
   return {mode,height,width:height*16/9,round,order:[a,b,b,a],warmup:8,frames:32};
 }
@@ -68,7 +113,7 @@ async function batch({width,height,mode,warmup,frames},n){
 }
 
 export async function measure(config){
-  const {pages,info,compileMs}=wordBuild(config.mode);
+  const {pages,info,compileMs}=wordBuild(config.mode,config.order.includes('proposed'));
   const runs=[],{width,height}=config;
   await openPages(width,pages,async open=>{
     for(const [i,key] of config.order.entries()){
@@ -92,6 +137,7 @@ export async function measure(config){
 
 export function wordSummary(reports){
   const {runs:[first],info,config:c}=reports[0],result={};
+  const split=c.order.includes('proposed');
   const lights={sparse:4096,near:64,busy:512}[c.mode];
   assert.equal(first.shots.length,3);
   for(const field of ['rgba','hdr']){
@@ -99,7 +145,7 @@ export function wordSummary(reports){
     assert.equal(new Set(first.shots.map(s=>s[field])).size,3);
   }
   for(const r of reports){
-    assert.deepEqual(r.config,schedule(c.mode,c.height,r.config.round));
+    assert.deepEqual(r.config,schedule(c.mode,c.height,r.config.round,split));
     assert.deepEqual(r.info,info);
     assert.ok(r.compileMs>0);
     assert.deepEqual(r.runs.map(x=>x.key),r.config.order);
@@ -115,7 +161,7 @@ export function wordSummary(reports){
       }
     }
   }
-  for(const k of ['flat','indexed']){
+  for(const k of [split?'proposed':'flat','indexed']){
     const gs=reports.flatMap(r=>r.runs.filter(x=>x.key===k).flatMap(x=>x.groups));
     const rows=n=>gs.filter(g=>g.n===n).flatMap(g=>g.rows);
     const one=rows(1),batch=rows(8),bytes=gs[0].bytes;
@@ -125,12 +171,13 @@ export function wordSummary(reports){
       overBudget:one.filter(r=>r[1]>1000/60).length,
       batch:stats(batch.map(r=>r[1]/8)),fps:8000*batch.length/batch.reduce((a,b)=>a+b[1],0)};
   }
-  assert.equal(result.indexed.bytes-result.flat.bytes,1536);
+  if(split)assert.equal(result.indexed.bytes,result.proposed.bytes);
+  else assert.equal(result.indexed.bytes-result.flat.bytes,1536);
   return result;
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
-  const data=await measure(schedule(process.argv[2],+process.argv[3],+process.argv[4]));
+  const data=await measure(schedule(process.argv[2],+process.argv[3],+process.argv[4],process.argv[5]==='split'));
   console.log(JSON.stringify(data,null,2));
   wordSummary([data]);
 }

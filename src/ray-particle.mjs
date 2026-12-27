@@ -9,7 +9,45 @@ export function particleLighting(cinema,media,spots,indexed){
     : 'vec3f(select(1.,0.,rayHit(start,l,limit,true).w>0.))';
   // The extra light table lives in a world grid, independent of screen
   // tiles. Preserve its separate shadow-strength control.
-  const extras=table?`
+  // For a dynamic table decide once, before walking the masks. Keep
+  // unscaled cell IDs to address both strides without division. The
+  // compact path never reads summaries after a shrink to 256 lights.
+  const accumulate=depth=>{
+    const pad=' '.repeat(depth);
+    return `${pad}while(mask!=0u){
+${pad}  let i=w*32u+firstTrailingBit(mask);
+${pad}  mask=mask&(mask-1u);
+${pad}  light+=moteLamp(extra.items[i],32u,x,d,k,Q.light.z);
+${pad}}`;
+  };
+  const extras=!table?'':indexed?`
+  let count=u32(Q.flags.z);
+  let words=(count+31u)/32u;
+  var cell=vec3u(0u);
+  if(count>32u){
+    let pos=(x-extra.origin.xyz)*extra.scale.xyz;
+    cell=vec3u(clamp(pos,vec3f(0.),vec3f(31.)))+vec3u(0u,32u,64u);
+  }
+  let cells=cell*words;
+  if(words<=8u){
+    for(var w=0u;w<words;w++){
+      var mask=0xffffffffu>>(32u-min(32u,count-w*32u));
+      if(count>32u){mask=extra.bits[cells.x+w]&extra.bits[cells.y+w]&extra.bits[cells.z+w];}
+${accumulate(6)}
+    }
+  }else{
+    let groups=(words+31u)>>5u;
+    let top=vec3u(96u*words)+cell*groups;
+    for(var g=0u;g<groups;g++){
+      var pending=extra.bits[top.x+g]&extra.bits[top.y+g]&extra.bits[top.z+g];
+      while(pending!=0u){
+        let w=(g<<5u)+firstTrailingBit(pending);
+        pending=pending&(pending-1u);
+        var mask=extra.bits[cells.x+w]&extra.bits[cells.y+w]&extra.bits[cells.z+w];
+${accumulate(8)}
+      }
+    }
+  }`:`
   let count=u32(Q.flags.z);
   let words=(count+31u)/32u;
   var cells=vec3u(0u);
@@ -17,20 +55,11 @@ export function particleLighting(cinema,media,spots,indexed){
     let pos=(x-extra.origin.xyz)*extra.scale.xyz;
     cells=(vec3u(clamp(pos,vec3f(0.),vec3f(31.)))+vec3u(0u,32u,64u))*words;
   }
-  ${indexed?'var pending=0u;\n  ':''}for(var w=0u;w<words;w++){
-    ${indexed?`if(words>8u){
-      let next=rayWord(cells,words,w,&pending);
-      w=next&0x7fffffffu;
-      if((next&0x80000000u)!=0u){continue;}
-    }
-    `:''}var mask=0xffffffffu>>(32u-min(32u,count-w*32u));
+  for(var w=0u;w<words;w++){
+    var mask=0xffffffffu>>(32u-min(32u,count-w*32u));
     if(count>32u){mask=extra.bits[cells.x+w]&extra.bits[cells.y+w]&extra.bits[cells.z+w];}
-    while(mask!=0u){
-      let i=w*32u+firstTrailingBit(mask);
-      mask=mask&(mask-1u);
-      light+=moteLamp(extra.items[i],32u,x,d,k,Q.light.z);
-    }
-  }`:'';
+${accumulate(4)}
+  }`;
   return `
 fn moteVisibility(x:vec3f,l:vec3f,distance:f32)->vec3f{
   if(distance<=.0002){return vec3f(1.);}

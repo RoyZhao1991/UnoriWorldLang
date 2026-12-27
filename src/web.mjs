@@ -40,6 +40,7 @@ export function webPage({ wasm, meta, streaming, notices, report, release = fals
   if (!vectorOnly) {
     scripts[scripts.length-1]=scripts.at(-1).replace("import {openDevice} from './device.js';",'');
     scripts[scripts.length-1]=scripts.at(-1).replace("import {createCinema} from './cinema.js';",()=>meta.cinema?runtime('cinema.js'):'');
+    scripts[scripts.length-1]=scripts.at(-1).replace("import {cloudTree,cloudBuilder} from './ray-cloud.js';\n",()=>meta.cinema?.rayCloud?runtime('ray-cloud.js'):'');
     scripts[scripts.length-1]=scripts.at(-1).replace("import {topologyCache} from './ray-geometry.js';",'');
     scripts[scripts.length-1]=scripts.at(-1).replace("import {rayDeformer} from './ray-deform.js';",()=>meta.rayDeform?runtime('ray-deform.js'):'');
     scripts[scripts.length-1]=scripts.at(-1).replace("import {instanceRays} from './ray-geometry.js';",()=>meta.layout.ray_colors?runtime('ray-geometry.js'):'');
@@ -99,7 +100,7 @@ programBytes.catch(()=>{});`;
   // Multi-segment and layered programs already project shared endpoints.
   const seam=watertightRays&&meta.layout.ray_colors&&!meta.cinema?.reflectionLayers&&!(meta.cinema?.reflectionBounces>1);
   for(const [tag,keep] of Object.entries({rough,reuse:rough,origin:meta.cinema?.rayOriginSolids,seam,
-    projection:slabs,cellviews,cellmotion,vertexcells,raylabels:meta.rayImages?.labels,lightwords:meta.rayLightWords,raydust:meta.rayParticle,raycells:meta.rayCells,rayfields:meta.rayFields||meta.rayDeform?.fields,gridmotion,fieldstats:meta.fields&&meta.universe})){
+    projection:slabs,cloudrays:meta.cinema?.rayCloud,cellviews,cellmotion,vertexcells,raylabels:meta.rayImages?.labels,lightwords:meta.rayLightWords,raydust:meta.rayParticle,raycells:meta.rayCells,rayfields:meta.rayFields||meta.rayDeform?.fields,gridmotion,fieldstats:meta.fields&&meta.universe})){
     const mark='\\/\\*'+tag+':';
     const end='\\*\\/';
     code=keep?code.replace(new RegExp(mark+'(?:start|end)'+end,'g'),''):

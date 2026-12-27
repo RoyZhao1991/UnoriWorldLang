@@ -1,5 +1,7 @@
 # UnoriWorldLang 使用手册 · 从任务找到零件
 
+**反射 GPU 点云**　在主文件声明 `cloud`，设置 `cinema {reflection:1.0,rayMaterials:true,rayCloud:true}`，用有索引网格的镜面接收反射。把空间邻近的点放在连续槽位可减少次级光线检测，普通透明混合需要保留绘制顺序。运行 `node wl.mjs catalog 点云反射` 或查看[镜中点云](../acceptance/07/mirror-cloud.wl)和[《潮汐》](../examples/orbits/main.wl)。
+
 **定位类型错误**　`node wl.mjs check main.wl --json` 对向量和 `f32` 的加减法错误 `E0217` 给出标量所在范围和 `suggestion`。行列从 1 开始，结束位置不包含在范围中。先核对源码片段与 `suggestion.original` 相同。若想对每个分量加减同一个数，可用 `suggestion.replacement` 替换这一段，再运行检查。例如 `c+belt*mist*0.16` 中 `c` 为 `vec3` 时，建议替换右侧为 `vec3(belt*mist*0.16)`。编译器保留原文件和显式转换规则。
 
 创作分章节演示时，先读 [创作 Skill](../.agents/skills/worldlang-story/SKILL.md) 和 [演示参考](story/API.md)。公开端口见 [宿主协议](story/HOST.md)。先用 catalog 确认签名，再用 refs 确定局部影响，check 与 contract 验证修复，web --release --verify --gpu-check 交付离线 HTML。纯矢量作品无需 WebGPU。

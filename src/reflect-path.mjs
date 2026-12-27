@@ -12,7 +12,8 @@ export function reflectionPath(cinema,materials,roots,gradients,media,lazy,solid
   const volumes=solids.length!==0;
   const seeded=volumes&&cinema.rayOriginSolids;
   const bounces=cinema.reflectionBounces??1,layers=cinema.reflectionLayers??0;
-  if(bounces===1&&!layers)return '';
+  const cloud=!!cinema.rayCloud;
+  if(bounces===1&&!layers&&!cloud)return '';
   const rough=cinema.rayRoughSamples;
 
   const sky=media&&cinema.rayEnvironment;
@@ -27,7 +28,7 @@ export function reflectionPath(cinema,materials,roots,gradients,media,lazy,solid
   const contact=media&&sheets.some(id=>!materials[id].medium)&&
     sheets.some(id=>materials[id].medium&&!solids.includes(id));
   const nested=(volumes||rough&&media)?volumeSteps(cinema,gradients,volumes&&cinema.rayOverlap,seeded,scatter,contact):null;
-  const tree=!nested&&media&&cinema.reflectionBranches?branchSteps(cinema.reflectionBranches,bounces,gradients,cinema.rayEnvironment):null;
+  const tree=!nested&&media&&cinema.reflectionBranches?branchSteps(cinema.reflectionBranches,bounces,gradients,cinema.rayEnvironment,cloud):null;
   const split=media&&bounces>1&&!tree&&!nested;
   const mode=m=>(m.medium?2:0)+(m.twoSided?2:1);
   const classify=layers?`
@@ -69,12 +70,12 @@ fn rayResponse(s:S_core_Surface,n:vec3f,d:vec3f)->vec3f{
   // The original sheet model without an explicit branching budget keeps
   // the stack-free path. Its reflected child cannot split again.
   const trace=child=>{
-    const steps=nested??(media?mediumSteps(gradients,child?0:bounces,tree,sky,contact):{});
-    const signature=child?'rayRebound(origin:vec3f,direction:vec3f,start:u32,skip:u32)':
+    const steps=nested??(media?mediumSteps(gradients,child?0:bounces,tree,sky,contact,cloud):{});
+    const signature=child?'rayRebound(origin:vec3f,direction:vec3f,start:u32,skip:u32'+(cloud?',childEye:CloudLens':'')+')':
       (masked&&!single?'reflectedRank':rough?'reflectedSample':'reflectedPath')+'(origin:vec3f,direction:vec3f,original:vec3f)';
     return `fn ${signature}->vec4f{
   var p=origin;
-  var d=direction;
+  var d=direction;${cloud?(child?' var lens=childEye;':' var lens=cloudFirst;'):''}
   var sum=vec3f(0.0);${single?' var resolved=vec3f(0.); var covered=0u;':''}
   var scale=vec3f(1.0);
   var fallback=${child?'vec3f(0.)':'original'};
@@ -89,7 +90,13 @@ fn rayResponse(s:S_core_Surface,n:vec3f,d:vec3f)->vec3f{
   for(var i=0u;i<${bounces*((media?2:1)*layers+1)}u;i++){
     ${rough?`var h=rayFirst;
     if(i!=0u||${nested?.branching?'leaf!=0u||':''}h.x<0.){h=${query};}`:`let h=${query};`}
-    ${contact?`let eps=0.000000954*max(1.,max(exitAt,max(abs(p.x),max(abs(p.y),abs(p.z)))));
+    ${cloud?`var cloudStop=select(1e12,h.w,h.w>0.);${media?'if(exitAt>0.){cloudStop=min(cloudStop,exitAt);}':''}
+    let fogHit=cloudSegment(p,d,${layers?'after':'.0001'},cloudStop,lens${media?',loss,travelled':''});
+    if(fogHit.w>=0.){
+      sum+=scale*fogHit.rgb;
+      scale*=fogHit.w;
+    }
+    `:''}${contact?`let eps=0.000000954*max(1.,max(exitAt,max(abs(p.x),max(abs(p.y),abs(p.z)))));
     let atExit=exitAt>0.&&h.w>0.&&abs(h.w-exitAt)<=eps;
     `:''}${steps.advance??''}
     if(h.w<=0.0){
@@ -97,7 +104,7 @@ fn rayResponse(s:S_core_Surface,n:vec3f,d:vec3f)->vec3f{
         // A finite slab has already resumed its exterior direction.
         // An unbounded absorbing channel has zero transmission at infinity.
         fallback=select(env(probe_uv(d),0.)*F[8].w,vec3f(0.),loss>vec3f(0.));
-      }else `:''}if(i==0u${tree||nested?.branching?'&&leaf==0u':''}){return vec4f(0.0);}
+      }else `:''}if(i==0u${cloud?'&&fogHit.w<0.':''}${tree||nested?.branching?'&&leaf==0u':''}){return vec4f(0.0);}
       break;
     }
     let x=p+h.w*d;
@@ -157,6 +164,7 @@ fn rayResponse(s:S_core_Surface,n:vec3f,d:vec3f)->vec3f{
       scale*=visibility;
       if(visibility<=0.){break;}
     }
+    `:''}${cloud?`lens=cloudFold(lens,${rough?'mirrorNormal':'a.normal'},lens.depth+dot(lens.z,d)*(h.w+.0002));
     `:''}d=reflect(d,${rough?'mirrorNormal':'a.normal'});
     p=x+d*.0002;
     ${gradients?`rayTravel+=h.w+.0002;
@@ -177,5 +185,5 @@ fn rayResponse(s:S_core_Surface,n:vec3f,d:vec3f)->vec3f{
 `;
   };
   const locate=media?originWGSL(cinema.rayOriginSolids,solids,cinema.rayMediumDepth,gradients,scatter):'';
-  return (rough?roughWGSL(rough):'')+classify+locate+response+(nested?.fields??tree?.fields??'')+(split?trace(true):'')+trace(false)+(rough?roughPath(rough,gradients,media,layers,seeded):'');
+  return (rough?roughWGSL(rough):'')+classify+locate+response+(nested?.fields??tree?.fields??'')+(split?trace(true):'')+trace(false)+(rough?roughPath(rough,gradients,media,layers,seeded,cloud):'');
 }

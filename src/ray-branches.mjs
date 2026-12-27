@@ -2,7 +2,7 @@
 // inside a glass pane. It never needs the outgoing hit interval of its
 // parent. Each push consumes one reflection segment, giving a static bound
 // on local storage even when many siblings are allowed across a pixel.
-export function branchSteps(limit,bounces,gradients,sky){
+export function branchSteps(limit,bounces,gradients,sky,cloud){
   const capacity=Math.min(limit,bounces-1);
   const fields=`
 struct RayContinuation {
@@ -10,7 +10,7 @@ struct RayContinuation {
   direction:vec3f, segment:u32,
   incident:vec3f, previous:u32,
   loss:vec3f, sheets:u32,
-  scale:vec3f, fallback:vec3f,
+  scale:vec3f, fallback:vec3f,${cloud?' lens:CloudLens,':''}
   ${gradients?`exitNormal:vec3f, travel:f32,
   incomingX:vec3f, incomingY:vec3f, spreadX:vec3f, spreadY:vec3f,
   shiftX:vec3f, shiftY:vec3f,`:''}
@@ -25,16 +25,16 @@ struct RayContinuation {
   for(var leaf=0u;leaf<=${limit}u;leaf++){
   if(any(scale>vec3f(0.))){`;
   const prepare=`
-      let reflectWeight=scale*(m.reflectance*Q.light.y);
+      let reflectWeight=scale*(m.reflectance*Q.light.y);${cloud?'let incidentLens=lens;':''}
       ${gradients?'let entryX=rayShiftX;let entryY=rayShiftY;':''}`;
   const launch=`
       if(remaining>0u&&segment<${bounces}u&&any(reflectWeight>vec3f(0.))){
-        suspended[pending]=RayContinuation(p,exitAt,d,segment,outside,previous,loss,sheets,scale,fallback${gradients?`,
+        suspended[pending]=RayContinuation(p,exitAt,d,segment,outside,previous,loss,sheets,scale,fallback${cloud?',lens':''}${gradients?`,
           exitNormal,rayTravel,oldX,oldY,raySpreadX,raySpreadY,rayShiftX,rayShiftY`:''});
         pending++;
         remaining--;
         segment++;
-        d=reflect(outside,m.n);
+        ${cloud?'lens=cloudFold(incidentLens,m.n,incidentLens.depth+dot(incidentLens.z,outside)*(h.w+.0002));':''}d=reflect(outside,m.n);
         p=x+d*.0002;
         scale=reflectWeight;
         fallback=vec3f(0.);
@@ -54,7 +54,7 @@ struct RayContinuation {
   p=resume.position;d=resume.direction;
   previous=resume.previous;segment=resume.segment;sheets=resume.sheets;
   outside=resume.incident;loss=resume.loss;exitAt=resume.stop;
-  scale=resume.scale;fallback=resume.fallback;
+  scale=resume.scale;fallback=resume.fallback;${cloud?'lens=resume.lens;':''}
   after=.0001;travelled=0.;
   ${sky?'throughGlass=true;':''}
   ${gradients?`exitNormal=resume.exitNormal;rayTravel=resume.travel;

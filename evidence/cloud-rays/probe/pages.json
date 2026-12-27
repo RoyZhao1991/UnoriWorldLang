@@ -1,0 +1,65 @@
+{
+  "label": "镜中点云",
+  "width": 1280,
+  "height": 720,
+  "htmlSHA256": "774d885fb57eb8abdee7671ba6d4e0a9bd32321efadc2084908eaded896e403f",
+  "sourceSHA256": "f8942bd12378e11f3df07212ab3003f4400c6619c305a9d1cb976fcace873ac9",
+  "sourceBytes": 2862,
+  "wasmFileBytes": 88591,
+  "previewSHA256": "7e9c4940ce2c0e2783f703481ca56e633f5343ceb0b5657638ebef30720f9da7",
+  "before": "7b5555e86d494da8937fe00ca527581ab62c09dd165e25c6f3b67c8d59c335cd",
+  "interactions": [
+    {
+      "action": "ArrowRight",
+      "undo": "ArrowLeft",
+      "changed": 29093,
+      "residual": 0,
+      "after": "dfea4e837c9a62bc090d8d131db73b065b849324db26939f8abe3c3efb043223",
+      "restored": "7b5555e86d494da8937fe00ca527581ab62c09dd165e25c6f3b67c8d59c335cd"
+    },
+    {
+      "action": "ArrowLeft",
+      "undo": "ArrowRight",
+      "changed": 29077,
+      "residual": 0,
+      "after": "d07010c0d88f38e5ebe3ca057bdb57339f4f2685a014239826035fa66b895b2c",
+      "restored": "7b5555e86d494da8937fe00ca527581ab62c09dd165e25c6f3b67c8d59c335cd"
+    },
+    {
+      "action": "Space",
+      "undo": "Space",
+      "changed": 28634,
+      "residual": 0,
+      "after": "06e9fee431d30196dc3dd4e79e0bd12920045b342def9789d9c920c1c40236c3",
+      "restored": "7b5555e86d494da8937fe00ca527581ab62c09dd165e25c6f3b67c8d59c335cd"
+    },
+    {
+      "action": "KeyC",
+      "undo": "KeyC",
+      "changed": 13502,
+      "residual": 0,
+      "after": "1ddc118e1a5eddd2e3466a61a8536128384092674559ccb3aa504fc49f4489f2",
+      "restored": "7b5555e86d494da8937fe00ca527581ab62c09dd165e25c6f3b67c8d59c335cd"
+    },
+    {
+      "action": "KeyB",
+      "undo": "KeyB",
+      "changed": 921600,
+      "residual": 0,
+      "after": "3f9c04e6828cdaed8291a27d4dc80fc9c45ed7a0496409f68c271c60ed5f06d7",
+      "restored": "7b5555e86d494da8937fe00ca527581ab62c09dd165e25c6f3b67c8d59c335cd"
+    },
+    {
+      "action": "KeyD",
+      "undo": "KeyD",
+      "changed": 15120,
+      "residual": 0,
+      "after": "658d98baf628c0ad8f1c09674cf3f641fb84b66275a83cb668d58d2368eb1df2",
+      "restored": "7b5555e86d494da8937fe00ca527581ab62c09dd165e25c6f3b67c8d59c335cd"
+    }
+  ],
+  "local": true,
+  "offline": true,
+  "hidden": true,
+  "release": true
+}

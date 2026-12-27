@@ -1,0 +1,11 @@
+{
+  "lines": 72,
+  "bytes": 2862,
+  "o200k_base": 1108,
+  "debugWasm": 102367,
+  "releaseWasm": 88591,
+  "file": "acceptance/07/mirror-cloud.wl",
+  "sha256": "f8942bd12378e11f3df07212ab3003f4400c6619c305a9d1cb976fcace873ac9",
+  "htmlSHA256": "774d885fb57eb8abdee7671ba6d4e0a9bd32321efadc2084908eaded896e403f",
+  "htmlBytes": 302227
+}

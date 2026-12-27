@@ -1,0 +1,62 @@
+{
+  "file": "tests/orbits.browser.test.mjs",
+  "digest": "0839ea4a8311f82b0644b32f59e5955e93a26364f39c227a375aae359d9ad51b",
+  "rows": [
+    {
+      "stats": {
+        "faces": 3972,
+        "points": 4096,
+        "downloaded": 0
+      },
+      "metric": {
+        "margin": 207,
+        "blocked": 9968,
+        "near": 4310,
+        "channels": 172179,
+        "lit": 13040,
+        "mean": 0.00004324761647752904,
+        "relative": 0.00035710543731559414,
+        "max": 0.015524027669997054
+      },
+      "initial": "28c48e2f24f575294017d6114ff66351bd9a9b747fad4c98a3565f4c4d10d194",
+      "first": "d10624a95f6e6ade88156f9132e484e76fcdbe1de81bdb47269dd89e562a1d6e"
+    },
+    {
+      "changes": [
+        {
+          "code": "KeyP",
+          "meanAbs": 14.46,
+          "pctOver16": 21.208,
+          "max": 152,
+          "psnr": 20.9
+        },
+        {
+          "code": "KeyB",
+          "meanAbs": 15.28,
+          "pctOver16": 17.318,
+          "max": 252,
+          "psnr": 16.82
+        },
+        {
+          "code": "KeyD",
+          "meanAbs": 45.646,
+          "pctOver16": 41.434,
+          "max": 251,
+          "psnr": 10.78
+        }
+      ],
+      "turned": "c050566c83dfb8ec7d2269d383f59cccff4bb91918076b5db1900a1bb5284831",
+      "animated": "3105aa51ee2b162d943b2222dd74cdcc2e32d81029fef1d6320c0b15f1fd944c"
+    },
+    {
+      "hashes": [
+        "28c48e2f24f575294017d6114ff66351bd9a9b747fad4c98a3565f4c4d10d194",
+        "3c15840caa17c8b0d75cf621ddc8cce1f99fd637f9319c198fbbf23153e522ca",
+        "abd81301f65fc5c3e333a533611cec9a94b38695fc02423611cf617bc1ae78ba",
+        "403d9553ea2db15227fa8b8d5e6a6d576ab8a603d57114dd322a87e4cf921388",
+        "6e11c7fabd4b786726daffd9106619715908e31edcdc2014cf6971b3709158d4"
+      ],
+      "resumed": "ba56afef0e279943ebdbae91a9299f44fc917a4ede4b90961c4bed5e09652518"
+    }
+  ]
+}

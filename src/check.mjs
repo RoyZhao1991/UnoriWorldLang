@@ -858,6 +858,12 @@ export function check(entry, readFile, diags, overrides = {}) {
     const count=key==='field'?(Array.isArray(options.cloud.dims)?options.cloud.dims.reduce((a,b)=>a*b,1):Infinity):(options.cloud.count??100000);
     if(!buf||buf.type!==kind||buf.count<count)err('E0260',main.decls.find(d=>d.k==='cloud').sp,'cloud.'+key+' needs a '+kind+' storage entry per point or field cell');
   }
+  if(options.cinema?.rayCloud===true){
+    const d=main.decls.find(d=>d.k==='cinema'),at=d.spans.get('rayCloud')??d.sp;
+    if(!options.cloud)err('E0260',at,'cinema.rayCloud needs a cloud declaration in the main program');
+    else if((options.cloud.count??100000)*((options.cloud.mesh?.length??9)/9)>1048576)
+      err('E0260',at,'cinema.rayCloud supports up to 1048576 triangle instances in the cloud');
+  }
   if(options.cinema?.lights||options.cinema?.lightCount){
     const {lights,lightCount}=options.cinema,d=main.decls.find(d=>d.k==='cinema');
     const data=main.syms.get(lights),count=main.syms.get(lightCount);

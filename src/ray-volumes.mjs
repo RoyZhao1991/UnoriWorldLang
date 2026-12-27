@@ -160,6 +160,7 @@ fn rayTransmission(p:vec3f,d:vec3f,limit:f32)->vec3f{
 // Pending glass transmissions carry the post-crossing stack. The bounded
 // work list uses the legacy single-split rule if no branch count was set.
 export function volumeSteps(cinema,gradients,overlap,seeded,scatter,contact){
+  const cloud=cinema.rayCloud;
   const {reflectionBounces:B=1,reflectionLayers:L,reflectionBranches:K,rayEnvironment:sky}=cinema;
   const rough=cinema.rayRoughSamples;
   const limit=K??B*L;
@@ -169,7 +170,7 @@ export function volumeSteps(cinema,gradients,overlap,seeded,scatter,contact){
 struct RayVolumeResume {
   stack:RayStack, position:vec3f, stop:f32,
   direction:vec3f, segment:u32, incident:vec3f, previous:u32,
-  loss:vec3f, sheets:u32, scale:vec3f, fallback:vec3f,${scatter?' film:bool,':''}
+  loss:vec3f, sheets:u32, scale:vec3f, fallback:vec3f,${cloud?' lens:CloudLens,':''}${scatter?' film:bool,':''}
   ${gradients?`exitNormal:vec3f, travel:f32,
   incomingX:vec3f, incomingY:vec3f, spreadX:vec3f, spreadY:vec3f,
   shiftX:vec3f, shiftY:vec3f,`:''}
@@ -202,7 +203,7 @@ struct RayVolumeResume {
     travelled=reach;
     if(exiting){
       ${gradients?'rayResume(d,exitNormal,exitAt,oldX,oldY);':''}
-      p+=exitAt*d;d=outside;
+      ${cloud?'lens=cloudTurn(lens,d,outside,exitAt);':''}p+=exitAt*d;d=outside;
       loss=stack.values[stack.level].loss;
       ${contact?'after=select(0.,eps,abs(after-exitAt)<=eps);':''}exitAt=0.;travelled=0.;${contact?'':'after=0.;'}${scatter?' film=false;':''}
       continue;
@@ -231,13 +232,13 @@ struct RayVolumeResume {
           rayCommit(&next,m,u32(abs(tag.z)));
           let outLoss=select(next.values[next.level].loss,m.loss,m.change==0);
           savedPaths[pending]=RayVolumeResume(next,p,m.distance,m.inside,segment,
-            outside,previous,outLoss,sheets+1u,transmitted,fallback${scatter?',m.change==0':''}${gradients?`,
+            outside,previous,outLoss,sheets+1u,transmitted,fallback${cloud?',cloudTurn(lens,d,m.inside,h.w)':''}${scatter?',m.change==0':''}${gradients?`,
             exitNormal,rayTravel,oldX,oldY,raySpreadX,raySpreadY,rayShiftX,rayShiftY`:''});
           pending++;remaining--;
         }else`:''}{
           if(!any(transmitted>vec3f(0.))){scale=vec3f(0.);break;}
           rayCommit(&stack,m,u32(abs(tag.z)));
-          scale=transmitted;d=m.inside;
+          scale=transmitted;${cloud?'lens=cloudTurn(lens,d,m.inside,h.w);':''}d=m.inside;
           exitAt=m.distance;${scatter?' film=m.change==0;':''}
           loss=select(stack.values[stack.level].loss,m.loss,m.change==0);
           sheets++;continue;
@@ -246,7 +247,7 @@ struct RayVolumeResume {
       if(segment>=${B}u||!any(reflectWeight>vec3f(0.))){scale=vec3f(0.);break;}
       // Both an ordinary reflected child and TIR stay on the incident
       // side of the interface. TIR consumes no continuation or branch.
-      d=reflect(outside,m.n);
+      ${cloud?'lens=cloudFold(lens,m.n,lens.depth+dot(lens.z,outside)*h.w);':''}d=reflect(outside,m.n);
       scale=reflectWeight;fallback=vec3f(0.);
       segment++;sheets=0u;exitAt=0.;${scatter?' film=false;':''}
       loss=stack.values[stack.level].loss;
@@ -267,7 +268,7 @@ struct RayVolumeResume {
   p=resume.position;d=resume.direction;
   previous=resume.previous;segment=resume.segment;sheets=resume.sheets;
   outside=resume.incident;loss=resume.loss;exitAt=resume.stop;${scatter?' film=resume.film;':''}
-  scale=resume.scale;fallback=resume.fallback;
+  scale=resume.scale;fallback=resume.fallback;${cloud?'lens=resume.lens;':''}
   after=.0001;travelled=0.;
   ${sky?'throughGlass=true;':''}
   ${gradients?`exitNormal=resume.exitNormal;rayTravel=resume.travel;

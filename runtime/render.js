@@ -911,7 +911,7 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
         drawView(p,0,'main',active[i]);
       }
       if (blended.length) { p.setVertexBuffer(0,B.vb); p.setIndexBuffer(B.ib,indexFormat); drawView(p,0,mainKind,blended); }
-      for(const cloud of r.clouds)if(!cinema?.hasOIT||cloud.additive)cloud.draw(p,{frame:f32.subarray(at('frame'),at('frame')+16),width:w,height:h,
+      /*cloudrays:start*/if(!meta.cinema?.rayCloud)/*cloudrays:end*/for(const cloud of r.clouds)if(!cinema?.hasOIT||cloud.additive)cloud.draw(p,{frame:f32.subarray(at('frame'),at('frame')+16),width:w,height:h,
         formats:direct?[fmt]:skyTargets.map(t=>t.format),samples:direct?1:4,depth:direct||emptyDepth?null:T.z});
       p.end();
       if(clip){
@@ -929,7 +929,12 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
             cloud.draw(pass,{frame:f32.subarray(at('frame'),at('frame')+16),width:w,height:h,
               formats:[HDR,'r16float'],samples:4,depth:T.z,oit:true});
           pass.end();
-        });
+        }/*cloudrays:start*/,r.clouds,pass=>{
+          for(const cloud of r.clouds)if(!cinema.hasOIT||cloud.additive)
+            cloud.draw(pass,{frame:f32.subarray(at('frame'),at('frame')+16),width:w,height:h,
+              formats:[HDR],samples:4,depth:T.z});
+          pass.end();
+        }/*cloudrays:end*/);
         for(let i=updateDepth&&!emptyDepth?0:2;i<T.post.length;i++) run(T.post[i],i<2?rect:null);
         if(fogCount && (fogChanged || updateDepth || shadows || !T.fogKey || pose)){
           const key=T.fogKey??=new Int32Array(L.frame.words);

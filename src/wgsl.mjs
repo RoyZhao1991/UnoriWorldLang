@@ -348,6 +348,11 @@ export function emitWgsl(prog, diags, light, kernel=null) {
   }
   if(prog.cinema?.rayMaterials)
     emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,helpers:out,sampler,changes,mediaLets});
+  if(prog.cinema?.rayCloud&&!module.rayShader){
+    const d=prog.main.decls.find(d=>d.k==='cinema');
+    diags.error('E0266',d.spans.get('rayCloud')??d.sp,'cinema.rayCloud needs a reachable indexed surface with automatic ray materials',
+      'place or draw a reflective mesh without a radiance override');
+  }
   if(fields.size){
     module.fields=[...fields.values()];
     if(prog.sky && readsField(reach(prog.sky)))module.fieldSky=true;
@@ -373,7 +378,7 @@ export function emitWgsl(prog, diags, light, kernel=null) {
     // separately, including the vertex history and optional skin buffers.
     const vertexInputs=module.cells.filter((_,i)=>motion.cells?.vertex&(1<<i)).length;
     const vertex=3+Number(!!prog.cinema)+2*Number(prog.meshes.some(m=>m.decl.pose))+Number(!!module.fields)+vertexInputs;
-    const fragment=3+(module.rayCells?.length??0)+Number(!!module.rayFields);
+    const fragment=3+(module.rayCells?.length??0)+Number(!!module.rayFields)+Number(!!prog.cinema?.rayCloud);
     const deform=4+(module.rayDeform?.cells?.length??0)+Number(!!module.rayDeform?.fields);
     const count=Math.max(vertex,fragment,deform);
     if(count>8){

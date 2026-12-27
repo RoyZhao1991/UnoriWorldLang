@@ -95,7 +95,7 @@ fn rayResume(d:vec3f,ng:vec3f,t:f32,sx:vec3f,sy:vec3f){
 }
 `;
 
-export function mediumSteps(gradients,bounces,tree,sky,contact){
+export function mediumSteps(gradients,bounces,tree,sky,contact,cloud){
   const setup=`
   var exitAt=0.0;
   var outside=d;
@@ -110,7 +110,7 @@ export function mediumSteps(gradients,bounces,tree,sky,contact){
     travelled=reach;
     if(exiting){
       ${gradients?'rayResume(d,exitNormal,exitAt,oldX,oldY);':''}
-      p+=exitAt*d;
+      ${cloud?'lens=cloudTurn(lens,d,outside,exitAt);':''}p+=exitAt*d;
       d=outside;
       ${contact?'after=select(0.,eps,abs(after-exitAt)<=eps);\n      ':''}exitAt=0.;loss=vec3f(0.);travelled=0.;${contact?'':'\n      after=0.;'}
       continue;
@@ -127,7 +127,7 @@ export function mediumSteps(gradients,bounces,tree,sky,contact){
         rayTravel+=h.w+.0002;
         raySpreadX=reflect(sx,m.n);raySpreadY=reflect(sy,m.n);
         rayShiftX=reflect(ux,m.n);rayShiftY=reflect(uy,m.n);`:''}
-        let bounce=rayRebound(x+reflected*.0002,reflected,segment+1u,u32(h.x));
+        let bounce=rayRebound(x+reflected*.0002,reflected,segment+1u,u32(h.x)${cloud?',cloudFold(lens,m.n,lens.depth+dot(lens.z,d)*(h.w+.0002))':''});
         sum+=scale*(m.reflectance*Q.light.y)*bounce.rgb;
         ${gradients?`rayTravel=savedTravel;
         raySpreadX=sx;raySpreadY=sy;rayShiftX=ux;rayShiftY=uy;`:''}
@@ -140,7 +140,7 @@ export function mediumSteps(gradients,bounces,tree,sky,contact){
       outside=d;
       ${gradients?`oldX=raySpreadX;oldY=raySpreadY;exitNormal=m.ng;
       rayTurn(m,d,h.w);`:''}
-      d=m.inside;
+      ${cloud?'lens=cloudTurn(lens,d,m.inside,h.w);':''}d=m.inside;
       p=x;
       after=.0001;
       previous=u32(h.x);

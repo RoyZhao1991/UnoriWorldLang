@@ -1,5 +1,7 @@
 # GPU simulation, interaction and replay
 
+[Reflecting a cloud](../acceptance/07/mirror-cloud.wl) uses `cinema {reflection:1.0,rayMaterials:true,rayCloud:true}` and a reachable indexed surface with automatic ray materials. The compiler shares current GPU data with the reflection pass. Up to 1,048,576 points or instanced cloud triangles are supported. Consecutive slots form spatial bounds in draw order. Keeping nearby particles together reduces work. See [orbits](../examples/orbits/main.wl) and [measurements](CLOUD-RAYS.zh-CN.md).
+
 WorldLang can now declare compute jobs and GPU-resident arrays in the main source. `universe`, `cloud` and `cinema` are optional top-level literal records. Any of these, or a storage declaration, enables `wl.world` in an exported WebGPU page after `wl.ready`. The same page can run offline. Ordinary scenes do not load the world modules.
 
 ```wl

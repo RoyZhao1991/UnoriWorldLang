@@ -922,7 +922,19 @@ export function createCloud(device,options={}) {
     q.writeBuffer(view,0,a);
     return visible+(extra?1:0);
   }
-  function draw(pass,{frame,width,height,formats=['rgba16float'],samples=1,depth=null,oit=false}){
+  /*cloudrays:start*/let reflectTree,reflectShape;
+  function reflectCloud(encoder,shape,tree,make){
+    guard();
+    if(!reflectTree){
+      reflectShape=shape;
+      reflectTree=make(d,shape,tree,cloudShader(cloudProjection,drawing,false),buf);
+    }
+    if(shape!==reflectShape||(config.mesh?.length??0)!==shape.faces*9||
+        (!config.mesh&&config.trail>0?config.segments:0)!==shape.segments)
+      throw Error('cloud reflection layout changed outside the WL declaration');
+    reflectTree(encoder,[view,items,external??blank,mesh,null,null,null,null,externalColor??blank,history??blank,...drawing.map(s=>s.buffer)]);
+  }
+  /*cloudrays:end*/function draw(pass,{frame,width,height,formats=['rgba16float'],samples=1,depth=null,oit=false}){
     guard();screen={frame:Float32Array.from(frame).slice(0,16),width,height,depth};
     const instances=refresh();
     stats.drawn=instances;
@@ -1103,7 +1115,7 @@ export function createCloud(device,options={}) {
   }
   stats.density=config.density;
   reset();
-  return {stats,get additive(){return config.additive;},reset,configure,budget,step,write,bindPositions,bindColors,bindField,bindChannels,draw,
+  return {stats,get additive(){return config.additive;},reset,configure,budget,step,write,bindPositions,bindColors,bindField,bindChannels,draw,/*cloudrays:start*/reflectCloud,/*cloudrays:end*/
     select,track,annotate,query:(o={})=>search(o,null,false),
     layers:(x,y,o={})=>search(o,[x,y],false),
     async pick(x,y,o={}){return (await search(o,[x,y],true)).hits[0]??null;},

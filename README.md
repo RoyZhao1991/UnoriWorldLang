@@ -1,5 +1,7 @@
 # UnoriWorldLang
 
+[《潮汐》源码](examples/orbits/main.wl) · [镜中点云验收](acceptance/07/mirror-cloud.wl) · [GPU 点云反射与逐阶段实测](docs/CLOUD-RAYS.zh-CN.md) · [镜中粒子分组灯表](docs/MOTE-PATH.zh-CN.md)
+
 [《山海》源码](acceptance/07/mirror-label.wl) · [镜中题签及字形复用](docs/LABEL.zh-CN.md)
 
 [《鳞光》源码](examples/motes/main.wl) · [镜中粒子与百周期实测](docs/PARTICLE.zh-CN.md) · [动态实例三引擎对照](docs/DYNAMIC-TINT.zh-CN.md)

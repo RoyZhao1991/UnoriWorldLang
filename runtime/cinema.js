@@ -1,3 +1,4 @@
+import {cloudTree,cloudBuilder} from './ray-cloud.js';
 import {topologyCache} from './ray-geometry.js';
 import {rayDeformer} from './ray-deform.js';
 
@@ -46,7 +47,8 @@ export function fitRaySlabs(rows){
 export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,rays,smp,black,tex,environment,dirty}){
   const cfg={gi:0,reflection:0,contact:0,scatter:0,shutter:0,focus:5,aperture:0,flare:0,taa:0,
     exposure:0,contrast:1,saturation:1,oit:false,...meta.cinema};
-  const limits={gi:[0,1],reflection:[0,1],contact:[0,1],scatter:[0,1],shutter:[0,2],focus:[.001,62000],
+  /*cloudrays:start*/if(cfg.rayCloud)cfg.rayAdditive=meta.cloud.additive!==false;
+  /*cloudrays:end*/const limits={gi:[0,1],reflection:[0,1],contact:[0,1],scatter:[0,1],shutter:[0,2],focus:[.001,62000],
     aperture:[0,48],flare:[0,2],taa:[0,.98],exposure:[-12,12],contrast:[.25,4],saturation:[0,3]};
   const G=GPUBufferUsage, X=GPUTextureUsage, hdr='rgba16float';
   const storage=(size,extra=0)=>dev.createBuffer({size,usage:G.STORAGE|G.COPY_DST|extra});
@@ -83,7 +85,7 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
   const varying=!!meta.rayDeform?.varying;
 /*seam:start*/  // Keep shared endpoints bit-identical at every ray depth. Changing the
   // intersection test must not change the screen-space fallback order.
-/*seam:end*/  const endpoints=!!(cfg.reflectionBounces>1||cfg.reflectionLayers/*seam:start*/||meta.layout.ray_colors/*seam:end*/);
+/*seam:end*/  const endpoints=!!(cfg.reflectionBounces>1||cfg.reflectionLayers/*cloudrays:start*/||cfg.rayCloud/*cloudrays:end*//*seam:start*/||meta.layout.ray_colors/*seam:end*/);
   const post=dev.createShaderModule({code:'const packedRays='+rays+';\n'+cinemaShader(meta.rayShader,meta.rayGradients,varying,cfg,meta.rayMedia,meta.rayDeferred/*raydust:start*/,meta.rayParticle/*raydust:end*//*seam:start*/,endpoints/*seam:end*/)});
   const e=(await post.getCompilationInfo()).messages.filter(w=>w.type==='error');
   if(e.length)throw Error('cinema WGSL: '+e.map(w=>w.lineNum+' '+w.message).join('\n'));
@@ -93,14 +95,17 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
   // views, including the two history images. No read-after-write aliases.
   const frag=GPUShaderStage.FRAGMENT;
   /*raycells:start*/let baseEntries;
-  /*raycells:end*/const layout=dev.createBindGroupLayout({entries:/*raycells:start*/baseEntries=/*raycells:end*/[
+  /*raycells:end*//*cloudrays:start*/const tree=cfg.rayCloud&&cloudTree(meta.cloud);
+  const cloudBuffer=tree&&storage(tree.bytes);
+  /*cloudrays:end*/const layout=dev.createBindGroupLayout({entries:/*raycells:start*/baseEntries=/*raycells:end*/[
     {buffer:{}},{buffer:{}},{sampler:{}},...Array.from({length:8},()=>({texture:{}})),
     {buffer:{type:'read-only-storage'}},{buffer:{type:'read-only-storage'}},{buffer:{}},{buffer:{}},{buffer:{type:'read-only-storage'}},
     ...(meta.rayShader?[{buffer:{type:'read-only-storage'}},{buffer:{}}]:[]),
     ...(environment?[{texture:{}},{sampler:{}},{texture:{}},
       ...environment.slice(3).map(()=>({texture:{viewDimension:'3d'}}))]:[])
   ].map((r,binding)=>({...r,binding,visibility:frag}))/*rayfields:start*/
-    .concat(meta.rayFields?[{binding:23,buffer:{type:'read-only-storage'},visibility:frag}]:[])/*rayfields:end*/});
+    .concat(meta.rayFields?[{binding:23,buffer:{type:'read-only-storage'},visibility:frag}]:[])/*rayfields:end*//*cloudrays:start*/
+    .concat(tree?[{binding:24,buffer:{type:'read-only-storage'},visibility:frag}]:[])/*cloudrays:end*/});
   // The material group shares the texture bank's views and samplers
   // with raster passes. Only the reachable secondary union is bound here.
   const refs=meta.rayImages;
@@ -411,7 +416,7 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     reset();
     const grid=lightClusters(w,h),tiles=storage(grid.indices.byteLength);
     all.push(tiles);
-    stats.bytes=tiles.size+prior.size+priorObjects.size+params.size+lamps.size+geometryBuffer.size+(attributesBuffer?.size??0)+(deform?.bytes??0);
+    stats.bytes=tiles.size/*cloudrays:start*/+(tree?tree.bytes:0)/*cloudrays:end*/+prior.size+priorObjects.size+params.size+lamps.size+geometryBuffer.size+(attributesBuffer?.size??0)+(deform?.bytes??0);
     stats.targetBytes=0;/*reuse:start*/
     stats.reusedTargetBytes=0;/*reuse:end*/
     function make(format=hdr,ms=1,retain=null){
@@ -450,7 +455,8 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
       /*raycells:start*/const readCells=rayStage(name);
       /*raycells:end*/const group=dev.createBindGroup({layout/*raycells:start*/:readCells?rayLayout:layout/*raycells:end*/,entries:resources.map((resource,binding)=>({resource,binding}))/*raycells:start*/
         .filter(e=>!readCells||e.binding!==12)/*raycells:end*//*rayfields:start*/
-        .concat(meta.rayFields?[{binding:23,resource:binding(B.fields)}]:[])/*rayfields:end*/});
+        .concat(meta.rayFields?[{binding:23,resource:binding(B.fields)}]:[])/*rayfields:end*//*cloudrays:start*/
+        .concat(tree?[{binding:24,resource:binding(cloudBuffer)}]:[])/*cloudrays:end*/});
       const item=[{colorAttachments:[{view:dst,loadOp:'clear',storeOp:'store',clearValue:[0,0,0,0]}]},effects[name],group,imageGroup];
       /*raycells:start*/if(readCells){item[cellSlot]=cellGroup;cellStages.push(item);}
       /*raycells:end*/if(refs)stages.push(item);
@@ -461,10 +467,18 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     const source=stage('sources',hdrView,black,scene);
     const first=stage('bounce',scene,scene,diffuse);
     const second=stage(meta.rayShader?'relay':'bounce',diffuse,scene,outgoing);
-    const integrate=stage('transport',outgoing,black,diffuse);
-    const direct=stage('transport',scene,black,diffuse);
+    /*cloudrays:start*/// Resolve foreground after lighting. Reuse a discarded MSAA colour
+    // tile and the inactive side of the lighting ping-pong pair.
+    const front=tree&&(!hasOIT||cfg.rayAdditive);
+    const tile=front&&(geometry?.pass.colorAttachments[0].view??transparent?.pass.colorAttachments[0].view??make(hdr,4));
+    const overlay=front&&[outgoing,scene].map(resolveTarget=>({
+      colorAttachments:[{view:tile,resolveTarget,loadOp:'clear',clearValue:[0,0,0,0],storeOp:'discard'}],
+      depthStencilAttachment:{view:depth.createView(),depthReadOnly:true}
+    }));
+    /*cloudrays:end*/const integrate=stage('transport',outgoing,/*cloudrays:start*/front?scene:/*cloudrays:end*/black,diffuse);
+    const direct=stage('transport',scene,/*cloudrays:start*/front?outgoing:/*cloudrays:end*/black,diffuse);
     const history=hist.map((dst,i)=>[stage('temporal',diffuse,hist[i^1],dst),stage('lens',dst,black,scene)]);
-    screen={...grid,stages,/*raycells:start*/cellStages,/*raycells:end*/tiles,source,first,second,integrate,direct,history,geometry,transparent,images};
+    screen={...grid,stages,/*cloudrays:start*/overlay,/*cloudrays:end*//*raycells:start*/cellStages,/*raycells:end*/tiles,source,first,second,integrate,direct,history,geometry,transparent,images};
     return scene;
   }
   const samples=[[.5,1/3],[.25,2/3],[.75,1/9],[.125,4/9],[.625,7/9],[.375,2/9],[.875,5/9],[.0625,8/9]];
@@ -493,12 +507,21 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     ]));
     jitter=j;
   }
-  function encode(e,begin,run,bind){
+  function encode(e,begin,run,bind/*cloudrays:start*/,clouds,drawFront/*cloudrays:end*/){
     const {geometry,transparent,source,first,second,integrate,direct,history}=screen;
     if(geometry)bind(begin(geometry.pass),poses);
     if(transparent)bind(begin(transparent.pass),null);
     run(source);
-    if(cfg.gi>0){run(first);run(second);run(integrate);}else run(direct);
+    /*cloudrays:start*/if(tree){
+      if(cfg.gi>0){run(first);run(second);}
+      if(screen.overlay)drawFront(begin(screen.overlay[+(cfg.gi>0)]));
+      if(cfg.reflection>0){
+        clouds[0].reflectCloud(e,tree,cloudBuffer,cloudBuilder);
+        stats.rayCloudBuilds=(stats.rayCloudBuilds??0)+1;
+        stats.rayCloudPrimitives=tree.count;stats.rayCloudBytes=tree.bytes;
+      }
+      run(cfg.gi>0?integrate:direct);
+    }else /*cloudrays:end*/if(cfg.gi>0){run(first);run(second);run(integrate);}else run(direct);
     for(const pass of history[next])run(pass);
     next^=1;
     e.copyBufferToBuffer(B.frame,0,prior,0,64);
@@ -511,7 +534,7 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     warmStatic=true;
     dynamicBytes=Math.max(dynamicBytes,activeBytes);
     stats.history++;stats.frames++;
-    stats.passes=4+2*(cfg.gi>0)+!!geometry+!!transparent;
+    stats.passes=4+2*(cfg.gi>0)+!!geometry+!!transparent/*cloudrays:start*/+!!screen.overlay/*cloudrays:end*/;
   }
   function save(){
     const patch=Object.fromEntries(Object.keys(limits).map(k=>[k,cfg[k]]));
@@ -675,7 +698,7 @@ fn rayEdge(a:vec2f,b:vec2f)->f32{
 // resolution, independent of the host device pixel ratio.
 function cinemaShader(materials,gradients,varying,cfg,media,deferred/*raydust:start*/,particles/*raydust:end*//*seam:start*/,endpoints/*seam:end*/){
   const layers=!!(materials&&cfg.reflectionLayers);
-  const geometryFirst=!!(cfg.reflectionBounces>1||cfg.reflectionLayers);
+  const geometryFirst=!!(cfg.reflectionBounces>1||cfg.reflectionLayers/*cloudrays:start*/||cfg.rayCloud/*cloudrays:end*/);
   const path=!!materials&&geometryFirst;/*origin:start*/
   const locate=cfg.rayOriginSolids&&media;/*origin:end*/
   const footprint=gradients?`
@@ -899,7 +922,7 @@ fn incident(l:Light,world:vec3f,n:vec3f,z:f32,albedo:vec3f,subtract:bool)->vec3f
       }
     }
   }
-  if(Q.flags.w>0.0){
+  if(/*cloudrays:start*/${cfg.rayCloud?'false&&':''}/*cloudrays:end*/Q.flags.w>0.0){
     let total=textureLoad(sums,p,0);
     let retain=exp(-textureLoad(depthSum,p,0).x);
     c=mix(total.rgb/max(total.a,1e-7),c,retain);
@@ -1011,7 +1034,8 @@ fn trace(origin:vec3f,dir:vec3f,z:f32,rough:f32)->vec4f {
     if(h.w==0.0){hit=trace(startRay,r,z,rough);}`:path?`// Screen-space radiance already flattened any further reflections.
     // Resolve geometry first when the author requested additional transport.
     ${footprint}
-    var hit=reflectedPath(startRay,r,c/*rough:start*/${cfg.rayRoughSamples?',view,n,rough,z,p':''}/*rough:end*/);
+    /*cloudrays:start*/${cfg.rayCloud?'cloudFirst=cloudLens(n,z);':''}
+    /*cloudrays:end*/var hit=reflectedPath(startRay,r,c/*rough:start*/${cfg.rayRoughSamples?',view,n,rough,z,p':''}/*rough:end*/);
     if(hit.w==0.0){hit=trace(startRay,r,z,rough);}`:`
     var hit=trace(startRay,r,z,rough);
     if(hit.w<1.0){
@@ -1027,7 +1051,14 @@ fn trace(origin:vec3f,dir:vec3f,z:f32,rough:f32)->vec4f {
     let fr=mix(f0,vec3f(1.0),pow(1.0-saturate(-dot(n,view)),5.0));
     let weight=Q.light.y*hit.w*(1.0-smoothstep(.15,.85,rough))*fr;
     c=mix(c,hit.rgb,weight);
-  }
+  }/*cloudrays:start*/${cfg.rayCloud?`${cfg.oit&&!cfg.rayAdditive?'':`
+  let foreground=textureLoad(other,p,0);
+  c=foreground.rgb+c*${cfg.rayAdditive?'1.':'(1.-foreground.a)'};`}
+  if(Q.flags.w>0.){
+    let total=textureLoad(sums,p,0);
+    let keep=exp(-textureLoad(depthSum,p,0).x);
+    c=mix(total.rgb/max(total.a,1e-7),c,keep);
+  }`:''}/*cloudrays:end*/
   if(Q.light.w>0.0){
     // Stratified extinction in exponential height density, terminated at
     // the visible surface. Blue-biased molecular and grey aerosol lobes.

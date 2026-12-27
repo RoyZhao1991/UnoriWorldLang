@@ -62,7 +62,7 @@ fn raySmith(inCos:f32,outCos:f32,alpha:f32)->f32{
 `;
 }
 
-export function roughPath(count,gradients,media,layers,seeded){
+export function roughPath(count,gradients,media,layers,seeded,cloud){
   return `
 fn reflectedPath(origin:vec3f,direction:vec3f,original:vec3f,view:vec3f,n:vec3f,rough:f32,z:f32,pixelId:vec2i)->vec4f{
   ${seeded?'if(!rayOriginSeed(origin)){return vec4f(0.,0.,0.,1.);}\n  ':''}rayPixel=vec2u(pixelId);
@@ -83,7 +83,7 @@ fn reflectedPath(origin:vec3f,direction:vec3f,original:vec3f,view:vec3f,n:vec3f,
     ${media?'rayShiftX=vec3f(0.);rayShiftY=vec3f(0.);':''}`:''}
     if(rough>0.){
       let facet=rayFacet(view,n,rough*rough,0u);
-      outgoing=reflect(view,facet);
+      outgoing=reflect(view,facet);${cloud?'cloudFirst=cloudLens(facet,z);':''}
       mask=raySmith(-dot(view,n),dot(outgoing,n),rough*rough);
       if(mask<=0.){continue;}
       ${gradients?`raySpreadX=reflect(reflect(startX,n),facet);

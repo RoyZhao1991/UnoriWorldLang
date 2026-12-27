@@ -1,0 +1,51 @@
+{
+  "source": "examples/orbits/main.wl",
+  "stages": [
+    {
+      "id": "first",
+      "bytes": 6924,
+      "lines": 187,
+      "sha256": "d2a8f822625a53807d689180c564aab710bea3a411dce4227d8f8ff9ca9d5cef",
+      "o200k_base": 2909
+    },
+    {
+      "id": "p2",
+      "bytes": 6967,
+      "lines": 187,
+      "sha256": "628d3151d7c0dbb7813e6a891fd66a18556db3366b6fae54cb2753b259c92b55",
+      "o200k_base": 2947
+    },
+    {
+      "id": "final",
+      "bytes": 7217,
+      "lines": 191,
+      "sha256": "e58688a496a70010ec4269cd6b44e98d1e755c07956f452ea96ec82bb33318c1",
+      "o200k_base": 3032
+    },
+    {
+      "id": "release",
+      "bytes": 7217,
+      "lines": 191,
+      "sha256": "e58688a496a70010ec4269cd6b44e98d1e755c07956f452ea96ec82bb33318c1",
+      "o200k_base": 3032
+    }
+  ],
+  "author": {
+    "directFirstCompile": true,
+    "mirrorFirstCompile": true,
+    "visualRevisions": 2,
+    "sourceCompileRepairs": 0,
+    "browserTestRepairs": 1,
+    "exportCheckRepairs": 1
+  },
+  "publish": {
+    "mode": "release",
+    "sourceSHA256": "e58688a496a70010ec4269cd6b44e98d1e755c07956f452ea96ec82bb33318c1",
+    "htmlSHA256": "6366bc1b61e8d868c54389291152158d14ca71f6b20ea86c980e2620f58eea66",
+    "wasmBytes": 219548,
+    "proof": true,
+    "lines": 191,
+    "bytes": 7217,
+    "tokens": 3032
+  }
+}

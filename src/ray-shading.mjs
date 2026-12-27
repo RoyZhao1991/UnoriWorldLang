@@ -1,6 +1,7 @@
 // Build a second entry for reachable surface closures. Raster and ray
 // stages share the author function, texture views and filtering policy.
 import {readFileSync} from 'node:fs';
+import {cloudRays} from './ray-cloud.mjs';
 import {particleLighting} from './ray-particle.mjs';
 import {scatterWGSL} from './ray-scatter.mjs';
 import {reflectionPath} from './reflect-path.mjs';
@@ -184,6 +185,7 @@ export function emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,h
   // Full reflection has zero local weight until a miss. Footprints
   // cannot be replayed after a change of direction.
   if(prog.cinema.reflectionBounces>1&&!module.rayGradients&&!module.rayMedia)module.rayDeferred=true;
+  if(prog.cinema.rayCloud)module.rayShader+=cloudRays(prog.cloud,prog.cinema);
   module.rayShader+=reflectionPath(prog.cinema,module.mats,roots,module.rayGradients,module.rayMedia,module.rayDeferred,solids,scatter);
   if(scatter)module.rayShader+=scatterWGSL(prog.cinema.rayScatterSteps,
     section('fn phase_k(','/*particle*/'),prog.rt.spots,prog.cinema.lights);
