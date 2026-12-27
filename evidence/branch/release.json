@@ -1,0 +1,52 @@
+[
+  {
+    "label": "星仪",
+    "changed": 123886,
+    "residual": 0,
+    "before": "637429069dae45f9399ace20100cf89793e47c069cd7420bd375e61aaa8af2ff",
+    "after": "dacf021a8bd8a28a89fa020b0239632bcc70a4d341ff98e4d1e247bacfe729eb",
+    "restored": "637429069dae45f9399ace20100cf89793e47c069cd7420bd375e61aaa8af2ff",
+    "hidden": true,
+    "release": true
+  },
+  {
+    "label": "三路分光",
+    "changed": 921600,
+    "residual": 0,
+    "before": "86a68009c46e7665bf193fbb857e4954c510a066b392c6ff91aeea326c8f183c",
+    "after": "2144104036909701b7aba39c80624ac126a67282268b7329ed8fb7f670a204d9",
+    "restored": "86a68009c46e7665bf193fbb857e4954c510a066b392c6ff91aeea326c8f183c",
+    "hidden": true,
+    "release": true
+  },
+  {
+    "label": "镜中环境光",
+    "changed": 921600,
+    "residual": 0,
+    "before": "bff0116a3e7208d6943cbb6ee51d86ffd5bf61f93c0dabfdc6cbf12fd0048c1f",
+    "after": "07c5f82c41c0ea30bef6205a1b503818b2b2154f05c6d1b514c0ac2b69bed187",
+    "restored": "bff0116a3e7208d6943cbb6ee51d86ffd5bf61f93c0dabfdc6cbf12fd0048c1f",
+    "hidden": true,
+    "release": true
+  },
+  {
+    "label": "日晷_空间查询优化",
+    "changed": 213419,
+    "residual": 0,
+    "before": "19daf498a95eb72dc0428a947215e8c1b265041b4fddc3ec257574e4d6646450",
+    "after": "312ef4bf8612ff7240e6df0996af83895186d4477f812e42809650765bb25656",
+    "restored": "19daf498a95eb72dc0428a947215e8c1b265041b4fddc3ec257574e4d6646450",
+    "hidden": true,
+    "release": true
+  },
+  {
+    "label": "折光仪_空间查询优化",
+    "changed": 49289,
+    "residual": 0,
+    "before": "cf63cff7efcd3d50d3396ccf2798efbd79d6d554e2dd07135fd673eef77b2b04",
+    "after": "7418c80ee8aab8b8482572917b3d079b9de975adca122861393b62fa1de6207b",
+    "restored": "cf63cff7efcd3d50d3396ccf2798efbd79d6d554e2dd07135fd673eef77b2b04",
+    "hidden": true,
+    "release": true
+  }
+]

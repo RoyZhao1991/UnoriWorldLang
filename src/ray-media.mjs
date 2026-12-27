@@ -89,7 +89,7 @@ fn rayResume(d:vec3f,ng:vec3f,t:f32,sx:vec3f,sy:vec3f){
 }
 `;
 
-export function mediumSteps(gradients,bounces){
+export function mediumSteps(gradients,bounces,tree,sky){
   const setup=`
   var exitAt=0.0;
   var outside=d;
@@ -114,7 +114,7 @@ export function mediumSteps(gradients,bounces){
     let material=rayScene[u32(h.x)].color;
     if(material.w>=2.&&rayLayerMode(u32(material.x))>=3u){
       let m=rayInterfaceAt(h,x,d,material);
-      ${bounces>1?`if(segment<${bounces}u&&m.reflectance>0.){
+      ${tree?tree.prepare:bounces>1?`if(segment<${bounces}u&&m.reflectance>0.){
         let reflected=reflect(d,m.n);
         ${gradients?`let savedTravel=rayTravel;
         let sx=raySpreadX;let sy=raySpreadY;
@@ -127,8 +127,9 @@ export function mediumSteps(gradients,bounces){
         ${gradients?`rayTravel=savedTravel;
         raySpreadX=sx;raySpreadY=sy;rayShiftX=ux;rayShiftY=uy;`:''}
       }`:''}
+      ${sky?'throughGlass=true;':''}
       scale*=1.-m.reflectance;
-      if(!any(scale>vec3f(0.))){break;}
+      ${tree?'':'if(!any(scale>vec3f(0.))){break;}'}
       loss=m.loss;
       exitAt=m.distance;
       outside=d;
@@ -139,7 +140,7 @@ export function mediumSteps(gradients,bounces){
       after=.0001;
       previous=u32(h.x);
       travelled=0.;
-      sheets++;
+      sheets++;${tree?.launch??''}
       continue;
     }`;
   return {setup,advance,enter};

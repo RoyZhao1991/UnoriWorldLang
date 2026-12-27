@@ -52,6 +52,7 @@ export function emitWgsl(prog, diags, light, kernel=null) {
   let mapped=false;
   const V = n => 'v_' + n;
   function ex(e) {
+    if(e.fullCoverage)return num(1);
     switch (e.k) {
       case 'int': return e.v > 2147483647 ? `bitcast<i32>(${e.v >>> 0}u)` : `${e.v}i`; case 'float': return num(e.v); case 'bool': return String(e.v); case 'color': return `vec3f(${e.v.map(num).join(', ')})`;
       case 'name': case 'member': {
@@ -79,8 +80,8 @@ export function emitWgsl(prog, diags, light, kernel=null) {
       case 'ifx': return e.ty.k === 'struct' ? bad(e.sp, 'GPU `if` expressions cannot produce structs', 'use an `if` statement') : `select(${ex(e.b)}, ${ex(e.a)}, ${ex(e.c)})`;
       case 'struct':
         if(e.ty===surface && e.fields.some(f=>f.name==='particle' && f.value.v!==false))now.rayExternal=true;
-        if(e.ty===surface && e.fields.some(f=>f.name==='opacity' && f.value.v!==1))now.cutout=true;
-        if(e.ty===medium && e.fields.some(f=>f.name==='coverage' && f.value.v!==1))now.mask=true;
+        if(e.ty===surface && e.fields.some(f=>f.name==='opacity' && !f.value.fullCoverage))now.cutout=true;
+        if(e.ty===medium && e.fields.some(f=>f.name==='coverage' && !f.value.fullCoverage))now.mask=true;
         if(mediaLets&&e.ty===medium)(now.mediumWrites??=[]).push(...e.fields);
         if(e.ty===surface){
           inspectCopy(e);
@@ -174,8 +175,8 @@ export function emitWgsl(prog, diags, light, kernel=null) {
           break;
         }
         if(s.target.k==='member' && s.target.name==='particle' && s.target.a.ty===surface)now.rayExternal=true;
-        if(s.target.k==='member' && s.target.name==='opacity' && s.target.a.ty===surface)now.cutout=true;
-        if(s.target.k==='member' && s.target.name==='coverage' && s.target.a.ty===medium)now.mask=true;
+        if(s.target.k==='member' && s.target.name==='opacity' && s.target.a.ty===surface && (s.op!=='='||!s.e.fullCoverage))now.cutout=true;
+        if(s.target.k==='member' && s.target.name==='coverage' && s.target.a.ty===medium && (s.op!=='='||!s.e.fullCoverage))now.mask=true;
         if(s.target.k==='member' && s.target.a.ty===surface)optical.add(s.target.name);
         if(s.target.k==='member' && s.target.name==='scene_reflection' && s.target.a.ty===surface)now.reflect=true;
         if(s.target.k==='member' && gradients.has(s.target.name) && s.target.a.ty===surface)now.bump=true;
@@ -296,11 +297,12 @@ export function emitWgsl(prog, diags, light, kernel=null) {
   if(output==='direct')module.solid=solidOutputs(prog,mats,uses,reach,ex);
   module.code = link(prog,module,diags,light);
   if(module.rayImages){
-    const slots=8+module.rayImages.ids.length;
+    const envSlots=prog.cinema.rayEnvironment?2+(light?1+Number(!!light.transport):0):0;
+    const slots=8+envSlots+module.rayImages.ids.length;
     if(slots>16){
       module.requiredLimits={...module.requiredLimits,maxSampledTexturesPerShaderStage:Math.max(slots,module.requiredLimits?.maxSampledTexturesPerShaderStage??0)};
       diags.warn('W0305',prog.main.decls.find(d=>d.k==='cinema').sp,
-        'secondary shading needs '+slots+' simultaneous image slots including eight scene attachments',
+        'secondary shading needs '+slots+' simultaneous image slots including eight scene attachments'+(envSlots?' and '+envSlots+' environment images':''),
         'the player requests a higher device limit. Use an explicit radiance override to exclude a texture from ray shading');
     }
   }

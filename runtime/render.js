@@ -309,7 +309,7 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
 
   bank=readyBank;
   const envPasses = envViews.map((v, i) => i ? [onto(v), filterP, pg(env.createView({baseMipLevel:0,mipLevelCount:i}),black,black,z1,black,envSmp)] : [onto(v), envPipe, data]), shadowPasses = layers.map(view => ({ colorAttachments: [], depthStencilAttachment: { view, depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'store' } })); let T = null, shown = null;
-  const cinema=staging?await createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,rays,smp,black,tex,dirty:()=>{shown=null;}}):null;
+  const cinema=staging?await createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,rays,smp,black,tex,environment:meta.rayShader&&meta.cinema.rayEnvironment?[env.createView(),envSmp,response,...indirect]:null,dirty:()=>{shown=null;}}):null;
   function targets(w, h) {
     if (T) for (const t of T.all) t.destroy();
     if(direct){

@@ -1,5 +1,7 @@
 # UnoriWorldLang
 
+[《星仪》源码](examples/syzygy/main.wl) · [多次分光和环境光](docs/RAY-INSTANCES.md#多次分光与环境光) · [光学、性能与稳定性实测](docs/BRANCHES.zh-CN.md) · [70 项复核](docs/PROGRESS70.zh-CN.md)
+
 [《日晷》源码](examples/solstice/main.wl) · [镜中玻璃](docs/RAY-INSTANCES.md#镜中介质) · [光学复核与延迟光照实测](docs/PRISM.zh-CN.md)
 
 [《折光仪》源码](examples/periscope/main.wl) · [多段镜面与薄层](docs/RAY-INSTANCES.md#多段镜面与薄片) · [画面与性能实测](docs/MIRROR-RESULTS.zh-CN.md)

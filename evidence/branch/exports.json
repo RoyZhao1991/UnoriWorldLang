@@ -1,0 +1,52 @@
+{
+  "WorldLang_星仪.html": {
+    "source": "examples/syzygy/main.wl",
+    "bytes": 293355,
+    "sha256": "20f355d3e8785ce0f60acb1d465d8847b3284abc0b2ef1319ca490986f8d30d1"
+  },
+  "WorldLang_星仪.wl": {
+    "source": "examples/syzygy/main.wl",
+    "bytes": 7773,
+    "sha256": "1bf6dbbee4cc852d2fffb49a1eb1b221902b42925ff87201cf937d83de3d4c4c"
+  },
+  "WorldLang_三路分光.html": {
+    "source": "acceptance/07/mirror-branches.wl",
+    "bytes": 253135,
+    "sha256": "aacfb3c65ce617aabe3e08bb39a6ba9796c6c1879bc66b49e294753be0e2a874"
+  },
+  "WorldLang_三路分光.wl": {
+    "source": "acceptance/07/mirror-branches.wl",
+    "bytes": 3622,
+    "sha256": "384d9b36fe32c4ad70c516fbf4a367c1b3c949affa1cfcd9ef1181f4cd9fd255"
+  },
+  "WorldLang_镜中环境光.html": {
+    "source": "acceptance/07/mirror-environment.wl",
+    "bytes": 291567,
+    "sha256": "03593980653fbca1f776287a9f350991733e01573f72d6b2ba8e353ef2396a7a"
+  },
+  "WorldLang_镜中环境光.wl": {
+    "source": "acceptance/07/mirror-environment.wl",
+    "bytes": 3553,
+    "sha256": "cdd0b6774ab7df39b5c7ecd306741f2334b5e5813850777b8b1f8678a22d6d50"
+  },
+  "WorldLang_日晷_空间查询优化.html": {
+    "source": "examples/solstice/main.wl",
+    "bytes": 272899,
+    "sha256": "51a2f0213990f3e50203cde68fcc932cbe43dad5a363ef5109b21d9c1a645206"
+  },
+  "WorldLang_日晷_空间查询优化.wl": {
+    "source": "examples/solstice/main.wl",
+    "bytes": 5353,
+    "sha256": "a1b3bd62d3907bac0f47d9ce9d6e737ae5c35680d2c0b8c538caa4348a0fe8fc"
+  },
+  "WorldLang_折光仪_空间查询优化.html": {
+    "source": "examples/periscope/main.wl",
+    "bytes": 275903,
+    "sha256": "d6d80939cb1231aab7df08289a4040fb86cf0609a43b6755d8abfbb1ee0bd2e4"
+  },
+  "WorldLang_折光仪_空间查询优化.wl": {
+    "source": "examples/periscope/main.wl",
+    "bytes": 6931,
+    "sha256": "571d9615be0b7cc64fd555dc58ef53ec2288ae85e0402b151d49f9df22314c49"
+  }
+}

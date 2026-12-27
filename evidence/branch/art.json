@@ -1,0 +1,31 @@
+[
+  {
+    "code": "Digit1",
+    "changed": 9905,
+    "faces": 12
+  },
+  {
+    "code": "Digit2",
+    "changed": 15674,
+    "faces": 12108
+  },
+  {
+    "code": "Digit3",
+    "changed": 1016,
+    "faces": 12108
+  },
+  {
+    "code": "KeyL",
+    "changed": 8754,
+    "faces": 12108
+  },
+  {
+    "code": "ArrowLeft",
+    "changed": 7001,
+    "faces": 12108
+  },
+  {
+    "faces": 12108,
+    "hash": "5038826d8b439a693e7bd36d74c7c9b0e93885c56150213d5cd024eae626d7e8"
+  }
+]

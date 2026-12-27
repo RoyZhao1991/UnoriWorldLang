@@ -1,0 +1,46 @@
+{
+  "node": "v22.22.2",
+  "note": "First two suites preceded the new split trial and optional checkpoint journal. The last run includes two existing tests. Do not sum the counts.",
+  "suites": [
+    {
+      "command": "npm run test:headless",
+      "tests": 573,
+      "pass": 573,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "duration_ms": 127950.507375
+    },
+    {
+      "command": "npm run test:browser",
+      "tests": 271,
+      "pass": 271,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "duration_ms": 306424.640042
+    },
+    {
+      "command": "node --test tests/split-trial.browser.test.mjs",
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "duration_ms": 4453.319833
+    },
+    {
+      "command": "node --test tests/budget-wl-soak.test.mjs",
+      "tests": 3,
+      "pass": 3,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "duration_ms": 142.482917
+    }
+  ]
+}

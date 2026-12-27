@@ -24,7 +24,7 @@ function chroma(name,scale){
     for(const k of ['browser','gpu','three','babylon','palette','grid','eye'])
       assert.deepEqual(r[k],first[k],k);
     assert.ok(r.chroma&&r.comparable&&r.varyingDirect&&!r.identityDirect&&!r.transientDepth);
-    if(/[cd]$/.test(name)){
+    if(/[cde]$/.test(name)){
       assert.deepEqual(r.builds,first.builds);
       for(const key of ['driver','worldGPU','other'])assert.match(r.builds[key],/^[a-f0-9]{64}$/);
     }
@@ -95,5 +95,5 @@ for(const [i,d] of trials.entries()){
 const rejected=read('chroma/1080-reference-rejected');
 assert.ok(!rejected.comparable&&!rejected.varyingDirect);
 for(const e of engines.slice(0,2))assert.ok(rejected.quality[e].frames.some(f=>f.max>0));
-const series=Object.fromEntries(['1080a','1080b','1080c','1080d','4ka','4kb','4kc','4kd'].map(n=>[n,chroma(n,n.startsWith('4')?4:2)]));
+const series=Object.fromEntries(['1080a','1080b','1080c','1080d','1080e','4ka','4kb','4kc','4kd','4ke'].map(n=>[n,chroma(n,n.startsWith('4')?4:2)]));
 console.log(JSON.stringify({series,withinWorldLang:trials.map(d=>d.speed)},null,2));

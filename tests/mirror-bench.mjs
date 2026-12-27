@@ -15,8 +15,10 @@ const digest=b=>createHash('sha256').update(b).digest('hex');
 const instrument=process.argv.includes('--instrument');
 const medium=process.argv.includes('--medium');
 const solstice=process.argv.includes('--solstice');
-assert.ok([medium,instrument,solstice].filter(Boolean).length<=1);
-const artwork=instrument||solstice;
+const syzygy=process.argv.includes('--syzygy');
+assert.ok([medium,instrument,solstice,syzygy].filter(Boolean).length<=1);
+const artwork=instrument?'periscope':solstice?'solstice':syzygy?'syzygy':null;
+const faces={periscope:7126,solstice:868,syzygy:12108,medium:6,chain:8,layers:8};
 const cfg={warmup:12,frames:100,batch:4};
 const report={...cfg,host:cpus()[0].model,node:process.version,
   scope:'ms/frame to CPU submission and GPU queue completion including WL input, tick, view and scene upload. No vsync, readback or presentation. Same hardware, different scenes, no relative speed claim. Each tail statistic for groups is for group time divided by four.',
@@ -39,7 +41,7 @@ async function measure({width,height,mode,triangles,warmup,frames,batch,round}){
   const draw=i=>{
     const phase=.071*i;
     if(mode==='medium')wl.io.write({animate:false,tilt:.29+.16*Math.sin(phase),slide:.8*Math.cos(phase)});
-    else if(mode!=='periscope'&&mode!=='solstice')wl.io.write(mode==='chain'?{animate:false,shift:.33*Math.sin(phase),rail:.19*Math.cos(phase)}:
+    else if(mode==='chain'||mode==='layers')wl.io.write(mode==='chain'?{animate:false,shift:.33*Math.sin(phase),rail:.19*Math.cos(phase)}:
       {slide:.54*Math.sin(phase),orange:.62+.22*Math.cos(phase)});
     check(!wl.step(1)&&wl.frame(0),'frame skipped');
   };
@@ -70,13 +72,13 @@ try{
   for(const [width,height] of artwork?[[1280,720],[1920,1080]]:[[640,360],[1920,1080]]){
     const browser=await launch({width,height,developer:false});
     try{
-      for(const round of [0,1])for(const mode of instrument?['periscope']:solstice?['solstice']:medium?['medium']:round?['layers','chain']:['chain','layers']){
+      for(const round of [0,1])for(const mode of artwork?[artwork]:medium?['medium']:round?['layers','chain']:['chain','layers']){
         const file=join(dir,mode+'.html'),source=artwork?'examples/'+mode+'/main.wl':'acceptance/07/mirror-'+mode+'.wl',path=join(ROOT,source);
         const start=performance.now(),c=compile(path,{portable:true,verify:validate}),compileAndVerifyMs=performance.now()-start;
         assert.ok(c.proof.ok);assert.equal(c.meta.universe.adaptive,false);
         const html=webPage(c);
         writeFileSync(file,html);
-        const options={...cfg,width,height,mode,round,triangles:instrument?7126:solstice?868:medium?6:8};
+        const options={...cfg,width,height,mode,round,triangles:faces[mode]};
         const p=await browser.page(pathToFileURL(file).href+'?manual=1&quality=native&size='+width+'x'+height);
         try{
           await p.ready(45000);await p.settle();

@@ -1,3 +1,4 @@
+import {branchSteps} from './ray-branches.mjs';
 import {rayMediaWGSL,mediumSteps} from './ray-media.mjs';
 
 // Compile a finite, front-to-back specular path. Opaque hits reflect one
@@ -6,10 +7,9 @@ import {rayMediaWGSL,mediumSteps} from './ray-media.mjs';
 export function reflectionPath(cinema,materials,roots,gradients,media,lazy){
   const bounces=cinema.reflectionBounces??1,layers=cinema.reflectionLayers??0;
   if(bounces===1&&!layers)return '';
-  // If every RGB channel reflects all incoming light, local lighting
-  // can only contribute on a later miss. A gradient-dependent closure
-  // cannot be replayed after changing its footprint.
-  const split=media&&bounces>1;
+  const tree=media&&cinema.reflectionBranches?branchSteps(cinema.reflectionBranches,bounces,gradients,cinema.rayEnvironment):null;
+  const split=media&&bounces>1&&!tree;
+  const sky=media&&cinema.rayEnvironment;
   const sheets=[...roots.keys()].filter(id=>materials[id].blend||(media&&materials[id].medium));
   const mode=m=>(m.medium?2:0)+(m.twoSided?2:1);
   const classify=layers?`
@@ -48,11 +48,10 @@ fn rayResponse(s:S_core_Surface,n:vec3f,d:vec3f)->vec3f{
   return Q.light.y*(1.0-smoothstep(.15,.85,rough))*fr;
 }
 `;
-  // A transmitted path can split once per encountered interface. Each
-  // reflected child may transmit and bounce, but cannot spawn more children.
-  // No recursion or per-pixel path stack is required by the GPU.
+  // Without an explicit branching budget keep the stack-free path.
+  // Its reflected child can transmit or bounce, but cannot split again.
   const trace=child=>{
-    const steps=media?mediumSteps(gradients,child?0:bounces):{};
+    const steps=media?mediumSteps(gradients,child?0:bounces,tree,sky):{};
     const signature=child?'rayRebound(origin:vec3f,direction:vec3f,start:u32,skip:u32)':
       'reflectedPath(origin:vec3f,direction:vec3f,original:vec3f)';
     return `fn ${signature}->vec4f{
@@ -65,14 +64,19 @@ fn rayResponse(s:S_core_Surface,n:vec3f,d:vec3f)->vec3f{
   var segment=${child?'start':'1u'};
   var previous=${child?'skip':'0u'};
   ${layers?'var after=0.0001; var sheets=0u;':''}
-  ${steps.setup??''}
+  ${sky?'var throughGlass='+child+';':''}
+  ${steps.setup??''}${tree?.begin??''}
   // An extra intersection per segment admits the opaque backing after
   // exactly the permitted number of sheets. Further sheets truncate here.
   for(var i=0u;i<${bounces*((media?2:1)*layers+1)}u;i++){
     let h=${query};
     ${steps.advance??''}
     if(h.w<=0.0){
-      if(i==0u){return vec4f(0.0);}
+      ${sky?`if(throughGlass){
+        // A finite slab has already resumed its exterior direction.
+        // An unbounded absorbing channel has zero transmission at infinity.
+        fallback=select(env(probe_uv(d),0.)*F[8].w,vec3f(0.),loss>vec3f(0.));
+      }else `:''}if(i==0u${tree?'&&leaf==0u':''}){return vec4f(0.0);}
       break;
     }
     let x=p+h.w*d;
@@ -95,6 +99,7 @@ fn rayResponse(s:S_core_Surface,n:vec3f,d:vec3f)->vec3f{
     }`:''}
     ${lazy?`delayed=select(vec4f(0.0),h,a.optics.w==-2.0);
     at=x;incident=d;`:''}
+    ${sky?'throughGlass=false;':''}
     fallback=a.radiance;
     if(segment>=${bounces}u||!any(a.optics.xyz>vec3f(0.0))){break;}
     sum+=scale*(1.0-a.optics.xyz)*fallback;
@@ -119,9 +124,9 @@ fn rayResponse(s:S_core_Surface,n:vec3f,d:vec3f)->vec3f{
   ${lazy?`if(delayed.w>0.0&&any(scale>vec3f(0.0))){
     fallback=sampleRay(delayed,at,incident,false).radiance;
   }`:''}
-  return vec4f(sum+scale*fallback,1.0);
+  ${tree?.finish??'return vec4f(sum+scale*fallback,1.0);'}
 }
 `;
   };
-  return classify+response+(split?trace(true):'')+trace(false);
+  return classify+response+(tree?.fields??'')+(split?trace(true):'')+trace(false);
 }

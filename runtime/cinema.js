@@ -3,7 +3,7 @@ import {rayDeformer} from './ray-deform.js';
 
 // Optional HDR pipeline, inserted before the stock bloom, atmospheric
 // volumes, display surfaces and output transfer function.
-export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,rays,smp,black,tex,dirty}){
+export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,rays,smp,black,tex,environment,dirty}){
   const cfg={gi:0,reflection:0,contact:0,scatter:0,shutter:0,focus:5,aperture:0,flare:0,taa:0,
     exposure:0,contrast:1,saturation:1,oit:false,...meta.cinema};
   const limits={gi:[0,1],reflection:[0,1],contact:[0,1],scatter:[0,1],shutter:[0,2],focus:[.001,62000],
@@ -53,7 +53,9 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
   const layout=dev.createBindGroupLayout({entries:[
     {buffer:{}},{buffer:{}},{sampler:{}},...Array.from({length:8},()=>({texture:{}})),
     {buffer:{type:'read-only-storage'}},{buffer:{type:'read-only-storage'}},{buffer:{}},{buffer:{}},{buffer:{type:'read-only-storage'}},
-    ...(meta.rayShader?[{buffer:{type:'read-only-storage'}},{buffer:{}}]:[])
+    ...(meta.rayShader?[{buffer:{type:'read-only-storage'}},{buffer:{}}]:[]),
+    ...(environment?[{texture:{}},{sampler:{}},{texture:{}},
+      ...environment.slice(3).map(()=>({texture:{viewDimension:'3d'}}))]:[])
   ].map((r,binding)=>({...r,binding,visibility:frag}))});
   // The material group shares the texture bank's views and samplers
   // with raster passes. Only the reachable secondary union is bound here.
@@ -233,24 +235,47 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
         }
         return;
       }
-      const lo=[Infinity,Infinity,Infinity],hi=lo.map(x=>-x);
-      for(const tri of set)for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],tri.lo[k]);hi[k]=Math.max(hi[k],tri.hi[k]);}
-      const axis=[0,1,2].sort((a,b)=>(hi[b]-lo[b])-(hi[a]-lo[a]))[0];
+      const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
+      // For refittable subtrees, split along the spread of face centres.
+      // A single very long face must not dictate every descendant's axis.
+      // Compute both extents together without allocating or sorting axes.
+      const centres=depth>0&&endpoints&&order;
+      let axis=0,score=-1;
+      for(let i=0;i<3;i++){
+        let min=Infinity,max=-Infinity,first=Infinity,last=-Infinity;
+        for(const f of set){
+          const a=f.lo[i],b=f.hi[i];
+          min=Math.min(min,a);max=Math.max(max,b);
+          if(centres){
+            const centre=a+b;
+            first=Math.min(first,centre);last=Math.max(last,centre);
+          }
+        }
+        lo[i]=min;hi[i]=max;
+        const span=centres?last-first:max-min;
+        if(span>score){axis=i;score=span;}
+      }
       const separateSpans=true;
       // Avoid pulling large planes through an entire hierarchy of tiny
       // primitives. A separate root child lets a ray miss the detailed
       // cluster as a whole. Keep median splits below it and on uniform meshes.
       let mid=0;
       if(separateSpans&&depth===0&&endpoints&&order){
-        const span=(hi[axis]-lo[axis])/16;
-        const wide=[],small=[];
-        for(const f of set){
-          const a=f.lo,b=f.hi;
-          (Math.max(b[0]-a[0],b[1]-a[1],b[2]-a[2])>=span?wide:small).push(f);
-        }
-        if(wide.length>=2&&wide.length*8<set.length){
-          mid=wide.length;
-          set=wide.concat(small);
+        // If an array of long, narrow faces dominates the mesh, try a
+        // coarser bin to isolate only the very largest outer faces.
+        for(const divisor of [16,4]){
+          const span=(hi[axis]-lo[axis])/divisor;
+          const wide=[],small=[];
+          for(const f of set){
+            const a=f.lo,b=f.hi;
+            (Math.max(b[0]-a[0],b[1]-a[1],b[2]-a[2])>=span?wide:small).push(f);
+          }
+          if(wide.length<2)break;
+          if(wide.length*8<set.length){
+            mid=wide.length;
+            set=wide.concat(small);
+            break;
+          }
         }
       }
       if(mid===0){
@@ -306,6 +331,7 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     const stage=(name,src,extra,dst)=>{
       const resources=[binding(B.frame),binding(params),smp,z,src,extra,velocity,normal,base,acc,tau,binding(lamps),binding(tiles),binding(B.lights),binding(prior),binding(geometryBuffer)];
       if(attributesBuffer)resources.push(binding(attributesBuffer),binding(B.uniforms));
+      if(environment)resources.push(...environment);
       const group=dev.createBindGroup({layout,entries:resources.map((resource,binding)=>({resource,binding}))});
       const item=[{colorAttachments:[{view:dst,loadOp:'clear',storeOp:'store',clearValue:[0,0,0,0]}]},effects[name],group,imageGroup];
       if(refs)stages.push(item);
@@ -606,6 +632,12 @@ fn rayReflectedHit(p:vec3f,d:vec3f,limit:f32,anyHit:bool,previous:u32)->vec4f{`:
     k++;
     if(node.color.w==0.0){
       let a=(node.a.xyz-p)*inv;let b=(node.b.xyz-p)*inv;
+      if(!any(parallel)){
+        let near=min(a,b);
+        let far=max(a,b);
+        if(max(0.0,max(near.x,max(near.y,near.z)))>min(best,min(far.x,min(far.y,far.z)))){k=u32(node.a.w);}
+        continue;
+      }
       if(any(parallel&((p<node.a.xyz)|(p>node.b.xyz)))){k=u32(node.a.w);continue;}
       let near=select(min(a,b),vec3f(0.0),parallel);
       let far=select(max(a,b),vec3f(best),parallel);
@@ -650,7 +682,7 @@ fn rayReflectedHit(p:vec3f,d:vec3f,limit:f32,anyHit:bool,previous:u32)->vec4f{`:
   return result;
 }
 
-${materials?rayLighting(materials,gradients,varying,path,layers,media,deferred):''}
+${materials?rayLighting(materials,gradients,varying,path,layers,media,deferred,cfg.rayEnvironment):''}
 fn contact(p:vec3f,toLight:vec3f,z:f32)->f32 {
   if(Q.light.z==0.0){return 0.0;}
   if(rayHit(p,unit(toLight),length(toLight),true).w>0.0){return Q.light.z;}
@@ -1119,7 +1151,7 @@ function rayFaceType(varying){
     ${varying?', va:vec4f, vb:vec4f, vc:vec4f':''}
   }`;
 }
-function rayLighting(materials,gradients,varying,path,layers,media,lazy){
+function rayLighting(materials,gradients,varying,path,layers,media,lazy,environment){
   // Separate surface evaluation from lighting when a shadow ray can
   // evaluate opacity. Keep the opaque shader's original inline code.
   const fragment=`let a=rayFaces[u32(tag.y)];
@@ -1190,7 +1222,10 @@ ${layers?`fn raySurfaceAt(hit:vec4f,x:vec3f,d:vec3f,tag:vec4f)->S_core_Surface{
   if(canDefer&&sheetAlpha<0.0&&all(weight==vec3f(1.0))){
     return RaySample(vec3f(0.0),rho,normal,vec4f(weight,-2.0));
   }`:''}
-  let outgoing=glow+rayDirect(x,normal,-d,s)+rayLamps(x,normal,rho);
+  ${environment?`let face=rayFaces[u32(tag.y)];
+  let ng=unit((1.-hit.y-hit.z)*face.na.xyz+hit.y*face.nb.xyz+hit.z*face.nc.xyz);
+  let front=select(ng,-ng,dot(ng,d)>0.);`:''}
+  let outgoing=glow+rayDirect(x,normal,-d,s${environment?',front':''})+rayLamps(x,normal,rho);
   return RaySample(outgoing,rho,normal${lazy?',vec4f(weight,sheetAlpha)':path?',vec4f(rayResponse(s,normal,d),sheetAlpha)':''});
 }
 fn returnedLight(hit:vec4f,p:vec3f,d:vec3f,again:bool,k:i32)->vec3f {

@@ -1,0 +1,12 @@
+{
+  "solstice": {
+    "initial": "c6d70cfb406cd9aea3b7a2fb46777f39104c4d45faef1b377c19fe7c83996664",
+    "final": "be5bf204a754c2de587de75f95e09844dde462e8cb9173b7d24a094503889a43",
+    "byteDifference": 36
+  },
+  "periscope": {
+    "initial": "32f2f7503d6f1292fc0aaee8ce3f612cf19f12c8d5ed69722997582bbdae6324",
+    "final": "32f2f7503d6f1292fc0aaee8ce3f612cf19f12c8d5ed69722997582bbdae6324",
+    "byteDifference": 0
+  }
+}

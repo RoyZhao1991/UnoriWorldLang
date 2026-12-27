@@ -125,6 +125,8 @@ export function emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,h
     '\nfn rayMedium(id:u32,f:S_core_Fragment)->S_core_Medium{switch id{',
     ...cases(true),'default:{return S_core_Medium();}}}'
   ].join('\n');
+  // Full reflection has zero local weight until a miss. Footprints
+  // cannot be replayed after a change of direction.
   if(prog.cinema.reflectionBounces>1&&!module.rayGradients&&!module.rayMedia)module.rayDeferred=true;
   module.rayShader+=reflectionPath(prog.cinema,module.mats,roots,module.rayGradients,module.rayMedia,module.rayDeferred);
   if(module.rayGradients){
@@ -188,22 +190,46 @@ function section(begin,end){
   if(a<0||b<a)throw Error('Missing shared shading section '+begin);
   return renderer.slice(a,b);
 }
-export function secondaryDirect(lighting,spotSections,spots,sheets,media){
+// Reuse the primary environment response verbatim. Screen-space ray
+// bookkeeping belongs only to the primary pass. The probe, integration
+// table and local light grids are the original renderer resources.
+function indirectLighting(grid){
+  const helpers=[
+    '@group(0) @binding(18) var envMap:texture_2d<f32>;',
+    '@group(0) @binding(19) var envSmp:sampler;',
+    '@group(0) @binding(20) var ggxTable:texture_2d<f32>;',
+    grid.replace('@group(1) @binding(6)','@group(0) @binding(21)')
+      .replace('@group(1) @binding(7)','@group(0) @binding(22)')
+      .replace(/\bradiance\b/g,'rayGrid').replace(/\btransport\b/g,'rayWeights'),
+    section('fn probe_uv(','fn probe_dir('),
+    section('fn env(','// Both the eye ray'),
+    section('fn integrated(','// Elliptical GGX'),
+    section('fn horizon_visibility(','// Phase approximation')
+  ].join('\n');
+  const body=section('// A single direction for the distant field','var c = s.glow_ + indirect')
+    .replace(/^( +)if\s*\(SCREEN_RAYS\s*&&[\s\S]*?^\1\}/gm,'')
+    .replace('irradiance(o.world, n)','irradiance(x, n)');
+  if(/SCREEN_RAYS|rayData|rayWeight|\bo\./.test(body))throw Error('Unexpected raster dependency in environment shading');
+  return {helpers,body};
+}
+export function secondaryDirect(lighting,spotSections,spots,sheets,media,grid){
+  const indirect=grid?indirectLighting(grid):null;
   const lamps=section('@group(0) @binding(1) var<uniform> lamps','@group(0) @binding(2)')
     .replace('@binding(1)','@binding(13)').replace(spotSections,spots?'$1':'');
   const setup=section('let n = normalize(s.normal_); let n1','// A single direction for the distant field')
     .replace('let n = normalize(s.normal_);','').replace('let ng = normalize(o.normal);','');
   return [
-    lighting,lamps,spectra,
+    lighting,lamps,spectra,...(indirect?[indirect.helpers]:[]),
     section('fn pow5(','// Integrated GGX'),section('struct Liquid {','/*mapped*/'),
     section('fn filtered_width(','fn horizon_visibility('),
-    `fn rayDirect(x:vec3f,n:vec3f,v:vec3f,s:S_core_Surface)->vec3f{
+    `fn rayDirect(x:vec3f,n:vec3f,v:vec3f,s:S_core_Surface${indirect?',ng:vec3f':''})->vec3f{
       let sun=F[8].xyz;
       let count=u32(F[9].w);
-      if(count==0u && all(F[9].rgb==vec3f(0.0))){return vec3f(0.0);}
+      ${indirect?'':'if(count==0u && all(F[9].rgb==vec3f(0.0))){return vec3f(0.0);}'}
       let variance=0.0;
       ${setup}
-      var c=vec3f(0.0);
+      ${indirect?.body??''}
+      var c=${indirect?'indirect*(saturate(s.ao_)*ambientField.a)':'vec3f(0.0)'};
       let nl=dot(n,sun);
       if((nl > -fringe || (coatWeight>0.0 && dot(top,sun)>0.0) || (wet>0.0 && dot(wn,sun)>0.0))
         && any(F[9].rgb>vec3f(0.0))${sheets?'':' && rayHit(x+sun*.0002,sun,1e12,true).w==0.0'}){

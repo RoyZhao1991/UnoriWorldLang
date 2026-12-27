@@ -73,6 +73,8 @@ function fieldsOf(type,source,schema={}){
   }]));
 }
 
+const branchUse='cinema {reflection:1.0,rayMaterials:true,rayMedia:true,reflectionLayers:2,reflectionBounces:3,reflectionBranches:4}';
+const environmentUse='cinema {reflection:1.0,rayMaterials:true,rayEnvironment:true}';
 const scenes={
   camera:['eye:vec3(0.0,0.0,2.0),look:vec3(0.0)','Camera pose and lens · 相机'],
   sun:['dir:vec3(0.0,1.0,0.0),color:vec3(0.0),ambient:0.0','Directional light. A direction is required even with zero intensity · 日光'],
@@ -110,15 +112,27 @@ export function catalog(search='') {
     use:'cinema {reflection:1.0,rayMaterials:true,reflectionLayers:4}',example:'acceptance/07/mirror-layers.wl',
     fields:{reflectionLayers:{type:'i32',default:'omitted',minimum:1,maximum:16,help:'Integer literal from 1 to 16. The opaque hit behind the layers does not consume a layer.'}}
   }];
+  if(['reflectionbranches','cinema.reflectionbranches','reflection branches','glass branches','多重分光','镜中分光','反射分支','分光预算'].includes(query))return [{
+    id:'cinema.reflectionBranches',stage:'compile time',
+    description:'Limit the total extra reflections launched at glass interfaces per pixel. Requires rayMedia:true and reflectionBounces in 2..8. 每像素共享一个分光预算，按深度优先顺序先处理近处反光，再继续透射。',
+    use:branchUse,example:'acceptance/07/mirror-branches.wl',
+    fields:{reflectionBranches:{type:'i32',default:'omitted',minimum:1,maximum:128,help:'Integer literal from 1 to 128. Trace the nearest reflected branch depth first, then resume transmission. Transmission costs no branches and continues alone when the budget runs out. Omit to allow only the main path to split.'}}
+  }];
   if(['raymedia','cinema.raymedia','secondary refraction','镜中介质','镜中折射','有色透射'].includes(query))return [{
     id:'cinema.rayMedia',stage:'compile time',
     description:'Refract reflected rays through finite Medium interfaces. Enable rayMaterials and set reflectionLayers to 1..16. 镜中折射与透明薄片共用每段层数。',
     use:'cinema {reflection:1.0,rayMaterials:true,reflectionLayers:2,rayMedia:true}',example:'acceptance/07/mirror-medium.wl',
-    fields:{rayMedia:{type:'bool',default:false,help:'Use a medium material with full coverage. Deep media and coverage masks are unsupported. Keep rayTriangles positive. Explicit radiance overrides transmission.'}}
+    fields:{rayMedia:{type:'bool',default:false,help:'Use a medium material with full coverage. Deep media and coverage masks are unsupported. Keep rayTriangles positive. Explicit radiance overrides transmission. For nested glass reflections, see reflectionBranches.'}}
+  }];
+  if(['rayenvironment','cinema.rayenvironment','secondary environment','environment probe','镜中环境光','次级环境光','环境探针','镜中天空'].includes(query))return [{
+    id:'cinema.rayEnvironment',stage:'compile time',
+    description:'Sample the existing sky probe at secondary Surface hits for smooth and rough reflections, clearcoat and diffuse lighting. 次级表面可从天空环境探针获取镜面、涂层与漫反射环境光。',
+    use:environmentUse,example:'acceptance/07/mirror-environment.wl',
+    fields:{rayEnvironment:{type:'bool',default:false,help:'Enable rayMaterials:true and keep rayTriangles positive. Omit or set false to skip sky probe sampling on secondary surfaces.'}}
   }];
   if(['raymaterials','cinema.raymaterials','离屏材质','间接反射'].includes(query))return [{
     id:'cinema.rayMaterials',stage:'world / view / surface',
-    description:'Evaluate WL surfaces on resident indexed meshes at secondary hits, including textures and skeletal animation. For extra mirror segments see reflectionBounces. Reflected blend surfaces need reflectionLayers. Reflected media also need rayMedia. Explicit radiance overrides the surface.',
+    description:'Evaluate WL surfaces on resident indexed meshes at secondary hits, including textures and skeletal animation. For sky lighting see rayEnvironment. For extra mirror segments see reflectionBounces. Reflected blend surfaces need reflectionLayers. Reflected media also need rayMedia. Explicit radiance overrides the surface.',
     use:'cinema {gi:1.0,reflection:1.0,rayMaterials:true,rayTriangles:128}',example:'acceptance/07/relay-indirect.wl',
     exports:[{signature:'cinema {rayMaterials:true}'},{signature:'draw stock.Panel with Matte at pose tint vec4(rgb,1.0)'}]
   }];
@@ -162,7 +176,8 @@ export function catalog(search='') {
       {signature:'cloud {count:1024,positions:"pos"}'},{signature:'universe {inspect:true,pauseKey:"Space"}'},
       {signature:'cinema {taa:0.6,reflection:0.3}'},
       {signature:'cinema {reflection:1.0,rayMaterials:true,reflectionBounces:2,reflectionLayers:4}'},
-      {signature:'cinema {reflection:1.0,rayMaterials:true,reflectionLayers:2,rayMedia:true}'}]
+      {signature:'cinema {reflection:1.0,rayMaterials:true,reflectionLayers:2,rayMedia:true}'},
+      {signature:branchUse},{signature:environmentUse}]
   }];
   if(query&&['presentation','story','演示','图表','叙事','章节','ledger','账本','汇报'].includes(query))return [{
     id:'presentation',version:1,stage:'build / fixed tick / view',description:'离线章节、图表、精确数据与可控叙事',

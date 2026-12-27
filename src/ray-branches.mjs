@@ -1,0 +1,67 @@
+// Bounded depth-first traversal. A pending item always starts immediately
+// inside a glass pane. It never needs the outgoing hit interval of its
+// parent. Each push consumes one reflection segment, giving a static bound
+// on local storage even when many siblings are allowed across a pixel.
+export function branchSteps(limit,bounces,gradients,sky){
+  const capacity=Math.min(limit,bounces-1);
+  const fields=`
+struct RayContinuation {
+  position:vec3f, stop:f32,
+  direction:vec3f, segment:u32,
+  incident:vec3f, previous:u32,
+  loss:vec3f, sheets:u32,
+  scale:vec3f, fallback:vec3f,
+  ${gradients?`exitNormal:vec3f, travel:f32,
+  incomingX:vec3f, incomingY:vec3f, spreadX:vec3f, spreadY:vec3f,
+  shiftX:vec3f, shiftY:vec3f,`:''}
+}
+`;
+  const begin=`
+  var suspended:array<RayContinuation,${capacity}>;
+  var pending=0u;
+  var remaining=${limit}u;
+  // Each completed leaf returns to exactly one transmitted continuation,
+  // except the last. The inner loop follows the nearest reflection first.
+  for(var leaf=0u;leaf<=${limit}u;leaf++){
+  if(any(scale>vec3f(0.))){`;
+  const prepare=`
+      let reflectWeight=scale*(m.reflectance*Q.light.y);
+      ${gradients?'let entryX=rayShiftX;let entryY=rayShiftY;':''}`;
+  const launch=`
+      if(remaining>0u&&segment<${bounces}u&&any(reflectWeight>vec3f(0.))){
+        suspended[pending]=RayContinuation(p,exitAt,d,segment,outside,previous,loss,sheets,scale,fallback${gradients?`,
+          exitNormal,rayTravel,oldX,oldY,raySpreadX,raySpreadY,rayShiftX,rayShiftY`:''});
+        pending++;
+        remaining--;
+        segment++;
+        d=reflect(outside,m.n);
+        p=x+d*.0002;
+        scale=reflectWeight;
+        fallback=vec3f(0.);
+        sheets=0u;
+        exitAt=0.;loss=vec3f(0.);
+        ${gradients?`rayTravel+=.0002;
+        raySpreadX=reflect(oldX,m.n);raySpreadY=reflect(oldY,m.n);
+        rayShiftX=reflect(entryX,m.n);rayShiftY=reflect(entryY,m.n);`:''}
+      }
+      if(!any(scale>vec3f(0.))){break;}`;
+  const finish=`
+    sum+=scale*fallback;
+  }
+  if(pending==0u){break;}
+  pending--;
+  let resume=suspended[pending];
+  p=resume.position;d=resume.direction;
+  previous=resume.previous;segment=resume.segment;sheets=resume.sheets;
+  outside=resume.incident;loss=resume.loss;exitAt=resume.stop;
+  scale=resume.scale;fallback=resume.fallback;
+  after=.0001;travelled=0.;
+  ${sky?'throughGlass=true;':''}
+  ${gradients?`exitNormal=resume.exitNormal;rayTravel=resume.travel;
+  oldX=resume.incomingX;oldY=resume.incomingY;
+  raySpreadX=resume.spreadX;raySpreadY=resume.spreadY;
+  rayShiftX=resume.shiftX;rayShiftY=resume.shiftY;`:''}
+  }
+  return vec4f(sum,1.0);`;
+  return {fields,begin,prepare,launch,finish};
+}
