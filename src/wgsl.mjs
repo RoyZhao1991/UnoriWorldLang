@@ -184,7 +184,15 @@ export function emitWgsl(prog, diags, light, kernel=null) {
       case 'expr': return `${I}_ = ${ex(s.e)};\n`;
       case 'if': return `${I}if (${ex(s.c)}) ${block(s.a, d)}${s.b ? ' else ' + block(s.b, d) : ''}\n`;
       case 'for': { const h = `h_${loopId++}`; return `${I}let ${h} = ${ex(s.hi)};\n${I}for (var ${V(s.name)}: i32 = ${ex(s.lo)}; ${V(s.name)} < ${h}; ${V(s.name)}++) ${block(s.body, d)}\n`; }
-      case 'return': return `${I}return${s.e ? ' ' + ex(s.e) : ''};\n`; case 'break': case 'continue': return `${I}${s.k};\n`;
+      case 'return':
+        // Record every return, including early exits inside ifs and loops.
+        // Indirect, conditional or mutable results stay on the general path.
+        if(s.e?.ty===surface){
+          const unlit=s.e.k==='struct'&&s.e.fields.some(f=>
+            f.name==='unlit'&&f.value.k==='bool'&&f.value.v===true);
+          now.onlyGlow=(now.onlyGlow??true)&&unlit;
+        }
+        return `${I}return${s.e ? ' ' + ex(s.e) : ''};\n`; case 'break': case 'continue': return `${I}${s.k};\n`;
     }
     bad(s.sp, `\`${s.k}\` is not supported in GPU code`); return '';
   }

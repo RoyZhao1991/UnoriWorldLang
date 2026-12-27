@@ -1,7 +1,7 @@
 // Shared by nested solids and sampled glass. Depth zero keeps only the
 // ambient entry for sheets. A continuation owns the transmitted state.
 // The reflected side keeps the incident state, including on internal bounces.
-export function volumeWGSL(depth,layers,gradients,rough){
+export function volumeWGSL(depth,layers,gradients,rough,overlap){
   return `
 struct RayInterior { loss:vec3f, index:f32, owner:u32 }
 struct RayStack { values:array<RayInterior,${depth+1}>, level:u32 }
@@ -25,7 +25,21 @@ fn rayCross(stack:ptr<function,RayStack>,m:RayInterface,d:vec3f,h:vec4f${rough?'
   let current=max(1.,(*stack).values[level].index);
   var nextIndex=m.index;
   if(v.change<0){
-    if(level==0u||(*stack).values[level].owner!=id){return v;}
+    ${overlap?`if(level==0u){return v;}
+    if((*stack).values[level].owner!=id){
+      // The most recently entered live solid still occupies this segment.
+      // Defer removal until commit, just like an ordinary transmission.
+      for(var j=level-1u;j>0u;j--){
+        if((*stack).values[j].owner==id){
+          v.hidden=j;
+          v.eta=1.;
+          v.distance=0.;
+          ${rough?'v.passWeight=1.;':''}
+          break;
+        }
+      }
+      return v;
+    }`:'if(level==0u||(*stack).values[level].owner!=id){return v;}'}
     nextIndex=max(1.,(*stack).values[level-1u].index);
   }
   v.eta=current/nextIndex;
@@ -79,7 +93,12 @@ fn rayCommit(stack:ptr<function,RayStack>,m:RayInterface,id:u32){
     (*stack).level++;
     (*stack).values[(*stack).level]=RayInterior(m.loss,m.index,id);
   }else if(m.change<0){
-    (*stack).level--;
+    ${overlap?`if(m.hidden!=0u){
+      for(var j=m.hidden;j<(*stack).level;j++){
+        (*stack).values[j]=(*stack).values[j+1u];
+      }
+    }
+    `:''}(*stack).level--;
   }
 }
 // Light visibility retains straight connections. Account for both sides
@@ -130,7 +149,7 @@ fn rayTransmission(p:vec3f,d:vec3f,limit:f32)->vec3f{
 
 // Pending glass transmissions carry the post-crossing stack. The bounded
 // work list uses the legacy single-split rule if no branch count was set.
-export function volumeSteps(cinema,gradients){
+export function volumeSteps(cinema,gradients,overlap){
   const {reflectionBounces:B=1,reflectionLayers:L,reflectionBranches:K,rayEnvironment:sky}=cinema;
   const rough=cinema.rayRoughSamples;
   const limit=K??B*L;
@@ -187,7 +206,7 @@ struct RayVolumeResume {
       outside=d;p=x;previous=u32(h.x);
       after=.0001;travelled=0.;
       if(!m.internal){
-        ${gradients?'rayTurn(m,d,h.w);':''}
+        ${gradients?(overlap?'if(m.hidden!=0u){rayTravel+=h.w;}else{rayTurn(m,d,h.w);}':'rayTurn(m,d,h.w);'):''}
         let transmitted=scale*${rough?'m.passWeight':'(1.-m.reflectance)'};
         ${branching?`if(remaining>0u&&segment<${B}u&&${K?'':'pending==0u&&'}any(reflectWeight>vec3f(0.))){
           // Copy only at a real fork. The local stack is still incident.

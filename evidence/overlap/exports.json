@@ -1,0 +1,32 @@
+{
+  "WorldLang_交叠玻璃.html": {
+    "source": "acceptance/07/mirror-overlap.wl",
+    "bytes": 254616,
+    "sha256": "474cf10ce07099810498475d8be8d2e44582555c05f20575a1febcf692c90dac"
+  },
+  "WorldLang_交叠玻璃.wl": {
+    "source": "acceptance/07/mirror-overlap.wl",
+    "bytes": 2562,
+    "sha256": "c155686b877b3476ddba4b2bd514f962697fabbc76eb9db24883540a7dd37fe5"
+  },
+  "WorldLang_雾帘_编译优化版.html": {
+    "source": "examples/veil/main.wl",
+    "bytes": 258485,
+    "sha256": "a16276c54e4adbadc0f2caa227fd65c1f9ea026f734f57e15a77e90fe38a8fc9"
+  },
+  "WorldLang_雾帘_编译优化版.wl": {
+    "source": "examples/veil/main.wl",
+    "bytes": 6141,
+    "sha256": "f46668030b0f3711b35d7a15740d4703e3aa0a1915f70a28cae84b931574a70b"
+  },
+  "WorldLang_磨砂光路_编译优化版.html": {
+    "source": "acceptance/07/mirror-frost.wl",
+    "bytes": 256213,
+    "sha256": "864bac1375e577ff987ac47581c95114144d14e0651617221abdff252f32e995"
+  },
+  "WorldLang_磨砂光路_编译优化版.wl": {
+    "source": "acceptance/07/mirror-frost.wl",
+    "bytes": 2377,
+    "sha256": "1330f9b9ce17fd49cb32cef2dcd5f0837b64bd51ec96aea6442b6e1c288acbd1"
+  }
+}

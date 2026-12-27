@@ -8,7 +8,7 @@ const runtime = name => readFileSync(new URL('../runtime/' + name, import.meta.u
 const modules = ['vector.js','quality.js','ports.js','render.js'];
 const entry = '<script type="module" src="host.js"></script>';
 
-export function webPage({ wasm, meta, streaming, notices, release = false }, store, { minify } = {}) {
+export function webPage({ wasm, meta, streaming, notices, report, release = false }, store, { minify, specializeRays = true } = {}) {
   const pages=streaming?.();
   const manifest=[], blocks=[];
   if(pages) {
@@ -99,6 +99,10 @@ programBytes.catch(()=>{});`;
     code=meta.cinema?.rayRoughSamples?code.replace(new RegExp(mark+'(?:start|end)'+end,'g'),''):
       code.replace(new RegExp(mark+'start'+end+'[\\s\\S]*?'+mark+'end'+end,'g'),'');
   }
+  // Specialize the embedded renderer only when compile proved every
+  // reachable non-medium ray material returns a literal unlit Surface.
+  code=specializeRays&&report?.rayUnlit===true?code.replace(/\/\*lit:start\*\/[\s\S]*?\/\*lit:end\*\//g,''):
+    code.replace(/\/\*lit:(?:start|end)\*\//g,'');
   if (release) {
     if (shaders.length) shaders[0] = releaseShader(shaders[0]);
     code = minify ? minify(code) : compactRuntime(code);

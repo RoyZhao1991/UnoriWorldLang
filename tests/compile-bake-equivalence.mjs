@@ -2,6 +2,7 @@
 // Both compilers read the same WL entry. Hash the complete portable products,
 // including Wasm custom sections and the runtime embedded in the HTML.
 import assert from 'node:assert/strict';
+import {archivedDriver} from './bake-driver.mjs';
 import {createHash} from 'node:crypto';
 import {readFileSync,realpathSync} from 'node:fs';
 import {join,resolve} from 'node:path';
@@ -115,6 +116,8 @@ for(const [id,source,covered,extra] of cases){
 const differences=results.filter(r=>!r.equal).map(r=>r.path);
 const data={node:process.version,compilerSHA256:{before:check?record.compilerSHA256.before:previous.compilerSHA256,after:current.compilerSHA256},
   layoutSHA256,results,differences};
-if(check)assert.deepEqual({...data,node:record.node},record);
+if(check)assert.deepEqual({...data,node:record.node,compilerSHA256:{
+  ...data.compilerSHA256,after:archivedDriver(current.compilerSHA256)
+}},record);
 console.log(JSON.stringify(data,null,2));
 assert.equal(differences.length,0,'bake output differs for '+differences.join(', '));

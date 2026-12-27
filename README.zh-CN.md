@@ -1,5 +1,7 @@
 # UnoriWorldLang
 
+[交叠玻璃程序](acceptance/07/mirror-overlap.wl) · [镜中介质与编译器光照优化实测](docs/OVERLAP.zh-CN.md)
+
 [《雾帘》源码](examples/veil/main.wl) · [磨砂光路实验](acceptance/07/mirror-frost.wl) · [粗糙反射和折射实测](docs/FROST.zh-CN.md)
 
 [《凝光》源码](examples/lucid/main.wl) · [嵌套玻璃](acceptance/07/mirror-volumes.wl) · [临界角实验](acceptance/07/mirror-prism.wl) · [嵌套介质与全反射实测](docs/VOLUMES.zh-CN.md)

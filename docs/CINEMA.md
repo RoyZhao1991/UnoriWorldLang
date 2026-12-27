@@ -43,6 +43,7 @@ Set mirror path limits in the main module with unitless integer literals. They s
 |---|---|---|---|
 | `reflectionBounces` | 1–8 | 1 | Reflection segments starting at the visible surface |
 | `reflectionLayers` | 1–16 | Disabled | Combined `blend` and enabled `medium` hits along each segment, with the count reset at each reflection |
+| `rayOverlap` | boolean | false | Use the most recently entered live solid for overlapping volumes. Requires `rayMediumDepth` from 2 to 8. |
 | `rayMediumDepth` | 1–8 | Sheet model | Maximum number of closed media containing a reflected ray at the same time |
 | `reflectionBranches` | 1–128 | Only the main path can split | Total extra glass reflections per path sample |
 | `rayRoughSamples` | 2–64 | Single direction | Path samples per eligible pixel for rough reflection and refraction |
@@ -121,7 +122,7 @@ Apply `medium two_sided` with `boundary:true` to closed geometry with outward wi
 
 Two nested shells need depth 2. A segment that enters both and exits both needs four `reflectionLayers` slots. A transparent blend sheet on the same segment adds one more. Two disjoint shells in sequence also take four slots but only need depth 1. Total internal reflection stays in the current medium and consumes one reflection segment without using a branch slot.
 
-Use separated or properly nested solids. Exceeding the depth or encountering an exit that does not match the current medium stops that path. Intersecting volumes and rays starting inside a solid are outside this model. Query `node wl.mjs catalog rayMediumDepth` for the declaration and [CPU checks](../tests/medium-depth.test.mjs) for its compile-time constraints.
+By default, use separated or properly nested solids. An exit that does not match the current medium stops that path. For [crossing solids](../acceptance/07/mirror-overlap.wl), enable `rayOverlap:true` and set `rayMediumDepth` to 2–8. The last solid entered that still contains the ray controls the refractive index and extinction. Each placement has its own identity, including repeated draws with identical materials. A buried exit consumes a layer slot and removes that placement without changing direction, Fresnel power or texture derivatives. Each reflected branch retains its own incident medium history. Straight shadow connections use the same priority rule. This is a path-dependent convention, so reverse travel can give a different priority. There is no blending of two bulk media. Coincident boundaries and paths starting inside a solid remain unsupported. Exceeding depth or exiting an unknown owner terminates the path. Query `node wl.mjs catalog rayMediumDepth` for the declaration and [CPU checks](../tests/medium-depth.test.mjs) for its compile-time constraints.
 
 ### Repeated splits and secondary environment lighting
 

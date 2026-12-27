@@ -7,7 +7,7 @@ export function worldOptions(d,diags) {
   const rules={
     cinema:{lights:'string',lightCount:'string',gamut:'string',curve:'string',headroom:[1,16],rayTriangles:[0,131072],rayMaterials:'boolean',rayMedia:'boolean',rayEnvironment:'boolean',
       reflectionBounces:{maxCount:8,materialsFrom:2},reflectionLayers:{maxCount:16,materialsFrom:1},
-      reflectionBranches:{maxCount:128},rayMediumDepth:{maxCount:8},rayRoughSamples:{minCount:2,maxCount:64},
+      reflectionBranches:{maxCount:128},rayMediumDepth:{maxCount:8},rayOverlap:'boolean',rayRoughSamples:{minCount:2,maxCount:64},
       gi:[0,1],reflection:[0,1],contact:[0,1],scatter:[0,1],shutter:[0,2],focus:[.001,62000],aperture:[0,48],flare:[0,2],taa:[0,.98],exposure:[-12,12],contrast:[.25,4],saturation:[0,3],oit:'boolean'},
     universe:{geometryBytes:[48,2147483647],geometryHostBytes:[1,2147483647],pointSource:'string',records:'records',adaptive:'boolean',budgetMB:[1,8192],pauseKey:'string',inspect:'boolean'},
     cloud:{segments:[1,4],count:[1,1048576],seed:[0,4294967295],baseId:[1,4294967295],positions:'string',colors:'string',rotations:'string',scales:'string',radii:'string',data:'string',flags:'string',field:'string',dims:3,fieldOrigin:3,fieldExtent:3,fieldGain:[-1e6,1e6],emitter:'string',origin:3,extent:3,velocity:3,gravity:3,flow:3,color:4,
@@ -44,6 +44,10 @@ export function worldOptions(d,diags) {
   // A supplied layer budget already checks the literal and rayMaterials.
   if(d.k==='cinema'&&o.rayMedia===true&&!Object.hasOwn(o,'reflectionLayers'))
     fail('rayMedia','requires rayMaterials:true, reflectionLayers in 1..16 and positive rayTriangles');
+  // Other invalid depths already have a diagnostic on the offending literal.
+  if(d.k==='cinema'&&o.rayOverlap===true&&(!Object.hasOwn(o,'rayMediumDepth')||
+      (d.intFields.has('rayMediumDepth')&&o.rayMediumDepth===1)))
+    fail('rayOverlap','requires rayMediumDepth in 2..8');
   if(d.k==='cinema'&&o.rayEnvironment===true&&(!Object.hasOwn(o,'rayMaterials')||o.rayMaterials===false))
     fail('rayEnvironment','requires rayMaterials:true and positive rayTriangles');
   if(o.rayMaterials&&o.rayTriangles===0)fail('rayTriangles','must be positive with rayMaterials');

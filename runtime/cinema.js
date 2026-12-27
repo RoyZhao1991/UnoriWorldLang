@@ -1253,7 +1253,7 @@ ${layers?`fn raySurfaceAt(hit:vec4f,x:vec3f,d:vec3f,tag:vec4f)->S_core_Surface{
   ${layers?'let s=raySurfaceAt(hit,x,d,tag); let n=unit(s.normal_);':evaluate}
   let glow=clamp(s.glow_,vec3f(0.0),vec3f(62000.0));
   ${path?`let sheetAlpha=${layers?'select(-1.0,saturate(s.opacity_),rayLayerMode(u32(tag.x))!=0u)':'-1.0'};`:''}
-  if(s.unlit_){return RaySample(glow,vec3f(0.0),n${path?',vec4f(0.,0.,0.,sheetAlpha)':''});}
+  /*lit:start*/if(s.unlit_){/*lit:end*/return RaySample(glow,vec3f(0.0),n${path?',vec4f(0.,0.,0.,sheetAlpha)':''});/*lit:start*/}
   // Face the outgoing hemisphere on either side of the triangle.
   let normal=unit(s.normal_)*select(1.0,-1.0,dot(s.normal_,d)>0.0);
   let rho=saturate(s.albedo_)*(1.0-saturate(s.metal_));
@@ -1265,7 +1265,7 @@ ${layers?`fn raySurfaceAt(hit:vec4f,x:vec3f,d:vec3f,tag:vec4f)->S_core_Surface{
   let ng=unit((1.-hit.y-hit.z)*face.na.xyz+hit.y*face.nb.xyz+hit.z*face.nc.xyz);
   let front=select(ng,-ng,dot(ng,d)>0.);`:''}
   let outgoing=glow+rayDirect(x,normal,-d,s${environment?',front':''})+rayLamps(x,normal,rho);
-  return RaySample(outgoing,rho,normal${lazy?',vec4f(weight,sheetAlpha)':path?',vec4f(rayResponse(s,normal,d),sheetAlpha)':''});
+  return RaySample(outgoing,rho,normal${lazy?',vec4f(weight,sheetAlpha)':path?',vec4f(rayResponse(s,normal,d),sheetAlpha)':''});/*lit:end*/
 }
 fn returnedLight(hit:vec4f,p:vec3f,d:vec3f,again:bool,k:i32)->vec3f {
   let x=p+hit.w*d;

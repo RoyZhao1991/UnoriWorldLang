@@ -118,6 +118,11 @@ export function emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,h
     module.rayDeform={ids:drivers,displaced:drivers.filter(i=>module.mats[i].displace),
       varying:drivers.some(i=>module.mats[i].varying),code,...changes(vertexFns)};
   }
+  // Only the secondary material dispatch matters. Explicit radiance is
+  // returned before dispatch and Medium uses its own boundary evaluator.
+  const surfaces=[...roots].filter(([i])=>!module.mats[i].medium);
+  if(surfaces.length&&surfaces.every(([,b])=>uses.get(b.mat.fns.surface)?.onlyGlow===true))
+    module.rayUnlit=true;
   const cases=medium=>[...roots.keys()].filter(i=>!!module.mats[i].medium===medium).map(i=>{
     const m=module.mats[i],args=(m.textures??[]).map(id=>',rayImage_'+id).join('');
     return 'case '+i+'u:{return '+m.surface+'(f'+args+');}';

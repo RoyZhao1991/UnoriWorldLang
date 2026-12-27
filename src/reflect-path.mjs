@@ -10,7 +10,7 @@ export function reflectionPath(cinema,materials,roots,gradients,media,lazy,volum
   const bounces=cinema.reflectionBounces??1,layers=cinema.reflectionLayers??0;
   if(bounces===1&&!layers)return '';
   const rough=cinema.rayRoughSamples;
-  const nested=(volumes||rough&&media)?volumeSteps(cinema,gradients):null;
+  const nested=(volumes||rough&&media)?volumeSteps(cinema,gradients,volumes&&cinema.rayOverlap):null;
   const tree=!nested&&media&&cinema.reflectionBranches?branchSteps(cinema.reflectionBranches,bounces,gradients,cinema.rayEnvironment):null;
   const split=media&&bounces>1&&!tree&&!nested;
   const sky=media&&cinema.rayEnvironment;
@@ -23,7 +23,7 @@ fn rayLayerMode(id:u32)->u32{
     default:{return 0u;}
   }
 }
-${media?rayMediaWGSL(layers,gradients,volumes?cinema.rayMediumDepth:0,rough):`// Shadow rays need the authored opacity only. Never call the recursive
+${media?rayMediaWGSL(layers,gradients,volumes?cinema.rayMediumDepth:0,rough,volumes&&cinema.rayOverlap):`// Shadow rays need the authored opacity only. Never call the recursive
 // lighting path here. Beyond the sheet budget retain all opaque blockers.
 fn rayTransmission(p:vec3f,d:vec3f,limit:f32)->f32{
   var after=.0001;

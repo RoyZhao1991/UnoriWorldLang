@@ -13,7 +13,8 @@ import {ROOT} from './util.mjs';
 import {launch} from './browser.mjs';
 const digest=b=>createHash('sha256').update(b).digest('hex');
 const width=+(process.env.WIDTH??1280),height=width*9/16;
-const volume=process.argv.includes('--volume'),frost=process.argv.includes('--frost');
+const glow=process.argv.includes('--glow');
+const volume=process.argv.includes('--volume'),frost=glow||process.argv.includes('--frost');
 assert.ok(!volume||!frost);
 const lighting=process.argv.includes('--lighting'),traversal=frost||volume||process.argv.includes('--traversal');
 const solstice=process.argv.includes('--solstice');
@@ -25,7 +26,9 @@ const started=performance.now();
 const c=compile(file,{portable:true,verify:validate});
 assert.ok(c.proof.ok);
 const compileAndVerifyMs=performance.now()-started;
-let page=webPage(c);
+// Preserve previously recorded artifact hashes. Only --glow varies the
+// compiler-proven unlit specialization, keeping identical Wasm on both arms.
+let page=webPage(c,undefined,{specializeRays:glow});
 
 // Fail closed if the renderer no longer has exactly one matching snippet.
 // Reversing a substitution must recover every byte of the input page.
@@ -60,7 +63,19 @@ if(lighting){
     '    const firstBuildStart=performance.now();\n    const tris=[];\n    let faces=0;');
   const publish='    publishGeometry(list,rows,corners);';
   page=swap(page,publish,publish+'\n    stats.firstBuildMs??=performance.now()-firstBuildStart;');
-  if(frost){
+  if(glow){
+    assert.equal(c.report.rayUnlit,true);
+    assert.equal(c.meta.cinema.rayRoughSamples,12);
+    const cmp=webPage(c,undefined,{specializeRays:false});
+    const a='  if(s.unlit_){return RaySample(glow,',z='\n}\nfn returnedLight(';
+    const before=cmp.slice(cmp.indexOf(a),cmp.indexOf(z,cmp.indexOf(a)));
+    const start=before.indexOf('return RaySample(glow,');
+    assert.ok(start>0&&before.includes('rayDirect('));
+    const after='  '+before.slice(start,before.indexOf(';}\n',start)+1);
+    assert.equal(swap(cmp,before,after).length,webPage(c).length);
+    assert.ok(swap(cmp,before,after)===webPage(c));
+    reference=swap(page,after,before);
+  }else if(frost){
     assert.equal(c.meta.cinema.rayRoughSamples,12);
     // Same Wasm, roughness, strata and path budgets. The reference
     // retraces the identical initial segment and allocates its own tile.
@@ -97,7 +112,7 @@ if(lighting){
 `);
 }
 const cfg={width,height,frames:40,warmup:8,triangles:frost?144:volume?220:solstice?868:7126};
-const comparison=frost?'first-hit-and-msaa':volume?'volume-area':lighting?'lighting':traversal?'traversal':'partition';
+const comparison=glow?'proven-unlit':frost?'first-hit-and-msaa':volume?'volume-area':lighting?'lighting':traversal?'traversal':'partition';
 const report={...cfg,source,sourceSHA256:digest(readFileSync(file)),wasmSHA256:digest(c.wasm),
   compileAndVerifyMs,wasmBytes:c.wasm.byteLength,comparison,traversal,
   ...(frost?{samples:c.meta.cinema.rayRoughSamples,concurrent:process.env.CONCURRENT??'unspecified'}:volume?{traversalBaseline:'median',rayEnvironment:true,concurrent:process.env.CONCURRENT??'unspecified'}:traversal?{traversalBaseline:'9b058f3',rayEnvironment:false}:{}),
@@ -165,14 +180,14 @@ try{
       await p.ready(45000);await p.settle();
       const r=await p.ev('('+run.toString()+')('+JSON.stringify(cfg)+','+round+','+verify+')',180000);
       assert.deepEqual(p.errors(),[]);
-      if(frost)assert.equal(r.borrowed,policy*width*height*32);
+      if(frost)assert.equal(r.borrowed,(glow?1:policy)*width*height*32);
       if(report.runs.length){
         const a=report.runs[0];
         for(const key of ['adapter','browser','resources'])assert.deepEqual(r[key],a[key]);
         if(frost){
           assert.equal(r.transient,a.transient);
-          assert.equal(r.targets+r.borrowed,a.targets);
-          assert.equal(r.bytes+r.borrowed,a.bytes);
+          assert.equal(r.targets+r.borrowed,a.targets+a.borrowed);
+          assert.equal(r.bytes+r.borrowed,a.bytes+a.borrowed);
         }else assert.equal(r.bytes,a.bytes);
       }
       if(traversal){

@@ -8,6 +8,7 @@ import {cpus} from 'node:os';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {ROOT} from './util.mjs';
+import {archivedDriver} from './bake-driver.mjs';
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 const read=p=>readFileSync(join(ROOT,p),'utf8');
 const fixture=read('tests/fixtures/bake-grid.wl');
@@ -32,7 +33,7 @@ if(check){
   const reference=JSON.parse(read('evidence/branch/equivalence.json'));
   assert.equal(archive.trials.length,scenarios.length);
   assert.deepEqual(archive.compilers,[reference.compilerSHA256.before,reference.compilerSHA256.after]);
-  assert.equal(archive.compilers[1],tools[0].compiler);
+  assert.equal(archive.compilers[1],archivedDriver(tools[0].compiler));
   assert.equal(reference.layoutSHA256,digest(read('src/bake-layout.mjs')));
 }
 const trials=[];

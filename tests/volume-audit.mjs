@@ -68,7 +68,7 @@ for(const r of release){
   const path=join(ROOT,source);
   const program=compile(path,{release:true,portable:true,verify:validate});
   assert.ok(program.proof.ok&&program.meta.cinema.rayMediumDepth>0);
-  for(const [ext,data] of [['wl',readFileSync(path)],['html',Buffer.from(webPage(program))]]){
+  for(const [ext,data] of [['wl',readFileSync(path)],['html',Buffer.from(webPage(program,undefined,{specializeRays:false}))]]){
     assert.deepEqual(manifests[name+'.'+ext],{source,bytes:data.length,sha256:digest(data)});
   }
   assert.ok(r.hidden&&r.release&&r.changed>100&&r.residual===0);
