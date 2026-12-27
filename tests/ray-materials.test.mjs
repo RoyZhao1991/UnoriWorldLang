@@ -42,10 +42,13 @@ test('static and dynamic WL draws carry automatic material tags under both compi
   }
 });
 
-test('secondary stages recognize built-ins by symbol and reject unsupported particle shading',()=>{
+test('secondary stages recognize built-ins by symbol and include reachable particle shading',()=>{
   const helper='fn map_normal(color:vec3)->vec3{return color}\n';
   const c=build(head+helper+pure.replace('f.tint.xyz','map_normal(f.tint.xyz)')+draw);
   assert.equal(c.meta.rayGradients,undefined);
   assert.doesNotMatch(c.meta.rayShader,/fn map_normal\(/);
-  assert.throws(()=>build(head+pure.replace('normal:f.normal','normal:f.normal,particle:true')+draw),/E0266.*particles/);
+  assert.equal(c.meta.rayParticle,undefined);
+  const mote=build(head+pure.replace('normal:f.normal','normal:f.normal,particle:true')+draw);
+  assert.ok(mote.meta.rayParticle);
+  assert.match(mote.meta.rayShader,/fn rayParticle/);
 });

@@ -84,7 +84,7 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
 /*seam:start*/  // Keep shared endpoints bit-identical at every ray depth. Changing the
   // intersection test must not change the screen-space fallback order.
 /*seam:end*/  const endpoints=!!(cfg.reflectionBounces>1||cfg.reflectionLayers/*seam:start*/||meta.layout.ray_colors/*seam:end*/);
-  const post=dev.createShaderModule({code:'const packedRays='+rays+';\n'+cinemaShader(meta.rayShader,meta.rayGradients,varying,cfg,meta.rayMedia,meta.rayDeferred/*seam:start*/,endpoints/*seam:end*/)});
+  const post=dev.createShaderModule({code:'const packedRays='+rays+';\n'+cinemaShader(meta.rayShader,meta.rayGradients,varying,cfg,meta.rayMedia,meta.rayDeferred/*raydust:start*/,meta.rayParticle/*raydust:end*//*seam:start*/,endpoints/*seam:end*/)});
   const e=(await post.getCompilationInfo()).messages.filter(w=>w.type==='error');
   if(e.length)throw Error('cinema WGSL: '+e.map(w=>w.lineNum+' '+w.message).join('\n'));
   const schedule=['sources','bounce','transport','temporal','lens'];
@@ -156,7 +156,7 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
   Object.assign(stats,{peakCandidates:0,overflowTiles:0,overflowEntries:0,lightBins:0,lightUploads:0});
   // Independent of the camera. Off-screen hits can lie outside every
   // screen tile even when a lamp contributes to their reflected image.
-  const spaceBins=meta.rayShader&&new Float32Array(8+3*32*(maxLights/32));
+  const spaceBins=meta.rayShader&&new Float32Array(8+3*32*(maxLights/32)/*lightwords:start*/+96*4/*lightwords:end*/);
   const lamps=storage(maxLights*32+(spaceBins?.byteLength??0));
   let lightData=new Float32Array(),next=0,lastTime=-Infinity,jitter=[0,0],screen;
   const reset=()=>{stats.history=stats.restoredHistory=0;next=0;lastTime=-Infinity;jitter=[0,0];dirty();};
@@ -672,7 +672,7 @@ fn rayEdge(a:vec2f,b:vec2f)->f32{
 // HDR texture A is current radiance. Texture B is either direct light or
 // previous radiance with eye-space depth in alpha. All taps use the target
 // resolution, independent of the host device pixel ratio.
-function cinemaShader(materials,gradients,varying,cfg,media,deferred/*seam:start*/,endpoints/*seam:end*/){
+function cinemaShader(materials,gradients,varying,cfg,media,deferred/*raydust:start*/,particles/*raydust:end*//*seam:start*/,endpoints/*seam:end*/){
   const layers=!!(materials&&cfg.reflectionLayers);
   const geometryFirst=!!(cfg.reflectionBounces>1||cfg.reflectionLayers);
   const path=!!materials&&geometryFirst;/*origin:start*/
@@ -819,7 +819,7 @@ fn rayReflectedHit(p:vec3f,d:vec3f,limit:f32,anyHit:bool,previous:u32)->vec4f{`:
   return result;
 }
 
-${materials?rayLighting(materials,gradients,varying,path,layers,media,deferred,cfg.rayEnvironment/*seam:start*/,endpoints/*seam:end*/):''}
+${materials?rayLighting(materials,gradients,varying,path,layers,media,deferred,cfg.rayEnvironment/*raydust:start*/,particles/*raydust:end*//*seam:start*/,endpoints/*seam:end*/):''}
 fn contact(p:vec3f,toLight:vec3f,z:f32)->f32 {
   if(Q.light.z==0.0){return 0.0;}
   if(rayHit(p,unit(toLight),length(toLight),true).w>0.0){return Q.light.z;}
@@ -1205,7 +1205,19 @@ export function lightSpace(buffer,data){
       for(let k=a;k<=b;k++)bins[8+(axis*32+k)*words+(index>>5)]|=1<<(index&31);
     }
   }
-  return end*4;
+  /*lightwords:start*/if(words>8){
+    const groups=(words+31)>>5,total=end+96*groups;
+    if(bins.length<total)throw RangeError('missing light word index');
+    bins.fill(0,end,total);
+    // A summary bit means that a 32-light word intersects this slab.
+    // The fine masks still decide the intersection of all three axes.
+    for(let cell=0;cell<96;cell++){
+      const base=8+cell*words,to=end+cell*groups;
+      for(let w=0;w<words;w++)if(bins[base+w])bins[to+(w>>5)]|=1<<(w&31);
+    }
+    return total*4;
+  }
+  /*lightwords:end*/return end*4;
 }
 
 export function lightClusters(w,h){
@@ -1288,7 +1300,7 @@ function rayFaceType(varying){
     ${varying?', va:vec4f, vb:vec4f, vc:vec4f':''}
   }`;
 }
-function rayLighting(materials,gradients,varying,path,layers,media,lazy,environment/*seam:start*/,endpoints/*seam:end*/){
+function rayLighting(materials,gradients,varying,path,layers,media,lazy,environment/*raydust:start*/,particles/*raydust:end*//*seam:start*/,endpoints/*seam:end*/){
   // Separate surface evaluation from lighting when a shadow ray can
   // evaluate opacity. Keep the opaque shader's original inline code.
   const fragment=`let a=rayFaces[u32(tag.y)];
@@ -1308,7 +1320,20 @@ ${gradients?rayDifferentials(varying,path/*seam:start*/||endpoints/*seam:end*/,m
 ${media?`fn rayInterfaceAt(hit:vec4f,x:vec3f,d:vec3f,tag:vec4f)->RayInterface{
   ${fragment}return rayInterface(rayMedium(u32(tag.x),f),n,d);
 }`:''}
-fn rayLamps(world:vec3f,n:vec3f,albedo:vec3f)->vec3f{
+/*lightwords:start*/// Retain the original ascending order, including bit 31 and partial words.
+fn rayWord(cells:vec3u,words:u32,w:u32,pending:ptr<function,u32>)->u32{
+  if(words<=8u){return w;}
+  if((w&31u)==0u){
+    let groups=(words+31u)>>5u;
+    let slot=vec3u(96u*words+(w>>5u))+(cells/vec3u(words))*groups;
+    *pending=extra.bits[slot.x]&extra.bits[slot.y]&extra.bits[slot.z];
+  }
+  if(*pending==0u){return w|0x8000001fu;}
+  let next=(w&0xffffffe0u)+firstTrailingBit(*pending);
+  *pending=*pending&(*pending-1u);
+  return next;
+}
+/*lightwords:end*/fn rayLamps(world:vec3f,n:vec3f,albedo:vec3f)->vec3f{
   let count=u32(Q.flags.z);
   if(count==0u||!any(albedo>vec3f(0.0))){return vec3f(0.0);}
   var result=vec3f(0.0);
@@ -1318,8 +1343,14 @@ fn rayLamps(world:vec3f,n:vec3f,albedo:vec3f)->vec3f{
     let pos=(world-extra.origin.xyz)*extra.scale.xyz;
     cells=(vec3u(clamp(pos,vec3f(0.0),vec3f(31.0)))+vec3u(0u,32u,64u))*words;
   }
-  for(var w=0u;w<words;w++){
-    var mask=0xffffffffu>>(32u-min(32u,count-w*32u));
+  /*lightwords:start*/var pending=0u;
+  /*lightwords:end*/for(var w=0u;w<words;w++){
+    /*lightwords:start*/if(words>8u){
+      let next=rayWord(cells,words,w,&pending);
+      w=next&0x7fffffffu;
+      if((next&0x80000000u)!=0u){continue;}
+    }
+    /*lightwords:end*/var mask=0xffffffffu>>(32u-min(32u,count-w*32u));
     if(count>32u){mask=extra.bits[cells.x+w]&extra.bits[cells.y+w]&extra.bits[cells.z+w];}
     while(mask!=0u){
       let i=w*32u+firstTrailingBit(mask);
@@ -1351,7 +1382,10 @@ ${layers?`fn raySurfaceAt(hit:vec4f,x:vec3f,d:vec3f,tag:vec4f)->S_core_Surface{
   ${layers?'let s=raySurfaceAt(hit,x,d,tag); let n=unit(s.normal_);':evaluate}
   let glow=clamp(s.glow_,vec3f(0.0),vec3f(62000.0));
   ${path?`let sheetAlpha=${layers?'select(-1.0,saturate(s.opacity_),rayLayerMode(u32(tag.x))!=0u)':'-1.0'};`:''}
-  /*lit:start*/if(s.unlit_){/*lit:end*/return RaySample(glow,vec3f(0.0),n${path?',vec4f(0.,0.,0.,sheetAlpha)':''});/*lit:start*/}
+  /*lit:start*/if(s.unlit_){/*lit:end*/return RaySample(glow,vec3f(0.0),n${path?',vec4f(0.,0.,0.,sheetAlpha)':''});/*lit:start*/}/*raydust:start*/${particles?`
+  if(s.particle_){
+    return RaySample(rayParticle(x,d,s),vec3f(0.),vec3f(0.)${path?',vec4f(0.,0.,0.,sheetAlpha)':''});
+  }`:''}/*raydust:end*/
   // Face the outgoing hemisphere on either side of the triangle.
   let normal=unit(s.normal_)*select(1.0,-1.0,dot(s.normal_,d)>0.0);
   let rho=saturate(s.albedo_)*(1.0-saturate(s.metal_));

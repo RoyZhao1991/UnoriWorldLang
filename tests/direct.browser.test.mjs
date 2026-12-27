@@ -99,7 +99,8 @@ test('optimized display matches unoptimized RGBA with '+label,async t=>{
     assert.equal(c.meta.output,'direct');
     assert.deepEqual(c.meta.materials.filter(m=>m.positionOnly).map(m=>m.name),opt&&code!==gradients?([cards,opaqueGradients].includes(code)?['Card']:[bars,varyingBars].includes(code)?['Band']:['Dye','Film']):[]);
     if([cards,opaqueGradients].includes(code)&&opt)assert.deepEqual(c.meta.layout.staticFields,[0,1]);
-    assert.equal(!!c.meta.layout.columns,opt&&code===bars);
+    assert.equal(!!c.meta.layout.columns,opt&&[bars,varyingBars].includes(code));
+    if(opt&&code===varyingBars)assert.deepEqual(c.report.direct.transformColumns,['pos.x','scale.y','tint.x']);
     const path=join(dir,opt?'optimized.html':'reference.html');
     writeFileSync(path,webPage(c));
     const page=await b.page(pathToFileURL(path).href+'?manual=1&size=320x192');

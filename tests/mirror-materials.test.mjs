@@ -111,7 +111,7 @@ fn alpha(f:Fragment)->f32{return inner(f)}`;
   const sampled=source(layered,field+'\n'+sheet.replace('f.tint.w','alpha(f)'));
   assert.deepEqual(payload(compileScene(sampled)).meta.rayFields,[0]);
   rejected(source(layered,sheet.replace(' blend',' display blend')),/reflectionLayers/);
-  rejected(source(layered,sheet.replace('opacity:', 'particle:true,opacity:')),/reflectionLayers/);
+  assert.equal(compileScene(source(layered,sheet.replace('opacity:', 'particle:true,opacity:'))).meta.rayParticle,true);
   const cut=sheet.replace(' blend',' two_sided');
   rejected(source('',cut),/rayMaterials/,/reflectionLayers/);
   assert.match(compileScene(source(layered,cut)).meta.rayShader,/fn rayCutout/);

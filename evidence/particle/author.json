@@ -1,0 +1,254 @@
+{
+  "source": "examples/motes/main.wl",
+  "stages": [
+    {
+      "id": "p1",
+      "sha256": "6a86fafa2db37d6bf827d0e8536665ecad3be609554f24bb50af2ccdd64f60b1",
+      "bytes": 7048,
+      "lines": 169,
+      "nonempty": 167,
+      "o200k_base": 3074,
+      "wasmFileBytes": 97606
+    },
+    {
+      "id": "m1",
+      "sha256": "1083889f83a9ee7490af46b1c3de22c9f218c42a151e056230209ab31de9595f",
+      "bytes": 7219,
+      "lines": 170,
+      "nonempty": 168,
+      "o200k_base": 3125,
+      "wasmFileBytes": 129912
+    },
+    {
+      "id": "m2",
+      "sha256": "532b316013387cfb4ed6be04808345ded9fce899c0eb255035ad38a576eab87a",
+      "bytes": 7683,
+      "lines": 180,
+      "nonempty": 178,
+      "o200k_base": 3347,
+      "wasmFileBytes": 132248
+    },
+    {
+      "id": "final",
+      "sha256": "edd6e43d7be6fd657809a220c5792b2978ddab20cabf3b6b6b0fdf8dac491080",
+      "bytes": 7962,
+      "lines": 184,
+      "nonempty": 182,
+      "o200k_base": 3477,
+      "wasmFileBytes": 134523
+    },
+    {
+      "id": "release",
+      "sha256": "edd6e43d7be6fd657809a220c5792b2978ddab20cabf3b6b6b0fdf8dac491080",
+      "bytes": 7962,
+      "lines": 184,
+      "nonempty": 182,
+      "o200k_base": 3477,
+      "wasmFileBytes": 117206
+    }
+  ],
+  "author": {
+    "firstPrimaryCompile": true,
+    "firstReflectedCompile": true,
+    "sourceCompileRepairs": 0,
+    "visualRevisions": 2,
+    "browserHarnessRepair": 1
+  },
+  "evidence": [
+    {
+      "id": "final",
+      "width": 1280,
+      "height": 720,
+      "offline": true,
+      "release": false,
+      "htmlSHA256": "6e84c8c8593321bc034bf3ddfa57eb671ce725013c46ec52ea9055d970c0f43c",
+      "gpuKnownBytes": 256223520,
+      "wasmMemoryBytes": 655360,
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "description": "",
+        "fallback": false
+      },
+      "captures": [
+        {
+          "file": "final-0.png",
+          "sha256": "da75941dc487379e6ef52459ef128b48d40087d43ab2fe982427c684c0e93e8b",
+          "frame": 1,
+          "rayTriangles": 260
+        },
+        {
+          "file": "final-1.png",
+          "sha256": "d1bd7eb8e97d0ca32517e91fd4ba2e1e7f59d8fe84e7861994cd78f4540cd399",
+          "frame": 1,
+          "rayTriangles": 260
+        },
+        {
+          "file": "final-2.png",
+          "sha256": "64dcac8d7c272924dc948bb5db51c778dcd26cf4b29f9f8a974f16593decefd7",
+          "frame": 1,
+          "rayTriangles": 262
+        },
+        {
+          "file": "final-3.png",
+          "sha256": "d1bd7eb8e97d0ca32517e91fd4ba2e1e7f59d8fe84e7861994cd78f4540cd399",
+          "frame": 1,
+          "rayTriangles": 260
+        },
+        {
+          "file": "final-4.png",
+          "sha256": "72012a2a620528c1d9413fe87358c6cd668a7809dbf1be6326f1cb7e66677fb1",
+          "frame": 1,
+          "rayTriangles": 260
+        },
+        {
+          "file": "final-5.png",
+          "sha256": "d1bd7eb8e97d0ca32517e91fd4ba2e1e7f59d8fe84e7861994cd78f4540cd399",
+          "frame": 1,
+          "rayTriangles": 260
+        },
+        {
+          "file": "final-6.png",
+          "sha256": "e72d8270965b0f7ad75e36f82d1e150b1384066807c37ea1886058e0a760c663",
+          "frame": 1,
+          "rayTriangles": 260
+        },
+        {
+          "file": "final-7.png",
+          "sha256": "20e073672aa99e436dad66583a578a5e8b2c23c98b8fb6cdfb5ecebc586fb70b",
+          "frame": 1,
+          "rayTriangles": 260
+        },
+        {
+          "file": "final-8.png",
+          "sha256": "da75941dc487379e6ef52459ef128b48d40087d43ab2fe982427c684c0e93e8b",
+          "frame": 1,
+          "rayTriangles": 260
+        },
+        {
+          "file": "final-9.png",
+          "sha256": "a1a58406ef97f5dc89b8654016313802e67fe22e92bc0e6076f93de6ecf57236",
+          "frame": 44,
+          "rayTriangles": 260
+        },
+        {
+          "file": "final-10.png",
+          "sha256": "da75941dc487379e6ef52459ef128b48d40087d43ab2fe982427c684c0e93e8b",
+          "frame": 1,
+          "rayTriangles": 260
+        },
+        {
+          "file": "final-11.png",
+          "sha256": "84cd84c3bff3483489a54deb5985ab80137208a4e313f3ce5ff78073c48d289f",
+          "frame": 2,
+          "rayTriangles": 260
+        }
+      ]
+    },
+    {
+      "id": "release",
+      "width": 1280,
+      "height": 720,
+      "offline": true,
+      "release": true,
+      "htmlSHA256": "9000de78733653b6d3800b745c8a3ee2b31065e0bf8435ef504edd7fcfb980eb",
+      "gpuKnownBytes": 256223520,
+      "wasmMemoryBytes": 655360,
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "description": "",
+        "fallback": false
+      },
+      "captures": [
+        {
+          "file": "release-0.png",
+          "sha256": "37eac324fdff5fba89bc1f216e9eac8b37d4908cde89bb640ab6c3e4d8198282",
+          "rayTriangles": 260
+        },
+        {
+          "file": "release-1.png",
+          "sha256": "ee26897a7ec7924b414decb34840ffbfd1f2bd86c78e4de937a3d3b606a08c43",
+          "rayTriangles": 260
+        },
+        {
+          "file": "release-2.png",
+          "sha256": "794d997a39152f39de6747fe78df0ea1178d14a89ffca3171b10b395e3ee6a12",
+          "rayTriangles": 260
+        },
+        {
+          "file": "release-3.png",
+          "sha256": "ee26897a7ec7924b414decb34840ffbfd1f2bd86c78e4de937a3d3b606a08c43",
+          "rayTriangles": 260
+        },
+        {
+          "file": "release-4.png",
+          "sha256": "8062230d09f2d043ec2c1886c362b1868752de3bea4f7c836b76b3e4f01a9658",
+          "rayTriangles": 260
+        },
+        {
+          "file": "release-5.png",
+          "sha256": "448eefc624b34c93836f1067f4e99cb2bc2956c729e3f3b223cefea49b6a82d7",
+          "rayTriangles": 262
+        },
+        {
+          "file": "release-6.png",
+          "sha256": "8062230d09f2d043ec2c1886c362b1868752de3bea4f7c836b76b3e4f01a9658",
+          "rayTriangles": 260
+        }
+      ]
+    }
+  ],
+  "model": {
+    "hz": 60,
+    "fore": 2,
+    "hind": 2,
+    "trianglesPerWing": 63,
+    "pointLights": 2,
+    "particleMaterials": 3,
+    "phase": 0.38
+  },
+  "checks": {
+    "test": "tests/motes.browser.test.mjs",
+    "sha256": "138a50568b7ddb205aca9cabdc1b1f2d8cff1497b7f8dd63e4072166a152b4bf",
+    "width": 320,
+    "height": 180,
+    "blocked": {
+      "meanAbs": 11.879,
+      "pctOver16": 19.568,
+      "max": 170,
+      "psnr": 22.51
+    },
+    "fill": {
+      "meanAbs": 7.032,
+      "pctOver16": 15.488,
+      "max": 79,
+      "psnr": 27.37
+    },
+    "peak": 0,
+    "shadow": {
+      "checked": 5760,
+      "cool": 192,
+      "warm": 216,
+      "error": 0.0007443572938031773
+    },
+    "checked": 12960,
+    "min": 0.6956595413917683,
+    "max": 1.7671593846763443,
+    "error": 0.0009348884678268554,
+    "motion": {
+      "meanAbs": 12.348,
+      "pctOver16": 20.158,
+      "max": 225,
+      "psnr": 21.13
+    },
+    "initial": "55071ce6f69ecb39987b40281ee054957f83b47f2d90ba919e0b3ce6e212aaf2",
+    "closed": "8b29f96e538975ee8e74925d7764a4083f071e5bff36ca23f030c0bd9aa9deb4",
+    "phase": {
+      "meanAbs": 36.34,
+      "pctOver16": 47.58,
+      "max": 169,
+      "psnr": 14.62
+    }
+  }
+}

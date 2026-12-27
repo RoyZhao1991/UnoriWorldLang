@@ -80,7 +80,7 @@ export function emitWgsl(prog, diags, light, kernel=null) {
       case 'bin': if (e.opfn) return `${fname(e.opfn)}(${ex(e.a)}, ${ex(e.b)})`; return `(${ex(e.a)} ${e.op} ${e.op === '<<' || e.op === '>>' ? `u32(${ex(e.b)})` : ex(e.b)})`;
       case 'ifx': return e.ty.k === 'struct' ? bad(e.sp, 'GPU `if` expressions cannot produce structs', 'use an `if` statement') : `select(${ex(e.b)}, ${ex(e.a)}, ${ex(e.c)})`;
       case 'struct':
-        if(e.ty===surface && e.fields.some(f=>f.name==='particle' && f.value.v!==false))now.rayExternal=true;
+        if(e.ty===surface && e.fields.some(f=>f.name==='particle' && f.value.v!==false))now.rayParticle=true;
         if(e.ty===surface && e.fields.some(f=>f.name==='opacity' && !f.value.fullCoverage))now.cutout=true;
         if(e.ty===medium && e.fields.some(f=>f.name==='coverage' && !f.value.fullCoverage))now.mask=true;
         if(mediaLets&&e.ty===medium)(now.mediumWrites??=[]).push(...e.fields);
@@ -222,7 +222,7 @@ export function emitWgsl(prog, diags, light, kernel=null) {
           (now.mediumWrites??=[]).push({name:a.name,sp:a.nsp,value:s.op==='='?s.e:null});
           break;
         }
-        if(s.target.k==='member' && s.target.name==='particle' && s.target.a.ty===surface)now.rayExternal=true;
+        if(s.target.k==='member' && s.target.name==='particle' && s.target.a.ty===surface)now.rayParticle=true;
         if(s.target.k==='member' && s.target.name==='opacity' && s.target.a.ty===surface && (s.op!=='='||!s.e.fullCoverage))now.cutout=true;
         if(s.target.k==='member' && s.target.name==='coverage' && s.target.a.ty===medium && (s.op!=='='||!s.e.fullCoverage))now.mask=true;
         if(s.target.k==='member' && s.target.a.ty===surface)optical.add(s.target.name);

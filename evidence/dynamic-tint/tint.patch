@@ -1,0 +1,95 @@
+--- a/src/direct.mjs
++++ b/src/direct.mjs
+@@ -74,7 +74,7 @@
+ // Inspection only. Field order is core.Transform after scalar lowering.
+ // A variable column is a candidate for upload. Only a dirty span is sent.
+ export function directReport(wgsl,stream,compact,packed){
+-  const names=['pos.x','pos.y','pos.z','rot.x','rot.y','rot.z','rot.w','scale.x','scale.y','scale.z'];
++  const names=['pos.x','pos.y','pos.z','rot.x','rot.y','rot.z','rot.w','scale.x','scale.y','scale.z','tint.x','tint.y','tint.z','tint.w'];
+   return {
+     ...(packed?{staticFields:packed.lanes,gpuBytesPerStatic:4*packed.lanes.length}:{}),
+     ...(packed&&wgsl.mats.some(m=>m.entry.identity)?{identityDirect:true}:{}),
+@@ -93,7 +93,7 @@
+     m.entry.fs='solid_fs_'+id;
+     // A single-LOD rigid mesh needs no morph endpoint or skinning. Normal
+     // and UV are dead here, including in all transitive displacement calls.
+-    const tint=packed?'instanceTint':'a.tint';
++    const tint=packed||(id===streamMaterial&&stream?.aliases)?'instanceTint':'a.tint';
+     const move=m.displace?'p+='+m.displace+'(S_core_Vertex(p,local,vec3f(0),'+tint+',F[4].w,vec2f(0)));':'';
+     const world=packed?staticVertex(packed):stream&&id===streamMaterial?columnPosition(stream):`let a=insts[visible[id]];
+   var p=a.p.xyz+rot(a.rot,local*a.s.xyz);`;
+@@ -125,11 +125,12 @@
+
+ // Reconstruct the general transform from the proven bit patterns. Visibility
+ // is still indexed, so clipping or reordering cannot select the wrong lane.
+-function columnPosition({values,lanes,stride}){
++function columnPosition({values,lanes,stride,aliases}){
+   const bits=new Uint32Array(new Float32Array(values).buffer);
+   const parts=values.map((v,i)=>v===null
+-    ?'morph['+lanes.indexOf(i)*stride+'u+index]'
++    ?'morph['+lanes.indexOf(aliases?.[i]??i)*stride+'u+index]'
+     :'bitcast<f32>('+bits[i]+'u)');
+   const vec=(i,n)=>'vec'+n+'f('+parts.slice(i,i+n).join(',')+')';
+-  return 'let index=visible[id];\n  var p='+vec(0,3)+'+rot('+vec(3,4)+',local*'+vec(7,3)+');';
++  const tint=aliases?'\n  let instanceTint='+vec(10,4)+';':'';
++  return 'let index=visible[id];\n  var p='+vec(0,3)+'+rot('+vec(3,4)+',local*'+vec(7,3)+');'+tint;
+ }
+--- a/src/lower.mjs
++++ b/src/lower.mjs
+@@ -11,7 +11,7 @@
+ const LOOP_LIMIT = 1 << 24, EVQ = 256;
+ const hasLoad = e => e.o === 'ld' || ['a', 'b', 'c'].some(k => e[k]?.o && hasLoad(e[k]));
+
+-export function lower(prog, { bake = false, inspectParts = false, staticCount = 0, compact = false, columns = false } = {}) {
++export function lower(prog, { bake = false, inspectParts = false, staticCount = 0, compact = false, columns = false, streamTint = false } = {}) {
+   const { core, rt } = prog, DT = Math.fround(1 / prog.program.tick_rate);
+   const out = { funcs: [], sites: [], layout: {}, exports: {}, stateRange: null };
+   // ---- memory layout (bytes)
+@@ -337,11 +337,18 @@
+   // canonical instance records for diagnostics, visibility and replay.
+   if(columns){
+     const draw=done.get(rtFn('draw_inst'));
+-    let values;
++    let values,aliases;
+     function gather(list){
+       for(const s of list){
+         if(s.o==='call'&&s.fn===rtFn('draw_inst')){
+-          const xs=s.args.slice(1,11);
++          const xs=s.args.slice(1,streamTint?15:11);
++          // A tint component can reuse a transform lane only if both
++          // read the very same local at every call site, before inlining.
++          if(streamTint)aliases=xs.map((x,i)=>{
++            if(i<10||x.o!=='l')return i;
++            const j=xs.findIndex(y=>y.o==='l'&&y.id===x.id);
++            return j<10&&(!aliases||aliases[i]===j)?j:i;
++          });
+           values=xs.map((e,i)=>e.o==='c'&&Number.isFinite(e.v)&&
+             (!values||Object.is(values[i],e.v))?e.v:null);
+         }
+@@ -349,9 +356,9 @@
+       }
+     }
+     for(const f of out.funcs)gather(f.body);
+-    const lanes=values?.flatMap((v,i)=>v===null?[i]:[]);
++    const lanes=values?.flatMap((v,i)=>v===null&&(!aliases||aliases[i]===i)?[i]:[]);
+     if(draw&&lanes?.length&&lanes.length<=columns){
+-      out.stream={values,lanes,stride:out.layout.insts.words/16};
++      out.stream={values,lanes,aliases,stride:out.layout.insts.words/16};
+       fn=draw;cur=fn.body;
+       lanes.forEach((i,j)=>callFn(rtFn('stream_lane'),[I(j),L(i+1)]));
+       while(queue.length)user(queue.shift());
+--- a/src/compile.mjs
++++ b/src/compile.mjs
+@@ -225,9 +225,10 @@
+   const compact=opt && !first.rt.rawInstances && wgsl.output==='direct' && !order.length && dynamic.length===1 &&
+     dynamic[0].mesh.count===1 && info.lods[dynamic[0].mesh.id]===1;
+   const single=compact&&wgsl.mats[dynamic[0].mat.id];
+-  const columns=single.positionOnly&&!single.displace&&!single.varying?4:0;
++  const columns=single.positionOnly&&!single.displace?4:0;
++  const streamTint=!!(columns&&single.varying);
+   const over = { STREAM_COLUMNS:columns, N_CONES:first.rt.spots?32:0, N_FOG:first.localFog?first.program.draws:0, VIEWS: wgsl.output==='direct'?1:first.reflection ? 5 : 4, N_STATIC: order.length, N_NODES: Math.max(1, nodes.length), N_MESH: N, N_BATCH: Math.max(1, batchMesh.length), BUDGET_TRIS: first.program.triangles, LOD_PX: first.program.lod_px };
+-  const d3 = new Diags(), prog = check(entry, readFile, d3, over), fresh = () => lower(prog,{compact,columns,staticCount:order.length}); let ir = fresh(), proof;
++  const d3 = new Diags(), prog = check(entry, readFile, d3, over), fresh = () => lower(prog,{compact,columns,streamTint,staticCount:order.length}); let ir = fresh(), proof;
+   lap('lower', t); t = performance.now(); if (opt) optimize(ir, passes); else { ir.stats = { irAfter: irSize(ir) }; classify(ir); } lap('optimize', t); t = performance.now();
+   if (opt && verify) { // `verify` is supplied by verify/index.mjs; a check it cannot justify is kept, and any other refusal ships the unoptimized code
+     const keep = new Set(); for (;;) {

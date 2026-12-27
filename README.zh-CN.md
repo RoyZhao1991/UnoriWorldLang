@@ -1,5 +1,7 @@
 # UnoriWorldLang
 
+[《鳞光》源码](examples/motes/main.wl) · [镜中粒子与百周期实测](docs/PARTICLE.zh-CN.md) · [动态实例三引擎对照](docs/DYNAMIC-TINT.zh-CN.md)
+
 [镜中裁切源码](acceptance/07/mirror-masks.wl) · [四样本覆盖与单次遍历实测](docs/MASKS.zh-CN.md)
 
 [《绯织》源码](examples/silkfall/main.wl) · [镜中光谱](acceptance/07/mirror-storage.wl) · [镜中游标](acceptance/07/mirror-storage-motion.wl) · [GPU 直读与性能实测](docs/STORAGE.zh-CN.md) · [几何数据与绘制命令实验](docs/DIRECT-DELIVERY.zh-CN.md)

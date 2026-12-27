@@ -1,0 +1,282 @@
+[
+  {
+    "name": "shared",
+    "mode": "world",
+    "source": "e9501bfd975cfb993b20951f8191ef32edf7156c034b20ed3b6095c9bf2ecdc7",
+    "wasm": "241e6c4813991504b654235f426ab9ac81bf551e7eccbaf7a41723e4ad3ac34e",
+    "gpu": 278528,
+    "memory": 446824,
+    "layout": {
+      "visibility": "single-batch",
+      "positionOnly": [
+        "Tile"
+      ]
+    },
+    "lowerMs": 6.3,
+    "totalMs": 32.1
+  },
+  {
+    "name": "shared",
+    "mode": "columns",
+    "source": "e9501bfd975cfb993b20951f8191ef32edf7156c034b20ed3b6095c9bf2ecdc7",
+    "wasm": "e44db2cc9d31fc03e9ca4be82624ff0d63c139b79c349360080901882105052f",
+    "gpu": 65604,
+    "memory": 512360,
+    "layout": {
+      "visibility": "single-batch",
+      "positionOnly": [
+        "Tile"
+      ],
+      "transformColumns": [
+        "pos.x",
+        "pos.y",
+        "scale.y"
+      ],
+      "gpuBytesPerTransform": 12
+    },
+    "lowerMs": 8.7,
+    "totalMs": 38.2
+  },
+  {
+    "name": "shared",
+    "mode": "columns",
+    "source": "e9501bfd975cfb993b20951f8191ef32edf7156c034b20ed3b6095c9bf2ecdc7",
+    "wasm": "e44db2cc9d31fc03e9ca4be82624ff0d63c139b79c349360080901882105052f",
+    "gpu": 65604,
+    "memory": 512360,
+    "layout": {
+      "visibility": "single-batch",
+      "positionOnly": [
+        "Tile"
+      ],
+      "transformColumns": [
+        "pos.x",
+        "pos.y",
+        "scale.y"
+      ],
+      "gpuBytesPerTransform": 12
+    },
+    "lowerMs": 5,
+    "totalMs": 34.1
+  },
+  {
+    "name": "shared",
+    "mode": "world",
+    "source": "e9501bfd975cfb993b20951f8191ef32edf7156c034b20ed3b6095c9bf2ecdc7",
+    "wasm": "241e6c4813991504b654235f426ab9ac81bf551e7eccbaf7a41723e4ad3ac34e",
+    "gpu": 278528,
+    "memory": 446824,
+    "layout": {
+      "visibility": "single-batch",
+      "positionOnly": [
+        "Tile"
+      ]
+    },
+    "lowerMs": 6.1,
+    "totalMs": 34.7
+  },
+  {
+    "name": "shared",
+    "mode": "columns",
+    "source": "e9501bfd975cfb993b20951f8191ef32edf7156c034b20ed3b6095c9bf2ecdc7",
+    "wasm": "e44db2cc9d31fc03e9ca4be82624ff0d63c139b79c349360080901882105052f",
+    "gpu": 65604,
+    "memory": 512360,
+    "layout": {
+      "visibility": "single-batch",
+      "positionOnly": [
+        "Tile"
+      ],
+      "transformColumns": [
+        "pos.x",
+        "pos.y",
+        "scale.y"
+      ],
+      "gpuBytesPerTransform": 12
+    },
+    "lowerMs": 12.4,
+    "totalMs": 43.4
+  },
+  {
+    "name": "shared",
+    "mode": "world",
+    "source": "e9501bfd975cfb993b20951f8191ef32edf7156c034b20ed3b6095c9bf2ecdc7",
+    "wasm": "241e6c4813991504b654235f426ab9ac81bf551e7eccbaf7a41723e4ad3ac34e",
+    "gpu": 278528,
+    "memory": 446824,
+    "layout": {
+      "visibility": "single-batch",
+      "positionOnly": [
+        "Tile"
+      ]
+    },
+    "lowerMs": 7.2,
+    "totalMs": 35.6
+  },
+  {
+    "name": "shared",
+    "mode": "world",
+    "source": "e9501bfd975cfb993b20951f8191ef32edf7156c034b20ed3b6095c9bf2ecdc7",
+    "wasm": "241e6c4813991504b654235f426ab9ac81bf551e7eccbaf7a41723e4ad3ac34e",
+    "gpu": 278528,
+    "memory": 446824,
+    "layout": {
+      "visibility": "single-batch",
+      "positionOnly": [
+        "Tile"
+      ]
+    },
+    "lowerMs": 6.8,
+    "totalMs": 32.6
+  },
+  {
+    "name": "shared",
+    "mode": "columns",
+    "source": "e9501bfd975cfb993b20951f8191ef32edf7156c034b20ed3b6095c9bf2ecdc7",
+    "wasm": "e44db2cc9d31fc03e9ca4be82624ff0d63c139b79c349360080901882105052f",
+    "gpu": 65604,
+    "memory": 512360,
+    "layout": {
+      "visibility": "single-batch",
+      "positionOnly": [
+        "Tile"
+      ],
+      "transformColumns": [
+        "pos.x",
+        "pos.y",
+        "scale.y"
+      ],
+      "gpuBytesPerTransform": 12
+    },
+    "lowerMs": 9.8,
+    "totalMs": 35.7
+  },
+  {
+    "name": "overwide",
+    "mode": "world",
+    "source": "970dc70cb9368375f686df3c6de61f1fa85169dc0d091f5277de4340659f52d3",
+    "wasm": "f3e8c6a6b85639e32c152a57939e81972caf29e76b1db22938ce833bbcc2f2e8",
+    "gpu": 278528,
+    "memory": 446824,
+    "layout": {
+      "visibility": "single-batch",
+      "positionOnly": [
+        "Tile"
+      ]
+    },
+    "lowerMs": 10.3,
+    "totalMs": 41.7
+  },
+  {
+    "name": "overwide",
+    "mode": "columns",
+    "source": "970dc70cb9368375f686df3c6de61f1fa85169dc0d091f5277de4340659f52d3",
+    "wasm": "f3e8c6a6b85639e32c152a57939e81972caf29e76b1db22938ce833bbcc2f2e8",
+    "gpu": 278528,
+    "memory": 446824,
+    "layout": {
+      "visibility": "single-batch",
+      "positionOnly": [
+        "Tile"
+      ]
+    },
+    "lowerMs": 12.5,
+    "totalMs": 41.6
+  },
+  {
+    "name": "overwide",
+    "mode": "columns",
+    "source": "970dc70cb9368375f686df3c6de61f1fa85169dc0d091f5277de4340659f52d3",
+    "wasm": "f3e8c6a6b85639e32c152a57939e81972caf29e76b1db22938ce833bbcc2f2e8",
+    "gpu": 278528,
+    "memory": 446824,
+    "layout": {
+      "visibility": "single-batch",
+      "positionOnly": [
+        "Tile"
+      ]
+    },
+    "lowerMs": 19,
+    "totalMs": 49.5
+  },
+  {
+    "name": "overwide",
+    "mode": "world",
+    "source": "970dc70cb9368375f686df3c6de61f1fa85169dc0d091f5277de4340659f52d3",
+    "wasm": "f3e8c6a6b85639e32c152a57939e81972caf29e76b1db22938ce833bbcc2f2e8",
+    "gpu": 278528,
+    "memory": 446824,
+    "layout": {
+      "visibility": "single-batch",
+      "positionOnly": [
+        "Tile"
+      ]
+    },
+    "lowerMs": 7.1,
+    "totalMs": 39.9
+  },
+  {
+    "name": "overwide",
+    "mode": "columns",
+    "source": "970dc70cb9368375f686df3c6de61f1fa85169dc0d091f5277de4340659f52d3",
+    "wasm": "f3e8c6a6b85639e32c152a57939e81972caf29e76b1db22938ce833bbcc2f2e8",
+    "gpu": 278528,
+    "memory": 446824,
+    "layout": {
+      "visibility": "single-batch",
+      "positionOnly": [
+        "Tile"
+      ]
+    },
+    "lowerMs": 13.7,
+    "totalMs": 39.9
+  },
+  {
+    "name": "overwide",
+    "mode": "world",
+    "source": "970dc70cb9368375f686df3c6de61f1fa85169dc0d091f5277de4340659f52d3",
+    "wasm": "f3e8c6a6b85639e32c152a57939e81972caf29e76b1db22938ce833bbcc2f2e8",
+    "gpu": 278528,
+    "memory": 446824,
+    "layout": {
+      "visibility": "single-batch",
+      "positionOnly": [
+        "Tile"
+      ]
+    },
+    "lowerMs": 11.6,
+    "totalMs": 40.5
+  },
+  {
+    "name": "overwide",
+    "mode": "world",
+    "source": "970dc70cb9368375f686df3c6de61f1fa85169dc0d091f5277de4340659f52d3",
+    "wasm": "f3e8c6a6b85639e32c152a57939e81972caf29e76b1db22938ce833bbcc2f2e8",
+    "gpu": 278528,
+    "memory": 446824,
+    "layout": {
+      "visibility": "single-batch",
+      "positionOnly": [
+        "Tile"
+      ]
+    },
+    "lowerMs": 6.4,
+    "totalMs": 35.6
+  },
+  {
+    "name": "overwide",
+    "mode": "columns",
+    "source": "970dc70cb9368375f686df3c6de61f1fa85169dc0d091f5277de4340659f52d3",
+    "wasm": "f3e8c6a6b85639e32c152a57939e81972caf29e76b1db22938ce833bbcc2f2e8",
+    "gpu": 278528,
+    "memory": 446824,
+    "layout": {
+      "visibility": "single-batch",
+      "positionOnly": [
+        "Tile"
+      ]
+    },
+    "lowerMs": 13.1,
+    "totalMs": 35.3
+  }
+]

@@ -82,7 +82,7 @@ export function checkOnly(entry, { readFile = defaultRead,readImage=readFileSync
 export function trapMessage(sites, id, fallback) { const s = sites[id - 1]; return s ? `${s.msg} at ${s.path}:${s.line}:${s.col}` : fallback; }
 const siteInfo = (ir, diags) => ir.sites.map(s => ({ msg: s.msg, ...diags.pos(s.sp) }));
 
-export function compile(entry, { readFile = defaultRead, readImage=readFileSync, opt = true, packStatic = true, varyingDirect = true, identityDirect = false, transientDepth = false, emptyDepth = true, passes, noLod = false, verify, portable = false, inspectParts = false, assetNotices = [], release = false } = {}) {
+export function compile(entry, { readFile = defaultRead, readImage=readFileSync, opt = true, packStatic = true, varyingDirect = true, tintColumns = true, identityDirect = false, transientDepth = false, emptyDepth = true, passes, noLod = false, verify, portable = false, inspectParts = false, assetNotices = [], release = false } = {}) {
   const T0 = performance.now(), ms = {}, lap = (k, t) => { ms[k] = +(performance.now() - t).toFixed(1); };
   let t = performance.now(); const diags = new Diags(), first = check(entry, readFile, diags); if (diags.errors.length) throw new CompileError(diags); lap('check', t);
 
@@ -225,9 +225,20 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
   const compact=opt && !first.rt.rawInstances && wgsl.output==='direct' && !order.length && dynamic.length===1 &&
     dynamic[0].mesh.count===1 && info.lods[dynamic[0].mesh.id]===1;
   const single=compact&&wgsl.mats[dynamic[0].mat.id];
-  const columns=single.positionOnly&&!single.displace&&!single.varying?4:0;
+  const columns=single.positionOnly&&!single.displace&&(!single.varying||tintColumns)?4:0;
+  const streamTint=!!(columns&&single.varying);
   const over = { STREAM_COLUMNS:columns, N_CONES:first.rt.spots?32:0, N_FOG:first.localFog?first.program.draws:0, VIEWS: wgsl.output==='direct'?1:first.reflection ? 5 : 4, N_STATIC: order.length, N_NODES: Math.max(1, nodes.length), N_MESH: N, N_BATCH: Math.max(1, batchMesh.length), BUDGET_TRIS: first.program.triangles, LOD_PX: first.program.lod_px };
-  const d3 = new Diags(), prog = check(entry, readFile, d3, over), fresh = () => lower(prog,{compact,columns,staticCount:order.length}); let ir = fresh(), proof;
+  let d3=new Diags(),prog=check(entry,readFile,d3,over);
+  const fresh=()=>lower(prog,{compact,columns:over.STREAM_COLUMNS,streamTint,staticCount:order.length});
+  let ir=fresh(),proof;
+  // A stream is optional. Drop the speculative columns from the checked
+  // memory layout on rejection, including the program used for verification.
+  if(streamTint&&!ir.stream){
+    over.STREAM_COLUMNS=0;
+    d3=new Diags();
+    prog=check(entry,readFile,d3,over);
+    ir=fresh();
+  }
   lap('lower', t); t = performance.now(); if (opt) optimize(ir, passes); else { ir.stats = { irAfter: irSize(ir) }; classify(ir); } lap('optimize', t); t = performance.now();
   if (opt && verify) { // `verify` is supplied by verify/index.mjs; a check it cannot justify is kept, and any other refusal ships the unoptimized code
     const keep = new Set(); for (;;) {
@@ -342,6 +353,8 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
       ({...r,addr:dst.addr,index:index?.addr,flag:flag?.addr}));
     if(wgsl.cells)meta.cells=wgsl.cells;
     if(wgsl.rayCells)meta.rayCells=wgsl.rayCells;
+    if(wgsl.rayParticle)meta.rayParticle=true;
+    if(wgsl.rayShader&&prog.cinemaLights?.capacity>256)meta.rayLightWords=true;
   }
   if(wgsl.fields){
     // The final layout is lowered from a fresh check. Match the module

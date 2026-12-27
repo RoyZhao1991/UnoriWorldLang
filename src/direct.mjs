@@ -74,7 +74,7 @@ export function specializeDirect(wgsl,prog,plans,batches,varyingDirect){
 // Inspection only. Field order is core.Transform after scalar lowering.
 // A variable column is a candidate for upload. Only a dirty span is sent.
 export function directReport(wgsl,stream,compact,packed){
-  const names=['pos.x','pos.y','pos.z','rot.x','rot.y','rot.z','rot.w','scale.x','scale.y','scale.z'];
+  const names=['pos.x','pos.y','pos.z','rot.x','rot.y','rot.z','rot.w','scale.x','scale.y','scale.z','tint.x','tint.y','tint.z','tint.w'];
   return {
     ...(packed?{staticFields:packed.lanes,gpuBytesPerStatic:4*packed.lanes.length}:{}),
     ...(packed&&wgsl.mats.some(m=>m.entry.identity)?{identityDirect:true}:{}),
@@ -93,7 +93,7 @@ export function emitDirect(wgsl,stream,streamMaterial,packed,identityDirect=fals
     m.entry.fs='solid_fs_'+id;
     // A single-LOD rigid mesh needs no morph endpoint or skinning. Normal
     // and UV are dead here, including in all transitive displacement calls.
-    const tint=packed?'instanceTint':'a.tint';
+    const tint=packed||(id===streamMaterial&&stream?.aliases)?'instanceTint':'a.tint';
     const move=m.displace?'p+='+m.displace+'(S_core_Vertex(p,local,vec3f(0),'+tint+',F[4].w,vec2f(0)));':'';
     const world=packed?staticVertex(packed):stream&&id===streamMaterial?columnPosition(stream):`let a=insts[visible[id]];
   var p=a.p.xyz+rot(a.rot,local*a.s.xyz);`;
@@ -125,11 +125,12 @@ export function emitDirect(wgsl,stream,streamMaterial,packed,identityDirect=fals
 
 // Reconstruct the general transform from the proven bit patterns. Visibility
 // is still indexed, so clipping or reordering cannot select the wrong lane.
-function columnPosition({values,lanes,stride}){
+function columnPosition({values,lanes,stride,aliases}){
   const bits=new Uint32Array(new Float32Array(values).buffer);
   const parts=values.map((v,i)=>v===null
-    ?'morph['+lanes.indexOf(i)*stride+'u+index]'
+    ?'morph['+lanes.indexOf(aliases?.[i]??i)*stride+'u+index]'
     :'bitcast<f32>('+bits[i]+'u)');
   const vec=(i,n)=>'vec'+n+'f('+parts.slice(i,i+n).join(',')+')';
-  return 'let index=visible[id];\n  var p='+vec(0,3)+'+rot('+vec(3,4)+',local*'+vec(7,3)+');';
+  const tint=aliases?'\n  let instanceTint='+vec(10,4)+';':'';
+  return 'let index=visible[id];\n  var p='+vec(0,3)+'+rot('+vec(3,4)+',local*'+vec(7,3)+');'+tint;
 }

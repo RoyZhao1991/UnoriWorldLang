@@ -167,7 +167,7 @@ export function catalog(search='') {
   }];
   if(['raymaterials','cinema.raymaterials','离屏材质','间接反射'].includes(query))return [{
     id:'cinema.rayMaterials',stage:'world / view / surface',
-    description:'Evaluate WL surfaces on resident indexed meshes at secondary hits, including textures and skeletal animation. For sky lighting see rayEnvironment. For extra mirror segments see reflectionBounces. Reflected blend surfaces need reflectionLayers. Reflected media also need rayMedia. Explicit radiance overrides the surface.',
+    description:'Evaluate WL surfaces on resident indexed meshes at secondary hits, including textures, skeletal animation and Surface.particle with signed phase. Particle shading uses mesh hits. See acceptance/07/mirror-particle.wl. For sky lighting see rayEnvironment. For extra mirror segments see reflectionBounces. Reflected blend surfaces need reflectionLayers. Reflected media also need rayMedia. Explicit radiance overrides the surface.',
     use:'cinema {gi:1.0,reflection:1.0,rayMaterials:true,rayTriangles:128}',example:'acceptance/07/relay-indirect.wl',
     exports:[{signature:'cinema {rayMaterials:true}'},{signature:'draw stock.Panel with Matte at pose tint vec4(rgb,1.0)'}]
   }];

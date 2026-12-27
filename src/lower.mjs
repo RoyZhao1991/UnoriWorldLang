@@ -11,7 +11,7 @@ const cmp = (op, a, b) => B(op, 'i32', a, b);
 const LOOP_LIMIT = 1 << 24, EVQ = 256;
 const hasLoad = e => e.o === 'ld' || ['a', 'b', 'c'].some(k => e[k]?.o && hasLoad(e[k]));
 
-export function lower(prog, { bake = false, inspectParts = false, staticCount = 0, compact = false, columns = false } = {}) {
+export function lower(prog, { bake = false, inspectParts = false, staticCount = 0, compact = false, columns = false, streamTint = false } = {}) {
   const { core, rt } = prog, DT = Math.fround(1 / prog.program.tick_rate);
   const out = { funcs: [], sites: [], layout: {}, exports: {}, stateRange: null };
   // ---- memory layout (bytes)
@@ -337,11 +337,18 @@ export function lower(prog, { bake = false, inspectParts = false, staticCount = 
   // canonical instance records for diagnostics, visibility and replay.
   if(columns){
     const draw=done.get(rtFn('draw_inst'));
-    let values;
+    let values,aliases;
     function gather(list){
       for(const s of list){
         if(s.o==='call'&&s.fn===rtFn('draw_inst')){
-          const xs=s.args.slice(1,11);
+          const xs=s.args.slice(1,streamTint?15:11);
+          // A tint component can reuse a transform lane only if both
+          // read the very same local at every call site, before inlining.
+          if(streamTint)aliases=xs.map((x,i)=>{
+            if(i<10||x.o!=='l')return i;
+            const j=xs.findIndex(y=>y.o==='l'&&y.id===x.id);
+            return j<10&&(!aliases||aliases[i]===j)?j:i;
+          });
           values=xs.map((e,i)=>e.o==='c'&&Number.isFinite(e.v)&&
             (!values||Object.is(values[i],e.v))?e.v:null);
         }
@@ -349,9 +356,9 @@ export function lower(prog, { bake = false, inspectParts = false, staticCount = 
       }
     }
     for(const f of out.funcs)gather(f.body);
-    const lanes=values?.flatMap((v,i)=>v===null?[i]:[]);
+    const lanes=values?.flatMap((v,i)=>v===null&&(!aliases||aliases[i]===i)?[i]:[]);
     if(draw&&lanes?.length&&lanes.length<=columns){
-      out.stream={values,lanes,stride:out.layout.insts.words/16};
+      out.stream={values,lanes,aliases,stride:out.layout.insts.words/16};
       fn=draw;cur=fn.body;
       lanes.forEach((i,j)=>callFn(rtFn('stream_lane'),[I(j),L(i+1)]));
       while(queue.length)user(queue.shift());

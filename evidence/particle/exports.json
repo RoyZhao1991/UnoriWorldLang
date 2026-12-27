@@ -1,0 +1,32 @@
+{
+  "WorldLang_鳞光.html": {
+    "source": "examples/motes/main.wl",
+    "bytes": 251295,
+    "sha256": "9000de78733653b6d3800b745c8a3ee2b31065e0bf8435ef504edd7fcfb980eb"
+  },
+  "WorldLang_鳞光.wl": {
+    "source": "examples/motes/main.wl",
+    "bytes": 7962,
+    "sha256": "edd6e43d7be6fd657809a220c5792b2978ddab20cabf3b6b6b0fdf8dac491080"
+  },
+  "WorldLang_镜中散射.html": {
+    "source": "acceptance/07/mirror-particle.wl",
+    "bytes": 246043,
+    "sha256": "f805cfd1df386ebc7fdfbbb7323b1ae386bc9402c69edf7979fcb5ded85fac13"
+  },
+  "WorldLang_镜中散射.wl": {
+    "source": "acceptance/07/mirror-particle.wl",
+    "bytes": 2714,
+    "sha256": "86b9afbcbbf7ab2dcd51d843bc7ed002501a6154b9873d997a6a9721ee4f7355"
+  },
+  "WorldLang_镜中灯表.html": {
+    "source": "acceptance/07/mirror-particle-table.wl",
+    "bytes": 268761,
+    "sha256": "2c865204f6008e9a84c45907a3be12e7de03e3a566656dae5bfe1abe94fee7ee"
+  },
+  "WorldLang_镜中灯表.wl": {
+    "source": "acceptance/07/mirror-particle-table.wl",
+    "bytes": 2419,
+    "sha256": "9a8a99452ea7c2542f0bd35ce71884f82f21280fd4c72367e2f925775420609a"
+  }
+}

@@ -1,0 +1,145 @@
+[
+  {
+    "label": "鳞光",
+    "width": 1280,
+    "height": 720,
+    "htmlSHA256": "9000de78733653b6d3800b745c8a3ee2b31065e0bf8435ef504edd7fcfb980eb",
+    "dynamic": true,
+    "before": "08bf1ff9c1bbcd609f5bcbe64965903809869ba9096621545d64363d9b8633f0",
+    "interactions": [
+      {
+        "action": "KeyP",
+        "undo": "KeyP",
+        "changed": 594127,
+        "residual": 0,
+        "after": "846e9cad68eaa0d9daae3c92e65df19dba53c25505b2dcef30375601541884dd",
+        "restored": "08bf1ff9c1bbcd609f5bcbe64965903809869ba9096621545d64363d9b8633f0"
+      },
+      {
+        "action": "KeyB",
+        "undo": "KeyB",
+        "changed": 205819,
+        "residual": 0,
+        "after": "b2da3d4e476698b426ed697a11e2c21769282f6ecf3fb7a26ecfb138c63da09c",
+        "restored": "08bf1ff9c1bbcd609f5bcbe64965903809869ba9096621545d64363d9b8633f0"
+      },
+      {
+        "action": "KeyL",
+        "undo": "KeyL",
+        "changed": 787237,
+        "residual": 0,
+        "after": "be30de00439ecf0b1d2fc9eed95698ebe05daa272adc72f6c159d7fb554f446c",
+        "restored": "08bf1ff9c1bbcd609f5bcbe64965903809869ba9096621545d64363d9b8633f0"
+      },
+      {
+        "action": "KeyE",
+        "undo": "KeyE",
+        "changed": 402394,
+        "residual": 0,
+        "after": "87468fdfe76779339d616b61dfc303ef473169cce56ee1b1df7a55a18cc9ee85",
+        "restored": "08bf1ff9c1bbcd609f5bcbe64965903809869ba9096621545d64363d9b8633f0"
+      }
+    ],
+    "motion": 297200,
+    "note": "Free-running page. The clock is paused with HUD hidden for reversible interactions. Capture hashes and changed counts can vary between runs.",
+    "previewSHA256": "da75941dc487379e6ef52459ef128b48d40087d43ab2fe982427c684c0e93e8b",
+    "local": true,
+    "offline": true,
+    "hidden": true,
+    "release": true
+  },
+  {
+    "label": "镜中散射",
+    "width": 1280,
+    "height": 720,
+    "htmlSHA256": "f805cfd1df386ebc7fdfbbb7323b1ae386bc9402c69edf7979fcb5ded85fac13",
+    "dynamic": false,
+    "before": "92295ddef61c5afd5c9cc8f22e3ff5f1778bebf0c843cda8fb384fbbaaf495c3",
+    "interactions": [
+      {
+        "action": "Space",
+        "undo": "Space",
+        "changed": 837824,
+        "residual": 0,
+        "after": "f18200876853f5eac9839799145627702e4a9bead4ab5c097b2a3a669bb2dc98",
+        "restored": "92295ddef61c5afd5c9cc8f22e3ff5f1778bebf0c843cda8fb384fbbaaf495c3"
+      },
+      {
+        "action": "KeyL",
+        "undo": "KeyL",
+        "changed": 892716,
+        "residual": 0,
+        "after": "1293d0f24b76929c9223ae63fe4fb22706d0aa7d33c4411e15eeefa40d712486",
+        "restored": "92295ddef61c5afd5c9cc8f22e3ff5f1778bebf0c843cda8fb384fbbaaf495c3"
+      },
+      {
+        "action": "KeyP",
+        "undo": "KeyP",
+        "changed": 454334,
+        "residual": 0,
+        "after": "ce22ab335d9e0dedb183ad378594fbb975f297bd7a7f1c68495dd326458a9cb1",
+        "restored": "92295ddef61c5afd5c9cc8f22e3ff5f1778bebf0c843cda8fb384fbbaaf495c3"
+      },
+      {
+        "action": "KeyB",
+        "undo": "KeyB",
+        "changed": 12281,
+        "residual": 0,
+        "after": "b5071eba1133a8cf4108e5abff5df1d9929bcde96bbc9698452470453b27cd8e",
+        "restored": "92295ddef61c5afd5c9cc8f22e3ff5f1778bebf0c843cda8fb384fbbaaf495c3"
+      },
+      {
+        "action": "KeyD",
+        "undo": "KeyD",
+        "changed": 914436,
+        "residual": 0,
+        "after": "01d515809a3039f814dbd990c4b8f7ae54bfa0d5ca800bfd1681e9fde3e5fcd3",
+        "restored": "92295ddef61c5afd5c9cc8f22e3ff5f1778bebf0c843cda8fb384fbbaaf495c3"
+      }
+    ],
+    "local": true,
+    "offline": true,
+    "hidden": true,
+    "release": true
+  },
+  {
+    "label": "镜中灯表",
+    "width": 1280,
+    "height": 720,
+    "htmlSHA256": "2c865204f6008e9a84c45907a3be12e7de03e3a566656dae5bfe1abe94fee7ee",
+    "dynamic": false,
+    "before": "4131d17f6c99c0ee220d1ffc7a809eed06b7538603adcf3ba88c526be6a354dc",
+    "interactions": [
+      {
+        "action": "Space",
+        "undo": "Space",
+        "changed": 28800,
+        "residual": 0,
+        "after": "fdbe877aac82d3cd73e8b33778e39641b8d79fd975af31154d8bd1f0c5522783",
+        "restored": "4131d17f6c99c0ee220d1ffc7a809eed06b7538603adcf3ba88c526be6a354dc"
+      },
+      {
+        "action": "KeyP",
+        "undo": "KeyP",
+        "changed": 687572,
+        "residual": 0,
+        "after": "771fa16b358e3195e00973cb8baa582a84f3c38d9ab2218742169515211b9889",
+        "restored": "4131d17f6c99c0ee220d1ffc7a809eed06b7538603adcf3ba88c526be6a354dc"
+      },
+      {
+        "action": "ArrowLeft",
+        "undo": "ArrowRight",
+        "changed": 632340,
+        "residual": 0,
+        "after": "54e51e66c66b719ddf5fcbd904947415853ce17f1ca5735a25bdcf721e440395",
+        "restored": "4131d17f6c99c0ee220d1ffc7a809eed06b7538603adcf3ba88c526be6a354dc"
+      }
+    ],
+    "ticked": true,
+    "downloaded": 0,
+    "local": true,
+    "offline": true,
+    "hidden": true,
+    "release": true
+  }
+]

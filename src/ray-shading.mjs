@@ -1,6 +1,7 @@
 // Build a second entry for reachable surface closures. Raster and ray
 // stages share the author function, texture views and filtering policy.
 import {readFileSync} from 'node:fs';
+import {particleLighting} from './ray-particle.mjs';
 import {scatterWGSL} from './ray-scatter.mjs';
 import {reflectionPath} from './reflect-path.mjs';
 const renderer=readFileSync(new URL('../runtime/render.wgsl',import.meta.url),'utf8');
@@ -56,9 +57,9 @@ export function emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,h
     if((m.medium&&!medium)||m.display||(m.blend&&!sheet)||[...sub].some(f=>{
       const u=uses.get(f);return (u.cutout&&!sheet)||u.rayExternal||(u.rayAttribute&&!m.varying);
     }))diags.error('E0266',b.autoRay,m.medium?
-      'cinema.rayMaterials needs rayMedia:true and a finite Medium without coverage masks, unbound attributes, labels or particles':sheet?
-      'cinema.reflectionLayers needs a blend Surface without display, unbound attributes, particles or labels':
-      'cinema.rayMaterials needs an opaque procedural Surface without unbound attributes, particles, cutout or labels',
+      'cinema.rayMaterials needs rayMedia:true and a finite Medium without coverage masks, unbound attributes or labels':sheet?
+      'cinema.reflectionLayers needs a layered Surface without display, unbound attributes or labels':
+      'cinema.rayMaterials needs an opaque procedural Surface without unbound attributes, cutout or labels',
       m.medium&&!prog.cinema.rayMedia?'enable cinema.rayMedia and set reflectionLayers, or provide explicit radiance vec3':
       (m.blend||m.mask)&&!sheet?'enable cinema.reflectionLayers for blend or two-sided cutout surfaces, or provide explicit radiance vec3':
       'use explicit radiance vec3 on this placement or remove the unsupported dependency');
@@ -183,6 +184,11 @@ export function emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,h
   module.rayShader+=reflectionPath(prog.cinema,module.mats,roots,module.rayGradients,module.rayMedia,module.rayDeferred,solids,scatter);
   if(scatter)module.rayShader+=scatterWGSL(prog.cinema.rayScatterSteps,
     section('fn phase_k(','/*particle*/'),prog.rt.spots,prog.cinema.lights);
+  if(surfaces.some(([,b])=>[...reach(b.mat.fns.surface)].some(f=>uses.get(f).rayParticle))){
+    module.rayParticle=true;
+    if(!scatter)module.rayShader+='\n'+section('fn phase_k(','/*particle*/');
+    module.rayShader+=particleLighting(prog.cinema,module.rayMedia,prog.rt.spots,prog.cinemaLights?.capacity>256);
+  }
   if(module.rayGradients){
     // Skip differential evaluation for other materials in the same scene.
     const match=ids=>ids.map(i=>'id=='+i+'u').join('||')||'false';
