@@ -1,3 +1,4 @@
+import {expandRegions,placementBounds,orderPlacements} from './bake-layout.mjs';
 import {bakeSamples} from './mesh-samples.mjs';
 import {readRig} from './rig.mjs';
 import { releaseMetadata, releaseShader } from './release.mjs';
@@ -88,7 +89,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
   const images=loadImages(first,diags,readImage);
   // ---- stage 1: run `mesh` and `world` blocks at compile time
   t = performance.now();
-  const needBake = first.meshes.some(m => m.fn || m.patch) || first.world.length; let baked = { placed: [] }; const raw = new Map();
+  const needBake = first.meshes.some(m => m.fn || m.patch) || first.world.length; const baked = { placed: new Int32Array(0) }; const raw = new Map();
   const pack=loadRigs(first,readFile,diags,raw);
   for (const m of first.meshes) if (m.file && !raw.has(m.id)) { let txt; try { txt = readFile(m.file); } catch { diags.error('E0250', m.decl.psp, `cannot read mesh file \`${relative(process.cwd(), m.file)}\``, 'the path is relative to this source file'); throw new CompileError(diags); } try { raw.set(m.id, { ...parseObj(txt), crease: 0.6981317, seal: 0, pad: 0, loss: 0 }); } catch (e) { diags.error('E0251', m.decl.psp, `cannot import mesh: ${e.message}`); throw new CompileError(diags); } }
   if (needBake) {
@@ -120,10 +121,11 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
         throw new CompileError(diags);
       }
     }
-    const n = i32[at('n_placed')], a = at('placed'); for (let k = 0; k < n; k++) baked.placed.push({ i: i32.slice(a + k * 16, a + k * 16 + 16), f: f32.slice(a + k * 16, a + k * 16 + 16) });
-    if(first.rayGeometry)for(let k=0;k<n;k++){
-      const offset=at('ray_colors')+4*k;
-      baked.placed[k].ray=f32.slice(offset,offset+4);
+    const n=i32[at('n_placed')],a=at('placed');
+    baked.placed=i32.slice(a,a+n*16);
+    if(first.rayGeometry&&n){
+      const offset=at('ray_colors');
+      baked.colors=i32.slice(offset,offset+n*4);
     }
     if (inspectParts) {
       baked.parts = [];
@@ -148,7 +150,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
   // Keep source batch indices stable for runtime draw instructions. Extra
   // regions are static instances in the existing BVH and all view passes.
   const batchMesh=[], fixed=new Set(), plans=new Array(first.meshCount);
-  const sourceInstances=baked.placed.length, clusters=[];
+  const sourceInstances=baked.placed.length/16, clusters=[];
   for (const b of first.batches) for (let k=0;k<b.mesh.count;k++) {
     const mesh=b.mesh.id+k;
     batchMesh.push({mesh,mat:b.mat.id});
@@ -168,13 +170,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
       if (mesh===id) siblings.set(i,ids.map(m=>batchMesh.push({mesh:m,mat})-1));
     });
   }
-  for (let j=0;j<sourceInstances;j++) {
-    const {i,f}=baked.placed[j];
-    for(const batch of siblings.get(i[3])??[]) {
-      const copy=i.slice(); copy[3]=batch;
-      baked.placed.push({i:copy,f,ray:baked.placed[j].ray});
-    }
-  }
+  const placements=expandRegions(baked.placed,baked.colors,siblings);
   if(opt&&!first.rt.rawInstances)specializeDirect(wgsl,first,plans,batchMesh,varyingDirect);
   const N = Math.max(1, plans.length), info = { sphere: new Float32Array(N * 4), lods: new Int32Array(N), err: new Float32Array(N * LODS), tris: new Int32Array(N * LODS) }, verts = [], parents = [], index = [], table = []; let nv = 0, ni = 0;
   for (const [id,plan] of plans.entries()) {
@@ -216,41 +212,10 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
   });
   // A moving dynamic caster dirties its swept footprint, not the whole
   // cascade. Static displacements have no per-frame dirty tracking.
-  if (!baked.placed.some(({i})=>{
-    const m=wgsl.mats[batchMesh[i[3]].mat];
-    return !m.medium && !m.blend && m.displace;
-  })) wgsl.motion.fixedCasters = true;
-  const rotate = (q, v) => { const c = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], t = c(q, v).map(x => 2 * x), u = c(q, t); return v.map((x, i) => x + q[3] * t[i] + u[i]); };
-  // Transform the centre and the three support vectors once at bake time.
-  // A world axis extent is the sum of their absolute projections, bounded
-  // above by the original sphere. Keep that sphere for error units.
-  const extents=[];
-  // Non-casting displacements change view depth locally. A dynamic
-  // transform has no compile-time envelope, so keep the full-frame path.
   const bounded=wgsl.motion.casters && !first.batches.some(b=>b.dynamic && b.mat.fns.displace);
-  const lo=[Infinity,Infinity,Infinity], hi=lo.map(x=>-x);
-  const spheres=baked.placed.map(({i,f})=>{
-    const id=batchMesh[i[3]].mesh, c=info.sphere.subarray(4*id,4*id+4);
-    const q=f.subarray(4,8),half=plans[id].half;
-    const p=rotate(q,[c[0]*f[8],c[1]*f[9],c[2]*f[10]]);
-    const radius=c[3]*Math.max(Math.abs(f[8]),Math.abs(f[9]),Math.abs(f[10]));
-    const h=[0,0,0];
-    for(let k=0;k<3;k++){
-      const axis=[0,0,0];axis[k]=half[k]*f[8+k];
-      const v=rotate(q,axis);
-      for(let j=0;j<3;j++)h[j]+=Math.abs(v[j]);
-    }
-    extents.push(h.map(x=>Math.min(x,radius)+1e-5*(1+radius)));
-    if (bounded && wgsl.mats[batchMesh[i[3]].mat].medium && wgsl.mats[batchMesh[i[3]].mat].displace) {
-      const pad=plans[id].r.pad*Math.max(Math.abs(f[8]),Math.abs(f[9]),Math.abs(f[10]));
-      for (let j=0;j<3;j++) {
-        const mid=f[j]+p[j], reach=h[j]+pad+1e-5*(1+radius+Math.abs(mid));
-        lo[j]=Math.min(lo[j],mid-reach); hi[j]=Math.max(hi[j],mid+reach);
-      }
-    }
-    return [f[0]+p[0],f[1]+p[1],f[2]+p[2],radius];
-  });
-  if(lo.every(Number.isFinite) && hi.every(Number.isFinite))wgsl.motion.region=[...lo,...hi];
+  const {spheres,extents,fixedCasters,region}=placementBounds(placements.words,plans,info.sphere,batchMesh,wgsl.mats,bounded);
+  if(fixedCasters)wgsl.motion.fixedCasters=true;
+  if(region)wgsl.motion.region=region;
   const { order, nodes } = buildBvh(spheres,16,extents);
   lap('assets', t);
 
@@ -286,19 +251,15 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
   if(d3.errors.length)throw new CompileError(d3);
   let packed;
   if (order.length) {
-    const inst = new Float32Array(order.length * 16), ii = new Int32Array(inst.buffer), bnd = new Float32Array(order.length * 4), nd = new Float32Array(nodes.length * 9), ndi = new Int32Array(nd.buffer);
-    order.forEach((o, k) => { inst.set(baked.placed[o].f, k * 16); ii[k * 16 + 3] = baked.placed[o].i[3]; bnd.set(spheres[o], k * 4); });
+    const {inst,rays,bounds,half}=orderPlacements(placements,order,spheres,extents);
+    const nd=new Float32Array(nodes.length*9),ndi=new Int32Array(nd.buffer);
     nodes.forEach((n, k) => { nd.set(n.lo, k * 9); ndi[k * 9 + 3] = n.skip; nd.set(n.hi, k * 9 + 4); ndi[k * 9 + 7] = n.first; ndi[k * 9 + 8] = n.count; });
     if(opt&&packStatic&&wgsl.output==='direct'&&!first.rt.rawInstances&&!dynamic.length&&
        batchMesh.length&&batchMesh.every(b=>wgsl.mats[b.mat].positionOnly)){
-      packed=staticFields(ii,batchMesh.some(b=>wgsl.mats[b.mat].displace||wgsl.mats[b.mat].varying));
+      packed=staticFields(inst,batchMesh.some(b=>wgsl.mats[b.mat].displace||wgsl.mats[b.mat].varying));
     }
-    if(prog.rayGeometry){
-      const rays=new Float32Array(order.length*4);
-      order.forEach((o,k)=>rays.set(baked.placed[o].ray,4*k));
-      put('ray_colors',rays);
-    }
-    put('insts', inst); put('bounds', bnd); put('half_box',Float32Array.from(order.flatMap(o=>extents[o]))); put('nodes', nd);
+    if(prog.rayGeometry)put('ray_colors',rays);
+    put('insts',inst);put('bounds',bounds);put('half_box',half);put('nodes',nd);
   }
   put('mesh_sphere', info.sphere); put('mesh_lods', info.lods); put('lod_err', info.err); put('lod_tris', info.tris); if (batchMesh.length) put('batch_mesh', Int32Array.from(batchMesh, b => b.mesh));
   if (batchMesh.length) put('shadow_batch', shadowBatch);

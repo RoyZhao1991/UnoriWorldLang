@@ -42,5 +42,15 @@
       "todo": 0,
       "duration_ms": 142.482917
     }
-  ]
+  ],
+  "afterBakeLayout": {
+    "command": "npm run test:headless",
+    "tests": 576,
+    "pass": 576,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "duration_ms": 74557.332417
+  }
 }
