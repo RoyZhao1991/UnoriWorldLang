@@ -23,6 +23,8 @@ export function mountPresentation(stage,story){
   nav.hidden=spec.toolbar===false;
   const charts=new Map(),records=new Map();
   const media=spec.media?storyMedia(root,story):null;
+  const extension=spec.extension?extensionSlot(root,story):null;
+  if(extension)story.attach(extension);
   const typography=typeof createTypography==='function'?createTypography(root,spec):null;
   let rev=-1,current,buttons=[],updates=[],active,state,timer,layoutDirty=true;
   const setText=(x,v)=>{const s=String(v??'');if(x.textContent!==s)x.textContent=s;};
@@ -242,6 +244,7 @@ export function mountPresentation(stage,story){
   resize.observe(root);
   story.observe(draw);
   function frame(){
+    extension?.frame();
     if(rev!==story.revision||layoutDirty)draw();
     const t=clock();
     if(!t.paused||t.progress===0)slices[t.index].style.setProperty('--fill',Math.max(.12,t.progress));
@@ -250,7 +253,7 @@ export function mountPresentation(stage,story){
     typography?.frame(t);
     for(const chart of charts.values())chart.frame(dt);
   }
-  return {frame,api:{...media?.api,chart:id=>charts.get(id)?.snapshot(),diagnose:()=>typography?.diagnose()??[]},
-    destroy(){story.observe(null);media?.destroy();clearTimeout(timer);abort.abort();resize.disconnect();
+  return {frame,api:{...media?.api,...extension?.api,chart:id=>charts.get(id)?.snapshot(),diagnose:()=>typography?.diagnose()??[]},
+    destroy(){story.observe(null);media?.destroy();extension?.destroy();clearTimeout(timer);abort.abort();resize.disconnect();
       typography?.destroy();for(const chart of charts.values())chart.destroy();for(const face of fonts)document.fonts.delete(face);root.remove();}};
 }

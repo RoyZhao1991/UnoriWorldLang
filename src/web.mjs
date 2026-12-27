@@ -66,6 +66,7 @@ export function webPage({ wasm, meta, streaming, notices, release = false }, sto
     scripts.push(runtime('values.js'),runtime('story.js'),runtime('storyView.js'));
     if(s.ledger)scripts.push(runtime('ledger.js'));
     if(s.media)scripts.push(runtime('media.js'));
+    if(s.extension)scripts.push(runtime('extension.js'));
     if(s.chartTypes)scripts.push(runtime('charts.js'));
     if(Object.values(s.objects).some(o=>o.kind==='text')||!release)scripts.push(runtime('typography.js'));
   }else src=src.replace(/\/\*story:start\*\/[\s\S]*?\/\*story:end\*\//g,'');

@@ -1,0 +1,18 @@
+TAP version 13
+# Subtest: M5 isolated local compilation, late result, invalid ABI, asset, contract, rollback and repeated switches
+ok 1 - M5 isolated local compilation, late result, invalid ABI, asset, contract, rollback and repeated switches
+  ---
+  duration_ms: 2823.62825
+  type: 'test'
+  ...
+# [{"status":"applied","id":"565d170b-89e7-45d3-b4ac-f618929adedb","revision":1,"step":30,"output":{"count":3}},{"revision":1,"active":"经营预算关系","workers":1,"previous":null,"pending":null,"lastFailure":null,"output":{"count":3},"migrated":{"t":0.5000000260770321,"a0":1500,"a1":1200,"a2":300}},[]]
+# {"compileTicks":19,"certificates":50,"counts":[2,2,2,2,2,2,2,2,2,2],"restored":{"revision":14,"active":null,"workers":0,"previous":null,"pending":null,"lastFailure":null}}
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2905.04675

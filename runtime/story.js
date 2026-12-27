@@ -5,6 +5,8 @@ export function createStory(spec,{io,ledger,bridge,validate}){
   const clone=structuredClone, entries=Object.entries;
   const marks=new Map(), branches=new Map(),claims=new Map(),grants=new Set();
   const ids=new Map(),audit=[],events=[],bindings=[],trackControls=new Set();
+  const reserved=new Set();
+  let extension;
   const own=(obj,k)=>Object.hasOwn(obj,k);
   const valid=id=>typeof id==='string'&&/^[a-zA-Z_][\w-]{0,63}$/.test(id)&&!(id in Object.prototype);
   const fail=(code,message)=>{throw Object.assign(Error(message),{code});};
@@ -121,7 +123,7 @@ export function createStory(spec,{io,ledger,bridge,validate}){
     ({chapter,elapsed,sim,speed,paused,blocked,step}=s);
     ({values,focus,selected,filter,overrides}=v);
     events.splice(0,events.length,...v.events);
-    branch=target;generation++;sync();
+    extension?.reset();branch=target;generation++;sync();
   }
   function mark(k){
     requireId(k);
@@ -150,6 +152,7 @@ export function createStory(spec,{io,ledger,bridge,validate}){
   }
   const actions=['pause','resume','next','back','jump','speed','claim','release','grant','revoke','set','update','disconnect','select','focus','filter','save','restore','forget','fork','switch','drop','reset','cancel','object'];
   const cancelled=new Set();
+  if(spec.extension)actions.push('extend','rollback');
   function execute(m){
     const {action,source,key,value,changes,units}=m;
     if(!actions.includes(action))fail('ACTION','Unsupported action '+action);
@@ -222,9 +225,13 @@ export function createStory(spec,{io,ledger,bridge,validate}){
       case 'switch':swap(key);break;
       case 'drop':if(!branches.delete(key))fail('MISSING','Unknown or active branch');if(!branches.size)baseline=null;break;
       case 'cancel':
+        if(reserved.has(key)){extension?.cancel(key);break;}
         if(typeof key!=='string'||!key||ids.has(key))fail('CANCEL','Unknown or already applied');
         if(cancelled.size>=1024)fail('LIMIT','Cancellation limit');
         cancelled.add(key);break;
+      case 'extend':fail('PROTOCOL','Use the asynchronous extend method');break;
+      case 'rollback':
+        extension?.rollback();generation++;grants.clear();break;
     }
     sync();revision++;
   }
@@ -235,7 +242,7 @@ export function createStory(spec,{io,ledger,bridge,validate}){
       if(!alive)fail('CLOSED','Retired instance');
       if(!m||typeof m.id!=='string'||!m.id||m.id.length>128||!['user','ai'].includes(m.source))fail('REQUEST','Missing id or source');
       if(m.generation!==generation||m.branch!==branch)fail('STALE','Branch or generation changed');
-      if(ids.has(m.id)){duplicate=true;fail('DUPLICATE','Already received');}
+      if(ids.has(m.id)||reserved.has(m.id)){duplicate=true;fail('DUPLICATE','Already received');}
       if(cancelled.has(m.id))fail('CANCELLED','Cancelled');
       if(!Number.isFinite(m.expires)||Date.now()>m.expires)fail('EXPIRED','Missing or expired deadline');
       if(m.revision!==revision)fail('STALE','State revision changed');
@@ -268,6 +275,20 @@ export function createStory(spec,{io,ledger,bridge,validate}){
   return {api,send,spec,clock,advance,get ledger(){return ledger;},get revision(){return revision;},
     get chapter(){return chapters[chapter];},get rate(){return speed;},
     accepts:t=>alive&&t.generation===generation&&t.revision===revision&&t.branch===branch,
+    attach(slot){extension=slot;},
+    reserve(id){
+      if(ids.has(id)||reserved.has(id)||cancelled.has(id))return false;
+      if(reserved.size>=1024)reserved.delete(reserved.keys().next().value);
+      reserved.add(id);return true;
+    },
+    permitted:(actor,op)=>actor==='user'||actor==='ai'&&(grants.has('*')||grants.has(op)),
+    invalidate(){
+      generation++;revision++;grants.clear();
+      for(const [k,a] of claims)if(a==='ai'){
+        if(controls[k].domain==='input')io.api.release(k,a);
+        claims.delete(k);
+      }
+    },
     setAspect(n){aspect=n;sync();},
     frameDelta(){const dt=sim-lastStep;lastStep=sim;return Math.max(0,Math.min(dt,0.25));},
     observe(f){observer=f;},destroy(){alive=false;observer=null;marks.clear();branches.clear();}};
