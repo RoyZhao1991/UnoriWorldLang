@@ -235,12 +235,15 @@ fn grid_sample(start:u32,width:u32,height:u32,uv:vec2f)->vec4f {
   };
   meta.volumes=screen && (usesSetter('reflection_box') || usesSetter('reflection_sphere'));
   const lighting=`const LIQUID=${meta.optical.has('film_weight')}; const COATED=${meta.optical.has('clearcoat')}; const BRUSHED=${meta.optical.has('anisotropy')}; const FIBRES=${meta.optical.has('sheen')}; const TRANSLUCENT=${meta.optical.has('scatter')}; const LOCAL_LIGHTS=${usesSetter('set_light')}; const HEIGHT_FOG=${usesSetter('set_fog')};\n`;
+  const spotSections=/\/\*spot\*\/([\s\S]*?)\/\*end-spot\*\//g;
   const optics=interfaces.size?readFileSync(new URL('../runtime/medium.wgsl',import.meta.url),'utf8')
+    .replace(spotSections,prog.rt.spots?'$1':'')
     .replace(/\/\*emitters\*\/([\s\S]*?)\/\*end-emitters\*\//g,usesSetter('set_light')?'$1':'')
     .replace(/\/\*planar\*\/([\s\S]*?)\/\*end-planar\*\//g,prog.reflection?'$1':'')
     .replace(/\/\*background\*\/([\s\S]*?)\/\*end-background\*\//g,meta.mats.some(m=>m.entry.fs && m.medium==='layer')?'$1':'')
     .replace(/\/\*display\*\/([\s\S]*?)\/\*end-display\*\//g,mixed?'$1':''):'';
   const code = field + optics + lighting + rays + skin + images + pair + labels + lightShader(light) + '\n' + renderer
+    .replace(spotSections,prog.rt.spots?'$1':'')
     .replace(/\/\*particle\*\/([\s\S]*?)\/\*end-particle\*\//g,meta.optical.has('particle')?'$1':'')
     .replace(/\/\*penumbra\*\/([\s\S]*?)\/\*end-penumbra\*\//g,prog.penumbra?'$1':'').replace(/\/\*mapped\*\/([\s\S]*?)\/\*end-mapped\*\//,meta.mapped?'$1':'').replace('/*deform*/',applySkin).replace('/*attr*/',(attrs?', @location(5) attr: vec4f':'')+(plane?', @location(6) plane: f32':'')).replace('U_COUNT', String(Math.max(1,prog.uniforms.length))) + '\n' + meta.code + patchKernel(meta.patches) + `\nfn user_sky(d: vec3f, lighting: bool) -> vec3f { return ${meta.sky ? meta.sky + (prog.sky.params.length === 2 ? '(d,lighting)' : '(d)') : 'mix(vec3f(0.02), vec3f(0.08, 0.1, 0.14), clamp(d.y * 0.5 + 0.5, 0.0, 1.0))'}; }\n` + vertexCode + meta.mats.filter(m=>m.entry.fs).map(m => `
 @fragment fn ${m.entry.fs}(o: VOut) -> ${meta.output==='direct'?'@location(0) vec4f':m.mask?'Porous':'Layers'} { ${footprint} let ray = F[4].xyz - o.world; let d = length(ray); let v = ray / d; let s = ${surface(m)};

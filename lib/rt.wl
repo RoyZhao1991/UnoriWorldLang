@@ -13,6 +13,7 @@ const LODS: i32 = 5
 const VIEWS: i32 = 4         // camera + optional shadow cascades and mirror
 const MAX_DYN: i32 = 4096
 const MAX_LIGHTS: i32 = 32
+const N_CONES: i32 = 0
 
 pub struct Inst { pos: vec3, batch: i32, rot: quat, scale: vec3, pad: f32, tint: vec4 }
 struct Node { lo: vec3, skip: i32, hi: vec3, first: i32, count: i32 }
@@ -32,6 +33,7 @@ struct LightRec { pos: vec3, radius: f32, color: vec3, pad: f32 }
 
 @rt state frame: [vec4; 28] = [vec4(0.0); 28]
 @rt state lights: [LightRec; MAX_LIGHTS] = [LightRec { pos: vec3(0.0), radius: 0.0, color: vec3(0.0), pad: 0.0 }; MAX_LIGHTS]
+@rt state cones: [vec4; N_CONES+1] = [vec4(0.0); N_CONES+1]
 @rt state cam: Camera = Camera { eye: vec3(0.0, 2.0, 8.0), look: vec3(0.0) }
 @rt state sun: Sun = Sun { dir: vec3(0.0, 1.0, 0.0) }
 @rt state screen: vec2 = vec2(1280.0, 720.0)
@@ -93,9 +95,22 @@ const N_FOG:i32=0
 }
 @eff(draw) pub fn set_camera(c: Camera) { cam = c }
 @eff(draw) pub fn set_sun(s: Sun) { sun = s }
-@eff(draw) pub fn set_light(l: Light) { if n_lights < MAX_LIGHTS { lights[n_lights] = LightRec { pos: l.at, radius: l.radius, color: l.color, pad: l.size }; n_lights += 1 } }
+@eff(draw) pub fn set_light(l: Light) {
+  if n_lights < MAX_LIGHTS {
+    lights[n_lights] = LightRec { pos: l.at, radius: l.radius, color: l.color, pad: l.size }
+    if N_CONES>0 {
+      var direction=vec4(0.0,0.0,0.0,-1.0)
+      if l.cone>0.0 {
+        require(l.cone<=PI*0.5 && dot(l.axis,l.axis)>0.00000001,"spotlight needs a nonzero axis and a half-angle up to 90 degrees")
+        direction=vec4(normalize(l.axis),cos(l.cone))
+      }
+      cones[n_lights]=direction
+    }
+    n_lights += 1
+  }
+}
 @eff(draw) pub fn set_fog(f: Fog) { frame[10] = vec4(f.color, f.density); frame[11] = vec4(f.falloff, f.base, f.shafts, f.rain) }
-@eff(draw) pub fn set_grade(g: Grade) { frame[12] = vec4(g.exposure, g.bloom, g.vignette, g.saturation); frame[13] = vec4(g.tint, g.fade) }
+@eff(draw) pub fn set_grade(g: Grade) { frame[12] = vec4(g.exposure, g.bloom, g.vignette, g.saturation); frame[13] = vec4(g.tint, g.fade); frame[25] = vec4(0.0,max(g.focus,0.0),clamp(g.blur,0.0,12.0),0.0) }
 @eff(draw) pub fn hud_size() -> vec2 { return vec2(720.0 * screen.x / screen.y, 720.0) }
 
 // xy is measured in the same units as the vector overlay. z is signed
@@ -375,7 +390,7 @@ fn camera_planes(e: vec3, right: vec3, up: vec3, fwd: vec3) {
   frame[7] = vec4(fwd, cam.near)
   let s = normalize(sun.dir)
   frame[8] = vec4(s, sun.ambient)
-  frame[25] = vec4(tan(0.5*clamp(sun.source_angle,0.0,PI*0.99)),0.0,0.0,0.0)
+  frame[25] = vec4(tan(0.5*clamp(sun.source_angle,0.0,PI*0.99)),frame[25].yz,0.0)
   let medium=cam.immersion
   let scatter=max(medium.scattering,vec3(0.0))
   let loss=max(medium.absorption,vec3(0.0))+scatter

@@ -110,7 +110,7 @@ fn incident(o:VOut,s:S_core_Medium,v:vec3f,d:f32,ray:OpticalRay,distance:f32,ref
     if(dist2>=r2){continue;}
     let dir=delta*inverseSqrt(max(dist2,1e-7));
     let falloff=1.0-(dist2/r2)*(dist2/r2);
-    let intensity=lamp.c.rgb*(falloff*falloff/(dist2+0.35));
+    let intensity=lamp.c.rgb/*spot*/*cone_gain(firstTrailingBit(mask),dir)/*end-spot*/*(falloff*falloff/(dist2+0.35));
     let denom=max(0.001,1.0-k*dot(travel,dir));
     local+=intensity*scatterWeight/(denom*denom);
     let facing=saturate(dot(n,dir));

@@ -479,6 +479,27 @@ fn mist_at(uv:vec2f,z:f32)->vec4f {
   var h=vec2f(1.0,0.0);
   if(SHAFTS || z<150.0){h=half_at(i.uv,min(z,6e4));}
   var c=textureLoad(src,vec2i(i.pos.xy),0).rgb;
+  /*dof*/
+  // Fixed sampling in the HDR image, before display compositing. Reject
+  // nearer occluders on background samples to keep a sharp subject edge.
+  let focus=F[25].y;
+  if(focus>0.0 && F[25].z>0.0 && display.a<0.001){
+    let dimensions=vec2f(textureDimensions(src));
+    let blur=min(12.0,F[25].z*dimensions.y/720.0*abs(1.0-focus/max(0.001,z)));
+    if(blur>0.45){
+      var sum=c;
+      var total=1.0;
+      for(var sample=0u;sample<10u;sample++){
+        let pos=clamp(i.pos.xy+DISC[sample]*blur,vec2f(0.5),dimensions-vec2f(0.5));
+        let depth=view_z(vec2i(pos));
+        let weight=smoothstep(z*0.87,z*0.99+0.00001,depth);
+        sum+=textureSampleLevel(src,smp,pos/dimensions,0.0).rgb*weight;
+        total+=weight;
+      }
+      c=sum/total;
+    }
+  }
+  /*end-dof*/
   /*rays*/
   c = c / max(1.0-display.a,1e-4) * h.x;
   if(F[26].w<=0.0){c+=F[9].xyz*h.y;}

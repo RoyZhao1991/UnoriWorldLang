@@ -30,6 +30,7 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
   const depthFormat=rays?HDR:'rg16float';
   const postCode=direct?null:`const SCREEN_RAYS=${rays}; const SHAFTS=${!!meta.shafts}; const RAIN=${!!meta.rain};\n`+files.post.replace('/*display*/',mixed?'@group(0) @binding(8) var displayTex:texture_2d<f32>;':'')
     .replace(/\/\*volume\*\/([\s\S]*?)\/\*end-volume\*\//g,volumes?'$1':'')
+    .replace(/\/\*dof\*\/([\s\S]*?)\/\*end-dof\*\//g,meta.dof?'$1':'')
     .replace(/\/\*local-fog\*\/([\s\S]*?)\/\*end-local-fog\*\//g,mist?'$1':'')
     .replace('/*rays*/',rays?'c+=bounce_light(i.uv,z);':'')
     .replace('/*coverage*/',mixed?'let display=textureSampleLevel(displayTex,smp,i.uv,0.0);':'let display=vec4f(0.0);');
@@ -63,7 +64,7 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
   }
   /*end-local-fog-js*/
   const proxies=volumes && buf(bytes('proxy_rays'),G.UNIFORM);
-  const B = { frame: buf(bytes('frame'), G.UNIFORM), lights: buf(direct?16:bytes('lights') + 70*16, G.UNIFORM), uniforms: buf(bytes('uniforms'), G.UNIFORM), insts: buf(bytes('insts'), G.STORAGE), visible: buf(bytes('visible'), G.STORAGE), morph: buf(bytes('morph'), G.STORAGE) };
+  const B = { frame: buf(bytes('frame'), G.UNIFORM), lights: buf(direct?16:bytes('lights') + (L.cones?102:70)*16, G.UNIFORM), uniforms: buf(bytes('uniforms'), G.UNIFORM), insts: buf(bytes('insts'), G.STORAGE), visible: buf(bytes('visible'), G.STORAGE), morph: buf(bytes('morph'), G.STORAGE) };
   // What the GPU was last given, by name: unchanged data is not sent again, and a frame whose inputs are all unchanged is not drawn again.
   // Each dynamic instance ends in a tint. Inspect the old draw records
   // only when colours changed and displacement cannot read those colours.
@@ -583,10 +584,13 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
       const fogCount=mist && f32[at('fog_regions')];
       const fogChanged=mist && up(regions,'fog_regions',4+24*fogCount);
       const volumeChanged=volumes && up(proxies,'proxy_rays',4+12*f32[at('proxy_rays')]);
-      const lights = !direct && up(B.lights, 'lights', f32[at('frame') + 39] * 8);
+      const nLights=f32[at('frame')+39];
+      const coneChange=!direct && L.cones && up(null,'cones',nLights*4);
+      if(coneChange && nLights)dev.queue.writeBuffer(B.lights,bytes('lights')+70*16,mem.buffer,L.cones.addr,nLights*16);
+      const lights = !direct && (up(B.lights, 'lights', nLights*8) || coneChange);
       if (lights && sent.lights.words > 32) updateBins(sent.lights.words / 8);
       if(lights && bounce){
-        diffuseBounce(bounce,meta,sections.transfer,f32,at('lights'),sent.lights.words/8);
+        diffuseBounce(bounce,meta,sections.transfer,f32,at('lights'),sent.lights.words/8,L.cones?at('cones'):null);
         dev.queue.writeBuffer(B.lights,bytes('lights')+66*16,bounce);
       }
       const uniforms = up(B.uniforms, 'uniforms');
@@ -957,7 +961,7 @@ export function geometryPages(dev,meta,sections,counts) {
 
 // Reuse disk-to-cell visibility in reverse. Only changes to the local
 // lamps require work. A stationary frame never recomputes visibility.
-export function diffuseBounce(out,meta,transfer,lights,start,count) {
+export function diffuseBounce(out,meta,transfer,lights,start,count,cones=null) {
   const {origin,step,disks}=meta.transport, [w,h,d]=meta.lightGrid;
   const data=new Uint8Array(transfer);
   out.fill(0);
@@ -976,6 +980,14 @@ export function diffuseBounce(out,meta,transfer,lights,start,count) {
         f+=data[j]*(n&1?u:1-u)*(n&2?v:1-v)*(n&4?t:1-t);
       }
       const q=r2/(range*range);
+      if(cones!==null){
+        const a=cones+(i-start)/2,cut=lights[a+3];
+        if(cut>=-.5){
+          const dot=((center[0]-lights[i])*lights[a]+(center[1]-lights[i+1])*lights[a+1]+(center[2]-lights[i+2])*lights[a+2])/Math.sqrt(Math.max(1e-7,r2));
+          const u=Math.min(1,Math.max(0,(dot-cut)/Math.max(1e-6,.25*(1-cut))));
+          f*=Math.sqrt(u*u*(3-2*u));
+        }
+      }
       const gain=(f/255)**2*(1+r2/(radius*radius))*(1-q*q)**2/(r2+.35);
       for(let c=0;c<3;c++)out[4*k+c]+=albedo[c]*lights[i+4+c]*gain;
     }

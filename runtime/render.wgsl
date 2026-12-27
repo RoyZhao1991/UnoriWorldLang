@@ -5,7 +5,17 @@ struct Light { p: vec4f, c: vec4f }
 @group(0) @binding(1) var<uniform> lamps: LightBlock;
 struct LightBlock {
   items: array<Light,32>, origin: vec4f, scale: vec4f, slabs: array<vec4u,64>, bounce: array<vec4f,4>
+  /*spot*/,cones: array<vec4f,32>/*end-spot*/
 }
+/*spot*/
+// Unit axis points from light to target. A negative cutoff marks ordinary
+// lamps. Feather the outer quarter of the cosine range inside the cone.
+fn cone_gain(i:u32,toLamp:vec3f)->f32 {
+  let cone=lamps.cones[i];
+  if(cone.w < -0.5){return 1.0;}
+  return smoothstep(cone.w,max(cone.w+1e-6,mix(cone.w,1.0,0.25)),dot(cone.xyz,-toLamp));
+}
+/*end-spot*/
 fn local_lights(pos:vec3f, count:u32)->u32 {
   if (!LOCAL_LIGHTS){return 0u;}
   if (count<=4u) { return (1u<<count)-1u; }
@@ -324,7 +334,7 @@ fn suspended(o:VOut,s:S_core_Surface,v:vec3f)->vec3f {
     if(d2>=r2){continue;}
     let falloff=1.0-(d2/r2)*(d2/r2);
     let mu=dot(-v,delta)*inverseSqrt(max(d2,1e-7));
-    light+=lamp.c.xyz*(0.125*phase_gain(k,mu)*falloff*falloff/(d2+0.35));
+    light+=lamp.c.xyz/*spot*/*cone_gain(firstTrailingBit(mask),delta*inverseSqrt(max(d2,1e-7)))/*end-spot*/*(0.125*phase_gain(k,mu)*falloff*falloff/(d2+0.35));
   }
   return s.glow_+s.albedo_*light;
 }
@@ -455,7 +465,7 @@ fn shade(o: VOut, s: S_core_Surface, v: vec3f, distanceToEye: f32, variance:f32)
     let size = max(0.0, lamps.items[i].c.w);
     let spread = 0.5 * size * inverseSqrt(d2 + size * size + 1e-6);
     let inv = inverseSqrt(d2 + 1e-6); let q = d2 / (r * r); let w = (1.0 - q * q);
-    c += brdf(n, v, d * inv, viewCos, cosine * inv, lambert, f0, min(1.0,rough+spread), coatWeight, finish, spread, wrap, fuzz, layers) * lamps.items[i].c.xyz * (w * w * 3.14159265 / (d2 + 0.35));
+    c += brdf(n, v, d * inv, viewCos, cosine * inv, lambert, f0, min(1.0,rough+spread), coatWeight, finish, spread, wrap, fuzz, layers) * lamps.items[i].c.xyz /*spot*/* cone_gain(i,d*inv) /*end-spot*/* (w * w * 3.14159265 / (d2 + 0.35));
   }
   return vec4f(fog(c, -v, distanceToEye), 1.0);
 }

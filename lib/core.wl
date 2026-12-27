@@ -101,11 +101,11 @@ pub fn transform_mul(a: Transform, b: Transform) -> Transform { return Transform
 pub struct Immersion { depth:f32=0.0, absorption:vec3=vec3(0.0), scattering:vec3=vec3(0.0) }
 pub struct Camera { eye: vec3, look: vec3, up: vec3 = vec3(0.0, 1.0, 0.0), fov: f32 = 0.87266, near: f32 = 0.1, range: f32 = 600.0, immersion:Immersion=Immersion{} }
 pub struct Sun { dir: vec3, color: vec3 = vec3(1.0), ambient: f32 = 1.0, shadow_range: f32 = 90.0, source_angle: f32 = 0.0 }
-pub struct Light { at: vec3, color: vec3, radius: f32 = 10.0, size: f32 = 0.0 }
+pub struct Light { at: vec3, color: vec3, radius: f32 = 10.0, size: f32 = 0.0, axis: vec3 = vec3(0.0,-1.0,0.0), cone: f32 = 0.0 }
 // Signed distance from the origin along the normalized, front-facing normal.
 pub struct Reflection { height: f32, normal: vec3 = vec3(0.0,1.0,0.0) }
 pub struct Fog { color: vec3, density: f32 = 0.0, falloff: f32 = 0.1, base: f32 = 0.0, shafts: f32 = 0.0, rain: f32 = 0.0 }
-pub struct Grade { exposure: f32 = 1.0, bloom: f32 = 0.06, vignette: f32 = 0.25, saturation: f32 = 1.0, tint: vec3 = vec3(1.0), fade: f32 = 0.0 }
+pub struct Grade { exposure: f32 = 1.0, bloom: f32 = 0.06, vignette: f32 = 0.25, saturation: f32 = 1.0, tint: vec3 = vec3(1.0), fade: f32 = 0.0, focus: f32 = 0.0, blur: f32 = 0.0 }
 
 // ---- GPU stage values
 pub struct Vertex { world: vec3, local: vec3, normal: vec3, tint: vec4, time: f32, uv: vec2 = vec2(0.0) }
