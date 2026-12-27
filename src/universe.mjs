@@ -6,7 +6,8 @@ export function worldOptions(d,diags) {
   if(!o||typeof o!=='object'||Array.isArray(o)||d.file){ fail('','expects an inline record');return {}; }
   const rules={
     cinema:{lights:'string',lightCount:'string',gamut:'string',curve:'string',headroom:[1,16],rayTriangles:[0,131072],rayMaterials:'boolean',rayMedia:'boolean',rayEnvironment:'boolean',
-      reflectionBounces:{maxCount:8,materialsFrom:2},reflectionLayers:{maxCount:16,materialsFrom:1},reflectionBranches:{maxCount:128},
+      reflectionBounces:{maxCount:8,materialsFrom:2},reflectionLayers:{maxCount:16,materialsFrom:1},
+      reflectionBranches:{maxCount:128},rayMediumDepth:{maxCount:8},
       gi:[0,1],reflection:[0,1],contact:[0,1],scatter:[0,1],shutter:[0,2],focus:[.001,62000],aperture:[0,48],flare:[0,2],taa:[0,.98],exposure:[-12,12],contrast:[.25,4],saturation:[0,3],oit:'boolean'},
     universe:{geometryBytes:[48,2147483647],geometryHostBytes:[1,2147483647],pointSource:'string',records:'records',adaptive:'boolean',budgetMB:[1,8192],pauseKey:'string',inspect:'boolean'},
     cloud:{segments:[1,4],count:[1,1048576],seed:[0,4294967295],baseId:[1,4294967295],positions:'string',colors:'string',rotations:'string',scales:'string',radii:'string',data:'string',flags:'string',field:'string',dims:3,fieldOrigin:3,fieldExtent:3,fieldGain:[-1e6,1e6],emitter:'string',origin:3,extent:3,velocity:3,gravity:3,flow:3,color:4,
@@ -18,12 +19,14 @@ export function worldOptions(d,diags) {
     if(!Object.hasOwn(rules,k))fail(k,'is unknown');
     else if(t.maxCount){
       if(!d.intFields.has(k)||v<1||v>t.maxCount)fail(k,'expects an integer literal in 1..'+t.maxCount);
-      else if(k==='reflectionBranches'){
+      else if(k==='reflectionBranches'||k==='rayMediumDepth'){
         // Invalid literals are reported at their own spans. Only absent or
         // valid but insufficient prerequisites need a second option check.
         const noMedia=!Object.hasOwn(o,'rayMedia')||o.rayMedia===false;
         const single=!Object.hasOwn(o,'reflectionBounces')||(d.intFields.has('reflectionBounces')&&o.reflectionBounces===1);
-        if(noMedia||single)fail(k,'requires rayMedia:true and reflectionBounces in 2..8');
+        if(k==='rayMediumDepth'){
+          if(noMedia)fail(k,'requires rayMedia:true');
+        }else if(noMedia||single)fail(k,'requires rayMedia:true and reflectionBounces in 2..8');
       }else if(v>=t.materialsFrom&&o.rayMaterials!==true)
         fail(k,'requires rayMaterials:true and positive rayTriangles');
     }else if(t==='records'){try{createLineage(v);}catch(e){fail(k,e.message);}}

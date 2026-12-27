@@ -37,12 +37,14 @@ cinema {reflection:1.0,rayMaterials:true,rayTriangles:128,
         reflectionBounces:3,reflectionLayers:4}
 ```
 
-Set either limit independently in the main module. Both use unitless integer literals. They specialize the compiled shader and cannot be changed through runtime controls. The initial `reflection` strength may be zero. A positive strength is needed to see reflected geometry.
+Set mirror path limits in the main module with unitless integer literals. They specialize the compiled shader and cannot be changed through runtime controls. The initial `reflection` strength may be zero. A positive strength is needed to see reflected geometry.
 
 | Option | Values | When omitted | What counts |
 |---|---|---|---|
 | `reflectionBounces` | 1–8 | 1 | Reflection segments starting at the visible surface |
 | `reflectionLayers` | 1–16 | Disabled | Combined `blend` and enabled `medium` hits along each segment, with the count reset at each reflection |
+| `rayMediumDepth` | 1–8 | Sheet model | Maximum number of closed media containing a reflected ray at the same time |
+| `reflectionBranches` | 1–128 | Only the main path can split | Total extra glass reflections per pixel |
 
 With `rayMedia:true`, a full-coverage finite `medium` also uses the layer budget. The option defaults to false and requires an explicit positive layer count.
 
@@ -63,7 +65,7 @@ Use `node wl.mjs catalog reflectionBounces` and `node wl.mjs catalog reflectionL
 
 The auxiliary pass reconstructs the previous position from the previous camera and rigid instance transform. Preserve draw slot order across adjacent frames. Skinning, changing topology and a rapidly recycled slot cannot recover exact per-vertex history from rigid transforms. The final pipeline uses motion vectors, depth rejection and neighborhood bounds, jittered history, a signed defocus circle and multiple aperture samples, highlights and a flare term. Exposure is in stops. Color stays linear HDR before the existing output curve. Use [extended output](OUTPUT.md) to request a floating-point canvas with additional headroom.
 
-Use `c.set({...})` for numeric controls, `c.reset()` after a camera cut or a discontinuous edit. OIT, triangle capacity and the two mirror path limits are fixed at compile time. World restore reloads settings, lights and mesh data. Compatible checkpoints can restore temporal history at matching dimensions. See [history conditions](TEMPORAL-REPLAY.md). High-motion and translucent scenes should be checked at the final output size. `stats` counts history frames, passes and memory. Standard render-target estimates count auxiliary textures once.
+Use `c.set({...})` for numeric controls, `c.reset()` after a camera cut or a discontinuous edit. OIT, triangle capacity and mirror path limits are fixed at compile time. World restore reloads settings, lights and mesh data. Compatible checkpoints can restore temporal history at matching dimensions. See [history conditions](TEMPORAL-REPLAY.md). High-motion and translucent scenes should be checked at the final output size. `stats` counts history frames, passes and memory. Standard render-target estimates count auxiliary textures once.
 
 ### Secondary media
 
@@ -79,11 +81,31 @@ material Pane medium {
 
 Use the same material on geometry behind the eye. [An independent program](../acceptance/07/mirror-medium.wl) and [an interactive fluted lens](../examples/solstice/main.wl) show both paths. Explicit placement radiance replaces the material and blocks transmission. A finite interface and a straight blend sheet each consume one layer on that segment. Omit `rayMedia` to keep the default path.
 
-The secondary model starts in air. It applies Snell refraction and unpolarized Fresnel power at entry, followed by channel-wise extinction along the actual interior distance. Positive thickness sets a parallel exit. The path tests the interior for hits first, then resumes the incident direction at the displaced exit without a second Fresnel loss. Zero thickness continues to the next surface. A straight visibility ray from a secondary hit to a light uses RGB attenuation clipped to the source. No caustics are solved. Filtering uses angular and positional offsets with a locally constant interface normal.
+The default sheet model starts in air. It applies Snell refraction and unpolarized Fresnel power at entry, followed by channel-wise extinction along the actual interior distance. Positive thickness sets a parallel exit. The path tests the interior for hits first, then resumes the incident direction at the displaced exit without a second Fresnel loss. Zero thickness continues to the next surface. A straight visibility ray from a secondary hit to a light uses RGB attenuation clipped to the source. No caustics are solved. Filtering uses angular and positional offsets with a locally constant interface normal.
 
 With one segment, only the transmitted fraction contributes at the glass. With a remaining segment, the main path can also trace a reflected child, weighted by Fresnel and reflection strength. Each child gets a fresh layer counter and the remaining segment budget. With the branch count omitted, this child cannot split again. It can transmit through glass or bounce off a mirror. Its background defaults to black. For B segments and L layers a path takes at most B × (2L + 1) intersection queries including possible exits. With no explicit branch limit the main path can launch up to (B − 1) × L children. Light visibility and texture work are additional.
 
-Deep media and partial coverage are rejected by E0266. W0307 identifies explicit settings that are inactive on this secondary path, including rough refraction, dispersion and foam. Scattering contributes only to extinction. The primary view retains its settings. Nested index tracking, internal reflection and rough refraction are still open. See [measurements and limits](PRISM.zh-CN.md).
+Deep media and partial coverage are rejected by E0266. W0307 identifies explicit settings that are inactive on this secondary path, including rough refraction, dispersion and foam. Scattering contributes only to extinction. The primary view retains its settings. See [measurements and limits](PRISM.zh-CN.md).
+
+### Closed media in a mirror
+
+```wl
+cinema {reflection:1.0,rayMaterials:true,rayMedia:true,reflectionLayers:4,reflectionBounces:2,rayMediumDepth:2}
+material Glass medium two_sided {
+  surface(f){
+    return Medium{normal:f.normal,boundary:true,ior:1.5,rough:0.0,
+                  absorption:vec3(0.12,0.04,0.01)}
+  }
+}
+```
+
+Use [the closed-volume example](../acceptance/07/mirror-volumes.wl) to trace glass behind the eye. Set `rayMediumDepth` to a unitless integer literal from 1 to 8. The option requires `rayMedia:true` with its usual material, layer and triangle settings. A single reflection segment is valid. `reflectionBranches` is optional. Omitting the depth keeps the original sheet model.
+
+Apply `medium two_sided` with `boundary:true` to closed geometry with outward winding and normals. On secondary mirror paths the triangle winding, corrected for negative scales, distinguishes entry from exit. A smoothed normal steers the optics unless a ray would depart on the wrong side of the face. Each crossing refracts between the incident and destination indices. The actual distance between boundary hits determines extinction inside each medium. The geometry supplies the thickness. Ordinary sheets retain their existing `thickness` behavior. Visibility rays toward lights stay straight and accumulate extinction along the intervals they traverse.
+
+Two nested shells need depth 2. A segment that enters both and exits both needs four `reflectionLayers` slots. A transparent blend sheet on the same segment adds one more. Two disjoint shells in sequence also take four slots but only need depth 1. Total internal reflection stays in the current medium and consumes one reflection segment without using a branch slot.
+
+Use separated or properly nested solids. Exceeding the depth or encountering an exit that does not match the current medium stops that path. Intersecting volumes and rays starting inside a solid are outside this model. Query `node wl.mjs catalog rayMediumDepth` for the declaration and [CPU checks](../tests/medium-depth.test.mjs) for its compile-time constraints.
 
 ### Repeated splits and secondary environment lighting
 

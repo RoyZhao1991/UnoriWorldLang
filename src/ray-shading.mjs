@@ -32,11 +32,22 @@ export function emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,h
   for(const b of prog.batches)if(b.autoRay&&b.reachable)roots.set(b.mat.id,b);
   if(!roots.size)return;
   const drivers=[],vertexFns=new Set(),mediaFns=mediaLets&&new Set();
+  let volumes=false;
   for(const [i,b] of roots){
     const m=module.mats[i],sub=reach(b.mat.fns.surface);
     const sheet=m.blend&&prog.cinema.reflectionLayers;
     const medium=m.medium==='layer'&&prog.cinema.rayMedia&&!m.mask;
     if(medium)module.rayMedia=true;
+    if(medium&&prog.cinema.rayMediumDepth){
+      const boundary=[...sub].flatMap(f=>uses.get(f).mediumWrites??[])
+        .find(f=>f.name==='boundary'&&!disabledControl(f.name,f.value,mediaLets));
+      if(boundary){
+        volumes=true;
+        if(!m.twoSided)diags.error('E0266',boundary.sp,
+          'cinema.rayMediumDepth requires two_sided on a Medium boundary',
+          'declare material '+m.name+' medium two_sided so reflected rays can exit the closed mesh');
+      }
+    }
     if((m.medium&&!medium)||m.display||(m.blend&&!sheet)||[...sub].some(f=>{
       const u=uses.get(f);return (u.cutout&&!sheet)||u.rayExternal||u.field||(u.rayAttribute&&!m.varying);
     }))diags.error('E0266',b.autoRay,m.medium?
@@ -63,7 +74,7 @@ export function emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,h
     for(const id of m.textures??[])textures.add(id);
   }
   if(mediaFns)for(const fn of mediaFns)for(const {name,sp,value} of uses.get(fn).mediumWrites??[]){
-    if(rayMediumFields.has(name)||disabledControl(name,value,mediaLets))continue;
+    if((volumes&&name==='boundary')||rayMediumFields.has(name)||disabledControl(name,value,mediaLets))continue;
     const effect=name==='scattering'?'uses Medium.scattering only for extinction, without in-scattered light':
       'ignores Medium.'+name;
     diags.warn('W0307',sp,'cinema.rayMedia '+effect+' on reflected rays',
@@ -128,7 +139,7 @@ export function emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,h
   // Full reflection has zero local weight until a miss. Footprints
   // cannot be replayed after a change of direction.
   if(prog.cinema.reflectionBounces>1&&!module.rayGradients&&!module.rayMedia)module.rayDeferred=true;
-  module.rayShader+=reflectionPath(prog.cinema,module.mats,roots,module.rayGradients,module.rayMedia,module.rayDeferred);
+  module.rayShader+=reflectionPath(prog.cinema,module.mats,roots,module.rayGradients,module.rayMedia,module.rayDeferred,volumes);
   if(module.rayGradients){
     // Skip differential evaluation for other materials in the same scene.
     const match=ids=>ids.map(i=>'id=='+i+'u').join('||')||'false';

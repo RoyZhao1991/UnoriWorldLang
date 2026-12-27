@@ -1,0 +1,32 @@
+[
+  {
+    "label": "凝光",
+    "changed": 211524,
+    "residual": 0,
+    "before": "e1e3484b8a00120aeb7c94767ae9e51d831e1fce91638797477b48727cb9de56",
+    "after": "72605eaf8776e5634e3bdeef712ffa3ffd936353d359b97242b11d2ea888f169",
+    "restored": "e1e3484b8a00120aeb7c94767ae9e51d831e1fce91638797477b48727cb9de56",
+    "hidden": true,
+    "release": true
+  },
+  {
+    "label": "临界角",
+    "changed": 921600,
+    "residual": 0,
+    "before": "71fe07e1487c58c04460827b8c13ed94773777ce33119b595015b8ad756d16b1",
+    "after": "a3de1106b107c983c73991cc787e754a7b312ae5c7bc08dc3ec90d4ef15fa5d3",
+    "restored": "71fe07e1487c58c04460827b8c13ed94773777ce33119b595015b8ad756d16b1",
+    "hidden": true,
+    "release": true
+  },
+  {
+    "label": "嵌套玻璃",
+    "changed": 878536,
+    "residual": 0,
+    "before": "60e809cd401581c4fd26fc7eb214bb3b965162fd1a7e17c2daa5a0718f31fea9",
+    "after": "a74b7091a00a726ec6d9c5ba9c803542bc4b585b121f794096a9614ac4f3865d",
+    "restored": "60e809cd401581c4fd26fc7eb214bb3b965162fd1a7e17c2daa5a0718f31fea9",
+    "hidden": true,
+    "release": true
+  }
+]

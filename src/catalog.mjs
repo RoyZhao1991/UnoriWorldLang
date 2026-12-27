@@ -74,6 +74,7 @@ function fieldsOf(type,source,schema={}){
 }
 
 const branchUse='cinema {reflection:1.0,rayMaterials:true,rayMedia:true,reflectionLayers:2,reflectionBounces:3,reflectionBranches:4}';
+const mediumDepthUse='cinema {reflection:1.0,rayMaterials:true,rayMedia:true,reflectionLayers:4,reflectionBounces:2,rayMediumDepth:2}';
 const environmentUse='cinema {reflection:1.0,rayMaterials:true,rayEnvironment:true}';
 const scenes={
   camera:['eye:vec3(0.0,0.0,2.0),look:vec3(0.0)','Camera pose and lens · 相机'],
@@ -118,11 +119,17 @@ export function catalog(search='') {
     use:branchUse,example:'acceptance/07/mirror-branches.wl',
     fields:{reflectionBranches:{type:'i32',default:'omitted',minimum:1,maximum:128,help:'Integer literal from 1 to 128. Trace the nearest reflected branch depth first, then resume transmission. Transmission costs no branches and continues alone when the budget runs out. Omit to allow only the main path to split.'}}
   }];
+  if(['raymediumdepth','cinema.raymediumdepth','medium depth','nested media','solid glass','total internal reflection','tir','介质深度','介质栈','嵌套介质','实体玻璃','全反射','全内反射'].includes(query))return [{
+    id:'cinema.rayMediumDepth',stage:'compile time',
+    description:'Limit the number of nested closed media on a reflected path. Requires rayMedia:true. Use medium two_sided with boundary:true, outward winding and outward normals. 镜中实体玻璃按三角面绕序区分入口和出口，深度限制同时嵌套的介质数。',
+    use:mediumDepthUse,example:'acceptance/07/mirror-volumes.wl',
+    fields:{rayMediumDepth:{type:'i32',default:'omitted',minimum:1,maximum:8,help:'Unitless integer literal from 1 to 8. Each entry and exit uses one reflectionLayers slot shared with blend sheets. Total internal reflection uses a reflection segment and no reflectionBranches slot. Omit to keep the sheet model.'}}
+  }];
   if(['raymedia','cinema.raymedia','secondary refraction','镜中介质','镜中折射','有色透射'].includes(query))return [{
     id:'cinema.rayMedia',stage:'compile time',
     description:'Refract reflected rays through finite Medium interfaces. Enable rayMaterials and set reflectionLayers to 1..16. 镜中折射与透明薄片共用每段层数。',
     use:'cinema {reflection:1.0,rayMaterials:true,reflectionLayers:2,rayMedia:true}',example:'acceptance/07/mirror-medium.wl',
-    fields:{rayMedia:{type:'bool',default:false,help:'Use a medium material with full coverage. Deep media and coverage masks are unsupported. Keep rayTriangles positive. Explicit radiance overrides transmission. For nested glass reflections, see reflectionBranches.'}}
+    fields:{rayMedia:{type:'bool',default:false,help:'Use a medium material with full coverage. Deep media and coverage masks are unsupported. Keep rayTriangles positive. Explicit radiance overrides transmission. For nested media see rayMediumDepth. For repeated glass reflections see reflectionBranches.'}}
   }];
   if(['rayenvironment','cinema.rayenvironment','secondary environment','environment probe','镜中环境光','次级环境光','环境探针','镜中天空'].includes(query))return [{
     id:'cinema.rayEnvironment',stage:'compile time',
@@ -177,7 +184,7 @@ export function catalog(search='') {
       {signature:'cinema {taa:0.6,reflection:0.3}'},
       {signature:'cinema {reflection:1.0,rayMaterials:true,reflectionBounces:2,reflectionLayers:4}'},
       {signature:'cinema {reflection:1.0,rayMaterials:true,reflectionLayers:2,rayMedia:true}'},
-      {signature:branchUse},{signature:environmentUse}]
+      {signature:branchUse},{signature:mediumDepthUse},{signature:environmentUse}]
   }];
   if(query&&['presentation','story','演示','图表','叙事','章节','ledger','账本','汇报'].includes(query))return [{
     id:'presentation',version:1,stage:'build / fixed tick / view',description:'离线章节、图表、精确数据与可控叙事',
@@ -215,7 +222,7 @@ export function catalog(search='') {
     example:'docs/FLOW.md',exports:[{name:'sample_field',kind:'intrinsic',signature:'sample_field(data,12,uv:vec2) -> vec4'}]
   }];
   if(['medium','refraction','介质','折射'].includes(query))return [{
-    id:'Medium',stage:'surface',description:'Layered optical interfaces, far to near · linear coefficients per metre · 多层透光. For a finite interface seen in a mirror, see cinema.rayMedia.',
+    id:'Medium',stage:'surface',description:'Layered optical interfaces, far to near · linear coefficients per metre · 多层透光. For a finite interface seen in a mirror see cinema.rayMedia. For nested solids see cinema.rayMediumDepth.',
     use:'material Pane medium layer 1 { surface(f) { return Medium{normal:f.normal,ior:1.52,thickness:0.01} } }',
     example:'examples/optics/main.wl',fields:surfaceSchema('Medium',mediumControls)
   }];

@@ -240,7 +240,11 @@ export function lower(prog, { bake = false, inspectParts = false, staticCount = 
           const j=tmp(iadd({o:'ld',t:'i32',a:I(0),off:count.addr},I((bake?0:staticCount)-1)));
           const id=site(s.sp,'secondary ray instance outside the draw table');
           emit({o:'chk',i:j,n:dst.words/4,site:id});
-          store({a:tmp(imul(j,I(16))),off:dst.addr,g:[id]},s.radiance?[...val(s.radiance),F(1)]:[F(0),F(0),F(0),F(prog.cinema?.rayMaterials?2:0)]);
+          // Automatic colour slots carry no authored RGB. Preserve the
+          // source placement there before expansion, sorting and refits.
+          const owner=prog.cinema?.rayMediumDepth&&s.batch.mat.decl.medium
+            ? U('f32.convert_i32_s','f32',iadd(j,I(1))) : F(0);
+          store({a:tmp(imul(j,I(16))),off:dst.addr,g:[id]},s.radiance?[...val(s.radiance),F(1)]:[owner,F(0),F(0),F(prog.cinema?.rayMaterials?2:0)]);
         }
         return;
       }

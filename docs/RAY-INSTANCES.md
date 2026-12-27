@@ -200,12 +200,33 @@ material Glass medium {
 把玻璃放在反射光路上，使用常规 `place` 或 `draw`。这一模式默认关闭。显式的 `radiance` 使该次放置变成不透明辐射源。反射只采样注册的几何，主相机视锥外的物体也能参加。编译器会保留被引用的着色函数、贴图和插值量。若没有可达的自动介质，普通镜面程序不会生成介质分支。
 
 - 首次入射从空气进入介质，使用斯涅尔定律与无偏振菲涅耳反射率 F。折射方向的权重为 1 − F。沿路径长度 d 的每个通道再乘以 `exp(-d*(absorption+scattering))`。系数取非负值，折射率下限为 1。厚度大于零时，以法向厚度推算平行出射面。在到达出射面前先检查真实几何。若没有物体截断路径，保留横向偏移、恢复入射方向，不额外计一次出射面菲涅耳损失。厚度为零时保持折射方向直到遇到下一表面。
-- 介质与普通透明片共享每段层数，出射面不占层。设置两段及以上时，主路径遇到玻璃且还有反射预算，会按 F 和全局反射强度沿镜面方向另查一条路径。它独立计层，空背景贡献为黑色，能再次透射或命中镜面，但不会再分叉。省略 `reflectionBranches` 时遵循这条规则。一段时只保留透射贡献。两个完全分离的玻璃片可依次通过。重叠体没有折射率栈。
+- 介质与普通透明片共享每段层数，出射面不占层。设置两段及以上时，主路径遇到玻璃且还有反射预算，会按 F 和全局反射强度沿镜面方向另查一条路径。它独立计层，空背景贡献为黑色，能再次透射或命中镜面，但不会再分叉。省略 `reflectionBranches` 时遵循这条规则。一段时只保留透射贡献。两个完全分离的玻璃片可依次通过。此平板模型没有折射率栈。
 - 省略 `reflectionBranches` 时，设 B 为总段数、L 为每段层数。含介质的单条路径循环最多 B × (2L + 1) 次，包含出射查询。主路径最多触发 (B − 1) × L 条子路径。实际还需加上着色和光源可见性开销，建议从最小预算开始。
 - 镜中接收点到光源的可见度按直线计算，计入菲涅耳损失及 RGB 消光，截到光源或下一界面。不求弯折光束汇聚成的焦散。日光、点光、聚光、灯阵都遵循这一规则。渐变贴图在界面和目标面都使用邻近射线估计采样范围，折射后保留方向变化和出射原点偏移。变化的曲面法线在局部按同一个着色法线近似。
-- 只支持完整覆盖的有限介质。深介质、局部遮罩或无法绑定的依赖触发 E0266。次级界面按光滑模型处理。对显式使用的粗糙度、色散、泡沫等未实现字段及仅作消光的散射，编译器给出 W0307 并标出源码位置。主视图仍使用其原有模型。尚未覆盖封闭实体内的多重内反射、全反射及体积入散射。
+- 只支持完整覆盖的有限介质。深介质、局部遮罩或无法绑定的依赖触发 E0266。次级界面按光滑模型处理。对显式使用的粗糙度、色散、泡沫等未实现字段及仅作消光的散射，编译器给出 W0307 并标出源码位置。主视图仍使用其原有模型。平板模型不模拟封闭实体内的反射。两种模型都不计算体积入散射。
 
 [测量与复现](PRISM.zh-CN.md)还说明了另一条优化。对于没有介质或纹理梯度依赖的多段路径，只有不透明镜面的三通道反射权重精确等于 1，且还有剩余反射段时，才可推迟局部光照。若后续落空或被层数截断，使用保留的交点、入射方向和材质重新求值。旧编译产物没有 `rayDeferred` 标志时仍用原函数签名。
+
+### 镜中封闭介质
+
+```wl
+cinema {reflection:1.0,rayMaterials:true,rayMedia:true,rayMediumDepth:2,
+        reflectionLayers:4,reflectionBounces:2}
+material Glass medium two_sided {
+  surface(f){
+    return Medium{normal:f.normal,boundary:true,rough:0.0,ior:f.tint.w,absorption:f.tint.xyz}
+  }
+}
+```
+
+每个实体用一次 `place` 或 `draw` 放置，使用三角面绕序和法线均朝外的封闭网格。放置时可用 `tint vec4(0.12,0.04,0.01,1.5)` 给上例材质指定吸收系数和折射率。不同放置可共用同一材质。开启 `rayMediumDepth` 后，可达的介质边界必须声明 `two_sided`，否则编译器报告 E0266。省略深度时沿用平板模型。主相机的介质渲染保持原样。
+
+- `rayMediumDepth` 取 1 至 8 的无单位整数字面量，要求启用 `rayMedia` 及其依赖项。它限制光线同时位于多少个实体内。穿过两层嵌套玻璃需要深度 2，依次穿过两个分离实体只需深度 1。每次透射穿越边界都占一层，同一段上两进两出都需要四个 `reflectionLayers` 名额。
+- 镜面反射光路从空气开始。进入实体时记录放置身份、折射率和消光系数，离开时恢复外层介质。每次穿越按两侧折射率求折射方向和菲涅耳权重，按相邻命中点之间的实际行程计算消光。实体边界忽略 `thickness`。普通平板仍按厚度处理。通往光源的可见度沿直线分段计算，遇到全反射时没有直透贡献。
+- 普通反射留在入射侧，挂起的透射路径保存穿越后的介质状态。全反射（TIR）只沿反射方向继续，仍处在原介质内。它占用下一反射段，重置每段层数，不消耗透明层或分光名额。没有剩余反射段时该路径终止。
+- 实体应彼此分离或严格嵌套。超出深度、出射面与最近进入的实体不匹配，或身处实体内部却未再命中时，当前路径停止贡献。避免实体交叠、平板穿过实体边界、用多个独立放置拼接同一外壳，或将反射起点置于实体内部。
+
+新版本的解析画面、性能对照与当前限制见[嵌套介质和全反射实测](VOLUMES.zh-CN.md)。
 
 ### 多次分光与环境光
 
@@ -218,14 +239,16 @@ cinema {reflection:1.0,rayMaterials:true,rayMedia:true,rayEnvironment:true,
 
 - `reflectionBranches` 要求 1 到 128 的整数字面量、开启 `rayMedia` 并设置至少两段。这个上限由同一像素的所有玻璃共享，进入下一段或返回上层时不重置。最近的非零玻璃反光先追踪到底，再恢复同一块玻璃的透射光。分光次数用完后仍按菲涅耳透射率继续。零反射权重不占用名额。薄片合成和不透明镜面转向也不占用。
 - 编译器生成深度优先循环。设段数 B、层数 L、分支数 K，最多同时保存 min(K, B − 1) 份透射状态。即使 K 为 128，也至多同时挂起 7 条路径。状态包括 RGB 余量、距离上限、进出方向、之前命中的三角面以及当前层数。使用贴图或着色导数时还保存光线覆盖范围。在最保守的情况下，路径查询次数不超过 (K + 1) × B × (2L + 1)，光源遮挡和着色另计。上限较大时会有实际 GPU 成本。
-- `rayEnvironment:true` 可单独搭配 `rayMaterials:true` 使用。次级 Surface 与主视图读取同一份天空光照探针、预积分 GGX 表及可选的静态光照体和动态传输体。金属粗糙度、各向异性、清漆、湿膜、散射色、绒面和遮蔽会参与计算。玻璃分出的方向在没有几何目标时读取探针，有限玻璃在出射后使用恢复的方向。未指定厚度且没有目标时，有消光的通道按无限光程归零。光线因层数不足被截断时不当作落空。
+- `rayEnvironment:true` 可单独搭配 `rayMaterials:true` 使用。次级 Surface 与主视图读取同一份天空光照探针、预积分 GGX 表及可选的静态光照体和动态传输体。金属粗糙度、各向异性、清漆、湿膜、散射色、绒面和遮蔽会参与计算。玻璃分出的方向在没有几何目标时读取探针，平板在出射后使用恢复的方向。平板未指定厚度且没有目标时，有消光的通道按无限光程归零。光线因层数不足被截断时不当作落空。
 - 环境功能默认关闭。启用后会多绑定两张图，有体积烘焙结果时再加一或两张。总数超过 16 时，完整编译会报告 W0305 并声明设备所需的上限。主视图的天空外观与照明可不同，`sky(d,lighting)` 的第二个参数在烘焙探针时为 true。
-- 当前环境反射仍受探针的角分辨率限制。次级材质的粗糙光泽可以采样环境贴图的模糊层。对局部几何物体仍追踪单一镜面方向。玻璃模型没有增加嵌套折射率或体积散射。
+- 当前环境反射仍受探针的角分辨率限制。次级材质的粗糙光泽可以采样环境贴图的模糊层。对局部几何物体仍追踪单一镜面方向。环境光开关独立于介质深度，玻璃中的散射仅计入消光。
 
 ### 对照程序
 
 | 入口 | 独立检查 |
 |---|---|
+| [嵌套玻璃](../acceptance/07/mirror-volumes.wl) | [两层折射与错误退出](../tests/mirror-volumes.browser.test.mjs)、[八层嵌套与分光](../tests/volume-stack.browser.test.mjs)、[光源可见度](../tests/volume-shadow.browser.test.mjs)、[放置身份](../tests/volume-identity.test.mjs) |
+| [直角棱镜](../acceptance/07/mirror-prism.wl) | [临界角两侧与全反射](../tests/mirror-prism.browser.test.mjs)、[平滑表面与镜像缩放](../tests/volume-normal.browser.test.mjs) |
 | [两次分光](../acceptance/07/mirror-branches.wl) | [三色独立目标与分支优先级](../tests/mirror-branches.browser.test.mjs)、[八段与 128 次上限](../tests/branch-depth.browser.test.mjs)、[两路梯度恢复](../tests/branch-footprint.browser.test.mjs) |
 | [镜中环境光](../acceptance/07/mirror-environment.wl) | [展开相机逐像素对照](../tests/mirror-environment.browser.test.mjs)，包含光照体、传输体、探针和玻璃落空 |
 | [星仪](../examples/syzygy/main.wl) | [三条光路与动态几何的组合](../tests/syzygy.browser.test.mjs) |
@@ -242,6 +265,9 @@ cinema {reflection:1.0,rayMaterials:true,rayMedia:true,rayEnvironment:true,
 ```sh
 node wl.mjs run examples/periscope/main.wl
 node wl.mjs catalog reflectionLayers
+node wl.mjs catalog rayMediumDepth
+node --test tests/medium-depth.test.mjs tests/volume-identity.test.mjs
+node --test --test-concurrency=1 tests/volume-*.browser.test.mjs
 node --test tests/reflection-options.test.mjs tests/mirror-materials.test.mjs tests/ray-geometry-refit.test.mjs
 node --test --test-concurrency=1 tests/mirror-*.browser.test.mjs tests/fold-trial.browser.test.mjs tests/periscope.browser.test.mjs
 node tests/mirror-audit.mjs

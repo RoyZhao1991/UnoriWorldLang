@@ -1,14 +1,16 @@
+import {volumeSteps} from './ray-volumes.mjs';
 import {branchSteps} from './ray-branches.mjs';
 import {rayMediaWGSL,mediumSteps} from './ray-media.mjs';
 
 // Compile a finite, front-to-back specular path. Opaque hits reflect one
 // direction. Thin sheets attenuate that same segment, never fork the path.
 // The single-bounce opaque default needs none of these functions or fields.
-export function reflectionPath(cinema,materials,roots,gradients,media,lazy){
+export function reflectionPath(cinema,materials,roots,gradients,media,lazy,volumes=false){
   const bounces=cinema.reflectionBounces??1,layers=cinema.reflectionLayers??0;
   if(bounces===1&&!layers)return '';
-  const tree=media&&cinema.reflectionBranches?branchSteps(cinema.reflectionBranches,bounces,gradients,cinema.rayEnvironment):null;
-  const split=media&&bounces>1&&!tree;
+  const nested=volumes?volumeSteps(cinema,gradients):null;
+  const tree=!nested&&media&&cinema.reflectionBranches?branchSteps(cinema.reflectionBranches,bounces,gradients,cinema.rayEnvironment):null;
+  const split=media&&bounces>1&&!tree&&!nested;
   const sky=media&&cinema.rayEnvironment;
   const sheets=[...roots.keys()].filter(id=>materials[id].blend||(media&&materials[id].medium));
   const mode=m=>(m.medium?2:0)+(m.twoSided?2:1);
@@ -19,7 +21,7 @@ fn rayLayerMode(id:u32)->u32{
     default:{return 0u;}
   }
 }
-${media?rayMediaWGSL(layers,gradients):`// Shadow rays need the authored opacity only. Never call the recursive
+${media?rayMediaWGSL(layers,gradients,volumes&&cinema.rayMediumDepth):`// Shadow rays need the authored opacity only. Never call the recursive
 // lighting path here. Beyond the sheet budget retain all opaque blockers.
 fn rayTransmission(p:vec3f,d:vec3f,limit:f32)->f32{
   var after=.0001;
@@ -51,7 +53,7 @@ fn rayResponse(s:S_core_Surface,n:vec3f,d:vec3f)->vec3f{
   // Without an explicit branching budget keep the stack-free path.
   // Its reflected child can transmit or bounce, but cannot split again.
   const trace=child=>{
-    const steps=media?mediumSteps(gradients,child?0:bounces,tree,sky):{};
+    const steps=nested??(media?mediumSteps(gradients,child?0:bounces,tree,sky):{});
     const signature=child?'rayRebound(origin:vec3f,direction:vec3f,start:u32,skip:u32)':
       'reflectedPath(origin:vec3f,direction:vec3f,original:vec3f)';
     return `fn ${signature}->vec4f{
@@ -65,7 +67,7 @@ fn rayResponse(s:S_core_Surface,n:vec3f,d:vec3f)->vec3f{
   var previous=${child?'skip':'0u'};
   ${layers?'var after=0.0001; var sheets=0u;':''}
   ${sky?'var throughGlass='+child+';':''}
-  ${steps.setup??''}${tree?.begin??''}
+  ${steps.setup??''}${nested?.begin??tree?.begin??''}
   // An extra intersection per segment admits the opaque backing after
   // exactly the permitted number of sheets. Further sheets truncate here.
   for(var i=0u;i<${bounces*((media?2:1)*layers+1)}u;i++){
@@ -76,13 +78,15 @@ fn rayResponse(s:S_core_Surface,n:vec3f,d:vec3f)->vec3f{
         // A finite slab has already resumed its exterior direction.
         // An unbounded absorbing channel has zero transmission at infinity.
         fallback=select(env(probe_uv(d),0.)*F[8].w,vec3f(0.),loss>vec3f(0.));
-      }else `:''}if(i==0u${tree?'&&leaf==0u':''}){return vec4f(0.0);}
+      }else `:''}if(i==0u${tree||nested?.branching?'&&leaf==0u':''}){return vec4f(0.0);}
       break;
     }
     let x=p+h.w*d;
     ${layers?`if(sheets==${layers}u){
       let tag=rayScene[u32(h.x)].color;
-      if(tag.w>=2.0&&rayLayerMode(u32(tag.x))!=0u){break;}
+      ${nested?`let mode=rayLayerMode(u32(tag.x));
+      if(tag.w>=2.0&&mode>0u&&mode<3u){scale=vec3f(0.);break;}`:
+      'if(tag.w>=2.0&&rayLayerMode(u32(tag.x))!=0u){break;}'}
     }`:''}
     ${steps.enter??''}
     let a=sampleRay(h,x,d${lazy?',segment<'+bounces+'u':''});
@@ -115,7 +119,7 @@ fn rayResponse(s:S_core_Surface,n:vec3f,d:vec3f)->vec3f{
     raySpreadX=reflect(raySpreadX,a.normal);
     raySpreadY=reflect(raySpreadY,a.normal);`:''}
     ${layers?'after=.0001; sheets=0u;':''}
-    ${media?`exitAt=0.;loss=vec3f(0.);travelled=0.;
+    ${media?nested?.turn??`exitAt=0.;loss=vec3f(0.);travelled=0.;
     ${gradients?'rayShiftX=reflect(rayShiftX,a.normal);rayShiftY=reflect(rayShiftY,a.normal);':''}`:''}
     segment++;
   }
@@ -124,9 +128,9 @@ fn rayResponse(s:S_core_Surface,n:vec3f,d:vec3f)->vec3f{
   ${lazy?`if(delayed.w>0.0&&any(scale>vec3f(0.0))){
     fallback=sampleRay(delayed,at,incident,false).radiance;
   }`:''}
-  ${tree?.finish??'return vec4f(sum+scale*fallback,1.0);'}
+  ${nested?.finish??tree?.finish??'return vec4f(sum+scale*fallback,1.0);'}
 }
 `;
   };
-  return classify+response+(tree?.fields??'')+(split?trace(true):'')+trace(false);
+  return classify+response+(nested?.fields??tree?.fields??'')+(split?trace(true):'')+trace(false);
 }

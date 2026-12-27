@@ -13,11 +13,13 @@ import {ROOT} from './util.mjs';
 import {launch} from './browser.mjs';
 const digest=b=>createHash('sha256').update(b).digest('hex');
 const width=+(process.env.WIDTH??1280),height=width*9/16;
-const lighting=process.argv.includes('--lighting'),traversal=process.argv.includes('--traversal');
+const volume=process.argv.includes('--volume');
+const lighting=process.argv.includes('--lighting'),traversal=volume||process.argv.includes('--traversal');
 const solstice=process.argv.includes('--solstice');
 assert.ok(!(lighting&&traversal),'--lighting and --traversal are mutually exclusive');
 assert.ok(!solstice||traversal,'--solstice requires --traversal');
-const source=solstice?'examples/solstice/main.wl':'examples/periscope/main.wl',file=join(ROOT,source);
+assert.ok(!volume||!solstice);
+const source=volume?'examples/lucid/main.wl':solstice?'examples/solstice/main.wl':'examples/periscope/main.wl',file=join(ROOT,source);
 const started=performance.now();
 const c=compile(file,{portable:true,verify:validate});
 assert.ok(c.proof.ok);
@@ -49,17 +51,23 @@ if(lighting){
   const decision='if(canDefer&&sheetAlpha<0.0&&all(weight==vec3f(1.0)))';
   reference=swap(page,decision,decision.replace('canDefer','false'));
 }else if(traversal){
-  assert.ok(!c.meta.cinema.rayEnvironment,'expected rayEnvironment off in both variants');
+  if(volume)assert.equal(c.meta.cinema.rayMediumDepth,2);
+  else assert.ok(!c.meta.cinema.rayEnvironment,'expected rayEnvironment off in both variants');
   // Identical first-build timer on both arms. Excludes GPU execution and
   // never runs in the refit branch used by the timed motion sequence.
   page=swap(page,'    const tris=[];\n    let faces=0;',
     '    const firstBuildStart=performance.now();\n    const tris=[];\n    let faces=0;');
   const publish='    publishGeometry(list,rows,corners);';
   page=swap(page,publish,publish+'\n    stats.firstBuildMs??=performance.now()-firstBuildStart;');
-  // Restore only 9b058f3's split-axis, root span rule and slab test.
-  // The Wasm, lighting and all other runtime code remain paired offline.
-  reference=block(page,axis,'      const separateSpans=true;',originalAxis);
-  reference=block(reference,'        // If an array of long, narrow faces','      }\n      if(mid===0){',`        const span=(hi[axis]-lo[axis])/16;
+  if(volume){
+    reference=block(page,'    // For a refractive surface','    function flatten(set,depth=0){','');
+    reference=block(reference,'      if(!mid&&costs&&','      if(mid===0){','');
+    assert.ok(!reference.includes('splitByArea'));
+  }else{
+    // Restore only 9b058f3's split-axis, root span rule and slab test.
+    // The Wasm, lighting and all other runtime code remain paired offline.
+    reference=block(page,axis,'      const separateSpans=true;',originalAxis);
+    reference=block(reference,'        // If an array of long, narrow faces','      }\n      if(mid===0){',`        const span=(hi[axis]-lo[axis])/16;
         const wide=[],small=[];
         for(const f of set){
           const a=f.lo,b=f.hi;
@@ -70,18 +78,19 @@ if(lighting){
           set=wide.concat(small);
         }
 `);
-  reference=block(reference,'      if(!any(parallel)){','      if(any(parallel&((p<node.a.xyz)|(p>node.b.xyz))))','');
+    reference=block(reference,'      if(!any(parallel)){','      if(any(parallel&((p<node.a.xyz)|(p>node.b.xyz))))','');
+  }
 }else{
   // Original longest-axis median split, current slab test on both arms.
   reference=block(page,axis,'      const left=flatten(',originalAxis+`      const mid=set.length>>1;
       set.sort((a,b)=>a.lo[axis]+a.hi[axis]-b.lo[axis]-b.hi[axis]);
 `);
 }
-const cfg={width,height,frames:40,warmup:8,triangles:solstice?868:7126};
-const comparison=lighting?'lighting':traversal?'traversal':'partition';
+const cfg={width,height,frames:40,warmup:8,triangles:volume?220:solstice?868:7126};
+const comparison=volume?'volume-area':lighting?'lighting':traversal?'traversal':'partition';
 const report={...cfg,source,sourceSHA256:digest(readFileSync(file)),wasmSHA256:digest(c.wasm),
   compileAndVerifyMs,wasmBytes:c.wasm.byteLength,comparison,traversal,
-  ...(traversal?{traversalBaseline:'9b058f3',rayEnvironment:false}:{}),
+  ...(volume?{traversalBaseline:'median',rayEnvironment:true,concurrent:process.env.CONCURRENT??'unspecified'}:traversal?{traversalBaseline:'9b058f3',rayEnvironment:false}:{}),
   host:cpus()[0].model,html:[digest(reference),digest(page)],runs:[],
   lighting,scope:'ms per WL tick plus render and queue fence. No readbacks in timings. Only the '+comparison+' policy changes, ABBA order. Fresh untimed replay for all states.'};
 async function run({width,height,frames,warmup,triangles},round,verify){
@@ -129,6 +138,10 @@ function summary(series){
   const a=series.toSorted((x,y)=>x-y),n=a.length;
   return {n,mean:a.reduce((x,y)=>x+y,0)/n,median:(a[n/2-1]+a[n/2])/2,p95:a[Math.ceil(.95*n)-1],p99:a[Math.ceil(.99*n)-1]};
 }
+if(process.argv.includes('--build-only')){
+  console.log(JSON.stringify(report));
+  process.exit(0);
+}
 const dir=mkdtempSync(join(tmpdir(),'wl-split-'));
 const b=await launch({width,height,developer:false});
 try{
@@ -156,6 +169,7 @@ try{
         const h=[...r.results[1].hashes,...r.results[4].hashes];
         assert.equal(new Set(h).size,cfg.frames*2);
         report.frameHashes??=h;
+        if(volume)(report.replay??=[]).push({policy,hashes:h});
         for(const [i,hash] of h.entries())assert.equal(hash,report.frameHashes[i],'replay frame '+i);
         for(const k of [1,4])assert.equal(r.results[k].refits,report.runs[policy].results[k].refits);
       }else{

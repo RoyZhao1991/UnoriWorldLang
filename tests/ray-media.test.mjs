@@ -235,3 +235,20 @@ test('07.03 rayMedia checks only eligible implicit surface closures, including m
     assert.deepEqual(diagnose(scene(bad)).map(d=>d.code),['E0266']);
   }
 });
+
+test('07.03 only active two-sided boundaries opt in to the volume shader and its diagnostic contract',()=>{
+  const base=readFileSync(new URL('../acceptance/07/mirror-prism.wl',import.meta.url),'utf8');
+  const depthless=base.replace('rayMediumDepth:1,','');
+  const flat=base.replace('boundary:true','boundary:false');
+  for(const code of [base,flat])assert.deepEqual(diagnose(code),[]);
+  checkMediaWarnings(depthless,['boundary']);
+  checkMediaWarnings(base.replace('boundary:true,rough:0.0','boundary:true,rough:0.5,scattering:vec3(0.1)'),['rough','scattering']);
+  const single=base.replace('medium two_sided','medium');
+  reject(single,'E0266','boundary',/two_sided/);
+  const conditional=base.replace('boundary:true','boundary:glass.w>1.0');
+  reject(conditional.replace('medium two_sided','medium'),'E0266','boundary',/two_sided/);
+  for(const [code,enabled] of [[flat,false],[depthless,false],[base,true],[conditional,true]]){
+    const c=compile(mem,{...src(code),portable:true});
+    assert.equal(c.meta.rayShader.includes('struct RayStack'),enabled);
+  }
+});

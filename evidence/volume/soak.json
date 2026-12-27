@@ -1,0 +1,72 @@
+{
+  "program": "49a2ba713c699c5f3e8c1501baa3eb70c7631f2fe90213b2878bfed2c188f22d",
+  "frames": 917294,
+  "requested": 6552100,
+  "periods": 14,
+  "partial": true,
+  "full": false,
+  "wallMs": 1991150.3,
+  "checkpoints": [
+    12012,
+    44772,
+    77533,
+    110293,
+    143054,
+    175814,
+    208575,
+    241335,
+    274096,
+    306856,
+    339617,
+    372377,
+    405138,
+    437898,
+    470659,
+    503419,
+    536180,
+    568940,
+    601701,
+    634461,
+    667222,
+    699982,
+    732743,
+    765503,
+    798264,
+    831024,
+    863785,
+    896545,
+    929306
+  ],
+  "medianMs": 1.6,
+  "p95Ms": 3.1,
+  "p99Ms": 17.9,
+  "maxMs": 120.7,
+  "overBudget": 10339,
+  "longestWindowGapMs": 49.9,
+  "resources": {
+    "wasmBytes": {
+      "first": 589824,
+      "peak": 589824,
+      "last": 589824,
+      "delta": 0
+    },
+    "gpuKnownBytes": {
+      "first": 54285824,
+      "peak": 54285824,
+      "last": 54285824,
+      "delta": 0
+    },
+    "geometryHostBytes": {
+      "first": 8594,
+      "peak": 8594,
+      "last": 8594,
+      "delta": 0
+    },
+    "jsHeapBytes": {
+      "first": 10000000,
+      "peak": 10000000,
+      "last": 10000000,
+      "delta": 0
+    }
+  }
+}

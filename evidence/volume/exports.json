@@ -1,0 +1,32 @@
+{
+  "WorldLang_凝光.html": {
+    "source": "examples/lucid/main.wl",
+    "bytes": 259932,
+    "sha256": "3413d2fece0b9d3e4791529e8e80bb37b317f0bfa0acb513973be19461c5f538"
+  },
+  "WorldLang_凝光.wl": {
+    "source": "examples/lucid/main.wl",
+    "bytes": 5327,
+    "sha256": "09d44e5820fba2d34806a121cc91d54b9042d47748b1b12999a3f93b0f0e68c4"
+  },
+  "WorldLang_临界角.html": {
+    "source": "acceptance/07/mirror-prism.wl",
+    "bytes": 255288,
+    "sha256": "69cecee83c94635f832423f3d2cf13c659da41dbe6fcf0735101cce56bd39ad0"
+  },
+  "WorldLang_临界角.wl": {
+    "source": "acceptance/07/mirror-prism.wl",
+    "bytes": 3112,
+    "sha256": "65dab84ff9c0923dc87ace7ec9a8a8191525864deb9a1833baa4f8dac2b7c239"
+  },
+  "WorldLang_嵌套玻璃.html": {
+    "source": "acceptance/07/mirror-volumes.wl",
+    "bytes": 254408,
+    "sha256": "5b5c57fdbda810b3bc92cb2ef0165411adf93c7aac5fe0d2816244d67e87f0d1"
+  },
+  "WorldLang_嵌套玻璃.wl": {
+    "source": "acceptance/07/mirror-volumes.wl",
+    "bytes": 2460,
+    "sha256": "33a140ef1816bc17796d6c787d62f44ce636f60eadca40ad9500189d658069aa"
+  }
+}

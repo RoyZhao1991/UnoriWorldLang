@@ -89,6 +89,10 @@ export function webPage({ wasm, meta, streaming, notices, release = false }, sto
 let programBytes=(async()=>{const b=inline(document.getElementById("program"));return ${compressed?'unzip(b)':'b'}})();
 programBytes.catch(()=>{});`;
   let code = scripts.concat(release ? releaseHost(src) : src).join('\n');
+  // Omit solid placement keys, optical normals and the optional BVH split
+  // from programs that use the original sheet model.
+  code=meta.cinema?.rayMediumDepth?code.replace(/\/\*volume:(?:start|end)\*\//g,''):
+    code.replace(/\/\*volume:start\*\/[\s\S]*?\/\*volume:end\*\//g,'');
   if (release) {
     if (shaders.length) shaders[0] = releaseShader(shaders[0]);
     code = minify ? minify(code) : compactRuntime(code);

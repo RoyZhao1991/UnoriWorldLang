@@ -190,7 +190,7 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     }
     const tris=[];
     let faces=0;
-    for(const {positions,indices,radiance,offset=[0,0,0],material,tint,attributes} of list){
+    for(const {positions,indices,radiance,offset=[0,0,0],material,tint,attributes/*volume:start*/,volume/*volume:end*/} of list){
       if(!positions?.length||positions.length%3||!indices?.length||indices.length%3||
         radiance?.length!==3||offset?.length!==3||!radiance.every(x=>Number.isFinite(x)&&x>=0&&x<=62000)||
         !offset.every(Number.isFinite)||tris.length+indices.length/3>capacity)throw RangeError('Invalid ray geometry or capacity exceeded');
@@ -205,7 +205,7 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
         const lo=a.map((v,i)=>Math.min(v,b[i],c[i])),hi=a.map((v,i)=>Math.max(v,b[i],c[i]));
         const face={a,b,c,lo,hi,radiance,rank:tris.length};
         if(material!=null){
-          face.detail={material,tint,attributes,indices,j};
+          face.detail={material,tint,attributes,indices,j/*volume:start*/,volume/*volume:end*/};
           faces++;
         }
         tris.push(face);
@@ -216,7 +216,36 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     const rest=deform&&[],levels=deform&&[];
     const order=reuseTopology&&meta.layout.ray_colors&&!deform&&tris.length>=128&&new Uint32Array(tris.length);
     let used=1,cursor=0;
-    function flatten(set,depth=0){
+/*volume:start*/    // For a refractive surface one primary hit can lead to many traversals.
+    // Minimise the total child area weighted by primitive count. Scratch
+    // storage is shared across the depth-first build, never across frames.
+    const costs=meta.cinema.rayMediumDepth&&order?new Float64Array(1024):null;
+    function splitByArea(set){
+      let best=Infinity,axis=-1,mid=0;
+      function scan(reverse){
+        let x=Infinity,y=Infinity,z=Infinity,X=-Infinity,Y=-Infinity,Z=-Infinity;
+        for(let k=1;k<set.length;k++){
+          const i=reverse?set.length-k:k-1;
+          const a=set[i].lo,b=set[i].hi;
+          x=Math.min(x,a[0]);y=Math.min(y,a[1]);z=Math.min(z,a[2]);
+          X=Math.max(X,b[0]);Y=Math.max(Y,b[1]);Z=Math.max(Z,b[2]);
+          const dx=X-x,dy=Y-y,dz=Z-z;
+          const area=(dx*dy+dy*dz+dx*dz)*k;
+          if(!reverse)costs[k]=area;
+          else if(area+costs[i]<best){
+            best=area+costs[i];mid=i;axis=dim;
+          }
+        }
+      }
+      let dim;
+      const compare=(a,b)=>a.lo[dim]+a.hi[dim]-b.lo[dim]-b.hi[dim]||a.rank-b.rank;
+      for(dim=0;dim<3;dim++){
+        set.sort(compare);scan(false);scan(true);
+      }
+      if(axis>=0){dim=axis;set.sort(compare);}
+      return mid;
+    }
+/*volume:end*/    function flatten(set,depth=0){
       const pos=16*used++;
       if(set.length===1){
         const {a,b,c,radiance,detail,rank}=set[0];
@@ -230,7 +259,7 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
           }
           corners.set(tint,cursor*faceWords+24);
           if(deform?.movers.has(material))rest.push(...a,pos/16,...b,material,...c,cursor);
-          rows.set([material,cursor++,0,2],pos+12);
+          rows.set([material,cursor++,/*volume:start*/detail.volume??/*volume:end*/0,2],pos+12);
           return deform?.shifters.has(material);
         }
         return;
@@ -278,7 +307,8 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
           }
         }
       }
-      if(mid===0){
+/*volume:start*/      if(!mid&&costs&&set.length>=3&&set.length<=costs.length&&depth<28)mid=splitByArea(set);
+/*volume:end*/      if(mid===0){
         mid=set.length>>1;
         set.sort((a,b)=>a.lo[axis]+a.hi[axis]-b.lo[axis]-b.hi[axis]);
       }
