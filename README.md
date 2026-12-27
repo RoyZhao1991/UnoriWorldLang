@@ -1,5 +1,7 @@
 # UnoriWorldLang
 
+[《环流》源码](examples/gyre/main.wl) · [镜内介质实验](acceptance/07/mirror-origin.wl) · [起点介质、光路加速与逐帧诊断](docs/ORIGIN.zh-CN.md)
+
 [交叠玻璃程序](acceptance/07/mirror-overlap.wl) · [镜中介质与编译器光照优化实测](docs/OVERLAP.zh-CN.md)
 
 [《雾帘》源码](examples/veil/main.wl) · [磨砂光路实验](acceptance/07/mirror-frost.wl) · [粗糙反射和折射实测](docs/FROST.zh-CN.md)

@@ -49,6 +49,107 @@ export async function probe(){
   return {gpu,counts};
 }
 
+// Synchronous replay of the benchmark's wall-clock sequence. Eight render
+// pass pairs belong exclusively to each frame. Resolve every pair *after*
+// the last queue callback. Leave engine-owned timestamps and readbacks in
+// place, reporting gaps instead of choosing a nearby frame's timestamps.
+export async function latencyProbe(n){
+  const {draw,device,queue}=window.ctxBench;
+  for(let j=0;j<60;j++)draw(j*.057);
+  await queue.onSubmittedWorkDone();
+  const count=n*16,size=count*8;
+  const supported=device.features.has('timestamp-query');
+  const qs=supported&&device.createQuerySet({type:'timestamp',count});
+  const restore=[],rows=[];
+  let current,resolve,out,owned;
+  function wrap(type,key,fn){
+    const old=type.prototype[key];
+    type.prototype[key]=function(...args){
+      if(current)fn(current,args,this);
+      return old.apply(this,args);
+    };
+    restore.push(()=>type.prototype[key]=old);
+  }
+  try{
+    wrap(GPUCommandEncoder,'beginRenderPass',(r,args,encoder)=>{
+      const i=r.passes++;
+      const stamp=args[0].timestampWrites;
+      if(stamp){
+        r.native++;
+        if(stamp.beginningOfPassWriteIndex===0&&stamp.endOfPassWriteIndex===1)
+          owned={encoder,set:stamp.querySet};
+        return;
+      }
+      if(!qs||i>=8)return;
+      const k=(r.frame-1)*16+i*2;
+      args[0]={...args[0],timestampWrites:{querySet:qs,beginningOfPassWriteIndex:k,endOfPassWriteIndex:k+1}};
+    });
+    wrap(GPUCommandEncoder,'beginComputePass',r=>r.compute++);
+    // An engine-owned pair is usable only if we can follow it all the
+    // way to a unique 16-byte readback. Observe the application's read,
+    // never inject an extra command or infer a frame from callback order.
+    const mapped=new WeakMap();
+    wrap(GPUCommandEncoder,'resolveQuerySet',(r,[set,index,len,buf,offset],encoder)=>{
+      if(encoder===owned?.encoder&&set===owned.set&&index===0&&len===2&&offset===0)
+        owned.resolved=buf;
+    });
+    wrap(GPUCommandEncoder,'copyBufferToBuffer',(r,[src,a,dst,b,len],encoder)=>{
+      if(encoder===owned?.encoder&&src===owned.resolved&&a===0&&b===0&&len===16&&dst.size===16)
+        owned.target=dst;
+    });
+    wrap(GPUBuffer,'mapAsync',(r,[mode],buf)=>{
+      r.maps++;
+      if(mode===GPUMapMode.READ&&buf===owned?.target)mapped.set(buf,r);
+    });
+    const read=GPUBuffer.prototype.getMappedRange;
+    GPUBuffer.prototype.getMappedRange=function(...args){
+      const bytes=read.apply(this,args),row=mapped.get(this);
+      if(row&&bytes.byteLength===16){
+        row.engineNs=Array.from(new BigUint64Array(bytes),String);
+        mapped.delete(this);
+      }
+      return bytes;
+    };
+    restore.push(()=>GPUBuffer.prototype.getMappedRange=read);
+    wrap(GPUQueue,'submit',r=>r.submits++);
+    for(let frame=1;frame<=n;frame++){
+      const r={frame,passes:0,native:0,compute:0,maps:0,submits:0,ns:null};
+      current=r;owned=null;
+      const start=performance.now();
+      draw(frame*.047);
+      const submitted=performance.now();
+      current=null;
+      await queue.onSubmittedWorkDone();
+      r.completeMs=performance.now()-start;
+      r.submitMs=submitted-start;
+      rows.push(r);
+    }
+  }finally{
+    for(const undo of restore)undo();
+    if(rows.length!==n&&qs)qs.destroy();
+  }
+  if(qs)try{
+    resolve=device.createBuffer({size,usage:GPUBufferUsage.QUERY_RESOLVE|GPUBufferUsage.COPY_SRC});
+    out=device.createBuffer({size,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ});
+    const e=device.createCommandEncoder();
+    e.resolveQuerySet(qs,0,count,resolve,0);
+    e.copyBufferToBuffer(resolve,0,out,0,size);
+    queue.submit([e.finish()]);
+    await out.mapAsync(GPUMapMode.READ);
+    const raw=new BigUint64Array(out.getMappedRange());
+    for(const r of rows){
+      const k=(r.frame-1)*16;
+      // Preserve unsigned hardware timestamps as decimal strings. They
+      // need not fit the exact integer range of a JavaScript number.
+      r.ns=Array.from(raw.subarray(k,k+2*Math.min(8,r.passes)),String);
+    }
+    out.unmap();
+  }finally{
+    qs.destroy();resolve?.destroy();out?.destroy();
+  }
+  return {supported,rows};
+}
+
 // Keep the renderer and input clock unchanged. Rotate sampling policies in
 // one live page to distinguish query readback pressure from geometry work.
 export async function intervals(){

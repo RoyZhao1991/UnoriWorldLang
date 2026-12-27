@@ -13,7 +13,8 @@ import {ROOT} from './util.mjs';
 import {launch} from './browser.mjs';
 const digest=b=>createHash('sha256').update(b).digest('hex');
 const width=+(process.env.WIDTH??1280),height=width*9/16;
-const glow=process.argv.includes('--glow');
+const projection=process.argv.includes('--projection');
+const glow=projection||process.argv.includes('--glow');
 const volume=process.argv.includes('--volume'),frost=glow||process.argv.includes('--frost');
 assert.ok(!volume||!frost);
 const lighting=process.argv.includes('--lighting'),traversal=frost||volume||process.argv.includes('--traversal');
@@ -28,7 +29,7 @@ assert.ok(c.proof.ok);
 const compileAndVerifyMs=performance.now()-started;
 // Preserve previously recorded artifact hashes. Only --glow varies the
 // compiler-proven unlit specialization, keeping identical Wasm on both arms.
-let page=webPage(c,undefined,{specializeRays:glow});
+let page=webPage(c,undefined,{specializeRays:glow,projectRays:projection});
 
 // Fail closed if the renderer no longer has exactly one matching snippet.
 // Reversing a substitution must recover every byte of the input page.
@@ -59,21 +60,28 @@ if(lighting){
   else assert.ok(!c.meta.cinema.rayEnvironment,'expected rayEnvironment off in both variants');
   // Identical first-build timer on both arms. Excludes GPU execution and
   // never runs in the refit branch used by the timed motion sequence.
-  page=swap(page,'    const tris=[];\n    let faces=0;',
+  function instrument(input){
+    const initial=swap(input,'    const tris=[];\n    let faces=0;',
     '    const firstBuildStart=performance.now();\n    const tris=[];\n    let faces=0;');
-  const publish='    publishGeometry(list,rows,corners);';
-  page=swap(page,publish,publish+'\n    stats.firstBuildMs??=performance.now()-firstBuildStart;');
-  if(glow){
+    const publish='    publishGeometry(list,rows,corners);';
+    return swap(initial,publish,publish+'\n    stats.firstBuildMs??=performance.now()-firstBuildStart;');
+  }
+  page=instrument(page);
+  if(projection){
     assert.equal(c.report.rayUnlit,true);
     assert.equal(c.meta.cinema.rayRoughSamples,12);
-    const cmp=webPage(c,undefined,{specializeRays:false});
+    reference=instrument(webPage(c,undefined,{projectRays:false}));
+    assert.ok(!reference.includes('fitRaySlabs(')&&page.includes('fitRaySlabs('));
+  }else if(glow){
+    assert.equal(c.report.rayUnlit,true);
+    assert.equal(c.meta.cinema.rayRoughSamples,12);
+    const cmp=webPage(c,undefined,{specializeRays:false,projectRays:false});
     const a='  if(s.unlit_){return RaySample(glow,',z='\n}\nfn returnedLight(';
     const before=cmp.slice(cmp.indexOf(a),cmp.indexOf(z,cmp.indexOf(a)));
     const start=before.indexOf('return RaySample(glow,');
     assert.ok(start>0&&before.includes('rayDirect('));
     const after='  '+before.slice(start,before.indexOf(';}\n',start)+1);
-    assert.equal(swap(cmp,before,after).length,webPage(c).length);
-    assert.ok(swap(cmp,before,after)===webPage(c));
+    assert.ok(swap(cmp,before,after)===webPage(c,undefined,{projectRays:false}));
     reference=swap(page,after,before);
   }else if(frost){
     assert.equal(c.meta.cinema.rayRoughSamples,12);
@@ -112,7 +120,7 @@ if(lighting){
 `);
 }
 const cfg={width,height,frames:40,warmup:8,triangles:frost?144:volume?220:solstice?868:7126};
-const comparison=glow?'proven-unlit':frost?'first-hit-and-msaa':volume?'volume-area':lighting?'lighting':traversal?'traversal':'partition';
+const comparison=projection?'projected-slab':glow?'proven-unlit':frost?'first-hit-and-msaa':volume?'volume-area':lighting?'lighting':traversal?'traversal':'partition';
 const report={...cfg,source,sourceSHA256:digest(readFileSync(file)),wasmSHA256:digest(c.wasm),
   compileAndVerifyMs,wasmBytes:c.wasm.byteLength,comparison,traversal,
   ...(frost?{samples:c.meta.cinema.rayRoughSamples,concurrent:process.env.CONCURRENT??'unspecified'}:volume?{traversalBaseline:'median',rayEnvironment:true,concurrent:process.env.CONCURRENT??'unspecified'}:traversal?{traversalBaseline:'9b058f3',rayEnvironment:false}:{}),
@@ -156,7 +164,7 @@ async function run({width,height,frames,warmup,triangles},round,verify){
   check(!wl.trap&&!wl.renderer.errors.length&&!wl.lost,'renderer error');
   const m=wl.world.metrics();
   const resources={geometryHostBytes:m.geometryHostBytes,rayCacheBytes:c.rayCacheBytes,wasmMemory:m.wasmBytes};
-  return {adapter,firstFrameMs:wl.firstFrameMs,startup,browser:navigator.userAgent,bytes:m.gpuKnownBytes,
+  return {adapter,firstFrameMs:wl.firstFrameMs,startup,...(c.raySlabs!==undefined?{slabs:c.raySlabs}:{}),browser:navigator.userAgent,bytes:m.gpuKnownBytes,
     ...(c.reusedTargetBytes!==undefined?{borrowed:c.reusedTargetBytes,targets:c.targetBytes,transient:GPUTextureUsage.TRANSIENT_ATTACHMENT??0}:{}),
     resources,jsHeapBytes:m.jsHeapBytes,results};
 }
@@ -180,6 +188,7 @@ try{
       await p.ready(45000);await p.settle();
       const r=await p.ev('('+run.toString()+')('+JSON.stringify(cfg)+','+round+','+verify+')',180000);
       assert.deepEqual(p.errors(),[]);
+      if(projection)assert.ok(policy?r.slabs>0:r.slabs===undefined);
       if(frost)assert.equal(r.borrowed,(glow?1:policy)*width*height*32);
       if(report.runs.length){
         const a=report.runs[0];

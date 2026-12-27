@@ -222,9 +222,10 @@ material Glass medium two_sided {
 每个实体用一次 `place` 或 `draw` 放置，使用三角面绕序和法线均朝外的封闭网格。放置时可用 `tint vec4(0.12,0.04,0.01,1.5)` 给上例材质指定吸收系数和折射率。不同放置可共用同一材质。开启 `rayMediumDepth` 后，可达的介质边界必须声明 `two_sided`，否则编译器报告 E0266。省略深度时沿用平板模型。主相机的介质渲染保持原样。
 
 - `rayMediumDepth` 取 1 至 8 的无单位整数字面量，要求启用 `rayMedia` 及其依赖项。它限制光线同时位于多少个实体内。穿过两层嵌套玻璃需要深度 2，依次穿过两个分离实体只需深度 1。每次透射穿越边界都占一层，同一段上两进两出都需要四个 `reflectionLayers` 名额。
-- 镜面反射光路从空气开始。进入实体时记录放置身份、折射率和消光系数，离开时恢复外层介质。每次穿越按两侧折射率求折射方向和菲涅耳权重，按相邻命中点之间的实际行程计算消光。实体边界忽略 `thickness`。普通平板仍按厚度处理。通往光源的可见度沿直线分段计算，遇到全反射时没有直透贡献。
+- 镜面反射光路默认从空气开始。进入实体时记录放置身份、折射率和消光系数，离开时恢复外层介质。每次穿越按两侧折射率求折射方向和菲涅耳权重，按相邻命中点之间的实际行程计算消光。实体边界忽略 `thickness`。普通平板仍按厚度处理。通往光源的可见度沿直线分段计算，遇到全反射时没有直透贡献。
 - 普通反射留在入射侧，挂起的透射路径保存穿越后的介质状态。全反射（TIR）只沿反射方向继续，仍处在原介质内。它占用下一反射段，重置每段层数，不消耗透明层或分光名额。没有剩余反射段时该路径终止。
-- 默认要求实体彼此分离或严格嵌套。超出深度、出射面与最近进入的实体不匹配，或身处实体内部却未再命中时，当前路径停止贡献。避免平板穿过实体边界、用多个独立放置拼接同一外壳，或将反射起点置于实体内部。
+- 默认要求实体彼此分离或严格嵌套。超出深度、出射面与最近进入的实体不匹配，或身处实体内部却未再命中时，当前路径停止贡献。避免平板穿过实体边界或用多个独立放置拼接同一外壳。
+- [镜内介质](../acceptance/07/mirror-origin.wl)使用 `rayOriginSolids:2`。它取 1 至 32 的无单位整数字面量，依赖 `rayMediumDepth`。从偏移后的镜面起点向眼睛方向一直探测到光路距离上限。所有相交的候选放置分别占一个名额，眼后、灯后、未包围起点或动态关闭边界的候选也计数。每个放置以最近的几何交点判断内外。靠近三角形边缘时，微调探针方向重试一次。按视线从远到近确定初始介质顺序，取入口的折射率和消光系数。全部粗糙样本共享初始状态。超出候选或深度预算均会阻断光路。探针不占穿越层。详见[规则和限制](ORIGIN.zh-CN.md)。
 - [交叠玻璃](../acceptance/07/mirror-overlap.wl)使用 `rayOverlap:true` 和 `rayMediumDepth:2` 至 `8`。按每条路径进入各实体的先后，最后进入且尚未退出者决定当前介质。离开暂时被覆盖的实体时，只按放置身份移除它，其他实体保持原顺序，仍消耗一个穿越层。每条反射分支与通向光源的直线各自保存介质状态。未知身份的退出仍阻断。反向穿行可能改变优先级，避免边界共面。详见[交叠规则与验证](OVERLAP.zh-CN.md)。
 
 新版本的解析画面、性能对照与当前限制见[嵌套介质和全反射实测](VOLUMES.zh-CN.md)。
@@ -286,6 +287,7 @@ material Satin medium two_sided {
 node wl.mjs run examples/periscope/main.wl
 node wl.mjs catalog reflectionLayers
 node wl.mjs catalog rayMediumDepth
+node wl.mjs catalog rayOriginSolids
 node --test tests/medium-depth.test.mjs tests/volume-identity.test.mjs
 node --test --test-concurrency=1 tests/volume-*.browser.test.mjs
 node --test tests/reflection-options.test.mjs tests/mirror-materials.test.mjs tests/ray-geometry-refit.test.mjs

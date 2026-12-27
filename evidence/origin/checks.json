@@ -1,0 +1,2127 @@
+{
+  "sources": {
+    "acceptance/07/mirror-origin.wl": "5a0558d83f46ba4a386b938d3fa96c1cb431c2e8641d82bbb43523790e1a1175",
+    "examples/gyre/main.wl": "0083f0471554f0217561a8cc29cb61a1944df1068b268277bd0a10717d189210",
+    "tests/origin-optics.browser.test.mjs": "e09cc140daa43ec5e0618f7655ebb4f37a64f0064379051316c7b79b3a939426",
+    "tests/origin-depth.browser.test.mjs": "0c78d6ce241b060c1f10f6c17ab504e8701bb6a5dd57acb9f85dc73e8793349e",
+    "tests/origin-containment.browser.test.mjs": "2f61c32680bbe45cbd192dc60fd35e20a2f88fb869196bc9cc9193cc25eff940",
+    "tests/gyre.browser.test.mjs": "bf92078b33420493d0b348a0f131881ab231c018e1b99ddbb394c470144e5cbc",
+    "tests/projection-replay.browser.test.mjs": "96026e702b41d25df337749f1984d2e2d128f36dd4727e13db521a4ef47d7760"
+  },
+  "tests": [
+    {
+      "name": "07.03 mirror origin resolves nested placements, finite budgets, re-entry and opposite exit orders",
+      "samples": [
+        {
+          "depth": 8,
+          "budget": 8,
+          "layers": 8,
+          "segments": 1,
+          "n": 2160,
+          "max": 0.004525290146292493,
+          "mean": 0.0006522690635172678,
+          "codes": 1,
+          "displayMean": 0.00005952552346320384,
+          "hdrMax": 0.00014089151731527805,
+          "hdrMean": 0.00006008553359920608,
+          "where": {
+            "x": 159,
+            "y": 89,
+            "k": 2,
+            "code": 166,
+            "q": 166,
+            "radiance": 0.3818359375,
+            "ref": 0.3819768290173153
+          }
+        },
+        {
+          "depth": 8,
+          "budget": 8,
+          "layers": 8,
+          "segments": 1,
+          "reverse": true,
+          "n": 2160,
+          "max": 0.004525290146292493,
+          "mean": 0.0006522690635172678,
+          "codes": 1,
+          "displayMean": 0.00005952552346320384,
+          "hdrMax": 0.00014089151731527805,
+          "hdrMean": 0.00006008553359920608,
+          "where": {
+            "x": 159,
+            "y": 89,
+            "k": 2,
+            "code": 166,
+            "q": 166,
+            "radiance": 0.3818359375,
+            "ref": 0.3819768290173153
+          }
+        },
+        {
+          "depth": 8,
+          "budget": 8,
+          "layers": 8,
+          "segments": 1,
+          "flip": true,
+          "n": 2160,
+          "max": 0.004525290146292493,
+          "mean": 0.0006522690635172678,
+          "codes": 1,
+          "displayMean": 0.00005952552346320384,
+          "hdrMax": 0.00014089151731527805,
+          "hdrMean": 0.00006008553359920608,
+          "where": {
+            "x": 159,
+            "y": 89,
+            "k": 2,
+            "code": 166,
+            "q": 166,
+            "radiance": 0.3818359375,
+            "ref": 0.3819768290173153
+          }
+        },
+        {
+          "depth": 8,
+          "budget": 8,
+          "layers": 8,
+          "segments": 1,
+          "targetZ": 0.04,
+          "gain": 100,
+          "n": 2160,
+          "max": 0.003772578589169351,
+          "mean": 0.0019061324944330566,
+          "codes": 1,
+          "displayMean": 0.00006143985226366156,
+          "hdrMax": 0.00018803945192502614,
+          "hdrMean": 0.00006841519797584648,
+          "where": {
+            "x": 159,
+            "y": 89,
+            "k": 1,
+            "code": 143,
+            "q": 143,
+            "radiance": 0.2763671875,
+            "ref": 0.276555226951925
+          }
+        },
+        {
+          "depth": 8,
+          "budget": 8,
+          "layers": 8,
+          "segments": 1,
+          "targetZ": 2.5,
+          "n": 2160,
+          "max": 0.00578014988150688,
+          "mean": 0.0014739601510099511,
+          "codes": 1,
+          "displayMean": 0.00013086737975575677,
+          "hdrMax": 0.00019149169538712485,
+          "hdrMean": 0.00010740447345556276,
+          "where": {
+            "x": 159,
+            "y": 89,
+            "k": 2,
+            "code": 226,
+            "q": 226,
+            "radiance": 0.76220703125,
+            "ref": 0.7623985229453871
+          }
+        },
+        {
+          "depth": 8,
+          "budget": 8,
+          "layers": 8,
+          "segments": 1,
+          "targetZ": 4.25,
+          "gain": 2,
+          "n": 2160,
+          "max": 0.005027135873757527,
+          "mean": 0.0005286364496851746,
+          "codes": 1,
+          "displayMean": 0.000039352582413440065,
+          "hdrMax": 0.00011704490222963493,
+          "hdrMean": 0.0000374419044707037,
+          "where": {
+            "x": 159,
+            "y": 89,
+            "k": 2,
+            "code": 171,
+            "q": 171,
+            "radiance": 0.407470703125,
+            "ref": 0.40758774802722963
+          }
+        },
+        {
+          "depth": 8,
+          "budget": 8,
+          "layers": 8,
+          "segments": 1,
+          "filled": 0,
+          "spare": 8,
+          "n": 2160,
+          "max": 0.006269353374266373,
+          "mean": 0.0015459158985252058,
+          "codes": 1,
+          "displayMean": 0.00020124102767495055,
+          "hdrMax": 0.0003515625000000133,
+          "hdrMean": 0.0001953125000000074,
+          "where": {
+            "x": 142,
+            "y": 80,
+            "k": 2,
+            "code": 242,
+            "q": 243,
+            "radiance": 0.8896484375,
+            "ref": 0.89
+          }
+        },
+        {
+          "depth": 8,
+          "budget": 8,
+          "layers": 8,
+          "segments": 1,
+          "filled": 7,
+          "spare": 1,
+          "n": 2160,
+          "max": 0.0032180363742841944,
+          "mean": 0.0011776800980863728,
+          "codes": 1,
+          "displayMean": 0.000052418707203943646,
+          "hdrMax": 0.00015330026429505317,
+          "hdrMean": 0.000052453408993696306,
+          "where": {
+            "x": 159,
+            "y": 89,
+            "k": 2,
+            "code": 169,
+            "q": 169,
+            "radiance": 0.398681640625,
+            "ref": 0.39883494088929505
+          }
+        },
+        {
+          "depth": 8,
+          "budget": 8,
+          "layers": 8,
+          "segments": 1,
+          "spare": 1,
+          "targetZ": 2.5,
+          "n": 2160,
+          "max": 0,
+          "mean": 0,
+          "codes": 0,
+          "displayMean": 0,
+          "hdrMax": 0,
+          "hdrMean": 0
+        },
+        {
+          "depth": 8,
+          "budget": 9,
+          "layers": 8,
+          "segments": 1,
+          "spare": 1,
+          "n": 2160,
+          "max": 0.004525290146292493,
+          "mean": 0.0006522690635172678,
+          "codes": 1,
+          "displayMean": 0.00005952552346320384,
+          "hdrMax": 0.00014089151731527805,
+          "hdrMean": 0.00006008553359920608,
+          "where": {
+            "x": 159,
+            "y": 89,
+            "k": 2,
+            "code": 166,
+            "q": 166,
+            "radiance": 0.3818359375,
+            "ref": 0.3819768290173153
+          }
+        },
+        {
+          "depth": 8,
+          "budget": 32,
+          "layers": 8,
+          "segments": 1,
+          "spare": 24,
+          "n": 2160,
+          "max": 0.004525290146292493,
+          "mean": 0.0006522690635172678,
+          "codes": 1,
+          "displayMean": 0.00005952552346320384,
+          "hdrMax": 0.00014089151731527805,
+          "hdrMean": 0.00006008553359920608,
+          "where": {
+            "x": 159,
+            "y": 89,
+            "k": 2,
+            "code": 166,
+            "q": 166,
+            "radiance": 0.3818359375,
+            "ref": 0.3819768290173153
+          }
+        },
+        {
+          "depth": 8,
+          "budget": 32,
+          "layers": 8,
+          "segments": 1,
+          "spare": 25,
+          "n": 2160,
+          "max": 0,
+          "mean": 0,
+          "codes": 0,
+          "displayMean": 0,
+          "hdrMax": 0,
+          "hdrMean": 0
+        },
+        {
+          "depth": 8,
+          "budget": 32,
+          "layers": 8,
+          "segments": 1,
+          "reverse": true,
+          "flip": true,
+          "spare": 24,
+          "n": 2160,
+          "max": 0.004525290146292493,
+          "mean": 0.0006522690635172678,
+          "codes": 1,
+          "displayMean": 0.00005952552346320384,
+          "hdrMax": 0.00014089151731527805,
+          "hdrMean": 0.00006008553359920608,
+          "where": {
+            "x": 159,
+            "y": 89,
+            "k": 2,
+            "code": 166,
+            "q": 166,
+            "radiance": 0.3818359375,
+            "ref": 0.3819768290173153
+          }
+        },
+        {
+          "depth": 7,
+          "budget": 8,
+          "layers": 8,
+          "segments": 1,
+          "targetZ": 2.5,
+          "n": 2160,
+          "max": 0,
+          "mean": 0,
+          "codes": 0,
+          "displayMean": 0,
+          "hdrMax": 0,
+          "hdrMean": 0
+        },
+        {
+          "depth": 7,
+          "budget": 8,
+          "layers": 8,
+          "segments": 1,
+          "filled": 7,
+          "n": 2160,
+          "max": 0.0032180363742841944,
+          "mean": 0.0011776800980863728,
+          "codes": 1,
+          "displayMean": 0.000052418707203943646,
+          "hdrMax": 0.00015330026429505317,
+          "hdrMean": 0.000052453408993696306,
+          "where": {
+            "x": 159,
+            "y": 89,
+            "k": 2,
+            "code": 169,
+            "q": 169,
+            "radiance": 0.398681640625,
+            "ref": 0.39883494088929505
+          }
+        },
+        {
+          "depth": 8,
+          "budget": 8,
+          "layers": 7,
+          "segments": 1,
+          "n": 2160,
+          "max": 0,
+          "mean": 0,
+          "codes": 0,
+          "displayMean": 0,
+          "hdrMax": 0,
+          "hdrMean": 0
+        },
+        {
+          "depth": 8,
+          "budget": 8,
+          "layers": 7,
+          "segments": 1,
+          "targetZ": 2.5,
+          "n": 2160,
+          "max": 0.00578014988150688,
+          "mean": 0.0014739601510099511,
+          "codes": 1,
+          "displayMean": 0.00013086737975575677,
+          "hdrMax": 0.00019149169538712485,
+          "hdrMean": 0.00010740447345556276,
+          "where": {
+            "x": 159,
+            "y": 89,
+            "k": 2,
+            "code": 226,
+            "q": 226,
+            "radiance": 0.76220703125,
+            "ref": 0.7623985229453871
+          }
+        },
+        {
+          "depth": 8,
+          "budget": 8,
+          "layers": 8,
+          "segments": 2,
+          "branches": 1,
+          "reverse": true,
+          "flip": true,
+          "n": 2160,
+          "max": 0.004525290146292493,
+          "mean": 0.0008315545589658663,
+          "codes": 1,
+          "displayMean": 0.00007363905757225369,
+          "hdrMax": 0.00014089151731527805,
+          "hdrMean": 0.00007272836736526237,
+          "where": {
+            "x": 159,
+            "y": 89,
+            "k": 2,
+            "code": 166,
+            "q": 166,
+            "radiance": 0.3818359375,
+            "ref": 0.3819768290173153
+          }
+        },
+        {
+          "depth": 8,
+          "budget": 8,
+          "layers": 8,
+          "segments": 2,
+          "branches": 2,
+          "reverse": true,
+          "flip": true,
+          "n": 2160,
+          "max": 0.004525290146292493,
+          "mean": 0.0010401767508638068,
+          "codes": 1,
+          "displayMean": 0.00007051974106969867,
+          "hdrMax": 0.00014089151731527805,
+          "hdrMean": 0.00007128458882081495,
+          "where": {
+            "x": 159,
+            "y": 89,
+            "k": 2,
+            "code": 166,
+            "q": 166,
+            "radiance": 0.3818359375,
+            "ref": 0.3819768290173153
+          }
+        },
+        {
+          "depth": 8,
+          "budget": 8,
+          "layers": 8,
+          "segments": 4,
+          "branches": 6,
+          "reverse": true,
+          "flip": true,
+          "n": 2160,
+          "max": 0.0028606103990297393,
+          "mean": 0.0016296203401651086,
+          "codes": 1,
+          "displayMean": 0.00007168863893544799,
+          "hdrMax": 0.00015341870655982692,
+          "hdrMean": 0.00006907698474254022,
+          "where": {
+            "x": 159,
+            "y": 89,
+            "k": 2,
+            "code": 166,
+            "q": 166,
+            "radiance": 0.384033203125,
+            "ref": 0.3841866218315598
+          }
+        },
+        {
+          "depth": 2,
+          "budget": 2,
+          "layers": 2,
+          "segments": 1,
+          "tilt": true,
+          "overlap": true,
+          "filled": 2,
+          "n": 2160,
+          "max": 0.006527161916649371,
+          "mean": 0.0012038813043017045,
+          "codes": 1,
+          "displayMean": 0.00010762713961415515,
+          "hdrMax": 0.0004851718458837029,
+          "hdrMean": 0.00011298017379199455,
+          "where": {
+            "x": 151,
+            "y": 81,
+            "k": 2,
+            "code": 204,
+            "q": 205,
+            "radiance": 0.60986328125,
+            "ref": 0.6103484530958837
+          }
+        },
+        {
+          "depth": 2,
+          "budget": 2,
+          "layers": 2,
+          "segments": 1,
+          "tilt": true,
+          "overlap": true,
+          "filled": 2,
+          "reverse": true,
+          "flip": true,
+          "n": 2160,
+          "max": 0.006527161916649371,
+          "mean": 0.0012038813043017045,
+          "codes": 1,
+          "displayMean": 0.00010762713961415515,
+          "hdrMax": 0.0004851718458837029,
+          "hdrMean": 0.00011298017379199455,
+          "where": {
+            "x": 151,
+            "y": 81,
+            "k": 2,
+            "code": 204,
+            "q": 205,
+            "radiance": 0.60986328125,
+            "ref": 0.6103484530958837
+          }
+        },
+        {
+          "depth": 2,
+          "budget": 2,
+          "layers": 2,
+          "segments": 1,
+          "tilt": true,
+          "filled": 2,
+          "n": 2160,
+          "max": 0,
+          "mean": 0,
+          "codes": 0,
+          "displayMean": 0,
+          "hdrMax": 0,
+          "hdrMean": 0
+        }
+      ]
+    },
+    {
+      "name": "07.03 internal mirror returns the actual inclined exit and attenuates an enclosed emitter",
+      "samples": [
+        {
+          "opts": {},
+          "block": false,
+          "n": 12480,
+          "max": 0.006813371408050828,
+          "mean": 0.001733740372458152,
+          "codes": 1,
+          "displayMean": 0.00016272094286649616,
+          "hdrMax": 0.00048800096074963495,
+          "hdrMean": 0.00015258564182698037,
+          "where": {
+            "x": 178,
+            "y": 73,
+            "k": 2,
+            "code": 204,
+            "q": 204,
+            "radiance": 0.60205078125,
+            "ref": 0.6025387822107496
+          }
+        },
+        {
+          "opts": {
+            "indices": [
+              1.03,
+              1.85
+            ]
+          },
+          "block": false,
+          "n": 12480,
+          "max": 0.006499282196303802,
+          "mean": 0.001518141397705124,
+          "codes": 1,
+          "displayMean": 0.00013028173853996922,
+          "hdrMax": 0.00048794838464649715,
+          "hdrMean": 0.0001244221176754194,
+          "where": {
+            "x": 161,
+            "y": 77,
+            "k": 2,
+            "code": 196,
+            "q": 196,
+            "radiance": 0.5546875,
+            "ref": 0.5551754483846465
+          }
+        },
+        {
+          "opts": {
+            "indices": [
+              1.42,
+              1.06
+            ]
+          },
+          "block": false,
+          "n": 12480,
+          "max": 0.006600054980607006,
+          "mean": 0.0016397653144384094,
+          "codes": 1,
+          "displayMean": 0.00014047552082557525,
+          "hdrMax": 0.0004881812168342492,
+          "hdrMean": 0.00014952004754862898,
+          "where": {
+            "x": 148,
+            "y": 91,
+            "k": 0,
+            "code": 189,
+            "q": 189,
+            "radiance": 0.509765625,
+            "ref": 0.5102538062168342
+          }
+        },
+        {
+          "opts": {
+            "indices": [
+              1,
+              1
+            ]
+          },
+          "block": false,
+          "n": 12480,
+          "max": 0.006863497414311581,
+          "mean": 0.0017555173411789473,
+          "codes": 1,
+          "displayMean": 0.00016250236220859184,
+          "hdrMax": 0.00048795809138912905,
+          "hdrMean": 0.00015698335778640047,
+          "where": {
+            "x": 192,
+            "y": 75,
+            "k": 2,
+            "code": 201,
+            "q": 201,
+            "radiance": 0.5849609375,
+            "ref": 0.5854488955913891
+          }
+        },
+        {
+          "opts": {
+            "shellDye": [
+              0.022,
+              0.187,
+              0.023
+            ]
+          },
+          "block": false,
+          "n": 12480,
+          "max": 0.007357611503021166,
+          "mean": 0.0017487261770397573,
+          "codes": 1,
+          "displayMean": 0.00015663658195561313,
+          "hdrMax": 0.0004881378941549164,
+          "hdrMean": 0.0001488217396627677,
+          "where": {
+            "x": 172,
+            "y": 91,
+            "k": 0,
+            "code": 205,
+            "q": 205,
+            "radiance": 0.609375,
+            "ref": 0.6098631378941549
+          }
+        },
+        {
+          "opts": {
+            "coreDye": [
+              0.179,
+              0.01,
+              0.111
+            ]
+          },
+          "block": false,
+          "n": 12480,
+          "max": 0.007813844185127428,
+          "mean": 0.0016353964152363886,
+          "codes": 1,
+          "displayMean": 0.0001317515286119361,
+          "hdrMax": 0.0004883844174357055,
+          "hdrMean": 0.0001171199766961988,
+          "where": {
+            "x": 177,
+            "y": 85,
+            "k": 1,
+            "code": 198,
+            "q": 198,
+            "radiance": 0.5615234375,
+            "ref": 0.5620118219174357
+          }
+        },
+        {
+          "opts": {
+            "angle": 0.08
+          },
+          "block": false,
+          "n": 12480,
+          "max": 0.006716994139939425,
+          "mean": 0.0017131888155028775,
+          "codes": 1,
+          "displayMean": 0.00014384702808396,
+          "hdrMax": 0.0004882726691500805,
+          "hdrMean": 0.00015292301262285297,
+          "where": {
+            "x": 127,
+            "y": 97,
+            "k": 2,
+            "code": 192,
+            "q": 192,
+            "radiance": 0.52587890625,
+            "ref": 0.5263671789191501
+          }
+        },
+        {
+          "opts": {},
+          "block": false,
+          "n": 12480,
+          "max": 0.006813371408050828,
+          "mean": 0.001733740372458152,
+          "codes": 1,
+          "displayMean": 0.00016272094286649616,
+          "hdrMax": 0.00048800096074963495,
+          "hdrMean": 0.00015258564182698037,
+          "where": {
+            "x": 178,
+            "y": 73,
+            "k": 2,
+            "code": 204,
+            "q": 204,
+            "radiance": 0.60205078125,
+            "ref": 0.6025387822107496
+          }
+        },
+        {
+          "opts": {
+            "angle": 0.18
+          },
+          "block": false,
+          "n": 12480,
+          "max": 0.006784565457826797,
+          "mean": 0.0017286140958533826,
+          "codes": 1,
+          "displayMean": 0.0001553120713916168,
+          "hdrMax": 0.0004882139208531866,
+          "hdrMean": 0.00015517820256469224,
+          "where": {
+            "x": 168,
+            "y": 97,
+            "k": 0,
+            "code": 192,
+            "q": 192,
+            "radiance": 0.52880859375,
+            "ref": 0.5292968076708532
+          }
+        },
+        {
+          "opts": {},
+          "block": false,
+          "n": 12480,
+          "max": 0.006813371408050828,
+          "mean": 0.001733740372458152,
+          "codes": 1,
+          "displayMean": 0.00016272094286649616,
+          "hdrMax": 0.00048800096074963495,
+          "hdrMean": 0.00015258564182698037,
+          "where": {
+            "x": 178,
+            "y": 73,
+            "k": 2,
+            "code": 204,
+            "q": 204,
+            "radiance": 0.60205078125,
+            "ref": 0.6025387822107496
+          }
+        },
+        {
+          "opts": {
+            "close": true
+          },
+          "block": false,
+          "n": 12480,
+          "max": 0.007866244127136657,
+          "mean": 0.0025197253183504536,
+          "codes": 1,
+          "displayMean": 0.00020649438614345363,
+          "hdrMax": 0.0004881827309534126,
+          "hdrMean": 0.0002036631303302224,
+          "where": {
+            "x": 124,
+            "y": 66,
+            "k": 2,
+            "code": 227,
+            "q": 227,
+            "radiance": 0.76904296875,
+            "ref": 0.7695311514809534
+          }
+        },
+        {
+          "opts": {
+            "close": true,
+            "clear": true
+          },
+          "block": false,
+          "n": 12480,
+          "max": 0.008427834144108637,
+          "mean": 0.0028823800176502354,
+          "codes": 1,
+          "displayMean": 0.00023737121588853863,
+          "hdrMax": 0.0004878793504408119,
+          "hdrMean": 0.00022312738463432154,
+          "where": {
+            "x": 182,
+            "y": 86,
+            "k": 1,
+            "code": 193,
+            "q": 193,
+            "radiance": 0.533203125,
+            "ref": 0.5336910043504408
+          }
+        },
+        {
+          "opts": {
+            "close": true
+          },
+          "block": false,
+          "n": 12480,
+          "max": 0.007866244127136657,
+          "mean": 0.0025197253183504536,
+          "codes": 1,
+          "displayMean": 0.00020649438614345363,
+          "hdrMax": 0.0004881827309534126,
+          "hdrMean": 0.0002036631303302224,
+          "where": {
+            "x": 124,
+            "y": 66,
+            "k": 2,
+            "code": 227,
+            "q": 227,
+            "radiance": 0.76904296875,
+            "ref": 0.7695311514809534
+          }
+        },
+        {
+          "opts": {
+            "inner": false,
+            "close": true
+          },
+          "block": false,
+          "n": 12480,
+          "max": 0.007445907939899077,
+          "mean": 0.002545879948242479,
+          "codes": 1,
+          "displayMean": 0.0002184834937687294,
+          "hdrMax": 0.0004880592815564855,
+          "hdrMean": 0.0002228551237333837,
+          "where": {
+            "x": 175,
+            "y": 78,
+            "k": 1,
+            "code": 204,
+            "q": 205,
+            "radiance": 0.60693359375,
+            "ref": 0.6074216530315565
+          }
+        },
+        {
+          "opts": {
+            "inner": false
+          },
+          "block": false,
+          "n": 12480,
+          "max": 0.0072645341219717,
+          "mean": 0.0017737786062062976,
+          "codes": 1,
+          "displayMean": 0.00016665041496101622,
+          "hdrMax": 0.0004882338532199437,
+          "hdrMean": 0.00015977583322244617,
+          "where": {
+            "x": 185,
+            "y": 81,
+            "k": 2,
+            "code": 209,
+            "q": 209,
+            "radiance": 0.630859375,
+            "ref": 0.6313476088532199
+          }
+        },
+        {
+          "opts": {
+            "inner": false,
+            "outer": false
+          },
+          "block": false,
+          "n": 12480,
+          "max": 0.008340149231798932,
+          "mean": 0.0022679593122036626,
+          "codes": 1,
+          "displayMean": 0.00019748664166597662,
+          "hdrMax": 0.00048815219933762144,
+          "hdrMean": 0.00018937961096300162,
+          "where": {
+            "x": 197,
+            "y": 71,
+            "k": 1,
+            "code": 235,
+            "q": 235,
+            "radiance": 0.83349609375,
+            "ref": 0.8339842459493376
+          }
+        },
+        {
+          "opts": {
+            "outer": false
+          },
+          "block": false,
+          "n": 12480,
+          "max": 0.007751527246756318,
+          "mean": 0.001816093852157211,
+          "codes": 1,
+          "displayMean": 0.00016232735806248852,
+          "hdrMax": 0.0004881050751297522,
+          "hdrMean": 0.0001663268974173661,
+          "where": {
+            "x": 193,
+            "y": 88,
+            "k": 2,
+            "code": 215,
+            "q": 215,
+            "radiance": 0.67529296875,
+            "ref": 0.6757810738251298
+          }
+        },
+        {
+          "opts": {
+            "outer": false,
+            "clear": true
+          },
+          "block": false,
+          "n": 12480,
+          "max": 0.008414966919287448,
+          "mean": 0.002059257948038449,
+          "codes": 1,
+          "displayMean": 0.00018557845744584278,
+          "hdrMax": 0.0004881352314233256,
+          "hdrMean": 0.00019105178824797294,
+          "where": {
+            "x": 131,
+            "y": 74,
+            "k": 2,
+            "code": 194,
+            "q": 194,
+            "radiance": 0.53662109375,
+            "ref": 0.5371092289814233
+          }
+        },
+        {
+          "opts": {},
+          "block": false,
+          "n": 12480,
+          "max": 0.006813371408050828,
+          "mean": 0.001733740372458152,
+          "codes": 1,
+          "displayMean": 0.00016272094286649616,
+          "hdrMax": 0.00048800096074963495,
+          "hdrMean": 0.00015258564182698037,
+          "where": {
+            "x": 178,
+            "y": 73,
+            "k": 2,
+            "code": 204,
+            "q": 204,
+            "radiance": 0.60205078125,
+            "ref": 0.6025387822107496
+          }
+        }
+      ]
+    },
+    {
+      "name": "07.03 internal classification and reflection layers are independent; probes ignore opaque hits",
+      "samples": [
+        {
+          "opts": {
+            "from": "rayOriginSolids:2,",
+            "to": "",
+            "close": false
+          },
+          "block": true,
+          "n": 12480,
+          "max": 0,
+          "mean": 0,
+          "codes": 0,
+          "displayMean": 0,
+          "hdrMax": 0,
+          "hdrMean": 0
+        },
+        {
+          "opts": {
+            "from": "rayOriginSolids:2",
+            "to": "rayOriginSolids:1",
+            "close": true
+          },
+          "block": true,
+          "n": 12480,
+          "max": 0,
+          "mean": 0,
+          "codes": 0,
+          "displayMean": 0,
+          "hdrMax": 0,
+          "hdrMean": 0
+        },
+        {
+          "opts": {
+            "from": "rayMediumDepth:2",
+            "to": "rayMediumDepth:1",
+            "close": true
+          },
+          "block": true,
+          "n": 12480,
+          "max": 0,
+          "mean": 0,
+          "codes": 0,
+          "displayMean": 0,
+          "hdrMax": 0,
+          "hdrMean": 0
+        },
+        {
+          "opts": {
+            "from": "reflectionLayers:2",
+            "to": "reflectionLayers:1",
+            "close": false
+          },
+          "block": true,
+          "n": 12480,
+          "max": 0,
+          "mean": 0,
+          "codes": 0,
+          "displayMean": 0,
+          "hdrMax": 0,
+          "hdrMean": 0
+        },
+        {
+          "opts": {
+            "from": "reflectionLayers:2",
+            "to": "reflectionLayers:1",
+            "close": true
+          },
+          "block": false,
+          "n": 12480,
+          "max": 0.007866244127136657,
+          "mean": 0.0025197253183504536,
+          "codes": 1,
+          "displayMean": 0.00020649438614345363,
+          "hdrMax": 0.0004881827309534126,
+          "hdrMean": 0.0002036631303302224,
+          "where": {
+            "x": 124,
+            "y": 66,
+            "k": 2,
+            "code": 227,
+            "q": 227,
+            "radiance": 0.76904296875,
+            "ref": 0.7695311514809534
+          }
+        },
+        {
+          "opts": {
+            "from": "rayOriginSolids:2",
+            "to": "rayOriginSolids:32,rayRoughSamples:6",
+            "close": false
+          },
+          "block": false,
+          "n": 12480,
+          "max": 0.006813371408050828,
+          "mean": 0.001733740372458152,
+          "codes": 1,
+          "displayMean": 0.00016272094286649616,
+          "hdrMax": 0.00048800096074963495,
+          "hdrMean": 0.00015258564182698037,
+          "where": {
+            "x": 178,
+            "y": 73,
+            "k": 2,
+            "code": 204,
+            "q": 204,
+            "radiance": 0.60205078125,
+            "ref": 0.6025387822107496
+          }
+        },
+        {
+          "opts": {
+            "from": "vec3(5.4,4.0,4.0)",
+            "to": "vec3(5.4,4.0,-4.0)",
+            "close": false
+          },
+          "block": false,
+          "n": 12480,
+          "max": 0.006813371408050828,
+          "mean": 0.001733740372458152,
+          "codes": 1,
+          "displayMean": 0.00016272094286649616,
+          "hdrMax": 0.00048800096074963495,
+          "hdrMean": 0.00015258564182698037,
+          "where": {
+            "x": 178,
+            "y": 73,
+            "k": 2,
+            "code": 204,
+            "q": 204,
+            "radiance": 0.60205078125,
+            "ref": 0.6025387822107496
+          }
+        }
+      ]
+    },
+    {
+      "name": "07.03 nearest component wins independently of face order and characterizes material behind an emitter",
+      "samples": [
+        {
+          "opts": {
+            "contains": true
+          },
+          "occupied": true,
+          "n": 7920,
+          "max": 0.004489259169701887,
+          "mean": 0.00247352461095778,
+          "codes": 1,
+          "displayMean": 0.0001874930631047531,
+          "hdrMax": 0.0004882517115454288,
+          "hdrMean": 0.00018264711137327283,
+          "where": {
+            "x": 150,
+            "y": 75,
+            "k": 0,
+            "code": 211,
+            "q": 211,
+            "radiance": 0.6484375,
+            "ref": 0.6489257517115454
+          }
+        },
+        {
+          "opts": {
+            "contains": true,
+            "reverse": true
+          },
+          "occupied": true,
+          "n": 7920,
+          "max": 0.004489259169701887,
+          "mean": 0.00247352461095778,
+          "codes": 1,
+          "displayMean": 0.0001874930631047531,
+          "hdrMax": 0.0004882517115454288,
+          "hdrMean": 0.00018264711137327283,
+          "where": {
+            "x": 150,
+            "y": 75,
+            "k": 0,
+            "code": 211,
+            "q": 211,
+            "radiance": 0.6484375,
+            "ref": 0.6489257517115454
+          }
+        },
+        {
+          "opts": {
+            "contains": false
+          },
+          "occupied": false,
+          "n": 7920,
+          "max": 0.005693500506480764,
+          "mean": 0.0022687700744420903,
+          "codes": 1,
+          "displayMean": 0.0002220627933002256,
+          "hdrMax": 0.00046875000000001776,
+          "hdrMean": 0.00022460937500001256,
+          "where": {
+            "x": 130,
+            "y": 68,
+            "k": 1,
+            "code": 191,
+            "q": 191,
+            "radiance": 0.51953125,
+            "ref": 0.52
+          }
+        },
+        {
+          "opts": {
+            "contains": false,
+            "reverse": true
+          },
+          "occupied": false,
+          "n": 7920,
+          "max": 0.005693500506480764,
+          "mean": 0.0022687700744420903,
+          "codes": 1,
+          "displayMean": 0.0002220627933002256,
+          "hdrMax": 0.00046875000000001776,
+          "hdrMean": 0.00022460937500001256,
+          "where": {
+            "x": 130,
+            "y": 68,
+            "k": 1,
+            "code": 191,
+            "q": 191,
+            "radiance": 0.51953125,
+            "ref": 0.52
+          }
+        },
+        {
+          "opts": {
+            "contains": true,
+            "solid": false
+          },
+          "occupied": false,
+          "n": 7920,
+          "max": 0.005693500506480764,
+          "mean": 0.0022687700744420903,
+          "codes": 1,
+          "displayMean": 0.0002220627933002256,
+          "hdrMax": 0.00046875000000001776,
+          "hdrMean": 0.00022460937500001256,
+          "where": {
+            "x": 130,
+            "y": 68,
+            "k": 1,
+            "code": 191,
+            "q": 191,
+            "radiance": 0.51953125,
+            "ref": 0.52
+          }
+        },
+        {
+          "opts": {
+            "contains": false,
+            "solid": false,
+            "rough": true
+          },
+          "occupied": false,
+          "n": 7920,
+          "max": 0.005693500506480764,
+          "mean": 0.0022687700744420903,
+          "codes": 1,
+          "displayMean": 0.0002220627933002256,
+          "hdrMax": 0.00046875000000001776,
+          "hdrMean": 0.00022460937500001256,
+          "where": {
+            "x": 130,
+            "y": 68,
+            "k": 1,
+            "code": 191,
+            "q": 191,
+            "radiance": 0.51953125,
+            "ref": 0.52
+          }
+        },
+        {
+          "opts": {
+            "contains": true,
+            "rough": true,
+            "gradient": true
+          },
+          "occupied": true,
+          "n": 7920,
+          "max": 0.004489259169701887,
+          "mean": 0.00247352461095778,
+          "codes": 1,
+          "displayMean": 0.0001874930631047531,
+          "hdrMax": 0.0004882517115454288,
+          "hdrMean": 0.00018264711137327283,
+          "where": {
+            "x": 150,
+            "y": 75,
+            "k": 0,
+            "code": 211,
+            "q": 211,
+            "radiance": 0.6484375,
+            "ref": 0.6489257517115454
+          }
+        },
+        {
+          "opts": {
+            "contains": true,
+            "gradient": true,
+            "reverse": true
+          },
+          "occupied": true,
+          "n": 7920,
+          "max": 0.004489259169701887,
+          "mean": 0.00247352461095778,
+          "codes": 1,
+          "displayMean": 0.0001874930631047531,
+          "hdrMax": 0.0004882517115454288,
+          "hdrMean": 0.00018264711137327283,
+          "where": {
+            "x": 150,
+            "y": 75,
+            "k": 0,
+            "code": 211,
+            "q": 211,
+            "radiance": 0.6484375,
+            "ref": 0.6489257517115454
+          }
+        }
+      ]
+    },
+    {
+      "name": "07.03 a probe grazing a silhouette behind the eye does not start in glass",
+      "samples": [
+        {
+          "swap": false,
+          "n": 2700,
+          "max": 0.005693500506480764,
+          "mean": 0.0022700101829578067,
+          "codes": 1,
+          "displayMean": 0.00023124914013800498,
+          "hdrMax": 0.00046875000000001776,
+          "hdrMean": 0.00022460937500000248,
+          "where": {
+            "x": 166,
+            "y": 54,
+            "k": 1,
+            "code": 190,
+            "q": 190,
+            "radiance": 0.51953125,
+            "ref": 0.52
+          }
+        },
+        {
+          "swap": true,
+          "n": 2700,
+          "max": 0.005693500506480764,
+          "mean": 0.0022700101829578067,
+          "codes": 1,
+          "displayMean": 0.00023124914013800498,
+          "hdrMax": 0.00046875000000001776,
+          "hdrMean": 0.00022460937500000248,
+          "where": {
+            "x": 166,
+            "y": 54,
+            "k": 1,
+            "code": 190,
+            "q": 190,
+            "radiance": 0.51953125,
+            "ref": 0.52
+          }
+        }
+      ]
+    },
+    {
+      "name": "07.03 dynamically disabled boundaries occupy the static candidate budget",
+      "samples": [
+        {
+          "capacity": 1,
+          "n": 7920,
+          "max": 0,
+          "mean": 0,
+          "codes": 0,
+          "displayMean": 0,
+          "hdrMax": 0,
+          "hdrMean": 0
+        },
+        {
+          "capacity": 2,
+          "n": 7920,
+          "max": 0.005693500506480764,
+          "mean": 0.0022687700744420903,
+          "codes": 1,
+          "displayMean": 0.0002220627933002256,
+          "hdrMax": 0.00046875000000001776,
+          "hdrMean": 0.00022460937500001256,
+          "where": {
+            "x": 130,
+            "y": 68,
+            "k": 1,
+            "code": 191,
+            "q": 191,
+            "radiance": 0.51953125,
+            "ref": 0.52
+          }
+        }
+      ]
+    },
+    {
+      "name": "Gyre: nested glass, rotation, index, playback and overlay return to identical states",
+      "samples": [
+        {
+          "initial": {
+            "frame": "71579d25df697233c4b11dced48de35e516b695e61cc81a5a9352f6788426805",
+            "screen": "ba72e803e300eb5edb0eabf42dafe407847ff18c85cd6a5c1e1ebe0d588b2e1e",
+            "faces": 3900,
+            "number": 1.4199999570846558,
+            "clock": 0,
+            "index": 0
+          },
+          "states": {
+            "Digit1": {
+              "frame": "d41f2be7fe89ebff82923ae7b86b469e140442628303aa7887982ffcecbcd6a3",
+              "screen": "dcd3c3a30360264f083248a38f5f8391fcd30dd3674bfe938d0a6d16863d04a0",
+              "faces": 3888,
+              "number": 1.4199999570846558,
+              "clock": 0,
+              "index": 0
+            },
+            "Digit2": {
+              "frame": "88be29c5bf56d553a34e493eb29ed7ebc19bf860611a399393bd609fb4bac1a4",
+              "screen": "c311a005588cfc038da063a4e328f8bc1068c3657a211c0e7c5c138b98c28443",
+              "faces": 3888,
+              "number": 1.4199999570846558,
+              "clock": 0,
+              "index": 0
+            },
+            "ArrowLeft": {
+              "frame": "34238e2032f60338bae8e1c7612b01e81fb87efefe93173995c60baeb44f8819",
+              "screen": "b2e68ceb9fec66d09f1e1b8993ebe649ab2a9ea8047fa07e5e5ca969d2d86b6f",
+              "faces": 3900,
+              "number": 1.3899999856948853,
+              "clock": 0,
+              "index": 0
+            },
+            "ArrowRight": {
+              "frame": "f145d8fbcaaef9ca27716484f02b993646a22039d51434f1f14ccc789d858254",
+              "screen": "49e1552a3d7c7cc93a547f29458b87ed38d1a4eabd7767463ec46b81cdf1faeb",
+              "faces": 3900,
+              "number": 1.4499999284744263,
+              "clock": 0,
+              "index": 0
+            },
+            "slider": {
+              "frame": "273a65bfc8e06f2d31f203ec120708033a0b760fc4e6bb87d0c0befb6867aaed",
+              "screen": "f48f3101d40cb91409602905fbcf1a09c45415aef5d2287ff828e0d9530c961c",
+              "faces": 3900,
+              "number": 1.69735848903656,
+              "clock": 0,
+              "index": 0
+            },
+            "wheel": {
+              "frame": "58d1535a3b723a0faa0b3839df90dfebd6c0e9e2e093692146a6e5e64fb3c84b",
+              "screen": "83b141bfe33b138c59ca79e62b95f4db5d54ed23f7cde944477d86becf3127bf",
+              "faces": 3900,
+              "number": 1.4620000123977661,
+              "clock": 0,
+              "index": 0
+            },
+            "rotate": {
+              "frame": "e397a2bab90fcf500b0ca9fd6130405396de5e0afa635dec3101707b2a018228",
+              "screen": "14b97a5d8b47411321c014ccc0936bc1589eb171d77cce758d7640658f539e16",
+              "faces": 3900,
+              "number": 1.4199999570846558,
+              "clock": 0,
+              "index": 0
+            },
+            "KeyH": {
+              "frame": "71579d25df697233c4b11dced48de35e516b695e61cc81a5a9352f6788426805",
+              "screen": "71579d25df697233c4b11dced48de35e516b695e61cc81a5a9352f6788426805",
+              "faces": 3900,
+              "number": 1.4199999570846558,
+              "clock": 0,
+              "index": 0
+            },
+            "run": {
+              "frame": "e772b0d554df6161d057bf3c964124f051a4c9a292f13e1981e8e60c647c2add",
+              "screen": "20d5d469dd0405df87889092e322e448557df7303418295b8a07a17cd6175cb2",
+              "faces": 3900,
+              "number": 1.4199999570846558,
+              "clock": 1.1999995708465576,
+              "index": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "07.03 projected BVH slabs preserve full output and linear HDR through motion and optical controls",
+      "samples": [
+        {
+          "label": "veil",
+          "width": 640,
+          "height": 360,
+          "samples": 12,
+          "source": "f46668030b0f3711b35d7a15740d4703e3aa0a1915f70a28cae84b931574a70b",
+          "wasm": "92a1af685f181f8ab9bb4ddb9b48ef79c194be8d85f70d08dbfc365a567c2b31",
+          "adapter": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "description": "",
+            "fallback": false
+          },
+          "distinct": 17,
+          "frames": [
+            {
+              "action": 1,
+              "slabs": 70,
+              "rgba": "3207a3d31229289afba164f75c662e33b0d349a7eeea2fac5e327e02d33e0a51",
+              "hdr": "4c58d3999c07d396ebd7617e13f983b6e44b95645a15708e9ebe345d0c84ada1",
+              "triangles": 144,
+              "finish": 0.27000001072883606,
+              "slide": 0.2800000011920929
+            },
+            {
+              "action": 90,
+              "slabs": 70,
+              "rgba": "28e843f4c62de65fd80e21be6b43fd8200ae70c3bf25352fea69c722c6bbc4cf",
+              "hdr": "a30d5f5ff5a7efc76ef1a3b30b5b39ae55c9fc8d40ec26d8ec3725b9f7b006a8",
+              "triangles": 144,
+              "finish": 0.27000001072883606,
+              "slide": 0.2800000011920929
+            },
+            {
+              "action": 510,
+              "slabs": 70,
+              "rgba": "4ae250fe973fae98a2781200758780cbab9b501469bcdada5d21623b73ec02d5",
+              "hdr": "6001db6d28d9e16ebffdc30fdc098bb8bbb338cc7913862609ca93ca3ba67572",
+              "triangles": 144,
+              "finish": 0.27000001072883606,
+              "slide": 0.2800000011920929
+            },
+            {
+              "action": 97,
+              "slabs": 70,
+              "rgba": "bd8a9de8dcfccea4f59d52349ffb9205f5673d323c60f3cd201fdad801b306c5",
+              "hdr": "f251cddff64638f5ca392cd833c6452ec72d44ec5d121cb25996040bd24433a2",
+              "triangles": 144,
+              "finish": 0.27000001072883606,
+              "slide": 0.2800000011920929
+            },
+            {
+              "action": 134,
+              "slabs": 70,
+              "rgba": "b738c808118e8ae69cccc3581f9028823795aaffe548928e37351d123e64679e",
+              "hdr": "e36d2a8116990861e1ccad7182302c04cf8ee10505a16cc9ebc94f6c816844d5",
+              "triangles": 144,
+              "finish": 0.27000001072883606,
+              "slide": 0.2800000011920929
+            },
+            {
+              "action": 50,
+              "slabs": 70,
+              "rgba": "33ceb865f9834cb6f9cbf130e26424060cda2058c9b0a8ba2e53b98ab0fdc2bc",
+              "hdr": "02c9bebf5d036101f3d9333a69edb27b931cf3bb8426a27a732faa2e9cf70ecf",
+              "triangles": 144,
+              "finish": 0.27000001072883606,
+              "slide": 0.2800000011920929
+            },
+            {
+              "action": "Digit1",
+              "slabs": 1,
+              "rgba": "7220ba299bcbed4f9c5ad807f0a0b4c6ea2574e9733fcd41ac9705510e0e24bb",
+              "hdr": "681b826f2013649c52961bc814bb7132a1f815b93c33823fe08c5fc02d46b366",
+              "triangles": 4,
+              "finish": 0.27000001072883606,
+              "slide": 0.2800000011920929
+            },
+            {
+              "action": "Digit1",
+              "slabs": 70,
+              "rgba": "2d8c4716cc595efbbd4245b437d397d1cb9a4df741ce4dd5e8bbf23f26f9a5ec",
+              "hdr": "883683af030158632e299ba7e51f981e8999b28a53627e5aae6045b87687b535",
+              "triangles": 144,
+              "finish": 0.27000001072883606,
+              "slide": 0.2800000011920929
+            },
+            {
+              "action": "Digit2",
+              "slabs": 70,
+              "rgba": "abacedba306ee7e363e036518bf69f84c615dfe5577e75a2c60b5138e2dd7504",
+              "hdr": "c7b6e6ebc9c609fa88432ec927b9b44c2b56bdd1002183910907644d4bf8a407",
+              "triangles": 144,
+              "finish": 0,
+              "slide": 0.2800000011920929
+            },
+            {
+              "action": "Digit2",
+              "slabs": 70,
+              "rgba": "7dff6792c0d6cc63e94beb454b019e1e515a4fca23a03ffa9a194fa527fb0ae0",
+              "hdr": "5d344c60465826550dd9f1b827b9b7c32230d861eb7990b5e734c67a977517d8",
+              "triangles": 144,
+              "finish": 0.27000001072883606,
+              "slide": 0.2800000011920929
+            },
+            {
+              "action": "ArrowLeft",
+              "slabs": 70,
+              "rgba": "66da2558439b4a9fbb54e23d00d7cb6aa2e1199ed50588ccaf86b165fd8c842d",
+              "hdr": "6016032e3875631205f79cad6127c8a94c1a295eebfcafea5036817c9668532d",
+              "triangles": 144,
+              "finish": 0.24500000476837158,
+              "slide": 0.2800000011920929
+            },
+            {
+              "action": "ArrowRight",
+              "slabs": 70,
+              "rgba": "6c30c58cef2854df6d8af594b1923b3770a60d48d722dd6f51b7d1dc8a9e7d1a",
+              "hdr": "6f2063b412b50876cfdd822b8254185ba4f3650512ff2850019e65355dd26161",
+              "triangles": 144,
+              "finish": 0.27000001072883606,
+              "slide": 0.2800000011920929
+            },
+            {
+              "action": "slider",
+              "slabs": 70,
+              "rgba": "33ce6beb07d973c429a1cdbd85d5e978c045e64bd85689d5e3705ea4babdcde9",
+              "hdr": "b9809c2077b11a4ab71b2be83670c56a594c5d0a2fb8f3b107bb12d110576c70",
+              "triangles": 144,
+              "finish": 0.5229508280754089,
+              "slide": 0.2800000011920929
+            },
+            {
+              "action": "drag",
+              "slabs": 70,
+              "rgba": "9f5109e02f02ecb9ba9a6ef8e20bce02fe99c531f28048a7a36f74ad1474ba80",
+              "hdr": "ff7319e8dbb387b2274ffbf4157f45095349eceac4320e59e12f23ccc603e99a",
+              "triangles": 144,
+              "finish": 0.5229508280754089,
+              "slide": 0.8577778339385986
+            },
+            {
+              "action": "wheel",
+              "slabs": 70,
+              "rgba": "888ba119d9de68802c695d6f5efbca521989cc32ab5a65b0af5e648eb30ec22d",
+              "hdr": "08e5ae284f2e02ee9e447a57fc754f06c3d33b21e0684cbc28af169bb2980ee2",
+              "triangles": 144,
+              "finish": 0.49535083770751953,
+              "slide": 0.8577778339385986
+            },
+            {
+              "action": 90,
+              "slabs": 70,
+              "rgba": "c9d632927557471e76212efebeae454a6d4296ac5a99d4bd465dd3db0b42eaf2",
+              "hdr": "80cbe850a30ed6b3e748b67eab1c071d004f8378f99a71cacd40bafb634025ea",
+              "triangles": 144,
+              "finish": 0.49535083770751953,
+              "slide": 0.8577778339385986
+            },
+            {
+              "action": 170,
+              "slabs": 70,
+              "rgba": "b4a0ca148dbeaf348d6ee60ab65e54b111263f98b728b2095be9b27dfc280372",
+              "hdr": "c50b9eea71caceabee9a432027dd1e7012213ba236fd3bcf5b2026abefd29dcb",
+              "triangles": 144,
+              "finish": 0.49535083770751953,
+              "slide": 0.8577778339385986
+            },
+            {
+              "action": "KeyR",
+              "slabs": 70,
+              "rgba": "3207a3d31229289afba164f75c662e33b0d349a7eeea2fac5e327e02d33e0a51",
+              "hdr": "4c58d3999c07d396ebd7617e13f983b6e44b95645a15708e9ebe345d0c84ada1",
+              "triangles": 144,
+              "finish": 0.27000001072883606,
+              "slide": 0.2800000011920929
+            }
+          ]
+        },
+        {
+          "label": "frost",
+          "width": 640,
+          "height": 360,
+          "samples": 16,
+          "source": "1330f9b9ce17fd49cb32cef2dcd5f0837b64bd51ec96aea6442b6e1c288acbd1",
+          "wasm": "048aff875b9a7e6829199fb622040e934e3e150af2d3ca73919e7875900d03a7",
+          "adapter": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "description": "",
+            "fallback": false
+          },
+          "distinct": 6,
+          "frames": [
+            {
+              "action": 1,
+              "slabs": 7,
+              "rgba": "94e83e87aaedfe53f469d42002c7119bdf76a58f456c2a4f02b30243431f2489",
+              "hdr": "34f7fb986c345bc3f349e5af561f11bb0069cabff1382be1aafc8c1a615b57ea",
+              "triangles": 16
+            },
+            {
+              "action": "Digit2",
+              "slabs": 7,
+              "rgba": "83227421005db0d48e4d80471534bd5da72359622269105cfd7ddebb44e57e44",
+              "hdr": "8c27cff1915df750f2b8ee714db085b6a6a41a8afeda3dbd6bf96d321b0f9e5b",
+              "triangles": 16
+            },
+            {
+              "action": "Digit1",
+              "slabs": 7,
+              "rgba": "163590eea3f0f6a3f9da6cd2da701354912f386ffcceacb737ceb8249de351b8",
+              "hdr": "f56763408e5628dda4c66bd48739acf7d702828563ab9434905bff28c14f296a",
+              "triangles": 16
+            },
+            {
+              "action": "Space",
+              "slabs": 7,
+              "rgba": "9612a09a0f255cd3a0d5ebdf20196e27fc12a6b1a355fffb6bb2a5b8251171e6",
+              "hdr": "9ef06df64e1e03d5e47f692c71c21caf09fbd6c0e88fdefd597907145de5146b",
+              "triangles": 16
+            },
+            {
+              "action": "ArrowRight",
+              "slabs": 7,
+              "rgba": "2dc39a92190b688eb89ac41b5966cf619eb9f5f268bf34b3af3f6d1d5ffcf3bc",
+              "hdr": "29c7e5e7d548011b20f627010166b49aadf0cff02ae12f0d26934e33500c6a30",
+              "triangles": 16
+            },
+            {
+              "action": "ArrowLeft",
+              "slabs": 7,
+              "rgba": "9612a09a0f255cd3a0d5ebdf20196e27fc12a6b1a355fffb6bb2a5b8251171e6",
+              "hdr": "9ef06df64e1e03d5e47f692c71c21caf09fbd6c0e88fdefd597907145de5146b",
+              "triangles": 16
+            },
+            {
+              "action": "Digit2",
+              "slabs": 7,
+              "rgba": "f79a7caf3d18a2d2f773c406f0549c7fe4ee525959f865b609078901cebba87b",
+              "hdr": "02fdc357447dbf5fec305cca0af63e57d0fef391f2f2e8c5c71c59531e7de70e",
+              "triangles": 16
+            },
+            {
+              "action": "KeyR",
+              "slabs": 7,
+              "rgba": "94e83e87aaedfe53f469d42002c7119bdf76a58f456c2a4f02b30243431f2489",
+              "hdr": "34f7fb986c345bc3f349e5af561f11bb0069cabff1382be1aafc8c1a615b57ea",
+              "triangles": 16
+            }
+          ]
+        },
+        {
+          "label": "prism",
+          "width": 640,
+          "height": 360,
+          "samples": 6,
+          "source": "2f7cc61e57bdd9320697eb7102be931cb74961a78f084a170ae03f5cad535b42",
+          "wasm": "4c981540e2f4b71bd157fb0ab808d72f26459fb92a02c5b294ca98b186bf0b06",
+          "adapter": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "description": "",
+            "fallback": false
+          },
+          "distinct": 7,
+          "frames": [
+            {
+              "action": 1,
+              "slabs": 7,
+              "rgba": "a4fb6aa569b57c86275f1a2a77301cb453407b4f96bae0f85c93f07cba659490",
+              "hdr": "dac9862077a34d4cad94d7ced7b868eb7d83f5e5ea399f0263c6f6f651cbd0d8",
+              "triangles": 14
+            },
+            {
+              "action": "KeyJ",
+              "slabs": 7,
+              "rgba": "0451046bce847564fdd0436131fb3e26b83567660efe5a339835be3289e5762e",
+              "hdr": "d66accbf1f6b7428638480640e863245deff3a47632ff9b5a397bda7a1ae45c3",
+              "triangles": 14
+            },
+            {
+              "action": "KeyJ",
+              "slabs": 7,
+              "rgba": "589557553fcac3da5497f690a35aac30054ec336bfa03a993324f7b704bbef8a",
+              "hdr": "530f70728bf76ade8300dabdf31ac82ddc695f214e45eb2fce1dbaf720c7ebc4",
+              "triangles": 14
+            },
+            {
+              "action": "KeyJ",
+              "slabs": 7,
+              "rgba": "ccc886a162139c5dbb98c045be59245b48bc281e46c6119e16deb867bf47cdcf",
+              "hdr": "777d2b242d93553ef5963f6b6934f3a0fc210506296d5fe2a31f671d873cc37e",
+              "triangles": 14
+            },
+            {
+              "action": "KeyK",
+              "slabs": 7,
+              "rgba": "589557553fcac3da5497f690a35aac30054ec336bfa03a993324f7b704bbef8a",
+              "hdr": "530f70728bf76ade8300dabdf31ac82ddc695f214e45eb2fce1dbaf720c7ebc4",
+              "triangles": 14
+            },
+            {
+              "action": "Space",
+              "slabs": 7,
+              "rgba": "5c942a420228b2c8baa8bfa51a5d65dd2815a5722738e72e9782795bc6e50b26",
+              "hdr": "3354d7b6d313e69a07befe1bc759c906e5316c214004df52fad8eb5142c007f3",
+              "triangles": 14
+            },
+            {
+              "action": "Digit1",
+              "slabs": 7,
+              "rgba": "16c725e82670c487add433ae12016e9004079824cdb1ed869575700060002a79",
+              "hdr": "731c05e5fff9c3ee252418141ae4fbb913f7ec17c680258e760dbd070b82bdaa",
+              "triangles": 12
+            },
+            {
+              "action": "Digit2",
+              "slabs": 5,
+              "rgba": "b2eab2e96e1c94751425a42d1e435e41f8c48a5f1cd41ff4defb3931323ddc07",
+              "hdr": "fc475d9883e593a78e3eaf50cf98e1c372bc74d6285d8acf1a648e86780cd227",
+              "triangles": 10
+            },
+            {
+              "action": "KeyR",
+              "slabs": 7,
+              "rgba": "a4fb6aa569b57c86275f1a2a77301cb453407b4f96bae0f85c93f07cba659490",
+              "hdr": "dac9862077a34d4cad94d7ced7b868eb7d83f5e5ea399f0263c6f6f651cbd0d8",
+              "triangles": 14
+            }
+          ]
+        },
+        {
+          "label": "volumes",
+          "width": 640,
+          "height": 360,
+          "samples": 6,
+          "source": "92de2bd26ab4a65f773ef171af4621fa8a4f074ff19f687abf09bb5c8a7ddefd",
+          "wasm": "244ceff9ce71657ef839b94f153ea422eedb84c734b2eafef0daefa811eb4e57",
+          "adapter": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "description": "",
+            "fallback": false
+          },
+          "distinct": 5,
+          "frames": [
+            {
+              "action": 1,
+              "slabs": 15,
+              "rgba": "b0f160c454fe40809cb1e278bdec15bb3a31e8aea56edc7fe1be5960ab8c1aec",
+              "hdr": "b2094b89098de7dd49f37928bb9b89456524d4a3feb453820b37320a04fca03c",
+              "triangles": 28
+            },
+            {
+              "action": "Digit1",
+              "slabs": 7,
+              "rgba": "8ac78e84f536f12398e7c6cff7aeda31cb8f0e9782f9ac9dbc9d896bdd9e2a30",
+              "hdr": "f841745b0365f6afbcd5e47ded6c22ec3f91a9b4da4582b4b710229748c874ba",
+              "triangles": 16
+            },
+            {
+              "action": "Digit2",
+              "slabs": 1,
+              "rgba": "037aef7982308c3a6ea039258b2158c115d0a9c190d37bf238a4c4ea9df00a8a",
+              "hdr": "35c479b7a209b748b12f2b79d54083e58791827b15774423b0d514690062a191",
+              "triangles": 4
+            },
+            {
+              "action": "Digit1",
+              "slabs": 7,
+              "rgba": "47b74265887947525338590095efbb1f60cec4721f32b475f0638682d8297370",
+              "hdr": "3c727d57c21b9e330d2ffeb50cc43a1a18b02c1e41d1a4283cccc36379b4fd3e",
+              "triangles": 16
+            },
+            {
+              "action": "Space",
+              "slabs": 7,
+              "rgba": "dbc38a1532fc3b73fac085ca0b3a2be09ae06f187849fe897f5fb7bafa2cb608",
+              "hdr": "7df1d4088ca0957aba2611ad5e796bb0ec7f9099744fab32c5c89dab2c52104e",
+              "triangles": 16
+            },
+            {
+              "action": "KeyR",
+              "slabs": 15,
+              "rgba": "b0f160c454fe40809cb1e278bdec15bb3a31e8aea56edc7fe1be5960ab8c1aec",
+              "hdr": "b2094b89098de7dd49f37928bb9b89456524d4a3feb453820b37320a04fca03c",
+              "triangles": 28
+            }
+          ]
+        },
+        {
+          "label": "lucid",
+          "width": 640,
+          "height": 360,
+          "samples": 6,
+          "source": "fe9878a7a2f8de5fd4ef7ea7befe18d2cc63c2908f7380f50ebd3657413fc173",
+          "wasm": "bfa32b960995ee5319d6ea7a7ab54458e159b105410aa141e818b617c12c6768",
+          "adapter": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "description": "",
+            "fallback": false
+          },
+          "distinct": 12,
+          "frames": [
+            {
+              "action": 1,
+              "slabs": 113,
+              "rgba": "20e0108b3699ebc41f475a44e7a92c3e30a89093a9a6f5dd16f824b34ee54b89",
+              "hdr": "ab6916f2af83c7b143dee69803a9eb67adb03dd2eebcca61abc287ed147c8e80",
+              "triangles": 220
+            },
+            {
+              "action": 64,
+              "slabs": 113,
+              "rgba": "5a2eb53999ea602dc06fcb37dd9769958619de808bde31864e1183a3d5e734cb",
+              "hdr": "496ff7b245f1b2d3006928125466d9d14c00de59e6b45d11de9a052b096f665b",
+              "triangles": 220
+            },
+            {
+              "action": 107,
+              "slabs": 113,
+              "rgba": "4e95e0e60049d90ea3c18c23bee6603b512285ef3ef30828bb619b40680b9124",
+              "hdr": "1d9729ba6799672ec3055b63b4bbf72ff773e8ea679591a79c5d3634a071e2bf",
+              "triangles": 220
+            },
+            {
+              "action": 95,
+              "slabs": 113,
+              "rgba": "10627068ecd27ec13792a5705e94daef21238fc29260b3dd9dacd553151d0d3f",
+              "hdr": "0b06a996cb89ac5a44303ae8c8fd4fb49ddf41e721e50646b6f50aab0f3ca8f3",
+              "triangles": 220
+            },
+            {
+              "action": 197,
+              "slabs": 113,
+              "rgba": "815f5e890944df6e7dddc6b59ac576abb1b9ac08308ee19e2c5f6be4ea153b46",
+              "hdr": "59adf626a299d7268e1356f50da9b99a4150c1262cf25f9f8d826e4fe78516d0",
+              "triangles": 220
+            },
+            {
+              "action": "Digit1",
+              "slabs": 60,
+              "rgba": "28bff979c8e1d35787856e7fdda9cc118421a7f0c503fc9e8b0f885d7e20d4ab",
+              "hdr": "0a4c3e880e5e0078e350312c54e341884bd1f721a3c48b43717f0b09e6172c8f",
+              "triangles": 96
+            },
+            {
+              "action": "Digit2",
+              "slabs": 1,
+              "rgba": "fdb6d96a88909351674d197680a4403ee79599f34ab3ec5f6769792bcdb53e13",
+              "hdr": "bb3dec943afd9f247c3848f1c3693fa0a9c897ed6d89071d0e93d91f712cf0c9",
+              "triangles": 4
+            },
+            {
+              "action": "Digit1",
+              "slabs": 67,
+              "rgba": "2f45f833eaa0f910646aa5bc32dfe39c60dbee525484ffb851744a9eee1a394a",
+              "hdr": "697a2d72b62d9f8e549c0375939feb52e4d54df1a760c46469dbe98379240b91",
+              "triangles": 128
+            },
+            {
+              "action": "ArrowRight",
+              "slabs": 67,
+              "rgba": "ad581d892226400abc9508cc7dcf438afa3f4139501ecb75ff52f745a0236b02",
+              "hdr": "1585365b24e75be7eb7e6df19b77d4e776686312b54c1d516f6de87e639f2f99",
+              "triangles": 128
+            },
+            {
+              "action": "Digit2",
+              "slabs": 117,
+              "rgba": "281c4439106ef2c1762492cd65e146dc024ca590fe5eea18a619f4c50e73c837",
+              "hdr": "62d6ad5db341e0958f47792a1e1cd29acf87263dcb59481e394eaeea308b9ac7",
+              "triangles": 220
+            },
+            {
+              "action": "Digit3",
+              "slabs": 117,
+              "rgba": "e8ca74b0e6c8736492dcc43cff80ffa349d863e06a02e97fe2a8ae308e85a795",
+              "hdr": "5549a2b2853ee4bccc01ffe956fc3dd971c286c80f7f67d323ddfed19a101f36",
+              "triangles": 220
+            },
+            {
+              "action": "KeyL",
+              "slabs": 117,
+              "rgba": "c8d5867272daa9abcbac8a2f686d2f19e3ce7a5292563b0b3430c87046d822de",
+              "hdr": "75059d4588613f58ab41c592aea538a8b53f89854c5ddac211c6ae09e3ff2ac4",
+              "triangles": 220
+            },
+            {
+              "action": "KeyR",
+              "slabs": 117,
+              "rgba": "20e0108b3699ebc41f475a44e7a92c3e30a89093a9a6f5dd16f824b34ee54b89",
+              "hdr": "ab6916f2af83c7b143dee69803a9eb67adb03dd2eebcca61abc287ed147c8e80",
+              "triangles": 220
+            }
+          ]
+        },
+        {
+          "label": "origin",
+          "width": 640,
+          "height": 360,
+          "samples": 6,
+          "source": "29a74bd6de25153c50f0774945b5b14b7073625d1c44d388b3875e95ac55eda3",
+          "wasm": "d6d20a1b7498ce092c0b549dd08935b771ec1d293c7a993f1b01d0b09607bb0f",
+          "adapter": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "description": "",
+            "fallback": false
+          },
+          "distinct": 7,
+          "frames": [
+            {
+              "action": 1,
+              "slabs": 15,
+              "rgba": "467c626d5ef94e60ede6031f99499ada7a64879092ecb6d305de4e4403d86129",
+              "hdr": "d8590490223231892c02d3d9b70114f1e992fc9f8eaa76734aaec0b06233b22e",
+              "triangles": 28
+            },
+            {
+              "action": "ArrowLeft",
+              "slabs": 15,
+              "rgba": "dfaed79e5bd1579ea6c622afcefda093417e38c81d0d78a18bc0363b658326fd",
+              "hdr": "9a3485de3052bb1cb06e8622c57b19666205435d570e21902877e3825dd9849b",
+              "triangles": 28
+            },
+            {
+              "action": "ArrowRight",
+              "slabs": 15,
+              "rgba": "467c626d5ef94e60ede6031f99499ada7a64879092ecb6d305de4e4403d86129",
+              "hdr": "d8590490223231892c02d3d9b70114f1e992fc9f8eaa76734aaec0b06233b22e",
+              "triangles": 28
+            },
+            {
+              "action": "KeyT",
+              "slabs": 15,
+              "rgba": "ff868ca08a52425c9fe04e44dedcccb206eeeeb24dbc43e93f040a36ad0e86ae",
+              "hdr": "3feffed222d2678bcef347ccde926596adb71da9f077672e4d0865fc6edca72b",
+              "triangles": 28
+            },
+            {
+              "action": "KeyT",
+              "slabs": 15,
+              "rgba": "467c626d5ef94e60ede6031f99499ada7a64879092ecb6d305de4e4403d86129",
+              "hdr": "d8590490223231892c02d3d9b70114f1e992fc9f8eaa76734aaec0b06233b22e",
+              "triangles": 28
+            },
+            {
+              "action": "Space",
+              "slabs": 15,
+              "rgba": "757dae35bd7b406584891b46ad6c622afe82e931c630722fc0b6a8f0285dcf01",
+              "hdr": "42e9765669e8d4ce438656aaa8844015af178ed92768a7d02975ede911535a25",
+              "triangles": 28
+            },
+            {
+              "action": "Digit1",
+              "slabs": 7,
+              "rgba": "4fad82ca0df46838530a2be9896ec8b2750d29b77073fc1bd42fb604a49ab6ef",
+              "hdr": "2bea1170e923c10be42094e1a15296c498e772a508f38e0f265267bdf44f8a99",
+              "triangles": 16
+            },
+            {
+              "action": "Digit2",
+              "slabs": 1,
+              "rgba": "2cc72b344d47c478724c1f5910d3ff1dc97ffdd36f18e5ef7f329aabf7b77d18",
+              "hdr": "1ba661a0999b644519f9280463dbcf07644b79ffcad697172a575bf94cd957e8",
+              "triangles": 4
+            },
+            {
+              "action": "Digit1",
+              "slabs": 7,
+              "rgba": "e44e8deb7ff8cbf1eee7e3760032684f275649222c13fc889173e6335d2763ce",
+              "hdr": "f61c61e24ebb1d9969cd17afbc8a1bfa489cfe66a00558e3b3b02b24fbb6cade",
+              "triangles": 16
+            },
+            {
+              "action": "KeyR",
+              "slabs": 15,
+              "rgba": "467c626d5ef94e60ede6031f99499ada7a64879092ecb6d305de4e4403d86129",
+              "hdr": "d8590490223231892c02d3d9b70114f1e992fc9f8eaa76734aaec0b06233b22e",
+              "triangles": 28
+            }
+          ]
+        },
+        {
+          "label": "overlap",
+          "width": 640,
+          "height": 360,
+          "samples": 6,
+          "source": "3c95ae195b1ac3819ae3c8bdde015331ca6051531a952cc99e0858c0b86bb582",
+          "wasm": "8a37a24dfd02d9c5258e591134df29c17d72aa687a67824d71a30f054b6c16f4",
+          "adapter": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "description": "",
+            "fallback": false
+          },
+          "distinct": 8,
+          "frames": [
+            {
+              "action": 1,
+              "slabs": 15,
+              "rgba": "b787283920913c39fbc53b3c9b7828639e71e8c8155b601894cd7ea4db76345d",
+              "hdr": "282728716f1a4a03b3bbc5910823b86e3c27fa3bc772c05ebef5d52e796c54d2",
+              "triangles": 28
+            },
+            {
+              "action": "ArrowRight",
+              "slabs": 15,
+              "rgba": "b4f6f40960007ef22969f3a23f20152be061fb9f6cf78dbef82a853d98a5e0f2",
+              "hdr": "e9a57db6a9061058db03d496f0d08b524039e9262ec168f73dc9c0d72ce9883b",
+              "triangles": 28
+            },
+            {
+              "action": "ArrowRight",
+              "slabs": 15,
+              "rgba": "2bfd763ff113e9bff3d0f578db6a1de032b3208c716aaf4b86c4ea7485eeed18",
+              "hdr": "7ca9d32a0e624bdb5a32fd30e8539a8ddda88bd0b4f7c1aecad603f4a17d3959",
+              "triangles": 28
+            },
+            {
+              "action": "ArrowRight",
+              "slabs": 15,
+              "rgba": "dd3ec15a6e212ccd1181fb49a713f4f012d3ecb7cc37598ac2a31e4c9b38980c",
+              "hdr": "d2d48d5893ed168850aded43976cbf021cc480d2c04dced1816853ee3a0ad613",
+              "triangles": 28
+            },
+            {
+              "action": "ArrowLeft",
+              "slabs": 15,
+              "rgba": "2bfd763ff113e9bff3d0f578db6a1de032b3208c716aaf4b86c4ea7485eeed18",
+              "hdr": "7ca9d32a0e624bdb5a32fd30e8539a8ddda88bd0b4f7c1aecad603f4a17d3959",
+              "triangles": 28
+            },
+            {
+              "action": "Digit1",
+              "slabs": 7,
+              "rgba": "32b7b5c6397fd2bc3e926191fe366f640fa49d8ee9fe73f0f15b61e49f4a5ee4",
+              "hdr": "02a2660a9b60221b101ee0e035cea23c181410300aaf1926c51644b909d2fa01",
+              "triangles": 16
+            },
+            {
+              "action": "Digit2",
+              "slabs": 1,
+              "rgba": "c7237fc39f7b562055e58a3d2d72906d66a23be6be8288f79e20b6c32bd25519",
+              "hdr": "fc1eff579a3ec4286cf4d0ef0ca2e33a00b6a4e68fbdf1dc67363015137b0168",
+              "triangles": 4
+            },
+            {
+              "action": "Digit1",
+              "slabs": 7,
+              "rgba": "38e4a48b354973655110af79ca7ab59cc5ef7ec9e89dc71fb2aa342c6212184c",
+              "hdr": "4066f07c9fe82f9cd23d45c3323ed5ce2ab77ef560e37823eb1466819f3758a5",
+              "triangles": 16
+            },
+            {
+              "action": "Space",
+              "slabs": 7,
+              "rgba": "b11dbda78292145dbb6caf45c120e3112fd94c33f0c188ab843132ac4ce6bfea",
+              "hdr": "733d1ceb4cce245e4b0c44f8fe63a8b50e9c7e6979e8a2b346ff7bbcf67dc9c0",
+              "triangles": 16
+            },
+            {
+              "action": "KeyR",
+              "slabs": 15,
+              "rgba": "b787283920913c39fbc53b3c9b7828639e71e8c8155b601894cd7ea4db76345d",
+              "hdr": "282728716f1a4a03b3bbc5910823b86e3c27fa3bc772c05ebef5d52e796c54d2",
+              "triangles": 28
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

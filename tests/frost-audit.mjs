@@ -39,7 +39,7 @@ for(const r of screens){
   const prefix='WorldLang_'+r.label,source=manifests[prefix+'.wl'].source;
   const c=compile(join(ROOT,source),{release:true,portable:true,verify:validate});
   assert.ok(c.proof.ok);
-  for(const [ext,data] of [['wl',read(source)],['html',Buffer.from(webPage(c,undefined,{specializeRays:false}))]]){
+  for(const [ext,data] of [['wl',read(source)],['html',Buffer.from(webPage(c,undefined,{specializeRays:false,projectRays:false}))]]){
     assert.deepEqual(manifests[prefix+'.'+ext],{source,bytes:data.length,sha256:sha(data)});
   }
   assert.ok(r.hidden&&r.release&&r.changed>100&&r.residual===0);

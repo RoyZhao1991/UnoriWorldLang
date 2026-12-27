@@ -1,3 +1,4 @@
+import {originWGSL} from './ray-origin.mjs';
 import {roughWGSL,roughPath} from './ray-rough.mjs';
 import {volumeSteps} from './ray-volumes.mjs';
 import {branchSteps} from './ray-branches.mjs';
@@ -6,11 +7,13 @@ import {rayMediaWGSL,mediumSteps} from './ray-media.mjs';
 // Compile a finite, front-to-back specular path. Opaque hits reflect one
 // direction. Thin sheets attenuate that same segment, never fork the path.
 // The single-bounce opaque default needs none of these functions or fields.
-export function reflectionPath(cinema,materials,roots,gradients,media,lazy,volumes=false){
+export function reflectionPath(cinema,materials,roots,gradients,media,lazy,solids=[]){
+  const volumes=solids.length!==0;
+  const seeded=volumes&&cinema.rayOriginSolids;
   const bounces=cinema.reflectionBounces??1,layers=cinema.reflectionLayers??0;
   if(bounces===1&&!layers)return '';
   const rough=cinema.rayRoughSamples;
-  const nested=(volumes||rough&&media)?volumeSteps(cinema,gradients,volumes&&cinema.rayOverlap):null;
+  const nested=(volumes||rough&&media)?volumeSteps(cinema,gradients,volumes&&cinema.rayOverlap,seeded):null;
   const tree=!nested&&media&&cinema.reflectionBranches?branchSteps(cinema.reflectionBranches,bounces,gradients,cinema.rayEnvironment):null;
   const split=media&&bounces>1&&!tree&&!nested;
   const sky=media&&cinema.rayEnvironment;
@@ -143,5 +146,6 @@ fn rayResponse(s:S_core_Surface,n:vec3f,d:vec3f)->vec3f{
 }
 `;
   };
-  return (rough?roughWGSL(rough):'')+classify+response+(nested?.fields??tree?.fields??'')+(split?trace(true):'')+trace(false)+(rough?roughPath(rough,gradients,media,layers):'');
+  const locate=media?originWGSL(cinema.rayOriginSolids,solids,cinema.rayMediumDepth,gradients):'';
+  return (rough?roughWGSL(rough):'')+classify+locate+response+(nested?.fields??tree?.fields??'')+(split?trace(true):'')+trace(false)+(rough?roughPath(rough,gradients,media,layers,seeded):'');
 }

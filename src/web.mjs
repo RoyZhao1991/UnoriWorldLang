@@ -8,7 +8,7 @@ const runtime = name => readFileSync(new URL('../runtime/' + name, import.meta.u
 const modules = ['vector.js','quality.js','ports.js','render.js'];
 const entry = '<script type="module" src="host.js"></script>';
 
-export function webPage({ wasm, meta, streaming, notices, report, release = false }, store, { minify, specializeRays = true } = {}) {
+export function webPage({ wasm, meta, streaming, notices, report, release = false }, store, { minify, specializeRays = true, projectRays = true } = {}) {
   const pages=streaming?.();
   const manifest=[], blocks=[];
   if(pages) {
@@ -93,10 +93,12 @@ programBytes.catch(()=>{});`;
   // from programs that use the original sheet model.
   code=meta.cinema?.rayMediumDepth?code.replace(/\/\*volume:(?:start|end)\*\//g,''):
     code.replace(/\/\*volume:start\*\/[\s\S]*?\/\*volume:end\*\//g,'');
-  for(const tag of ['rough','reuse']){
+  const slabs=projectRays&&meta.cinema?.rayRoughSamples&&meta.cinema.rayMediumDepth&&meta.cinema.reflectionLayers&&!meta.rayDeform;
+  for(const tag of ['rough','reuse','origin','projection']){
     const mark='\\/\\*'+tag+':';
     const end='\\*\\/';
-    code=meta.cinema?.rayRoughSamples?code.replace(new RegExp(mark+'(?:start|end)'+end,'g'),''):
+    const keep=tag==='projection'?slabs:tag==='origin'?meta.cinema?.rayOriginSolids:meta.cinema?.rayRoughSamples;
+    code=keep?code.replace(new RegExp(mark+'(?:start|end)'+end,'g'),''):
       code.replace(new RegExp(mark+'start'+end+'[\\s\\S]*?'+mark+'end'+end,'g'),'');
   }
   // Specialize the embedded renderer only when compile proved every

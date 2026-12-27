@@ -62,10 +62,10 @@ fn raySmith(inCos:f32,outCos:f32,alpha:f32)->f32{
 `;
 }
 
-export function roughPath(count,gradients,media,layers){
+export function roughPath(count,gradients,media,layers,seeded){
   return `
 fn reflectedPath(origin:vec3f,direction:vec3f,original:vec3f,view:vec3f,n:vec3f,rough:f32,z:f32,pixelId:vec2i)->vec4f{
-  rayPixel=vec2u(pixelId);
+  ${seeded?'if(!rayOriginSeed(origin)){return vec4f(0.,0.,0.,1.);}\n  ':''}rayPixel=vec2u(pixelId);
   // A smooth primary mirror sends every lane to the same first hit.
   // Cache that hit only, never a continuation or a later reflection.
   rayFirst=vec4f(-1.);

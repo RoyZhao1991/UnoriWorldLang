@@ -1,7 +1,47 @@
 import {topologyCache} from './ray-geometry.js';
 import {rayDeformer} from './ray-deform.js';
 
-// Optional HDR pipeline, inserted before the stock bloom, atmospheric
+/*projection:start*/// Internal records use a.xyz and b.xyz for the AABB and a.w for the
+// escape index. The remaining b.w and c.xyzw can bound one extra axis.
+// Recompute after each CPU refit using the exact f32 endpoints uploaded.
+export function fitRaySlabs(rows){
+  let fitted=0;
+  for(let k=16;k<rows.length;k+=16){
+    if(rows[k+15])continue;
+    rows[k+7]=rows[k+8]=rows[k+9]=rows[k+10]=rows[k+11]=0;
+    const end=16*rows[k+3],span=(end-k)/16;
+    if(span<5||span>63)continue;
+    let area=0,nx=0,ny=0,nz=0;
+    for(let i=k+16;i<end;i+=16)if(rows[i+15]){
+      const ux=rows[i+4]-rows[i],uy=rows[i+5]-rows[i+1],uz=rows[i+6]-rows[i+2];
+      const vx=rows[i+8]-rows[i],vy=rows[i+9]-rows[i+1],vz=rows[i+10]-rows[i+2];
+      const x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;
+      const a=x*x+y*y+z*z;
+      if(a>area){area=a;nx=x;ny=y;nz=z;}
+    }
+    if(area===0)continue;
+    // Use the largest triangle for the direction only. A plane fitted
+    // to that triangle alone would cut off noncoplanar descendants.
+    const s=1/Math.sqrt(area);
+    nx=Math.fround(nx*s);ny=Math.fround(ny*s);nz=Math.fround(nz*s);
+    let lo=Infinity,hi=-Infinity,extent=1;
+    for(let i=k+16;i<end;i+=16)if(rows[i+15]){
+      for(let j=i;j<i+12;j+=4){
+        const x=rows[j],y=rows[j+1],z=rows[j+2],h=x*nx+y*ny+z*nz;
+        extent=Math.max(extent,Math.abs(x),Math.abs(y),Math.abs(z));
+        lo=Math.min(lo,h);hi=Math.max(hi,h);
+      }
+    }
+    const pad=extent*.000003;
+    rows[k+7]=lo-pad;
+    rows[k+8]=nx;rows[k+9]=ny;rows[k+10]=nz;
+    rows[k+11]=hi+pad;
+    fitted++;
+  }
+  return fitted;
+}
+
+/*projection:end*/// Optional HDR pipeline, inserted before the stock bloom, atmospheric
 // volumes, display surfaces and output transfer function.
 export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,rays,smp,black,tex,environment,dirty}){
   const cfg={gi:0,reflection:0,contact:0,scatter:0,shutter:0,focus:5,aperture:0,flare:0,taa:0,
@@ -167,7 +207,9 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
   let objects=[],cached,geometryReady=false;
   stats.rayReuses=stats.rayCacheBytes=stats.rayBuilds=stats.rayPartitions=0;
   function publishGeometry(list,rows,corners){
-    stats.rayBuilds++;
+    stats.rayBuilds++;/*projection:start*/
+    if(cfg.rayRoughSamples&&cfg.rayMediumDepth&&cfg.reflectionLayers&&endpoints&&!deform)
+      stats.raySlabs=fitRaySlabs(rows);/*projection:end*/
     stats.rayTriangles=rows.length>>5;
     stats.rayCacheBytes=cached?.bytes??0;
     if(refs){
@@ -596,7 +638,8 @@ fn rayEdge(a:vec2f,b:vec2f)->f32{
 function cinemaShader(materials,gradients,varying,cfg,media,deferred){
   const layers=!!(materials&&cfg.reflectionLayers);
   const geometryFirst=!!(cfg.reflectionBounces>1||cfg.reflectionLayers);
-  const path=!!materials&&geometryFirst;
+  const path=!!materials&&geometryFirst;/*origin:start*/
+  const locate=cfg.rayOriginSolids&&media;/*origin:end*/
   const footprint=gradients?`
         rayTravel=z*length(dir);
         raySpreadX=reflect(F[5].xyz,n)*(2.0/(extent().x*length(dir)));
@@ -651,7 +694,10 @@ ${geometryFirst?projectedEdges:''}
 fn rayHit(p:vec3f,d:vec3f,limit:f32,anyHit:bool)->vec4f{${layers?`
   return rayHitSegment(p,d,limit,anyHit,.0001,false,0u);
 }
-fn rayHitSegment(p:vec3f,d:vec3f,limit:f32,anyHit:bool,after:f32,specularPath:bool,previous:u32)->vec4f{`:path?`
+fn rayHitSegment(p:vec3f,d:vec3f,limit:f32,anyHit:bool,after:f32,specularPath:bool,previous:u32)->vec4f{/*origin:start*/${locate?`
+  return rayMeshQuery(p,d,limit,anyHit,after,specularPath,previous,false);
+}
+fn rayMeshQuery(p:vec3f,d:vec3f,limit:f32,anyHit:bool,after:f32,specularPath:bool,previous:u32,probe:bool)->vec4f{`:''}/*origin:end*/`:path?`
   return rayReflectedHit(p,d,limit,anyHit,0u);
 }
 fn rayReflectedHit(p:vec3f,d:vec3f,limit:f32,anyHit:bool,previous:u32)->vec4f{`:''}
@@ -669,7 +715,15 @@ fn rayReflectedHit(p:vec3f,d:vec3f,limit:f32,anyHit:bool,previous:u32)->vec4f{`:
   while(k<end){
     let node=rayScene[k];
     k++;
-    if(node.color.w==0.0){
+    if(node.color.w==0.0){/*projection:start*/${cfg.rayRoughSamples&&cfg.rayMediumDepth&&layers?`
+      // Only reject continuation rays pointing away from the entire
+      // padded slab. A zero axis or a grazing ray always falls through.
+      let slope=dot(d,node.c.xyz);
+      let offset=dot(p,node.c.xyz)+after*slope;
+      let pad=max(max(abs(p.x),abs(p.y)),abs(p.z))*.000003;
+      if(previous!=0u&&after==.0001&&((slope>.125&&offset>node.c.w+pad)||(slope<-.125&&offset<node.b.w-pad))){
+        k=u32(node.a.w);continue;
+      }`:''}/*projection:end*/
       let a=(node.a.xyz-p)*inv;let b=(node.b.xyz-p)*inv;
       if(!any(parallel)){
         let near=min(a,b);
@@ -683,7 +737,8 @@ fn rayReflectedHit(p:vec3f,d:vec3f,limit:f32,anyHit:bool,previous:u32)->vec4f{`:
       if(max(0.0,max(near.x,max(near.y,near.z)))>min(best,min(far.x,min(far.y,far.z)))){k=u32(node.a.w);}
       continue;
     }
-    ${geometryFirst?`${path?'if(k-1u==previous){continue;}':''}
+    ${geometryFirst?`${path?'if(k-1u==previous){continue;}':''}/*origin:start*/${locate?`
+    if(probe&&(node.color.w<2.||!rayOriginEligible(u32(node.color.x)))){continue;}`:''}/*origin:end*/
     let a=rayAxes(node.a.xyz-p,axis);
     let b=rayAxes(node.b.xyz-p,axis);
     let c=rayAxes(node.c.xyz-p,axis);
@@ -711,7 +766,13 @@ fn rayReflectedHit(p:vec3f,d:vec3f,limit:f32,anyHit:bool,previous:u32)->vec4f{`:
     let t=dot(d,w)/det;
     if(t<0.0||s+t>1.0){continue;}
     let dist=dot(node.c.xyz,w)/det;`}
-    // A tie belongs to the earliest authored face, regardless of tree order.
+    /*origin:start*/${locate?`if(probe){
+      if(dist>after&&dist<limit&&!rayOriginKeep(vec4f(f32(k-1u),s,t,dist),u32(abs(node.color.z)),node.a.w)){
+        return vec4f(0.,0.,0.,-1.);
+      }
+      continue;
+    }
+    `:''}/*origin:end*/// A tie belongs to the earliest authored face, regardless of tree order.
     if(dist>${layers?'after':'0.0001'}&&(dist<best||(dist==best&&node.a.w<rank))){
       rank=node.a.w;
       best=dist;result=vec4f(${materials?'f32(k-1u),s,t':'node.color.rgb'},dist);

@@ -1,0 +1,32 @@
+[
+  {
+    "label": "环流",
+    "changed": 552596,
+    "residual": 0,
+    "before": "20c493b1e880e75efa3a5b5788a0c762b7b207b5a9432476d90bf0466baae639",
+    "after": "f0a709728d281da8aa34228693d2b3fb3f19e187b895077de2d898191ec32706",
+    "restored": "20c493b1e880e75efa3a5b5788a0c762b7b207b5a9432476d90bf0466baae639",
+    "hidden": true,
+    "release": true
+  },
+  {
+    "label": "镜内介质",
+    "changed": 921596,
+    "residual": 0,
+    "before": "accc8261a5fc467d9cd3442243df25d0b64636b8dce9ff4e0b80d6fac9f81140",
+    "after": "90aec4d0f77e24e8f86e53fc12282dbf09c0d5832f19ffc702a06a7f49a46459",
+    "restored": "accc8261a5fc467d9cd3442243df25d0b64636b8dce9ff4e0b80d6fac9f81140",
+    "hidden": true,
+    "release": true
+  },
+  {
+    "label": "雾帘_光路加速版",
+    "changed": 163928,
+    "residual": 0,
+    "before": "5f924c52fbdd01ae5ca58a46838eb049cb284af3cc4386c07e24a70930dc4564",
+    "after": "2afc592bb9bb2574dad0cf4d6d31f130d485b6a65c1a9117f80181bce403ecfe",
+    "restored": "5f924c52fbdd01ae5ca58a46838eb049cb284af3cc4386c07e24a70930dc4564",
+    "hidden": true,
+    "release": true
+  }
+]

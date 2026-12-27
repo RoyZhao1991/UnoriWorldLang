@@ -149,7 +149,7 @@ fn rayTransmission(p:vec3f,d:vec3f,limit:f32)->vec3f{
 
 // Pending glass transmissions carry the post-crossing stack. The bounded
 // work list uses the legacy single-split rule if no branch count was set.
-export function volumeSteps(cinema,gradients,overlap){
+export function volumeSteps(cinema,gradients,overlap,seeded){
   const {reflectionBounces:B=1,reflectionLayers:L,reflectionBranches:K,rayEnvironment:sky}=cinema;
   const rough=cinema.rayRoughSamples;
   const limit=K??B*L;
@@ -166,10 +166,10 @@ struct RayVolumeResume {
 }
 `:'';
   const setup=`
-  var stack:RayStack;
+  ${seeded&&!rough?'if(!rayOriginSeed(origin)){return vec4f(0.,0.,0.,1.);}'+'\n  ':''}var stack:RayStack${seeded?'=raySeeded':''};
   var exitAt=0.;
   var outside=d;
-  var loss=vec3f(0.);
+  var loss=${seeded?'stack.values[stack.level].loss':'vec3f(0.)'};
   var travelled=0.;
   ${gradients?`var exitNormal=vec3f(0.);
   var oldX=raySpreadX;var oldY=raySpreadY;`:''}`;

@@ -12,8 +12,11 @@ import {mem,src} from './util.mjs';
 import {png} from '../src/image.mjs';
 import assert from 'node:assert/strict';
 
-import {probe,intervals,presentation} from './engine-probe.mjs';
-const profile=process.env.PROFILE==='1';
+import {probe,intervals,presentation,latencyProbe} from './engine-probe.mjs';
+// --latency appends a separate timestamped replay. Do not pool its data
+// with release measurements or mix in the other diagnostic experiments.
+const latency=process.argv.includes('--latency');
+const profile=latency||process.env.PROFILE==='1';
 const modules=resolve(process.argv[2]??'node_modules');
 const version=p=>JSON.parse(readFileSync(join(modules,p,'package.json'),'utf8')).version;
 // DENSE scales the camera distance, viewport and grid together. Use the
@@ -30,6 +33,10 @@ const [spacing,sx,sy,sz,amp,fx,fy]=grid;
 const reference=scale===1?'world':'worldGPU';
 const frames=Number(process.env.SAMPLES??120);
 assert.ok(Number.isSafeInteger(frames)&&frames>0);
+if(latency){
+  assert.ok(frames<=128,'--latency reserves eight timestamp pairs per frame, up to 128 frames');
+  assert.ok(!process.env.INTERVALS&&!process.env.PRESENT&&!process.env.WL_INTERVAL,'run --latency separately');
+}
 const opt=process.env.WL_OPT!=='0',packStatic=process.env.WL_PACK_STATIC!=='0';
 const varyingDirect=process.env.WL_VARYING!=='0';
 const identityDirect=process.env.WL_IDENTITY==='1';
@@ -220,6 +227,8 @@ const report={builds,buildStats,packStatic,varyingDirect,identityDirect,transien
   description:`single unlit white material, ${X}x${Y} dynamic boxes, no MSAA or post, fixed resolution, all visible, one instanced draw per scene`,
   timings:{},quality:{}};
 const shots={},captureTimes=[.123,1.9,3.87];
+if(latency)report.latency={probe:sha(readFileSync(new URL('./engine-probe.mjs',import.meta.url))),
+  analysis:sha(readFileSync(new URL('./engine-latency.mjs',import.meta.url))),traces:{}};
 if(chroma){
   report.chroma=true;
   report.description=`single unlit dynamic four-colour material, ${X}x${Y} moving boxes, no MSAA or post, fixed resolution, all visible, one instanced draw per scene`;
@@ -288,7 +297,15 @@ try{
       report.browser=userAgent;
       const summary=arr=>{const a=arr.map(v=>+v.toFixed(4)).sort((a,b)=>a-b);return {median:a[Math.floor(a.length/2)],p95:a[Math.ceil(a.length*.95)-1],p99:a[Math.ceil(a.length*.99)-1],ms:a};};
       report.timings[engine]={endToEnd:summary(samples),submit:summary(cpu),batched:summary(grouped)};
-      if(profile){
+      if(latency){
+        const {summarize}=await import('./engine-latency.mjs');
+        const replay=await page.ev('('+latencyProbe+')('+frames+')',90000);
+        // The ordinary pass returns both arrays before independent
+        // sorting. Its wall frames have no corresponding GPU queries.
+        const control=samples.map((completeMs,i)=>({frame:i+1,submitMs:cpu[i],completeMs}));
+        const trace={control,replay};
+        report.latency.traces[engine]={...trace,summary:summarize(trace,frames)};
+      }else if(profile){
         const {gpu,counts}=await page.ev('('+probe+')()',30000);
         report.timings[engine].render=summary(gpu);
         report.timings[engine].perFrame=counts;
@@ -364,5 +381,10 @@ try{
   }
   for(const v of Object.values(report.devices))assert.deepEqual(v,report.devices[reference]);
   report.comparable=Object.values(report.quality).every(x=>x.visual.std>50&&x.change.pctOver16>5&&x.frames.every(d=>d.max===0));
+  if(latency){
+    // A diagnostic file deliberately cannot be pooled by engine-series.
+    report.latency.controlTimings=report.timings;
+    delete report.timings;
+  }
   console.log(JSON.stringify(report,null,2));assert.ok(report.comparable);
 }finally{await b.close();srv.close();srv.closeAllConnections();}
