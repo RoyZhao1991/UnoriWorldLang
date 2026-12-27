@@ -1,0 +1,391 @@
+{
+  "format": "worldlang-import-1",
+  "source": "hinge.glb",
+  "nodes": [
+    {
+      "id": 0,
+      "name": "Station",
+      "parent": null,
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": 1,
+      "name": "Pivot",
+      "parent": 0,
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Lever pin",
+      "parent": 1,
+      "translation": [
+        0,
+        0.18,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Side -1",
+      "parent": 1,
+      "translation": [
+        0,
+        0.18,
+        -0.205
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": 5,
+      "name": "Side 1",
+      "parent": 1,
+      "translation": [
+        0,
+        0.18,
+        0.205
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Mount",
+      "parent": 0,
+      "translation": [
+        0,
+        -0.22,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": 6,
+      "name": "Telescopic arm",
+      "parent": 0,
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    }
+  ],
+  "draws": [
+    {
+      "node": 4,
+      "mesh": 0,
+      "mat": 0
+    },
+    {
+      "node": 5,
+      "mesh": 0,
+      "mat": 0
+    },
+    {
+      "node": 3,
+      "mesh": 1,
+      "mat": 1
+    },
+    {
+      "node": 6,
+      "mesh": 2,
+      "mat": 2
+    }
+  ],
+  "materials": [
+    {
+      "name": "Blue steel",
+      "base": [
+        0.07,
+        0.15,
+        0.23,
+        1
+      ],
+      "rough": 0.27,
+      "metal": 0.7,
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "alpha": "OPAQUE",
+      "cutoff": 0.5,
+      "two": false,
+      "normal": 1,
+      "ao": 1,
+      "maps": {}
+    },
+    {
+      "name": "Pale enamel",
+      "base": [
+        0.74,
+        0.77,
+        0.84,
+        1
+      ],
+      "rough": 0.26,
+      "metal": 0.36,
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "alpha": "OPAQUE",
+      "cutoff": 0.5,
+      "two": false,
+      "normal": 1,
+      "ao": 1,
+      "maps": {}
+    },
+    {
+      "name": "Amber",
+      "base": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "rough": 0.28,
+      "metal": 0.47,
+      "glow": [
+        0,
+        0,
+        0
+      ],
+      "alpha": "OPAQUE",
+      "cutoff": 0.5,
+      "two": false,
+      "normal": 1,
+      "ao": 1,
+      "maps": {
+        "BaseColor": 0
+      }
+    }
+  ],
+  "clips": [
+    {
+      "name": "Actuate",
+      "duration": 4,
+      "channels": [
+        {
+          "node": 2,
+          "path": "rotation",
+          "lane": 0,
+          "mode": "LINEAR"
+        },
+        {
+          "node": 6,
+          "path": "weights",
+          "lane": 0,
+          "mode": "LINEAR"
+        },
+        {
+          "node": 0,
+          "path": "translation",
+          "lane": 0,
+          "mode": "LINEAR"
+        }
+      ]
+    }
+  ],
+  "images": [
+    {
+      "name": "Stripe",
+      "file": "image0.png",
+      "width": 4,
+      "height": 1,
+      "space": "srgb",
+      "filter": "mipmap",
+      "address": "repeat"
+    }
+  ],
+  "meshes": [
+    {
+      "file": "mesh0.obj",
+      "topology": {
+        "vertices": 128,
+        "welded": 64,
+        "triangles": 124,
+        "degenerate": 0,
+        "boundary": 0,
+        "nonManifold": 0,
+        "winding": 0,
+        "closed": true
+      }
+    },
+    {
+      "file": "mesh1.obj",
+      "topology": {
+        "vertices": 152,
+        "welded": 72,
+        "triangles": 148,
+        "degenerate": 0,
+        "boundary": 0,
+        "nonManifold": 0,
+        "winding": 0,
+        "closed": true
+      }
+    },
+    {
+      "file": "mesh2.wlrig",
+      "topology": {
+        "vertices": 32,
+        "welded": 12,
+        "triangles": 20,
+        "degenerate": 0,
+        "boundary": 0,
+        "nonManifold": 0,
+        "winding": 0,
+        "closed": true
+      },
+      "anchor": {
+        "node": 1,
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "position": [
+          0,
+          0,
+          0
+        ]
+      },
+      "drivers": [
+        null,
+        {
+          "node": 2,
+          "parentRot": [
+            0,
+            0,
+            0,
+            1
+          ]
+        }
+      ],
+      "joints": [
+        {
+          "name": "J0_Pivot",
+          "parent": -1,
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "J1_Lever pin",
+          "parent": 0,
+          "pivot": [
+            0,
+            0.18,
+            0
+          ]
+        }
+      ],
+      "targets": [
+        "T0_Extension"
+      ]
+    }
+  ],
+  "bounds": [
+    [
+      -1.1749999523162842,
+      -0.37500000119209287,
+      -0.44999998807907104
+    ],
+    [
+      1.1749999523162842,
+      1.4500000476837158,
+      0.44999998807907104
+    ]
+  ],
+  "notices": [],
+  "warnings": []
+}

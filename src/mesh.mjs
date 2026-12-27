@@ -2,18 +2,49 @@
 export const LODS = 5;
 
 export function parseObj(text) {
-  const v = [], out = { pos: [], nrm: [], uv: [], idx: [] };
+  const v = [], vt = [], vn = [], corners = new Map(), assigned = new Set();
+  const out = { pos: [], nrm: [], uv: [], idx: [] };
   for (const [n, line] of text.split('\n').entries()) {
-    const [k, ...a] = line.trim().split(/\s+/);
-    if (k === 'v') { const p = a.slice(0, 3).map(Number); if (p.length < 3 || p.some(x => !Number.isFinite(x))) throw new Error(`line ${n + 1}: bad vertex`); v.push(p); }
+    const [k, ...a] = line.split('#', 1)[0].trim().split(/\s+/);
+    const fail = why => { throw new Error('line ' + (n + 1) + ': ' + why); };
+    if (k === 'v' || k === 'vt' || k === 'vn') {
+      const width = k === 'vt' ? 2 : 3, p = a.slice(0, width).map(Number);
+      if (k === 'vt' && p.length === 1) p.push(0);
+      if (p.length < width || p.some(x => !Number.isFinite(Math.fround(x)))) fail(k === 'v' ? 'bad vertex' : 'bad ' + k);
+      if (k === 'vt') vt.push(p);
+      else if (k === 'vn') vn.push(p);
+      else { v.push(out.pos.length / 3); out.pos.push(...p); out.nrm.push(0,0,0); out.uv.push(0,0); }
+    }
     if (k === 'f') {
-      const ids = a.map(s => { const i = parseInt(s, 10), j = i < 0 ? v.length + i : i - 1; if (!v[j]) throw new Error(`line ${n + 1}: face uses missing vertex ${s}`); return j; });
-      if (ids.length < 3) throw new Error(`line ${n + 1}: face needs at least 3 vertices`);
+      // Keep position-only indices stable. OBJ can independently split UVs
+      // and normals at the same position, so reuse a corner only as a tuple.
+      const resolve = (list, token, kind) => {
+        const i = Number(token), j = i < 0 ? list.length + i : i - 1;
+        if (!Number.isInteger(i) || j < 0 || j >= list.length) fail('face uses missing ' + kind + ' ' + token);
+        return j;
+      };
+      const ids = a.map(s => {
+        const f = s.split('/');
+        if (f.length > 3) fail('bad corner ' + s);
+        const p = v[resolve(v, f[0], 'vertex')];
+        const t = f[1] ? resolve(vt, f[1], 'uv') : -1, r = f[2] ? resolve(vn, f[2], 'normal') : -1;
+        const key = [p,t,r].join('/');
+        if (corners.has(key)) return corners.get(key);
+        let id = p;
+        if (assigned.has(p)) { id = out.pos.length / 3; out.pos.push(...out.pos.slice(p*3,p*3+3)); }
+        assigned.add(p);
+        corners.set(key, id);
+        const tex = vt[t] ?? [0,0], normal = vn[r] ?? [0,0,0];
+        for (let i=0;i<2;i++) out.uv[id*2+i]=tex[i];
+        for (let i=0;i<3;i++) out.nrm[id*3+i]=normal[i];
+        return id;
+      });
+      if (ids.length < 3) fail('face needs at least 3 vertices');
       for (let i = 2; i < ids.length; i++) out.idx.push(ids[0], ids[i - 1], ids[i]);
     }
   }
   if (!out.idx.length) throw new Error('no faces found');
-  out.pos = v.flat(); out.nrm = new Array(v.length * 3).fill(0); out.uv = new Array(v.length * 2).fill(0); return out;
+  return out;
 }
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];

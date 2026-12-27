@@ -1,0 +1,14 @@
+{
+  "name": "worldlang-asset-compiler",
+  "description": "Optional offline WorldLang authoring dependencies; none embedded in the player.",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {"node": ">=22"},
+  "dependencies": {
+    "@gltf-transform/core": "4.5.1",
+    "gl-matrix": "3.4.4",
+    "manifold-3d": "3.3.2",
+    "sharp": "0.35.6"
+  }
+}
