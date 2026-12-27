@@ -22,5 +22,5 @@
 
 - **08.01、08.02**　公开接口由 [story.js](../../runtime/story.js) 的 inspect、state、execute 提供。场景按 chapter 表示。可用性由 actions、requires、owners、grants、marks 和分支状态合判，宿主须自行过滤。V06 中主作只声明扩展槽，图由宿主编译。L1 改已有输入，L2 通过账本依赖重算。测试不覆盖远程异步计算服务。
 - **08.03**　[浏览器用例](../../tests/extension.browser.test.mjs) 与 [M5 记录](../../evidence/story/l3.tap) 在宿主编译期间观测主作推进 19 步。映射值 1500、1200、300，改涨幅后利润标签变 400。编译失败和取消发生在候选提交前。接口、缺资源、错误断言、无效路径、迟到与取消的候选均未替换现有组件。连续十次替换后各保留两个 Worker，两次回退后为零。利润节点引用和倍率保持，恢复 origin 后利润 500。运行中失败的自动回退另用 [Worker 替身](FINAL-REVIEW.md) 验证。限自含矢量组件及兼容公开映射，未测任意私有内存迁移或显存长期增长。
-- **08.04**　[控制用例](../../tests/control.test.mjs) 在轨道 25% 处接管。[年报](../../tests/story.browser.test.mjs) 用户写 10%，AI 写 20% 被拒，授权交接后利润由 440 改到 380。[机械](../../tests/mechanism.browser.test.mjs) 归还后恢复镜头、轨道与归属，下一节点只进一次。真实拖动与 AI 争写的合并用例仍待补，见 [交互复审](INTERACTION-AUDIT.md)。
+- **08.04**　[控制用例](../../tests/control.test.mjs) 在轨道 25% 处接管。[年报](../../tests/story.browser.test.mjs) 用户写 10%，AI 写 20% 被拒，授权交接后利润由 440 改到 380。[机械](../../tests/mechanism.browser.test.mjs) 归还后恢复镜头、轨道与归属，下一节点只进一次。另有[真实拖动与 AI 争写](../../evidence/story/priority.tap)，授权 AI 在转速滑块按住时的接管与写入均被拒绝，释放后写入生效。
 - **08.05**　通过指职责分离。意图与计划见上述三份独立或修订记录。创作、版面决策和修正见 [候鸟试作](../../evidence/story/ai/bird/run.log) 及[视口复核](../../evidence/story/ai/bird.json)。质量评测在作品外执行，覆盖范围见 [AI 评测](EVALUATION.md)。样本不能用于推断任意说法的理解率。

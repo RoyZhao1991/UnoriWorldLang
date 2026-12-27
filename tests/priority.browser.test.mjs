@@ -23,11 +23,12 @@ test('05.01.07 + .09: native slider above gearbox routes clicks, double clicks a
   await p.cdp('Page.navigate',{url:pathToFileURL(file).href});
   await p.ready(30000);
   const state=()=>p.ev('wl.io.state()');
-  async function command(action,args){
+  async function command(action,args,expected='applied'){
     const {generation,revision,branch}=await state();
     const m={source:'user',id:crypto.randomUUID(),generation,revision,branch,expires:Date.now()+30000,action,...args};
     const result=await p.ev('wl.io.command('+JSON.stringify(m)+')');
-    assert.equal(result.status,'applied',JSON.stringify(result));
+    assert.equal(result.status,expected,JSON.stringify(result));
+    return result;
   }
   const stop=()=>command('set',{changes:{rpm:0},units:{rpm:'rpm'}});
   await stop();
@@ -94,16 +95,30 @@ test('05.01.07 + .09: native slider above gearbox routes clicks, double clicks a
   await click(1);await click(2);
   await checkPath('field-speed',double);
   assert.equal(await untouched(),rpm);
+  await command('grant',{key:'rpm'});
   await down();
   assert.equal(await untouched(),rpm);
   await drag();
   const reduced=await untouched();
   assert.ok(reduced>0 && reduced<rpm);
   assert.equal((await state()).owners.rpm,'user');
+  // Keep the native pointer down while an authorized host tries the same field.
+  const ai={source:'ai',changes:{rpm:54},units:{rpm:'rpm'}};
+  const collision=await command('set',ai,'rejected');
+  assert.equal(collision.code,'CONFLICT');
+  assert.equal((await command('claim',{source:'ai',key:'rpm'},'rejected')).code,'CONFLICT');
+  assert.equal(await untouched(),reduced);
+  assert.equal((await state()).owners.rpm,'user');
   await up(1,-110);
   await checkPath('field-speed',move);
   assert.equal(await untouched(),reduced);
   assert.equal((await state()).owners.rpm,null);
+  await command('claim',{source:'ai',key:'rpm'});
+  await command('set',ai);
+  assert.equal(await untouched(),54);
+  await command('release',{source:'ai',key:'rpm'});
+  await command('set',{changes:{rpm:reduced},units:{rpm:'rpm'}});
+  t.diagnostic(JSON.stringify({whileHeld:collision.code,preserved:reduced,afterRelease:54}));
 
   // Same pixel, no intervening camera change. Only the cover, in front of the gear, responds.
   await command('object',{key:'speed',changes:{visible:false}});

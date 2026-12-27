@@ -1,11 +1,11 @@
 # P0 功能及专项追踪
 
-对照[任务书](BRIEF.md)第 07 至 14 章。34 个小节拆成 306 条功能，另列 28 个专项。通过仅指各编号所列样本或明确要求的评估。第 11 章额外冲突组合、异平台实体设备与显示延迟的未验范围单列，计数不表示整体验收完成。
+对照[任务书](BRIEF.md)第 07 至 14 章。34 个小节拆成 306 条功能，另列 28 个专项。通过仅指各编号所列样本或明确要求的评估。异平台实体设备与物理显示延迟的未验范围单列，计数不表示整体验收完成。
 
 - 运行时版本为 `3991677`。[Node 319 项](../../evidence/story/final-node.tap)、[浏览器 93 项](../../evidence/story/final-browser.tap)、[资产 5 项](../../evidence/story/final-assets.tap) 通过。早期专项数值以对应审计的记录版本为准。六作见[构建](../../evidence/story/build.json)及[离线巡检](../../evidence/story/tour.json)。
 - 测试简称指 `tests/名称.test.mjs`。tour、font-probe、unseen 位于 `tests/story`，checks 为 `toolkits/assets/checks.mjs`，replay 为 `toolkits/host/replay.mjs`。同目录的实现文件省略重复路径。
 - 证据链接对应审计表同编号行。08 的功能按小节查[控制审计](CONTROL-AUDIT.md)、[接口](HOST.md)及[评测](EVALUATION.md)。08.05 核对宿主职责分离。生产接入另验。
-- **未验**　跨操作系统的实体设备。01.01.10 仅测同机两种浏览器引擎、三种视口和两档 DPR。[交互复审](INTERACTION-AUDIT.md)另列拖动与 AI 争写的连续回放。08 的计时到绘制机会，实际屏幕响应另验。
+- **未验**　跨操作系统的实体设备。01.01.10 仅测同机两种浏览器引擎、三种视口和两档 DPR。08 的计时到绘制机会，实际屏幕响应另验。V02 有额外的[合成帧像素计时](PAINT.md)。
 
 
 ## P0-01.01
@@ -286,7 +286,7 @@
 |P0-05.04.04|状态变化事件。|M2/M4|扩展|runtime/story.js、ports.js|story mechanism.browser|[交互 L141](INTERACTION-AUDIT.md#L141)|通过|新增状态复测快照|
 |P0-05.04.05|状态快照。|M2/M4|扩展|runtime/story.js、ports.js|story control mechanism.browser|[交互 L142](INTERACTION-AUDIT.md#L142)|通过|新增状态复测快照|
 |P0-05.04.06|恢复、重置和可复现回放。|M2/M4|扩展|runtime/story.js、ports.js|story mechanism|[交互 L143](INTERACTION-AUDIT.md#L143)|通过|新增状态复测快照|
-|P0-05.04.07|自动动画、用户操作与 AI 操作之间的控制权交接。|M2/M4|扩展|runtime/story.js、ports.js|control story.browser|[交互 L144](INTERACTION-AUDIT.md#L144)|通过|补拖动中途 AI 同参争写|
+|P0-05.04.07|自动动画、用户操作与 AI 操作之间的控制权交接。|M2/M4|扩展|runtime/story.js、ports.js|control story.browser priority.browser|[交互 L144](INTERACTION-AUDIT.md#L144)|通过|同参争写通过，独立手势可另扩测|
 
 ## P0-06.01
 

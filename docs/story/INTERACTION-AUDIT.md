@@ -16,7 +16,7 @@ node --test tests/{story,glyph-solid}.test.mjs
 其他浏览器结论来自既有测试及其运行记录，包括 [首轮](../../evidence/story/first.tap)、[媒体](../../evidence/story/media.tap)、[年报复算](../../evidence/story/finance.md)、[空间专项](SPACE-AUDIT.md) 以及 6e87943 的 priority.browser 专项。全量结果另查 [Node](../../evidence/story/final-node.tap) 和 [浏览器](../../evidence/story/final-browser.tap)。本轮独立浏览器测试在无头 Chrome 断网首次打开叙事作品，读取公开端口及可见 DOM。排版另以浏览器原生 DOM 和字体记录直接量测。浏览器静音，媒体时间证明解码和游标，听感与音箱输出延迟未测。未独立重跑 WebGPU 用例。
 
 - 最初在年报中将涨幅改到 20%，用 start 保存后重置，利润仍为 300。修复后保存返回 RESERVED，重置回 500。另选中 EA 后用不含 EA 的三行替换全表，最初仍选中 EA，修补后清空。两例均纳入 story 测试。现行选择协调检查所有文本字段，建议增加主键与其他字段同名的用例。
-- 第 11 章初查仅一项 contact。52951c0 改用逐指捕获，保留一个主拖动，双指转化为缩放。一次联合测试在浏览器实际取得捕获前释放，未观察到取消。改为在 gotpointercapture 后按实际指针编号释放，mechanism.browser 复测通过。重叠事件路径另由 priority.browser 覆盖。仍建议把真实拖动和 AI 同时写入合并为一段测试。
+- 第 11 章初查仅一项 contact。52951c0 改用逐指捕获，保留一个主拖动，双指转化为缩放。一次联合测试在浏览器实际取得捕获前释放，未观察到取消。改为在 gotpointercapture 后按实际指针编号释放，mechanism.browser 复测通过。重叠事件路径另由 priority.browser 覆盖。后续在[同一段鼠标拖动](../../evidence/story/priority.tap)中复测了授权 AI 对相同转速的写入和接管请求。
 - 图谱首次联合运行在宽度改变后仍读到 720，预期 320，单独重跑通过。图形映射及键值核对独立于此项。后续可增加反复缩放的压力测试。
 - 排版复用取舍见 [排版](../TYPOGRAPHY.md)，图谱与比例尺见 [图表](../CHARTS.md)。布局检查使用真实行框与外框，九项诊断均由 typography.browser 断言对象、四元边界、时间 8、原因与建议。每种图表均有 chartbook/samples.json 的可运行数据，charts 逐一检查键、原始系列值、辅助名称和非有限数，charts.browser 检查离线绘制与输入。逐类结论不推断所有图形都具备独立几何复算。
 
@@ -141,7 +141,7 @@ node --test tests/{story,glyph-solid}.test.mjs
 |P0-05.04.04|状态变化事件。|通过|subscribe 按状态路径分发变更。story 核对命令标识、轨道推进和取消订阅，mechanism.browser 检查捕获变化与自动轨道。按帧采样，不保证记录同帧每个中间值。|
 |P0-05.04.05|状态快照。|通过|story.capture 保存轨道、机器、账本、选择与事件。临时授权失效，历史拖动按取消处理。活动接管恢复政策需单测。|
 |P0-05.04.06|恢复、重置和可复现回放。|通过|story 五轮逐步回放，mechanism 比较优化前后输出。start 覆盖缺陷修复后重置回原案。|
-|P0-05.04.07|自动动画、用户操作与 AI 操作之间的控制权交接。|通过|control 在 25% 时接管和归还，story.browser 核对 AI 拒绝与用户授权。实物拖动中途发 AI 指令另需同场景复测。|
+|P0-05.04.07|自动动画、用户操作与 AI 操作之间的控制权交接。|通过|control 在 25% 时接管和归还，story.browser 核对 AI 拒绝与用户授权。priority.browser 在转速滑块拖动中实测两种 AI 争写。|
 
 ## 第 12 章　数据与计算
 
@@ -242,4 +242,4 @@ node --test tests/{story,glyph-solid}.test.mjs
 |范围|状态|现有覆盖与下一步|
 |---|---|---|
 |跨操作系统的实体设备|未验|12 组均来自一台 Mac。用同一字体子集及文案在异平台实机重测字宽、断行、裁切及清晰度。|
-|拖动期间与 AI 争写同一参数|未验|mechanism.browser 分段测了真实拖动和显式接管后的冲突。补一条自动运动中按下、保持捕获、AI 写入、释放、恢复的连续回放，并比较速度和位置。|
+|拖动期间与 AI 争写同一参数|通过|[priority.browser](../../tests/priority.browser.test.mjs) 以授权 AI 在离线机械演示的原生滑块拖动中申请接管并写入 54 rpm，均返回 CONFLICT，数值保持 24。松手并交接后变为 54，复原 24。零件拖动和轨道恢复另测。|
