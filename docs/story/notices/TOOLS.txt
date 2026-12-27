@@ -1,0 +1,426 @@
+WorldLang D11　可选作者工具与评测环境
+本地安装记录供核对。分发范围和各项用途见 ../DEPENDENCIES.md。
+作品本身的声明见仓库根目录 LICENSE、NOTICE 以及具体素材的声明。
+
+一　toolkits/assets/package-lock.json
+SHA-256  1ad00ca4d5c8ba5f1923b67f7b6e4dcf4b7ea9512e61c01eaf1c7c6944eaf531
+最后一列记录此处 macOS arm64 的安装情况。已安装不代表每次转换都会加载。
+
+包名                                   版本       许可                                      类型   本机
+@emnapi/runtime                        1.11.3     MIT                                       可选   有
+@gltf-transform/core                   4.5.1      MIT                                       直接   有
+@gltf-transform/extensions             4.5.1      MIT                                       间接   有
+@gltf-transform/functions              4.5.1      MIT                                       间接   有
+@img/colour                            1.1.0      MIT                                       间接   有
+@img/sharp-darwin-arm64                0.35.6     Apache-2.0                                可选   有
+@img/sharp-darwin-x64                  0.35.6     Apache-2.0                                可选   无
+@img/sharp-freebsd-wasm32              0.35.6     Apache-2.0                                可选   无
+@img/sharp-libvips-darwin-arm64        1.3.5      LGPL-3.0-or-later                         可选   有
+@img/sharp-libvips-darwin-x64          1.3.5      LGPL-3.0-or-later                         可选   无
+@img/sharp-libvips-linux-arm           1.3.5      LGPL-3.0-or-later                         可选   无
+@img/sharp-libvips-linux-arm64         1.3.5      LGPL-3.0-or-later                         可选   无
+@img/sharp-libvips-linux-ppc64         1.3.5      LGPL-3.0-or-later                         可选   无
+@img/sharp-libvips-linux-riscv64       1.3.5      LGPL-3.0-or-later                         可选   无
+@img/sharp-libvips-linux-s390x         1.3.5      LGPL-3.0-or-later                         可选   无
+@img/sharp-libvips-linux-x64           1.3.5      LGPL-3.0-or-later                         可选   无
+@img/sharp-libvips-linuxmusl-arm64     1.3.5      LGPL-3.0-or-later                         可选   无
+@img/sharp-libvips-linuxmusl-x64       1.3.5      LGPL-3.0-or-later                         可选   无
+@img/sharp-linux-arm                   0.35.6     Apache-2.0                                可选   无
+@img/sharp-linux-arm64                 0.35.6     Apache-2.0                                可选   无
+@img/sharp-linux-ppc64                 0.35.6     Apache-2.0                                可选   无
+@img/sharp-linux-riscv64               0.35.6     Apache-2.0                                可选   无
+@img/sharp-linux-s390x                 0.35.6     Apache-2.0                                可选   无
+@img/sharp-linux-x64                   0.35.6     Apache-2.0                                可选   无
+@img/sharp-linuxmusl-arm64             0.35.6     Apache-2.0                                可选   无
+@img/sharp-linuxmusl-x64               0.35.6     Apache-2.0                                可选   无
+@img/sharp-wasm32                      0.35.6     Apache-2.0 AND LGPL-3.0-or-later AND MIT  可选   有
+@img/sharp-webcontainers-wasm32        0.35.6     Apache-2.0                                可选   无
+@img/sharp-win32-arm64                 0.35.6     Apache-2.0 AND LGPL-3.0-or-later          可选   无
+@img/sharp-win32-ia32                  0.35.6     Apache-2.0 AND LGPL-3.0-or-later          可选   无
+@img/sharp-win32-x64                   0.35.6     Apache-2.0 AND LGPL-3.0-or-later          可选   无
+@jridgewell/resolve-uri                3.1.3      MIT                                       间接   有
+@jridgewell/sourcemap-codec            1.6.0      MIT                                       间接   有
+@jridgewell/trace-mapping              0.3.31     MIT                                       间接   有
+@jscadui/3mf-export                    0.5.0      MIT                                       间接   有
+@types/ndarray                         1.1.0      MIT                                       间接   有
+commander                              13.1.0     MIT                                       间接   有
+convert-source-map                     2.0.0      MIT                                       间接   有
+core-js                                3.52.0     MIT                                       间接   有
+cwise-compiler                         1.1.3      MIT                                       间接   有
+detect-libc                            2.1.2      Apache-2.0                                间接   有
+esbuild-plugin-text-replace            1.3.0      BSD-2-Clause                              间接   有
+esbuild-wasm                           0.25.12    MIT                                       间接   有
+fflate                                 0.8.4      MIT                                       间接   有
+gl-matrix                              3.4.4      MIT                                       直接   有
+iota-array                             1.0.0      MIT                                       间接   有
+is-buffer                              1.1.6      MIT                                       间接   有
+ktx-parse                              1.1.0      MIT                                       间接   有
+manifold-3d                            3.3.2      Apache-2.0                                直接   有
+ndarray                                1.1.1      MIT                                       间接   有
+ndarray-lanczos                        0.3.0      MIT                                       间接   有
+ndarray-ops                            1.2.2      MIT                                       间接   有
+ndarray-pixels                         5.2.0      MIT                                       间接   有
+property-graph                         4.1.0      MIT                                       间接   有
+semver                                 7.8.6      ISC                                       间接   有
+sharp                                  0.35.6     Apache-2.0                                直接   有
+ts-replace-all                         1.0.0      MIT                                       间接   有
+tslib                                  2.9.1      0BSD                                      可选   有
+uniq                                   1.0.1      MIT                                       间接   有
+
+二　独立评测目录的 npm 包。完整性值来自评测目录的 package-lock.json。
+base64-js 1.5.1  MIT
+sha512-AKpaYlHn8t4SVbOHCy+b5+KKgvR4vrsD8vbvrbiQJps7fKDTkjkDry6ji0rUJjC0kzbNePLwzxq8iypo41qeWA==
+js-tiktoken 1.0.21  MIT
+sha512-biOj/6M5qdgx5TKjDnFT1ymSpM5tbd3ylwDtrQvFQSu0Z7bBYko2dF+W/aUkXUPuk6IVpRxk/3Q2sHOzGlS36g==
+js-tiktoken 的安装包只提供许可标识。下方 base64-js 的许可仅对应该依赖。
+
+三　直接工具和评测辅助库的本地声明
+Apache-2.0 全文见仓库根目录 LICENSE。manifold-3d 的包内 LICENSE 为 Apache-2.0。
+以下保留原包许可或归属文字。预编译包附其 README 和 versions.json。
+重新分发工具二进制前仍需按目标平台和构建内容另核各组件原文。
+
+========================================================================
+@gltf-transform/core/LICENSE.md
+========================================================================
+The MIT License (MIT)
+
+Copyright (c) 2024 Don McCurdy
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+========================================================================
+gl-matrix/LICENSE.md
+========================================================================
+Copyright (c) 2015-2025, Brandon Jones, Colin MacKenzie IV.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+========================================================================
+sharp/README.md
+========================================================================
+Copyright 2013 Lovell Fuller and others.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+[https://www.apache.org/licenses/LICENSE-2.0](https://www.apache.org/licenses/LICENSE-2.0)
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+
+========================================================================
+@img/sharp-darwin-arm64/README.md
+========================================================================
+# `@img/sharp-darwin-arm64`
+
+Prebuilt sharp for use with macOS 64-bit ARM.
+
+## Licensing
+
+Copyright 2013 Lovell Fuller and others.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+[https://www.apache.org/licenses/LICENSE-2.0](https://www.apache.org/licenses/LICENSE-2.0)
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+
+========================================================================
+@img/sharp-libvips-darwin-arm64/README.md
+========================================================================
+# `@img/sharp-libvips-darwin-arm64`
+
+Prebuilt libvips and dependencies for use with sharp on macOS 64-bit ARM.
+
+## Licensing
+
+This software contains third-party libraries
+used under the terms of the following licenses:
+
+| Library       | Used under the terms of                                                                                   |
+|---------------|-----------------------------------------------------------------------------------------------------------|
+| aom           | BSD 2-Clause + [Alliance for Open Media Patent License 1.0](https://aomedia.org/license/patent-license/)  |
+| cairo         | Mozilla Public License 1.1                                                                                |
+| cgif          | MIT License                                                                                               |
+| expat         | MIT License                                                                                               |
+| fontconfig    | [fontconfig License](https://gitlab.freedesktop.org/fontconfig/fontconfig/blob/main/COPYING) (BSD-like)   |
+| freetype      | [freetype License](https://git.savannah.gnu.org/cgit/freetype/freetype2.git/tree/docs/FTL.TXT) (BSD-like) |
+| fribidi       | LGPLv3                                                                                                    |
+| glib          | LGPLv3                                                                                                    |
+| harfbuzz      | MIT License                                                                                               |
+| highway       | BSD 3-Clause                                                                                              |
+| lcms          | MIT License                                                                                               |
+| libarchive    | BSD 2-Clause                                                                                              |
+| libexif       | LGPLv3                                                                                                    |
+| libffi        | MIT License                                                                                               |
+| libheif       | LGPLv3                                                                                                    |
+| libimagequant | [BSD 2-Clause](https://github.com/lovell/libimagequant/blob/main/COPYRIGHT)                               |
+| libnsgif      | MIT License                                                                                               |
+| libpng        | [libpng License](https://github.com/pnggroup/libpng/blob/master/LICENSE)                                  |
+| librsvg       | LGPLv3                                                                                                    |
+| libtiff       | [libtiff License](https://gitlab.com/libtiff/libtiff/blob/master/LICENSE.md) (BSD-like)                   |
+| libultrahdr   | MIT License                                                                                               |
+| libvips       | LGPLv3                                                                                                    |
+| libwebp       | New BSD License                                                                                           |
+| libxml2       | MIT License                                                                                               |
+| mozjpeg       | [zlib License, IJG License, BSD 3-Clause](https://github.com/mozilla/mozjpeg/blob/master/LICENSE.md)      |
+| pango         | LGPLv3                                                                                                    |
+| pixman        | MIT License                                                                                               |
+| proxy-libintl | LGPLv3                                                                                                    |
+| zlib-ng       | [zlib License](https://github.com/zlib-ng/zlib-ng/blob/develop/LICENSE.md)                                |
+
+Use of libraries under the terms of the LGPLv3 is via the
+"any later version" clause of the LGPLv2 or LGPLv2.1.
+
+Please report any errors or omissions via
+https://github.com/lovell/sharp-libvips/issues/new
+
+========================================================================
+@img/sharp-libvips-darwin-arm64/versions.json
+========================================================================
+{
+  "aom": "3.15.3",
+  "archive": "3.8.11",
+  "cairo": "1.18.6",
+  "cgif": "0.5.4",
+  "exif": "0.6.26",
+  "expat": "2.11.0",
+  "ffi": "3.8.2",
+  "fontconfig": "2.18.4",
+  "freetype": "2.15.0",
+  "fribidi": "1.0.18",
+  "glib": "2.91.0",
+  "harfbuzz": "15.2.0",
+  "heif": "1.23.7",
+  "highway": "1.4.0",
+  "imagequant": "2.4.1",
+  "lcms": "2.20",
+  "mozjpeg": "0826579",
+  "pango": "1.58.2",
+  "pixman": "0.46.4",
+  "png": "1.6.59",
+  "proxy-libintl": "0.5",
+  "rsvg": "2.63.4",
+  "tiff": "4.7.2",
+  "uhdr": "2.0.2",
+  "vips": "8.18.8",
+  "webp": "1.6.0",
+  "xml2": "2.15.4",
+  "zlib-ng": "2.3.3"
+}
+
+========================================================================
+@img/sharp-wasm32/README.md
+========================================================================
+# `@img/sharp-wasm32`
+
+Prebuilt sharp for use with WebAssembly.
+
+## Licensing
+
+Copyright 2013 Lovell Fuller and others.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+[https://www.apache.org/licenses/LICENSE-2.0](https://www.apache.org/licenses/LICENSE-2.0)
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+
+This software contains third-party libraries
+used under the terms of the following licenses:
+
+| Library       | Used under the terms of                                                                                  |
+|---------------|----------------------------------------------------------------------------------------------------------|
+| aom           | BSD 2-Clause + [Alliance for Open Media Patent License 1.0](https://aomedia.org/license/patent-license/) |
+| cgif          | MIT License                                                                                              |
+| emscripten    | [MIT License](https://github.com/emscripten-core/emscripten/blob/main/LICENSE)                           |
+| expat         | MIT License                                                                                              |
+| glib          | LGPLv3                                                                                                   |
+| highway       | BSD 3-Clause                                                                                             |
+| lcms          | MIT License                                                                                              |
+| libexif       | LGPLv3                                                                                                   |
+| libffi        | MIT License                                                                                              |
+| libheif       | LGPLv3                                                                                                   |
+| libimagequant | [BSD 2-Clause](https://github.com/lovell/libimagequant/blob/main/COPYRIGHT)                              |
+| libnsgif      | MIT License                                                                                              |
+| libpng        | [libpng License](https://github.com/pnggroup/libpng/blob/master/LICENSE)                                 |
+| libtiff       | [libtiff License](https://gitlab.com/libtiff/libtiff/blob/master/LICENSE.md) (BSD-like)                  |
+| libultrahdr   | MIT License                                                                                              |
+| libvips       | LGPLv3                                                                                                   |
+| libwebp       | New BSD License                                                                                          |
+| mozjpeg       | [zlib License, IJG License, BSD 3-Clause](https://github.com/mozilla/mozjpeg/blob/master/LICENSE.md)     |
+| resvg         | MIT License                                                                                              |
+| zlib-ng       | [zlib License](https://github.com/zlib-ng/zlib-ng/blob/develop/LICENSE.md)                               |
+
+Use of libraries under the terms of the LGPLv3 is via the
+"any later version" clause of the LGPLv2 or LGPLv2.1.
+
+Please report any errors or omissions via
+https://github.com/lovell/sharp-libvips/issues/new
+
+========================================================================
+@img/sharp-wasm32/versions.json
+========================================================================
+{
+  "aom": "3.15.2",
+  "cgif": "0.5.4",
+  "emscripten": "7.0.1",
+  "exif": "0.6.26",
+  "expat": "2.11.0",
+  "ffi": "3.8.2",
+  "glib": "2.91.0",
+  "heif": "1.23.7",
+  "highway": "1.4.0",
+  "imagequant": "2.4.1",
+  "lcms": "2.20",
+  "mozjpeg": "0826579",
+  "png": "1.6.59",
+  "resvg": "0.50.0",
+  "tiff": "4.7.2",
+  "uhdr": "2.0.2",
+  "vips": "8.18.8",
+  "webp": "1.6.0",
+  "zlib-ng": "2.3.3"
+}
+
+========================================================================
+fonttools-4.69.1.dist-info/licenses/LICENSE
+========================================================================
+MIT License
+
+Copyright (c) 2017 Just van Rossum
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+========================================================================
+brotli-1.2.1.dist-info/licenses/LICENSE
+========================================================================
+Copyright (c) 2009, 2010, 2013-2016 by the Brotli Authors.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+========================================================================
+pyyaml-6.0.5.dist-info/licenses/LICENSE
+========================================================================
+Copyright (c) 2017-2021 Ingy döt Net
+Copyright (c) 2006-2016 Kirill Simonov
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+========================================================================
+node_modules/base64-js/LICENSE
+========================================================================
+The MIT License (MIT)
+
+Copyright (c) 2014 Jameson Little
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
