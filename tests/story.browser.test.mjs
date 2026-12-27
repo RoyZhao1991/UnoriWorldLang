@@ -127,3 +127,18 @@ test('06.04.02 + .07 one selected datum drives geometry, material, particles and
   await select('c');assert.ok(await p.until('wl.io.state().outputs.dots===59'));
   assert.deepEqual(p.errors(),[]);await p.close();
 });
+
+test('light feature layout never adds a dark scrim under dark navigation and copy',async t=>{
+ const b=await launch({developer:false,width:1280,height:720});
+ const dir=mkdtempSync(join(tmpdir(),'wl-light-'));
+ t.after(async()=>{await b.close();rmSync(dir,{recursive:true,force:true});});
+ const f=join(dir,'main.wl'),html=join(dir,'page.html');
+ writeFileSync(f,'presentation {theme:"light",chapters:[{id:"test",title:"明亮主题",layout:"feature"}]}');
+ writeFileSync(html,webPage(compile(f,{portable:true,release:true})));
+ const p=await b.page(pathToFileURL(html).href);await p.ready();
+ for(const [width,height] of [[1280,720],[390,844]]){
+  await p.cdp('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
+  assert.equal(await p.ev('getComputedStyle(document.querySelector("#story"),"::before").content'),'none');
+ }
+ await p.close();
+});

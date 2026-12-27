@@ -126,7 +126,7 @@
  #story .feature .metric .number{font-size:6.3vw}
  #story .feature .row{gap:.6em}
 }
-#story.featureScene:before{content:"";position:absolute;inset:0;background:linear-gradient(to right,#000c1a45 0%,#00102445 38%,transparent 54%),linear-gradient(0deg,#001326cb,transparent 15%);pointer-events:none;z-index:-1}
+#story.dark.featureScene:before{content:"";position:absolute;inset:0;background:linear-gradient(to right,#000c1a45 0%,#00102445 38%,transparent 54%),linear-gradient(0deg,#001326cb,transparent 15%);pointer-events:none;z-index:-1}
 #story .feature .row .action{white-space:nowrap}
 #story .feature .action{padding:.78em 1.17em}
 #story .feature .row{gap:.72em}
@@ -141,7 +141,7 @@
 }
 #story .group:has(.source){gap:.2em}
 @media(max-aspect-ratio:1.05){
- #story.featureScene:before{background:linear-gradient(0deg,#00122670,transparent 14%,transparent 30%,#001224b8 44%,#00142985 57%,transparent)}
+ #story.dark.featureScene:before{background:linear-gradient(0deg,#00122670,transparent 14%,transparent 30%,#001224b8 44%,#00142985 57%,transparent)}
  #story .feature .action{padding:.77em .92em}
  #story .feature .row{gap:.64em}
  #story .feature .note{font-size:.8em}
