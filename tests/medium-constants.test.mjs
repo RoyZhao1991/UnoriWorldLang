@@ -62,7 +62,10 @@ test('cached Surface arrays retain relief and cutout flags in later readers',()=
     .replace('[Medium;','[Surface;').replace('boundary:true,scattering:vec3(0.1)','albedo:vec3(0.6),height:0.1');
   const {meta}=build(scene);
   for(const name of ['First','Shell'])assert.equal(meta.materials.find(m=>m.name===name).bump,true);
-  const [error]=diagnose(scene.replace('height:0.1','opacity:0.5')+VIEW);
+  const cut=scene.replace('height:0.1','opacity:0.5');
+  assert.match(build(cut).meta.rayShader,/fn rayCutout/);
+  const [error]=diagnose(cut.replace(/cinema .*/, 'cinema {rayMaterials:true}')+VIEW);
   assert.equal(error.code,'E0266');
   assert.match(error.message,/cutout/);
+  assert.match(error.help,/reflectionLayers/);
 });

@@ -4,7 +4,7 @@ import {volumeWGSL} from './ray-volumes.mjs';
 // an optional parallel exit at the normal thickness, no hidden proxy plane.
 // The finite interval is traversed before advancing to its exit: objects
 // inside a slab must not disappear or acquire a full slab's attenuation.
-export function rayMediaWGSL(layers,gradients,depth,rough,overlap,scatter){
+export function rayMediaWGSL(layers,gradients,depth,rough,overlap,scatter,masked){
   return `
 struct RayInterface {
   ng:vec3f, n:vec3f, inside:vec3f, eta:f32,
@@ -21,7 +21,7 @@ fn rayInterface(s:S_core_Medium,normal:vec3f,d:vec3f)->RayInterface{
   let loss=max(s.absorption_,vec3f(0.))+max(s.scattering_,vec3f(0.));
   return RayInterface(ng,n,d,0.,loss,s.thickness_,0.,${depth?'select(0,side,s.boundary_)':'0'},max(1.,s.ior_),false${rough?',saturate(s.rough_)*saturate(s.rough_),0.':''}${overlap?',0u':''}${scatter?',vec4f(max(s.scattering_,vec3f(0.)),phase_k(clamp(s.phase_,-.95,.95)))':''});
 }
-${volumeWGSL(depth,layers,gradients,rough,overlap,scatter)}`:`let eta=1.0/max(1.0,s.ior_);
+${volumeWGSL(depth,layers,gradients,rough,overlap,scatter,masked)}`:`let eta=1.0/max(1.0,s.ior_);
   let cosine=saturate(-dot(n,d));
   let ct=sqrt(max(0.0,1.0-eta*eta*(1.0-cosine*cosine)));
   let a=vec2f(cosine,eta*cosine);let b=vec2f(eta*ct,ct);
@@ -36,7 +36,7 @@ ${volumeWGSL(depth,layers,gradients,rough,overlap,scatter)}`:`let eta=1.0/max(1.
 // This is direct transmission, not a caustic solver.
 fn rayTransmission(p:vec3f,d:vec3f,limit:f32)->vec3f{
   var after=.0001;
-  var trans=vec3f(1.0);
+  var trans=vec3f(1.0);${masked?' var covered=0u;':''}
   var loss=vec3f(0.);
   var until=0.;
   for(var j=0u;j<${layers}u;j++){
@@ -56,7 +56,7 @@ fn rayTransmission(p:vec3f,d:vec3f,limit:f32)->vec3f{
       until=select(limit,h.w+m.distance,m.distance>0.);
     }else{
       let s=raySurfaceAt(h,p+d*h.w,d,tag);
-      trans*=1.-saturate(s.opacity_);
+      trans*=1.-${masked?'rayOpacity(u32(tag.x),s.opacity_,&covered)':'saturate(s.opacity_)'};
     }
     ${gradients?'rayTravel=saved;':''}
     after=h.w;
@@ -95,7 +95,7 @@ fn rayResume(d:vec3f,ng:vec3f,t:f32,sx:vec3f,sy:vec3f){
 }
 `;
 
-export function mediumSteps(gradients,bounces,tree,sky){
+export function mediumSteps(gradients,bounces,tree,sky,contact){
   const setup=`
   var exitAt=0.0;
   var outside=d;
@@ -104,16 +104,15 @@ export function mediumSteps(gradients,bounces,tree,sky){
   ${gradients?`var exitNormal=vec3f(0.);
   var oldX=raySpreadX;var oldY=raySpreadY;`:''}`;
   const advance=`
-    let exiting=exitAt>0.0&&(h.w==0.||h.w>exitAt);
-    let reach=select(h.w,exitAt,exiting);
+    let exiting=exitAt>0.0&&(h.w==0.||h.w>exitAt)${contact?'&&!atExit':''};
+    let reach=select(h.w,exitAt,exiting${contact?'||atExit':''});
     scale*=exp(-loss*max(0.,reach-travelled));
     travelled=reach;
     if(exiting){
       ${gradients?'rayResume(d,exitNormal,exitAt,oldX,oldY);':''}
       p+=exitAt*d;
       d=outside;
-      exitAt=0.;loss=vec3f(0.);travelled=0.;
-      after=0.;
+      ${contact?'after=select(0.,eps,abs(after-exitAt)<=eps);\n      ':''}exitAt=0.;loss=vec3f(0.);travelled=0.;${contact?'':'\n      after=0.;'}
       continue;
     }`;
   const enter=`

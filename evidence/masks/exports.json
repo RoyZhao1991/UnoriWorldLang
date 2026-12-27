@@ -1,0 +1,12 @@
+{
+  "WorldLang_镜中裁切.html": {
+    "source": "acceptance/07/mirror-masks.wl",
+    "bytes": 243743,
+    "sha256": "6f60eff27647bdc8566b46d664f7040bf662c3e26be8332f45b76d650ea419be"
+  },
+  "WorldLang_镜中裁切.wl": {
+    "source": "acceptance/07/mirror-masks.wl",
+    "bytes": 2431,
+    "sha256": "525e338e0a33816a925119c0bc5622d3c6c4ef9e7c35e74833687cf761d03ea9"
+  }
+}

@@ -1,6 +1,7 @@
 // Link the exact shader sent to the driver at build time. Names are local
 // to the compilation, never derived from untrusted file names.
 import { readFileSync } from 'node:fs';
+import {coverage} from './ray-mask.mjs';
 import {secondaryDirect} from './ray-shading.mjs';
 import {cinemaStages} from './cinema.mjs';
 import {lightShader} from './light.mjs';
@@ -191,7 +192,7 @@ fn label_mask(p:vec2f, i:i32, lod:f32) -> f32 {
     (meta.mats.some(m=>m.mask)?`
 struct Porous {${outputs} @builtin(sample_mask) mask:u32 }
 fn coverage_mask(a:f32)->u32 {
-  return array<u32,5>(0u,1u,9u,13u,15u)[u32(round(4.0*saturate(a)))];
+  return ${coverage};
 }`:'');
   function finish(m){
     const opacity=m.blend?'saturate(s.opacity_)':'1.0';

@@ -92,7 +92,7 @@ test('reflection layer opt-in admits thin sheets and keeps unsupported surfaces 
   assert.match(d.help,/reflectionLayers/);
   assert.deepEqual(issues(sheet(opts).replace('at Transform{}','at Transform{} radiance vec3(0.0)')),[]);
   const cfg=opts+',reflectionLayers:2';
-  for(const kind of ['blend','blend two_sided'])
+  for(const kind of ['blend','blend two_sided','two_sided'])
     assert.deepEqual(issues(sheet(cfg,kind)),[]);
   for(const invalid of [sheet(cfg,''),sheet(cfg,'blend','particle:true'),sheet(cfg,'blend','opacity:f.attr.w')])
     assert.ok(issues(invalid).some(d=>d.code==='E0266'));

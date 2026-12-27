@@ -1,7 +1,7 @@
 // Shared by nested solids and sampled glass. Depth zero keeps only the
 // ambient entry for sheets. A continuation owns the transmitted state.
 // The reflected side keeps the incident state, including on internal bounces.
-export function volumeWGSL(depth,layers,gradients,rough,overlap,scatter){
+export function volumeWGSL(depth,layers,gradients,rough,overlap,scatter,masked){
   return `
 struct RayInterior { loss:vec3f, index:f32, owner:u32${scatter?', haze:vec4f':''} }
 struct RayStack { values:array<RayInterior,${depth+1}>, level:u32 }
@@ -115,7 +115,7 @@ fn rayCommit(stack:ptr<function,RayStack>,m:RayInterface,id:u32){
 // of solids, the actual chord through each one, and finite source distance.
 fn rayTransmission(p:vec3f,d:vec3f,limit:f32)->vec3f{
   var stack=rayOccupants;
-  var trans=vec3f(1.);
+  var trans=vec3f(1.);${masked?' var covered=0u;':''}
   var after=.0001;
   var lastHit=0.;
   var until=0.;
@@ -146,7 +146,7 @@ fn rayTransmission(p:vec3f,d:vec3f,limit:f32)->vec3f{
       }
     }else{
       let s=raySurfaceAt(h,p+d*h.w,d,tag);
-      trans*=1.-saturate(s.opacity_);
+      trans*=1.-${masked?'rayOpacity(id,s.opacity_,&covered)':'saturate(s.opacity_)'};
     }
     ${gradients?'rayTravel=saved;':''}
     if(!any(trans>vec3f(0.))){return vec3f(0.);}
@@ -159,7 +159,7 @@ fn rayTransmission(p:vec3f,d:vec3f,limit:f32)->vec3f{
 
 // Pending glass transmissions carry the post-crossing stack. The bounded
 // work list uses the legacy single-split rule if no branch count was set.
-export function volumeSteps(cinema,gradients,overlap,seeded,scatter){
+export function volumeSteps(cinema,gradients,overlap,seeded,scatter,contact){
   const {reflectionBounces:B=1,reflectionLayers:L,reflectionBranches:K,rayEnvironment:sky}=cinema;
   const rough=cinema.rayRoughSamples;
   const limit=K??B*L;
@@ -189,8 +189,8 @@ struct RayVolumeResume {
   var remaining=${limit}u;
   for(var leaf=0u;leaf<=${limit}u;leaf++){`:'';
   const advance=`
-    let exiting=exitAt>0.&&(h.w==0.||h.w>exitAt);
-    let reach=select(h.w,exitAt,exiting);${scatter?`
+    let exiting=exitAt>0.&&(h.w==0.||h.w>exitAt)${contact?'&&!atExit':''};
+    let reach=select(h.w,exitAt,exiting${contact?'||atExit':''});${scatter?`
     if(stack.level>0u&&!film&&reach>travelled){
       let medium=stack.values[stack.level];
       if(any(medium.haze.rgb>vec3f(0.))){
@@ -204,7 +204,7 @@ struct RayVolumeResume {
       ${gradients?'rayResume(d,exitNormal,exitAt,oldX,oldY);':''}
       p+=exitAt*d;d=outside;
       loss=stack.values[stack.level].loss;
-      exitAt=0.;travelled=0.;after=0.;${scatter?' film=false;':''}
+      ${contact?'after=select(0.,eps,abs(after-exitAt)<=eps);':''}exitAt=0.;travelled=0.;${contact?'':'after=0.;'}${scatter?' film=false;':''}
       continue;
     }
     if(h.w<=0.&&stack.level>0u){scale=vec3f(0.);break;}`;

@@ -16,7 +16,7 @@ world {place s.Panel with Film at Transform{}}`;
   const set=(e,op='=')=>`var m=${kind}{${values}}
     m.${key}${op}${e}
     return m`;
-  test('07.03 '+kind+' proves full coverage after constant evaluation without admitting partial or dynamic writes',()=>{
+  test('07.03 '+kind+' distinguishes constant full coverage from partial or dynamic writes',()=>{
     const code=build(scene(init('1.0'))).meta.rayShader;
     for(const e of ['QUARTER*4.0','0.5+0.5','f32(4-3)','1.0-0.0']){
       assert.equal(build(scene(init(e))).meta.rayShader,code);
@@ -25,7 +25,9 @@ world {place s.Panel with Film at Transform{}}`;
       if(medium)assert.ok(result.meta.rayMedia);
     }
     for(const body of [init('0.99999'),init('QUARTER+0.5'),init('f.tint.w'),set('f.tint.w'),set('1.0','+='),set('0.0','*='),set('1.0-QUARTER')]){
-      const errors=diagnose(scene(body)+VIEW).filter(d=>d.severity==='error');
+      if(!medium)assert.match(build(scene(body)).meta.rayShader,/fn rayCutout/,body);
+      const negative=medium?scene(body):scene(body).replace(',reflectionLayers:2,rayMedia:true','');
+      const errors=diagnose(negative+VIEW).filter(d=>d.severity==='error');
       assert.deepEqual(errors.map(e=>e.code),['E0266'],body);
     }
   });

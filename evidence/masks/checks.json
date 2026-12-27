@@ -1,0 +1,923 @@
+{
+  "earlierContact": {
+    "patterned": false,
+    "coral": 0.5,
+    "teal": 0.5,
+    "glass": true,
+    "hash": "5730edfd9c459a51d73c6bd49f63363255f22e0dfe08ebdd35a7af112e023f0d",
+    "n": 24192,
+    "max": 0.06387750559766489,
+    "mean": 0.002958308069843678,
+    "codes": 28,
+    "displayMean": 0.0016474377795679667,
+    "hdrMax": 0.06299856142893778,
+    "hdrMean": 0.0016482923810804554,
+    "where": {
+      "x": 159,
+      "y": 83,
+      "k": 2,
+      "code": 73,
+      "q": 101,
+      "radiance": 0.0675048828125,
+      "ref": 0.13050344424143778
+    }
+  },
+  "data": [
+    {
+      "test": "07.03 four-sample coverage agrees across a mirror and its virtual camera, with an intervening blend film",
+      "records": [
+        {
+          "glass": false,
+          "hash": "7916fd00f8035c427e67aba2c5ffbf6cc7fc18fc6652a4cad75e9de67f0e0d7d",
+          "n": 24174,
+          "max": 0.006901348206580837,
+          "mean": 0.0014659977039602132,
+          "codes": 1,
+          "displayMean": 0.00010524370536568091,
+          "hdrMax": 0.0004140624999999787,
+          "hdrMean": 0.00010981486113697046,
+          "where": {
+            "x": 168,
+            "y": 54,
+            "k": 0,
+            "code": 188,
+            "q": 188,
+            "radiance": 0.5068359375,
+            "ref": 0.50725
+          }
+        },
+        {
+          "direct": true,
+          "patterned": true,
+          "count": 24174,
+          "error": 0.0004085937500000192,
+          "mean": 0.0000900360165492946,
+          "spread": 0.005531884406799081,
+          "minFactor": 0.692452050929083,
+          "hash": "dd1c9ac2126f42ec1af0315a7a6c3c92af9d29610793c8cd60b67db172698681"
+        },
+        {
+          "patterned": false,
+          "glass": false,
+          "hash": "4d0a5d49e9fc1c7963165f3fbdbeb5ed1cd278bd7352c7693e6b950caf193b4f",
+          "n": 24192,
+          "max": 0.0043635419674312725,
+          "mean": 0.0017167305661197965,
+          "codes": 1,
+          "displayMean": 0.0001734938203380161,
+          "hdrMax": 0.0004140624999999787,
+          "hdrMean": 0.00017239583333329968,
+          "where": {
+            "x": 104,
+            "y": 54,
+            "k": 0,
+            "code": 189,
+            "q": 189,
+            "radiance": 0.5068359375,
+            "ref": 0.50725
+          }
+        },
+        {
+          "patterned": false,
+          "film": false,
+          "glass": false,
+          "hash": "3b1d2279578db0810f15b8be9124378ab06a684a9471c2c61ce7151d0875c5cd",
+          "n": 24192,
+          "max": 0.005423000345592954,
+          "mean": 0.0009206321994439076,
+          "codes": 1,
+          "displayMean": 0.00009169301966344408,
+          "hdrMax": 0.00021484375000002665,
+          "hdrMean": 0.00009212239583334171,
+          "where": {
+            "x": 104,
+            "y": 54,
+            "k": 0,
+            "code": 182,
+            "q": 182,
+            "radiance": 0.46728515625,
+            "ref": 0.4675
+          }
+        },
+        {
+          "patterned": false,
+          "film": false,
+          "coral": 0.25,
+          "teal": 0.75,
+          "glass": false,
+          "hash": "70b9324bfed24dcee771bb93da3464f564cec75b7030d6d4bb6dedef816f9edb",
+          "n": 24192,
+          "max": 0.004772220167804209,
+          "mean": 0.0017479429754906617,
+          "codes": 1,
+          "displayMean": 0.00006963896174546376,
+          "hdrMax": 0.00016796875000002487,
+          "hdrMean": 0.00006966145833331987,
+          "where": {
+            "x": 104,
+            "y": 54,
+            "k": 2,
+            "code": 182,
+            "q": 182,
+            "radiance": 0.46533203125,
+            "ref": 0.4655
+          }
+        },
+        {
+          "patterned": false,
+          "film": false,
+          "coral": 0.75,
+          "teal": 0.25,
+          "glass": false,
+          "hash": "49d17c319f03ddcc201b5c617a40c42f5599317b7c8d782c1da84542854974d3",
+          "n": 24192,
+          "max": 0.007064687564686589,
+          "mean": 0.0007561028325084297,
+          "codes": 1,
+          "displayMean": 0.00014150641997291236,
+          "hdrMax": 0.0003906249999999778,
+          "hdrMean": 0.00014208984375005748,
+          "where": {
+            "x": 104,
+            "y": 54,
+            "k": 0,
+            "code": 217,
+            "q": 217,
+            "radiance": 0.693359375,
+            "ref": 0.69375
+          }
+        },
+        {
+          "patterned": false,
+          "film": false,
+          "coral": 0.125,
+          "teal": 0.625,
+          "glass": false,
+          "hash": "7ed97694414e4c955b1a2427a1d5a763f3bb0c8c97fa6c3ad169f796bdb6247c",
+          "n": 24192,
+          "max": 0.003216203887840996,
+          "mean": 0.0018689654348333952,
+          "codes": 1,
+          "displayMean": 0.00005106178397004771,
+          "hdrMax": 0.00009179687499999423,
+          "hdrMean": 0.00005021158854167266,
+          "where": {
+            "x": 104,
+            "y": 54,
+            "k": 1,
+            "code": 163,
+            "q": 163,
+            "radiance": 0.368408203125,
+            "ref": 0.3685
+          }
+        },
+        {
+          "patterned": false,
+          "film": false,
+          "coral": 0.375,
+          "teal": 0.875,
+          "glass": false,
+          "hash": "a468fb2f9e22eba3026d1001390b23066be7d621aad03843be120e28bf944532",
+          "n": 24192,
+          "max": 0.00534282615908116,
+          "mean": 0.0019191705645311605,
+          "codes": 1,
+          "displayMean": 0.00013717715306072855,
+          "hdrMax": 0.00020507812500003553,
+          "hdrMean": 0.00013997395833329098,
+          "where": {
+            "x": 104,
+            "y": 54,
+            "k": 0,
+            "code": 184,
+            "q": 184,
+            "radiance": 0.477294921875,
+            "ref": 0.47750000000000004
+          }
+        },
+        {
+          "patterned": false,
+          "film": false,
+          "coral": 0,
+          "teal": 0,
+          "glass": false,
+          "hash": "51721af2a8a43fbc02ac06fb5ba8271fa59890ba050c1c4c0e39ccea009631dc",
+          "n": 24192,
+          "max": 0.0017801796855316937,
+          "mean": 0.0004210406221764636,
+          "codes": 1,
+          "displayMean": 0.000012499089247497966,
+          "hdrMax": 0.00002978515625000344,
+          "hdrMean": 0.000012532552083336402,
+          "where": {
+            "x": 104,
+            "y": 54,
+            "k": 2,
+            "code": 81,
+            "q": 81,
+            "radiance": 0.08197021484375,
+            "ref": 0.082
+          }
+        },
+        {
+          "patterned": false,
+          "film": false,
+          "coral": 1,
+          "teal": 1,
+          "glass": false,
+          "hash": "6db952a46f913379e541762a76cfb01897a77c6961d2ab28fe80785e9aadda2f",
+          "n": 24192,
+          "max": 0.006901348206580837,
+          "mean": 0.0016137154733504165,
+          "codes": 1,
+          "displayMean": 0.000048992373208321656,
+          "hdrMax": 0.00007812500000003997,
+          "hdrMean": 0.00004964192708336529,
+          "where": {
+            "x": 104,
+            "y": 54,
+            "k": 0,
+            "code": 246,
+            "q": 246,
+            "radiance": 0.919921875,
+            "ref": 0.92
+          }
+        },
+        {
+          "patterned": false,
+          "film": false,
+          "swap": true,
+          "glass": false,
+          "hash": "7ed97694414e4c955b1a2427a1d5a763f3bb0c8c97fa6c3ad169f796bdb6247c",
+          "n": 24192,
+          "max": 0.003216203887840996,
+          "mean": 0.0018689654348333952,
+          "codes": 1,
+          "displayMean": 0.00005106178397004771,
+          "hdrMax": 0.00009179687499999423,
+          "hdrMean": 0.00005021158854167266,
+          "where": {
+            "x": 104,
+            "y": 54,
+            "k": 1,
+            "code": 163,
+            "q": 163,
+            "radiance": 0.368408203125,
+            "ref": 0.3685
+          }
+        },
+        {
+          "patterned": false,
+          "coral": 0.75,
+          "teal": 0.25,
+          "swap": true,
+          "violet": 0.19,
+          "glass": false,
+          "hash": "cbd13cf42977daa47c15e2879567d1b07180a18a0ea573f20df801b8154f3b89",
+          "n": 24192,
+          "max": 0.00440299661390664,
+          "mean": 0.0014108401737546786,
+          "codes": 1,
+          "displayMean": 0.00010613383158250927,
+          "hdrMax": 0.0002152343750000396,
+          "hdrMean": 0.00010658854166667453,
+          "where": {
+            "x": 104,
+            "y": 54,
+            "k": 0,
+            "code": 174,
+            "q": 174,
+            "radiance": 0.424072265625,
+            "ref": 0.42428750000000004
+          }
+        },
+        {
+          "patterned": false,
+          "coral": 0.75,
+          "teal": 0.25,
+          "swap": true,
+          "violet": 0.19,
+          "direct": true,
+          "glass": false,
+          "hash": "6cc54d229c164c1a02f554375e3e5a2e508a2218a0d5e6013e46eba72d266335",
+          "n": 24192,
+          "max": 0.00440299661390664,
+          "mean": 0.0014108401737546786,
+          "codes": 1,
+          "displayMean": 0.00010613383158250927,
+          "hdrMax": 0.0002152343750000396,
+          "hdrMean": 0.00010658854166667453,
+          "where": {
+            "x": 104,
+            "y": 54,
+            "k": 0,
+            "code": 174,
+            "q": 174,
+            "radiance": 0.424072265625,
+            "ref": 0.42428750000000004
+          }
+        },
+        {
+          "glass": false,
+          "hash": "7916fd00f8035c427e67aba2c5ffbf6cc7fc18fc6652a4cad75e9de67f0e0d7d",
+          "n": 24174,
+          "max": 0.006901348206580837,
+          "mean": 0.0014659977039602132,
+          "codes": 1,
+          "displayMean": 0.00010524370536568091,
+          "hdrMax": 0.0004140624999999787,
+          "hdrMean": 0.00010981486113697046,
+          "where": {
+            "x": 168,
+            "y": 54,
+            "k": 0,
+            "code": 188,
+            "q": 188,
+            "radiance": 0.5068359375,
+            "ref": 0.50725
+          }
+        }
+      ]
+    },
+    {
+      "test": "07.03 an absorbing film transmits only uncovered samples to the farther mask",
+      "records": [
+        {
+          "patterned": false,
+          "coral": 0.5,
+          "teal": 0.5,
+          "entry": 3.125,
+          "roughPath": false,
+          "glass": true,
+          "hash": "9598c0626491a51768bd784fc2588cc31c626de47777a40bdfe2fe71db1c7a78",
+          "n": 24192,
+          "max": 0.0037354097554549437,
+          "mean": 0.0014705974832372988,
+          "codes": 1,
+          "displayMean": 0.0000949231568270847,
+          "hdrMax": 0.00048809922339521084,
+          "hdrMean": 0.00009677023210042301,
+          "where": {
+            "x": 116,
+            "y": 82,
+            "k": 0,
+            "code": 188,
+            "q": 188,
+            "radiance": 0.5,
+            "ref": 0.5004880992233952
+          }
+        },
+        {
+          "patterned": false,
+          "coral": 0.25,
+          "teal": 0.75,
+          "entry": 3.125,
+          "roughPath": false,
+          "glass": true,
+          "hash": "a34002499ca67ab237869258fdb434d2d114755a3a479ae0f44289d21f2133dd",
+          "n": 24192,
+          "max": 0.004830869951787109,
+          "mean": 0.0012219048992336919,
+          "codes": 1,
+          "displayMean": 0.00012249727640478876,
+          "hdrMax": 0.0002441170896774758,
+          "hdrMean": 0.00011986356070279924,
+          "where": {
+            "x": 159,
+            "y": 58,
+            "k": 0,
+            "code": 148,
+            "q": 148,
+            "radiance": 0.296630859375,
+            "ref": 0.2968749764646775
+          }
+        },
+        {
+          "patterned": false,
+          "coral": 0.75,
+          "teal": 0.25,
+          "entry": 3.125,
+          "roughPath": false,
+          "glass": true,
+          "hash": "71a239a25d33328cc5a4b4799a6cc9355b700742a4b5b51873e537505f574de7",
+          "n": 24192,
+          "max": 0.005553136765525268,
+          "mean": 0.0010238359053060728,
+          "codes": 1,
+          "displayMean": 0.00014658213255178823,
+          "hdrMax": 0.000373264908162696,
+          "hdrMean": 0.00014876332410968925,
+          "where": {
+            "x": 159,
+            "y": 89,
+            "k": 0,
+            "code": 219,
+            "q": 219,
+            "radiance": 0.7099609375,
+            "ref": 0.7103342024081627
+          }
+        },
+        {
+          "patterned": false,
+          "coral": 0.5,
+          "teal": 0.5,
+          "entry": 3.25,
+          "roughPath": false,
+          "glass": true,
+          "hash": "9598c0626491a51768bd784fc2588cc31c626de47777a40bdfe2fe71db1c7a78",
+          "n": 24192,
+          "max": 0.0037354097554549437,
+          "mean": 0.0014705974832372988,
+          "codes": 1,
+          "displayMean": 0.0000949231568270847,
+          "hdrMax": 0.00048809922339521084,
+          "hdrMean": 0.00009677023210042301,
+          "where": {
+            "x": 116,
+            "y": 82,
+            "k": 0,
+            "code": 188,
+            "q": 188,
+            "radiance": 0.5,
+            "ref": 0.5004880992233952
+          }
+        },
+        {
+          "patterned": false,
+          "coral": 0.25,
+          "teal": 0.75,
+          "entry": 3.25,
+          "roughPath": false,
+          "glass": true,
+          "hash": "a34002499ca67ab237869258fdb434d2d114755a3a479ae0f44289d21f2133dd",
+          "n": 24192,
+          "max": 0.004830869951787109,
+          "mean": 0.0012219048992336919,
+          "codes": 1,
+          "displayMean": 0.00012249727640478876,
+          "hdrMax": 0.0002441170896774758,
+          "hdrMean": 0.00011986356070279924,
+          "where": {
+            "x": 159,
+            "y": 58,
+            "k": 0,
+            "code": 148,
+            "q": 148,
+            "radiance": 0.296630859375,
+            "ref": 0.2968749764646775
+          }
+        },
+        {
+          "patterned": false,
+          "coral": 0.75,
+          "teal": 0.25,
+          "entry": 3.25,
+          "roughPath": false,
+          "glass": true,
+          "hash": "71a239a25d33328cc5a4b4799a6cc9355b700742a4b5b51873e537505f574de7",
+          "n": 24192,
+          "max": 0.005553136765525268,
+          "mean": 0.0010238359053060728,
+          "codes": 1,
+          "displayMean": 0.00014658213255178823,
+          "hdrMax": 0.000373264908162696,
+          "hdrMean": 0.00014876332410968925,
+          "where": {
+            "x": 159,
+            "y": 89,
+            "k": 0,
+            "code": 219,
+            "q": 219,
+            "radiance": 0.7099609375,
+            "ref": 0.7103342024081627
+          }
+        },
+        {
+          "patterned": false,
+          "coral": 0.5,
+          "teal": 0.5,
+          "entry": 3.125,
+          "roughPath": true,
+          "glass": true,
+          "hash": "9598c0626491a51768bd784fc2588cc31c626de47777a40bdfe2fe71db1c7a78",
+          "n": 24192,
+          "max": 0.0037354097554549437,
+          "mean": 0.0014705974832372988,
+          "codes": 1,
+          "displayMean": 0.0000949231568270847,
+          "hdrMax": 0.00048809922339521084,
+          "hdrMean": 0.00009677023210042301,
+          "where": {
+            "x": 116,
+            "y": 82,
+            "k": 0,
+            "code": 188,
+            "q": 188,
+            "radiance": 0.5,
+            "ref": 0.5004880992233952
+          }
+        },
+        {
+          "patterned": false,
+          "coral": 0.25,
+          "teal": 0.75,
+          "entry": 3.125,
+          "roughPath": true,
+          "glass": true,
+          "hash": "a34002499ca67ab237869258fdb434d2d114755a3a479ae0f44289d21f2133dd",
+          "n": 24192,
+          "max": 0.004830869951787109,
+          "mean": 0.0012219048992336919,
+          "codes": 1,
+          "displayMean": 0.00012249727640478876,
+          "hdrMax": 0.0002441170896774758,
+          "hdrMean": 0.00011986356070279924,
+          "where": {
+            "x": 159,
+            "y": 58,
+            "k": 0,
+            "code": 148,
+            "q": 148,
+            "radiance": 0.296630859375,
+            "ref": 0.2968749764646775
+          }
+        },
+        {
+          "patterned": false,
+          "coral": 0.75,
+          "teal": 0.25,
+          "entry": 3.125,
+          "roughPath": true,
+          "glass": true,
+          "hash": "71a239a25d33328cc5a4b4799a6cc9355b700742a4b5b51873e537505f574de7",
+          "n": 24192,
+          "max": 0.005553136765525268,
+          "mean": 0.0010238359053060728,
+          "codes": 1,
+          "displayMean": 0.00014658213255178823,
+          "hdrMax": 0.000373264908162696,
+          "hdrMean": 0.00014876332410968925,
+          "where": {
+            "x": 159,
+            "y": 89,
+            "k": 0,
+            "code": 219,
+            "q": 219,
+            "radiance": 0.7099609375,
+            "ref": 0.7103342024081627
+          }
+        },
+        {
+          "patterned": false,
+          "coral": 0.5,
+          "teal": 0.5,
+          "entry": 3.25,
+          "roughPath": true,
+          "glass": true,
+          "hash": "9598c0626491a51768bd784fc2588cc31c626de47777a40bdfe2fe71db1c7a78",
+          "n": 24192,
+          "max": 0.0037354097554549437,
+          "mean": 0.0014705974832372988,
+          "codes": 1,
+          "displayMean": 0.0000949231568270847,
+          "hdrMax": 0.00048809922339521084,
+          "hdrMean": 0.00009677023210042301,
+          "where": {
+            "x": 116,
+            "y": 82,
+            "k": 0,
+            "code": 188,
+            "q": 188,
+            "radiance": 0.5,
+            "ref": 0.5004880992233952
+          }
+        },
+        {
+          "patterned": false,
+          "coral": 0.25,
+          "teal": 0.75,
+          "entry": 3.25,
+          "roughPath": true,
+          "glass": true,
+          "hash": "a34002499ca67ab237869258fdb434d2d114755a3a479ae0f44289d21f2133dd",
+          "n": 24192,
+          "max": 0.004830869951787109,
+          "mean": 0.0012219048992336919,
+          "codes": 1,
+          "displayMean": 0.00012249727640478876,
+          "hdrMax": 0.0002441170896774758,
+          "hdrMean": 0.00011986356070279924,
+          "where": {
+            "x": 159,
+            "y": 58,
+            "k": 0,
+            "code": 148,
+            "q": 148,
+            "radiance": 0.296630859375,
+            "ref": 0.2968749764646775
+          }
+        },
+        {
+          "patterned": false,
+          "coral": 0.75,
+          "teal": 0.25,
+          "entry": 3.25,
+          "roughPath": true,
+          "glass": true,
+          "hash": "71a239a25d33328cc5a4b4799a6cc9355b700742a4b5b51873e537505f574de7",
+          "n": 24192,
+          "max": 0.005553136765525268,
+          "mean": 0.0010238359053060728,
+          "codes": 1,
+          "displayMean": 0.00014658213255178823,
+          "hdrMax": 0.000373264908162696,
+          "hdrMean": 0.00014876332410968925,
+          "where": {
+            "x": 159,
+            "y": 89,
+            "k": 0,
+            "code": 219,
+            "q": 219,
+            "radiance": 0.7099609375,
+            "ref": 0.7103342024081627
+          }
+        }
+      ]
+    },
+    {
+      "test": "07.03 closed masks on reflected sun, local and spot light connections share sample coverage",
+      "records": [
+        {
+          "light": "sun",
+          "a": 0.4,
+          "b": 0.4,
+          "visibility": 0.5,
+          "clear": 0.140869140625,
+          "shadow": 0.0704345703125,
+          "max": 0
+        },
+        {
+          "light": "sun",
+          "a": 0.25,
+          "b": 0.75,
+          "visibility": 0.25,
+          "clear": 0.140869140625,
+          "shadow": 0.03521728515625,
+          "max": 0
+        },
+        {
+          "light": "sun",
+          "a": 0.75,
+          "b": 0.25,
+          "visibility": 0.25,
+          "clear": 0.140869140625,
+          "shadow": 0.03521728515625,
+          "max": 0
+        },
+        {
+          "light": "sun",
+          "a": 0.12,
+          "b": 0.12,
+          "visibility": 1,
+          "clear": 0.140869140625,
+          "shadow": 0.140869140625,
+          "max": 0
+        },
+        {
+          "light": "sun",
+          "a": 0.9,
+          "b": 0.5,
+          "visibility": 0,
+          "clear": 0.140869140625,
+          "shadow": 0,
+          "max": 0
+        },
+        {
+          "light": "local",
+          "a": 0.4,
+          "b": 0.4,
+          "visibility": 0.5,
+          "clear": 0.12939453125,
+          "shadow": 0.064697265625,
+          "max": 0
+        },
+        {
+          "light": "local",
+          "a": 0.25,
+          "b": 0.75,
+          "visibility": 0.25,
+          "clear": 0.12939453125,
+          "shadow": 0.0323486328125,
+          "max": 0
+        },
+        {
+          "light": "local",
+          "a": 0.75,
+          "b": 0.25,
+          "visibility": 0.25,
+          "clear": 0.12939453125,
+          "shadow": 0.0323486328125,
+          "max": 0
+        },
+        {
+          "light": "local",
+          "a": 0.12,
+          "b": 0.12,
+          "visibility": 1,
+          "clear": 0.12939453125,
+          "shadow": 0.12939453125,
+          "max": 0
+        },
+        {
+          "light": "local",
+          "a": 0.9,
+          "b": 0.5,
+          "visibility": 0,
+          "clear": 0.12939453125,
+          "shadow": 0,
+          "max": 0
+        },
+        {
+          "light": "spot",
+          "a": 0.4,
+          "b": 0.4,
+          "visibility": 0.5,
+          "clear": 0.12939453125,
+          "shadow": 0.064697265625,
+          "max": 0
+        },
+        {
+          "light": "spot",
+          "a": 0.25,
+          "b": 0.75,
+          "visibility": 0.25,
+          "clear": 0.12939453125,
+          "shadow": 0.0323486328125,
+          "max": 0
+        },
+        {
+          "light": "spot",
+          "a": 0.75,
+          "b": 0.25,
+          "visibility": 0.25,
+          "clear": 0.12939453125,
+          "shadow": 0.0323486328125,
+          "max": 0
+        },
+        {
+          "light": "spot",
+          "a": 0.12,
+          "b": 0.12,
+          "visibility": 1,
+          "clear": 0.12939453125,
+          "shadow": 0.12939453125,
+          "max": 0
+        },
+        {
+          "light": "spot",
+          "a": 0.9,
+          "b": 0.5,
+          "visibility": 0,
+          "clear": 0.12939453125,
+          "shadow": 0,
+          "max": 0
+        }
+      ]
+    },
+    {
+      "test": "07.03 a covered mirror sample reflects to another mask while uncovered samples reach the backing",
+      "records": [
+        {
+          "coral": 0.75,
+          "side": 0.25,
+          "teal": 0.25,
+          "expected": [
+            0.37375,
+            0.08175,
+            0.3055
+          ],
+          "n": 2016,
+          "max": 0.003968922817508547,
+          "mean": 0.0013870953724709743,
+          "codes": 1,
+          "displayMean": 0.00010509199347693872,
+          "hdrMax": 0.00021484375000002665,
+          "hdrMean": 0.00010628255208333929,
+          "where": {
+            "x": 148,
+            "y": 76,
+            "k": 0,
+            "code": 165,
+            "q": 165,
+            "radiance": 0.37353515625,
+            "ref": 0.37375
+          }
+        },
+        {
+          "coral": 0.25,
+          "side": 0.5,
+          "teal": 0.75,
+          "expected": [
+            0.25125000000000003,
+            0.40674999999999994,
+            0.4655
+          ],
+          "n": 2016,
+          "max": 0.004772220167804209,
+          "mean": 0.001745878553255432,
+          "codes": 1,
+          "displayMean": 0.00007281110741248817,
+          "hdrMax": 0.00016796875000002487,
+          "hdrMean": 0.00006966145833333288,
+          "where": {
+            "x": 148,
+            "y": 76,
+            "k": 2,
+            "code": 182,
+            "q": 182,
+            "radiance": 0.46533203125,
+            "ref": 0.4655
+          }
+        },
+        {
+          "coral": 0.5,
+          "side": 0.5,
+          "teal": 0.5,
+          "expected": [
+            0.4675,
+            0.1035,
+            0.07100000000000001
+          ],
+          "n": 2016,
+          "max": 0.005423000345592954,
+          "mean": 0.0009172559686141373,
+          "codes": 1,
+          "displayMean": 0.00008305000942789076,
+          "hdrMax": 0.00021484375000002665,
+          "hdrMean": 0.00009212239583334148,
+          "where": {
+            "x": 148,
+            "y": 76,
+            "k": 0,
+            "code": 182,
+            "q": 182,
+            "radiance": 0.46728515625,
+            "ref": 0.4675
+          }
+        },
+        {
+          "coral": 1,
+          "side": 0,
+          "teal": 0,
+          "expected": [
+            0.28,
+            0.06,
+            0.54
+          ],
+          "n": 2016,
+          "max": 0.005724461370186562,
+          "mean": 0.0009387218932215032,
+          "codes": 1,
+          "displayMean": 0.00022452696297568087,
+          "hdrMax": 0.00044921875000003553,
+          "hdrMean": 0.00022216796875001998,
+          "where": {
+            "x": 148,
+            "y": 76,
+            "k": 2,
+            "code": 194,
+            "q": 194,
+            "radiance": 0.53955078125,
+            "ref": 0.54
+          }
+        },
+        {
+          "coral": 0,
+          "side": 0.25,
+          "teal": 1,
+          "expected": [
+            0.035,
+            0.71,
+            0.86
+          ],
+          "n": 2016,
+          "max": 0.005693500506480764,
+          "mean": 0.0023425833460852838,
+          "codes": 1,
+          "displayMean": 0.0000657370379234318,
+          "hdrMax": 0.00013671874999998668,
+          "hdrMean": 0.00006754557291665149,
+          "where": {
+            "x": 148,
+            "y": 76,
+            "k": 2,
+            "code": 239,
+            "q": 239,
+            "radiance": 0.85986328125,
+            "ref": 0.86
+          }
+        }
+      ]
+    }
+  ]
+}

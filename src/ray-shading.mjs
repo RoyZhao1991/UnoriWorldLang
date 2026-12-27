@@ -36,7 +36,7 @@ export function emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,h
   const solids=[],scattering=new Set(),sheets=new Set();
   for(const [i,b] of roots){
     const m=module.mats[i],sub=reach(b.mat.fns.surface);
-    const sheet=m.blend&&prog.cinema.reflectionLayers;
+    const sheet=(m.blend||(!m.medium&&m.mask))&&prog.cinema.reflectionLayers;
     const medium=m.medium==='layer'&&prog.cinema.rayMedia&&!m.mask;
     if(medium)module.rayMedia=true;
     if(medium&&prog.cinema.rayMediumDepth){
@@ -60,7 +60,7 @@ export function emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,h
       'cinema.reflectionLayers needs a blend Surface without display, unbound attributes, particles or labels':
       'cinema.rayMaterials needs an opaque procedural Surface without unbound attributes, particles, cutout or labels',
       m.medium&&!prog.cinema.rayMedia?'enable cinema.rayMedia and set reflectionLayers, or provide explicit radiance vec3':
-      m.blend&&!sheet?'enable cinema.reflectionLayers for thin blend materials, or provide explicit radiance vec3':
+      (m.blend||m.mask)&&!sheet?'enable cinema.reflectionLayers for blend or two-sided cutout surfaces, or provide explicit radiance vec3':
       'use explicit radiance vec3 on this placement or remove the unsupported dependency');
     else if(medium)for(const f of sub)mediaFns.add(f);
     if(m.displace||m.varying){

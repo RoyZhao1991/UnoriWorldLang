@@ -1,3 +1,4 @@
+import {maskWGSL} from './ray-mask.mjs';
 import {originWGSL} from './ray-origin.mjs';
 import {roughWGSL,roughPath} from './ray-rough.mjs';
 import {volumeSteps} from './ray-volumes.mjs';
@@ -13,11 +14,21 @@ export function reflectionPath(cinema,materials,roots,gradients,media,lazy,solid
   const bounces=cinema.reflectionBounces??1,layers=cinema.reflectionLayers??0;
   if(bounces===1&&!layers)return '';
   const rough=cinema.rayRoughSamples;
-  const nested=(volumes||rough&&media)?volumeSteps(cinema,gradients,volumes&&cinema.rayOverlap,seeded,scatter):null;
+
+  const sky=media&&cinema.rayEnvironment;
+  const masks=[...roots.keys()].filter(id=>materials[id].mask&&!materials[id].medium);
+  const masked=masks.length>0;
+  // With one segment and no refraction all open ranks share the same
+  // continuation. Resolve the covered ones now and walk the BVH only once.
+  const single=masked&&bounces===1&&!media;
+  const sheets=[...roots.keys()].filter(id=>materials[id].blend||masks.includes(id)||(media&&materials[id].medium));
+  // A thin layer can lie exactly on the virtual exit plane of a slab.
+  // Its triangle intersection and the analytic exit can differ by ULPs.
+  const contact=media&&sheets.some(id=>!materials[id].medium)&&
+    sheets.some(id=>materials[id].medium&&!solids.includes(id));
+  const nested=(volumes||rough&&media)?volumeSteps(cinema,gradients,volumes&&cinema.rayOverlap,seeded,scatter,contact):null;
   const tree=!nested&&media&&cinema.reflectionBranches?branchSteps(cinema.reflectionBranches,bounces,gradients,cinema.rayEnvironment):null;
   const split=media&&bounces>1&&!tree&&!nested;
-  const sky=media&&cinema.rayEnvironment;
-  const sheets=[...roots.keys()].filter(id=>materials[id].blend||(media&&materials[id].medium));
   const mode=m=>(m.medium?2:0)+(m.twoSided?2:1);
   const classify=layers?`
 fn rayLayerMode(id:u32)->u32{
@@ -26,11 +37,11 @@ fn rayLayerMode(id:u32)->u32{
     default:{return 0u;}
   }
 }
-${media?rayMediaWGSL(layers,gradients,volumes?cinema.rayMediumDepth:0,rough,volumes&&cinema.rayOverlap,scatter):`// Shadow rays need the authored opacity only. Never call the recursive
+${masked?maskWGSL(masks,gradients,media,rough,single):''}${media?rayMediaWGSL(layers,gradients,volumes?cinema.rayMediumDepth:0,rough,volumes&&cinema.rayOverlap,scatter,masked):`// Shadow rays need the authored opacity only. Never call the recursive
 // lighting path here. Beyond the sheet budget retain all opaque blockers.
 fn rayTransmission(p:vec3f,d:vec3f,limit:f32)->f32{
   var after=.0001;
-  var trans=1.0;
+  var trans=1.0;${masked?' var covered=0u;':''}
   for(var i=0u;i<${layers}u;i++){
     let h=rayHitSegment(p,d,limit,false,after,true,0u);
     if(h.w==0.0){return trans;}
@@ -39,7 +50,7 @@ fn rayTransmission(p:vec3f,d:vec3f,limit:f32)->f32{
     ${gradients?'let savedTravel=rayTravel; rayTravel=0.0;':''}
     let s=raySurfaceAt(h,p+d*h.w,d,tag);
     ${gradients?'rayTravel=savedTravel;':''}
-    trans*=1.0-saturate(s.opacity_);
+    trans*=1.0-${masked?'rayOpacity(u32(tag.x),s.opacity_,&covered)':'saturate(s.opacity_)'};
     if(trans==0.0){return 0.0;}
     after=h.w;
   }
@@ -58,13 +69,13 @@ fn rayResponse(s:S_core_Surface,n:vec3f,d:vec3f)->vec3f{
   // The original sheet model without an explicit branching budget keeps
   // the stack-free path. Its reflected child cannot split again.
   const trace=child=>{
-    const steps=nested??(media?mediumSteps(gradients,child?0:bounces,tree,sky):{});
+    const steps=nested??(media?mediumSteps(gradients,child?0:bounces,tree,sky,contact):{});
     const signature=child?'rayRebound(origin:vec3f,direction:vec3f,start:u32,skip:u32)':
-      (rough?'reflectedSample':'reflectedPath')+'(origin:vec3f,direction:vec3f,original:vec3f)';
+      (masked&&!single?'reflectedRank':rough?'reflectedSample':'reflectedPath')+'(origin:vec3f,direction:vec3f,original:vec3f)';
     return `fn ${signature}->vec4f{
   var p=origin;
   var d=direction;
-  var sum=vec3f(0.0);
+  var sum=vec3f(0.0);${single?' var resolved=vec3f(0.); var covered=0u;':''}
   var scale=vec3f(1.0);
   var fallback=${child?'vec3f(0.)':'original'};
   ${lazy?'var delayed=vec4f(0.0);var at=vec3f(0.0);var incident=vec3f(0.0);':''}
@@ -78,7 +89,9 @@ fn rayResponse(s:S_core_Surface,n:vec3f,d:vec3f)->vec3f{
   for(var i=0u;i<${bounces*((media?2:1)*layers+1)}u;i++){
     ${rough?`var h=rayFirst;
     if(i!=0u||${nested?.branching?'leaf!=0u||':''}h.x<0.){h=${query};}`:`let h=${query};`}
-    ${steps.advance??''}
+    ${contact?`let eps=0.000000954*max(1.,max(exitAt,max(abs(p.x),max(abs(p.y),abs(p.z)))));
+    let atExit=exitAt>0.&&h.w>0.&&abs(h.w-exitAt)<=eps;
+    `:''}${steps.advance??''}
     if(h.w<=0.0){
       ${sky?`if(throughGlass){
         // A finite slab has already resumed its exterior direction.
@@ -96,8 +109,25 @@ fn rayResponse(s:S_core_Surface,n:vec3f,d:vec3f)->vec3f{
     }`:''}
     ${steps.enter??''}
     let a=sampleRay(h,x,d${lazy?',segment<'+bounces+'u':''});
-    ${layers?`if(a.optics.w>=0.0){
-      let alpha=a.optics.w;
+    ${layers?`${single?`if(a.optics.w>=0.&&rayCutout(u32(rayScene[u32(h.x)].color.x))){
+      let next=max(covered,rayCount(a.optics.w));
+      if(next>covered){
+        resolved+=(sum+scale*a.radiance)*(.25*f32(next-covered));
+        if(next==4u){return vec4f(resolved,1.);}
+        covered=next;
+      }
+      after=h.w;
+      sheets++;
+      continue;
+    }
+    `:masked?`var opacity=a.optics.w;
+    if(opacity>=0.0&&rayCutout(u32(rayScene[u32(h.x)].color.x))){
+      // A covered sample keeps the full surface response, including
+      // later reflections. An uncovered sample walks through the hole.
+      opacity=select(0.,-1.,rayAccept(opacity));
+    }
+    `:''}if(${masked&&!single?'opacity':'a.optics.w'}>=0.0){
+      let alpha=${masked&&!single?'opacity':'a.optics.w'};
       sum+=scale*alpha*a.radiance;
       scale*=1.0-alpha;
       if(!any(scale>vec3f(0.0))){break;}
@@ -142,7 +172,7 @@ fn rayResponse(s:S_core_Surface,n:vec3f,d:vec3f)->vec3f{
   ${lazy?`if(delayed.w>0.0&&any(scale>vec3f(0.0))){
     fallback=sampleRay(delayed,at,incident,false).radiance;
   }`:''}
-  ${nested?.finish??tree?.finish??'return vec4f(sum+scale*fallback,1.0);'}
+  ${single?'return vec4f(resolved+(sum+scale*fallback)*(.25*f32(4u-covered)),1.);':nested?.finish??tree?.finish??'return vec4f(sum+scale*fallback,1.0);'}
 }
 `;
   };

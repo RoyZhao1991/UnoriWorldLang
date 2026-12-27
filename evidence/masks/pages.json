@@ -1,0 +1,44 @@
+[
+  {
+    "label": "镜中裁切",
+    "width": 1280,
+    "height": 720,
+    "local": true,
+    "offline": true,
+    "hidden": true,
+    "release": true,
+    "htmlSHA256": "6f60eff27647bdc8566b46d664f7040bf662c3e26be8332f45b76d650ea419be",
+    "previewSHA256": "3e7686b6d1f6b1a86fa91b9b38ffa0378e528d3ab472f5914249a63044edda4f",
+    "before": "cc6c3af78d51ceea2be022f934cb3aff79e558e8d853e5a27b7d46e7174a4b83",
+    "interactions": [
+      {
+        "action": "Space",
+        "changed": 920900,
+        "residual": 0,
+        "after": "f32f208acdf9aa01c3003678a091ec46a7620108185159249c51228e1a34c5bf",
+        "restored": "cc6c3af78d51ceea2be022f934cb3aff79e558e8d853e5a27b7d46e7174a4b83"
+      },
+      {
+        "action": "KeyM",
+        "changed": 825662,
+        "residual": 0,
+        "after": "02bbac0ee2c491ca39e4be19239a7754e8d2b996b999268ed903dc3830e192cb",
+        "restored": "cc6c3af78d51ceea2be022f934cb3aff79e558e8d853e5a27b7d46e7174a4b83"
+      },
+      {
+        "action": "KeyB",
+        "changed": 734292,
+        "residual": 0,
+        "after": "cd72fbccf8cce2030ba1a77b6dd7fefba83a567ea2900367c41d62056a44bcd8",
+        "restored": "cc6c3af78d51ceea2be022f934cb3aff79e558e8d853e5a27b7d46e7174a4b83"
+      },
+      {
+        "action": "KeyV",
+        "changed": 853722,
+        "residual": 0,
+        "after": "2a69bd569032bf91c9b05193d12f91b4c11ca6bff34593f25955fef51b6e4f67",
+        "restored": "cc6c3af78d51ceea2be022f934cb3aff79e558e8d853e5a27b7d46e7174a4b83"
+      }
+    ]
+  }
+]

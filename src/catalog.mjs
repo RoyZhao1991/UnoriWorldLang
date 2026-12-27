@@ -111,9 +111,9 @@ export function catalog(search='') {
     use:'cinema {reflection:1.0,rayMaterials:true,reflectionBounces:3}',example:'acceptance/07/mirror-chain.wl',
     fields:{reflectionBounces:{type:'i32',default:1,minimum:1,maximum:8,help:'Integer literal from 1 to 8. Each reflection consumes one segment.'}}
   }];
-  if(['reflectionlayers','cinema.reflectionlayers','透明反射','透明层','镜中透明层'].includes(query))return [{
+  if(['reflectionlayers','cinema.reflectionlayers','透明反射','透明层','镜中透明层','镜中裁切','cutout'].includes(query))return [{
     id:'cinema.reflectionLayers',stage:'compile time',
-    description:'Limit blend and rayMedia hits per reflected segment. Enable rayMaterials and keep rayTriangles positive. Omit to disable reflected blend surfaces and media.',
+    description:'Limit blend, two-sided cutout and rayMedia hits per reflected segment. Enable rayMaterials and keep rayTriangles positive. A two_sided Surface uses four coverage samples unless marked blend.',
     use:'cinema {reflection:1.0,rayMaterials:true,reflectionLayers:4}',example:'acceptance/07/mirror-layers.wl',
     fields:{reflectionLayers:{type:'i32',default:'omitted',minimum:1,maximum:16,help:'Integer literal from 1 to 16. The opaque hit behind the layers does not consume a layer.'}}
   }];
