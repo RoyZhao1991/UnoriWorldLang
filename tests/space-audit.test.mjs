@@ -109,3 +109,114 @@ test('04.01 inward and outward forces, swirl, wind and drag are independently co
   assert.ok(Math.abs(p.state('main.end')[0]-Math.exp(-2))<1e-5);
   assert.ok(p.state('main.end')[1]<0);
 });
+
+function instanceTable(p){
+  const {layout,nStatic}=p.meta;
+  const n=nStatic+p.i32[layout.n_dyn.addr>>2];
+  const start=layout.insts.addr>>2;
+  return Array.from({length:n},(_,i)=>p.i32.slice(start+16*i,start+16*(i+1)));
+}
+
+test('02-A1 restoring the assembly preserves every instance transform and material',t=>{
+  const p=instantiate(compile(join(ROOT,'examples/mechanism/main.wl')));
+  p.init();
+  const {api}=ports(p);
+  function frame(changes){
+    api.write(changes);
+    for(let i=0;i<400;i++)p.tick();
+    p.view();
+    return instanceTable(p);
+  }
+  const home=frame({rpm:0});
+  const open=frame({explode:1,zoom:1.6,azimuth:.4});
+  const back=frame({explode:0,zoom:1,azimuth:0});
+  assert.deepEqual(back,home);
+  assert.equal(open.length,home.length);
+  const moving=open.filter((r,i)=>r.some((v,j)=>v!==home[i][j]));
+  assert.ok(moving.length>0);
+  t.diagnostic('02-A1 '+JSON.stringify({instances:home.length,static:p.meta.nStatic,moving:moving.length}));
+});
+
+test('02-A3 only the repeated subcomponent changes batch and tint, retaining each parent transform',t=>{
+  const p=instantiate(compile(join(ROOT,'examples/district/main.wl')));
+  p.init();
+  const {api}=ports(p);
+  function frame(screenType){
+    api.write({moving:false,screenType});
+    p.tick();p.view();
+    return instanceTable(p);
+  }
+  const a=frame(0),b=frame(1);
+  assert.equal(a.length,b.length);
+  let fins=0;
+  for(let i=0;i<a.length;i++){
+    const changes=Array.from(a[i].keys()).filter(k=>a[i][k]!==b[i][k]);
+    if(!changes.length)continue;
+    fins++;
+    // xyz, batch, rotation, scale and flags, tint
+    assert.deepEqual(changes,[3,12,13,14]);
+  }
+  assert.equal(fins,api.read().storeys);
+  assert.deepEqual(a,frame(0));
+  t.diagnostic('02-A3 '+JSON.stringify({instances:a.length,changed:fins}));
+});
+
+test('03-A3 day and night keep the same camera, record three shadow cascades, lamps and exposure',t=>{
+  const p=instantiate(compile(join(ROOT,'examples/district/main.wl')));
+  p.init();
+  const {api}=ports(p);
+  function frame(path,hour,lamps){
+    api.write({moving:false,path,hour,lamps});
+    p.tick();p.view(0,640,360);
+    const {eye,pointCount,exposure}=api.read();
+    const first=p.meta.layout.stats.addr>>2;
+    const shadowTriangles=[5,9,13].map(j=>p.i32[first+j]);
+    assert.ok(shadowTriangles.some(n=>n>0));
+    assert.equal(pointCount,lamps?9:0);
+    assert.ok(Math.abs(exposure-(hour?1.26:.98))<1e-5);
+    t.diagnostic('03-A3 '+JSON.stringify({path,hour,pointCount,exposure:+exposure.toFixed(2),shadowTriangles}));
+    return eye;
+  }
+  for(const path of [0,3])assert.deepEqual(frame(path,0,false),frame(path,1,true));
+});
+
+test('04-A1 live title, camera orbit, finish and speed edits remain operable after a full cycle',async()=>{
+  const {headless}=await import('../src/contracts.mjs');
+  const c=compile(join(ROOT,'examples/launch/main.wl'));
+  const {story,step}=headless(c),{api,send}=story;
+  const act=(action,options={})=>assert.equal(send(action,options).status,'applied');
+  act('pause');step(10);
+  assert.equal(api.state().time,0);
+  act('set',{changes:{reverseTitle:true}});
+  act('speed',{value:2});act('resume');step(90);
+  assert.ok(Math.abs(api.state().time-3)<.001);
+  act('speed',{value:.5});step(60);
+  assert.ok(Math.abs(api.state().time-3.5)<.001);
+  act('speed',{value:1});step(1200);
+  assert.equal(api.state().chapter,'lens');
+  act('set',{changes:{shell:2}});
+  act('pause');step(60);
+  assert.ok(Math.abs(api.state().time-23.5)<.001);
+  act('resume');step(1380);
+  assert.equal(api.state().chapter,'field');
+  assert.equal(api.state().values.shell,2);
+  act('set',{changes:{shell:0,reverseTitle:false}});
+  assert.equal(api.state().values.reverseTitle,false);
+
+  const p=instantiate(c);p.init();
+  const ports_=ports(p).api;
+  ports_.write({chapter:3,progress:.86});
+  p.tick();p.view(0,640,360);
+  const offset=p.meta.layout.frame.addr>>2;
+  const eye=()=>p.f32.slice(offset+16,offset+19);
+  const before=eye();
+  p.pointer(1,.2,.1,0,0,0);
+  p.pointer(0,.6,.25,.4,.15,0);
+  p.pointer(2,.6,.25,0,0,0);
+  p.tick();p.view(0,640,360);
+  assert.notDeepEqual(eye(),before);
+  const orbit=eye(),metal=instanceTable(p);
+  ports_.write({shell:2});p.tick();p.view(0,640,360);
+  assert.deepEqual(eye(),orbit);
+  assert.notDeepEqual(instanceTable(p),metal);
+});
