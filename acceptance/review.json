@@ -377,18 +377,18 @@
   },
   {
     "id": "07.02",
-    "core": false,
+    "core": true,
     "entry": "WL 声明",
-    "reason": "可见面支持两次间接反射，真实离屏网格可照亮接收面并参与遮挡。离屏间接光仍用有限方向采样，缺普通离屏表面间多次传播。",
-    "evidence": "docs/RAY-INSTANCES.md",
+    "reason": "验证两次可见面传输与两段离屏漫反射。16 个方向中两条路径到达光源，实测线性红通道 0.2998，遮挡任一段均归零。固定方向会漏掉小光源，不覆盖完整全局传输。",
+    "evidence": "tests/relay-indirect.browser.test.mjs",
     "requirement": "动态全局光照及多次间接反射"
   },
   {
     "id": "07.03",
     "core": false,
-    "entry": "部分 WL",
-    "reason": "镜中可见由 place 和 draw 声明的真实刚性网格，联动旋转、遮挡与显隐。辐射值仍由作者提供，未自动求任意材质、蒙皮和位移。",
-    "evidence": "tests/ray-instances.browser.test.mjs",
+    "entry": "WL 声明",
+    "reason": "能在刚性网格的反射交点执行程序材质，重建 UV、方向、位置、姿态、颜色与动态参数。贴图、蒙皮、位移和完整反射光照仍有缺口。",
+    "evidence": "tests/surface-reflection.browser.test.mjs",
     "requirement": "任意物体之间的动态实时反射"
   },
   {

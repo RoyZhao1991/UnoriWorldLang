@@ -37,16 +37,18 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
       depthStencil:{format:'depth32float',depthWriteEnabled:false,depthCompare:oit?'greater':'greater-equal'}
     });
   });
-  const post=dev.createShaderModule({code:'const packedRays='+rays+';\n'+cinemaShader()});
+  const post=dev.createShaderModule({code:'const packedRays='+rays+';\n'+cinemaShader(meta.rayShader)});
   const e=(await post.getCompilationInfo()).messages.filter(w=>w.type==='error');
   if(e.length)throw Error('cinema WGSL: '+e.map(w=>w.lineNum+' '+w.message).join('\n'));
   const schedule=['sources','bounce','transport','temporal','lens'];
+  if(meta.rayShader)schedule.push('relay');
   // Identical layouts for all full-screen passes. Distinct read and write
   // views, including the two history images. No read-after-write aliases.
   const frag=GPUShaderStage.FRAGMENT;
   const layout=dev.createBindGroupLayout({entries:[
     {buffer:{}},{buffer:{}},{sampler:{}},...Array.from({length:8},()=>({texture:{}})),
-    {buffer:{type:'read-only-storage'}},{buffer:{type:'read-only-storage'}},{buffer:{}},{buffer:{}},{buffer:{type:'read-only-storage'}}
+    {buffer:{type:'read-only-storage'}},{buffer:{type:'read-only-storage'}},{buffer:{}},{buffer:{}},{buffer:{type:'read-only-storage'}},
+    ...(meta.rayShader?[{buffer:{type:'read-only-storage'}},{buffer:{}}]:[])
   ].map((r,binding)=>({...r,binding,visibility:frag}))});
   const pipelineLayout=dev.createPipelineLayout({bindGroupLayouts:[layout]});
   const effects={};
@@ -130,6 +132,7 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
   // index so rays have a fixed register footprint even for deep hierarchies.
   const capacity=meta.cinema.rayTriangles??8192;
   const geometryBuffer=storage(Math.max(1,2*capacity)*64);
+  const attributesBuffer=meta.rayShader&&storage(capacity*112);
   let objects=[];
   function geometry(list){
     if(meta.layout.ray_colors)throw Error('WL radiance owns secondary geometry');
@@ -138,7 +141,8 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
   function syncGeometry(list){
     if(!Array.isArray(list))throw TypeError('Expected an array of ray meshes');
     const tris=[];
-    for(const {positions,indices,radiance,offset=[0,0,0]} of list){
+    let faces=0;
+    for(const {positions,indices,radiance,offset=[0,0,0],material,tint,attributes} of list){
       if(!positions?.length||positions.length%3||!indices?.length||indices.length%3||
         radiance?.length!==3||offset?.length!==3||!radiance.every(x=>Number.isFinite(x)&&x>=0&&x<=62000)||
         !offset.every(Number.isFinite)||tris.length+indices.length/3>capacity)throw RangeError('Invalid ray geometry or capacity exceeded');
@@ -151,16 +155,31 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
       for(let j=0;j<indices.length;j+=3){
         const a=at(indices[j]),b=at(indices[j+1]),c=at(indices[j+2]);
         const lo=a.map((v,i)=>Math.min(v,b[i],c[i])),hi=a.map((v,i)=>Math.max(v,b[i],c[i]));
-        tris.push({a,b,c,lo,hi,radiance});
+        const face={a,b,c,lo,hi,radiance};
+        if(material!=null){
+          face.detail={material,tint,attributes,indices,j};
+          faces++;
+        }
+        tris.push(face);
       }
     }
     const rows=new Float32Array(Math.max(1,2*tris.length)*16);
-    let used=1;
+    const corners=faces&&new Float32Array(faces*28);
+    let used=1,cursor=0;
     function flatten(set){
       const pos=16*used++;
       if(set.length===1){
-        const {a,b,c,radiance}=set[0];
+        const {a,b,c,radiance,detail}=set[0];
         rows.set([...a,0,...b.map((x,i)=>x-a[i]),0,...c.map((x,i)=>x-a[i]),0,...radiance,1],pos);
+        if(detail){
+          const {material,tint,attributes,indices,j}=detail;
+          for(let i=0;i<3;i++){
+            const start=indices[j+i]*8;
+            corners.set(attributes.subarray(start,start+8),cursor*28+i*8);
+          }
+          corners.set(tint,cursor*28+24);
+          rows.set([material,cursor++,0,2],pos+12);
+        }
         return;
       }
       const lo=[Infinity,Infinity,Infinity],hi=lo.map(x=>-x);
@@ -178,6 +197,7 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     // not clone their entire shared index buffer into each checkpoint.
     objects=meta.layout.ray_colors?[]:structuredClone(list);
     stats.rayBuilds=(stats.rayBuilds??0)+1;stats.rayTriangles=tris.length;
+    if(corners)dev.queue.writeBuffer(attributesBuffer,0,corners);
     dev.queue.writeBuffer(geometryBuffer,0,rows);dirty();
   }
 
@@ -185,7 +205,7 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     reset();
     const grid=lightClusters(w,h),tiles=storage(grid.indices.byteLength);
     all.push(tiles);
-    stats.bytes=tiles.size+prior.size+priorObjects.size+params.size+lamps.size+geometryBuffer.size;
+    stats.bytes=tiles.size+prior.size+priorObjects.size+params.size+lamps.size+geometryBuffer.size+(attributesBuffer?.size??0);
     stats.targetBytes=0;
     function make(format=hdr,ms=1,retain=null){
       const o=retain?{usage:X.TEXTURE_BINDING|X.COPY_SRC|X.COPY_DST}:ms===4?{ms,usage:X.TRANSIENT_ATTACHMENT??0}:{};
@@ -208,6 +228,7 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     const scene=make(),diffuse=make(),outgoing=make(),images=[],hist=[make(hdr,1,images),make(hdr,1,images)];
     const stage=(name,src,extra,dst)=>{
       const resources=[binding(B.frame),binding(params),smp,z,src,extra,velocity,normal,base,acc,tau,binding(lamps),binding(tiles),binding(B.lights),binding(prior),binding(geometryBuffer)];
+      if(attributesBuffer)resources.push(binding(attributesBuffer),binding(B.uniforms));
       const group=dev.createBindGroup({layout,entries:resources.map((resource,binding)=>({resource,binding}))});
       return [{colorAttachments:[{view:dst,loadOp:'clear',storeOp:'store',clearValue:[0,0,0,0]}]},effects[name],group];
     };
@@ -215,7 +236,7 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     // second bounce and scene after temporal, once their inputs are dead.
     const source=stage('sources',hdrView,black,scene);
     const first=stage('bounce',scene,scene,diffuse);
-    const second=stage('bounce',diffuse,scene,outgoing);
+    const second=stage(meta.rayShader?'relay':'bounce',diffuse,scene,outgoing);
     const integrate=stage('transport',outgoing,black,diffuse);
     const direct=stage('transport',scene,black,diffuse);
     const history=hist.map((dst,i)=>[stage('temporal',diffuse,hist[i^1],dst),stage('lens',dst,black,scene)]);
@@ -367,7 +388,7 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
 // HDR texture A is current radiance. Texture B is either direct light or
 // previous radiance with eye-space depth in alpha. All taps use the target
 // resolution, independent of the host device pixel ratio.
-function cinemaShader(){return `
+function cinemaShader(materials){return `
 @group(0) @binding(0) var<uniform> F:array<vec4f,28>;
 struct Controls { light:vec4f, lens:vec4f, tone:vec4f, flags:vec4f, jitterSize:vec4f, cluster:vec4f }
 @group(0) @binding(1) var<uniform> Q:Controls;
@@ -435,13 +456,14 @@ fn rayHit(p:vec3f,d:vec3f,limit:f32,anyHit:bool)->vec4f{
     if(t<0.0||s+t>1.0){continue;}
     let dist=dot(node.c.xyz,w)/det;
     if(dist>0.0001&&dist<best){
-      best=dist;result=vec4f(node.color.rgb,dist);
+      best=dist;result=vec4f(${materials?'f32(k-1u),s,t':'node.color.rgb'},dist);
       if(anyHit){return result;}
     }
   }
   return result;
 }
 
+${materials?rayLighting(materials):''}
 fn contact(p:vec3f,toLight:vec3f,z:f32)->f32 {
   if(Q.light.z==0.0){return 0.0;}
   if(rayHit(p,unit(toLight),length(toLight),true).w>0.0){return Q.light.z;}
@@ -531,7 +553,7 @@ fn incident(l:Light,world:vec3f,n:vec3f,z:f32,albedo:vec3f,subtract:bool)->vec3f
 // Include radiance from marked meshes missing in the visible buffers.
 // Cosine-weighted directions use a stable world-space tangent frame.
 // Visible surface hits are already covered by screen-space transport.
-fn hiddenLight(origin:vec3f,n:vec3f,z:f32)->vec3f{
+fn hiddenLight(origin:vec3f,n:vec3f,z:f32,again:bool)->vec3f{
   let axis=select(vec3f(0.0,0.0,1.0),vec3f(0.0,1.0,0.0),abs(n.z)>.95);
   let u=unit(cross(axis,n));let v=cross(n,u);
   let p=origin+n*max(0.0002,z*0.0002);
@@ -542,12 +564,12 @@ fn hiddenLight(origin:vec3f,n:vec3f,z:f32)->vec3f{
     let d=(spoke.x*u+spoke.y*v)*sqrt(r2)+n*sqrt(1.0-r2);
     spoke=mat2x2f(-.73736888,.6754903,-.6754903,-.73736888)*spoke;
     let hit=rayHit(p,d,1e12,false);
-    if(hit.w<=0.0||!any(hit.rgb>vec3f(0.0))){continue;}
+    if(hit.w<=0.0${materials?'':'||!any(hit.rgb>vec3f(0.0))'}){continue;}
     let at=screen(p+d*hit.w);
     if(at.z>=F[7].w&&inside(at.xy)){
       if(abs(depth(pixel(at.xy))-at.z)<max(.0003,at.z*.003)){continue;}
     }
-    sum+=hit.rgb;
+    sum+=${materials?'returnedLight(hit,p,d,again,k)':'hit.rgb'};
   }
   return sum/16.0;
 }
@@ -555,7 +577,9 @@ fn hiddenLight(origin:vec3f,n:vec3f,z:f32)->vec3f{
 // Two iterations of L = direct + R(L). Occlusion and the two geometric
 // cosines bound the contribution of nearby visible surfaces. Weight
 // normalisation prevents energy growth with increasing sample count.
-@fragment fn bounce(@builtin(position) q:vec4f)->@location(0) vec4f {
+@fragment fn bounce(@builtin(position) q:vec4f)->@location(0) vec4f {return transfer(q,false);}
+${materials?'@fragment fn relay(@builtin(position) q:vec4f)->@location(0) vec4f {return transfer(q,true);}':''}
+fn transfer(q:vec4f,again:bool)->vec4f {
   let p=vec2i(q.xy);let uv=q.xy/extent();let z=depth(p);
   let direct=textureLoad(other,p,0).rgb;
   let normal=textureLoad(normals,p,0).xyz;
@@ -582,7 +606,7 @@ fn hiddenLight(origin:vec3f,n:vec3f,z:f32)->vec3f{
   }
   var result=direct+sum*(Q.light.x/max(2.0,total))*mat.rgb*(1.0-mat.w);
   if(rayScene[0].a.y>0.0&&mat.w<1.0){
-    result+=hiddenLight(F[4].xyz+origin,n,z)*Q.light.x*mat.rgb*(1.0-mat.w);
+    result+=hiddenLight(F[4].xyz+origin,n,z,again)*Q.light.x*mat.rgb*(1.0-mat.w);
   }
   return vec4f(min(result,vec3f(62000.0)),1.0);
 }
@@ -627,7 +651,10 @@ fn trace(origin:vec3f,dir:vec3f,z:f32,rough:f32)->vec4f {
     var hit=trace(startRay,r,z,rough);
     if(hit.w<1.0){
       let alt=rayHit(startRay,r,1e12,false);
-      if(alt.w>0.0){hit=vec4f(mix(alt.rgb,hit.rgb,hit.w),1.0);}
+      if(alt.w>0.0){
+        let fallback=${materials?'returnedLight(alt,startRay,r,false,0)':'alt.rgb'};
+        hit=vec4f(mix(fallback,hit.rgb,hit.w),1.0);
+      }
     }
     let mat=textureLoad(base,p,0);
     let f0=mix(vec3f(.04),mat.rgb,mat.a);
@@ -858,4 +885,59 @@ export function fillLightClusters(grid,F,data,stats){
   stats.peakCandidates=peak;
   stats.peakTile=Math.min(48,peak);
   return peak>48?end:inline;
+}
+
+// Only compiled when reachable WL materials participate in world-space
+// transport. Intersection records contain leaf, two barycentrics, distance.
+function rayLighting(materials){
+  return materials+`
+struct RayFace {
+  a:vec4f, na:vec4f, b:vec4f, nb:vec4f, c:vec4f, nc:vec4f, tint:vec4f
+}
+@group(0) @binding(16) var<storage,read> rayFaces:array<RayFace>;
+struct RaySample { radiance:vec3f, diffuse:vec3f, normal:vec3f }
+fn sampleRay(hit:vec4f,x:vec3f,d:vec3f)->RaySample{
+  let tag=rayScene[u32(hit.x)].color;
+  if(tag.w<2.0){return RaySample(tag.xyz,vec3f(0.0),vec3f(0.0));}
+  let a=rayFaces[u32(tag.y)];
+  let w=1.0-hit.y-hit.z;
+  let pt=w*a.a+hit.y*a.b+hit.z*a.c;
+  let ns=w*a.na+hit.y*a.nb+hit.z*a.nc;
+  let n=unit(ns.xyz);
+  let f=S_core_Fragment(x,pt.xyz,n,-d,a.tint,vec2f(pt.w,ns.w),F[4].w,hit.w,vec4f(0.0),0.0,vec3f(0.0),vec3f(0.0));
+  let s=rayMaterial(u32(tag.x),f);
+  let glow=clamp(s.glow_,vec3f(0.0),vec3f(62000.0));
+  if(s.unlit_){return RaySample(glow,vec3f(0.0),n);}
+  // Two-sided diffuse scattering, no recursive specular or environment term.
+  let normal=unit(s.normal_)*select(1.0,-1.0,dot(s.normal_,d)>0.0);
+  let rho=saturate(s.albedo_)*(1.0-saturate(s.metal_));
+  var outgoing=glow;
+  let cosine=dot(normal,F[8].xyz);
+  if(cosine>0.0 && any(F[9].rgb>vec3f(0.0))){
+    if(rayHit(x+normal*.0002,F[8].xyz,1e12,true).w==0.0){
+      outgoing+=rho*F[9].rgb*(cosine*.318309886);
+    }
+  }
+  return RaySample(outgoing,rho,normal);
+}
+fn returnedLight(hit:vec4f,p:vec3f,d:vec3f,again:bool,k:i32)->vec3f {
+  let x=p+hit.w*d;
+  let a=sampleRay(hit,x,d);
+  if(!again || !any(a.diffuse>vec3f(0.0)) || dot(a.normal,a.normal)<.5){return a.radiance;}
+  // Permute the second set of strata so parallel cards do not cause
+  // every path to retrace the lateral offset of the first segment.
+  let j=(k*11+7)%16;
+  let n=a.normal;
+  let axis=select(vec3f(0.0,0.0,1.0),vec3f(0.0,1.0,0.0),abs(n.z)>.95);
+  let u=unit(cross(axis,n));let v=cross(n,u);
+  let theta=f32(j)*2.39996323;
+  let r2=(f32(j)+.5)/16.0;
+  let outgoing=(cos(theta)*u+sin(theta)*v)*sqrt(r2)+n*sqrt(1.0-r2);
+  let start=x+n*.0002;
+  let otherHit=rayHit(start,outgoing,1e12,false);
+  if(otherHit.w==0.0){return a.radiance;}
+  let b=sampleRay(otherHit,start+otherHit.w*outgoing,outgoing);
+  return a.radiance+Q.light.x*a.diffuse*b.radiance;
+}
+`;
 }

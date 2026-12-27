@@ -356,6 +356,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
     if(prog.observe)meta.observe=prog.observe.addr;
     if(prog.checkpoint)meta.checkpoint={save:prog.checkpoint.save.addr,load:prog.checkpoint.load.addr};
     if(prog.cinema)meta.cinema=prog.cinema;
+    if(wgsl.rayShader)meta.rayShader=release?releaseShader(wgsl.rayShader):wgsl.rayShader;
     if(prog.cinemaLights){
       const {data,count,capacity}=prog.cinemaLights;
       meta.cinemaLights={addr:data.addr,count:count.addr,capacity};

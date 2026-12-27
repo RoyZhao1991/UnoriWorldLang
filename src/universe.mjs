@@ -5,7 +5,7 @@ export function worldOptions(d,diags) {
   const o=d.value;
   if(!o||typeof o!=='object'||Array.isArray(o)||d.file){ fail('','expects an inline record');return {}; }
   const rules={
-    cinema:{lights:'string',lightCount:'string',gamut:'string',curve:'string',headroom:[1,16],rayTriangles:[0,131072],gi:[0,1],reflection:[0,1],contact:[0,1],scatter:[0,1],shutter:[0,2],focus:[.001,62000],aperture:[0,48],flare:[0,2],taa:[0,.98],exposure:[-12,12],contrast:[.25,4],saturation:[0,3],oit:'boolean'},
+    cinema:{lights:'string',lightCount:'string',gamut:'string',curve:'string',headroom:[1,16],rayTriangles:[0,131072],rayMaterials:'boolean',gi:[0,1],reflection:[0,1],contact:[0,1],scatter:[0,1],shutter:[0,2],focus:[.001,62000],aperture:[0,48],flare:[0,2],taa:[0,.98],exposure:[-12,12],contrast:[.25,4],saturation:[0,3],oit:'boolean'},
     universe:{geometryBytes:[48,2147483647],geometryHostBytes:[1,2147483647],pointSource:'string',records:'records',adaptive:'boolean',budgetMB:[1,8192],pauseKey:'string',inspect:'boolean'},
     cloud:{segments:[1,4],count:[1,1048576],seed:[0,4294967295],baseId:[1,4294967295],positions:'string',colors:'string',rotations:'string',scales:'string',radii:'string',data:'string',flags:'string',field:'string',dims:3,fieldOrigin:3,fieldExtent:3,fieldGain:[-1e6,1e6],emitter:'string',origin:3,extent:3,velocity:3,gravity:3,flow:3,color:4,
       surface:9,target:3,loop:'boolean',stagger:[0,1],delay:[0,1e9],restitution:[0,1],stiffness:[0,1e6],lodNear:[0,1e8],lodFar:[0,1e8],lodDensity:[0,1],additive:'boolean',frequency:[0,1e8],
@@ -21,6 +21,7 @@ export function worldOptions(d,diags) {
       if(typeof v!==t||v==='')fail(k,'expects '+t);
     }else if(!Number.isFinite(v)||v<t[0]||v>t[1]||(['geometryBytes','geometryHostBytes','count','baseId','seed','segments','contactLimit','rayTriangles'].includes(k)&&!Number.isInteger(v)))fail(k,'must be in '+t.join('..'));
   }
+  if(o.rayMaterials&&o.rayTriangles===0)fail('rayTriangles','must be positive with rayMaterials');
   if(o.gamut&&!['srgb','display-p3'].includes(o.gamut))fail('gamut','expects srgb or display-p3');
   if(o.curve&&!['aces','linear','reinhard'].includes(o.curve))fail('curve','expects aces, linear or reinhard');
   for(const k of ['rotations','scales'])if(o[k]&&!o.mesh)fail(k,'requires a mesh');

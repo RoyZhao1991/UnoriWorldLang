@@ -52,12 +52,14 @@ export function emitWgsl(prog, diags, light, kernel=null) {
       case 'name': case 'member': {
         if (e.cv !== undefined) return num(e.cv); const s = e.ref;
         if (s?.k==='storage') {
+          now.rayExternal=true;
           if(!reads.has(s))reads.set(s,'wl_cell_'+reads.size);
           return reads.get(s);
         }
         if (s?.k === 'local') return V(s.name);
         if (s?.k === 'const') { if (s.ty.k !== 'array') return `(${ex(s.decl.e)})`; const n = `c_${s.mod.id}_${s.name}`; if (!consts.has(n)) { consts.set(n, null); consts.set(n, `var<private> ${n}: ${ty(s.ty)} = ${arr(s.decl.e, s.ty)};`); } return n; }
         if (s?.k === 'uniform') { now?.slots.add(s.slot); const w = s.ty.words, b = `U[${s.slot}]${['', '.x', '.xy', '.xyz', ''][w]}`; return s.ty === T.i32 ? `bitcast<i32>(${b})` : s.ty === T.bool ? `(bitcast<i32>(${b}) != 0)` : b; }
+        if(['attr','pixelSpan','worldDx','worldDy'].includes(e.name)&&e.a?.ty===prog.core.syms.get('Fragment').ty)now.rayExternal=true;
         if((e.name==='normal'||e.name==='uv') && e.a?.ty===prog.core.syms.get('Vertex').ty)now.vertexDetail=true;
         if (e.name === 'time' && e.a.ty.mod === prog.core) now.clock = true;
         if (e.name === 'tint' && e.a.ty.mod === prog.core) now.tint = true;
@@ -122,10 +124,11 @@ export function emitWgsl(prog, diags, light, kernel=null) {
           return `${name}(${A.join(', ')})`;
         } if (c.k === 'conv' || c.k === 'ctor') return `${ty(e.ty)}(${A.join(', ')})`;
         if(c.name==='tangent_normal'){
-          mapped=true;
+          mapped=true; now.rayExternal=true;
           return `map_normal(${A.join(', ')})`;
         }
         if (c.name === 'label_mask') {
+          now.rayExternal=true;
           const literal = e.args[0].v, parts = literal.split('|');
           if (!runs.has(literal)) { runs.set(literal, labels.length); labels.push(...parts); }
           if (labels.length > 128) return bad(e.sp, 'more than 128 label layers');
@@ -255,6 +258,28 @@ export function emitWgsl(prog, diags, light, kernel=null) {
   if(prog.program.transparent && output!=='direct' && (shown.length||prog.sky||prog.localFog))
     diags.error('E0242',[prog.main.file,0,1],'transparent output requires display materials without sky or reflection or local fog');
   const module = { optical, output, mapped, samplers, code: out.join('\n'), patches, mats, sky, skySlots, motion, clock, labels };
+  // Secondary intersections use the exact WL surface closures. Restrict
+  // dependency capture to reachable materials with a well-defined ray input.
+  if(prog.cinema?.rayMaterials){
+    const roots=new Map(),deps=new Set();
+    for(const b of prog.batches)if(b.autoRay&&b.reachable)roots.set(b.mat.id,b);
+    for(const [i,b] of roots){
+      const m=mats[i],sub=reach(b.mat.fns.surface);
+      if(m.medium||m.display||m.blend||m.varying||m.bump||[...sub].some(f=>{
+        const u=uses.get(f);return u.cutout||u.rayExternal||u.field||u.textures.size;
+      }))diags.error('E0266',b.autoRay,'cinema.rayMaterials needs an opaque procedural Surface without textures, height, varyings, footprint or storage reads',
+        'use explicit radiance vec3 on this rigid placement or remove the unsupported dependency');
+      for(const f of sub)deps.add(f);
+    }
+    if(roots.size)module.rayShader=[
+      '@group(0) @binding(17) var<uniform> U:array<vec4f,'+Math.max(1,prog.uniforms.length)+'>;',
+      ...[2,3,4].map(i=>'fn safe_normalize'+i+'(v:vec'+i+'f)->vec'+i+'f{'+(i===3?'return v*inverseSqrt(max(dot(v,v),1e-37));':'let l=length(v);return select(vec'+i+'f(0.0),v/l,l>0.0);')+'}'),
+      ...structs.values(),...consts.values(),...[...deps].map(f=>fns.get(f)),
+      'fn rayMaterial(id:u32,f:S_core_Fragment)->S_core_Surface{switch id{',
+      ...[...roots.keys()].map(i=>'case '+i+'u:{return '+mats[i].surface+'(f);}'),
+      'default:{return S_core_Surface();}}}'
+    ].join('\n');
+  }
   if(fields.size){
     module.fields=[...fields.values()];
     if(prog.sky && readsField(reach(prog.sky)))module.fieldSky=true;

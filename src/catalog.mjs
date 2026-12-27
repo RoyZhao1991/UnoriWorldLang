@@ -72,6 +72,12 @@ function fieldsOf(type,source,schema={}){
 
 export function catalog(search='') {
   const query=search.trim().toLowerCase().replace(/^std\//,'');
+  if(['raymaterials','cinema.raymaterials','离屏材质','间接反射'].includes(query))return [{
+    id:'cinema.rayMaterials',stage:'world / view / surface',
+    description:'Evaluate opaque procedural WL surfaces at secondary hits. Rigid meshes only. Traces two diffuse segments or one reflection. Explicit radiance overrides the surface.',
+    use:'cinema {gi:1.0,reflection:1.0,rayMaterials:true,rayTriangles:128}',example:'acceptance/07/relay-indirect.wl',
+    exports:[{signature:'cinema {rayMaterials:true}'},{signature:'draw stock.Panel with Matte at pose tint vec4(rgb,1.0)'}]
+  }];
   if(['radiance','离屏几何','次级光线'].includes(query))return [{
     id:'radiance',stage:'world / view',description:'Give a rigid placement its linear RGB for off-camera rays. Use zero for an occluder.',
     use:'draw stock.Block with stock.Lamp at pose tint vec4(c,1.0) radiance c',example:'acceptance/07/mesh-reflection.wl',

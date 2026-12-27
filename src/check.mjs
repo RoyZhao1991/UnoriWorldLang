@@ -501,6 +501,7 @@ export function check(entry, readFile, diags, overrides = {}) {
         if (mesh && !!mesh.decl.count !== !!idx) err('E0229', s.mesh.sp, mesh.decl.count ? `\`${mesh.name}\` is a mesh array; pick one with \`${mesh.name}[i]\`` : `\`${mesh.name}\` is a single mesh, not an array`);
         expect(ex(s.at), struct(core.syms.get('Transform'))); if (s.tint) expect(ex(s.tint), T.vec4);
         if (mesh && mat) { const key = mesh.id + ':' + mat.id; if (!batches.has(key)) batches.set(key, { mesh, mat }); s.batch = batches.get(key); (cur.draws ??= new Set()).add(s.batch); }
+        if(!s.radiance&&options.cinema?.rayMaterials&&s.batch)s.batch.autoRay=s.sp;
         if(s.radiance){
           expect(ex(s.radiance),T.vec3);
           if(!options.cinema||options.cinema.rayTriangles===0)
@@ -831,8 +832,13 @@ export function check(entry, readFile, diags, overrides = {}) {
   const parts=fns.filter(f=>f.decl?.part);
   parts.forEach((f,i)=>{f.partId=i+1; entries.push([f,'part']);});
   for (const f of fns) if (f.body) body(f);
-  if(options.rayGeometry&&rt.rawInstances)err('E0266',[main.file,0,1],'use place and draw with radiance instead of numeric instance slots');
   for (const [f, c] of entries) checkContext(f, c);
+  for(const b of batches.values())if(b.reachable&&b.autoRay){
+    if(b.mesh.decl.patch||b.mat.fns.displace||residency.some(r=>r.mesh===b.mesh))
+      err('E0266',b.autoRay,'cinema.rayMaterials needs resident rigid meshes without displacement');
+    options.rayGeometry=b.ray=true;
+  }
+  if(options.rayGeometry&&rt.rawInstances)err('E0266',[main.file,0,1],'use place and draw instead of numeric instance slots for secondary geometry');
   if (!presentation && !handlers.some(h => h.on === 'view') && !diags.errors.length) err('E0239', [main.file, 0, 1], 'this program never draws anything', 'add an `on view(alpha) { camera { ... } }` block');
   if (diags.errors.length) throw new CompileError(diags);
   return { main, ...options, storage, kernels, readbacks, residency, presentation, modules: order, core, rt, fns, parts, meshes, meshCount: meshId, materials, textures,states, consts, uniforms, events, handlers, batches: [...batches.values()], keys, strings, program: { title: main.name, tick_rate: 60, frame_ms: 16.6, lod_px: 1, triangles: 2000000, draws: 1000, ...program }, sky, world, reflection, penumbra, shafts, rain, localFog };
