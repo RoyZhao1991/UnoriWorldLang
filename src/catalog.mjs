@@ -77,6 +77,7 @@ const branchUse='cinema {reflection:1.0,rayMaterials:true,rayMedia:true,reflecti
 const mediumDepthUse='cinema {reflection:1.0,rayMaterials:true,rayMedia:true,reflectionLayers:4,reflectionBounces:2,rayMediumDepth:2}';
 const overlapUse='cinema {reflection:1.0,rayMaterials:true,rayMedia:true,reflectionLayers:4,rayMediumDepth:2,rayOverlap:true}';
 const originUse='cinema {reflection:1.0,rayMaterials:true,rayMedia:true,reflectionLayers:4,rayMediumDepth:2,rayOriginSolids:4}';
+const scatterUse='cinema {reflection:1.0,rayMaterials:true,rayMedia:true,reflectionLayers:4,rayMediumDepth:2,rayScatterSteps:8}';
 const roughSamplesUse='cinema {reflection:1.0,rayMaterials:true,rayMedia:true,reflectionLayers:2,reflectionBounces:2,rayRoughSamples:8}';
 const environmentUse='cinema {reflection:1.0,rayMaterials:true,rayEnvironment:true}';
 const scenes={
@@ -126,13 +127,19 @@ export function catalog(search='') {
     id:'cinema.rayMediumDepth',stage:'compile time',
     description:'Limit the number of nested closed media on a reflected path. Requires rayMedia:true. Use medium two_sided with boundary:true, outward winding and outward normals. 镜中实体玻璃按三角面绕序区分入口和出口，深度限制同时嵌套的介质数。',
     use:mediumDepthUse,example:'acceptance/07/mirror-volumes.wl',
-    fields:{rayMediumDepth:{type:'i32',default:'omitted',minimum:1,maximum:8,help:'Unitless integer literal from 1 to 8. Each entry and exit uses one reflectionLayers slot shared with blend sheets. Total internal reflection uses a reflection segment and no reflectionBranches slot. Omit to keep the sheet model. For intersecting solids see rayOverlap. For a mirror inside a solid see rayOriginSolids.'}}
+    fields:{rayMediumDepth:{type:'i32',default:'omitted',minimum:1,maximum:8,help:'Unitless integer literal from 1 to 8. Each entry and exit uses one reflectionLayers slot shared with blend sheets. Total internal reflection uses a reflection segment and no reflectionBranches slot. Omit to keep the sheet model. For intersecting solids see rayOverlap. For a mirror inside a solid see rayOriginSolids. For single scattering see rayScatterSteps.'}}
   }];
   if(['rayoriginsolids','cinema.rayoriginsolids','origin solids','ray origin','origin media','origin probe','mirror inside glass','起点介质','反射起点','起点实体','起点探针','介质起点','玻璃内镜面'].includes(query))return [{
     id:'cinema.rayOriginSolids',stage:'compile time',
     description:'Find closed media containing the first reflected ray origin. Requires rayMediumDepth in 1..8. The probe starts at the mirror and extends through the eye up to the ray limit (1e12). 起点探针越过眼睛，按放置身份去重。可能返回闭合边界的材质即使动态关闭边界也占用候选名额。候选数超限会阻断光路。rayMediumDepth 单独限制包围起点的实体数量。开启 rayOverlap 后，沿视线从外向内最后进入的有效实体优先。省略探针选项时起点为空气。',
     use:originUse,example:'acceptance/07/mirror-origin.wl',
     fields:{rayOriginSolids:{type:'i32',default:'omitted',minimum:1,maximum:32,help:'Unitless integer literal from 1 to 32. Count each candidate placement intersected by the probe once, including occluded, exterior and dynamically disabled candidates. Exceeding this limit blocks the path. rayMediumDepth independently limits solids containing the origin. With rayOverlap:true the last entry toward the mirror takes precedence among those solids. Omit to start in air.'}}
+  }];
+  if(['rayscattersteps','cinema.rayscattersteps','scatter steps','single scattering','volume scattering','volumetric scattering','单次散射','体积散射','单次体积散射','镜中散射','镜中体积散射','散射步数'].includes(query))return [{
+    id:'cinema.rayScatterSteps',stage:'compile time',
+    description:'Integrate direct single scattering on reflected paths inside closed media with boundary:true. Requires rayMediumDepth in 1..8. 镜中光线在封闭介质内的每段路径按指定步数取中点，计算日光和局部光的透射、遮挡与单次体积散射。薄片仅计算消光。省略时关闭，暂不模拟多次散射。',
+    use:scatterUse,example:'acceptance/07/mirror-scatter.wl',
+    fields:{rayScatterSteps:{type:'i32',default:'omitted',minimum:1,maximum:32,help:'Unitless integer literal from 1 to 32. Sample this many midpoints per interior interval. For individual lamps, concentrate them on the illuminated part of the interval. Medium.scattering and Medium.phase control the response to sunlight and local lights, including transmission and occlusion. Use rayOriginSolids when the mirror starts inside a solid and rayOverlap for intersecting solids. Omit for extinction only. Sheets retain extinction only. Multiple scattering is excluded.'}}
   }];
   if(['rayoverlap','cinema.rayoverlap','overlapping media','intersecting media','overlapping glass','相交介质','交叠介质','重叠介质','相交玻璃','重叠玻璃'].includes(query))return [{
     id:'cinema.rayOverlap',stage:'compile time',
@@ -205,7 +212,7 @@ export function catalog(search='') {
       {signature:'cinema {taa:0.6,reflection:0.3}'},
       {signature:'cinema {reflection:1.0,rayMaterials:true,reflectionBounces:2,reflectionLayers:4}'},
       {signature:'cinema {reflection:1.0,rayMaterials:true,reflectionLayers:2,rayMedia:true}'},
-      {signature:branchUse},{signature:mediumDepthUse},{signature:environmentUse},{signature:roughSamplesUse},{signature:overlapUse},{signature:originUse}]
+      {signature:branchUse},{signature:mediumDepthUse},{signature:environmentUse},{signature:roughSamplesUse},{signature:overlapUse},{signature:originUse},{signature:scatterUse}]
   }];
   if(query&&['presentation','story','演示','图表','叙事','章节','ledger','账本','汇报'].includes(query))return [{
     id:'presentation',version:1,stage:'build / fixed tick / view',description:'离线章节、图表、精确数据与可控叙事',
@@ -243,7 +250,7 @@ export function catalog(search='') {
     example:'docs/FLOW.md',exports:[{name:'sample_field',kind:'intrinsic',signature:'sample_field(data,12,uv:vec2) -> vec4'}]
   }];
   if(['medium','refraction','介质','折射'].includes(query))return [{
-    id:'Medium',stage:'surface',description:'Layered optical interfaces, far to near · linear coefficients per metre · 多层透光. For a finite interface seen in a mirror see cinema.rayMedia. For nested solids see cinema.rayMediumDepth. For intersecting solids see cinema.rayOverlap. For a reflected ray starting inside a solid see cinema.rayOriginSolids. For rough refraction see cinema.rayRoughSamples.',
+    id:'Medium',stage:'surface',description:'Layered optical interfaces, far to near · linear coefficients per metre · 多层透光. For a finite interface seen in a mirror see cinema.rayMedia. For nested solids see cinema.rayMediumDepth. For intersecting solids see cinema.rayOverlap. For a reflected ray starting inside a solid see cinema.rayOriginSolids. For rough refraction see cinema.rayRoughSamples. For single scattering in closed media see cinema.rayScatterSteps.',
     use:'material Pane medium layer 1 { surface(f) { return Medium{normal:f.normal,ior:1.52,thickness:0.01} } }',
     example:'examples/optics/main.wl',fields:surfaceSchema('Medium',mediumControls)
   }];

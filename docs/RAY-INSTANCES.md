@@ -203,7 +203,7 @@ material Glass medium {
 - 介质与普通透明片共享每段层数，出射面不占层。设置两段及以上时，主路径遇到玻璃且还有反射预算，会按 F 和全局反射强度沿镜面方向另查一条路径。它独立计层，空背景贡献为黑色，能再次透射或命中镜面，但不会再分叉。省略 `reflectionBranches` 时遵循这条规则。一段时只保留透射贡献。两个完全分离的玻璃片可依次通过。此平板模型没有折射率栈。
 - 省略 `reflectionBranches` 时，设 B 为总段数、L 为每段层数。含介质的单条路径循环最多 B × (2L + 1) 次，包含出射查询。主路径最多触发 (B − 1) × L 条子路径。实际还需加上着色和光源可见性开销，建议从最小预算开始。
 - 镜中接收点到光源的可见度按直线计算，计入菲涅耳损失及 RGB 消光，截到光源或下一界面。不求弯折光束汇聚成的焦散。日光、点光、聚光、灯阵都遵循这一规则。渐变贴图在界面和目标面都使用邻近射线估计采样范围，折射后保留方向变化和出射原点偏移。变化的曲面法线在局部按同一个着色法线近似。
-- 只支持完整覆盖的有限介质。深介质、局部遮罩或无法绑定的依赖触发 E0266。默认按光滑界面处理。未启用 `rayRoughSamples` 时显式设置的粗糙度，以及色散、泡沫和仅作消光的散射等字段，编译器给出 W0307 并标出源码位置。主视图仍使用其原有模型。平板模型不模拟封闭实体内的反射。两种模型都不计算体积入散射。
+- 只支持完整覆盖的有限介质。深介质、局部遮罩或无法绑定的依赖触发 E0266。默认按光滑界面处理。平板中的散射只计入消光，封闭实体省略 `rayScatterSteps` 时也遵循这条规则。W0307 标出在次级光路上未完整生效的显式设置，包括只作消光的散射、未使用的相位参数、色散、泡沫和未启用 `rayRoughSamples` 时的粗糙度。主视图仍使用其原有模型。平板模型不模拟封闭实体内的反射。
 
 [测量与复现](PRISM.zh-CN.md)还说明了另一条优化。对于没有介质或纹理梯度依赖的多段路径，只有不透明镜面的三通道反射权重精确等于 1，且还有剩余反射段时，才可推迟局部光照。若后续落空或被层数截断，使用保留的交点、入射方向和材质重新求值。旧编译产物没有 `rayDeferred` 标志时仍用原函数签名。
 
@@ -222,13 +222,35 @@ material Glass medium two_sided {
 每个实体用一次 `place` 或 `draw` 放置，使用三角面绕序和法线均朝外的封闭网格。放置时可用 `tint vec4(0.12,0.04,0.01,1.5)` 给上例材质指定吸收系数和折射率。不同放置可共用同一材质。开启 `rayMediumDepth` 后，可达的介质边界必须声明 `two_sided`，否则编译器报告 E0266。省略深度时沿用平板模型。主相机的介质渲染保持原样。
 
 - `rayMediumDepth` 取 1 至 8 的无单位整数字面量，要求启用 `rayMedia` 及其依赖项。它限制光线同时位于多少个实体内。穿过两层嵌套玻璃需要深度 2，依次穿过两个分离实体只需深度 1。每次透射穿越边界都占一层，同一段上两进两出都需要四个 `reflectionLayers` 名额。
-- 镜面反射光路默认从空气开始。进入实体时记录放置身份、折射率和消光系数，离开时恢复外层介质。每次穿越按两侧折射率求折射方向和菲涅耳权重，按相邻命中点之间的实际行程计算消光。实体边界忽略 `thickness`。普通平板仍按厚度处理。通往光源的可见度沿直线分段计算，遇到全反射时没有直透贡献。
+- 镜面反射光路默认从空气开始。进入实体时记录放置身份、折射率、消光系数和启用的散射参数，离开时恢复外层介质。每次穿越按两侧折射率求折射方向和菲涅耳权重，按相邻命中点之间的实际行程计算消光。实体边界忽略 `thickness`。普通平板仍按厚度处理。通往光源的可见度沿直线分段计算，遇到全反射时没有直透贡献。
 - 普通反射留在入射侧，挂起的透射路径保存穿越后的介质状态。全反射（TIR）只沿反射方向继续，仍处在原介质内。它占用下一反射段，重置每段层数，不消耗透明层或分光名额。没有剩余反射段时该路径终止。
 - 默认要求实体彼此分离或严格嵌套。超出深度、出射面与最近进入的实体不匹配，或身处实体内部却未再命中时，当前路径停止贡献。避免平板穿过实体边界或用多个独立放置拼接同一外壳。
-- [镜内介质](../acceptance/07/mirror-origin.wl)使用 `rayOriginSolids:2`。它取 1 至 32 的无单位整数字面量，依赖 `rayMediumDepth`。从偏移后的镜面起点向眼睛方向一直探测到光路距离上限。所有相交的候选放置分别占一个名额，眼后、灯后、未包围起点或动态关闭边界的候选也计数。每个放置以最近的几何交点判断内外。靠近三角形边缘时，微调探针方向重试一次。按视线从远到近确定初始介质顺序，取入口的折射率和消光系数。全部粗糙样本共享初始状态。超出候选或深度预算均会阻断光路。探针不占穿越层。详见[规则和限制](ORIGIN.zh-CN.md)。
+- [镜内介质](../acceptance/07/mirror-origin.wl)使用 `rayOriginSolids:2`。它取 1 至 32 的无单位整数字面量，依赖 `rayMediumDepth`。从偏移后的镜面起点向眼睛方向一直探测到光路距离上限。所有相交的候选放置分别占一个名额，眼后、灯后、未包围起点或动态关闭边界的候选也计数。每个放置以最近的几何交点判断内外。靠近三角形边缘时，微调探针方向重试一次。按视线从远到近确定初始介质顺序，取入口的折射率、消光系数和启用的散射参数。全部粗糙样本共享初始状态。超出候选或深度预算均会阻断光路。探针不占穿越层。详见[规则和限制](ORIGIN.zh-CN.md)。
 - [交叠玻璃](../acceptance/07/mirror-overlap.wl)使用 `rayOverlap:true` 和 `rayMediumDepth:2` 至 `8`。按每条路径进入各实体的先后，最后进入且尚未退出者决定当前介质。离开暂时被覆盖的实体时，只按放置身份移除它，其他实体保持原顺序，仍消耗一个穿越层。每条反射分支与通向光源的直线各自保存介质状态。未知身份的退出仍阻断。反向穿行可能改变优先级，避免边界共面。详见[交叠规则与验证](OVERLAP.zh-CN.md)。
 
 新版本的解析画面、性能对照与当前限制见[嵌套介质和全反射实测](VOLUMES.zh-CN.md)。
+
+### 镜中单次体积散射
+
+```wl
+cinema {reflection:1.0,rayMaterials:true,rayMedia:true,rayMediumDepth:1,
+        reflectionLayers:2,rayScatterSteps:8}
+material Mist medium two_sided {
+  surface(f){
+    let loss=vec3(0.46,0.48,0.54)
+    let mist=loss*f.tint.x
+    return Medium{normal:f.normal,boundary:true,ior:1.0,rough:0.0,
+                  absorption:loss-mist,scattering:mist,phase:f.tint.y}
+  }
+}
+```
+
+把 `Mist` 用在一个封闭网格上，放置时指定 `tint vec4(0.91,0.15,0.0,1.0)`，让聚光灯照进网格。将第一个分量改为 0，光束应消失，背景的直达透过率保持不变。雾箱上不要写 `radiance`，它会使该次放置在镜中变成不透明光源。
+
+- `rayScatterSteps` 是 1 至 32 的无单位整数字面量，要求 `rayMediumDepth` 及其依赖项。关闭时省略该字段。填 0、`8.0`、`8s` 或缺少所需深度会触发 E0260。编译器在可达的封闭介质没有散射赋值或能证明其恒为零时省去积分代码。
+- 每段有限行程使用当前实体入口处的均匀介质参数。`absorption` 和 `scattering` 按通道取非负值，两者之和决定消光，后者决定入散射强度。`phase` 限制在 −0.95 至 0.95，零表示各向同性，正值偏前向，负值偏后向。初始探针、嵌套、交叠和分光都遵循上面的介质选择规则。经过有厚度的普通平板时暂停外层雾的入散射，出板后恢复。
+- 日光和 `cinema.lights` 点光表共用整段上的等距中点。单独声明的每盏 `light` 将同样数量的中点集中到光源半径内，聚光锥交点稳定时进一步缩小范围。各小段按指数衰减积分视线透过率，在中点计算光照和相位。通往灯的直线计入遮挡、界面透射和 RGB 消光。环境探针不提供入散射光源，当前不计算多次散射或折射焦散。
+- 中点不消耗反射段、穿越层或分光名额。光源、行程和粗糙路径样本越多，检查可见性的成本越高。可从 8 步开始，在窄光束和细阴影处对比 16 与 32 步。见[实测与限制](SCATTER.zh-CN.md)。
 
 ### 多次分光与环境光
 
@@ -243,7 +265,7 @@ cinema {reflection:1.0,rayMaterials:true,rayMedia:true,rayEnvironment:true,
 - 编译器生成深度优先循环。设段数 B、层数 L、分支数 K，最多同时保存 min(K, B − 1) 份透射状态。即使 K 为 128，也至多同时挂起 7 条路径。状态包括 RGB 余量、距离上限、进出方向、之前命中的三角面以及当前层数。使用贴图或着色导数时还保存光线覆盖范围。在最保守的情况下，路径查询次数不超过 (K + 1) × B × (2L + 1)，光源遮挡和着色另计。上限较大时会有实际 GPU 成本。
 - `rayEnvironment:true` 可单独搭配 `rayMaterials:true` 使用。次级 Surface 与主视图读取同一份天空光照探针、预积分 GGX 表及可选的静态光照体和动态传输体。金属粗糙度、各向异性、清漆、湿膜、散射色、绒面和遮蔽会参与计算。玻璃分出的方向在没有几何目标时读取探针，平板在出射后使用恢复的方向。平板未指定厚度且没有目标时，有消光的通道按无限光程归零。光线因层数不足被截断时不当作落空。
 - 环境功能默认关闭。启用后会多绑定两张图，有体积烘焙结果时再加一或两张。总数超过 16 时，完整编译会报告 W0305 并声明设备所需的上限。主视图的天空外观与照明可不同，`sky(d,lighting)` 的第二个参数在烘焙探针时为 true。
-- 当前环境反射仍受探针的角分辨率限制。次级材质的粗糙光泽可以采样环境贴图的模糊层。省略 `rayRoughSamples` 时对局部几何物体追踪单一镜面方向。环境光开关独立于介质深度，玻璃中的散射仅计入消光。
+- 当前环境反射仍受探针的角分辨率限制。次级材质的粗糙光泽可以采样环境贴图的模糊层。省略 `rayRoughSamples` 时对局部几何物体追踪单一镜面方向。环境光开关独立于介质深度和 `rayScatterSteps`。
 
 ### 粗糙反射与粗糙折射
 
@@ -268,6 +290,8 @@ material Satin medium two_sided {
 
 | 入口 | 独立检查 |
 |---|---|
+| [光束](../acceptance/07/mirror-scatter.wl) | [日光与解析解](../tests/scatter-sun.browser.test.mjs)、[局部光束](../tests/scatter-beam.browser.test.mjs)、[灯表](../tests/scatter-table.browser.test.mjs)、[起点、交叠、分光与平板](../tests/scatter-path.browser.test.mjs) |
+| [灯阙](../examples/lantern/main.wl) | [光束与挡片](../tests/lantern.browser.test.mjs)，按空格暂停，S 切换散射，B 切换挡片 |
 | [嵌套玻璃](../acceptance/07/mirror-volumes.wl) | [两层折射与错误退出](../tests/mirror-volumes.browser.test.mjs)、[八层嵌套与分光](../tests/volume-stack.browser.test.mjs)、[光源可见度](../tests/volume-shadow.browser.test.mjs)、[放置身份](../tests/volume-identity.test.mjs) |
 | [直角棱镜](../acceptance/07/mirror-prism.wl) | [临界角两侧与全反射](../tests/mirror-prism.browser.test.mjs)、[平滑表面与镜像缩放](../tests/volume-normal.browser.test.mjs) |
 | [两次分光](../acceptance/07/mirror-branches.wl) | [三色独立目标与分支优先级](../tests/mirror-branches.browser.test.mjs)、[八段与 128 次上限](../tests/branch-depth.browser.test.mjs)、[两路梯度恢复](../tests/branch-footprint.browser.test.mjs) |
@@ -288,6 +312,10 @@ node wl.mjs run examples/periscope/main.wl
 node wl.mjs catalog reflectionLayers
 node wl.mjs catalog rayMediumDepth
 node wl.mjs catalog rayOriginSolids
+node wl.mjs catalog rayScatterSteps
+node wl.mjs run acceptance/07/mirror-scatter.wl
+node --test tests/scatter-option.test.mjs tests/scatter-shading.test.mjs
+node --test --test-concurrency=1 tests/scatter-*.browser.test.mjs tests/lantern.browser.test.mjs
 node --test tests/medium-depth.test.mjs tests/volume-identity.test.mjs
 node --test --test-concurrency=1 tests/volume-*.browser.test.mjs
 node --test tests/reflection-options.test.mjs tests/mirror-materials.test.mjs tests/ray-geometry-refit.test.mjs

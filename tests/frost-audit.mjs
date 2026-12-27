@@ -8,7 +8,7 @@ import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {ROOT} from './util.mjs';
-import {compile} from '../src/compile.mjs';
+import {compileArchive as compile} from './mirror-archive.mjs';
 import {validate} from '../verify/index.mjs';
 import {webPage} from '../src/web.mjs';
 
@@ -94,7 +94,7 @@ function stats(values){
   return {n,mean:a.reduce((s,x)=>s+x,0)/n,median:(a[n/2-1]+a[n/2])/2,
     p95:a[Math.ceil(n*.95)-1],p99:a[Math.ceil(n*.99)-1]};
 }
-const built=JSON.parse(execFileSync(process.execPath,['tests/mirror-partition.mjs','--frost','--build-only'],{cwd:ROOT}));
+const built=JSON.parse(execFileSync(process.execPath,['tests/mirror-partition.mjs','--frost','--build-only','--archive'],{cwd:ROOT}));
 const series=[];
 for(const h of [720,1080,2160]){
   const r=load('veil-'+h);

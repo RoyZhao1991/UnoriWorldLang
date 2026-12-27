@@ -8,6 +8,7 @@ import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {ROOT,overlay} from './util.mjs';
 import {compile} from '../src/compile.mjs';
+import {compileArchive} from './mirror-archive.mjs';
 import {webPage} from '../src/web.mjs';
 import {validate} from '../verify/index.mjs';
 import {linearFrame} from './ray-linear.mjs';
@@ -27,7 +28,7 @@ function build(name,count){
   if(name==='air'&&count)code=code.replace('rayMediumDepth:2','rayMediumDepth:2,rayOriginSolids:2');
   if(name==='glass'&&count===32)code=code.replace('rayOriginSolids:2','rayOriginSolids:32');
   const t=performance.now();
-  const c=compile(path,{readFile:overlay({[path]:code}),portable:true,verify:validate});
+  const c=(process.argv.includes('--check')?compileArchive:compile)(path,{readFile:overlay({[path]:code}),portable:true,verify:validate});
   const compileMs=performance.now()-t;
   assert.ok(c.proof.ok);
   assert.equal(c.meta.cinema.rayOriginSolids??0,count);

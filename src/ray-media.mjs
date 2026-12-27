@@ -4,11 +4,11 @@ import {volumeWGSL} from './ray-volumes.mjs';
 // an optional parallel exit at the normal thickness, no hidden proxy plane.
 // The finite interval is traversed before advancing to its exit: objects
 // inside a slab must not disappear or acquire a full slab's attenuation.
-export function rayMediaWGSL(layers,gradients,depth,rough,overlap){
+export function rayMediaWGSL(layers,gradients,depth,rough,overlap,scatter){
   return `
 struct RayInterface {
   ng:vec3f, n:vec3f, inside:vec3f, eta:f32,
-  loss:vec3f, distance:f32, reflectance:f32${depth||rough?', change:i32, index:f32, internal:bool':''}${rough?', alpha:f32, passWeight:f32':''}${overlap?', hidden:u32':''}
+  loss:vec3f, distance:f32, reflectance:f32${depth||rough?', change:i32, index:f32, internal:bool':''}${rough?', alpha:f32, passWeight:f32':''}${overlap?', hidden:u32':''}${scatter?', haze:vec4f':''}
 }
 fn rayInterface(s:S_core_Medium,normal:vec3f,d:vec3f)->RayInterface{
   let ng=select(normal,-normal,dot(normal,d)>0.0);
@@ -19,9 +19,9 @@ fn rayInterface(s:S_core_Medium,normal:vec3f,d:vec3f)->RayInterface{
   let n=unit(ng+delta*min(1.0,-.48*dot(ng,d)/max(.0001,dot(delta,d))));
   ${depth||rough?`let side=select(1,-1,dot(normal,d)>0.);
   let loss=max(s.absorption_,vec3f(0.))+max(s.scattering_,vec3f(0.));
-  return RayInterface(ng,n,d,0.,loss,s.thickness_,0.,${depth?'select(0,side,s.boundary_)':'0'},max(1.,s.ior_),false${rough?',saturate(s.rough_)*saturate(s.rough_),0.':''}${overlap?',0u':''});
+  return RayInterface(ng,n,d,0.,loss,s.thickness_,0.,${depth?'select(0,side,s.boundary_)':'0'},max(1.,s.ior_),false${rough?',saturate(s.rough_)*saturate(s.rough_),0.':''}${overlap?',0u':''}${scatter?',vec4f(max(s.scattering_,vec3f(0.)),phase_k(clamp(s.phase_,-.95,.95)))':''});
 }
-${volumeWGSL(depth,layers,gradients,rough,overlap)}`:`let eta=1.0/max(1.0,s.ior_);
+${volumeWGSL(depth,layers,gradients,rough,overlap,scatter)}`:`let eta=1.0/max(1.0,s.ior_);
   let cosine=saturate(-dot(n,d));
   let ct=sqrt(max(0.0,1.0-eta*eta*(1.0-cosine*cosine)));
   let a=vec2f(cosine,eta*cosine);let b=vec2f(eta*ct,ct);

@@ -1,9 +1,9 @@
 // Shared by nested solids and sampled glass. Depth zero keeps only the
 // ambient entry for sheets. A continuation owns the transmitted state.
 // The reflected side keeps the incident state, including on internal bounces.
-export function volumeWGSL(depth,layers,gradients,rough,overlap){
+export function volumeWGSL(depth,layers,gradients,rough,overlap,scatter){
   return `
-struct RayInterior { loss:vec3f, index:f32, owner:u32 }
+struct RayInterior { loss:vec3f, index:f32, owner:u32${scatter?', haze:vec4f':''} }
 struct RayStack { values:array<RayInterior,${depth+1}>, level:u32 }
 // Direct rays leaving a shaded point start in its incident medium.
 var<private> rayOccupants:RayStack;
@@ -42,7 +42,9 @@ fn rayCross(stack:ptr<function,RayStack>,m:RayInterface,d:vec3f,h:vec4f${rough?'
     }`:'if(level==0u||(*stack).values[level].owner!=id){return v;}'}
     nextIndex=max(1.,(*stack).values[level-1u].index);
   }
-  v.eta=current/nextIndex;
+  // Reciprocal lowering need not round a/a to one. At equal indices a
+  // spurious nonzero Fresnel term could spend the only available fork.
+  v.eta=select(current/nextIndex,1.,current==nextIndex);
   ${rough?`let meanNormal=v.n;
   let varied=event!=0u&&v.alpha>0.&&v.eta!=1.;
   if(varied){v.n=rayFacet(d,meanNormal,v.alpha,event);}
@@ -91,7 +93,7 @@ fn rayCross(stack:ptr<function,RayStack>,m:RayInterface,d:vec3f,h:vec4f${rough?'
 fn rayCommit(stack:ptr<function,RayStack>,m:RayInterface,id:u32){
   if(m.change>0){
     (*stack).level++;
-    (*stack).values[(*stack).level]=RayInterior(m.loss,m.index,id);
+    (*stack).values[(*stack).level]=RayInterior(m.loss,m.index,id${scatter?',m.haze':''});
   }else if(m.change<0){
     ${overlap?`if(m.hidden!=0u){
       for(var j=m.hidden;j<(*stack).level;j++){
@@ -149,7 +151,7 @@ fn rayTransmission(p:vec3f,d:vec3f,limit:f32)->vec3f{
 
 // Pending glass transmissions carry the post-crossing stack. The bounded
 // work list uses the legacy single-split rule if no branch count was set.
-export function volumeSteps(cinema,gradients,overlap,seeded){
+export function volumeSteps(cinema,gradients,overlap,seeded,scatter){
   const {reflectionBounces:B=1,reflectionLayers:L,reflectionBranches:K,rayEnvironment:sky}=cinema;
   const rough=cinema.rayRoughSamples;
   const limit=K??B*L;
@@ -159,7 +161,7 @@ export function volumeSteps(cinema,gradients,overlap,seeded){
 struct RayVolumeResume {
   stack:RayStack, position:vec3f, stop:f32,
   direction:vec3f, segment:u32, incident:vec3f, previous:u32,
-  loss:vec3f, sheets:u32, scale:vec3f, fallback:vec3f,
+  loss:vec3f, sheets:u32, scale:vec3f, fallback:vec3f,${scatter?' film:bool,':''}
   ${gradients?`exitNormal:vec3f, travel:f32,
   incomingX:vec3f, incomingY:vec3f, spreadX:vec3f, spreadY:vec3f,
   shiftX:vec3f, shiftY:vec3f,`:''}
@@ -170,7 +172,7 @@ struct RayVolumeResume {
   var exitAt=0.;
   var outside=d;
   var loss=${seeded?'stack.values[stack.level].loss':'vec3f(0.)'};
-  var travelled=0.;
+  var travelled=0.;${scatter?' var film=false;':''}
   ${gradients?`var exitNormal=vec3f(0.);
   var oldX=raySpreadX;var oldY=raySpreadY;`:''}`;
   const begin=branching?`
@@ -180,14 +182,21 @@ struct RayVolumeResume {
   for(var leaf=0u;leaf<=${limit}u;leaf++){`:'';
   const advance=`
     let exiting=exitAt>0.&&(h.w==0.||h.w>exitAt);
-    let reach=select(h.w,exitAt,exiting);
+    let reach=select(h.w,exitAt,exiting);${scatter?`
+    if(stack.level>0u&&!film&&reach>travelled){
+      let medium=stack.values[stack.level];
+      if(any(medium.haze.rgb>vec3f(0.))){
+        rayOccupants=stack;
+        sum+=scale*rayScatter(p+travelled*d,d,reach-travelled,medium);
+      }
+    }`:''}
     scale*=exp(-loss*max(0.,reach-travelled));
     travelled=reach;
     if(exiting){
       ${gradients?'rayResume(d,exitNormal,exitAt,oldX,oldY);':''}
       p+=exitAt*d;d=outside;
       loss=stack.values[stack.level].loss;
-      exitAt=0.;travelled=0.;after=0.;
+      exitAt=0.;travelled=0.;after=0.;${scatter?' film=false;':''}
       continue;
     }
     if(h.w<=0.&&stack.level>0u){scale=vec3f(0.);break;}`;
@@ -214,14 +223,14 @@ struct RayVolumeResume {
           rayCommit(&next,m,u32(abs(tag.z)));
           let outLoss=select(next.values[next.level].loss,m.loss,m.change==0);
           savedPaths[pending]=RayVolumeResume(next,p,m.distance,m.inside,segment,
-            outside,previous,outLoss,sheets+1u,transmitted,fallback${gradients?`,
+            outside,previous,outLoss,sheets+1u,transmitted,fallback${scatter?',m.change==0':''}${gradients?`,
             exitNormal,rayTravel,oldX,oldY,raySpreadX,raySpreadY,rayShiftX,rayShiftY`:''});
           pending++;remaining--;
         }else`:''}{
           if(!any(transmitted>vec3f(0.))){scale=vec3f(0.);break;}
           rayCommit(&stack,m,u32(abs(tag.z)));
           scale=transmitted;d=m.inside;
-          exitAt=m.distance;
+          exitAt=m.distance;${scatter?' film=m.change==0;':''}
           loss=select(stack.values[stack.level].loss,m.loss,m.change==0);
           sheets++;continue;
         }
@@ -231,7 +240,7 @@ struct RayVolumeResume {
       // side of the interface. TIR consumes no continuation or branch.
       d=reflect(outside,m.n);
       scale=reflectWeight;fallback=vec3f(0.);
-      segment++;sheets=0u;exitAt=0.;
+      segment++;sheets=0u;exitAt=0.;${scatter?' film=false;':''}
       loss=stack.values[stack.level].loss;
       ${gradients?`if(m.internal){rayTravel+=h.w;}
       raySpreadX=reflect(oldX,m.n);raySpreadY=reflect(oldY,m.n);
@@ -239,7 +248,7 @@ struct RayVolumeResume {
       continue;
     }
     rayOccupants=stack;`;
-  const turn=`exitAt=0.;loss=stack.values[stack.level].loss;travelled=-.0002;
+  const turn=`exitAt=0.;loss=stack.values[stack.level].loss;travelled=-.0002;${scatter?' film=false;':''}
     ${gradients?`rayShiftX=reflect(rayShiftX,${rough?'mirrorNormal':'a.normal'});rayShiftY=reflect(rayShiftY,${rough?'mirrorNormal':'a.normal'});`:''}`;
   const finish=`
   sum+=scale*fallback;
@@ -249,7 +258,7 @@ struct RayVolumeResume {
   stack=resume.stack;
   p=resume.position;d=resume.direction;
   previous=resume.previous;segment=resume.segment;sheets=resume.sheets;
-  outside=resume.incident;loss=resume.loss;exitAt=resume.stop;
+  outside=resume.incident;loss=resume.loss;exitAt=resume.stop;${scatter?' film=resume.film;':''}
   scale=resume.scale;fallback=resume.fallback;
   after=.0001;travelled=0.;
   ${sky?'throughGlass=true;':''}

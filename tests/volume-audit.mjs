@@ -7,7 +7,7 @@ import {gunzipSync,inflateSync} from 'node:zlib';
 import {auditJournal} from './budget-wl-soak-audit.mjs';
 import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
-import {compile} from '../src/compile.mjs';
+import {compileArchive as compile} from './mirror-archive.mjs';
 import {webPage} from '../src/web.mjs';
 import {validate} from '../verify/index.mjs';
 import {ROOT} from './util.mjs';
@@ -81,7 +81,7 @@ function stats(values){
   return {n,mean:a.reduce((s,x)=>s+x,0)/n,median:(a[n/2-1]+a[n/2])/2,
     p95:a[Math.ceil(n*.95)-1],p99:a[Math.ceil(n*.99)-1]};
 }
-const built=JSON.parse(execFileSync(process.execPath,['tests/mirror-partition.mjs','--volume','--build-only'],{cwd:ROOT}));
+const built=JSON.parse(execFileSync(process.execPath,['tests/mirror-partition.mjs','--volume','--build-only','--archive'],{cwd:ROOT}));
 const series=[];
 for(const height of [720,1080,2160]){
   const d=read('lucid-'+height);

@@ -46,6 +46,7 @@ Set mirror path limits in the main module with unitless integer literals. They s
 | `rayOriginSolids` | 1–32 | Start in air | Maximum candidate placements along the initial mirror probe. Requires `rayMediumDepth`. |
 | `rayOverlap` | boolean | false | Use the most recently entered live solid for overlapping volumes. Requires `rayMediumDepth` from 2 to 8. |
 | `rayMediumDepth` | 1–8 | Sheet model | Maximum number of closed media containing a reflected ray at the same time |
+| `rayScatterSteps` | 1–32 | Extinction only | Midpoints per interval inside a closed medium. Requires `rayMediumDepth`. |
 | `reflectionBranches` | 1–128 | Only the main path can split | Total extra glass reflections per path sample |
 | `rayRoughSamples` | 2–64 | Single direction | Path samples per eligible pixel for rough reflection and refraction |
 
@@ -103,7 +104,7 @@ The default sheet model starts in air. It applies Snell refraction and unpolariz
 
 With one segment, only the transmitted fraction contributes at the glass. With a remaining segment, the main path can also trace a reflected child, weighted by Fresnel and reflection strength. Each child gets a fresh layer counter and the remaining segment budget. With the branch count omitted, this child cannot split again. It can transmit through glass or bounce off a mirror. Its background defaults to black. For B segments and L layers a path takes at most B × (2L + 1) intersection queries including possible exits. With no explicit branch limit the main path can launch up to (B − 1) × L children. Light visibility and texture work are additional.
 
-Deep media and partial coverage are rejected by E0266. W0307 identifies explicit settings that are inactive on this secondary path, including dispersion, foam and, when `rayRoughSamples` is omitted, rough refraction. Scattering contributes only to extinction. The primary view retains its settings. See [measurements and limits](PRISM.zh-CN.md).
+Deep media and partial coverage are rejected by E0266. W0307 identifies explicit settings that are inactive on this secondary path, including dispersion, foam and, when `rayRoughSamples` is omitted, rough refraction. Sheets use `Medium.scattering` only for extinction. Closed media do the same unless you enable [single scattering](#single-scattering-in-a-mirror). The primary view retains its settings. See [measurements and limits](PRISM.zh-CN.md).
 
 ### Closed media in a mirror
 
@@ -123,11 +124,47 @@ Apply `medium two_sided` with `boundary:true` to closed geometry with outward wi
 
 To place a [mirror inside glass](../acceptance/07/mirror-origin.wl), set `rayOriginSolids` to a unitless integer literal from 1 to 32. It requires `rayMediumDepth`. Omit it to start in air. From the biased mirror point a probe goes straight through the eye, continuing behind opaque objects and the camera up to the secondary ray limit. Each intersected placement whose material can have a solid boundary counts once, including exterior and dynamically disabled candidates. The nearest crossing of each candidate determines containment. For a hit close to an edge a single small deterministic angular offset retries the probe. Keep the biased origin clear of the boundary and use consistent outward winding and boundary flags throughout a closed shell.
 
-The probe samples index and extinction at the view-side entry. Order the containing solids from far to near along the view, then apply the usual stack or overlap rule. All rough lanes share that seed. Candidate or depth overflow blocks the path. The probe consumes no `reflectionLayers` and leaves primary camera transparency unchanged. See [Gyre](../examples/gyre/main.wl) and [verification](ORIGIN.zh-CN.md).
+The probe samples index, extinction and any enabled scattering and phase terms at the view-side entry. Order the containing solids from far to near along the view, then apply the usual stack or overlap rule. All rough lanes share that seed. Candidate or depth overflow blocks the path. The probe consumes no `reflectionLayers` and leaves primary camera transparency unchanged. See [Gyre](../examples/gyre/main.wl) and [verification](ORIGIN.zh-CN.md).
 
 Two nested shells need depth 2. A segment that enters both and exits both needs four `reflectionLayers` slots. A transparent blend sheet on the same segment adds one more. Two disjoint shells in sequence also take four slots but only need depth 1. Total internal reflection stays in the current medium and consumes one reflection segment without using a branch slot.
 
-By default, use separated or properly nested solids. An exit that does not match the current medium stops that path. For [crossing solids](../acceptance/07/mirror-overlap.wl), enable `rayOverlap:true` and set `rayMediumDepth` to 2–8. The last solid entered that still contains the ray controls the refractive index and extinction. Each placement has its own identity, including repeated draws with identical materials. A buried exit consumes a layer slot and removes that placement without changing direction, Fresnel power or texture derivatives. Each reflected branch retains its own incident medium history. Straight shadow connections use the same priority rule. This is a path-dependent convention, so reverse travel can give a different priority. There is no blending of two bulk media. Avoid coincident boundaries. Exceeding depth or exiting an unknown owner terminates the path. Query `node wl.mjs catalog rayMediumDepth` for the declaration and [CPU checks](../tests/medium-depth.test.mjs) for its compile-time constraints.
+By default, use separated or properly nested solids. An exit that does not match the current medium stops that path. For [crossing solids](../acceptance/07/mirror-overlap.wl), enable `rayOverlap:true` and set `rayMediumDepth` to 2–8. The last solid entered that still contains the ray controls the refractive index, extinction and any enabled scattering and phase terms. Each placement has its own identity, including repeated draws with identical materials. A buried exit consumes a layer slot and removes that placement without changing direction, Fresnel power or texture derivatives. Each reflected branch retains its own incident medium history. Straight shadow connections use the same priority rule. This is a path-dependent convention, so reverse travel can give a different priority. There is no blending of two bulk media. Avoid coincident boundaries. Exceeding depth or exiting an unknown owner terminates the path. Query `node wl.mjs catalog rayMediumDepth` for the declaration and [CPU checks](../tests/medium-depth.test.mjs) for its compile-time constraints.
+
+### Single scattering in a mirror
+
+This mirror faces a box of mist behind the camera. A spotlight crosses the box. The two layer slots cover entry and exit on a single reflected segment.
+
+```wl
+use s from "std/stock"
+cinema {reflection:1.0,rayMaterials:true,rayMedia:true,reflectionLayers:2,
+        rayMediumDepth:1,rayScatterSteps:8}
+material Mirror {
+  surface(f){return Surface{normal:f.normal,metal:1.0,albedo:vec3(1.0),rough:0.0}}
+}
+material Mist medium two_sided {
+  surface(f){
+    return Medium{normal:f.normal,boundary:true,ior:1.0,rough:0.0,
+      absorption:vec3(0.04,0.05,0.07),scattering:vec3(0.3,0.32,0.35),phase:0.15}
+  }
+}
+world {
+  place s.Panel with Mirror at transform(vec3(0.0),NO_ROTATION,vec3(4.0)) radiance vec3(0.0)
+  place s.Block with Mist at transform(vec3(0.0,0.0,5.0),NO_ROTATION,vec3(5.0,3.5,1.25))
+}
+sky(_d){return vec3(0.0)}
+on view(_a){
+  camera{eye:vec3(0.0,0.0,2.0),look:vec3(0.0),fov:0.54}
+  sun{dir:vec3(0.0,0.0,1.0),color:vec3(0.0),ambient:0.0}
+  light{at:vec3(-2.45,1.29,5.3),color:vec3(96.0,26.0,3.0),radius:7.0,
+        axis:vec3(1.0,-0.55,-0.12),cone:9deg}
+}
+```
+
+Set `rayScatterSteps` to a unitless integer literal from 1 to 32. Omit it to disable in-scattering. The compiler requires `rayMediumDepth` and its dependencies. Use a full-coverage closed boundary and leave placement `radiance` off the mist. The renderer reads RGB absorption, scattering and phase at entry and treats the interior as homogeneous. Both coefficients contribute to extinction. Only scattering redirects direct light toward the viewer. Phase is clamped to [−0.95, 0.95]. Zero is isotropic, positive favors forward scattering and negative favors backscattering.
+
+For each finite interior interval, the sun and the `cinema.lights` point-light table share evenly spaced midpoints. Each individual `light` gets its own set within its radius, narrowed to the spot cone when the intersection is stable. Each cell integrates view attenuation and samples lighting at its midpoint. Straight connections to lights account for blockers, RGB extinction and interface transmission. Environment probes, multiple scattering and refracted caustics are excluded. Changing `rayScatterSteps` leaves the primary view and its `cinema.scatter` setting unchanged.
+
+More steps add visibility work per light, interval and path sample. Compare 8, 16 and 32 on narrow beams or sharp shadows. In [Light Shafts](../acceptance/07/mirror-scatter.wl), press Space to replace scattering with absorption at fixed extinction, then restore scattering and press B to block the beam. See the [verification report](SCATTER.zh-CN.md).
 
 ### Repeated splits and secondary environment lighting
 

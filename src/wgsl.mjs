@@ -46,7 +46,8 @@ export function emitWgsl(prog, diags, light, kernel=null) {
   const bad = (sp, msg, help) => { diags.error('E0242', sp, msg, help); return '0'; };
   const ty = t => { if (TY[t.name] && t.k !== 'struct') return TY[t.name]; if (t.k === 'array') return `array<${ty(t.el)}, ${t.n}>`; const n = `S_${t.mod===prog.core?'core':t.mod.id}_${t.name}`; if (!structs.has(n)) { structs.set(n, null); structs.set(n, `struct ${n} { ${t.fields.map(f => `${f.name}_: ${ty(f.ty)}`).join(', ')} }`); } return n; };
   const ids = new Map(prog.fns.map((f,i)=>[f,i]));
-  const fname = f => { const n = `f_${ids.get(f)}_${f.name}`; now?.calls.add(f); if (!fns.has(f)) { const outer = now; now = { slots: new Set(), calls: new Set(), textures:new Set() }; uses.set(f, now); fns.set(f, null); fns.set(f, fnText(f, n)); now = outer; } return n; };
+  const dependencies = () => ({ slots:new Set(), calls:new Set(), textures:new Set() });
+  const fname = f => { const n = `f_${ids.get(f)}_${f.name}`; now?.calls.add(f); if (!fns.has(f)) { const outer = now; now = dependencies(); uses.set(f, now); fns.set(f, null); fns.set(f, fnText(f, n)); now = outer; } return n; };
   const sets=new Set(), fields=new Map();
   let fieldCells=0;
   let mapped=false;
@@ -63,7 +64,7 @@ export function emitWgsl(prog, diags, light, kernel=null) {
           return reads.get(s);
         }
         if (s?.k === 'local') return V(s.name);
-        if (s?.k === 'const') { if (s.ty.k !== 'array') return `(${ex(s.decl.e)})`; const n = `c_${s.mod.id}_${s.name}`; if (!consts.has(n)) { consts.set(n, null); consts.set(n, `var<private> ${n}: ${ty(s.ty)} = ${arr(s.decl.e, s.ty)};`); } return n; }
+        if (s?.k === 'const') return s.ty.k === 'array' ? arrayRef(s) : `(${ex(s.decl.e)})`;
         if (s?.k === 'uniform') { now?.slots.add(s.slot); const w = s.ty.words, b = `U[${s.slot}]${['', '.x', '.xy', '.xyz', ''][w]}`; return s.ty === T.i32 ? `bitcast<i32>(${b})` : s.ty === T.bool ? `(bitcast<i32>(${b}) != 0)` : b; }
         if(e.name==='attr'&&e.a?.ty===prog.core.syms.get('Fragment').ty)now.rayAttribute=true;
         if(['pixelSpan','worldDx','worldDy'].includes(e.name)&&e.a?.ty===prog.core.syms.get('Fragment').ty)now.rayFootprint=true;
@@ -153,6 +154,52 @@ export function emitWgsl(prog, diags, light, kernel=null) {
     return bad(e.sp, `\`${e.k}\` is not supported in GPU code`);
   }
   const arr = (e, t) => `${ty(t)}(${(e.k === 'repeat' ? Array(t.n).fill(e.a) : e.items).map(x => { const w = x2 => { if (x2.call?.k === 'fn') bad(x2.sp, 'constant arrays used by GPU code cannot call functions', 'write the values out'); x2.args?.forEach(w); if (x2.a) w(x2.a); if (x2.b) w(x2.b); }; w(x); return ex(x); }).join(', ')})`;
+  // A declaration is shared by all readers, but its material flags and
+  // Medium field writes belong to each reader's closure. Record direct
+  // dependencies in isolation, including links to other constant arrays.
+  const arrays = new Map();
+  let initializingArray = false;
+  function arrayRef(s) {
+    const n = 'c_' + s.mod.id + '_' + s.name;
+    let decl = arrays.get(n);
+    if (!decl) {
+      const outer = now, nested = initializingArray;
+      decl = { uses:dependencies(), type:ty(s.ty) };
+      arrays.set(n, decl);
+      consts.set(n, null);
+      now = decl.uses;
+      initializingArray = true;
+      decl.init = arr(s.decl.e, s.ty);
+      initializingArray = nested;
+      now = outer;
+      consts.set(n, 'var<private> '+n+': '+decl.type+' = '+decl.init+';');
+    }
+    if (now) (now.arrays ??= new Set()).add(decl.uses);
+    if (!initializingArray) return n;
+    // A module initializer cannot read a private variable. Share its
+    // constant expression while retaining the private array for runtime
+    // indices. Independent arrays keep their original declaration bytes.
+    if (!decl.alias) {
+      decl.alias = 'init_' + n;
+      consts.set(n, 'const '+decl.alias+': '+decl.type+' = '+decl.init+';\n'+
+        'var<private> '+n+': '+decl.type+' = '+decl.alias+';');
+    }
+    return decl.alias;
+  }
+  function inheritArrayUses(target) {
+    // Set iteration visits newly added dependencies once, including a
+    // shared child reached through two different initializers.
+    for (const deps of target.arrays) {
+      for (const [key, value] of Object.entries(deps)) {
+        if (value instanceof Set) {
+          for (const item of value) target[key].add(item);
+        } else if (key === 'mediumWrites') {
+          const writes = target.mediumWrites ??= [];
+          for (const field of value) writes.push(field);
+        } else if (value === true) target[key] = true;
+      }
+    }
+  }
   const block = (b, d) => `{\n${b.body.map(s => stmt(s, d + 1)).join('')}${'  '.repeat(d)}}`;
   let loopId = 0;
   function stmt(s, d) {
@@ -199,6 +246,7 @@ export function emitWgsl(prog, diags, light, kernel=null) {
   const fnText = (f, n) => {
     const args=f.params.map(p=>V(p.name)+': '+ty(p.ty));
     const result=ty(f.ret),body=block(f.body,0);
+    if (now.arrays) inheritArrayUses(now);
     for(const id of now.textures)args.push('image_'+id+': texture_2d<f32>');
     return `fn ${n}(${args.join(', ')}) -> ${result} ${body}`;
   };

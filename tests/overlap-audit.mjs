@@ -7,7 +7,7 @@ import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {join} from 'node:path';
 import {gunzipSync} from 'node:zlib';
-import {compile} from '../src/compile.mjs';
+import {compileArchive as compile} from './mirror-archive.mjs';
 import {webPage} from '../src/web.mjs';
 import {validate} from '../verify/index.mjs';
 import {auditJournal} from './budget-wl-soak-audit.mjs';
@@ -57,7 +57,7 @@ assert.ok(values.some(r=>r.sun===true)&&values.some(r=>r.sun===false));
 assert.deepEqual(tests[4].samples[0],{channels:17664,hiddenMax:0,changed:11232});
 const cost=run('overlap-cost','--check');
 
-const built=run('mirror-partition','--glow','--build-only');
+const built=run('mirror-partition','--glow','--build-only','--archive');
 const series=[];
 for(const h of [720,1080,2160]){
   const r=load('veil-'+h),old=load('veil-'+h,'frost');

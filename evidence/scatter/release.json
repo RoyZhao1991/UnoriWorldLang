@@ -1,0 +1,22 @@
+[
+  {
+    "label": "灯阙",
+    "changed": 258434,
+    "residual": 0,
+    "before": "0ec1b709b3a440fe052636857b9196558aca42a9e7ced34cd4447ca85a0b0b04",
+    "after": "8f5519f772065635419ec376edd1585d02c8ca2c5373a690cc8ced9227710de6",
+    "restored": "0ec1b709b3a440fe052636857b9196558aca42a9e7ced34cd4447ca85a0b0b04",
+    "hidden": true,
+    "release": true
+  },
+  {
+    "label": "镜中光束",
+    "changed": 106439,
+    "residual": 0,
+    "before": "e70b998b1b8722c76d90bb92439f5ca8532e4e54c6923e5e31d7c107e596dd93",
+    "after": "282c918a62b94f73cf7b192aaec72cc145a6d9fa049789d4c6c1644bb7df5faf",
+    "restored": "e70b998b1b8722c76d90bb92439f5ca8532e4e54c6923e5e31d7c107e596dd93",
+    "hidden": true,
+    "release": true
+  }
+]

@@ -1,0 +1,290 @@
+{
+  "config": {
+    "width": 1920,
+    "height": 1080,
+    "warmup": 8,
+    "frames": 40,
+    "work": true,
+    "order": [
+      "focused",
+      "bounded",
+      "bounded",
+      "focused"
+    ],
+    "info": {
+      "file": "examples/lantern/main.wl",
+      "source": "b3808d90fa3aba4f918c3e11ac9e4946de91c4413eee73080105b4db4da485d0",
+      "steps": 12,
+      "builds": {
+        "uniform": {
+          "wasm": "f2f2e16b207bc356636361afb7975467fe0c8140ab8da13531d9e82229e89d5f",
+          "page": "ba3df3cd35a4de70ce480ae4adc53bf8b359b0df07253b23257fff4272655705",
+          "bytes": 144297
+        },
+        "checked": {
+          "wasm": "c49b7d63185ba771cf4fa244ce41cb041c8d699466924aaa8783e65b07938ad5",
+          "page": "3d6335af1dfdbddd3a69d731d3395750e61cb4eaacecb79d19704bdb6aa4a158",
+          "bytes": 144371
+        },
+        "focused": {
+          "wasm": "d74c1006077accb6ec3e9a5f310a091eb034d605d6c565b6790933248534e31f",
+          "page": "7f271c4cf92fa42921f7d1cd35075842816d431e06e7684811802c87c2d0a2f0",
+          "bytes": 144308
+        },
+        "bounded": {
+          "wasm": "d183328abff61f992a0ce96e2d1cda5c88474f59c264ce6c359e27427e8b4f7c",
+          "page": "2d80286d8d59b5b90e56f9c8fd5a77da14cddaf05bd66708cb236680ad24c498",
+          "bytes": 147324
+        }
+      }
+    },
+    "batch": 8
+  },
+  "compileMs": 235.691125,
+  "runs": [
+    {
+      "key": "focused",
+      "rows": [
+        [
+          2,
+          283.30000001192093
+        ],
+        [
+          1.0999999642372131,
+          286
+        ],
+        [
+          1.0999999642372131,
+          275.7999999523163
+        ],
+        [
+          1,
+          256.10000002384186
+        ],
+        [
+          1,
+          269.80000001192093
+        ]
+      ],
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "description": "",
+        "fallback": false
+      },
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+      "bytes": 553621664,
+      "firstFrameMs": 183.4000000357628,
+      "triangles": 42,
+      "replay": [
+        {
+          "rgba": "400625bfa0e6f743e1acb0b094c833f09900ef4953e875b721721e685b078009",
+          "hdr": "625b5e9ea38e62bfc63d439e7becbd0be0b30aa425de6e60926d730ce913ec98"
+        },
+        {
+          "rgba": "d98e4e85d4e5ea62b0b1395d8f1e7db201b6fdb05e27e9984de8a0408c2607f7",
+          "hdr": "b442cf36aa6599ff250a9f8730e5fcb46749e4cdb3dd5ec8b4e851e2cf1af285"
+        },
+        {
+          "rgba": "9bfdb3f3548e9f27ed96dc51c29d8c2e7f8e8147f73c55dcb1245a10e6164f49",
+          "hdr": "634f6ac2be9cdbe3455d06a134fb980ed384f84eff69d25f7090c9911d7ceddf"
+        },
+        {
+          "rgba": "cbe19bbaf78942b04f02f23e45c54e27030ce33c070436ab9b0f1c0b711ebc7d",
+          "hdr": "092e478259c4ef31217e0c698adc7aef1d328ba6c01ce7f6aad4d072cc8fe18d"
+        }
+      ]
+    },
+    {
+      "key": "bounded",
+      "rows": [
+        [
+          1.5999999642372131,
+          196.80000001192093
+        ],
+        [
+          1.399999976158142,
+          200.39999997615814
+        ],
+        [
+          2.599999964237213,
+          193.0999999642372
+        ],
+        [
+          3.699999988079071,
+          195
+        ],
+        [
+          4.300000011920929,
+          243.10000002384186
+        ]
+      ],
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "description": "",
+        "fallback": false
+      },
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+      "bytes": 553621664,
+      "firstFrameMs": 93.10000002384186,
+      "triangles": 42,
+      "replay": [
+        {
+          "rgba": "400625bfa0e6f743e1acb0b094c833f09900ef4953e875b721721e685b078009",
+          "hdr": "625b5e9ea38e62bfc63d439e7becbd0be0b30aa425de6e60926d730ce913ec98"
+        },
+        {
+          "rgba": "d98e4e85d4e5ea62b0b1395d8f1e7db201b6fdb05e27e9984de8a0408c2607f7",
+          "hdr": "b442cf36aa6599ff250a9f8730e5fcb46749e4cdb3dd5ec8b4e851e2cf1af285"
+        },
+        {
+          "rgba": "9bfdb3f3548e9f27ed96dc51c29d8c2e7f8e8147f73c55dcb1245a10e6164f49",
+          "hdr": "634f6ac2be9cdbe3455d06a134fb980ed384f84eff69d25f7090c9911d7ceddf"
+        },
+        {
+          "rgba": "cbe19bbaf78942b04f02f23e45c54e27030ce33c070436ab9b0f1c0b711ebc7d",
+          "hdr": "092e478259c4ef31217e0c698adc7aef1d328ba6c01ce7f6aad4d072cc8fe18d"
+        }
+      ]
+    },
+    {
+      "key": "bounded",
+      "rows": [
+        [
+          1.399999976158142,
+          203.39999997615814
+        ],
+        [
+          1.600000023841858,
+          198
+        ],
+        [
+          1.100000023841858,
+          196.30000001192093
+        ],
+        [
+          1.2999999523162842,
+          197
+        ],
+        [
+          1,
+          207.19999998807907
+        ]
+      ],
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "description": "",
+        "fallback": false
+      },
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+      "bytes": 553621664,
+      "firstFrameMs": 53.19999998807907,
+      "triangles": 42,
+      "replay": [
+        {
+          "rgba": "400625bfa0e6f743e1acb0b094c833f09900ef4953e875b721721e685b078009",
+          "hdr": "625b5e9ea38e62bfc63d439e7becbd0be0b30aa425de6e60926d730ce913ec98"
+        },
+        {
+          "rgba": "d98e4e85d4e5ea62b0b1395d8f1e7db201b6fdb05e27e9984de8a0408c2607f7",
+          "hdr": "b442cf36aa6599ff250a9f8730e5fcb46749e4cdb3dd5ec8b4e851e2cf1af285"
+        },
+        {
+          "rgba": "9bfdb3f3548e9f27ed96dc51c29d8c2e7f8e8147f73c55dcb1245a10e6164f49",
+          "hdr": "634f6ac2be9cdbe3455d06a134fb980ed384f84eff69d25f7090c9911d7ceddf"
+        },
+        {
+          "rgba": "cbe19bbaf78942b04f02f23e45c54e27030ce33c070436ab9b0f1c0b711ebc7d",
+          "hdr": "092e478259c4ef31217e0c698adc7aef1d328ba6c01ce7f6aad4d072cc8fe18d"
+        }
+      ]
+    },
+    {
+      "key": "focused",
+      "rows": [
+        [
+          1.399999976158142,
+          277.89999997615814
+        ],
+        [
+          1.199999988079071,
+          276
+        ],
+        [
+          1.199999988079071,
+          283.2999999523163
+        ],
+        [
+          1.199999988079071,
+          287.39999997615814
+        ],
+        [
+          1,
+          293.10000002384186
+        ]
+      ],
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "description": "",
+        "fallback": false
+      },
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+      "bytes": 553621664,
+      "firstFrameMs": 62.09999996423721,
+      "triangles": 42,
+      "replay": [
+        {
+          "rgba": "400625bfa0e6f743e1acb0b094c833f09900ef4953e875b721721e685b078009",
+          "hdr": "625b5e9ea38e62bfc63d439e7becbd0be0b30aa425de6e60926d730ce913ec98"
+        },
+        {
+          "rgba": "d98e4e85d4e5ea62b0b1395d8f1e7db201b6fdb05e27e9984de8a0408c2607f7",
+          "hdr": "b442cf36aa6599ff250a9f8730e5fcb46749e4cdb3dd5ec8b4e851e2cf1af285"
+        },
+        {
+          "rgba": "9bfdb3f3548e9f27ed96dc51c29d8c2e7f8e8147f73c55dcb1245a10e6164f49",
+          "hdr": "634f6ac2be9cdbe3455d06a134fb980ed384f84eff69d25f7090c9911d7ceddf"
+        },
+        {
+          "rgba": "cbe19bbaf78942b04f02f23e45c54e27030ce33c070436ab9b0f1c0b711ebc7d",
+          "hdr": "092e478259c4ef31217e0c698adc7aef1d328ba6c01ce7f6aad4d072cc8fe18d"
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "focused": {
+      "submitPerFrame": {
+        "n": 10,
+        "median": 0.14374999701976776,
+        "p95": 0.25,
+        "p99": 0.25
+      },
+      "completePerFrame": {
+        "n": 10,
+        "median": 35.07499999552965,
+        "p95": 36.63750000298023,
+        "p99": 36.63750000298023
+      },
+      "framesPerSecond": 28.687201922778307
+    },
+    "bounded": {
+      "submitPerFrame": {
+        "n": 10,
+        "median": 0.1874999962747097,
+        "p95": 0.5375000014901161,
+        "p99": 0.5375000014901161
+      },
+      "completePerFrame": {
+        "n": 10,
+        "median": 24.6875,
+        "p95": 30.387500002980232,
+        "p99": 30.387500002980232
+      },
+      "framesPerSecond": 39.40304388606555
+    }
+  }
+}

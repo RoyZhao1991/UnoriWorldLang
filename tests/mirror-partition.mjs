@@ -8,6 +8,7 @@ import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {validate} from '../verify/index.mjs';
 import {compile} from '../src/compile.mjs';
+import {compileArchive} from './mirror-archive.mjs';
 import {webPage} from '../src/web.mjs';
 import {ROOT} from './util.mjs';
 import {launch} from './browser.mjs';
@@ -24,7 +25,9 @@ assert.ok(!solstice||traversal,'--solstice requires --traversal');
 assert.ok(!(volume||frost)||!solstice);
 const source=frost?'examples/veil/main.wl':volume?'examples/lucid/main.wl':solstice?'examples/solstice/main.wl':'examples/periscope/main.wl',file=join(ROOT,source);
 const started=performance.now();
-const c=compile(file,{portable:true,verify:validate});
+const archive=process.argv.includes('--archive');
+if(archive)assert.ok(process.argv.includes('--build-only'));
+const c=(archive?compileArchive:compile)(file,{portable:true,verify:validate});
 assert.ok(c.proof.ok);
 const compileAndVerifyMs=performance.now()-started;
 // Preserve previously recorded artifact hashes. Only --glow varies the

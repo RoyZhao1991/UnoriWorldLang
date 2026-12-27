@@ -1,0 +1,21 @@
+{
+  "programs": {
+    "examples/lantern/main.wl": {
+      "bytes": 5852,
+      "nonempty": 133,
+      "lines": 137,
+      "o200k_base": 2490
+    },
+    "acceptance/07/mirror-scatter.wl": {
+      "bytes": 2462,
+      "nonempty": 58,
+      "lines": 60,
+      "o200k_base": 992
+    }
+  },
+  "lantern": {
+    "firstCompile": true,
+    "compileRepairs": 0,
+    "visualRevisions": 1
+  }
+}

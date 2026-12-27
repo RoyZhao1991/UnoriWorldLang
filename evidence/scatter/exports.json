@@ -1,0 +1,22 @@
+{
+  "WorldLang_灯阙.html": {
+    "source": "examples/lantern/main.wl",
+    "bytes": 256385,
+    "sha256": "25701b559f6aa82c29b4a307b064764757d5507533a1830993ea9da4fc5e0486"
+  },
+  "WorldLang_灯阙.wl": {
+    "source": "examples/lantern/main.wl",
+    "bytes": 5852,
+    "sha256": "b3808d90fa3aba4f918c3e11ac9e4946de91c4413eee73080105b4db4da485d0"
+  },
+  "WorldLang_镜中光束.html": {
+    "source": "acceptance/07/mirror-scatter.wl",
+    "bytes": 251388,
+    "sha256": "32528b220648daad96873dbf02b226c2089f700556cb2471deb406a0fb5adc48"
+  },
+  "WorldLang_镜中光束.wl": {
+    "source": "acceptance/07/mirror-scatter.wl",
+    "bytes": 2462,
+    "sha256": "0e8275cb8d714a813163f8a2d92ec48fff89960d1f999e575397a4da4bfd8dd2"
+  }
+}

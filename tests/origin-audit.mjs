@@ -7,7 +7,7 @@ import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {join} from 'node:path';
 import {gunzipSync} from 'node:zlib';
-import {compile} from '../src/compile.mjs';
+import {compileArchive as compile} from './mirror-archive.mjs';
 import {webPage} from '../src/web.mjs';
 import {validate} from '../verify/index.mjs';
 import {auditJournal} from './budget-wl-soak-audit.mjs';
@@ -89,7 +89,7 @@ for(const r of scenes){
 }
 assert.deepEqual([frames,distinct],[74,62]);
 const cost=run('origin-cost','--check');
-const built=run('mirror-partition','--projection','--build-only');
+const built=run('mirror-partition','--projection','--build-only','--archive');
 const series=[];
 for(const h of [720,1080,2160]){
   const r=load('veil-'+h),old=load('veil-'+h,'overlap');

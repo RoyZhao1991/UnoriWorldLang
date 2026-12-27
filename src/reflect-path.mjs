@@ -7,13 +7,13 @@ import {rayMediaWGSL,mediumSteps} from './ray-media.mjs';
 // Compile a finite, front-to-back specular path. Opaque hits reflect one
 // direction. Thin sheets attenuate that same segment, never fork the path.
 // The single-bounce opaque default needs none of these functions or fields.
-export function reflectionPath(cinema,materials,roots,gradients,media,lazy,solids=[]){
+export function reflectionPath(cinema,materials,roots,gradients,media,lazy,solids=[],scatter=false){
   const volumes=solids.length!==0;
   const seeded=volumes&&cinema.rayOriginSolids;
   const bounces=cinema.reflectionBounces??1,layers=cinema.reflectionLayers??0;
   if(bounces===1&&!layers)return '';
   const rough=cinema.rayRoughSamples;
-  const nested=(volumes||rough&&media)?volumeSteps(cinema,gradients,volumes&&cinema.rayOverlap,seeded):null;
+  const nested=(volumes||rough&&media)?volumeSteps(cinema,gradients,volumes&&cinema.rayOverlap,seeded,scatter):null;
   const tree=!nested&&media&&cinema.reflectionBranches?branchSteps(cinema.reflectionBranches,bounces,gradients,cinema.rayEnvironment):null;
   const split=media&&bounces>1&&!tree&&!nested;
   const sky=media&&cinema.rayEnvironment;
@@ -26,7 +26,7 @@ fn rayLayerMode(id:u32)->u32{
     default:{return 0u;}
   }
 }
-${media?rayMediaWGSL(layers,gradients,volumes?cinema.rayMediumDepth:0,rough,volumes&&cinema.rayOverlap):`// Shadow rays need the authored opacity only. Never call the recursive
+${media?rayMediaWGSL(layers,gradients,volumes?cinema.rayMediumDepth:0,rough,volumes&&cinema.rayOverlap,scatter):`// Shadow rays need the authored opacity only. Never call the recursive
 // lighting path here. Beyond the sheet budget retain all opaque blockers.
 fn rayTransmission(p:vec3f,d:vec3f,limit:f32)->f32{
   var after=.0001;
@@ -146,6 +146,6 @@ fn rayResponse(s:S_core_Surface,n:vec3f,d:vec3f)->vec3f{
 }
 `;
   };
-  const locate=media?originWGSL(cinema.rayOriginSolids,solids,cinema.rayMediumDepth,gradients):'';
+  const locate=media?originWGSL(cinema.rayOriginSolids,solids,cinema.rayMediumDepth,gradients,scatter):'';
   return (rough?roughWGSL(rough):'')+classify+locate+response+(nested?.fields??tree?.fields??'')+(split?trace(true):'')+trace(false)+(rough?roughPath(rough,gradients,media,layers,seeded):'');
 }

@@ -9,6 +9,7 @@
 | 潮湿表面、积水很薄的地面 | `Surface` 的 `film_*` 或 `std/finish.waterFilm` | 仍要看清基底材质 |
 | 有池底的水、透光片材 | `material Name medium` | 后面有当帧可见的实体。没有实体的薄片要给定厚度 |
 | 足够深、看不见底的水体 | `material Name medium deep` | 直接采用光学深处的散射极限，可采样平面倒影或环境，不读取折射背景 |
+| 镜中封闭雾箱内的光束 | `material Name medium two_sided` | `boundary:true`、朝外的封闭网格和 `cinema` 中的 `rayScatterSteps` |
 | 普通透明覆盖或着色罩 | `material Name blend` | 只需要透明混合 |
 
 ## 一张透光表面
@@ -37,6 +38,12 @@ on view(a){camera{eye:vec3(0.7,0.25,1.7),look:vec3(0.0)}}
 3. `phase` 为单次散射的方向性，建议先设为零。亮面的方向由视线、光源和法线共同决定。系数可用 `std/optics` 在 CPU 上预估。
 4. `caustics` 调节可见接收面的聚光强度，从 0 开始。`focus_normal` 可独立提供平滑法线。用太细的波纹计算光线汇聚会产生亮点闪烁。这里根据光束面积变化估算强度，无法取代真实多次散射、投射阴影或离屏光路。
 5. `std/waves` 的长度参数 `period` 是主波波长，单位为米。风向用非零二维向量，时间用秒。建议从 0.02 到 0.08 的波陡开始。几何大波与法线细波使用相同时间和坐标系，跨网格边界用连续的世界坐标。任意朝向的表面可把两个正交切向作为平面基底，再将 `spectrum` 返回的斜率转回世界空间。
+
+## 镜中雾箱的吸收与散射
+
+用 `cinema {reflection:1.0,rayMaterials:true,rayMedia:true,reflectionLayers:2,rayMediumDepth:1,rayScatterSteps:8}` 观察镜中反射光路上的单个封闭实体。两层分别用于进入和离开。步数是 1 至 32 的整数字面量，控制每段介质内的单次入散射采样。镜中薄片始终只把散射计入消光，封闭实体省略步数时也只计算消光。主相机的透光模型与平面倒影不受此选项影响。
+
+在[光束示例](../acceptance/07/mirror-scatter.wl)中，按空格将 `scattering` 全部转给 `absorption`，保持总消光不变。背景的直达透过率不变，雾中可见的光束消失。再按空格恢复，用上下方向键改变 `phase`，观察散射方向对亮度的影响。参见[材质写法和适用范围](RAY-INSTANCES.md#镜中单次体积散射)及[实测](SCATTER.zh-CN.md)。
 
 ## 同一组参数驱动轮廓和高光
 

@@ -1,14 +1,15 @@
 // Build a second entry for reachable surface closures. Raster and ray
 // stages share the author function, texture views and filtering policy.
 import {readFileSync} from 'node:fs';
+import {scatterWGSL} from './ray-scatter.mjs';
 import {reflectionPath} from './reflect-path.mjs';
 const renderer=readFileSync(new URL('../runtime/render.wgsl',import.meta.url),'utf8');
 const tangent=renderer.split('/*mapped*/')[1].split('/*end-mapped*/')[0]
   .replace('let dx=dpdx(p); let dy=dpdy(p);','let dx=rayWorldX; let dy=rayWorldY;')
   .replace('let u=dpdx(uv); let v=dpdy(uv);','let gradient=rayGradient(0u,uv); let u=gradient.xy; let v=gradient.zw;');
 
-// Coverage is checked separately as a hard requirement. Scattering is
-// supported for extinction, but there is no source of in-scattered light.
+// Coverage is checked separately. A closed medium can opt in to a
+// single-scattering source. Thin surfaces keep extinction only.
 const rayMediumFields=new Set(['normal','ior','thickness','absorption','coverage']);
 function disabledControl(name,e,locals){
   if(!e)return false;
@@ -32,7 +33,7 @@ export function emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,h
   for(const b of prog.batches)if(b.autoRay&&b.reachable)roots.set(b.mat.id,b);
   if(!roots.size)return;
   const drivers=[],vertexFns=new Set(),mediaFns=mediaLets&&new Set();
-  const solids=[];
+  const solids=[],scattering=new Set(),sheets=new Set();
   for(const [i,b] of roots){
     const m=module.mats[i],sub=reach(b.mat.fns.surface);
     const sheet=m.blend&&prog.cinema.reflectionLayers;
@@ -41,6 +42,10 @@ export function emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,h
     if(medium&&prog.cinema.rayMediumDepth){
       const boundary=[...sub].flatMap(f=>uses.get(f).mediumWrites??[])
         .find(f=>f.name==='boundary'&&!disabledControl(f.name,f.value,mediaLets));
+      if(prog.cinema.rayScatterSteps){
+        const target=boundary?scattering:sheets;
+        for(const f of sub)target.add(f);
+      }
       if(boundary){
         solids.push(i);
         if(!m.twoSided)diags.error('E0266',boundary.sp,
@@ -74,9 +79,14 @@ export function emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,h
     for(const id of m.textures??[])textures.add(id);
   }
   const volumes=solids.length!==0;
+  const scatter=[...scattering].some(f=>uses.get(f).mediumWrites?.some(w=>
+    w.name==='scattering'&&!disabledControl(w.name,w.value,mediaLets)));
   if(mediaFns)for(const fn of mediaFns)for(const {name,sp,value} of uses.get(fn).mediumWrites??[]){
     if((volumes&&name==='boundary')||(prog.cinema.rayRoughSamples&&name==='rough')||rayMediumFields.has(name)||disabledControl(name,value,mediaLets))continue;
-    const effect=name==='scattering'?'uses Medium.scattering only for extinction, without in-scattered light':
+    if(scatter&&(name==='scattering'||name==='phase')&&scattering.has(fn)&&!sheets.has(fn))continue;
+    const effect=scatter&&sheets.has(fn)&&(name==='scattering'||name==='phase')?
+      'uses Medium.'+name+' for in-scattering only inside closed solids, not on sheets':
+      name==='scattering'?'uses Medium.scattering only for extinction, without in-scattered light':
       'ignores Medium.'+name;
     diags.warn('W0307',sp,'cinema.rayMedia '+effect+' on reflected rays',
       'The primary view keeps this setting. Omit it if unnecessary or set radiance vec3(...) on the placement to supply an opaque reflected color.');
@@ -145,7 +155,9 @@ export function emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,h
   // Full reflection has zero local weight until a miss. Footprints
   // cannot be replayed after a change of direction.
   if(prog.cinema.reflectionBounces>1&&!module.rayGradients&&!module.rayMedia)module.rayDeferred=true;
-  module.rayShader+=reflectionPath(prog.cinema,module.mats,roots,module.rayGradients,module.rayMedia,module.rayDeferred,solids);
+  module.rayShader+=reflectionPath(prog.cinema,module.mats,roots,module.rayGradients,module.rayMedia,module.rayDeferred,solids,scatter);
+  if(scatter)module.rayShader+=scatterWGSL(prog.cinema.rayScatterSteps,
+    section('fn phase_k(','/*particle*/'),prog.rt.spots,prog.cinema.lights);
   if(module.rayGradients){
     // Skip differential evaluation for other materials in the same scene.
     const match=ids=>ids.map(i=>'id=='+i+'u').join('||')||'false';
