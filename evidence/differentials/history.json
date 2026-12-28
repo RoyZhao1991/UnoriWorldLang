@@ -1,0 +1,35 @@
+{
+  "prior": "db97287a9563db9e5dc07e34fdef611d82f81f9c",
+  "info": {
+    "nacre": {
+      "deps": {
+        "acceptance/07/functions/nacre/main.wl": "b8303877c5765ac16f3c671d6988b58385de7804b6116193f754daeaab7a639e",
+        "acceptance/07/functions/shared/wave.wl": "74ddd9761e52f49d5baa76e5c12c8dfa2ad319c06908b9127d27a18ec4faca1a"
+      },
+      "wasm": "e6b1628a3b88f551f316eb91ca4110ceb5953a0d064748872e43e95c89e89286",
+      "page": "4725037440c922ab4dbe075d47009a20c7c5e66c8c44f9d4c56e8871dea63f1b",
+      "bytes": 139984,
+      "pageBytes": 309046
+    },
+    "triptych": {
+      "deps": {
+        "acceptance/07/functions/triptych/main.wl": "a43863a5597dff091ae58061135ef4714455ffe11488656710106608b1d48a98",
+        "acceptance/07/functions/shared/wave.wl": "74ddd9761e52f49d5baa76e5c12c8dfa2ad319c06908b9127d27a18ec4faca1a"
+      },
+      "wasm": "2af4b85eae050b47fef47afc1ff0e81188e42512f7e0376a6ad497f4c227d92c",
+      "page": "b55823303001f7df8b10c95a65e9d19e01e3f69e2c285f2db05460c49cc7ed9f",
+      "bytes": 132639,
+      "pageBytes": 305430
+    },
+    "disk": {
+      "deps": {
+        "acceptance/07/functions/disk/mirror-disk.wl": "e7e3dd4531ccfe5a0940bef4760c08491ec41fbae002ea4b5b9496774a630543",
+        "acceptance/07/functions/disk/fold.wl": "d86e8754935351af5cad2521baa4d82a984c67107aaf0ed2180ad52470c643ae"
+      },
+      "wasm": "0ec0314c47da1b91d3673a8dfd83a316993619785f66b5cc44ab833156b5a1c4",
+      "page": "48436ef30d460da51a6c970389f628a70f646a0586ce946a138480711416aea1",
+      "bytes": 136901,
+      "pageBytes": 312146
+    }
+  }
+}

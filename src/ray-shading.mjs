@@ -34,7 +34,7 @@ export function emitRayShader(prog,module,diags,context){
   if(sampled.length)module.rayFields=sampled;
   if(rayCells.length)module.rayCells=rayCells;
   if(ids.length||labels)module.rayImages={ids,filters,...(labels?{labels:true}:{})};
-  const {stage,normal}=rayFunctions(deps);
+  const {stage,normal}=rayFunctions(deps,path.primalRoots);
   if(path.gradients)module.rayGradients=true;
   const shared=[
     ...[2,3,4].map(i=>'fn safe_normalize'+i+'(v:vec'+i+'f)->vec'+i+'f{'+(i===3?'return v*inverseSqrt(max(dot(v,v),1e-37));':'let l=length(v);return select(vec'+i+'f(0.0),v/l,l>0.0);')+'}'),

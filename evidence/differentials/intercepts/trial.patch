@@ -1,0 +1,247 @@
+--- a/src/ray-focus.mjs
++++ b/src/ray-focus.mjs
+@@ -41,7 +41,7 @@
+ `;
+ }
+
+-export function solarFocus({cinema,layers,gradients,rough,deep,porous,overlap,focusPair,solarScalar,slopes,sunDisk,sunCharts}){
++export function solarFocus({cinema,layers,gradients,rough,deep,porous,overlap,focusPair,solarScalar,slopes,sunDisk,sunCharts,constantNormals}){
+   const attempts=cinema?.raySunPaths??1;
+   const multi=attempts>1;
+   const trial=multi?',trial:u32':'';
+@@ -67,7 +67,7 @@
+       g[j]=(a-b)*${step/2}.;
+     }
+ `;
+-  return `${solarScalar?solarCrossing():''}${slopes?solarDifferentials(slopes,1/step):''}
++  return `${solarScalar?solarCrossing():''}${slopes?solarDifferentials(slopes,1/step,constantNormals):''}
+ struct SolarBeam { dir:vec3f, power:vec3f, mixIn:f32${multi?', root:bool':''} }
+ struct SolarPath {
+   leaf:array<u32,${layers}>, count:u32, outDir:vec3f, power:vec3f, weight:f32, ${focusPair?'exitPos:vec3f':'overflow:bool'}${slopes?', slope:BeamGradient':''}
+@@ -179,7 +179,7 @@
+   var path:SolarPath;
+   var missing=SolarBeam();
+   for(var i=0u;i<${multi?12:6}u;i++){
+-${slopes?`${basis}    path.slope=BeamGradient(.0002*u,.0002*v,u,v,true);
++${slopes?`${basis}    path.slope=BeamGradient(${constantNormals?'':'.0002*u,.0002*v,'}u,v,true);
+ `:''}    if(!rayConnect(x,d,&path)){
+       if(i==0u&&path.weight>0.){return SolarBeam(sun,vec3f(0.),path.weight${noRoot});}
+       break;
+--- a/src/ray-differential.mjs
++++ b/src/ray-differential.mjs
+@@ -1,10 +1,14 @@
+ // Differentiate the *accepted* optical connection, including the change of
+ // intercept at each physical face. No second implementation of Snell's law.
+ // Unsupported closures and nonsmooth events keep the full probe path.
+-export function solarDifferentials(normals,spacing){
++export function solarDifferentials(normals,spacing,constantNormals=false){
++  // Only the normal's spatial derivatives consume intercept columns.
++  // The primal still needs the actual hit and all fallback checks.
++  const columns=constantNormals?'':'x,y,';
++  const offsets=constantNormals?'vec3f(0.),vec3f(0.)':'x,y';
+   return `
+ struct NormalGradient { n:vec3f, dx:vec3f, dy:vec3f }
+-struct BeamGradient { x:vec3f, y:vec3f, u:vec3f, v:vec3f, valid:bool }
++struct BeamGradient { ${constantNormals?'':'x:vec3f, y:vec3f, '}u:vec3f, v:vec3f, valid:bool }
+ ${normals.map(([id,fn])=>fn).join('\n')}
+ fn solarSlope(id:u32,p:vec3f,face:vec3f,tint:vec4f,u:vec3f,v:vec3f)->NormalGradient{
+   switch id {
+@@ -12,26 +16,26 @@
+     default:{return NormalGradient();}
+   }
+ }
+-// A differential normal discards changes of length. The sign follows the
++${constantNormals?'':`// A differential normal discards changes of length. The sign follows the
+ // *actual* side selected at the crossing, including transmission back to air.
+ fn solarNormalDelta(n:vec3f,dn:vec3f,inv:f32)->vec3f{
+   return (dn-n*dot(dn,n))*inv;
+ }
+-fn solarTurn(s:BeamGradient,p:vec3f,d:vec3f,t:f32,m:RayInterface,tag:vec4f,face:vec3f)->BeamGradient{
++`}fn solarTurn(s:BeamGradient,p:vec3f,d:vec3f,t:f32,m:RayInterface,tag:vec4f,face:vec3f)->BeamGradient{
+   let g=m.ng;
+   let incidence=-dot(d,g);
+   let pad=${spacing};
+   if(incidence<=pad*max(abs(dot(g,s.u)),abs(dot(g,s.v)))+1e-5){return BeamGradient();}
+-  let a=s.x+t*s.u;
++${constantNormals?'':`  let a=s.x+t*s.u;
+   let b=s.y+t*s.v;
+   let x=a+d*(dot(g,a)/incidence);
+   let y=b+d*(dot(g,b)/incidence);
+-  if(m.eta==1.){return BeamGradient(x,y,s.u,s.v,true);}
++`}  if(m.eta==1.){return BeamGradient(${columns}s.u,s.v,true);}
+   let corners=rayFaces[u32(tag.y)];
+   if(any(corners.na.xyz!=corners.nb.xyz)||any(corners.na.xyz!=corners.nc.xyz)){
+     return BeamGradient();
+   }
+-  let raw=solarSlope(u32(tag.x),p,face,corners.tint,x,y);
++  let raw=solarSlope(u32(tag.x),p,face,corners.tint,${offsets});
+   let n=m.n;
+   let len2=dot(raw.n,raw.n);
+   if(!(len2>1e-9)){return BeamGradient();}
+@@ -40,20 +44,20 @@
+   // The grazing limiter or a face fallback has intervened. Do not
+   // extrapolate a smooth material derivative through that decision.
+   if(dot(mismatch,mismatch)>1e-10){return BeamGradient();}
+-  let nx=solarNormalDelta(n,raw.dx,inv);
++${constantNormals?'':`  let nx=solarNormalDelta(n,raw.dx,inv);
+   let ny=solarNormalDelta(n,raw.dy,inv);
+-  let ci=-dot(n,d);
++`}  let ci=-dot(n,d);
+   let o=m.inside;
+   let ct=-dot(n,o);
+-  let dc=max(abs(dot(nx,d)+dot(s.u,n)),abs(dot(ny,d)+dot(s.v,n)));
++  let dc=max(abs(${constantNormals?'':'dot(nx,d)+'}dot(s.u,n)),abs(${constantNormals?'':'dot(ny,d)+'}dot(s.v,n)));
+   let eta=m.eta;
+   if(ci<=pad*dc+1e-5||ct<=1e-5||ct*ct<=2.*pad*eta*eta*ci*dc+1e-6){return BeamGradient();}
+-  // For o = eta*d + beta*n, o.do = 0 determines the normal component
++${constantNormals?'':`  // For o = eta*d + beta*n, o.do = 0 determines the normal component
+   // of do. Recover beta without subtracting two nearly equal cosines.
+   let beta=(eta-1.)*(eta+1.)/(eta*ci+ct);
+-  let du=eta*s.u+beta*nx;
+-  let dv=eta*s.v+beta*ny;
+-  return BeamGradient(x,y,du+n*(dot(o,du)/ct),dv+n*(dot(o,dv)/ct),true);
++`}  let du=eta*s.u${constantNormals?'':'+beta*nx'};
++  let dv=eta*s.v${constantNormals?'':'+beta*ny'};
++  return BeamGradient(${columns}du+n*(dot(o,du)/ct),dv+n*(dot(o,dv)/ct),true);
+ }
+ `;
+ }
+--- a/src/ray-plan.mjs
++++ b/src/ray-plan.mjs
+@@ -78,5 +78,5 @@
+ // Compiler choices only. The reference harness can suppress each lowering.
+ // The author controls optical intent and explicit work bounds in WL.
+-const automaticSun=Object.freeze({analytic:true,scalar:true,groups:true});
++const automaticSun=Object.freeze({analytic:true,scalar:true,groups:true,constantNormals:true});
+ export function planRays(prog,module,diags,{uses,reach,sampler,changes,mediaLets,terminalDeep,forkMode,generalFocus,solar=automaticSun,ex,ty}){
+   const roots=new Map(),deps=new Set(),textures=new Set();
+@@ -210,5 +210,5 @@
+   // Keep the same derivative method in the general and paired walks.
+   if(simple&&solar.analytic&&!path.gradients&&!path.porous&&!path.deep){
+-    let calls=0;
++    let constantNormals=solar.constantNormals===true,calls=0;
+     const slopes=solids.map(id=>{
+       const stats={};
+@@ -219,4 +219,5 @@
+           ...(sp?diags.pos(sp):{})});
+       }
++      constantNormals&&=stats.spatialConstant===true;
+       calls+=stats.calls??0;
+       return [id,fn];
+@@ -224,4 +225,5 @@
+     if(slopes.every(([,fn])=>fn)){
+       path.slopes=slopes;
++      if(constantNormals)path.constantNormals=true;
+       if(calls)path.differentiatedCalls=calls;
+     }
+@@ -261,5 +263,5 @@
+     ...(path.solarFallbacks?{solarFallbacks:path.solarFallbacks}:{}),
+     features:{...(path.differentiatedCalls?{solarHelperCalls:path.differentiatedCalls}:{}),
+-      ...(path.sunCharts?{solarDiskMaxSamples:path.sunDisk*2,solarDiskTransition:path.sunCharts}:{}),
++      ...(path.constantNormals?{solarConstantNormals:true}:{}),...(path.sunCharts?{solarDiskMaxSamples:path.sunDisk*2,solarDiskTransition:path.sunCharts}:{}),
+       ...(path.sunDisk?{solarDiskSamples:path.sunDisk}:{}),...(path.slopes?{solarDifferentials:true}:{}),...(path.focus?{solarCaustics:true,pairedProbes:path.focusPair}:{}),deep:path.deep,media:path.media,cloud:path.cloud,particle,scatter:path.scatter,
+       gradients:path.gradients,displacement:!!deform?.displaced.length},
+--- a/tests/focus.mjs
++++ b/tests/focus.mjs
+@@ -9,7 +9,8 @@
+ export const source=readFileSync(file,'utf8');
+ // Reconstruct the exact pre-transition shader for archived comparisons.
+ // Only tests can request this lowering. The WL author has no extra knob.
+-export const originalDisk=Object.freeze({analytic:true,scalar:true,groups:true,legacyDisk:true});
++export const originalChart=Object.freeze({analytic:true,scalar:true,groups:true});
++export const originalDisk=Object.freeze({...originalChart,legacyDisk:true});
+ export function focus(text=source,{general=false,release=false,entry=file,legacyStore=false,lowering}={}){
+   return compile(entry,{portable:true,verify:validate,readFile:overlay({[entry]:text}),
+     [implicitSolarStore]:legacyStore,[generalSolarPath]:general,[solarLowering]:lowering,release});
+--- a/tests/solar-chart.mjs
++++ b/tests/solar-chart.mjs
+@@ -4,7 +4,7 @@
+ import {join} from 'node:path';
+ import assert from 'node:assert/strict';
+ import {ROOT} from './util.mjs';
+-import {focus,originalDisk} from './focus.mjs';
++import {focus,originalChart,originalDisk} from './focus.mjs';
+ import {expectedStop} from './solar-stop-reference.mjs';
+ import {displayed} from './ray-linear.mjs';
+ import {frame} from './grazing-replay.mjs';
+@@ -12,8 +12,10 @@
+ import {openPages,digest} from './scatter-beam.mjs';
+ import {webPage} from '../src/web.mjs';
+
+-const [mode='--audit',file=join(ROOT,'evidence/solar-chart/stops.json')]=process.argv.slice(2);
++const [mode='--audit',file=join(ROOT,'evidence/solar-chart/stops.json'),method='original']=process.argv.slice(2);
+ assert.ok(['--run','--audit'].includes(mode));
++assert.ok(['original','constant'].includes(method));
++const constant=method==='constant';
+ const variants=['previous','current','general','storage'],pages={},steps=[];
+ function probe(x){
+   const i=4*(90*320+x),h=capture.hdr;
+@@ -26,10 +28,11 @@
+   const source=readFileSync(entry,'utf8');
+   for(const id of variants){
+     const general=id==='general',before=id==='previous';
+-    const c=focus(source,{entry,general,lowering:before?originalDisk:general?{analytic:true}:undefined});
++    const c=focus(source,{entry,general,lowering:before?originalDisk:general?{analytic:true}:constant?undefined:originalChart});
+     const f=c.report.rayPlan.features;
+     assert.ok(c.proof.ok&&!c.meta.universe.adaptive);
+     assert.equal(f.pairedProbes,!general);
++    assert.equal(!!f.solarConstantNormals,constant&&!before&&!general);
+     assert.equal(f.solarDiskSamples,16);
+     assert.equal(f.solarDiskMaxSamples,before?undefined:32);
+     assert.equal(c.meta.cinema.raySunPaths,undefined);
+--- a/tests/solar-chart-cost.mjs
++++ b/tests/solar-chart-cost.mjs
+@@ -3,7 +3,7 @@
+ import assert from 'node:assert/strict';
+ import {readFileSync,writeFileSync} from 'node:fs';
+ import {join} from 'node:path';
+-import {focus,originalDisk} from './focus.mjs';
++import {focus,originalChart,originalDisk} from './focus.mjs';
+ import {webPage} from '../src/web.mjs';
+ import {ROOT} from './util.mjs';
+ import {digest} from './scatter-beam.mjs';
+@@ -11,7 +11,10 @@
+
+ const [mode='--audit',dir=join(ROOT,'evidence/solar-chart'),...jobs]=process.argv.slice(2);
+ assert.ok(['--audit','--run'].includes(mode));
++const constant=jobs[0]==='--constant';
++if(constant)jobs.shift();
+ const tasks={
++  ...(constant?{normal:['standard','edge'],pane:['standard','edge',true]}:{}),
+   stable:['previous','disk'],transition:['previous','edge'],equivalent:['general','edge'],
+   slab:['previous','edge',true],glass:['general','edge',true],
+   storage:['storage','edge'],sheet:['storage','edge',true]
+@@ -29,10 +32,12 @@
+   for(const name of names){
+     const prev=name==='previous',general=name==='general';
+     const start=performance.now();
+-    const c=focus(source,{entry,general,lowering:prev?originalDisk:general?{analytic:true}:undefined});
++    const c=focus(source,{entry,general,lowering:prev?originalDisk:general?{analytic:true}:
++      constant&&name!=='standard'?undefined:originalChart});
+     compileMs[name]=performance.now()-start;
+     const f=c.report.rayPlan.features;
+     assert.ok(c.proof.ok&&!c.meta.universe.adaptive&&f.solarCaustics);
++    assert.equal(!!f.solarConstantNormals,constant&&!fixed&&!prev&&!general&&name!=='standard');
+     assert.equal(f.solarDiskSamples,16);
+     assert.equal(f.solarDiskMaxSamples,prev?undefined:32);
+     assert.equal(f.pairedProbes,!general);
+--- a/tests/solar-disk-release.mjs
++++ b/tests/solar-disk-release.mjs
+@@ -7,7 +7,7 @@
+ import {mkdtempSync,readFileSync,writeFileSync,rmSync} from 'node:fs';
+ import {createHash} from 'node:crypto';
+ import {compile} from '../src/compile.mjs';
+-import {originalDisk} from './focus.mjs';
++import {originalChart,originalDisk} from './focus.mjs';
+ import {solarLowering} from '../src/ray-focus.mjs';
+ import {webPage} from '../src/web.mjs';
+ import {validate} from '../verify/index.mjs';
+@@ -42,7 +42,7 @@
+   const original=readFileSync(entry,'utf8');
+   const source=stem==='mirror-focus'?original.replace('sun{dir:', 'sun{source_angle:0.53deg,dir:'):original;
+   assert.equal(source!==original,stem==='mirror-focus');
+-  const c=compile(entry,{[solarLowering]:current?undefined:originalDisk,readFile:overlay({[entry]:source}),portable:true,release:true,verify:validate});
++  const c=compile(entry,{[solarLowering]:current?originalChart:originalDisk,readFile:overlay({[entry]:source}),portable:true,release:true,verify:validate});
+   assert.ok(c.proof.ok&&c.release&&!c.meta.universe.adaptive);
+   assert.equal(c.meta.cinema.raySunPaths??1,paths);
+   const samples=c.report.rayPlan.features.solarDiskSamples;

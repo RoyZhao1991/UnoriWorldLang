@@ -1,5 +1,7 @@
 # WorldLang 同画质性能对照
 
+[材质函数复用与镜中折射](OPTICAL-MODULES.zh-CN.md)分列同程序通用遍历、手写展开对照、物理结果改变的导数算法及尚未采用的重试方案。同画质的两件 1080p 作品，自动路径相对 WorldLang 通用遍历吞吐约为 1.35 倍和 1.12 倍。三色玻璃的缺光修复候选需要额外追迹，吞吐下降 22.4%。
+
 [百万三角形拾取](PICK-ENGINES.zh-CN.md)记录 WorldLang、Three.js 与 Babylon.js 的四级计算、CPU 回读和逐项差分。该负载的新版 WorldLang 中位耗时仍比 Babylon.js 长约 6.3%。本文的整帧结果与这组纯计算数字分列。
 
 [有限日光和只读树](SOLAR-DISK.zh-CN.md)分别核对角度积分误差和存储变更的执行代价。[日盘方向切换对照](SOLAR-CHART.zh-CN.md)单列额外光路的代价，并在相同计算量下对比两种缓冲区布局。

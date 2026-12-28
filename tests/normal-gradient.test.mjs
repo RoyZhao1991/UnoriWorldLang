@@ -93,8 +93,74 @@ test('07.03 singular normal and nonsmooth subexpressions cannot supply unchecked
   const guard=code.indexOf('> 1e-30)){return NormalGradient();}');
   assert.ok(guard>=0&&guard<code.indexOf('inverseSqrt('));
   assert.equal(surface(medium('f.world/f.world.x')),null);
-  assert.equal(surface(medium('slope(f.world)'),'fn slope(p:vec3)->vec3{return p}'),null);
+  assert.equal(surface(medium('slope(f.world)'),'fn slope(p:vec3)->vec3{return p}'),surface(medium('f.world')));
   assert.equal(surface(medium('f.normal').replace('caustics:0.7','caustics:if f.world.x>0.0 {1.0} else {0.0}')),null);
   assert.equal(surface('var n=f.normal;n.x=f.world.x;'+medium('n')),null);
   assert.equal(surface('var i=1.5;if f.tint.x>0.0 {i=f.world.z};'+medium('f.normal','i')),null);
+});
+
+test('07.03 calls preserve local identity, both columns and the original normal before reassignment',()=>{
+  const module=`
+fn echo(v:vec3)->vec3{return v}
+fn spin(v:vec3,w:vec3)->vec3{
+  let before=v
+  var n=echo(v)
+  if w.z>0.0 {n=cross(before,w)}
+  return n
+}
+fn slope(g:Fragment)->vec3{
+  let alias=g
+  var n=alias.world
+  let before=echo(n)
+  n=spin(n,alias.normal)
+  return normalize(before+spin(n,alias.normal))
+}`;
+  const code=surface(medium('slope(f)'),module);
+  assert.match(code,/let ng\d+ = ng0;/);
+  assert.equal(code.match(/cross\(/g).length,6);
+  assert.match(code,/return NormalGradient\(ng\d+, ng\d+, ng\d+\);/);
+  assert.doesNotMatch(code,/undefined|null|v_f\.|alias|echo|spin/);
+  const simple='fn slope(p:vec3)->vec3{return p}';
+  assert.equal(surface(medium('slope(slope(f.world))'),simple),surface(medium('f.world')));
+});
+
+test('07.03 a typed module can supply an entire medium and route a Fragment through nested calls',()=>{
+  const material=`
+fn warp(p:vec3)->vec3{return normalize(p)}
+pub fn lens(g:Fragment,k:f32)->Medium{
+  let n=warp(g.world-g.tint.xyz)
+  ${medium('n','k')}
+}`;
+  const entry=`use s from "std/stock"
+use glass from "./glass.wl"
+material Water medium two_sided {surface(f){return glass.lens(f,f.tint.w)}}
+world {place s.Block with Water at Transform{}}`+VIEW;
+  const actual=gradient(mem,'Water',{[mem]:entry,'glass.wl':material});
+  const inline=surface('let n=normalize(f.world-f.tint.xyz);'+medium('n','f.tint.w'));
+  assert.ok(inline&&actual);
+  assert.equal(actual,inline);
+});
+
+test('07.03 helper nesting cannot hide unsupported controls, normals or index dependencies',()=>{
+  for(const [code,helpers] of [
+    [medium('f.normal','idx(f.world)'), 'fn idx(p:vec3)->f32{return p.x+1.5}'],
+    [medium('f.normal','idx(f.normal)'), 'fn idx(n:vec3)->f32{return if n.x>0.0 {1.3} else {1.4}}'],
+    [medium('slope(f.world)'), 'fn slope(n:vec3)->vec3{return abs(n)}'],
+    [medium('slope(f)'), 'fn slope(f:Fragment)->vec3{return f.view}'],
+    [medium('slope(f.world)'), 'fn slope(p:vec3)->vec3{if p.x>0.0{return p};return -p}'],
+    [medium('f.normal','1.5','closed(f.tint.x)'), 'fn closed(v:f32)->bool{return v>0.0}'],
+    ['return lens(f)', 'fn lens(g:Fragment)->Medium{'+medium('g.normal','g.world.z')+'}'],
+    ['return lens(f)', 'fn lens(g:Fragment)->Medium{'+medium('g.normal','g.normal.z')+'}']
+  ])assert.equal(surface(code,helpers),null,helpers);
+});
+
+test('07.03 a large call graph falls back without expanding exponentially',()=>{
+  const chain=(n,twice)=>Array.from({length:n},(_,i)=>{
+    const prev=i?'level'+(i-1)+'(p)':'p';
+    return 'fn level'+i+'(p:vec3)->vec3{return '+prev+(twice?'+'+prev:'')+'}';
+  }).join('\n');
+  assert.ok(surface(medium('level15(f.world)'),chain(16,false)));
+  assert.equal(surface(medium('level16(f.world)'),chain(17,false)),null);
+  assert.ok(surface(medium('level6(f.world)'),chain(7,true)));
+  assert.equal(surface(medium('level7(f.world)'),chain(8,true)),null);
 });

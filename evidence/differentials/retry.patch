@@ -1,0 +1,72 @@
+--- a/src/ray-focus.mjs
++++ b/src/ray-focus.mjs
+@@ -44,6 +44,9 @@
+ export function solarFocus({cinema,layers,gradients,rough,deep,porous,overlap,focusPair,solarScalar,slopes,sunDisk,sunCharts}){
+   const attempts=cinema?.raySunPaths??1;
+   const multi=attempts>1;
++  // A point source with two differentiable crossings. Optical budgets,
++  // the set of incident directions and all acceptance tests stay fixed.
++  const retry=!multi&&!sunDisk&&!!slopes;
+   const trial=multi?',trial:u32':'';
+   const step=512;
+   const noRoot=multi?',false':'';
+@@ -178,7 +181,9 @@
+   var d=${multi?'solarSeed(sun,trial)':'sun'};
+   var path:SolarPath;
+   var missing=SolarBeam();
+-  for(var i=0u;i<${multi?12:6}u;i++){
++  ${retry?`var restart=vec3f(0.);
++  for(var attempt=0u;attempt<2u;attempt++){
++  for(var i=attempt;i<select(6u,16u,attempt==1u);i++){`:'for(var i=0u;i<'+(multi?12:6)+'u;i++){'}
+ ${slopes?`${basis}    path.slope=BeamGradient(.0002*u,.0002*v,u,v,true);
+ `:''}    if(!rayConnect(x,d,&path)){
+       if(i==0u&&path.weight>0.){return SolarBeam(sun,vec3f(0.),path.weight${noRoot});}
+@@ -201,12 +206,15 @@
+     }else{
+ ${probes}    }
+ `:probes}    let area=dot(cross(g[0],g[1]),sun);
+-    if(!(abs(area)>1e-5)){break;}
++    ${retry?`// Only used after the entire original solve failed. Reuse its
++    // first residual rather than tracing the central direction twice.
++    if(i==0u){restart=sun-(path.outDir-sun);}
++    `:''}if(!(abs(area)>1e-5)){break;}
+     let r=path.outDir-sun;
+-${multi?`${correction}    // A small output residual need not imply a localized input root.
++${multi||retry?`${correction}    // A small output residual need not imply a localized input root.
+     // Bound the full angular correction before counting any solution.
+     let localized=du*du+dv*dv<2.5e-11;
+-    `:'    '}if(dot(r,r)<4e-12${multi?'&&localized&&(abs(area)>.5||dot(r,r)<2.25e-14||i==11u)':''}){
++    `:'    '}if(dot(r,r)<4e-12${multi?'&&localized&&(abs(area)>.5||dot(r,r)<2.25e-14||i==11u)':retry?'&&(attempt==0u||localized)':''}){
+       ${focusPair?`// The final segment cannot turn again. Query its actual visibility
+       // only after convergence. An extra boundary exceeds the layer budget.
+       if(path.count==${layers}u){
+@@ -219,13 +227,26 @@
+       }`:'if(path.overflow){return SolarBeam();}'}
+       return SolarBeam(d,path.power/abs(area)${sunDisk?'*solarCell(x,d,u,v,g,area,&path)':''},path.weight${multi?',true':''});
+     }
+-${multi?'':correction}    ${multi?`// A near-fold Newton step can cross both neighbouring basins.
++${multi||retry?'':correction}    ${multi?`// A near-fold Newton step can cross both neighbouring basins.
+     // Constrain the angular correction to a quarter of the inner cone.
+     let change=du*u+dv*v;
+     let scale=min(1.,.03125*inverseSqrt(max(1e-20,dot(change,change))));
+     if(trial==0u){d=unit(d-du*u-dv*v);}
+-    else{d=unit(d-scale*change);}`:'d=unit(d-du*u-dv*v);'}
+-  }
++    else{d=unit(d-scale*change);}`:retry?`if(attempt==0u){
++      d=unit(d-du*u-dv*v);
++    }else{
++      // A near-fold step can escape the aperture or cycle. In the retry
++      // keep the update in the residual hemisphere and bound its length.
++      // The sign never rejects a root. Convergence is tested above.
++      let change=du*u+dv*v;
++      let scale=min(1.,.0078125*inverseSqrt(max(1e-20,dot(change,change))));
++      let stepDir=select(-change,change,dot(change,r)>0.);
++      d=unit(d-scale*stepDir);
++    }`:'d=unit(d-du*u-dv*v);'}
++  }${retry?`
++  if(all(restart==vec3f(0.))){break;}
++  d=unit(restart);
++  }`:''}
+   return missing;
+ }
+ fn raySunlight(x:vec3f,sun:vec3f${trial})->SolarBeam{

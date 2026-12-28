@@ -13,11 +13,14 @@ import {press} from './resident-rays.mjs';
 
 const [mode='check',file=join(ROOT,'evidence/sunpath/wave.json')]=process.argv.slice(2);
 assert.ok(['check','run','json'].includes(mode));
-const entry=join(ROOT,'examples/focusing/main.wl'),source=readFileSync(entry,'utf8'),code=plate(source);
+const modular=process.argv[4]==='--module';
+const entry=join(ROOT,modular?'acceptance/07/functions/nacre/main.wl':'examples/focusing/main.wl'),source=readFileSync(entry,'utf8'),code=plate(source);
 const width=320,height=180;
 const pages={},record={source:digest(source),plate:digest(code),width,height,builds:{},frames:[]};
 for(const key of ['probes','analytic']){
-  const c=focus(code,{legacyStore:true,entry,lowering:key==='probes'?{}:undefined});
+  const c=focus(code,{legacyStore:!modular,entry,lowering:key==='probes'?
+    (modular?{scalar:true,groups:true}:{}):undefined});
+  if(modular)assert.equal(c.report.rayPlan.features.solarHelperCalls,key==='probes'?undefined:1);
   assert.ok(c.proof.ok);
   assert.equal(!!c.report.rayPlan.features.solarDifferentials,key==='analytic');
   pages[key]=webPage(c);

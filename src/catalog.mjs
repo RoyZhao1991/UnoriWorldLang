@@ -165,6 +165,12 @@ export function catalog(search='') {
     use:scatterUse,example:'acceptance/07/mirror-scatter.wl',
     fields:{rayScatterSteps:{type:'i32',default:'omitted',minimum:1,maximum:32,help:'Unitless integer literal from 1 to 32. Sample this many midpoints per interior interval. For individual lamps, concentrate them on the illuminated part of the interval. Medium.scattering and Medium.phase control the response to sunlight and local lights, including transmission and occlusion. Use rayOriginSolids when the mirror starts inside a solid and rayOverlap for intersecting solids. Omit for extinction only. Sheets retain extinction only. Multiple scattering is excluded.'}}
   }];
+  if(['solardifferentials','solarhelpercalls','solarfallbacks','normal gradient','normal derivative','法线求导','解析求导','焦散求导'].includes(query))return [{
+    id:'rayPlan.features.solarDifferentials',stage:'compiler',
+    description:'Write smooth normal functions in WL modules. For eligible two-interface solar paths the compiler follows typed calls and derives both spatial columns. Unsupported expressions retain numerical probes. 用 wl inspect 查看 solarHelperCalls 和 solarFallbacks。后者给出未能求导的材质、原因及源码位置。无需配置开关。',
+    use:'fn tilt(p:vec3)->vec3{return normalize(vec3(0.01*sin(p.x),0.0,1.0))}',
+    example:'acceptance/07/functions/triptych/main.wl'
+  }];
   if(['raysunpaths','cinema.raysunpaths','sun paths','solar caustics','refracted sunlight','caustics','焦散','日光焦散','折射焦散','镜中焦散','日光路径','日光路径预算'].includes(query))return [{
     id:'cinema.raySunPaths',stage:'compile time',
     description:'Limit refracted sunlight connection attempts per direction at each reflected surface point. Requires rayMediumDepth in 1..8 and reflectionLayers in 2..16. 每个日光方向可尝试 1 到 16 次，含中心路径。太阳角直径由 sun.source_angle 独立控制。省略时只尝试中心路径。光滑封闭介质须设置正的 Medium.caustics 才会聚光。有限搜索可能漏掉其他光路。',

@@ -1,0 +1,110 @@
+{
+  "reports": [
+    {
+      "files": [
+        "../../acceptance/07/mirror-disk.wl"
+      ],
+      "bytes": 2433,
+      "lines": 62,
+      "tokens": 994,
+      "tokensNoComments": 875,
+      "solarDifferentials": true,
+      "calls": 0,
+      "staticInstances": 2
+    },
+    {
+      "files": [
+        "disk/mirror-disk.wl",
+        "disk/fold.wl"
+      ],
+      "bytes": 2569,
+      "lines": 66,
+      "tokens": 1035,
+      "tokensNoComments": 901,
+      "solarDifferentials": true,
+      "calls": 1,
+      "staticInstances": 2
+    },
+    {
+      "files": [
+        "../../examples/focusing/main.wl"
+      ],
+      "bytes": 4691,
+      "lines": 115,
+      "tokens": 1989,
+      "tokensNoComments": 1882,
+      "solarDifferentials": true,
+      "calls": 0,
+      "staticInstances": 3
+    },
+    {
+      "files": [
+        "nacre/main.wl",
+        "shared/wave.wl"
+      ],
+      "bytes": 4829,
+      "lines": 117,
+      "tokens": 2031,
+      "tokensNoComments": 1908,
+      "solarDifferentials": true,
+      "calls": 1,
+      "staticInstances": 3
+    },
+    {
+      "files": [
+        "inline/main.wl"
+      ],
+      "bytes": 3097,
+      "lines": 79,
+      "tokens": 1415,
+      "tokensNoComments": 1401,
+      "solarDifferentials": true,
+      "calls": 0,
+      "staticInstances": 5
+    },
+    {
+      "files": [
+        "triptych/main.wl",
+        "shared/wave.wl"
+      ],
+      "bytes": 2717,
+      "lines": 71,
+      "tokens": 1153,
+      "tokensNoComments": 1123,
+      "solarDifferentials": true,
+      "calls": 3,
+      "staticInstances": 5
+    }
+  ],
+  "frames": {
+    "disk": {
+      "frames": 37,
+      "frameVariants": 9,
+      "uniformVariants": 3
+    },
+    "nacre": {
+      "frames": 120,
+      "frameVariants": 1,
+      "uniformVariants": 90
+    },
+    "triptych": {
+      "frames": 120,
+      "frameVariants": 99,
+      "uniformVariants": 99
+    }
+  },
+  "together": {
+    "original": {
+      "bytes": 10221,
+      "lines": 256,
+      "tokens": 4398,
+      "tokensNoComments": 4158
+    },
+    "modular": {
+      "bytes": 9752,
+      "lines": 248,
+      "tokens": 4035,
+      "tokensNoComments": 3764
+    }
+  }
+}

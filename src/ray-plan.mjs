@@ -209,9 +209,27 @@ export function planRays(prog,module,diags,{uses,reach,sampler,changes,mediaLets
   path.solarGroups=path.focus&&!!solar.groups;
   // Keep the same derivative method in the general and paired walks.
   if(simple&&solar.analytic&&!path.gradients&&!path.porous&&!path.deep){
-    const slopes=solids.map(id=>[id,normalGradient(roots.get(id).mat.fns.surface,{ex,ty},'solarSlope'+id)]);
-    if(slopes.every(([,fn])=>fn))path.slopes=slopes;
+    let calls=0;
+    const slopes=solids.map(id=>{
+      const stats={};
+      const fn=normalGradient(roots.get(id).mat.fns.surface,{ex,ty,bindLiterals:solar.bindings!==false},'solarSlope'+id,stats);
+      if(stats.fallback){
+        const {sp,scope,reason}=stats.fallback;
+        (path.solarFallbacks??=[]).push({material:materials.get(id).name,reason,scope,
+          ...(sp?diags.pos(sp):{})});
+      }
+      calls+=stats.calls??0;
+      return [id,fn];
+    });
+    if(slopes.every(([,fn])=>fn)){
+      path.slopes=slopes;
+      if(calls)path.differentiatedCalls=calls;
+    }
   }
+  // Only proven closures can be expanded. Unproved materials and the
+  // original finite-difference lowering retain their regular function calls.
+  if(path.differentiatedCalls&&solar.bindings!==false)
+    path.primalRoots=new Set(solids.map(id=>roots.get(id).mat.fns.surface));
   let deform;
   if(drivers.length){
     const fields=fieldBases(vertexFns),cells=cellSlots(vertexFns);
@@ -244,7 +262,9 @@ export function describeRays(prog,{path,materials,particle,deform,forkArea,sampl
   return {reflection:authored.reflection,derived,budgets,strategy:path.strategy,
     ...(path.oneFork?{singleFork:true}:{}),...(forkArea?{areaPartition:true}:{}),
     materials:[...materials.values()].map(m=>m.name),
-    features:{...(path.sunCharts?{solarDiskMaxSamples:path.sunDisk*2,solarDiskTransition:path.sunCharts}:{}),
+    ...(path.solarFallbacks?{solarFallbacks:path.solarFallbacks}:{}),
+    features:{...(path.differentiatedCalls?{solarHelperCalls:path.differentiatedCalls}:{}),
+      ...(path.sunCharts?{solarDiskMaxSamples:path.sunDisk*2,solarDiskTransition:path.sunCharts}:{}),
       ...(path.sunDisk?{solarDiskSamples:path.sunDisk}:{}),...(path.slopes?{solarDifferentials:true}:{}),...(path.focus?{solarCaustics:true,pairedProbes:path.focusPair}:{}),deep:path.deep,media:path.media,cloud:path.cloud,particle,scatter:path.scatter,
       gradients:path.gradients,displacement:!!deform?.displaced.length},
     resources:{fieldSources:new Set([...sampled,...(deform?.fields??[])]).size,

@@ -1,3 +1,4 @@
+import {primalBindings} from './primal-bindings.mjs';
 import {emitRayShader} from './ray-shading.mjs';
 // Checked AST -> WGSL for the functions reachable from material stages and the sky.
 import {rankJob} from './rank.mjs';
@@ -63,7 +64,7 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
           (now.cells??=new Set()).add(reads.get(s));
           return reads.get(s);
         }
-        if (s?.k === 'local') return V(s.name);
+        if (s?.k === 'local') return now?.bindings?.local(s)??V(s.name);
         if (s?.k === 'const') return s.ty.k === 'array' ? arrayRef(s) : `(${ex(s.decl.e)})`;
         if (s?.k === 'uniform') { now?.slots.add(s.slot); const w = s.ty.words, b = `U[${s.slot}]${['', '.x', '.xy', '.xyz', ''][w]}`; return s.ty === T.i32 ? `bitcast<i32>(${b})` : s.ty === T.bool ? `(bitcast<i32>(${b}) != 0)` : b; }
         if(e.name==='attr'&&e.a?.ty===prog.core.syms.get('Fragment').ty)now.rayAttribute=true;
@@ -77,7 +78,10 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
         if(e.a.ref?.k==='storage')return ex(e.a)+'[clamp('+ex(e.i)+',0i,'+(e.a.ty.n-1)+'i)]';
         return `${ex(e.a)}[${ex(e.i)}]`;
       case 'un': return `(${e.op}${ex(e.a)})`;
-      case 'bin': if (e.opfn) return `${fname(e.opfn)}(${ex(e.a)}, ${ex(e.b)})`; return `(${ex(e.a)} ${e.op} ${e.op === '<<' || e.op === '>>' ? `u32(${ex(e.b)})` : ex(e.b)})`;
+      case 'bin':
+        if(now?.bindings&&!e.opfn&&(e.op==='&&'||e.op==='||'))
+          return '('+ex(e.a)+' '+e.op+' '+now.bindings.guarded(()=>ex(e.b))+')';
+        if (e.opfn) return `${fname(e.opfn)}(${ex(e.a)}, ${ex(e.b)})`; return `(${ex(e.a)} ${e.op} ${e.op === '<<' || e.op === '>>' ? `u32(${ex(e.b)})` : ex(e.b)})`;
       case 'ifx': return e.ty.k === 'struct' ? bad(e.sp, 'GPU `if` expressions cannot produce structs', 'use an `if` statement') : `select(${ex(e.b)}, ${ex(e.a)}, ${ex(e.c)})`;
       case 'struct':
         if(e.ty===surface && e.fields.some(f=>f.name==='particle' && f.value.v!==false))now.rayParticle=true;
@@ -132,6 +136,10 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
             return `${sample}image_${i}, filter_${sampler[i]}, ${ex(e.args[1])})`;
           }
           return `textureSampleLevel(image_${i}, filter_${sampler[i]}, ${ex(e.args[1])}, 0.0)`;
+        }
+        if(now?.bindings&&e.call.k==='fn'){
+          const value=now.bindings.invoke(e);
+          if(value!==undefined)return value;
         }
         const c = e.call, A = e.args.map(a => a.k === 'str' ? '' : ex(a)); if (c.k === 'fn') {
           const name=fname(c.fn);
@@ -214,7 +222,10 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
   }
   const block = (b, d) => `{\n${b.body.map(s => stmt(s, d + 1)).join('')}${'  '.repeat(d)}}`;
   const loopIds=new Map();
-  function stmt(s, d) {
+  function stmt(s,d){
+    return now?.bindings?now.bindings.statement(()=>emitStatement(s,d),'  '.repeat(d)):emitStatement(s,d);
+  }
+  function emitStatement(s, d) {
     const I = '  '.repeat(d);
     switch (s.k) {
       case 'let': {
@@ -325,7 +336,15 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
   // Emit sampling operations directly from checked calls. Reuse the
   // raster body whenever the function has no implicit mipmap reads.
   // The original typed dependency map and loop IDs stay immutable.
-  function rayFunctions(deps){
+  function rayFunctions(deps,primalRoots){
+    // Re-emit once for both stages. Retain the original conservative
+    // dependency graph, including uniforms read by the expanded calls.
+    for(const f of primalRoots??[]){
+      const outer=now;
+      now={...dependencies(),bindings:primalBindings(ex,ty)};
+      try{fns.set(f,fnText(f,fname(f)));}
+      finally{now=outer;}
+    }
     const ordered=[...deps];
     const imports=new Set(ordered.flatMap(f=>[...(uses.get(f).pbrSets??[])]));
     let sites=0;
@@ -341,7 +360,6 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
     }
     return {stage:parts.join('\n'),normal:imports.size>0||ordered.some(f=>uses.get(f).tangentNormal)};
   }
-  out.push(...structs.values(), ...consts.values(), ...fns.values());
   const reach = (f, seen = new Set()) => { if (!seen.has(f)) { seen.add(f); uses.get(f).calls.forEach(g => reach(g, seen)); } return seen; };
   // Collect dependencies by shader stage. A material can animate its colour
   // every tick while leaving the displacement, shadows and depth unchanged.
@@ -393,7 +411,7 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
   const output=shown.some(Boolean) ? (!prog.cloud&&!prog.cinema&&!prog.sky&&!prog.reflection&&!prog.localFog&&shown.every(Boolean)?'direct':'mixed') : 'scene';
   if(prog.program.transparent && output!=='direct' && (shown.length||prog.sky||prog.localFog))
     diags.error('E0242',[prog.main.file,0,1],'transparent output requires display materials without sky or reflection or local fog');
-  const module = { interfaceWGSL, optical, output, mapped, samplers, code: out.join('\n'), patches, mats, sky, skySlots, motion, clock, labels };
+  const module = { interfaceWGSL, optical, output, mapped, samplers, patches, mats, sky, skySlots, motion, clock, labels };
   if(reads.size){
     module.cells=[...reads].map(([s,id])=>({id,name:s.name,type:ty(s.ty.el)}));
     const vertex=new Set(movement);
@@ -440,6 +458,8 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
   }
   if(reads.size>6)bad(prog.main.decls.at(-1).sp,'surfaces share a maximum of six GPU storage inputs');
   if(output==='direct')module.solid=solidOutputs(prog,mats,uses,reach,ex);
+  out.push(...structs.values(), ...consts.values(), ...fns.values());
+  module.code=out.join('\n');
   module.code = link(prog,module,diags,light,carryEye);
   if(module.rayCells||motion.cells?.vertex){
     // Screen tiles belong only to direct lighting. The ray stages retain
