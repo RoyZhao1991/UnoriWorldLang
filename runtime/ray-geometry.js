@@ -1,6 +1,10 @@
 // Secondary geometry follows authored placements, including culled objects.
 // Use source LOD 0, independent of camera detail and GPU buffer relocation.
-export function instanceRays(meta,sections,f32,i32,count,skin){
+export function instanceRays(meta,sections,f32,i32,count,skin/*residerays:start*/,pages/*residerays:end*/){/*residerays:start*/
+  // Opted-in mesh regions use the level pinned by geometryPages. A
+  // missing fine page has zeroed indices, never usable as triangles.
+  if(meta.rayResidency&&!pages)throw Error('Missing secondary geometry residency');
+  if(pages)pages.used.fill(0);/*residerays:end*/
   const L=meta.layout,start=L.insts.addr>>2,base=L.ray_colors.addr>>2;
   const I=meta.indexFormat==='uint16'?Uint16Array:Uint32Array;
   const indices=new I(sections.indices),points=new Float32Array(sections.vertices);
@@ -10,8 +14,11 @@ export function instanceRays(meta,sections,f32,i32,count,skin){
     const c=base+4*i;
     if(!f32[c+3])continue;
     const k=start+16*i,batch=meta.batches[i32[k+3]],mesh=meta.meshes[batch.mesh];
-    const [first,n]=mesh.lods[0];
-    total+=n/3;
+    const [first,n]=mesh.lods[/*residerays:start*/pages?.levels[batch.mesh]??/*residerays:end*/0];/*residerays:start*/
+    if(pages)pages.used[batch.mesh]=1;
+    // Reserve full capacity even when rendering the fallback.
+    /*residerays:end*/
+    total+=/*residerays:start*/pages?mesh.lods[0][1]/3:/*residerays:end*/n/3;
     if(total>cap)throw RangeError('Secondary geometry requires at least '+total+' triangles, cinema.rayTriangles limit '+cap);
     const useMaterial=f32[c+3]===2;
     const radiance=useMaterial?[0,0,0]:[f32[c],f32[c+1],f32[c+2]];

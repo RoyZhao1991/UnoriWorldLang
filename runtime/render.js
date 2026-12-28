@@ -736,7 +736,8 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
       const refined=version!==detailVersion;
       const counts = up(null,'count') || refined;
       detailVersion=version;
-      B.ib=B.vb=pool.prepare(counts);
+      B.ib=B.vb=pool.prepare(counts);/*residerays:start*/
+      if(pool.rayPages?.dirty)rayDirty=true;/*residerays:end*/
       const skinChanged=skin?.update();
       if(L.ray_colors&&skin?.rayChanged)rayDirty=true;
       const geometry = skinChanged || visible || counts || shape || (instances && (meta.motion.tint || sent.insts.significant));
@@ -749,7 +750,8 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
           // Preserve dirty state across a rejected upload. The instance
           // spans already carry the candidate state, including its pose.
           rayDirty=true;
-          cinema.syncGeometry(instanceRays(meta,sections,f32,i32,n,skin));
+          cinema.syncGeometry(instanceRays(meta,sections,f32,i32,n,skin/*residerays:start*/,pool.rayPages/*residerays:end*/));/*residerays:start*/
+          if(pool.rayPages)pool.rayPages.dirty=false;/*residerays:end*/
           rayDirty=false;rayUpdate=true;
         }
       }
@@ -1110,7 +1112,11 @@ export function geometryPages(dev,meta,sections,counts,state) {
   const owners=meta.residency?.map(r=>({...r,meshes:r.ids.map(id=>meshes[id]),last:-1,code:0}));
   const limit=Math.floor(Math.min(meta.universe?.geometryBytes??Infinity,dev.limits.maxBufferSize)/48)*48;
   if(owners){stats.evictions=0;stats.denied=0;}
-  let arena,end=0,idle=0;
+  let arena,end=0,idle=0;/*residerays:start*/
+  // A prefetch does not imply a draw. Remember which selected pages
+  // contributed to the last secondary traversal, even outside the camera.
+  const rayPages=meta.rayResidency&&{levels:new Uint8Array(meshes.length),used:new Uint8Array(meshes.length),dirty:false};
+  let retry=false;/*residerays:end*/
   function prepare(changed=true){
     // A camera cut can briefly hide most pages. Reclaim the reserve
     // after sustained low demand, even if visibility is then constant.
@@ -1120,7 +1126,8 @@ export function geometryPages(dev,meta,sections,counts,state) {
       if(r.last!==want||state[r.status>>2]!==r.code)changed=true;
       r.last=want;
     }
-    if(!changed&&!expired&&arena)return arena;
+    if(!changed&&!expired&&arena/*residerays:start*/&&!retry/*residerays:end*/)return arena;/*residerays:start*/
+    retry=true;/*residerays:end*/
     let live=0,extra=0;
     for(const m of meshes)if(m)m.need=0;
     for(const p of pages)p.show=false;
@@ -1209,10 +1216,20 @@ export function geometryPages(dev,meta,sections,counts,state) {
       }
       stats.uploaded+=extra;
     }
-    idle=arena.size>Math.max(262144,live*3)?idle||1:0;
+    idle=arena.size>Math.max(262144,live*3)?idle||1:0;/*residerays:start*/
+    // Publish after a successful allocation. A primary or shadow view
+    // can pin fine data with no prefetch, even when status is zero.
+    if(rayPages)for(const id of meta.rayResidency){
+      const level=meshes[id].levels[0].show?0:1;
+      if(rayPages.levels[id]!==level){
+        rayPages.levels[id]=level;
+        if(rayPages.used[id])rayPages.dirty=true;
+      }
+    }
+    retry=false;/*residerays:end*/
     return arena;
   }
-  return {slots,stats,prepare};
+  return {slots,stats,prepare/*residerays:start*/,rayPages/*residerays:end*/};
 }
 
 // Reuse disk-to-cell visibility in reverse. Only changes to the local

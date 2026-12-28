@@ -535,8 +535,8 @@ export function check(entry, readFile, diags, overrides = {}) {
           expect(ex(s.radiance),T.vec3);
           if(!options.cinema||options.cinema.rayTriangles===0)
             err('E0266',s.sp,'radiance needs cinema with nonzero rayTriangles capacity');
-          if(mesh?.decl.patch||mat?.fns.displace||residency.some(r=>r.mesh===mesh))
-            err('E0266',s.sp,'radiance needs a resident indexed mesh without displacement or optional residency');
+          if(mesh?.decl.patch||mat?.fns.displace)
+            err('E0266',s.sp,'radiance needs an indexed mesh without displacement');
           if(s.batch)s.batch.ray=true;
           options.rayGeometry=true;
         }
@@ -892,8 +892,8 @@ export function check(entry, readFile, diags, overrides = {}) {
   for (const [f, c] of entries) checkContext(f, c);
   for(const b of batches.values())if(b.reachable&&b.autoRay){
     if(b.mat.decl.medium)reflectedMedium??=b.mat;
-    if(b.mesh.decl.patch||residency.some(r=>r.mesh===b.mesh))
-      err('E0266',b.autoRay,'cinema.rayMaterials needs resident indexed meshes');
+    if(b.mesh.decl.patch)
+      err('E0266',b.autoRay,'cinema.rayMaterials needs indexed meshes');
     options.rayGeometry=b.ray=true;
   }
   if(scene)options.cinema=worldOptions(scene,diags,reflectedMedium);

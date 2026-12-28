@@ -321,6 +321,10 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
       meta.residency=prog.residency.flatMap(({mesh,want,status})=>
         Array.from({length:mesh.count},(_,i)=>({ids:groups.get(mesh.id+i)??[mesh.id+i],
           want:want.addr+4*i,status:status.addr+4*i})));
+      // Only an explicit owner can opt a reflected mesh into paging.
+      // Make the same decision in local and portable builds, per region.
+      const rayPages=meta.residency.flatMap(r=>r.ids).filter(id=>table[id].ray&&canPage(table[id]));
+      if(rayPages.length)meta.rayResidency=rayPages;
     }
     if(prog.observe)meta.observe=prog.observe.addr;
     if(prog.checkpoint)meta.checkpoint={save:prog.checkpoint.save.addr,load:prog.checkpoint.load.addr};
@@ -503,15 +507,18 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
 }
 function codeSize(b) { let p = 8; const u = () => { let r = 0, s = 0, x; do { x = b[p++]; r |= (x & 127) << s; s += 7; } while (x & 128); return r >>> 0; }; while (p < b.length) { const id = b[p++], n = u(); if (id === 10) return n; p += n; } return 0; }
 
+function canPage(m){return !m.grids&&m.lods.length>1&&m.lods[0][1]>=768;}
+
 // Keep coarse indices, their vertices and all of their morph targets in
 // the base module. Each fine page is independently lossless and relocatable.
 function detailPages(meta,vertices,indices,parents,mask,wire) {
   const Index=meta.indexFormat==='uint16'?Uint16Array:Uint32Array;
   const idx=new Index(indices.buffer), parent=new Uint32Array(parents.buffer);
   const keep=new Uint8Array(meta.vertices), parts=[];
+  const optional=new Set(meta.rayResidency);
   for(const [id,m] of meta.meshes.entries()) {
+    if(!canPage(m) || (m.ray&&!optional.has(id)))continue;
     const [start,n]=m.lods[0];
-    if(m.grids || m.ray || m.lods.length<2 || n<768)continue;
     for(const [a,len] of m.lods.slice(1))for(let j=a;j<a+len;j++){
       let v=m.base+idx[j];
       while(!keep[v]) {
