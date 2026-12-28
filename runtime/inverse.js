@@ -10,24 +10,37 @@ export function liveCompute(create,build){
       const words=inputs.flatMap(({addr,indices})=>indices.flatMap((slot,j)=>slot===null?[]:[[slot,(addr>>2)+j]]));
       const consumers=plan.jobs.filter(j=>j.inverse?.table===name);
       const rates=new Set(consumers.map(j=>j.rate==='manual'?'manual/'+j.name:j.rate));
-      let last=null;
-      function update(rate,write){
-        if(!rates.has(rate)||last&&words.every(([slot,index])=>Object.is(last[slot],state[index])))return;
+      let last=null,ready=null;
+      const current=key=>key&&words.every(([slot,index])=>Object.is(key[slot],state[index]));
+      function collect(){
         for(const [slot,index] of words){
           const x=state[index];
           if(!Number.isFinite(x))throw RangeError('Non-finite inverse parameter');
           args[slot]=x;
         }
+      }
+      // Preparation may finish after input, seek, recovery or manual
+      // stepping. Recheck the actual consumer values before every write.
+      async function prepare(){
+        if(!rates.has('frame')||current(last)||current(ready?.key))return;
+        collect();
+        const key=args.slice(),atlas=await build.parallel(i,key,domain,config);
+        if(current(key))ready={key,atlas};
+      }
+      function update(rate,write){
+        if(!rates.has(rate)||current(last))return;
+        collect();
         // Never publish or cache a partially built or invalid table.
-        const atlas=build(i,args,domain,config);
+        const atlas=current(ready?.key)?ready.atlas:build(i,args,domain,config);
+        ready=null;
         if(atlas.length>buffer.capacity*4)throw RangeError('Inverse table exceeds allocation');
         write(buffer,atlas);
         last=args.slice();
       }
-      return update;
+      return {update,prepare};
     });
     let builds=0;
-    for(const table of tables)table('start',(b,atlas)=>{
+    for(const table of tables)table.update('start',(b,atlas)=>{
       state.set(atlas,b.addr/4);builds++;
     });
     const g=await create(device,plan,cpu,observe,clockFree);
@@ -45,9 +58,14 @@ export function liveCompute(create,build){
     }
     const wrap=(rate,submit)=>(...args)=>{
       const key=rate==='manual'?'manual/'+args[0]:rate;
-      for(const table of tables)table(key,upload);
+      for(const table of tables)table.update(key,upload);
       return submit(...args);
     };
-    return {...g,tick:wrap('tick',g.tick),frame:wrap('frame',g.frame),run:wrap('manual',g.run)};
+    if(build.stats)g.stats.mapPool=build.stats;
+    async function prepareFrame(){
+      if(build.parallel)for(const table of tables)await table.prepare();
+    }
+    function destroy(){build.close?.();g.destroy();}
+    return {...g,prepareFrame,destroy,tick:wrap('tick',g.tick),frame:wrap('frame',g.frame),run:wrap('manual',g.run)};
   };
 }

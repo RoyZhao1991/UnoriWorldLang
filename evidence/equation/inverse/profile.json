@@ -9,33 +9,33 @@
   "samplingUs": 500,
   "runs": [
     {
-      "interval": 503,
-      "fit": 553,
-      "table": 103,
-      "gc": 29,
-      "other": 2
-    },
-    {
-      "interval": 459,
-      "fit": 557,
-      "table": 104,
-      "gc": 30,
+      "interval": 521,
+      "fit": 516,
+      "table": 63,
+      "gc": 28,
       "other": 1
     },
     {
-      "interval": 444,
-      "fit": 594,
-      "table": 106,
-      "gc": 31,
+      "interval": 451,
+      "fit": 507,
+      "table": 47,
+      "gc": 19,
+      "other": 1
+    },
+    {
+      "interval": 471,
+      "fit": 482,
+      "table": 42,
+      "gc": 19,
       "other": 1
     }
   ],
-  "n": 3517,
+  "n": 3169,
   "percent": {
-    "interval": 39.98,
-    "fit": 48.45,
-    "table": 8.9,
-    "gc": 2.56,
-    "other": 0.11
+    "interval": 45.53,
+    "fit": 47.49,
+    "table": 4.8,
+    "gc": 2.08,
+    "other": 0.09
   }
 }

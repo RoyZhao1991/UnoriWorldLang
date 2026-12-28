@@ -27,10 +27,10 @@ export async function start(make,spec,createCompute,build,check){
     }
     return sha(a);
   }
-  function rebuild(i){
+  async function rebuild(i){
     const {parameters,domain,config}=frames[i],args=values.slice();
     for(let j=0;j<slots.length;j++)args[slots[j]]=parameters[j];
-    const raw=build(0,args,domain,config);
+    const raw=await build.parallel(0,args,domain,config);
     if(!(raw instanceof Float32Array)||!raw.length||raw.length>padded.length)throw Error('Invalid chart data');
     padded.set(raw);padded.fill(0,raw.length);
     return raw;
@@ -38,12 +38,12 @@ export async function start(make,spec,createCompute,build,check){
   function run(i){
     app.upload(0,padded);app.upload(1,targets[i]);app.dispatch();
   }
-  rebuild(0);run(0);await wait();
+  await rebuild(0);run(0);await wait();
   const first=performance.now()-begin;
   const warm=performance.now();
-  for(let i=1;i<frames.length;i++){rebuild(i);run(i);await wait();}
+  for(let i=1;i<frames.length;i++){await rebuild(i);run(i);await wait();}
   const warmup=performance.now()-warm;
-  window.live={rebuild,run,read,wait,errors};
+  window.live={pool:build.stats,rebuild,run,read,wait,errors};
   const trace={};
   if(check){
     trace.allocations=orbitBytes();
@@ -51,7 +51,11 @@ export async function start(make,spec,createCompute,build,check){
     for(const [i,{t}] of frames.entries()){
       const p=GPUComputePassEncoder.prototype,q=GPUQueue.prototype;
       const dispatch=p.dispatchWorkgroups,write=q.writeBuffer;
-      const dispatches=[],writes=[],raw=rebuild(i);
+      const dispatches=[],writes=[],raw=await rebuild(i);
+      // Compare each byte to the synchronous browser builder before accepting it.
+      const {domain,config,parameters}=frames[i],args=values.slice();
+      for(let j=0;j<slots.length;j++)args[slots[j]]=parameters[j];
+      if(await sha(raw)!==await sha(build(0,args,domain,config)))throw Error('Partition changed atlas');
       p.dispatchWorkgroups=function(x,y=1,z=1){
         dispatches.push([x,y,z]);return dispatch.call(this,x,y,z);
       };
@@ -75,5 +79,5 @@ export async function start(make,spec,createCompute,build,check){
       }
     }
   }
-  return {trace,errors,first,warmup,version:app.version,device:{vendor,architecture,isFallbackAdapter,agent:navigator.userAgent}};
+  return {trace,errors,first,warmup,pool:build.stats,cores:navigator.hardwareConcurrency,version:app.version,device:{vendor,architecture,isFallbackAdapter,agent:navigator.userAgent}};
 }

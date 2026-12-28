@@ -35,12 +35,15 @@ sequence.push({key:'Space'},{key:'KeyC'},{pointer:[1,.3,.21]},{pointer:[0,.46,.2
 sequence.find(e=>e.t===63).near=[8194];
 sequence.find(e=>e.t===111).near=[360295,362856];
 const header={w,h,sequence,page:digest(page),wasm:digest(c.wasm),
-  program:digest(readFileSync(entry)),law:digest(readFileSync(join(ROOT,'tests/equation/law.wl'))),
+  program:digest(readFileSync(entry)),optical:digest(readFileSync(join(ROOT,'tests/equation/cobalt.wl'))),
+  law:digest(readFileSync(join(ROOT,'tests/equation/law.wl'))),
   render:digest(observe.toString()),probe:digest(sample.toString())};
 
 async function sample(steps,w,h,at){
   const g=wl.world.compute,before=g.stats.dispatches;
-  if(wl.step(steps)||!wl.frame(0))throw Error('Frame error');
+  if(wl.step(steps))throw Error('Unexpected asynchronous step');
+  await g.prepareFrame();
+  if(!wl.frame(0))throw Error('Frame error');
   const image=await readOrbit(wl.renderer.device,w,h);
   const hash=async arr=>new Uint8Array(await crypto.subtle.digest('SHA-256',arr)).toHex();
   const band=await g.read('light'),field=await g.read('field');
@@ -93,6 +96,7 @@ async function measure(){
         delete f.band.raw;frames.push(f);
         if(preview&&e.t===111)await p.shot(resolve(preview));
       }
+      setup.pool=await p.ev('wl.world.compute.stats.mapPool');
       assert.deepEqual(p.errors(),[]);
       return {header,setup,frames,utc:new Date().toISOString()};
     }finally{await p.close();}
@@ -103,6 +107,9 @@ const data=mode==='--measure'?await measure():JSON.parse(readFileSync(file));
 const {frames,setup}=data;
 assert.deepEqual(data.header,header);
 assert.equal(setup.adapter.fallback,false);
+assert.ok(setup.pool.workers>=2&&setup.pool.unavailable===0);
+assert.equal(setup.pool.builds,frames.at(-1).builds-1);
+assert.equal(setup.pool.ranges,setup.pool.builds*setup.pool.workers);
 assert.equal(frames.length,sequence.length);
 const result={poses:0,pixels:0,multi:0,checked:0,worst:0,near:[]};
 for(const [i,f] of frames.entries()){

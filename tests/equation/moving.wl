@@ -1,6 +1,6 @@
 // Both fields use the same moving light and the same moving interface.
 // The upper grid is the original 1920 × 201 receiver in world coordinates.
-use law from "./law.wl"
+use optical from "./cobalt.wl"
 program "折光时序   /   CAUSTICS" {tick_rate:60hz,aspect:1.7777778}
 universe {adaptive:false}
 cinema {curve:"reinhard"}
@@ -8,14 +8,6 @@ const N:i32=1920*201
 const M:i32=1280*336
 const STRIDE:i32=7
 const PITCH:f32=0.0012970069452297056
-fn beamAt(t:f32)->vec2{
-  let angle=0.033*sin(0.52*t)
-  return -0.6*vec2(cos(angle),sin(angle))
-}
-@equation fn project(q:vec2,t:f32)->vec2{
-  let light=beamAt(t)
-  return law.refract(q,vec2(0.0),light,t)+5.0*light+vec2(3.6,0.6)
-}
 state scan:vec4=vec4(0.12,0.539,4.5,0.0)
 state live:bool=true
 state held:bool=false
@@ -38,45 +30,29 @@ compute plane(i) start -> points {
   let lo=q*4.937458602779013e-9
   return vec4(hi,lo)
 }
-compute glass frame -> paths = inverse(project,points,
+compute glass frame -> paths = inverse(optical.project,points,
   [-1.92,0.72,-0.29,0.29],[330,73],phase)
 compute window(i) frame -> pixels {
   let l=lens[0]
   let d=vec2(f32(i%1280)-639.5,167.5-f32(i/1280))
   return l.xy+(PITCH/l.z)*d
 }
-compute focus frame -> branches = inverse(project,pixels,
+compute focus frame -> branches = inverse(optical.project,pixels,
   [-1.92,0.72,-0.29,0.29],[330,73],phase)
 
-fn transmission(n:f32,a:f32,b:f32)->f32{
-  let s=(a-n*b)/(a+n*b)
-  let p=(n*a-b)/(n*a+b)
-  return 1.0-0.5*(s*s+p*p)
-}
-fn power(q:vec2,r:vec4)->vec3{
-  let inside=vec3(beamAt(timeValue[0])/1.5,sqrt(0.84))
-  let outgoing=normalize(vec3(q-r.xy-vec2(3.6,0.6),4.0))
-  let n=normalize(1.5*inside-outgoing)
-  let pass=transmission(1.5,0.8,inside.z)*transmission(1.0/1.5,dot(n,inside),dot(n,outgoing))
-  let eye=normalize(vec3(q,13.996))
-  let e=0.8*(1.0+dot(eye,outgoing))-0.5
-  let diffuse=(1.0+e*pow(1.0-eye.z,5.0))*(1.0+e*pow(1.0-outgoing.z,5.0))
-  let energy=0.82*1.65*0.8*diffuse*pass/abs(r.z)
-  return energy*exp(-vec3(0.62,0.23,0.035)*(2.0/inside.z))
-}
 compute overview(i) frame -> light{
   let p=points[i]
   let head=paths[i*STRIDE]
   if head.y>0.0 || head.x<1.0{return vec4(6.0,0.0,4.0,-1.0)}
   var sum=vec3(0.0)
-  for j in 0..i32(head.x){sum+=power(p.xy+p.zw,paths[i*STRIDE+1+j])}
+  for j in 0..i32(head.x){sum+=optical.power(p.xy+p.zw,paths[i*STRIDE+1+j],timeValue[0])}
   return vec4(sum,head.x)
 }
 compute closeup(i) frame -> field{
   let head=branches[i*STRIDE]
   if head.y>0.0 || head.x<1.0{return vec4(6.0,0.0,4.0,-1.0)}
   var sum=vec3(0.0)
-  for j in 0..i32(head.x){sum+=power(pixels[i],branches[i*STRIDE+1+j])}
+  for j in 0..i32(head.x){sum+=optical.power(pixels[i],branches[i*STRIDE+1+j],timeValue[0])}
   return vec4(sum,head.x)
 }
 fn show(p:vec4)->vec3{

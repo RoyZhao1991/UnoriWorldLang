@@ -21,11 +21,17 @@ export function browserBuilder(sources){
   const bounds=linked('./equation-bounds.mjs',{});
   const isolation=linked('./equation-isolation.mjs',{'./equation-bounds.mjs':'ops'});
   const index=linked('./equation-index.mjs',{});
-  const atlas=linked('./equation-atlas.mjs',{'./equation-index.mjs':'pack','./equation-isolation.mjs':'isolation'});
-  return ['(()=>{','const ops='+bounds+';','const isolation='+isolation+';','const pack='+index+';',
-    'const {fitMap}='+atlas+';','const bind=['+sources.join(',')+'];',
-    'return (i,values,domain,config)=>fitMap(bind[i](ops,values),domain,config,false).atlas;',
-    '})()'].join('\n');
+  const transform=linked('./equation-transform.mjs',{});
+  const atlas=linked('./equation-atlas.mjs',{'./equation-index.mjs':'pack','./equation-isolation.mjs':'isolation',
+    './equation-transform.mjs':'transform'});
+  const pool=linked('../runtime/inverse-pool.js',{});
+  return [pool+'.mapBuilder(function kernel(){','const ops='+bounds+';','const isolation='+isolation+';',
+    'const pack='+index+';','const transform='+transform+';',
+    'const {fitMap,fitRange,joinRanges}='+atlas+';','const bind=['+sources.join(',')+'];',
+    'return {whole:(i,values,domain,config)=>fitMap(bind[i](ops,values),domain,config,false).atlas,',
+    'piece:(i,values,domain,config,first,end)=>fitRange(bind[i](ops,values),domain,config,first,end),',
+    'join:(parts,config)=>joinRanges(parts,config).atlas};',
+    '})'].join('\n');
 }
 
 export function liveWorld(sources){
@@ -34,5 +40,5 @@ export function liveWorld(sources){
   const adapter=linked('../runtime/inverse.js',{});
   const world=linked('../runtime/world.js',{});
   return 'const {mountWorld,worldBudget}=((createCompute)=>'+world+')('+
-    adapter+'.liveCompute(createCompute,'+browserBuilder(sources)+'));';
+    '(...args)=>'+adapter+'.liveCompute(createCompute,'+browserBuilder(sources)+')(...args));';
 }

@@ -428,7 +428,14 @@ async function loop(now) {
       if(stopped)break;
     }
   }
-  if (needsSize || density !== devicePixelRatio) size();
+  /*liveframe:start*/if(!stopped&&world?.api.compute?.prepareFrame&&!world.api.paused&&R.alive){
+    const owner=world,before=performance.now();
+    try{await owner.api.compute.prepareFrame();}
+    catch(e){if(owner===world)guard(()=>{throw e;});}
+    wait+=performance.now()-before;
+    if(!running||request!==current)return;
+  }
+  /*liveframe:end*/if (needsSize || density !== devicePixelRatio) size();
   if (!stopped && (vectorOnly || R.alive)) {
     const drawn = frame(acc / prog.meta.tick);
     if (world?world.report(Math.max(0,performance.now()-t-wait),dt*1000,wait):quality?.update(dt * 1000, R.gpuTimes.at(-1), drawn)) needsSize = true;

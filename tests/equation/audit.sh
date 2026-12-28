@@ -17,6 +17,10 @@ check tests/equation/isolation/run.mjs --audit
 check tests/equation/inverse-band.mjs --audit
 # Runs the frame and compute audits before deriving external ratios.
 check tests/equation/industry.mjs
+check tests/triptych-frame/counterexamples.mjs
+check tests/triptych-frame/receiver.mjs --audit
+check tests/triptych-frame/energy.mjs --audit
+check --test tests/equation-refine.test.mjs tests/equation-pool.test.mjs tests/equation-transform.test.mjs
 check tests/equation/receiver.mjs --audit
 check tests/equation/moving.mjs --audit
 echo 'Evidence checks passed.'

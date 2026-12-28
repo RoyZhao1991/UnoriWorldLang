@@ -4,6 +4,7 @@ import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import assert from 'node:assert/strict';
+import {summarize} from '../triptych-frame/report.mjs';
 import {ROOT} from '../util.mjs';
 
 const read=name=>JSON.parse(readFileSync(join(ROOT,'evidence/equation',name+'.json')));
@@ -22,6 +23,14 @@ for(const r of records){
 }
 const rebuilt=read('inverse/live-peers');
 for(const row of [...rebuilt.checks,...rebuilt.rows])assert.deepEqual(row.device,device);
+const triptych=summarize();
+const verifiedFrames=run('triptych-frame/run.mjs','--audit').split('\n').map(line=>JSON.parse(line));
+for(const row of triptych){
+  const w=row.size[0],setup=read('../triptych-frame/quality-'+w).setup;
+  assert.equal(verifiedFrames.find(f=>f.w===w).contract,row.contract);
+  assert.equal(setup.agent,device.agent);assert.equal(setup.adapter.vendor,device.vendor);
+  assert.equal(setup.adapter.architecture,device.architecture);
+}
 const comparisons=[];
 function add(scope,workload,peer,world,base,unit,protocol){
   assert.ok(['babylon','three'].includes(peer));
@@ -84,17 +93,18 @@ for(const {w,world,three} of orbitThree){
 }
 for(const [workload,metrics,record] of [['field',field,records[0]],['inverse',inverse.metrics,records[1]],['inverse with rebuild',live.result,rebuilt]]){
   const {settings,orders}=record.header;
-  const protocol={utc:record.utc,settings,orders,includesRebuild:record===rebuilt};
+  const protocol={utc:record.utc,settings,orders,includesRebuild:record===rebuilt,...(record===rebuilt?{workers:metrics.world.workers,hostTransferBytes:metrics.world.hostTransferBytes}:{})};
   const kernel=({millionsPerSecond,millionTargetsPerSecond,latencyUs:v,buildUs,visits,startupMs,liveBytes,peakBytes,submitUs})=>({
     roundRates:visits,startupMedianMs:startupMs.median,liveBytes,peakBytes,submitMedianMs:submitUs.median/1000,
     rate:millionsPerSecond??millionTargetsPerSecond,delayMs:[v.median,v.p95,v.p99].map(x=>x/1000),
-    waits:v.n,...(buildUs?{buildMedianMs:buildUs.median/1000}:{})});
+    waits:v.n,...(buildUs?{buildMedianMs:buildUs.median/1000,buildP95Ms:buildUs.p95/1000,buildP99Ms:buildUs.p99/1000}:{})});
   for(const peer of ['babylon','three'])add('compute',workload,peer,kernel(metrics.world),kernel(metrics[peer]),'million targets/s',protocol);
 }
-console.log(JSON.stringify({device,versions:records[0].header.versions,comparisons,
+console.log(JSON.stringify({device,versions:records[0].header.versions,comparisons,triptych,
   prebuiltInverseExcludedSetupMs:inverse.buildMsExcluded,liveCaution:live.caution,
   missing:['inverse optics vs Babylon.js & Three.js full frame'],
-  notes:['Compare only paired engines at fixed resolution and work. A round win count is descriptive.',
+  notes:['Triptych guided frames and the mathematical Cobalt-only receiver differ in scope. Neither is an external frame measurement.',
+    'Compare only paired engines at fixed resolution and work. A round win count is descriptive.',
     'Frame startup includes navigation and warmup. Scripts and packing differ. Compute startup uses the adapter start.',
     'Explicit GPU allocations only. No JS heap, driver or total device memory measurement.',
     'Same inverse shader and common table builder. Does not compare inverse solving to tracing.'],

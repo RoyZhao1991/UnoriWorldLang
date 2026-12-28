@@ -66,6 +66,7 @@ export function webPage({ wasm, meta, streaming, notices, report, inverseProgram
     if (!modules.includes(name)) throw new Error('Unknown runtime import ' + name);
     return '';
   });
+  src=runtimeSection(src,'liveframe',!!meta.compute?.live);
   const scripts = modules.filter(n => (n!=='ports.js'||meta.ports||meta.presentation) && (!vectorOnly||n!=='render.js')).map(runtime);
   if (!vectorOnly) {
     scripts[scripts.length-1]=scripts.at(-1).replace("import {openDevice} from './device.js';",'');

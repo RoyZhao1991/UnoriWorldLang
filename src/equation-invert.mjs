@@ -1,9 +1,11 @@
 // Command-line batch adapter for bounded inversion of a checked .wl equation.
-// Never replace, append, merge or Newton-correct a GPU candidate on the CPU.
+// Keep whole device batches. A retry constructs new domain charts from
+// interval bounds, never per-root seeds or CPU corrections.
 import {equationModel} from './equation-model.mjs';
 import {compileMap} from './equation-isolation.mjs';
 import {mul,sub} from './equation-bounds.mjs';
 import {packTargets,patchMap} from './equation-patches.mjs';
+import {refineWindows} from './equation-refine.mjs';
 import {dispatchMap} from './equation-gpu.mjs';
 
 const limits={residual:1e-6,relativeDeterminant:.01};
@@ -79,11 +81,11 @@ export function prepareInversion(file,args){
   const model=equationModel(file,equation,parameters),[nx,ny]=grid;
   const patches=patchMap(model,domain,{nx,ny});
   const plan=patches.plan(targets.length,capacity);
+  let map,error;
   function decode(words){
     if(!(words instanceof Float32Array)||words.length!==targets.length*4*(capacity+1))
       throw RangeError('Invalid GPU response size');
-    let map,error;
-    if(verify){
+    if(verify&&!map&&!error){
       try{map=compileMap({...model,domain},{nx,ny,bins:32});}
       catch(e){if(!(e instanceof RangeError))throw e;error=e.message;}
     }
@@ -109,11 +111,71 @@ export function prepareInversion(file,args){
     return {status,equation,domain,parameters,grid,capacity,charts:patches.stats,overflow,
       verification:verify?{model:'binary64',limits}:null,results};
   }
-  return {plan,atlas:patches.atlas,targets:packTargets(targets.flat()),decode};
+  async function retry(output,dispatch){
+    if(!verify||!map||output.status!=='unresolved')return output;
+    // Bound total work even for large CLI batches. Skipped or failed
+    // refinements always retain the original unresolved row.
+    const odd=n=>n%2||n===1024?n:n+1;
+    const config={nx:odd(nx),ny:odd(ny)};
+    if(config.nx*config.ny>65536){config.nx=nx;config.ny=ny;}
+    let remaining=8,boxes=131072;
+    for(const [i,original] of output.results.entries()){
+      const v=original.verification;
+      if(v.ok||original.error||original.overflow||v.isolated>capacity||
+         !v.reasons.some(r=>['missing','count','duplicate','unconfirmed','determinant','residual'].includes(r)))continue;
+      if(!remaining||boxes<nx*ny)break;
+      const {target}=original;
+      const budget=Math.min(boxes,nx*ny+4096);
+      boxes-=budget;
+      const record={grid:[config.nx,config.ny],runs:[],accepted:false};
+      try{
+        const selection=refineWindows(model,domain,target,{nx,ny},{maxBoxes:budget,maxWindows:remaining,tolerance:limits.residual});
+        boxes+=budget-selection.boxes;
+        record.selection=selection;
+        original.refinement=record;
+        if(selection.status!=='bounded'||!selection.windows.length)continue;
+        const row={target,roots:[],attempts:0,critical:0,overflow:0};
+        let complete=true;
+        for(const local of selection.windows){
+          const start=performance.now();
+          const patch=patchMap(model,local,config);
+          const buildMs=performance.now()-start;
+          const {words,info}=await dispatch(patch.plan(1,capacity),patch.atlas,packTargets(target));
+          remaining--;
+          const part=patch.read(words,0,capacity);
+          record.runs.push({domain:local,charts:patch.stats,buildMs,totalMs:performance.now()-start,device:info,...part});
+          if(![part.overflow,part.attempts,part.critical].every(n=>Number.isSafeInteger(n)&&n>=0)||
+             part.overflow||part.roots.some(r=>![r.u,r.v,r.jacobian].every(Number.isFinite))||
+             part.roots.length+row.roots.length>capacity){complete=false;break;}
+          row.attempts+=part.attempts;
+          row.critical+=part.critical;
+          row.roots.push(...part.roots);
+        }
+        if(!complete)continue;
+        row.verification=check(model,map,row);
+        record.verification=row.verification;
+        if(row.verification.ok){
+          record.accepted=true;
+          delete original.refinement;
+          output.results[i]={...row,original,refinement:record};
+        }
+      }catch(e){
+        if(!(e instanceof RangeError))throw e;
+        original.refinement={...record,error:e.message};
+      }
+    }
+    if(output.results.every(r=>r.verification.ok))output.status='verified';
+    return output;
+  }
+  return {plan,atlas:patches.atlas,targets:packTargets(targets.flat()),decode,retry};
 }
 
 export async function invert(file,args){
-  const {plan,atlas,targets,decode}=prepareInversion(file,args);
+  const start=performance.now();
+  const {plan,atlas,targets,decode,retry}=prepareInversion(file,args);
+  const setupMs=performance.now()-start;
   const {info,words}=await dispatchMap(plan,atlas,targets);
-  return {backend:'webgpu',device:info,...decode(words)};
+  const initialMs=performance.now()-start;
+  const output=await retry(decode(words),dispatchMap);
+  return {backend:'webgpu',device:info,...output,cost:{setupMs,initialMs,totalMs:performance.now()-start}};
 }

@@ -16,7 +16,7 @@ async function sample(settings,reverse){
       let build=0;
       for(let k=0;k<width;k++){
         const i=(start+j+k)%states;
-        const a=performance.now();rebuild(i);build+=performance.now()-a;
+        const a=performance.now();await rebuild(i);build+=performance.now()-a;
         run(i);
       }
       const submit=performance.now()-t;
@@ -26,10 +26,10 @@ async function sample(settings,reverse){
     }
     blocks.push({width,start,samples,after:await read()});
   }
-  return {before,blocks,errors};
+  return {before,blocks,errors,pool:window.live.pool};
 }
 
-export const settings={states:3,rounds:2,batch:3};
+export const settings={states:3,rounds:6,batch:3};
 export async function measure(fixture,verified){
   const {base}=fixture,checks=[],rows=[];
   // Reconfirm the archived full-output hashes and uploads immediately
@@ -54,6 +54,12 @@ function validateVisit(fixture,verified,r,i){
   const {states,batch,rounds}=settings,outputs=verified.trace.frames.map(row=>row.output);
   consistent(fixture,r,verified.device);
   assert.deepEqual(r.trace,{});
+  assert.equal(r.cores,verified.cores);
+  assert.equal(r.pool.workers,verified.pool.workers);
+  assert.equal(r.pool.transferred*verified.pool.builds,verified.pool.transferred*r.pool.builds);
+  assert.equal(r.pool.builds,states*(1+2*rounds));
+  assert.equal(r.pool.ranges,r.pool.workers*r.pool.builds);
+  assert.equal(r.pool.unavailable,0);
   assert.equal(r.before,outputs.at(-1));
   assert.deepEqual(r.blocks.map(b=>b.width),i%2?[batch,1]:[1,batch]);
   for(const [j,b] of r.blocks.entries()){
@@ -92,8 +98,9 @@ export function auditTiming(fixture,verified,data){
       submitUs:stats(single.map(r=>r[1])),batchUs:stats(samples(batch).map(r=>r[2])),
       startupMs:stats(list.map(r=>r.first)),warmupMs:stats(list.map(r=>r.warmup)),
       navigationThroughWarmupMs:stats(list.map(r=>r.navigation)),
+      workers:verified.pool.workers,hostTransferBytes:verified.pool.transferred/verified.pool.builds,
       liveBytes:trace.allocations.liveBytes,peakBytes:trace.allocations.peakBytes,
       uploadPerFrame:trace.frames[0].uploads.reduce((n,w)=>n+w.bytes,0)};
   }
-  return {result,caution:'Short run. P99 is the observed maximum. Each batch contains three independent full rebuilds. Only the solver workload is measured.'};
+  return {result,caution:'108 single waits per engine. Single P99 is the second largest sample. Batch P99 is the maximum. Each batch contains three independent full rebuilds. Only the solver workload is measured.'};
 }

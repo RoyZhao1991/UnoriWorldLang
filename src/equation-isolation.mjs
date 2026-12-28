@@ -70,15 +70,19 @@ function project(t,p){
 // the integral of DF along any chord belongs to the same interval matrix.
 // K(H) strictly inside H then proves existence by the fixed point theorem.
 // K(T) disjoint from T excludes a root in the owner, even for singular H.
-function eachTile({domain:D,image},{nx,ny,overlap=.22,bins=128},visit,needOuter){
+function eachTile({domain:D,image},{nx,ny,overlap=.22,bins=128},visit,needOuter,first=0,end=nx*ny){
   if(!Array.isArray(D)||D.length!==4||!D.every(Number.isFinite)||D[0]>=D[1]||D[2]>=D[3]||
      ![nx,ny,bins].every(n=>Number.isInteger(n)&&n>=1&&n<=1024)||nx*ny>262144||
+     !Number.isInteger(first)||!Number.isInteger(end)||first<0||first>=end||end>nx*ny||
      !Number.isFinite(overlap)||overlap<0||overlap>1)throw RangeError('Invalid isolation domain or partition');
   const stats={boxes:0,points:0,regular:0,links:0,nx,ny};
   const read=b=>{stats[width(b)?'boxes':'points']++;return image(b);};
   const u=i=>i===nx?D[1]:D[0]+(D[1]-D[0])*i/nx;
   const v=i=>i===ny?D[3]:D[2]+(D[3]-D[2])*i/ny;
-  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+  // Partition by the global owner ID. In particular, a worker must never
+  // clip a halo to its assigned rows or interpolate against a smaller domain.
+  for(let index=first;index<end;index++){
+    const i=index%nx,j=Math.floor(index/nx);
     const t=tile([u(i),u(i+1),v(j),v(j+1)],D,read,overlap,needOuter);
     visit(t);stats.regular+=+!!t.orientation;
   }
@@ -87,9 +91,9 @@ function eachTile({domain:D,image},{nx,ny,overlap=.22,bins=128},visit,needOuter)
 
 // Device maps build their own outward-rounded index. Emit one owner at
 // a time and discard it, without also building the host query grid.
-export function streamTiles(model,partition,visit){
+export function streamTiles(model,partition,visit,first,end){
   const stats=eachTile(model,partition,({T,view,orientation,C,inner,center})=>
-    visit(T,view,orientation,C,inner,center),false);
+    visit(T,view,orientation,C,inner,center),false,first,end);
   return {stats};
 }
 export function compileMap({domain:D,image},{nx,ny,overlap=.22,bins=128}){

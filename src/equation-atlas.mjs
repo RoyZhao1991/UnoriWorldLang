@@ -1,3 +1,4 @@
+import {tensor} from './equation-transform.mjs';
 import {packIndex} from './equation-index.mjs';
 // Shared forward charts for batched inversion of a smooth two-dimensional
 // @equation. Only F, the domain and the resolution enter this construction.
@@ -17,16 +18,6 @@ function polynomial(i){
   return p;
 }
 const basis=nodes.map((_,i)=>polynomial(i));
-function transform(src,dst){
-  dst.fill(0);
-  for(let j=0;j<width;j++)for(let i=0;i<width;i++){
-    const s=2*(j*width+i),a=src[s],b=src[s+1],weights=basis[i];
-    for(let k=0;k<width;k++){
-      const d=2*(k*width+j),w=weights[k];
-      dst[d]+=a*w;dst[d+1]+=b*w;
-    }
-  }
-}
 function check(v){
   if(!Number.isFinite(fround(v)))throw new RangeError('Map exceeds finite f32 range');
 }
@@ -41,7 +32,8 @@ export function packTargets(xy){
   for(let i=0;i<xy.length;i+=2)split(t,2*i,xy[i],xy[i+1]);
   return t;
 }
-export function fitMap(model,domain,{nx=16,ny=16,bins=32,budget=Infinity}={},retain=true){
+function capacity({nx,ny,bins,budget=Infinity}){
+  if(![nx,ny,bins].every(v=>Number.isInteger(v)&&v>=1&&v<=1024))throw RangeError('Invalid chart dimensions');
   if(nx*ny>65536)throw RangeError('Too many local charts');
   // Reject an oversized plan before fitting or allocating its charts.
   const fixed=16*(1+bins*bins+nx*ny*records);
@@ -49,12 +41,22 @@ export function fitMap(model,domain,{nx=16,ny=16,bins=32,budget=Infinity}={},ret
     if(fixed+16*Math.ceil(links/4)>budget)throw RangeError('inverse tables exceed the GPU storage budget');
   };
   checkSize(nx*ny);
+  return checkSize;
+}
+
+// The single-thread and parallel paths use identical model evaluation,
+// rounding and packing. Only complete, ordered ranges can be published.
+export function fitRange(model,domain,config,first,end,retain=false){
+  const {nx,ny,bins}=config;
+  capacity(config);
+  if(!Number.isInteger(first)||!Number.isInteger(end)||first<0||end>nx*ny||end<=first)
+    throw RangeError('Invalid chart range');
   const sample=model.sampler();
   const coeff=new Float64Array(2*width*width),temp=coeff.slice();
-  const block=new Float32Array(nx*ny*records*4);
-  const owners=retain?new Float64Array(nx*ny*4):null;
+  const block=new Float32Array((end-first)*records*4);
+  const owners=retain?new Float64Array((end-first)*4):null;
   let lo=Infinity,low=Infinity,hi=-Infinity,high=-Infinity,id=0;
-  const grid=streamTiles({...model,domain},{nx,ny,bins,overlap:1/1024},fitTile);
+  const grid=streamTiles({...model,domain},{nx,ny,bins,overlap:1/1024},fitTile,first,end);
   function fitTile([a,b,c,d],view,sign,C,inner,center){
     const x=(a+b)*.5,y=(c+d)*.5,h=(b-a)*.5,k=(d-c)*.5;
     if(!(fround(h)>0&&fround(k)>0))throw RangeError('Degenerate chart');
@@ -66,7 +68,7 @@ export function fitMap(model,domain,{nx=16,ny=16,bins=32,budget=Infinity}={},ret
     const u=coeff[width*width-1],v=coeff[width*width];
     split(block,base+4,u,v);
     for(let i=0;i<coeff.length;i+=2){coeff[i]-=u;coeff[i+1]-=v;}
-    transform(coeff,temp);transform(temp,coeff);
+    tensor(coeff,temp,basis);
     let curvature=0;
     for(let i=2;i<coeff.length;i+=2){
       const n=(i>>1)%width+Math.floor((i>>1)/width);
@@ -96,11 +98,34 @@ export function fitMap(model,domain,{nx=16,ny=16,bins=32,budget=Infinity}={},ret
     lo=min(lo,block[base]);hi=max(hi,block[base+1]);
     low=min(low,block[base+2]);high=max(high,block[base+3]);
   }
-  if(!block.every(Number.isFinite))throw RangeError('Non-finite polynomial');
+  for(let i=0;i<block.length;i++)if(!Number.isFinite(block[i]))throw RangeError('Non-finite polynomial');
+  return {first,end,lo,low,hi,high,regular:grid.stats.regular,block,owners};
+}
+
+export function joinRanges(parts,config){
+  const {nx,ny,bins}=config,checkSize=capacity(config);
+  const single=parts.length===1;
+  const block=single?parts[0].block:new Float32Array(nx*ny*records*4);
+  const owners=single?parts[0].owners:null;
+  let lo=Infinity,low=Infinity,hi=-Infinity,high=-Infinity,id=0,regular=0;
+  for(const part of parts){
+    if(!(part.block instanceof Float32Array)||!Number.isInteger(part.end)||
+       part.first!==id||part.end<=id||part.end>nx*ny||part.block.length!==(part.end-id)*records*4)
+      throw RangeError('Disordered chart ranges');
+    lo=min(lo,part.lo);low=min(low,part.low);hi=max(hi,part.hi);high=max(high,part.high);
+    if(!single)block.set(part.block,id*records*4);
+    regular+=part.regular;id=part.end;
+  }
+  if(id!==nx*ny)throw RangeError('Incomplete chart ranges');
   const header=Float32Array.of(lo,low,bins/(hi-lo),bins/(high-low));
   if(!header.every(Number.isFinite)||!header[2]||!header[3])throw RangeError('Invalid output extent');
   const {atlas,links}=packIndex(block,id,records,bins,header,checkSize);
-  return {atlas,owners,stats:{tiles:id,regular:grid.stats.regular,links,bytes:atlas.byteLength,degree,records}};
+  return {atlas,owners,stats:{tiles:id,regular,links,bytes:atlas.byteLength,degree,records}};
+}
+
+export function fitMap(model,domain,{nx=16,ny=16,bins=32,budget=Infinity}={},retain=true){
+  const config={nx,ny,bins,budget};
+  return joinRanges([fitRange(model,domain,config,0,nx*ny,retain)],config);
 }
 
 export function mapCapacity(nx,ny,bins){

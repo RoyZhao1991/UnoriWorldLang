@@ -1,3 +1,4 @@
+import {reference} from './fixture.mjs';
 import assert from 'node:assert/strict';
 import {visit} from './runner.mjs';
 import {physics,auditPhysics} from './physics.mjs';
@@ -19,6 +20,16 @@ export function validate(fixture,checks){
   for(const c of checks){
     consistent(fixture,c,checks[0].device);
     assert.ok(c.trace.allocations.complete);
+    assert.equal(c.cores,checks[0].cores);
+    assert.deepEqual(c.pool,checks[0].pool);
+    assert.ok(c.pool.workers>=2&&c.pool.workers<c.cores);
+    assert.equal(c.pool.unavailable,0);
+    assert.equal(c.pool.builds,expected.length*2);
+    assert.equal(c.pool.ranges,c.pool.builds*c.pool.workers);
+    assert.equal(c.pool.transferred,2*fixture.spec.frames.reduce((total,{t})=>{
+      const {tiles,records}=reference(t).header.map;
+      return total+tiles*records*16;
+    },0));
     const bytes=base.output.count*32+base.inputs.reduce((sum,b)=>sum+b.count*16,0);
     assert.ok(c.trace.allocations.liveBytes>=bytes);
     assert.deepEqual(c.trace.frames,frames);

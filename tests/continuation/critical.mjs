@@ -71,7 +71,7 @@ function trace([x,y,z],[u,v]){
   return {delta:ray.slice(0,2).map(q=>mul(q,reach)),ray,d,n,t};
 }
 
-function isolate(initial,map){
+function isolate(initial,map,refine){
   let boxes=0;
   const roots=[];
   function visit(box,unique=false,depth=0){
@@ -100,6 +100,8 @@ function isolate(initial,map){
       unique ||= norm<.95&&K.every(([l,h],i)=>l>box[i][0]&&h<box[i][1]);
       if(unique&&width(box)<1e-8){
         const determinant=plus(times(J[0][0],J[1][1]),neg(times(J[0][1],J[1][0])));
+        if(refine&&span(determinant)>5e-5*abs(mid(determinant))&&width(next)<.9*width(box))
+          return visit(next,unique,depth+1);
         assert.ok(determinant[0]*determinant[1]>0);
         roots.push({box,determinant});
         return;
@@ -153,6 +155,15 @@ export function probe(x,y,w,t){
   assert.ok([x,y,w].every(Number.isInteger)&&x>=0&&x<w&&y>=0&&y<w*9/16);
   let seconds=0;
   for(let i=0;i<t;i++)seconds=Math.fround(seconds+Math.fround(1/60));
+  const result=probeAt(x,y,w,seconds,t);
+  assert.ok(result.rgbRange.every(q=>span(q)<1e-4*mid(q)));
+  return result;
+}
+// A reversed simulation can reach a neighboring f32 phase at the same
+// nominal tick. Use its exact represented value for the optical reference.
+export function probeAt(x,y,w,seconds,t=null){
+  assert.ok(Number.isFinite(seconds)&&seconds>=0&&seconds<=6.001);
+  assert.ok([x,y,w].every(Number.isInteger)&&x>=0&&x<w&&y>=0&&y<w*9/16);
   const [px,py]=target(x,y,w),screen=[guard(px),guard(py)];
   const [s,c]=trig(scale(.033,trig(scale(.52,num(seconds)))[0]));
   const L=[scale(-.6,c),scale(-.6,s),root(num(1.89))],phase=scale(1.4,num(seconds));
@@ -169,7 +180,7 @@ export function probe(x,y,w,t){
   const entry=initial.map((q,i)=>plus(q,scale(-2,mul(L[i],inv(L[2])))[0]));
   const margin=min(...[initial,entry].flatMap(([[a,b],[c,d]])=>[a-1.3,5.9-b,c-.31,.89-d]));
   assert.ok(py>.31&&seconds<=6.001&&margin>1e-6);
-  const {boxes,roots}=isolate(initial,map);
+  const {boxes,roots}=isolate(initial,map,t===null);
   assert.equal(roots.reduce((d,r)=>d+Math.sign(r.determinant[0]),0),1);
   for(const [i,r] of roots.entries()){
     for(const prev of roots.slice(0,i)){
@@ -182,7 +193,9 @@ export function probe(x,y,w,t){
     r.rgbRange=radiance(map(r.box),screen,L,r.determinant);
   }
   const rgbRange=[0,1,2].map(i=>roots.map(r=>r.rgbRange[i]).reduce(plus));
-  assert.ok(rgbRange.every(q=>span(q)<1e-4*mid(q)));
+  // Retain both endpoints even when the envelope is too wide to classify.
+  // The original tick-based corpus additionally requires narrow intervals.
+  assert.ok(rgbRange.every(([l,h])=>l>0&&Number.isFinite(h)&&l<=h));
   return {x,y,w,t,seconds,margin,boxes,roots,rgbRange,rgb:rgbRange.map(mid)};
 }
 
