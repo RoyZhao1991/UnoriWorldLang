@@ -6,6 +6,9 @@ import {render,renderTemplate} from '../src/render-functions.mjs';
 import {interfaceWGSL} from './archive-optics.mjs';
 import {dielectric,mediumOptics,rasterMedium} from '../src/medium-optics.mjs';
 import {deepWGSL} from '../src/ray-deep.mjs';
+import {readFileSync} from 'node:fs';
+import {bundleCloud} from '../src/web.mjs';
+import {cloudRecord,cloudProjection,projectionBody,primary,secondary} from '../runtime/cloud-kernels.js';
 import {cloudRays} from '../src/ray-cloud.mjs';
 
 // Each digest covers an ordered JSON array of complete generated modules.
@@ -138,4 +141,20 @@ test('incompatible shader imports fail before a GPU pipeline is created',()=>{
   assert.throws(()=>link(original.replace('return','var<function local:f32;return')),/Unclosed WGSL variable qualifier/);
   assert.throws(()=>link(original.slice(0,-1)),/Unclosed WGSL function/);
   assert.throws(()=>link(original+'/* /* */'),/Unclosed WGSL comment/);
+});
+
+test('standalone and native particle kernels agree, unexpected imports fail at build time',()=>{
+  const app=readFileSync(new URL('../runtime/cloud.js',import.meta.url),'utf8');
+  const code=bundleCloud(app);
+  assert.equal(cloudProjection,cloudRecord+projectionBody);
+  for(const part of [primary.random,primary.coverage]){
+    assert.equal(cloudProjection.split(part).length,2);
+    assert.equal(code.split(part).length,2);
+  }
+  for(const part of [secondary.random,secondary.coverage])assert.ok(!code.includes(part));
+  const record="import {cloudRecord} from './cloud-kernels.js';";
+  assert.throws(()=>bundleCloud(app.replace(record,'')),/cloud import/);
+  assert.throws(()=>bundleCloud(app+'\n'+record),/cloud import/);
+  assert.throws(()=>bundleCloud(app.replace(record,record.replace('cloudRecord','unknown'))),/cloud import/);
+  assert.throws(()=>bundleCloud(app.replace(record,'')+'\n'+record),/cloud import/);
 });

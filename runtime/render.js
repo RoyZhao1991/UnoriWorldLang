@@ -201,7 +201,7 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
     {shaderLocation:0,offset:0,format:'float32x3'}, {shaderLocation:1,offset:12,format:'snorm16x2'},
     {shaderLocation:2,offset:16,format:'float32x2'}, {shaderLocation:3,offset:24,format:'float32x3'},
     {shaderLocation:4,offset:36,format:'uint32'}, {shaderLocation:5,offset:40,format:'float32x2'}
-  ] }], ms = { count: 4 };
+  ] }], ms = { count: 4/*samplemask:start*/, mask: 15/*samplemask:end*/ };
   const target = (m,format) => m.blend ? {format, blend:{
     color:{srcFactor:'src-alpha',dstFactor:'one-minus-src-alpha'},
     alpha:{srcFactor:'one',dstFactor:'one-minus-src-alpha'}

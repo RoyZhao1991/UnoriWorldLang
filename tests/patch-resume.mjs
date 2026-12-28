@@ -8,11 +8,13 @@ import {compile} from '../src/compile.mjs';
 import {webPage} from '../src/web.mjs';
 import {digest} from './pick-engines-model.mjs';
 import {openPages} from './scatter-beam.mjs';
-const [mode,file=join(ROOT,'evidence/pick/restore.json')]=process.argv.slice(2);
+import {target} from './patch-target.mjs';
+const {explicitCoverage,compileOpts,folder,still,args}=target(process.argv.slice(2));
+const [mode,file=join(folder,'restore.json')]=args;
 assert.ok(['--audit','--run'].includes(mode));
 const frames=64;
-const scene=webPage(compile(join(ROOT,'examples/courtyard/main.wl'),{portable:true}));
-const parent=JSON.parse(readFileSync(join(ROOT,'evidence/pick/courtyard.json')));
+const scene=webPage(compile(join(ROOT,'examples/courtyard/main.wl'),compileOpts),undefined,{explicitCoverage});
+const parent=JSON.parse(readFileSync(still));
 assert.equal(digest(scene),parent.original);
 async function measure(n,epoch){
   const variants=[],frames=[];

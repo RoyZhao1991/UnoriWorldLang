@@ -7,7 +7,7 @@ import { T } from './types.mjs';
 const num = v => { const s = String(Math.fround(v)); return Number.isFinite(v) ? (/[.e]/.test(s) ? s + 'f' : s + '.0f') : '0.0f'; };
 const TY = { f32: 'f32', i32: 'i32', bool: 'bool', vec2: 'vec2f', vec3: 'vec3f', vec4: 'vec4f', quat: 'vec4f' };
 
-export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,terminalDeep=true,forkMode='auto',interfaceWGSL,generalFocus,solar}={}) {
+export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,terminalDeep=true,forkMode='auto',interfaceWGSL,generalFocus,solar,carryEye}={}) {
   const reads=new Map();
   // Filtering and addressing are fixed by the declaration. Share a
   // sampler across pages and images, including non-colour channels.
@@ -440,7 +440,7 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
   }
   if(reads.size>6)bad(prog.main.decls.at(-1).sp,'surfaces share a maximum of six GPU storage inputs');
   if(output==='direct')module.solid=solidOutputs(prog,mats,uses,reach,ex);
-  module.code = link(prog,module,diags,light);
+  module.code = link(prog,module,diags,light,carryEye);
   if(module.rayCells||motion.cells?.vertex){
     // Screen tiles belong only to direct lighting. The ray stages retain
     // the BVH, face attributes and off-screen lights. Count each stage

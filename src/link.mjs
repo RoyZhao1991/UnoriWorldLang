@@ -125,7 +125,18 @@ export function usesWorld(prog){
   return !!(prog.universe||prog.residency?.length||prog.cinema||prog.cloud||prog.storage?.length||prog.observe||prog.checkpoint);
 }
 
-export function link(prog,meta,diags,light) {
+// The main view uses a single draw-invariant camera origin. The flat
+// route forwards the same f32 bits, without any perspective interpolation.
+// Mirror, shadow and motion stages keep their own camera definitions.
+function eyeBinding(carry){
+  const origin='F[4].xyz';
+  return carry
+    ? {field:', @location(8) @interpolate(flat) eye: vec3f',write:`o.eye=${origin}; `,read:'o.eye'}
+    : {field:'',write:'',read:origin};
+}
+
+export function link(prog,meta,diags,light,carryEye=false) {
+  const eye=eyeBinding(carryEye&&meta.output!=='direct');
   if (!usesWorld(prog) && !meta.mats.length && !meta.sky && !prog.localFog && !meta.patches.length) return meta.code;
   const stages=prog.reflection ? ['vs','sh','fs','mv','mf'] : ['vs','sh','fs'];
   // Displacement and user varyings select the vertex program. Share it across
@@ -157,7 +168,7 @@ export function link(prog,meta,diags,light) {
   const plane=prog.reflection && interfaces.size;
   const vertexCode = [...vertices.values()].map(m => {
     const emit = (k,expr) => `@vertex fn ${m.entry[k]}(v: VIn) -> VOut {
-  var o = vertex_base(v); ${plane?'o.plane=mirror_distance(o.world);':''} ${moved(m)} ${m.varying?`o.attr=${m.varying}(${vertex});`:''} o.pos = ${expr}; return o;
+  var o = vertex_base(v); ${k==='vs'?eye.write:''}${plane?'o.plane=mirror_distance(o.world);':''} ${moved(m)} ${m.varying?`o.attr=${m.varying}(${vertex});`:''} o.pos = ${expr}; return o;
 }`;
     return `${emit('vs','project(o.world)')}
 @vertex fn ${m.entry.sh}(v: VIn) -> @builtin(position) vec4f {
@@ -282,8 +293,8 @@ fn grid_sample(start:u32,width:u32,height:u32,uv:vec2f)->vec4f {
   if(meta.rayDeform?.cells)meta.rayDeform.code=inputs(meta.rayDeform.cells,1)+meta.rayDeform.code;
   const code = cells + field + optics + lighting + rays + skin + images + pair + labels + lightShader(light) + '\n' + renderer.raster
     .replace(/\/\*particle\*\/([\s\S]*?)\/\*end-particle\*\//g,meta.optical.has('particle')?'$1':'')
-    .replace(/\/\*penumbra\*\/([\s\S]*?)\/\*end-penumbra\*\//g,prog.penumbra?'$1':'').replace(/\/\*mapped\*\/([\s\S]*?)\/\*end-mapped\*\//,meta.mapped?'$1':'').replace('/*deform*/',applySkin).replace('/*attr*/',(attrs?', @location(5) attr: vec4f':'')+(plane?', @location(6) plane: f32':'')+(cinema?', @location(7) previous: vec4f':'')).replace('U_COUNT', String(Math.max(1,prog.uniforms.length))) + '\n' + meta.code + patchKernel(meta.patches) + `\nfn user_sky(d: vec3f, lighting: bool) -> vec3f { return ${meta.sky ? meta.sky + (prog.sky.params.length === 2 ? '(d,lighting)' : '(d)') : 'mix(vec3f(0.02), vec3f(0.08, 0.1, 0.14), clamp(d.y * 0.5 + 0.5, 0.0, 1.0))'}; }\n` + vertexCode + meta.mats.filter(m=>m.entry.fs).map(m => `
-@fragment fn ${m.entry.fs}(o: VOut) -> ${meta.output==='direct'?'@location(0) vec4f':m.mask?'Porous':'Layers'} { ${footprint} let ray = F[4].xyz - o.world; let d = length(ray); let v = ray / d; let s = ${surface(m)};
+    .replace(/\/\*penumbra\*\/([\s\S]*?)\/\*end-penumbra\*\//g,prog.penumbra?'$1':'').replace(/\/\*mapped\*\/([\s\S]*?)\/\*end-mapped\*\//,meta.mapped?'$1':'').replace('/*deform*/',applySkin).replace('/*attr*/',(attrs?', @location(5) attr: vec4f':'')+(plane?', @location(6) plane: f32':'')+(cinema?', @location(7) previous: vec4f':'')+eye.field).replace('U_COUNT', String(Math.max(1,prog.uniforms.length))) + '\n' + meta.code + patchKernel(meta.patches) + `\nfn user_sky(d: vec3f, lighting: bool) -> vec3f { return ${meta.sky ? meta.sky + (prog.sky.params.length === 2 ? '(d,lighting)' : '(d)') : 'mix(vec3f(0.02), vec3f(0.08, 0.1, 0.14), clamp(d.y * 0.5 + 0.5, 0.0, 1.0))'}; }\n` + vertexCode + meta.mats.filter(m=>m.entry.fs).map(m => `
+@fragment fn ${m.entry.fs}(o: VOut) -> ${meta.output==='direct'?'@location(0) vec4f':m.mask?'Porous':'Layers'} { ${footprint} let ray = ${eye.read} - o.world; let d = length(ray); let v = ray / d; let s = ${surface(m)};
   ${finish(m)}
 }${mirrorStages(m)}`).join('')+(cinema?cinemaStages({mats:meta.mats,vertex,moved,footprint,surface,oit:prog.cinema.oit,mirrored:prog.reflection}):'');
 

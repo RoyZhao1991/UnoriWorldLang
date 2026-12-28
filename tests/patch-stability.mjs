@@ -15,9 +15,11 @@ import {webPage} from '../src/web.mjs';
 
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const file=join(ROOT,'examples/courtyard/main.wl');
-const built=compile(file,{portable:true}),original=webPage(built);
+import {target} from './patch-target.mjs';
+const {explicitCoverage,compileOpts,still,args}=target(process.argv.slice(2));
+const built=compile(file,compileOpts),original=webPage(built,undefined,{explicitCoverage});
 const frames=512;
-const locate=process.argv[2]==='--locate';
+const locate=args[0]==='--locate';
 const spots=[[28,145],[32,157]];
 function tagDraws(){
   const gpu=GPUDevice.prototype,names=new WeakMap();
@@ -163,8 +165,8 @@ if(locate){
   console.log(JSON.stringify(await run()));
   process.exit(0);
 }
-const audit=process.argv[2]==='--audit';
-const data=audit?JSON.parse(readFileSync(join(ROOT,'evidence/pick/courtyard.json'))):await run();
+const audit=args[0]==='--audit';
+const data=audit?JSON.parse(readFileSync(still)):await run();
 assert.equal(data.original,sha(original));assert.equal(data.instrumented,sha(page));
 assert.equal(data.frames,frames);assert.equal(data.trace.length,frames);assert.equal(data.trace[0],0);
 const changed=Array(data.layers.length+1).fill(0);

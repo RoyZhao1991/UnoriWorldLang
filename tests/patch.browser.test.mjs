@@ -6,10 +6,10 @@ import {join,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {launch,diff,stats} from './browser.mjs';
 import {ROOT,build} from './util.mjs';
-import {compile} from '../src/compile.mjs';
+import {compile,flatEye} from '../src/compile.mjs';
 import {webPage} from '../src/web.mjs';
 
-test('offline patches on WebGPU, cached levels, folds, reflection, input and device recovery',async t=>{
+for(const flat of [false,true])test('offline patches on WebGPU, cached levels, folds, reflection, input and device recovery'+(flat?' (flat eye)':''),async t=>{
   const dir=mkdtempSync(join(tmpdir(),'wl-geometry-'));
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
   const b=await launch({developer:false});
@@ -42,7 +42,7 @@ test('offline patches on WebGPU, cached levels, folds, reflection, input and dev
   assert.deepEqual([...p.errors(),...await p.ev('wl.renderer.errors')],[]);
   await p.close();
 
-  const q=await open('雨',compile(resolve(ROOT,'examples/courtyard/main.wl'),{portable:true}));
+  const q=await open('雨',compile(resolve(ROOT,'examples/courtyard/main.wl'),{portable:true,[flatEye]:flat}));
   const key=async k=>{await q.key(k,true);await q.key(k,false);await q.ev('wl.step(1);wl.frame(0)')};
   await q.ev('wl.step(60)');await key('Space');
   // Warm the reflection pipelines on a fixed schedule. A readback can

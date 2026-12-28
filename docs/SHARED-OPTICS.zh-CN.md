@@ -34,7 +34,7 @@ material Water medium deep {
 
 ## 有签名的 WGSL 函数引用
 
-[render-functions.mjs](../src/render-functions.mjs) 集中声明相函数、DFG、地平线可见性、探针坐标和滤波宽度的参数与返回类型。主视图和镜中材质读取同一份 [render.wgsl](../runtime/render.wgsl)。[云点反射](../src/ray-cloud.mjs) 从 [cloud.js](../runtime/cloud.js) 复用覆盖率和槽位采样函数。镜中只改入口符号与资源位置，例如把轨迹长度 `F[7].y` 绑定到 `cloudTree[1].y`。
+[render-functions.mjs](../src/render-functions.mjs) 集中声明相函数、DFG、地平线可见性、探针坐标和滤波宽度的参数与返回类型。主视图和镜中材质读取同一份 [render.wgsl](../runtime/render.wgsl)。[云点反射](../src/ray-cloud.mjs) 和[绘制、拾取](../runtime/cloud.js)由[同一模块](../runtime/cloud-kernels.js)生成覆盖率和槽位采样函数。轨迹长度分别绑定到 `cloudTree[1].y` 和 `F[7].y`。镜面编译器不再扫描应用脚本、提取函数或改写函数体。独立网页构建器只展开两个静态 JS 导入，并检查依赖顺序。原有 96 个镜中粒子组合的完整 WGSL 摘要保持一致。
 
 [wgsl-functions.mjs](../src/wgsl-functions.mjs) 按函数声明、签名和成对花括号读取单个函数，略过行注释与可嵌套块注释。它不使用相邻函数名或散文注释作为结束标记。资源必须有实际引用，未声明的同根访问、局部遮蔽、缺失或重复的函数、签名变化都会给出错误。
 

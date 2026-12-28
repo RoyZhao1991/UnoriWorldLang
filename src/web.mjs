@@ -1,12 +1,33 @@
 // No server, external scripts or data URLs. Only trusted runtime code is in
 // the script. Program data (including user strings) stays in a binary payload.
 import { readFileSync } from 'node:fs';
+import {cloudRecord,projectionBody} from '../runtime/cloud-kernels.js';
 import { gzipSync } from 'node:zlib';
 import { compactRuntime, releaseHost, releaseShader } from './release.mjs';
 
 const runtime = name => readFileSync(new URL('../runtime/' + name, import.meta.url), 'utf8');
 const modules = ['vector.js','quality.js','ports.js','render.js'];
 const entry = '<script type="module" src="host.js"></script>';
+
+// Fold two static JS imports in standalone builds. Retain the shared
+// prefix once. Native ES modules and the bundle use the same shader data.
+export function bundleCloud(source){
+  const literal=wgsl=>{
+    if(wgsl.includes('`')||wgsl.includes('${')||wgsl.includes('\\'))throw Error('unsafe inline WGSL literal');
+    return '`'+wgsl+'`';
+  };
+  const records={
+    cloudRecord:'const cloudRecord = '+literal(cloudRecord)+';',
+    cloudProjection:'const cloudProjection = cloudRecord + '+literal(projectionBody)+';'
+  };
+  const imports=Object.keys(records);
+  const code=source.replace(/^import \{(\w+)\} from '\.\/cloud-kernels\.js';$/gm,(_,name)=>{
+    if(name!==imports.shift())throw Error('unexpected cloud import '+name);
+    return records[name];
+  });
+  if(imports.length)throw Error('missing cloud import '+imports);
+  return code;
+}
 
 export function runtimeSection(code,tag,keep){
   const mark='\\/\\*'+tag+':';
@@ -15,7 +36,7 @@ export function runtimeSection(code,tag,keep){
     code.replace(new RegExp(mark+'start'+end+'[\\s\\S]*?'+mark+'end'+end,'g'),'');
 }
 
-export function webPage({ wasm, meta, streaming, notices, report, release = false }, store, { minify, specializeRays = true, projectRays = true, watertightRays = true, deformRefit = true, reuseRayPages = true } = {}) {
+export function webPage({ wasm, meta, streaming, notices, report, release = false }, store, { minify, specializeRays = true, projectRays = true, watertightRays = true, deformRefit = true, reuseRayPages = true, explicitCoverage = false } = {}) {
   const pages=streaming?.();
   const manifest=[], blocks=[];
   if(pages) {
@@ -76,7 +97,7 @@ export function webPage({ wasm, meta, streaming, notices, report, release = fals
   if(meta.universe){
     scripts.push(runtime('lineage.js'),runtime('spatial.js'),runtime('world.js'));
     if(meta.compute)scripts.push(runtime('compute.js'));
-    if(meta.cloud)scripts.push(runtime('cloud.js'));
+    if(meta.cloud)scripts.push(bundleCloud(runtime('cloud.js')));
   }
   if(meta.presentation){
     const s=meta.presentation;
@@ -97,6 +118,9 @@ export function webPage({ wasm, meta, streaming, notices, report, release = fals
 let programBytes=(async()=>{const b=inline(document.getElementById("program"));return ${compressed?'unzip(b)':'b'}})();
 programBytes.catch(()=>{});`;
   let code = scripts.concat(release ? releaseHost(src) : src).join('\n');
+  // Both encodings enable every sample. Keep the explicit backend for
+  // coverage verification while measuring the extra cost on tile GPUs.
+  code=runtimeSection(code,'samplemask',explicitCoverage&&meta.output!=='direct');
   // Omit solid placement keys and optical normals
   // from programs that use the original sheet model.
   code=meta.cinema?.rayMediumDepth?code.replace(/\/\*volume:(?:start|end)\*\//g,''):

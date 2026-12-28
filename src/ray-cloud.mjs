@@ -1,13 +1,8 @@
 // Secondary views use the same point footprint as the primary renderer.
 // The reflected camera basis is carried through straight sheets and folds.
-import {readFileSync} from 'node:fs';
 import {cloudTree} from '../runtime/ray-cloud.js';
-import {wgslFunctions} from './wgsl-functions.mjs';
-const point=wgslFunctions(readFileSync(new URL('../runtime/cloud.js',import.meta.url),'utf8'));
-const coverage=point('coverage',['vec2f','vec2f','vec2f','f32','u32'],'f32',{
-  as:'cloudCoverage',bind:{'F[7].y':'cloudTree[1].y'}
-});
-const random=point('scramble',['u32'],'u32',{as:'cloudHash'});
+import {secondary} from '../runtime/cloud-kernels.js';
+const {random,coverage}=secondary;
 
 export function cloudRays(cloud,cinema){
   const {count,leaf,faces,start,stride,segments}=cloudTree(cloud);

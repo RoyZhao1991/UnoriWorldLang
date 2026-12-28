@@ -1,0 +1,105 @@
+--- a/runtime/cinema.js
++++ b/runtime/cinema.js
+@@ -355,5 +355,45 @@
+     dev.queue.writeBuffer(geometryBuffer,0,rows);geometryReady=true;dirty();
+   }
+-  function geometry(list){
++  /*leafgroups:start*/// Lossless skip table for families of coplanar leaf boxes sharing
++  // an outer slab. No vertex/axis reasoning, just equal stored bounds.
++  function groupPlanes(rows){
++    const n=(rows[0]-1)/3;
++    if(!Number.isInteger(n)||n<6||n>16)return;
++    const ids=[];
++    for(let i=0;i<n;i++){
++      const j=(1+3*i)*16;
++      if(rows[j+15]!==0||rows[j+3]!==j/16+3||!rows[j+31]||!rows[j+47])return;
++      ids.push(j);
++    }
++    for(let i=0;i<n;i++){
++      const a=ids[i];
++      for(let k=0;k<3;k++){
++        if(rows[a+k]!==rows[a+4+k])continue;
++        for(let j=i+1;j<n;j++){
++          const b=ids[j];
++          if(rows[a+k]===rows[b+k]||rows[b+k]!==rows[b+4+k])continue;
++          const lo=[0,1,2].map(t=>Math.min(rows[a+t],rows[b+t]));
++          const hi=[0,1,2].map(t=>Math.max(rows[a+4+t],rows[b+4+t]));
++          if(lo.some((x,t)=>x===hi[t]))continue;
++          const sides=Array(6).fill(0);
++          for(let m=0;m<n;m++){
++            const p=ids[m];
++            for(let q=0;q<6;q++){
++              const axis=q%3,value=q<3?lo[axis]:hi[axis];
++              if(rows[p+axis]!==value||rows[p+4+axis]!==value)continue;
++              const l=(axis+1)%3,r=(axis+2)%3;
++              if(rows[p+l]!==lo[l]||rows[p+r]!==lo[r]||rows[p+4+l]!==hi[l]||rows[p+4+r]!==hi[r])continue;
++              sides[q]|=1<<m;
++            }
++          }
++          if(sides.every(Boolean)){
++            const extra=((1<<n)-1)^sides.reduce((x,y)=>x|y,0);
++            return {n,lo,hi,sides,extra};
++          }
++        }
++      }
++    }
++  }
++  /*leafgroups:end*/function geometry(list){
+     if(meta.layout.ray_colors)throw Error('WL radiance owns secondary geometry');
+     syncGeometry(list);
+@@ -526,4 +566,15 @@
+     rows[0]=used;
+     rows[1]=meta.layout.ray_colors&&tris.length?1:0;
++    /*leafgroups:start*/if(groupLeaves){
++      const g=groupPlanes(rows);
++      if(g){
++        rows[2]=1;
++        rows[3]=g.extra;
++        rows.set(g.lo,4);rows.set(g.hi,8);
++        rows.set(g.sides.slice(0,3),12);
++        rows[7]=g.sides[3];rows[11]=g.sides[4];rows[15]=g.sides[5];
++      }
++    }
++    /*leafgroups:end*/
+     // Derived instances are recreated from restored Wasm placements. Do
+     // not clone their entire shared index buffer into each checkpoint.
+@@ -980,8 +1031,36 @@
+   let localDir=rayAxes(d,axis);
+   let shear=localDir.xy/localDir.z;`:''}
+-  while(k<end){
+-    let node=rayScene[k];
++  /*leafgroups:start*/var planeNext=0u;
++  var planeMask=0u;
++  let frame=rayScene[0];  var certified=false;
++  // A plane slab has one endpoint instead of two. Its box can pass
++  // only when that endpoint belongs to the full slab interval. Use
++  // exactly the original arithmetic and retain every boundary tie.
++  if(frame.a.z==1. && all(parallel|(abs(d)>=vec3f(1e-18))) && all(abs(p)<vec3f(1e17))){
++    let x=(frame.b.xyz-p)*inv;
++    let y=(frame.c.xyz-p)*inv;
++    let a=select(min(x,y),vec3f(0.),parallel);
++    let b=select(max(x,y),vec3f(limit),parallel);
++    let lo=vec3f(max(0.,max(a.x,max(a.y,a.z))));
++    let hi=vec3f(min(limit,min(b.x,min(b.y,b.z))));
++    let fits=(lo.x<=hi.x)&&!any(parallel&((p<frame.b.xyz)|(p>frame.c.xyz)));
++    let head=select(vec3u(0u),vec3u(frame.color.xyz),select((x>=lo)&(x<=hi),p==frame.b.xyz,parallel));
++    let tail=select(vec3u(0u),vec3u(vec3f(frame.b.w,frame.c.w,frame.color.w)),select((y>=lo)&(y<=hi),p==frame.c.xyz,parallel));
++    let bits=head|tail;
++    planeMask=u32(frame.a.w)|select(0u,bits.x|bits.y|bits.z,fits);
++    planeNext=1u;
++  }
++  /*leafgroups:end*/while(k<end){
++    /*leafgroups:start*/if(k==planeNext){
++      if(planeMask==0u){break;}
++      let sub=firstTrailingBit(planeMask);
++      k=1u+3u*sub;
++      planeNext=k+3u;
++      planeMask&=planeMask-1u;
++      certified=best==limit&&(u32(frame.a.w)&(1u<<sub))==0u;
++    }
++    /*leafgroups:end*/let node=rayScene[k];
+     k++;
+-    if(node.color.w==0.0){/*projection:start*/${cfg.rayRoughSamples&&cfg.rayMediumDepth&&layers?`
++    if(node.color.w==0.0){/*leafgroups:start*/if(certified){continue;}/*leafgroups:end*//*projection:start*/${cfg.rayRoughSamples&&cfg.rayMediumDepth&&layers?`
+       // Only reject continuation rays pointing away from the entire
+       // padded slab. A zero axis or a grazing ray always falls through.
