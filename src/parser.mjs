@@ -280,7 +280,7 @@ export function parse(text, file, diags, streams) {
         const fit=!!eatId('fit'),morph=eatId('morph')?next():null;
         if(morph&&(!['s','ms'].includes(morph.unit)||!Number.isFinite(morph.v)||morph.v<=0))
           fail('imprint morph needs a positive duration such as 300ms',morph);
-        return D({k:'imprint',name:n.v,nsp:n.sp,count,source,destination,fit,morph:morph?.v});
+        return D({k:'imprint',name:n.v,nsp:n.sp,count,source,destination,fit,morph:morph?.v,...(eatId('profile')?{profile:true}:{})});
       }
       case 'optics': {
         const n=ident('a model name'),kind=ident('an optical model');

@@ -34,7 +34,7 @@ function check(s,w,h){
   assert.ok(s.read.includes(s.o.cold.toFixed(1)+' °C'));
   assert.equal(s.o.degree,Math.round(s.o.hot));
   assert.equal(s.o.wide,w/h>1.1);
-  for(const r of s.refs)assert.ok(r.status===1&&r.points===12288);
+  for(const r of s.refs)assert.ok(r.status===1&&r.points===12288&&r.profile===true);
   assert.ok(s.refs[0].fit[3]>0);
   for(const [x,y,a,b] of s.rects)assert.ok(x>=0&&y>=0&&x+a<=w+.1&&y+b<=h,JSON.stringify(s.rects));
   if(s.o.wide){

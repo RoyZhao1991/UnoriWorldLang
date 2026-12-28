@@ -132,16 +132,23 @@ export function webPage({ wasm, meta, streaming, notices, report, inverseProgram
   if(meta.presentation){
     const s=meta.presentation;
     const moving=meta.imprints?.some(b=>b.morph);
+    const profiled=meta.imprints?.some(b=>b.profile);
     const display=name=>runtimeSection(runtimeSection(runtimeSection(runtime(name),'decimalimport',false),'decimalruns',s.fixedDecimals),'callouts',s.hasCallouts);
     if(s.hasCallouts){
       const wasm=Buffer.from(calloutKernel()).toString('base64');
       scripts.push('const labelProgram="'+wasm+'";',runtime('callouts.js'));
     }
     if(s.fixedDecimals)scripts.push(runtime('decimal-display.js'));
-    scripts.push(runtime('values.js'),runtimeSection(runtime('story.js'),'inkmotion',moving),runtimeSection(runtimeSection(display('storyView.js'),'imprints',meta.imprints),'chartheight',s.cappedCharts));
+    scripts.push(runtime('values.js'),runtimeSection(runtime('story.js'),'inkmotion',moving||profiled),runtimeSection(runtimeSection(display('storyView.js'),'imprints',meta.imprints),'chartheight',s.cappedCharts));
     if(meta.imprints?.some(b=>b.placement))scripts.push(runtime('fit-ink.js'));
-    if(moving)scripts.push(runtime('ink-match.js'),runtime('ink-motion.js'));
-    if(meta.imprints)scripts.push(runtime('imprint.js'),runtimeSection(display('imprint-view.js'),'inkmotion',moving));
+    const ink=code=>runtimeSection(code,'inkprofile',profiled);
+    if(profiled)scripts.push(runtime('ink-profile.js'));
+    if(moving){
+      // Ship the histogram path when large, changing imprints justify its code size.
+      const large=meta.imprints.some(b=>b.morph&&b.count>=8192);
+      scripts.push(runtimeSection(runtime('ink-match.js'),'inkradix',large),ink(runtime('ink-motion.js')));
+    }
+    if(meta.imprints)scripts.push(ink(runtime('imprint.js')),runtimeSection(ink(display('imprint-view.js')),'inkmotion',moving));
     if(s.ledger)scripts.push(runtime('ledger.js'));
     if(s.media)scripts.push(runtime('media.js'));
     if(s.extension)scripts.push(runtime('extension.js'));

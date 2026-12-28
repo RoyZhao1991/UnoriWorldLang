@@ -39,9 +39,9 @@ output beat:i32=0
 output coating:f32=0.0
 state lastLift:f32=1.6
 state points:[motion.Point;N]=[REST;N]
-imprint shape[N] from "copy.shape" fit
-imprint order[N] from "copy.order"
-imprint figure[N] from "reading.value" morph 480ms
+imprint shape[N] from "copy.shape" fit profile
+imprint order[N] from "copy.order" profile
+imprint figure[N] from "reading.value" morph 480ms profile
 
 network transfer(source:heat.Cell,plate:heat.Cell,air:heat.Bath,watts:f32){
   body source,plate
@@ -182,28 +182,85 @@ material Metal{
       anisotropy:0.3,glow:f.tint.xyz*(0.13+0.35*trace)}
   }
 }
+// Closed, round lentils. The assembled surface and individual droplets
+// share a continuous field, so specular bands follow an entire stroke.
+mesh Pearl{
+  let front=vert_full(vec3(0.0,0.0,1.0),vec3(0.0,0.0,1.0),vec2(0.5))
+  let back=vert_full(vec3(0.0,0.0,-1.0),vec3(0.0,0.0,-1.0),vec2(0.5))
+  for j in 0..10{
+    let a=TAU*f32(j)/10.0
+    let p=vec3(cos(a),sin(a),0.0)
+    let index=vert_full(p,normalize(vec3(0.008*p.xy,1.0)),p.xy*0.5+vec2(0.5))
+    if j>0{
+      tri(front,index-1,index)
+      tri(back,index,index-1)
+    }
+    if j==9{
+      tri(front,index,back+1)
+      tri(back,back+1,index)
+    }
+  }
+}
+uniform phase:vec4=vec4(0.0)
+fn slope(local:vec3,attr:vec4)->vec2{
+  let margin=attr.z-attr.w*dot(local.xy,attr.xy)
+  let border=1.0-smoothstep(0.0,0.023,margin)
+  return attr.xy*(border*(1.0-phase.y))
+}
+fn polish(q:vec3,edge:vec2,separate:f32,local:vec3)->vec3{
+  let a=1.45*q.y-0.77*q.x+0.54*sin(q.x*1.46+q.z)
+  let b=1.3*q.x+0.48*q.y+0.45*cos(1.25*q.y-q.z)
+  let face=vec3(0.28*sin(b)+0.09*cos(a),0.42*cos(a)+0.13*sin(b),1.0)
+  return normalize(face+vec3(edge*0.86,0.0)+local*(0.008+separate*1.27))
+}
+material Satin{
+  surface(f){
+    let q=vec3(f.world.xy,phase.x*TAU/6.0)
+    let edge=slope(f.local,f.tint)
+    let n=polish(q,edge,phase.y,f.local)
+    let band=sin(q.y*1.92-q.x*0.93+0.63*sin(q.x+q.z))
+    let w=0.5+0.5*band
+    let base=mix(#d27d35,#ffe3a1,w)
+    let line=smoothstep(0.93,1.0,band)
+    return Surface{albedo:base,normal:n,rough:0.26,metal:0.92,clearcoat:0.14,anisotropy:0.42,
+      glow:base*(0.19+0.39*line+1.84*phase.y+0.29*length(edge))}
+  }
+}
 material Glass medium{
   surface(f){
-    let n=normalize(f.normal+vec3(f.local.xy*0.58,0.0))
-    return Medium{normal:n,ior:1.52,thickness:f.tint.w,rough:0.045,
-      absorption:vec3(9.6,1.6,0.43),scattering:vec3(3.3,12.0,17.0)}
+    let q=vec3(f.world.xy,f.world.y*0.42)
+    let edge=slope(f.local,f.tint)
+    let n=polish(q,edge,phase.y,f.local)
+    let band=0.5+0.5*sin(1.86*q.y-1.25*q.x+0.74*sin(1.63*q.x))
+    let caustic=pow(band,5.0)
+    let glow=vec3(0.19,8.9,21.3)+vec3(2.8,32.0,36.0)*caustic+vec3(9.0,58.0,78.0)*length(edge)
+    return Medium{normal:n,ior:1.52,thickness:phase.z*0.089,rough:0.173,phase: -0.36,
+      absorption:vec3(12.8,2.6,0.9),scattering:glow+vec3(0.4,29.0,48.0)*phase.y}
   }
 }
 material Liquid{
   surface(f){
-    let a=2.6*f.world.x+4.5*f.world.y+f.tint.w*2.8
-    let b=1.9*f.world.x-3.7*f.world.y+f.tint.w*1.7
-    let n=normalize(f.normal+vec3(0.25*cos(a)+0.3*sin(b),0.36*cos(b)+0.22*sin(a),0.0))
-    let color=mix(#096087,#3be3be,0.5+0.5*cos(a))
-    return Surface{normal:n,albedo:color,metal:0.46,rough:0.17,glow:color*0.24,
-      film_weight:1.0,film_rough:0.06,film_normal:n,film_depth:vec3(0.18,0.038,0.02)}
+    let a=2.14*f.world.x+3.05*f.world.y+phase.x*1.8
+    let b=1.41*f.world.x-2.34*f.world.y+phase.x*1.2
+    let edge=slope(f.local,f.tint)
+    let ripple=vec3(0.32*cos(a)+0.4*sin(b),0.44*cos(b)+0.3*sin(a),1.0)
+    let n=normalize(ripple+vec3(edge,0.0)+f.local*(0.008+phase.y*1.26))
+    let col=mix(#00517a,#29e4bc,0.5+0.5*cos(a+0.78*sin(b)))
+    return Surface{normal:n,albedo:col,metal:0.54,rough:0.2,glow:col*(0.29+1.26*phase.y)+vec3(0.36,0.86,1.05)*length(edge),
+      film_weight:1.0,film_rough:0.08,film_normal:n,film_depth:vec3(0.18,0.038,0.02)}
+  }
+}
+material Spark{
+  surface(f){
+    let hot=1.0-smoothstep(0.1,1.0,length(f.local.xy))
+    return Surface{albedo:vec3(0.0),normal:f.normal,unlit:true,glow:f.tint.xyz*(0.27+hot*3.2)}
   }
 }
 sky(d,lighting){
   if lighting{
     let key=1.0-smoothstep(0.05,0.24,abs(d.y-0.21*d.x-0.16))
     let side=1.0-smoothstep(0.04,0.15,abs(d.x+0.42))
-    return #516880+#ffeed5*key*3.5+#aeecff*side*2.7
+    return #24385a+#ffecc8*key*2.45+#abcfff*side*1.53
   }
   let p=d.xy-vec2(0.17,0.02)
   let glow=exp(-18.0*dot(p,p))
@@ -214,7 +271,7 @@ part instrument(t:f32,fall:f32){
   let z=vec3(0.0,0.0,1.0)
   let axis=vec3(1.0,0.0,0.0)
   place Halo with stock.Lamp at transform(vec3(0.0,0.0,-0.98),NO_ROTATION,vec3(1.0)) tint vec4(#2d6277,1.0)
-  place Halo with stock.Lamp at transform(vec3(0.0),axis_angle(z,0.32+0.17*sin(t*TAU/12.0))*axis_angle(axis,1.39),vec3(1.09)) tint vec4(#548994,1.0)
+  place Halo with stock.Lamp at transform(vec3(0.0,0.0,-4.8),axis_angle(z,0.32+0.17*sin(t*TAU/12.0))*axis_angle(axis,1.39),vec3(1.28)) tint vec4(#2b5b75,1.0)
   for j in 0..120{
     let angle=TAU*f32(j)/120.0
     let u=vec3(cos(angle),sin(angle),0.0)
@@ -235,8 +292,9 @@ part instrument(t:f32,fall:f32){
 }
 on view(alpha){
   camera{eye:vec3(0.0,0.0,20.0),look:vec3(0.0),fov:28.072487deg,near:0.08,range:80.0}
-  sun{dir:normalize(vec3(0.44,0.72,0.67)),color:vec3(1.72),ambient:0.72}
-  grade{bloom:0.19,exposure:1.09,vignette:0.19}
+  let cool=1.0-abs(coating-1.0)
+  sun{dir:normalize(vec3(0.44,0.72,0.67)),color:vec3(1.72)+vec3(0.35,1.73,2.46)*cool,ambient:0.76+0.45*cool}
+  grade{bloom:0.16,exposure:1.02,vignette:0.19}
   if shape_status==1 && order_status==1 && figure_status==1 && shape_fit.w>0.0{
     let t=(f32(beat)+if paused {0.0} else {alpha})/60.0
     // The text column ends at the left constraint in a wide layout.
@@ -252,38 +310,109 @@ on view(alpha){
     let stream=smoothstep(12.1,14.4,t)-smoothstep(15.2,17.4,t)
     let number=smoothstep(14.5,17.2,t)
     let close=smoothstep(20.4,23.64,t)
+    // All control weights are frame constants. Only moving particles need paths.
+    let released=smoothstep(0.0,2.14,excursion)
+    let swirl=released*released
+    let sweep=max(0.0,sin(close*PI))
+    let cloud=max(released,max(4.0*mixWord*(1.0-mixWord),max(sweep,max(stream,4.0*number*(1.0-number)))))
+    let twist=axis_angle(vec3(0.0,0.0,1.0),-0.47)
+    let drift=vec3(0.0,0.083*sin(t*TAU/4.0),0.0)
+    let loosen=smoothstep(0.0,0.45,cloud)
+    let hue=mix(#ffad42,#49daff,smoothstep(0.0,1.0,coating))
+    phase=vec4(t,cloud,scale,0.0)
     for i in 0..N{
-      let u=noise.hash2(i,1)
       let v=noise.hash2(i,2)
-      let h=noise.hash2(i,3)
-      let z=(h-0.5)*0.48
       let first=(shape[i].xy-vec2(0.5))*vec2(5.5,-6.2)
-      let second=(order[i].xy-vec2(0.5))*vec2(5.24,-6.32)
-      let measure=(figure[i].xy-vec2(0.5))*vec2(6.02,-6.35)
-      let xy=mix(mix(mix(first,second,mixWord),measure,number),first,close)
-      let turn=TAU*u+t*0.78
-      let volume=0.23*(v-0.5)
-      let ring=2.35+0.52*cos(3.0*turn+0.6*t)+volume
-      let knot=vec3(ring*cos(turn),ring*sin(turn),0.9*sin(3.0*turn+0.6*t)+z)
-      let bend=sin(close*PI)*vec3(cos(turn),sin(turn),h-0.5)
-      let body=mix(vec3(xy,z),knot,stream)+bend
-      let floatY=0.083*sin(t*TAU/4.0)
-      let loose=points[i].pos
-      let halo=0.72*smoothstep(0.0,1.9,excursion)
-      let plume=loose*vec3(0.81,0.72,1.0)
-      let moving=yawWord*body+plume+vec3(0.0,floatY,0.0)
-      let pos=moving/(1.0+halo*max(0.0,length(moving)-3.3)*0.29)
-      let s=0.0235*(0.72+0.62*u)*(1.0-0.37*stream)*scale
-      let ext=vec3(s,s,1.85*s)
-      let pose=transform(center+pos*scale,yawWord,ext)
-      let selector=0.22*(0.5+xy.x*0.15)+0.78*v
-      if coating<selector{
-        let gold=mix(#c56822,#ffebae,0.21+0.79*h)
-        draw stock.Block with Metal at pose tint vec4(gold,t*TAU/6.0)
+      var coords=first
+      var p=shape_profile[i]
+      if mixWord>0.0{
+        coords=mix(coords,(order[i].xy-vec2(0.5))*vec2(5.24,-6.32),mixWord)
+        p=mix(p,order_profile[i],mixWord)
+      }
+      if number>0.0{
+        coords=mix(coords,(figure[i].xy-vec2(0.5))*vec2(6.02,-6.35),number)
+        p=mix(p,figure_profile[i],number)
+      }
+      if close>0.0{
+        coords=mix(coords,first,close)
+        p=mix(p,shape_profile[i],close)
+      }
+      let axis2=vec2(p.x,-p.y)
+      let rad=p.w*1.82
+      let inset=max(0.0,rad-p.z)*(1.0-cloud)
+      let xy=coords-axis2*(inset*6.15)
+      let rim=1.0-smoothstep(0.0,0.022,p.z)
+      let z=0.095*sin(0.9*xy.x+0.68*xy.y)-0.037*rim
+      var pos=vec3(xy,z)
+      var rot=NO_ROTATION
+      var s=rad*6.22*scale
+      var stretch=0.0
+      let lane=f32(i%11)/11.0
+      if cloud>0.0{
+        let h=noise.hash2(i,3)
+        let rank=1.0-f32(i)/f32(N)
+        let turn=TAU*rank*1.68+0.87*t+lane*0.78
+        let ct=cos(turn)
+        let st=sin(turn)
+        let weave=lane*TAU+turn*2.0
+        let spread=1.82+0.75*sin(PI*rank)+0.35*sin(weave)+0.062*(h-0.5)
+        let slopeR=0.75/3.36*cos(PI*rank)+0.7*cos(weave)
+        let tangent=vec3(ct*slopeR-st*spread,4.54/(1.68*TAU)+0.6*ct,st*slopeR+ct*spread)
+        var flow=twist*tangent
+        var plume=vec3(0.0)
+        if released>0.0{
+          let loose=points[i].pos
+          let ribbon=vec3(ct*spread,(rank-0.5)*4.54+0.6*st+0.78*(lane-0.5),st*spread)
+          plume=mix(loose*vec3(0.5,0.54,0.81),loose*vec3(0.014,0.056,0.022),swirl)
+          pos=mix(pos,twist*ribbon,swirl)+plume
+        }
+        // Follow each woven strand with its analytic tangent.
+        if stream>0.0{
+          let b=TAU*rank+0.65*t
+          let thread=TAU*lane+3.0*b+0.36*t
+          let cb=cos(2.0*b)
+          let sb=sin(2.0*b)
+          let cx=cos(3.0*b+0.38*t)
+          let sx=sin(3.0*b+0.38*t)
+          let cw=cos(thread)
+          let sw=sin(thread)
+          let radius=1.97+0.88*cx+0.24*cw+0.045*(v-0.5)
+          let knot=vec3(radius*cb,radius*sb,0.89*sx+0.27*sw)
+          let derivative= -2.64*sx-0.72*sw
+          let strand=vec3(derivative*cb-2.0*radius*sb,derivative*sb+2.0*radius*cb,2.67*cx+0.81*cw)
+          pos=mix(pos,knot+plume,stream)
+          flow=mix(flow,strand,stream)
+        }
+        if sweep>0.0{
+          let arc=turn*3.0+TAU*lane+t*0.9
+          let ca=cos(arc)
+          let sa=sin(arc)
+          let arch=vec3(2.45*ct,1.62*st+0.35*sa,1.95*sin(turn+lane)+0.35*ca)
+          let tangentA=vec3(-2.45*st,1.62*ct+1.05*ca,1.95*cos(turn+lane)-1.05*sa)
+          pos=mix(pos,arch+plume,sweep*sweep)
+          flow=mix(flow,tangentA,sweep*sweep)
+        }
+        s=mix(rad*6.22,0.0064+0.0054*v+0.016*pow(h,10.0),loosen)*scale
+        stretch=cloud*cloud*(0.32+7.2*(1.0-v)*(1.0-v))
+        let orient=rotation_between(vec3(1.0,0.0,0.0),normalize(flow))
+        rot=slerp(NO_ROTATION,orient,cloud)
+      }
+      let moving=yawWord*pos+drift
+      let ext=vec3(s*(1.0+stretch),s,s*(0.16+0.84*cloud))
+      let pose=transform(center+moving*scale,yawWord*rot,ext)
+      let coat=vec4(axis2,p.z+inset,rad)
+      let selector=clamp(0.5+0.105*xy.x+0.099*xy.y+0.016*(v-0.5),0.01,0.99)
+      if cloud*cloud>0.15+2.15*v{
+        let a=TAU*noise.hash2(i,1)
+        let blue=mix(#3939ed,hue,0.51+0.47*cos(TAU*lane+0.72*t))
+        let spark=mix(blue,#e3fff5,0.27+0.26*sin(8.0*a))
+        draw Pearl with Spark at pose tint vec4(spark,1.0)
+      }else if coating<selector{
+        draw Pearl with Satin at pose tint coat
       }else if coating<1.0+selector{
-        draw stock.Block with Glass at pose tint vec4(1.0,1.0,1.0,2.0*ext.z)
+        draw Pearl with Glass at pose tint coat
       }else{
-        draw stock.Block with Liquid at pose tint vec4(1.0,1.0,1.0,t)
+        draw Pearl with Liquid at pose tint coat
       }
     }
   }

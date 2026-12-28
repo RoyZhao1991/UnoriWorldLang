@@ -1,5 +1,5 @@
 {
-  "utc": "2026-12-28T16:04:24.708Z",
+  "utc": "2026-12-28T22:46:11.875Z",
   "browser": [
     {
       "device": {
@@ -17,14 +17,14 @@
           "coating": 0,
           "flight": -1,
           "excursion": 0,
-          "gold": 15185,
-          "blue": 548,
-          "glow": 38741,
+          "gold": 22967,
+          "blue": 303,
+          "glow": 18671,
           "center": [
-            886,
-            342
+            876,
+            331
           ],
-          "sha256": "67678d573e856181fcd0a2ea73d263cc4dbcfe443d746384a47a2c1eaf9f0906"
+          "sha256": "da3165f2f6c4b353059ef979b381d749a28e42fecd1f045adea08c52521b920d"
         },
         {
           "tag": "drift",
@@ -34,13 +34,13 @@
           "flight": 68,
           "excursion": 3.0419905185699463,
           "gold": 0,
-          "blue": 68044,
-          "glow": 71053,
+          "blue": 18278,
+          "glow": 18413,
           "center": [
-            895,
-            310
+            910,
+            345
           ],
-          "sha256": "e9f3fda92d45c822a1a64dd0bf4bcb78c6b635dde8a43a1c3cefa12e688dda07"
+          "sha256": "c4b67f6e29b1695c242ad816323a6bfebec526d4432e6c6e1dc2da9a1ca51a26"
         },
         {
           "tag": "glass",
@@ -50,13 +50,13 @@
           "flight": -1,
           "excursion": 0,
           "gold": 0,
-          "blue": 41548,
-          "glow": 42434,
+          "blue": 31668,
+          "glow": 28039,
           "center": [
-            883,
-            342
+            880,
+            338
           ],
-          "sha256": "24a1293202523a398972d4d31d5360560bdb9d62294bce0f3181185415d14d68"
+          "sha256": "b3cd4745485c200529c5cca0d0eee075acf052d9e00f1bc77c4f392bd31da48f"
         },
         {
           "tag": "ring",
@@ -66,13 +66,13 @@
           "flight": -1,
           "excursion": 0,
           "gold": 0,
-          "blue": 12808,
-          "glow": 13893,
+          "blue": 23575,
+          "glow": 24142,
           "center": [
-            897,
-            346
+            887,
+            360
           ],
-          "sha256": "5292becaacf06e78dc52dde036b4ad7417db6e498bf1078c54989f4dd19d9bfc"
+          "sha256": "245bc5db062575ed9e9c986aea9971de1793bb041df311d9f6350a1a7b7cea64"
         },
         {
           "tag": "reading",
@@ -82,13 +82,13 @@
           "flight": -1,
           "excursion": 0,
           "gold": 0,
-          "blue": 26269,
-          "glow": 27357,
+          "blue": 24801,
+          "glow": 24248,
           "center": [
-            913,
-            346
+            901,
+            357
           ],
-          "sha256": "1227356aa10be1b338608d9f0389611e64a4cee16b4ea8a91f5b268eda785e89"
+          "sha256": "d574da76ea4524e56a3f15e4707045a33e3d7556d5eaa142b3fe22de448340fa"
         }
       ],
       "initial": 0.0023999998811632395,
@@ -111,14 +111,14 @@
           "coating": 0,
           "flight": -1,
           "excursion": 0,
-          "gold": 2984,
-          "blue": 36,
-          "glow": 5797,
+          "gold": 3594,
+          "blue": 33,
+          "glow": 2836,
           "center": [
-            185,
-            603
+            197,
+            614
           ],
-          "sha256": "961e10984dc96a3c91cfa1ed11a093dfc2f448000ddca9747ff1f1d910743d6d"
+          "sha256": "193435d1e7098b4a78f7796bd71dcd777ec7caf2af54ca2e48b1cdbc6278b7af"
         },
         {
           "tag": "drift",
@@ -128,13 +128,13 @@
           "flight": 68,
           "excursion": 3.0419905185699463,
           "gold": 2,
-          "blue": 4322,
-          "glow": 3477,
+          "blue": 2146,
+          "glow": 1954,
           "center": [
-            187,
-            604
+            193,
+            614
           ],
-          "sha256": "80e788749bd7a289415304f188bf1264dbc768360af6a8ad487f6fc414e1734f"
+          "sha256": "00f5ccfbf95558f64d6bd2711aff2d786bab57068b1dd7fa146d4ac6ed143900"
         },
         {
           "tag": "glass",
@@ -144,13 +144,13 @@
           "flight": -1,
           "excursion": 0,
           "gold": 2,
-          "blue": 3301,
-          "glow": 2508,
+          "blue": 2606,
+          "glow": 1642,
           "center": [
-            184,
+            197,
             611
           ],
-          "sha256": "f77c43020f966cf357424a0f5638f47c256249a0b546c763d0611b9d839010d9"
+          "sha256": "68d5261bb4395568f2a3c1c6942e73d644200c9807291c3f93f1aac23e764e2c"
         },
         {
           "tag": "ring",
@@ -160,13 +160,13 @@
           "flight": -1,
           "excursion": 0,
           "gold": 2,
-          "blue": 1325,
-          "glow": 1946,
+          "blue": 3395,
+          "glow": 3324,
           "center": [
-            186,
-            612
+            185,
+            618
           ],
-          "sha256": "eb630619f25211061de262b691bd1e09a1b05c46017bdcbee2f4974aac2d405f"
+          "sha256": "767335a096a72eff564ad33e557a8e0f6c4b22a999a7ebb1b632d5e0cf30fdb5"
         },
         {
           "tag": "reading",
@@ -176,13 +176,13 @@
           "flight": -1,
           "excursion": 0,
           "gold": 2,
-          "blue": 5841,
-          "glow": 6345,
+          "blue": 4674,
+          "glow": 4521,
           "center": [
-            193,
-            598
+            180,
+            605
           ],
-          "sha256": "1c12a29137433674922a6acf78996e1e41ee2b18a814b51fae32dada52eae3b0"
+          "sha256": "693e5d37af490686d428e09aa87acbb99101b6f4defff73a464cea502ff1c692"
         }
       ],
       "initial": 0.0023999998811632395,
@@ -191,20 +191,20 @@
     }
   ],
   "source": {
-    "bytes": 12005,
-    "sha256": "22ed7f805d8c7573a74f7b50e79e1d70c2ec7900b2c9eb44821b61ca31ef114b",
-    "lines": 290,
-    "o200k_base": 4573
+    "bytes": 17128,
+    "sha256": "d94ed0399c9b5be54a3875ec18ff31edbb2ab546255d0d29d3a6c5c71a7d75c0",
+    "lines": 419,
+    "o200k_base": 6644
   },
   "release": {
-    "bytes": 395612,
-    "sha256": "95889c2671003127a0079da88b00c5df41b3e68eb522f5e6c52ce1648d988cf7",
-    "wasm": "49921b684912c0547e4584e874e69d72e22274a9d362c7beed25e8f0e90dbd97"
+    "bytes": 410823,
+    "sha256": "d771398b9b5151c8fcae6a31a08b37053c227ec53d76cb4be1b824c31301c4c2",
+    "wasm": "4e347c711bcdb2e1fd597ff7c60061a3a940d8e247facd3666f0c3d446b85c2e"
   },
   "debug": {
-    "bytes": 457943,
-    "sha256": "3608b0e2f0f30e118119c7f33aa68b3cdced2d10f85b56aa6466ec7af02c21c2",
-    "wasm": "80091897f344681f398282759617e74476dec48144f955add0e2c4d5fba8de20"
+    "bytes": 476611,
+    "sha256": "6a6d4ba9b31c44c3ea383b5bf91620e414b56a316fa3b6110695cbb6ad17e515",
+    "wasm": "c05b951714d362eebbe800c2cbbc3ae5197443bd2fe54129858c7024499ba35a"
   },
   "cpu": [
     {

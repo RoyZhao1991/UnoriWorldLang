@@ -4,7 +4,37 @@ export function createImprint(root){
   const doc=root.ownerDocument,win=doc.defaultView;
   const segmenter=win.Intl.Segmenter&&new win.Intl.Segmenter(undefined,{granularity:'grapheme'});
   let canvas;
-  return function sample(el,count){
+  /*inkprofile:start*/// Profile normals and margins need a denser raster than coverage alone.
+  // Enforce the existing budget on the rounded canvas dimensions too.
+  function profileScale(width,height,count){
+    let hi=Math.min(32,16384/width,16384/height,Math.max(1,Math.sqrt(64*count/(width*height))));
+    const fits=s=>{
+      const w=Math.ceil(width*s),h=Math.ceil(height*s);
+      return w<=16384&&h<=16384&&w*h<=8388608;
+    };
+    if(fits(hi))return hi;
+    let lo=0;
+    for(let n=0;n<32;n++){
+      const mid=(lo+hi)/2;
+      if(fits(mid))lo=mid;else hi=mid;
+    }
+    return lo;
+  }
+  // The view supplies an identity scoped to the DOM source and font epoch.
+  // Only raw, successful samples live here. Never retain masks, DOM nodes,
+  // motion buffers, or any assignment derived from an earlier source.
+  const recent=new Map(),budget=8*1024*1024;
+  let retained=0;
+  function remember(key,out){
+    const bytes=out.points.buffer.byteLength+out.profile.buffer.byteLength+2*key.length+256;
+    if(bytes>budget)return;
+    while(recent.size>=64||retained+bytes>budget){
+      const oldest=recent.keys().next().value;
+      retained-=recent.get(oldest).bytes;recent.delete(oldest);
+    }
+    recent.set(key,{bytes,out});retained+=bytes;
+  }
+  /*inkprofile:end*/return function sample(el,count/*inkprofile:start*/,profile,scope/*inkprofile:end*/){
     const valid=Number.isInteger(count)&&count>0&&count<=1048576;
     const out={status:-3,points:new Float32Array(valid?4*count:0),clusters:0,width:0,height:0};
     const fail=status=>{out.status=status;return out;};
@@ -54,9 +84,23 @@ export function createImprint(root){
       ink.push({ordinal,segment,left,right,mass:0});
     }
     if(!ink.length)return fail(-1);
-    // Rasterize the source glyphs with opaque paint even for a transparent
+    /*inkprofile:start*/let key;
+    if(profile&&scope!==undefined){
+      // Compare the actual glyph boxes before skipping rasterization.
+      // Equal outer bounds do not imply equal alignment or kerning.
+      key=JSON.stringify([scope,count,text.data,width,height,top-box.top,sx,sy,
+        el.closest('[lang]')?.lang||'',style.font,style.fontStyle,style.fontWeight,style.fontSize,style.fontFamily,
+        style.fontKerning,style.fontStretch,style.fontVariantNumeric,style.letterSpacing,
+        ink.map(g=>[g.ordinal,g.left,g.right])]);
+      const hit=recent.get(key);
+      if(hit){
+        recent.delete(key);recent.set(key,hit);
+        return {...hit.out,cached:true};
+      }
+    }
+    /*inkprofile:end*/// Rasterize the source glyphs with opaque paint even for a transparent
     // handoff. Bound scratch space independently from the output budget.
-    const scale=Math.min(4,16384/width,16384/height,Math.sqrt(8388608/(width*height)),
+    const scale=/*inkprofile:start*/profile?profileScale(width,height,count):/*inkprofile:end*/Math.min(4,16384/width,16384/height,Math.sqrt(8388608/(width*height)),
       Math.max(1,Math.sqrt(8*count/(width*height))));
     const w=Math.ceil(width*scale),h=Math.ceil(height*scale);
     try{
@@ -128,8 +172,15 @@ export function createImprint(root){
           g.written++;
         }
       }
-      out.status=1;
-      return out;
-    }catch{return fail(-3);}
+      /*inkprofile:start*/if(profile){
+        const attributes=profile(mask,w,h,out.points);
+        if(!(attributes instanceof Float32Array)||attributes.length!==out.points.length)
+          throw Error('invalid ink profile');
+        out.profile=attributes;
+      }
+      /*inkprofile:end*/out.status=1;
+      /*inkprofile:start*/if(key)remember(key,out);
+      /*inkprofile:end*/return out;
+    }catch{/*inkprofile:start*/if(profile)out.points.fill(0);/*inkprofile:end*/return fail(-3);}
   };
 }

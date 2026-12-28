@@ -1,0 +1,115 @@
+{
+  "utc": "2026-12-28T16:13:55.090Z",
+  "page": "95889c2671003127a0079da88b00c5df41b3e68eb522f5e6c52ce1648d988cf7",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "size": [
+    1920,
+    1080
+  ],
+  "ticks": 1440,
+  "maxStep": 2,
+  "elapsed": 24030.5,
+  "callbacks": 1440,
+  "intervalsMs": [
+    16.69999998807907,
+    17.700000047683716,
+    27.099999964237213
+  ],
+  "marks": [
+    {
+      "ms": 18,
+      "beat": 1,
+      "degree": 24,
+      "force": 0,
+      "coating": 0
+    },
+    {
+      "ms": 1998,
+      "beat": 120,
+      "degree": 32,
+      "force": 0,
+      "coating": 0
+    },
+    {
+      "ms": 3998,
+      "beat": 240,
+      "degree": 35,
+      "force": 0,
+      "coating": 0.83586585521698
+    },
+    {
+      "ms": 5998,
+      "beat": 360,
+      "degree": 38,
+      "force": 1.600000023841858,
+      "coating": 1
+    },
+    {
+      "ms": 8014,
+      "beat": 481,
+      "degree": 40,
+      "force": -9.8100004196167,
+      "coating": 1
+    },
+    {
+      "ms": 10014,
+      "beat": 600,
+      "degree": 37,
+      "force": 0,
+      "coating": 1
+    },
+    {
+      "ms": 12015,
+      "beat": 720,
+      "degree": 33,
+      "force": 0,
+      "coating": 1.6952595710754395
+    },
+    {
+      "ms": 14014,
+      "beat": 840,
+      "degree": 32,
+      "force": 0,
+      "coating": 2
+    },
+    {
+      "ms": 16014,
+      "beat": 960,
+      "degree": 31,
+      "force": 0,
+      "coating": 2
+    },
+    {
+      "ms": 18015,
+      "beat": 1080,
+      "degree": 30,
+      "force": 0,
+      "coating": 2
+    },
+    {
+      "ms": 20015,
+      "beat": 1200,
+      "degree": 30,
+      "force": 0,
+      "coating": 2
+    },
+    {
+      "ms": 22014,
+      "beat": 1320,
+      "degree": 29,
+      "force": 0,
+      "coating": 0.9108190536499023
+    }
+  ],
+  "forces": [
+    0,
+    2,
+    3
+  ],
+  "surfaces": [
+    0,
+    1,
+    2
+  ],
+  "issues": []
+}

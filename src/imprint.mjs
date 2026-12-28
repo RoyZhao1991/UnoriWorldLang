@@ -17,7 +17,7 @@ export function declareImprints(modules,main,define,constant,error){
     sym.ty=arrayOf(T.vec4,valid?count:1);
     if(d.pub||m!==main)error('E0470',sp,'declare imprint in the main module without pub');
     const slots={points:name};
-    for(const [key,ty] of Object.entries({box:T.vec4,target:T.vec4,clusters:T.i32,status:T.i32,selected:T.bool,...(d.fit?{fit:T.vec4}:{}),...(d.morph?{progress:T.f32}:{})})){
+    for(const [key,ty] of Object.entries({box:T.vec4,target:T.vec4,clusters:T.i32,status:T.i32,selected:T.bool,...(d.fit?{fit:T.vec4}:{}),...(d.morph?{progress:T.f32}:{}),...(d.profile?{profile:sym.ty}:{})})){
       const id=slots[key]=name+'_'+key;
       define(m,{k:'imprint',name:id,sp,ty,pub:false});
     }
@@ -27,6 +27,7 @@ export function declareImprints(modules,main,define,constant,error){
     const [owner,run]=source.v.split('.'),[chart,key]=destination?.v.split('.')??[null,null];
     const b={name,owner,run,chart,key,count,slots};
     if(d.morph)b.morph=d.morph;
+    if(d.profile)b.profile=true;
     if(d.fit)b.placement={
       objective:'maximize uniform scale',ratio:'run width / run height',
       inside:'presentation body',exclude:['intro','content'],whenEmpty:'zero rectangle'

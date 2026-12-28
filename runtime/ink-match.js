@@ -21,7 +21,34 @@ export function matchInk(before,after,{beforeText,afterText,aspect=1}={}){
   let filled=0;
   // Scale distances by a common factor to keep even extreme aspect ratios finite.
   const dx=Math.min(1,aspect),dy=Math.min(1,1/aspect),wx=dx*dx,wy=dy*dy;
-  function cloud(data,source){
+  /*inkradix:start*/// Positive finite binary32 values have monotone unsigned bit patterns. Stable radix sorting keeps ties in
+  // their original index order, just like the two lexicographic comparators.
+  let positive=true;
+  for(let i=0;i<before.length;i+=4){
+    if(!(before[i]>0&&before[i+1]>0&&after[i]>0&&after[i+1]>0)){positive=false;break;}
+  }
+  const bins=new Uint32Array(256);
+  function radix(ids,keys,axis){
+    let from=ids,to=scratch;
+    for(let shift=0;shift<32;shift+=8){
+      bins.fill(0);
+      for(let i=0;i<ids.length;i++){
+        const bits=keys[from[i]*4+axis];
+        bins[(bits>>>shift)&255]++;
+      }
+      let pos=0;
+      for(let i=0;i<256;i++){
+        const count=bins[i];
+        bins[i]=pos;pos+=count;
+      }
+      for(let i=0;i<ids.length;i++){
+        const id=from[i];
+        to[bins[(keys[id*4+axis]>>>shift)&255]++]=id;
+      }
+      const tmp=from;from=to;to=tmp;
+    }
+  }
+  /*inkradix:end*/function cloud(data,source){
     const x=new Uint32Array(n),y=new Uint32Array(n);
     const byX=(i,j)=>data[4*i]-data[4*j]||data[4*i+1]-data[4*j+1]||i-j;
     const byY=(i,j)=>data[4*i+1]-data[4*j+1]||data[4*i]-data[4*j]||i-j;
@@ -46,7 +73,14 @@ export function matchInk(before,after,{beforeText,afterText,aspect=1}={}){
     }
     function sort(l,r){
       const a=x.subarray(l,r),b=y.subarray(l,r);
-      b.set(a);a.sort(byX);b.sort(byY);
+      /*inkradix:start*/if(positive&&r-l>=1024){
+        const keys=new Uint32Array(data.buffer,data.byteOffset,data.length);
+        radix(a,keys,1);
+        radix(a,keys,0);
+        b.set(a);radix(b,keys,1);
+        return;
+      }
+      /*inkradix:end*/b.set(a);a.sort(byX);b.sort(byY);
     }
     // Median split of one ordering, stable partition of the other.
     function split(l,m,r,horizontal){
