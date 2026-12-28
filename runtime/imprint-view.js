@@ -26,7 +26,9 @@ export function mountImprintView(stage,prog,ui){
       const r=el.getBoundingClientRect();
       if(r.width&&r.height)obstacles.push([r.left,r.top,r.width,r.height]);
     }
-    return {bounds,obstacles};
+    /*callouts:start*/for(const r of layout.zones?.()??[])if(r.width&&r.height)
+      obstacles.push([r.left,r.top,r.width,r.height]);
+    /*callouts:end*/return {bounds,obstacles};
   }
   function place(s,area,room){
     const {bounds,obstacles}=room;

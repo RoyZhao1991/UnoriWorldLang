@@ -19,10 +19,10 @@ export function declareEquations(decls,diags){
     delete d.attrs.potential;
     delete d.attrs.equation;
     const type=d.params?.[0]?.tyx?.name,n=type==='f32'?1:type==='vec2'?2:0;
-    if(potential&&(d.k!=='fn'||d.part||n!==1||d.retx?.name!=='f32'||d.retx.mod||d.params.some(p=>p.tyx?.name!=='f32'||p.tyx.mod))){
-      diags.error('E0460',d.sp,'@potential needs a scalar function with f32 parameters');continue;
+    if(potential&&(d.k!=='fn'||d.part||!n||d.retx?.name!=='f32'||d.retx.mod||d.params.some((p,i)=>i&&p.tyx?.name!=='f32'||p.tyx.mod))){
+      diags.error('E0460',d.sp,'@potential needs an f32 energy of an f32 or vec2 difference and f32 material parameters');continue;
     }
-    if(d.k!=='fn'||d.part||!n||d.retx?.name!==type||d.retx.mod||
+    if(d.k!=='fn'||d.part||!n||(!potential&&d.retx?.name!==type)||d.retx?.mod||
         d.params.some(p=>p.tyx?.mod||!['f32','vec2','vec3','vec4'].includes(p.tyx?.name))){
       diags.error('E0460',d.sp,'@equation needs a scalar or paired residual matching its first argument',
         'use @equation fn balance(q:vec2, load:f32)->vec2 {...} with floating-point parameters');
@@ -44,7 +44,7 @@ export function declareEquations(decls,diags){
       const accepts=d.attrs.parameters;
       delete d.attrs.parameters;
       const gradient={k:'fn',name:d.name+'_gradient',sp,nsp:sp,pub:d.pub,attrs:{},
-        params,retx:kind('f32',sp),body:block(sp),generatedGradient:true};
+        params,retx:kind(type,sp),body:block(sp),generatedGradient:true};
       added.push(gradient);
       d.equation={n,jet:gradient,potential:true,accepts};
       gradient.equation={n,jet:add('_gradient_eval',structuredClone(params),'Jet'),derivativeOf:d.name,accepts};
@@ -60,8 +60,8 @@ export function declareEquations(decls,diags){
     const accepts=d.attrs.parameters;
     if(accepts!==undefined){
       delete d.attrs.parameters;
-      if(typeof accepts!=='string'||n!==1)
-        diags.error('E0460',d.sp,'@parameters needs a named predicate on the material parameters of a scalar equation');
+      if(typeof accepts!=='string')
+        diags.error('E0460',d.sp,'@parameters needs a named predicate on the material parameters after the unknown');
     }
     d.equation={n,jet,solver,roots,search,budget:budget===true?12:budget,accepts};
   }
@@ -83,10 +83,10 @@ export function declareResponseSamples(order,define){
     const law=mod?.syms.get(fn.name)?.decl;
     const source=law?.equation?.potential?law.equation.jet:law;
     const eq=source?.equation;
-    if(eq?.n!==1||eq.sample)continue;
+    if(!eq||eq.sample)continue;
     const sp=source.nsp,name=source.name+'$sample';
     const decl={k:'fn',name,sp,nsp:sp,pub:source.pub,attrs:{},generatedEquation:true,
-      params:structuredClone(eq.jet.params),retx:kind('Response1',sp,library),body:block(sp)};
+      params:structuredClone(eq.jet.params),retx:kind('Response'+eq.n,sp,library),body:block(sp)};
     eq.sample=decl;
     mod.decls.push(decl);
     define(mod,{k:'fn',name,sp,pub:source.pub,decl,ty:null});
@@ -120,7 +120,10 @@ function explainDerivative(body,result,trace){
     return String(e.v);
   };
   const q=tex(result.value),g=tex(result.dx);
-  trace.steps.push('flow = '+q,'tangent = '+g);
+  if(result.dy){
+    const h=tex(result.dy);
+    trace.steps.push('flow = '+q,'tangent.x = '+g,'tangent.y = '+h);
+  }else trace.steps.push('flow = '+q,'tangent = '+g);
 }
 
 export function lowerEquation(fn,diags,prepare){
@@ -254,13 +257,13 @@ export function lowerEquation(fn,diags,prepare){
     const out=evaluate(fn,args);
     const result={value:out.v,dx:out.d?.[0]??zero(fn.ret)};
     if(n===2)result.dy=out.d?.[1]??zero(fn.ret);
-    // The gradient of a potential is an ordinary scalar WL function.
+    // The gradient of a potential is an ordinary scalar or vector WL function.
     // Its checked body goes back through this same differentiator to give
     // the tangent used by every incident node, including imported laws.
     if(fn.decl.equation.potential){
       jet.equation.guards=guards;
-      body.push(ret(result.dx));
-      return {module:fn.mod.name,name:fn.name,dimension:1,strategy:'potential gradient',gradient:jet.name};
+      body.push(ret(n===1?result.dx:invoke('vec2',result.dx,result.dy)));
+      return {module:fn.mod.name,name:fn.name,dimension:n,strategy:'potential gradient',gradient:jet.name};
     }
     const {traces,sample}=fn.decl.equation;
     for(const trace of traces??[])explainDerivative(body,result,trace);
@@ -282,7 +285,7 @@ export function lowerEquation(fn,diags,prepare){
     }
     body.push(ret(value('Jet',result)));
     if(fn.decl.equation.derivativeOf)
-      return {module:fn.mod.name,name:fn.name,dimension:1,strategy:'potential curvature',derivativeOf:fn.decl.equation.derivativeOf};
+      return {module:fn.mod.name,name:fn.name,dimension:n,strategy:'potential curvature',derivativeOf:fn.decl.equation.derivativeOf};
 
 
     // Project the primal SSA onto coefficients in ascending degree. Walk

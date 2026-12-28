@@ -1,0 +1,187 @@
+{
+  "firstVersion": {
+    "path": "tests/letter-laws.initial.wl.txt",
+    "bytes": 6645,
+    "sha256": "41f2b80fcbd41a02e4f5e36eacbc96ee70704ab9dd8f3bdc484990d661611426",
+    "releasePixelCounts": [
+      {
+        "width": 1200,
+        "height": 720,
+        "cyan": 11323,
+        "gold": 661
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "cyan": 3827,
+        "gold": 229
+      }
+    ]
+  },
+  "materialsVersion": {
+    "path": "examples/letter-laws/main.wl",
+    "bytes": 8686,
+    "sha256": "3e6aef22b046260aa6669560fc307f1d692950c11c43c7484594e6809591fa91",
+    "releaseCLI": {
+      "bytes": 279828,
+      "sha256": "ac3cee5e461483f547a1df5b929806b0d47e2956a4045637311df68c45858072"
+    },
+    "releasePixelCounts": [
+      {
+        "width": 1200,
+        "height": 720,
+        "brass": 7292,
+        "cyan": 11558,
+        "gold": 459
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "brass": 2016,
+        "cyan": 3846,
+        "gold": 132
+      }
+    ]
+  },
+  "sameInputStateComparison": {
+    "ticks": 380,
+    "wordsPerTick": 27654,
+    "compared": 10508520
+  },
+  "manual": {
+    "source": "3e6aef22b046260aa6669560fc307f1d692950c11c43c7484594e6809591fa91",
+    "manualPage": "dd9b3071cb6eade0f33f7ef1c927fe7fbc2eec849d14855749fbb49e13d42102",
+    "views": [
+      {
+        "width": 1200,
+        "height": 720,
+        "shots": [
+          {
+            "id": "light",
+            "strokes": 11400,
+            "lit": 11400,
+            "changed": 0,
+            "left": 5513,
+            "right": 5887,
+            "png": "27aa623ea8e2c0c515737e6a3e3bc890dbd2ed7600dc7ceb46b9ef165f95afd4"
+          },
+          {
+            "id": "metal",
+            "strokes": 11400,
+            "lit": 8580,
+            "changed": 11400,
+            "left": 3811,
+            "right": 4769,
+            "png": "c34cabacf380eb72318e1527558fd1d3f04b77f24d1578cfdbf817cb6a26299d"
+          },
+          {
+            "id": "glass",
+            "strokes": 11400,
+            "lit": 10881,
+            "changed": 11173,
+            "left": 5260,
+            "right": 5621,
+            "png": "54ed211e291f67c47cdc6cbc294ea7cb24370502f0e4d27f358295e68e28b960"
+          },
+          {
+            "id": "water",
+            "strokes": 11400,
+            "lit": 10062,
+            "changed": 9935,
+            "left": 4823,
+            "right": 5239,
+            "png": "92681aa0898ca3573f3b4f6f2d32b52e437fbeffb62b923d2d7050132c4f81ad"
+          }
+        ]
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "shots": [
+          {
+            "id": "light",
+            "strokes": 3831,
+            "lit": 3831,
+            "changed": 0,
+            "left": 1864,
+            "right": 1967,
+            "png": "914908d3cd86c07457af8bfcb5e2b0477d8153714db021db080d1916a58597ec"
+          },
+          {
+            "id": "metal",
+            "strokes": 3831,
+            "lit": 2379,
+            "changed": 3831,
+            "left": 1433,
+            "right": 946,
+            "png": "1fc3f121e948a43749dd5b4b70c99fdab18d5ba9df6ce998afcb0a542b77da8e"
+          },
+          {
+            "id": "glass",
+            "strokes": 3831,
+            "lit": 2600,
+            "changed": 3819,
+            "left": 1265,
+            "right": 1335,
+            "png": "9eab63cd38e1179d3bed50a8ee5197515ca129ee7b9f1035c1ab6e2724a0ed6f"
+          },
+          {
+            "id": "water",
+            "strokes": 3831,
+            "lit": 3165,
+            "changed": 3387,
+            "left": 1566,
+            "right": 1599,
+            "png": "7bd4566c7cbc304ae90349257b5e8c68c0a62458d383eb68a82d12190bf25e09"
+          }
+        ]
+      }
+    ]
+  },
+  "tests": [
+    {
+      "path": "tests/letter-laws.test.mjs",
+      "bytes": 2829,
+      "sha256": "b8ae0d45f69a191aa7b23c9c336bd1374af18b56b5bb0d7eeb7fd04b5a017486"
+    },
+    {
+      "path": "tests/letter-laws.browser.test.mjs",
+      "bytes": 4689,
+      "sha256": "2bbdef17d2bfb96ee1bd7ccd05384809be808bc58cf5beaa7a2d194974b3090c"
+    },
+    {
+      "path": "tests/letter-laws.materials.test.mjs",
+      "bytes": 2005,
+      "sha256": "4411196916e545872e88d1754086820eaa2bee3c072b89d2c68733b17cc609e9"
+    },
+    {
+      "path": "tests/letter-laws.materials.browser.test.mjs",
+      "bytes": 5511,
+      "sha256": "e17132de8156db812b1db73e39092a995a7f60d25ac547123d87f76ef4adcd59"
+    }
+  ],
+  "scope": "One device, two viewports. Counts from the original offline dynamic test and separate same-tick captures. Optical thickness and animated film normals are visual models. No cross-device, speed or full-refraction claim.",
+  "beforeMetal": {
+    "path": "examples/letter-laws/main.wl",
+    "bytes": 8686,
+    "sha256": "33277a935134e4afe3fb65b51019d2c7424ac872fc99d446c438d83d19cc79db",
+    "releaseCLI": {
+      "bytes": 279828,
+      "sha256": "66e24f700ceb98fcce3852510876b804b31922d1c402e476238fa1574ea3cdd2"
+    },
+    "releasePixelCounts": [
+      {
+        "width": 1200,
+        "height": 720,
+        "cyan": 11329,
+        "gold": 466
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "cyan": 3811,
+        "gold": 128
+      }
+    ]
+  }
+}

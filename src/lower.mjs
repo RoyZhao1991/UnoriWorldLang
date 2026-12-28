@@ -57,6 +57,35 @@ export function lower(prog, { bake = false, inspectParts = false, staticCount = 
   const label = () => fn.labels++;
   const ref = f => { if (!done.has(f)) { done.set(f, null); queue.push(f); } return f; };
   const callFn = (f, args) => { ref(f); const outs = scalars(f.ret).map(newLocal); emit({ o: 'call', fn: f, args, outs }); return outs.map(id => ({ ...L(id), tmp: true })); };
+  // Compiler-generated pure spatial relations are independent of time
+  // and hidden state. Cache each site by the bits of its exact operands.
+  // Scratch lies outside semantic state, so rewind cannot change a result.
+  function relation(e,callee,values){
+    const args=values.map(tmp),ts=scalars(callee.ret);
+    const words=1+args.length+ts.length,base=alloc(words,4);
+    out.memBytes=top;
+    (out.relations??=[]).push({...e.relation,owner:fn.name,base,words,inputs:args.length});
+    const key=i=>base+4*(1+i);
+    const slots=ts.map((t,i)=>({o:'ld',t,a:I(0),off:key(args.length+i)}));
+    const bit=a=>a.t==='f32'?U('i32.reinterpret_f32','i32',a):a;
+    function same(from,to){
+      if(to-from===1)return eq(bit(args[from]),ld0(key(from)));
+      const mid=(from+to)>>1;
+      return B('i32.and','i32',same(from,mid),same(mid,to));
+    }
+    const valid=cmp('i32.ne',ld0(base),I(0));
+    const hit=args.length?B('i32.and','i32',valid,same(0,args.length)):valid;
+    const miss=into(()=>{
+      const result=callFn(callee,args);
+      // No cache mutation is visible on a trapped call. Write the
+      // generation last. On wrap, zero simply causes one extra miss.
+      args.forEach((a,i)=>emit({o:'st',t:a.t,a:I(0),off:key(i),e:a}));
+      result.forEach((v,i)=>emit({...slots[i],o:'st',e:v}));
+      emit({o:'st',t:'i32',a:I(0),off:base,e:iadd(ld0(base),I(1))});
+    });
+    emit({o:'if',c:hit,th:[],el:miss});
+    return slots.map(tmp);
+  }
   const coreFn = n => core.syms.get(n), rtFn = n => rt.syms.get(n);
   const hasCall = list => list.some(s => s.o === 'call' || ['th', 'el', 'body'].some(k => s[k] && hasCall(s[k])));
 
@@ -159,6 +188,7 @@ export function lower(prog, { bake = false, inspectParts = false, staticCount = 
     const c = e.call;
     if (c.k === 'fn') {
       const args = multi(e.args).flat();
+      if(e.relation&&!bake&&!inspectParts)return relation(e,c.fn,args);
       // One dynamic batch and a single LOD in a camera-only program.
       if (compact && c.fn===rtFn('cull')) return callFn(rtFn('compact_visible'),args);
       if (compact && c.fn===rtFn('sphere_of')) return callFn(rtFn('compact_sphere'),args);

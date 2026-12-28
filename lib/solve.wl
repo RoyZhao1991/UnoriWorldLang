@@ -10,6 +10,7 @@ pub const STALLED:i32=5
 pub struct Jet1 {value:f32,dx:f32}
 // Fused network evaluation. Existing public Jet1 programs keep their ABI.
 pub struct Response1 {value:f32,dx:f32,valid:bool}
+pub struct Response2 {value:vec2,dx:vec2,dy:vec2,valid:bool}
 pub struct Jet2 {value:vec2,dx:vec2,dy:vec2}
 pub struct Root1 {point:f32,residual:f32,det:f32,status:i32,iterations:i32}
 pub struct Root2 {point:vec2,residual:vec2,det:f32,status:i32,iterations:i32,dx:vec2=vec2(0.0),dy:vec2=vec2(0.0)}

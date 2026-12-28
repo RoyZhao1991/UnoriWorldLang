@@ -215,11 +215,19 @@ export function parse(text, file, diags, streams) {
       }
       case 'network': {
         const n=ident('a network name'),args=params(),rows=[];
+        const valueType=eatOp('->')?type():null;
         op('{');nls();
         while(!isOp('}')){
           const k=ident('a network statement');
-          if(!['node','fixed','inject','link','resistance','response','potential','flow','solve'].includes(k.v))
-            fail('expected node, fixed, link, resistance, response, potential, flow, inject or solve',k);
+          if(['probe','override','rule'].includes(k.v)){
+            const n=k.v==='probe'?ident('a probe name'):k;
+            op('(');const a=ident('the first endpoint');op(',');const b=ident('the second endpoint');op(')');
+            const row={kind:k.v,name:n.v,sp:n.sp,a:a.v,asp:a.sp,b:b.v,bsp:b.sp};
+            if(k.v!=='probe'){op('=');row.value=expr();}
+            rows.push(row);endStmt();continue;
+          }
+          if(!['node','fixed','inject','link','resistance','response','potential','flow','solve','body','environment'].includes(k.v))
+            fail('expected a quantity, body, environment, physical relation, rule, override, probe or solve',k);
           do{
             const id=ident('a network quantity');
             const row={kind:k.v,name:id.v,sp:id.sp};
@@ -227,14 +235,14 @@ export function parse(text, file, diags, streams) {
               op('(');const a=ident('the first endpoint');op(',');const b=ident('the second endpoint');op(')');
               Object.assign(row,{a:a.v,asp:a.sp,b:b.v,bsp:b.sp});
             }
-            if(k.v!=='node'&&k.v!=='solve'){op('=');row.value=expr();}
+            if(!['node','body','environment','solve'].includes(k.v)){op('=');row.value=expr();}
             if((k.v==='link'||k.v==='resistance'||k.v==='response'||k.v==='potential')&&eatId('offset'))row.offset=expr();
             rows.push(row);
-          }while((k.v==='node'||k.v==='solve')&&eatOp(','));
+          }while(['node','body','solve'].includes(k.v)&&eatOp(','));
           endStmt();
         }
         op('}');
-        return D({k:'network',name:n.v,nsp:n.sp,params:args,rows});
+        return D({k:'network',name:n.v,nsp:n.sp,params:args,rows,valueType});
       }
       case 'imprint': {
         const n=ident('an imprint name');

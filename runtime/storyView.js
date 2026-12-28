@@ -26,7 +26,8 @@ export function mountPresentation(stage,story){
   const media=spec.media?storyMedia(root,story):null;
   const extension=spec.extension?extensionSlot(root,story):null;
   if(extension)story.attach(extension);
-  const typography=typeof createTypography==='function'?createTypography(root,spec):null;
+  /*callouts:start*/const notes=spec.hasCallouts?createCallouts(root,screen,charts,send,labelProgram):null;
+  /*callouts:end*/const typography=typeof createTypography==='function'?createTypography(root,spec):null;
   let rev=-1,current,buttons=[],updates=[],active,state,timer,layoutDirty=true,watch=[],watchInputs=[],previousSample;
   const setText=(x,v)=>{const s=String(v??'');if(x.textContent!==s)x.textContent=s;};
   const path=(obj,key)=>String(key).split('.').reduce((o,k)=>o&&Object.hasOwn(o,k)?o[k]:undefined,obj);
@@ -145,7 +146,8 @@ export function mountPresentation(stage,story){
   function populate(parent,nodes){
     for(const n of nodes??[]){
       const x=el(parent,n.kind==='action'?'button':'div',n.kind);
-      records.set(n.id,x);x.dataset.id=n.id;
+      /*callouts:start*/if(n.pin)notes.add(x,n);
+      /*callouts:end*/records.set(n.id,x);x.dataset.id=n.id;
       if(n.tone)x.classList.add(n.tone);
       if(n.align)x.style.textAlign=n.align;
       if(n.size)x.style.fontSize=n.size+'em';
@@ -188,7 +190,11 @@ export function mountPresentation(stage,story){
           break;
         }
         case 'control':renderControl(x,n);break;
-        case 'chart':x.classList.add('interactive');renderChart(x,n);break;
+        case 'chart':/*chartheight:start*/if(n.maxHeight){
+          const limit=n.maxHeight*100+'vh';
+          x.style.minHeight='0';x.style.maxHeight=limit;
+        }
+        /*chartheight:end*/x.classList.add('interactive');renderChart(x,n);break;
         case 'image':{const img=el(x,'img');img.src=n.src;img.alt=n.label??'';if(n.text)live(el(x,'p','note'),n.text);break;}
         case 'comparison':{
           x.classList.add('grid');
@@ -210,7 +216,8 @@ export function mountPresentation(stage,story){
     }
   }
   function compose(c){
-    typography?.clear();
+    /*callouts:start*/notes?.chapter(c);
+    /*callouts:end*/typography?.clear();
     for(const chart of charts.values())chart.destroy();
     records.clear();charts.clear();updates=[];
     screen.replaceChildren();screen.className='screen '+(c.layout??'column');
@@ -245,7 +252,8 @@ export function mountPresentation(stage,story){
     }else if(head.classList.contains('feed')){head.classList.remove('feed');setText(tag,spec.subtitle);}
     if(prev&&prev.generation!==state.generation)media?.resetLive();
     media?.frame();
-    for(const f of updates)f();
+    for(const f of updates)f();/*callouts:start*/
+    notes?.invalidate();/*callouts:end*/
     const n=state.paused?'resume':'pause';
     if(active!==n){
       play.querySelector('path').setAttribute('d',art[n]);
@@ -272,12 +280,14 @@ export function mountPresentation(stage,story){
     if(!t.paused||t.progress===0)slices[t.index].style.setProperty('--fill',Math.max(.12,t.progress));
     const dt=story.frameDelta();
     media?.frame();
-    typography?.frame(t);
+    /*callouts:start*/notes?.frame(state,path);
+    /*callouts:end*/typography?.frame(t);
     for(const chart of charts.values())chart.frame(dt);
     /*imprints:start*/if(!preparing)/*imprints:end*/story.notify();
   }
-  return {frame,/*imprints:start*/layout:{head,screen,nav,node:id=>records.get(id),bind,selected:()=>state.selected,
-    select:(id,key)=>charts.get(id)?.select(key,true),signal:abort.signal},/*imprints:end*/api:{...media?.api,...extension?.api,chart:id=>charts.get(id)?.snapshot(),diagnose:()=>typography?.diagnose()??[]},
+  return {frame,/*imprints:start*/layout:{head,screen,nav,/*callouts:start*/zones:notes?.zones,/*callouts:end*/node:id=>records.get(id),bind,selected:()=>state.selected,
+    select:(id,key)=>charts.get(id)?.select(key,true),signal:abort.signal},/*imprints:end*/api:{/*callouts:start*/...notes?.api,/*callouts:end*/...media?.api,...extension?.api,chart:id=>charts.get(id)?.snapshot(),diagnose:()=>/*callouts:start*/[...(/*callouts:end*/typography?.diagnose()??[]/*callouts:start*/),...(notes?.diagnose()??[])]/*callouts:end*/},
     destroy(){story.observe(null);media?.destroy();extension?.destroy();clearTimeout(timer);abort.abort();resize.disconnect();
-      typography?.destroy();for(const chart of charts.values())chart.destroy();for(const face of fonts)document.fonts.delete(face);root.remove();}};
+      /*callouts:start*/notes?.destroy();
+      /*callouts:end*/typography?.destroy();for(const chart of charts.values())chart.destroy();for(const face of fonts)document.fonts.delete(face);root.remove();}};
 }

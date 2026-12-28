@@ -1,6 +1,12 @@
 // No server, external scripts or data URLs. Only trusted runtime code is in
 // the script. Program data (including user strings) stays in a binary payload.
 import { readFileSync } from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import {check} from './check.mjs';
+import {Diags} from './diag.mjs';
+import {lower} from './lower.mjs';
+import {optimize} from './opt.mjs';
+import {encode} from './wasm.mjs';
 import {liveWorld} from './inverse-web.mjs';
 import {cloudRecord,projectionBody} from '../runtime/cloud-kernels.js';
 import {uniformRayNodeCount} from '../runtime/cinema.js';
@@ -36,6 +42,26 @@ export function runtimeSection(code,tag,keep){
   const end='\\*\\/';
   return keep?code.replace(new RegExp(mark+'(?:start|end)'+end,'g'),''):
     code.replace(new RegExp(mark+'start'+end+'[\\s\\S]*?'+mark+'end'+end,'g'),'');
+}
+
+// The DOM supplies measured sizes. Compile the same std/labels function
+// that a WL program calls directly. Export the native value ABI, so no
+// tick, world memory, second clock, buffers or port protocol are needed.
+export function calloutKernel(verify){
+  const file=fileURLToPath(new URL('./callout.wl',import.meta.url));
+  const entry='use labels from "std/labels"\noutput code:i32=0\non tick(t){code=labels.layout(labels.Values{},labels.Values{},0,0.0,0.0,0.0).status}';
+  const program=check(file,p=>p===file?entry:readFileSync(p,'utf8'),new Diags(),{},[]);
+  function fresh(){
+    const ir=lower(program);
+    const layout=ir.funcs.find(f=>f.name==='labels.layout');
+    if(layout?.params!==36||layout.results.length!==18)throw Error('Invalid std/labels layout signature');
+    ir.exports={layout};
+    return ir;
+  }
+  const ir=fresh();
+  optimize(ir);
+  if(verify&&!verify(fresh(),ir).ok)throw Error('Failed to verify std/labels layout');
+  return encode(ir,{names:false,memBytes:4});
 }
 
 export function webPage({ wasm, meta, streaming, notices, report, inversePrograms, release = false }, store, { minify, specializeRays = true, projectRays = true, watertightRays = true, deformRefit = true, reuseRayPages = true, explicitCoverage = false, uniformRayNodes = true, fixedSolarFrame = true, foldBounds = true, deferSky = true, sampleSky = true } = {}) {
@@ -106,12 +132,16 @@ export function webPage({ wasm, meta, streaming, notices, report, inverseProgram
   if(meta.presentation){
     const s=meta.presentation;
     const moving=meta.imprints?.some(b=>b.morph);
-    const display=name=>runtimeSection(runtimeSection(runtime(name),'decimalimport',false),'decimalruns',s.fixedDecimals);
+    const display=name=>runtimeSection(runtimeSection(runtimeSection(runtime(name),'decimalimport',false),'decimalruns',s.fixedDecimals),'callouts',s.hasCallouts);
+    if(s.hasCallouts){
+      const wasm=Buffer.from(calloutKernel()).toString('base64');
+      scripts.push('const labelProgram="'+wasm+'";',runtime('callouts.js'));
+    }
     if(s.fixedDecimals)scripts.push(runtime('decimal-display.js'));
-    scripts.push(runtime('values.js'),runtimeSection(runtime('story.js'),'inkmotion',moving),runtimeSection(display('storyView.js'),'imprints',meta.imprints));
+    scripts.push(runtime('values.js'),runtimeSection(runtime('story.js'),'inkmotion',moving),runtimeSection(runtimeSection(display('storyView.js'),'imprints',meta.imprints),'chartheight',s.cappedCharts));
     if(meta.imprints?.some(b=>b.placement))scripts.push(runtime('fit-ink.js'));
     if(moving)scripts.push(runtime('ink-match.js'),runtime('ink-motion.js'));
-    if(meta.imprints)scripts.push(runtime('imprint.js'),runtimeSection(runtime('imprint-view.js'),'inkmotion',moving));
+    if(meta.imprints)scripts.push(runtime('imprint.js'),runtimeSection(display('imprint-view.js'),'inkmotion',moving));
     if(s.ledger)scripts.push(runtime('ledger.js'));
     if(s.media)scripts.push(runtime('media.js'));
     if(s.extension)scripts.push(runtime('extension.js'));
@@ -171,7 +201,7 @@ programBytes.catch(()=>{});`;
     if (shaders.length) shaders[0] = releaseShader(shaders[0]);
     code = minify ? minify(code) : compactRuntime(code);
   }
-  const html = meta.presentation?runtime('index.html').replace('</style>',()=>runtime('story.css')+'</style>'):runtime('index.html');
+  const html = meta.presentation?runtime('index.html').replace('</style>',()=>runtime('story.css')+(meta.presentation.hasCallouts?runtime('callouts.css'):'')+'</style>'):runtime('index.html');
   if (!html.includes(entry) || /<\/script/i.test(code)) throw new Error('Invalid web runtime template');
   const bin = (compressed ? gzipSync(wasm,{level:9}) : Buffer.from(wasm)).toString('base64');
   const data = JSON.stringify([compressed, ...shaders]).replaceAll('<', '\\u003c');

@@ -1024,15 +1024,21 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
   }
   for(const f of initializers)checkContext(f,'pure');
   for(const f of fns)if(f.decl?.network){
-    for(const p of f.params)if(p.ty!==T.f32&&p.ty.k!=='struct')
-      err('E0471',p.sp,'network parameters must be f32 or a struct with scalar properties');
+    if(f.ret.words>1000)err('E0471',f.sp,'network output exceeds 1000 scalar results','reduce the number of probes or split the queries');
+    if(f.params.reduce((n,p)=>n+p.ty.words,0)>1000)
+      err('E0471',f.sp,'network input exceeds 1000 scalars','pass only the required properties');
+    for(const p of f.params)if(p.ty!==T.f32&&p.ty.k!=='struct'&&!(f.decl.network.dimension===2&&p.ty===T.vec2))
+      err('E0471',p.sp,'network parameters must be f32, property structs or vec2 in a paired network');
     checkContext(f,'pure');
     if(f.decl.checked.length){
       // Check pruned coefficient calls in an isolated lexical context.
       // Attaching these call edges to f would retain dead dependencies.
       cur={name:f.name,mod:f.mod,ret:T.f32,direct:[],calls:[],decl:f.decl};mod=f.mod;scopes=[new Map()];
       for(const p of f.params)declare(p.name,p.ty,false,p.sp,{param:true});
-      for(const e of f.decl.checked){ex(e,T.f32);expect(e,T.f32);}
+      // Pruned spatial links still need their private, typed property
+      // bindings here, but should never load operands or populate caches.
+      for(const s of f.decl.checkedBindings)stmt(s);
+      for(const e of f.decl.checked){const ty=e.expectedPair?T.vec2:T.f32;ex(e,ty);expect(e,ty);}
       checkContext(cur,'pure');cur=null;scopes=[];
     }
   }

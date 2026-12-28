@@ -312,7 +312,7 @@ export function createTypography(root,spec={}) {
     if(item.previous) {
       const prev=item.previous,b=box(x);
       const jump=Math.max(Math.abs(prev.x-b.x),Math.abs(prev.y-b.y),Math.abs(prev.height-b.height));
-      if(jump>Math.max(8,.55*parseFloat(read(x).fontSize)))issues.set(n.id,issue('LAYOUT_SHIFT',x,'内容更新改变版面位置或高度','预留稳定的数值宽度或分配固定行数',{before:data(prev),delta:jump}));
+      if(/*callouts:start*/!n.pin&&/*callouts:end*/jump>Math.max(8,.55*parseFloat(read(x).fontSize)))issues.set(n.id,issue('LAYOUT_SHIFT',x,'内容更新改变版面位置或高度','预留稳定的数值宽度或分配固定行数',{before:data(prev),delta:jump}));
       if(item.saved?.length) {
         item.reflow=item.saved.map(([el,old])=>{
           const pos=box(el);

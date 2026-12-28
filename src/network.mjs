@@ -1,6 +1,7 @@
-// Declarative passive scalar networks. Model checking, sparse elimination
+// Declarative passive networks of scalar and paired variables. Model checking, sparse elimination
 // and output selection all precede ordinary WL type/effect checking.
 import {planNetwork,sumTerms} from './network-plan.mjs';
+import {inferRelations} from './network-space.mjs';
 import {emitResponses} from './network-response.mjs';
 
 const fail=Symbol('invalid network');
@@ -43,31 +44,38 @@ function formula(e,params,constants,bad,seen=new Set()){
   if(e.k==='member'||(e.k==='call'&&(e.f.k==='name'||(e.f.k==='member'&&e.f.a.k==='name')))){
     // Keep helper arguments in their original types and evaluate the
     // complete call with the ordinary checker in live and pruned components.
-    const reads=new Set();
-    function describeArg(a){
-      if(a.k==='int'||a.k==='float')return String(a.v);
-      if(a.k==='name'){
-        if(params.has(a.name))reads.add(a.name);
-        else if(!constants.has(a.name))bad(a.sp,'expected a network parameter or scalar constant');
-        return a.name;
-      }
-      if(a.k==='member'&&(a.a.k==='name'||a.a.k==='member'))return describeArg(a.a)+'.'+a.name;
-      if(a.k==='un'&&a.op==='-')return '-'+describeArg(a.a);
-      if(a.k==='bin'&&['+','-','/','*'].includes(a.op))return '('+describeArg(a.a)+' '+a.op+' '+describeArg(a.b)+')';
-      if(a.k==='call'&&(a.f.k==='name'||(a.f.k==='member'&&a.f.a.k==='name'))){
-        const name=a.f.k==='name'?a.f.name:a.f.a.name+'.'+a.f.name;
-        return name+'('+a.args.map(describeArg).join(', ')+')';
-      }
-      bad(a.sp,'unsupported network coefficient argument');
-    }
-    const label=describeArg(e);
-    return {native:e,reads:[...reads],label};
+    return nativeTerm(e,params,constants,bad);
   }
   bad(e.sp,'network values accept scalar parameters, constants and arithmetic','calculate any other expression in the caller');
 }
 
+function nativeTerm(e,params,constants,bad){
+  const reads=new Set();
+  function describeArg(a){
+    if(a.k==='int'||a.k==='float')return String(a.v);
+    if(a.k==='name'){
+      if(params.has(a.name))reads.add(a.name);
+      else if(!constants.has(a.name))bad(a.sp,'expected a network parameter or scalar constant');
+      return a.name;
+    }
+    if(a.k==='member'&&(a.a.k==='name'||a.a.k==='member'))return describeArg(a.a)+'.'+a.name;
+    if(a.k==='un'&&a.op==='-')return '-'+describeArg(a.a);
+    if(a.k==='bin'&&['+','-','/','*'].includes(a.op))return '('+describeArg(a.a)+' '+a.op+' '+describeArg(a.b)+')';
+    if(a.k==='call'&&(a.f.k==='name'||(a.f.k==='member'&&a.f.a.k==='name'))){
+      const name=a.f.k==='name'?a.f.name:a.f.a.name+'.'+a.f.name;
+      return name+'('+a.args.map(describeArg).join(', ')+')';
+    }
+    bad(a.sp,'unsupported network coefficient argument');
+  }
+  const label=describeArg(e);
+  return {native:e,reads:[...reads],label};
+}
+
 function describe(d,constants,bad){
   if(Object.keys(d.attrs).length)bad(d.sp,'a network derives its equations without attributes');
+  if(d.valueType&&(d.valueType.mod||!['f32','vec2'].includes(d.valueType.name)))
+    bad(d.valueType.sp,'network unknowns must be f32 or vec2');
+  const vector=d.valueType?.name==='vec2';
   const params=new Map(),names=new Set(['status','residual']);
   const nodes=[],links=[],flows=[],injections=[],queries=[],byName=new Map();
   if(d.params.length>128)bad(d.nsp,'a network accepts at most 128 parameters');
@@ -75,6 +83,8 @@ function describe(d,constants,bad){
     if(params.has(p.name))bad(p.sp,'duplicate network parameter '+p.name);
     params.set(p.name,p.tyx.name);
   }
+  const spatial=inferRelations(d,bad,e=>nativeTerm(e,params,constants,bad));
+  if(spatial)d={...d,rows:spatial.rows};
   for(const row of d.rows){
     const {sp,kind,name}=row;
     if(kind==='solve'){
@@ -93,12 +103,13 @@ function describe(d,constants,bad){
   if(!queries.length)bad(d.nsp,'missing network query','end the model with solve and a list of node or link names');
   if(nodes.length>128||links.length+flows.length>512||injections.length>512||queries.length>128)
     bad(d.nsp,'network limit is 128 nodes, 512 links, 512 sources and 128 queried quantities');
+  const quantity=e=>vector?{...nativeTerm(e,params,constants,bad),vector:true}:formula(e,params,constants,bad);
   const isNode=n=>['node','fixed'].includes(byName.get(n)?.kind);
   for(const r of [...nodes,...links,...flows,...injections]){
     if(!r.value)continue;
     if((r.kind==='potential'||r.kind==='response')&&r.value.k!=='call')
-      bad(r.value.sp,r.kind+' requires a call to a scalar '+(r.kind==='potential'?'@potential':'@equation')+' law');
-    const v=r.expr=formula(r.value,params,constants,bad);
+      bad(r.value.sp,r.kind+' requires a call to a '+(r.kind==='potential'?'@potential':'@equation')+' law');
+    const v=r.expr=r.spatial??(['fixed','inject','flow'].includes(r.kind)?quantity(r.value):formula(r.value,params,constants,bad));
     if(r.kind==='inject'&&byName.get(r.name)?.kind!=='node')
       bad(r.sp,'inject needs an unknown node, found '+r.name,'a fixed potential has an implied reaction');
     if(r.a===undefined)continue;
@@ -111,7 +122,7 @@ function describe(d,constants,bad){
       if(!v.native)bad(r.value.sp,'expected a named scalar law');
       r.args=r.value.args.map(a=>formula(a,params,constants,bad));
     }
-    if(r.offset)r.shift=formula(r.offset,params,constants,bad);
+    if(r.offset)r.shift=quantity(r.offset);
     if(typeof v==='number'&&(!(v>0)||(r.kind==='resistance'&&!Number.isFinite(f(1/v)))))
       bad(r.value.sp,'a link requires a positive finite coefficient and representable gain');
   }
@@ -128,6 +139,27 @@ function describe(d,constants,bad){
     const members=new Set(free);
     // Internal transfers cancel in the component sum. Convert each finite
     // f32 to integer units of the smallest binary32 subnormal before adding.
+    if(vector){
+      const sum=[0n,0n];
+      let known=true;
+      function include(v,sign){
+        let x=v.native;
+        if(x.k==='un'&&x.op==='-'){sign=-sign;x=x.a;}
+        if(x.k!=='call'||x.f.name!=='vec2'||x.f.k!=='name'||![1,2].includes(x.args.length)){
+          known=false;return;
+        }
+        for(let i=0;i<2;i++){
+          let a=x.args[i]??x.args[0],s=sign;
+          if(a.k==='un'&&a.op==='-'){s=-s;a=a.a;}
+          if(!['int','float'].includes(a.k)||!Number.isFinite(f(a.v))){known=false;return;}
+          sum[i]+=BigInt(s*f(a.v)*2**149);
+        }
+      }
+      for(const t of injections)if(!t.via&&members.has(t.node))include(t.expr,1);
+      for(const t of flows)if(members.has(t.a)!==members.has(t.b))include(t.expr,members.has(t.a)?-1:1);
+      if(known&&sum.some(x=>x!==0n))bad(byName.get(free[0]).sp,
+        'inconsistent net source in closed component: '+free.join(', '),'balance each component of the applied source and supply a reference');
+    }
     const terms=injections.filter(i=>!i.via&&members.has(i.node)).map(i=>i.expr);
     for(const r of flows)if(members.has(r.a)!==members.has(r.b))
       terms.push(typeof r.expr==='number'&&members.has(r.a)?-r.expr:r.expr);
@@ -144,32 +176,46 @@ function describe(d,constants,bad){
     return n+degree+(degree*(degree-1)-anchors*(anchors-1))/2;
   },0);
   if(work>16384)bad(d.nsp,'dense network exceeds the sparse expansion budget','split the model at known physical boundaries');
-  return {nodes,links,flows,injections,queries,params,reserved:constants,components:solved.length?plan.components:[]};
+  return {vector,spatial,nodes,links,flows,injections,queries,params,reserved:constants,components:solved.length?plan.components:[]};
 }
 
 // Use immutable SSA-like scalar values while deriving the program. Literals
 // are rounded at every operation, as on the f32 targets. No shader templates.
 function generate(d,model,bad){
   const {name,nsp:sp,pub}=d;
-  const {nodes,links,flows,injections,queries,params,components}=model;
+  const {vector,spatial,nodes,links,flows,injections,queries,params,components}=model;
   const type=(name,at=sp)=>({k:'tname',name,sp:at}),block=body=>({k:'block',body,sp});
   const id=(name,at=sp)=>({k:'name',name,sp:at});
   const lit=v=>({k:'float',v,sp}),integer=v=>({k:'int',v,sp});
   const struct='Network_'+name;
   const fields=['status','residual',...queries];
   const result={k:'struct',name:struct,nsp:sp,sp:d.sp,pub,attrs:{},
-    fields:fields.map((name,i)=>({name,sp,tyx:type(i?'f32':'i32')}))};
+    fields:fields.map((name,i)=>({name,sp,tyx:type(i===0?'i32':i>1&&vector?'vec2':'f32')}))};
+  if(spatial)result.fields.push(...spatial.fields);
   const program=[],used=new Set(),outputs=new Map(),liveCalls=new Set();
   const expression=x=>typeof x==='number'?lit(x):id(x);
+  const pair=x=>vector&&x===0?{k:'call',f:id('vec2'),args:[lit(0)],sp}:expression(x);
   const bin=(op,a,b)=>({k:'bin',op,a:expression(a),b:expression(b),sp});
   const ret=(status,residual=0)=>({k:'return',sp,e:{k:'struct',name:id(struct),sp,
-    fields:fields.map((name,i)=>({name,sp,value:i===0?integer(status):
-      expression(i===1?residual:status?0:outputs.get(name))}))}});
+    fields:fields.map((name,i)=>({name,sp,value:i===0?(typeof status==='number'?integer(status):status):
+      i===1?expression(residual):pair(status?0:outputs.get(name))})).concat(spatial?structuredClone(spatial.observed):[])}});
+  const spatialLive=spatial&&components.some(g=>g.unknown.includes(spatial.meta.bodies[0]));
+  if(spatialLive){
+    for(const r of links)if(r.spatial)for(const p of r.spatial.reads)used.add(p);
+    program.push(...spatial.prelude);
+    for(const status of spatial.validations){
+      const c={k:'bin',op:'!=',a:status,b:integer(0),sp};
+      program.push({k:'if',sp,c,a:block([ret(structuredClone(status))]),b:null});
+    }
+  }
   let serial=0;
-  function save(e){
+  const pairs=new Set(),temporaries=new Map();
+  function save(e,paired=false){
     let key;
     do key='_wlNet'+(++serial);while(params.has(key)||model.reserved.has(key));
-    program.push({k:'let',name:key,nsp:e.sp,sp:e.sp,mut:false,e,tyx:type('f32')});
+    if(paired)pairs.add(key);
+    program.push({k:'let',name:key,nsp:e.sp,sp:e.sp,mut:false,e,tyx:type(paired?'vec2':'f32')});
+    temporaries.set(key,program.at(-1));
     return key;
   }
   const constants=new Map(),validated=new Map();
@@ -185,7 +231,7 @@ function generate(d,model,bad){
     if(a===1&&op==='*')return b;
     if(b===1&&(op==='*'||op==='/'))return a;
     const key=JSON.stringify([op,a,b]);
-    if(!constants.has(key))constants.set(key,save(bin(op,a,b)));
+    if(!constants.has(key))constants.set(key,save(bin(op,a,b),pairs.has(a)||pairs.has(b)));
     return constants.get(key);
   }
   const add=(a,b)=>math('+',a,b),sub=(a,b)=>math('-',a,b),mul=(a,b)=>math('*',a,b),div=(a,b)=>math('/',a,b);
@@ -198,7 +244,10 @@ function generate(d,model,bad){
       return x;
     }
     if(validated.has(x)&&(!positive||validated.get(x)))return x;
-    const valid={k:'bin',op:'&&',sp,a:bin(positive?'>':'>=',x,positive?0:-limit),b:bin('<=',x,limit)};
+    const range=a=>({k:'bin',op:'&&',sp,a:{k:'bin',op:positive?'>':'>=',a,b:lit(positive?0:-limit),sp},
+      b:{k:'bin',op:'<=',a,b:lit(limit),sp}});
+    const lane=n=>({k:'member',a:id(x),sp,nsp:sp,name:n});
+    const valid=pairs.has(x)?{k:'bin',op:'&&',sp,a:range(lane('x')),b:range(lane('y'))}:range(id(x));
     program.push({k:'if',sp,c:{k:'un',op:'!',a:valid,sp},a:block([ret(status)]),b:null});
     validated.set(x,positive);
     return x;
@@ -230,7 +279,7 @@ function generate(d,model,bad){
     }
     liveCalls.add(v);
     for(const key of v.reads){used.add(key);if(params.get(key)==='f32')requireValue(key);}
-    return requireValue(save(structuredClone(v.native)),v.native.k==='member'?1:3);
+    return requireValue(save(structuredClone(v.native),v.vector),v.vector||v.native.k==='member'?1:3);
   }
 
   const fixed=new Map(nodes.filter(n=>n.fixed).map(n=>[n.name,n]));
@@ -256,13 +305,14 @@ function generate(d,model,bad){
     const {unknown,steps}=group;
     const internal=new Set(unknown);
     const edges=group.links.filter(x=>internal.size||queries.includes(x)).map(n=>edgeMap.get(n));
+    const conditional=edges.some(edge=>edge.spatial);
     const values=new Map(),gains=new Map(),physical=new Map(),bias=new Map();
     const terms=new Map(unknown.map(n=>[n,[]]));
     const inject=(n,x)=>{if(internal.has(n))terms.get(n).push(x);};
     const totals=()=>new Map(unknown.map(n=>[n,accumulate(terms.get(n))]));
     const join=(a,b,g)=>{
       const key=directed(a,b);
-      gains.set(key,requireValue(add(gains.get(key)??0,g),3,true));
+      gains.set(key,requireValue(add(gains.get(key)??0,g),3,!conditional));
     };
     for(const n of group.fixed)values.set(n,read(fixed.get(n)));
     for(const i of group.injections){
@@ -270,16 +320,17 @@ function generate(d,model,bad){
       inject(src.node,src.via?mul(src.sign,read(flowMap.get(src.via))):read(src));
     }
     const loads=totals();
-    if(edges.some(r=>r.kind==='response')){
+    if(vector||edges.some(r=>r.kind==='response')){
       const system=emitResponses({name,sp,edges,group,loads,values,queries,program,outputs,read,evalValue,requireValue,
-        expression,lowerLaw,helpers,generate,bad,ret,number:systems.length});
+        vector,pair,expression,lowerLaw,helpers,generate,bad,ret,number:systems.length});
       residual=max(residual,system.residual);
       systems.push({...group,links:edges.map(e=>e.name),...system.plan});
       continue;
     }
     for(const edge of edges){
       const {name,a,b,kind}=edge;
-      const v=requireValue(read(edge),2,true);
+      const v=requireValue(read(edge),2,!edge.spatial);
+      if(edge.spatial)program.push({k:'if',sp,c:bin('<',v,0),a:block([ret(2)]),b:null});
       const g=kind==='resistance'?requireValue(div(1,v),3,true):v;
       const offset=edge.offset?evalValue(edge.shift,edge.offset.sp):0;
       bias.set(name,offset);physical.set(name,g);
@@ -295,7 +346,10 @@ function generate(d,model,bad){
     const reverse=[],drops=new Map(),effective=totals();
     for(const {pivot,neighbors} of steps){
       const incident=neighbors.map(n=>gains.get(directed(pivot,n)));
-      const sum=requireValue(incident.reduce(add,0),3,true);
+      // A zero candidate removes only that edge. A zero pivot after
+      // elimination means an actual component has lost its reference.
+      const sum=requireValue(incident.reduce(add,0),3,!conditional);
+      if(conditional)program.push({k:'if',sp,c:bin('<=',sum,0),a:block([ret(11)]),b:null});
       const source=accumulate(terms.get(pivot));
       reverse.push({pivot,neighbors,incident,sum,source});
       // Two free neighbors receive complementary shares. Form the smaller
@@ -322,10 +376,17 @@ function generate(d,model,bad){
           const ga=incident[i],gb=incident[j];
           const high=max(ga,gb),low=num(ga)&&num(gb)?Math.min(ga,gb):
             save({k:'ifx',c:bin('<',ga,gb),a:expression(ga),b:expression(gb),sp});
-          join(a,b,requireValue(mul(low,div(high,sum)),3,true));
+          const combined=requireValue(mul(low,div(high,sum)),3,!conditional);
+          if(conditional)program.push({k:'if',sp,c:{k:'bin',op:'&&',sp,a:bin('>',low,0),b:bin('==',combined,0)},
+            a:block([ret(3)]),b:null});
+          join(a,b,combined);
         }
       }
     }
+    // A single reservoir supplies a natural zero. Recover differences
+    // before adding it, even when the probe direction is reversed.
+    const anchor=conditional&&group.fixed.length===1?values.get(group.fixed[0]):0;
+    if(anchor!==0)values.set(group.fixed[0],0);
     for(let k=reverse.length-1;k>=0;k--){
       const {pivot,neighbors,incident,sum,source}=reverse[k];
       // Express the weighted average relative to one neighbor to preserve
@@ -337,7 +398,12 @@ function generate(d,model,bad){
       values.set(pivot,requireValue(add(ref,delta),3));
       drops.set(directed(pivot,neighbors[0]),{pivot,delta});
     }
-    for(const [n,v] of values)outputs.set(n,v);
+    const centered=anchor===0?null:new Map(values);
+    for(const [n,v] of values){
+      const potential=anchor===0?v:requireValue(add(anchor,v),3);
+      if(internal.has(n)&&temporaries.has(potential))temporaries.get(potential).roundPotential=true;
+      values.set(n,potential);outputs.set(n,potential);
+    }
     const net=new Map(unknown.map(n=>[n,[]]));
     for(const {name,a,b} of edges){
       // Use the recovered drop for queried flows, but independently
@@ -348,6 +414,9 @@ function generate(d,model,bad){
       if(queries.includes(name)&&drop){
         const d=drop.pivot===a?drop.delta:sub(0,drop.delta);
         outputs.set(name,requireValue(mul(gain,sub(d,shift)),3));
+      }else if(centered&&queries.includes(name)){
+        const d=sub(centered.get(a),centered.get(b));
+        outputs.set(name,requireValue(mul(gain,sub(d,shift)),3));
       }else outputs.set(name,current);
       if(internal.has(a))net.get(a).push(current);
       if(internal.has(b))net.get(b).push(sub(0,current));
@@ -356,6 +425,12 @@ function generate(d,model,bad){
       const difference=requireValue(sub(accumulate(net.get(n)),loads.get(n)),3);
       const error=abs(difference);
       residual=max(residual,error);
+      if(conditional){
+        // A rounded absolute temperature may no longer represent the
+        // conducted heat. Check the actual row, including unloaded cells.
+        const flux=add(abs(loads.get(n)),accumulate(net.get(n).map(abs)));
+        unresolved.push(bin('>',error,mul(Math.fround(Math.sqrt(2**-23)),flux)));
+      }
       // A finite potential can lose the entire applied load at a large
       // common offset. Preserve the residual and refuse that solution.
       const load=effective.get(n);
@@ -383,7 +458,7 @@ function generate(d,model,bad){
     if(typeof v!=='object')return;
     if(Array.isArray(v)){inspect(v[1]);inspect(v[2]);return;}
     if(liveCalls.has(v))return;
-    checked.push(structuredClone(v.native));
+    checked.push({...structuredClone(v.native),expectedPair:v.vector});
   }
   for(const r of [...nodes,...links,...flows,...injections]){
     if(r.kind==='response'){
@@ -394,7 +469,7 @@ function generate(d,model,bad){
         const args=r.args.map(checkedArg);
         const guard=lowerLaw(r,args);
         checked.push({k:'ifx',c:guard,a:lit(0),b:lit(1),sp:r.sp});
-        checked.push({k:'call',f:structuredClone(r.value.f),args:[lit(0),...args],sp:r.sp});
+        checked.push({k:'call',f:structuredClone(r.value.f),args:[pair(0),...args],expectedPair:vector&&!r.potential,sp:r.sp});
       }
     }else inspect(r.expr);
     inspect(r.shift);
@@ -412,7 +487,14 @@ function generate(d,model,bad){
       assumptions:['steady scalar potential','positive finite conductances','consistent units supplied by author'],
       residual:'maximum absolute imbalance at solved unknowns in flow units'},
     status:{0:'finite solution; check absolute node residual',1:'nonfinite input',2:'invalid gain or zero divisor',3:'unsupported numerical range',4:'imbalance reaches or exceeds a nonzero net load'}};
-  if(nonlinear){
+  if(spatial){
+    network.spatial=spatial.meta;
+    network.status[4]='loss of resolution in the physical balance';
+    network.semantics.assumptions[1]='positive active gains; zero removes an inferred edge';
+    Object.assign(network.status,{7:'invalid or unresolved geometry',8:'overlap or containment has no disjoint interface',
+      9:'missing interface assumption',10:'invalid material or environment',11:'active component lacks a reference',12:'invalid author policy'});
+  }
+  if(nonlinear||vector){
     network.derivations=[];
     network.semantics.response='scalar @equation evaluated at (from - to - offset) before the declared parameters';
     if(links.some(r=>r.potential))network.semantics.potential='derivative of potential with respect to the signed difference';
@@ -421,15 +503,23 @@ function generate(d,model,bad){
     network.status[5]='nonlinear equilibrium unresolved';
     network.status[6]='response has a nonpositive or nonfinite tangent';
   }
+  if(vector){
+    network.dimension=2;
+    network.semantics.assumptions=['steady paired variables','symmetric positive definite local tangents','consistent units supplied by author'];
+    network.semantics.response='paired @equation of a vec2 difference with f32 material parameters';
+    if(network.semantics.potential)network.semantics.potential='gradient with respect to both components of the signed difference';
+    network.semantics.residual='largest absolute component of the imbalance over all solved unknowns';
+    network.status[6]='nonfinite, nonsymmetric or nonpositive local tangent';
+  }
   for(const c of unresolved)program.push({k:'if',sp,c,a:block([ret(4,residual)]),b:null});
   program.push(ret(0,residual));
   return [...helpers,result,{k:'fn',name,pub,attrs:{},sp:d.sp,nsp:sp,params:d.params,
-    retx:type(struct),body:block(program),network,checked,...(responses.length?{responses}:{})}];
+    retx:type(struct),body:block(program),network,checked,checkedBindings:spatial&&!spatialLive?spatial.prelude:[],...(responses.length?{responses}:{})}];
 }
 
 export function lowerNetworks(decls,diags){
   if(!decls.some(d=>d.k==='network'))return decls;
-  const constants=new Map(decls.filter(d=>d.k==='const'&&d.tyx.name==='f32').map(d=>[d.name,d]));
+  const constants=new Map(decls.filter(d=>d.k==='const'&&['f32','vec2'].includes(d.tyx.name)).map(d=>[d.name,d]));
   constants.folded=new Map();
   function bad(sp,msg,help){
     diags.error('E0471',sp,msg,help);throw fail;
@@ -456,8 +546,15 @@ export function explainNetwork(net){
     }
     return x;
   };
+  const hidden=new Map((net.spatial?.candidates??[]).filter(c=>!c.probe).map(c=>[c.name,'q('+c.a+', '+c.b+')']));
+  const field=k=>hidden.get(k)??k;
   const lines=['network '+net.module+'.'+net.name+'('+net.inputs.join(', ')+')',
     '  '+net.semantics.assumptions.join(', ')];
+  if(net.spatial){
+    lines.push('  bodies '+net.spatial.bodies.join(', ')+' in '+net.spatial.environment+' via '+net.spatial.module);
+    for(const c of net.spatial.candidates)lines.push('  '+field(c.name)+' : '+
+      (c.boundary?'exposed area after contact':'spatial relation')+' ['+c.priority.join(' > ')+']');
+  }
   for(const d of net.derivations??[]){
     lines.push('  '+d.law+'('+d.parameters.join(', ')+')'+(d.guard?' if '+d.guard:''));
     for(const line of d.steps??[])lines.push('    '+line);
@@ -467,11 +564,11 @@ export function explainNetwork(net){
     const d='('+r.from+' - '+r.to+(r.offset===0?'':' - '+term(r.offset))+')';
     const value=term(r.value);
     const expr=r.law==='flow'?value:r.law==='link'?value+' * '+d:r.law==='response'||r.law==='potential'?
-      (r.law==='potential'?'∂₁ ':'')+value.replace('(', '('+d+(value.endsWith('()')?'':', ')):d+' / '+value;
-    lines.push('  '+r.name+' = '+expr);
+      (r.law==='potential'?(net.dimension===2?'∇δ ':'∂₁ '):'')+value.replace('(', '('+d+(value.endsWith('()')?'':', ')):d+' / '+value;
+    lines.push('  '+field(r.name)+' = '+expr);
   }
   for(const r of net.balances){
-    const lhs=(r.outgoing.join(' + ')||'0')+r.incoming.map(x=>' - '+x).join('');
+    const lhs=(r.outgoing.map(field).join(' + ')||'0')+r.incoming.map(x=>' - '+field(x)).join('');
     lines.push('  ['+r.node+'] '+lhs+' = '+(r.injections.map(term).join(' + ')||'0'));
   }
   lines.push('  solve '+net.queries.join(', '),'  reads '+(net.dependencies.join(', ')||'no inputs'));

@@ -258,7 +258,13 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
             f=>(gradients.has(f.name)||['tangent','anisotropy','coat_normal','scene_reflection','coat_depth','film_weight','film_rough','film_normal','film_depth'].includes(f.name)) && f.value.v!==0
           ).map(f=>f.name));
         }
-        return `${I}${s.mut ? 'var' : 'let'} ${V(s.name)}: ${ty(s.v.ty)} = ${ex(s.e)};\n`;
+        // A backend may reassociate (reference + rise) - reference
+        // before the independent residual check. Inspect the f32 bits at
+        // solved potentials. All finite bit patterns are unchanged, even
+        // signed zero. Negative NaNs map to -infinity and remain invalid.
+        const rhs=ex(s.e);
+        const value=s.roundPotential?'bitcast<f32>(min(bitcast<u32>('+rhs+'), 0xff800000u))':rhs;
+        return `${I}${s.mut ? 'var' : 'let'} ${V(s.name)}: ${ty(s.v.ty)} = ${value};\n`;
       }
       case 'assign':
         // A single component, e.g. m.scattering.x, also writes the field.

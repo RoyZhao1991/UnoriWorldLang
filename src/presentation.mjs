@@ -99,6 +99,64 @@ export function checkPresentation(d,m,readFile,diags,ports){
       if(match&&!numericReading(match[1]))error(at+'.text','unknown or nonnumeric reading '+r.text);
       if(n.flow?.keepUnits)r.nowrap??=true;
     }
+    // A callout's constraint is a point in normalized stage coordinates.
+    // Resolve its type and target here, including declarations after the pin.
+    function projection(value,size,path){
+      if(typeof value==='string'){
+        if(!ports.some(p=>p.mode==='output'&&'outputs.'+p.name===value&&p.type==='vec'+size))
+          error(path,'expected a vec'+size+' output binding in stage coordinates');
+      }else if(!Array.isArray(value)||value.length!==size||
+          value.some((x,i)=>!Number.isFinite(x)||x<0||x>1||d.units.has(path+'.'+i))||
+          size===4&&(!(value[2]>0&&value[3]>0)||value[0]+value[2]>1||value[1]+value[3]>1))
+        error(path,size===4?'expected [x,y,width,height] inside the stage':'expected [x,y] in normalized stage coordinates');
+    }
+    function callouts(c,path){
+      const groups=new Map(),targets=[];
+      if(c.callouts!==undefined){
+        const base=path+'.callouts';
+        if(!record(c.callouts)||!Object.keys(c.callouts).length)error(base,'expected named callout groups');
+        else for(const [id,g] of Object.entries(c.callouts)){
+          const at=base+'.'+id;
+          if(!valid(id)||!record(g)){error(at,'expected a named callout group');continue;}
+          for(const name of Object.keys(g))if(!['bounds','side','gap'].includes(name))
+            error(at+'.'+name,'unknown callout setting','bounds, side, gap');
+          projection(g.bounds,4,at+'.bounds');
+          if(!['left','right'].includes(g.side))error(at+'.side','expected left or right');
+          if(g.gap!==undefined&&(!Number.isFinite(g.gap)||!Number.isFinite(Math.fround(g.gap))||g.gap<0||d.units.has(at+'.gap')))
+            error(at+'.gap','expected a nonnegative spacing in CSS pixels');
+          groups.set(id,0);
+        }
+      }
+      return {
+        pin(n,key,parent,obj){
+          const p=n.pin,at=key+'.pin';
+          if(!record(p)){error(at,'expected a callout anchor');return;}
+          if(parent||!['label','text'].includes(n.kind)||n.position||n.path||n.vertical||n.flow?.avoid||
+              n.kind==='label'&&n.rich)
+            error(at,'pin needs a top-level horizontal text or plain label without fixed positioning');
+          if(!Array.isArray(n.rich)&&typeof n.text!=='string')error(at,'expected text or rich text');
+          for(const field of Object.keys(p))if(!['group','at','key','chart'].includes(field))
+            error(at+'.'+field,'unknown pin setting','group, at, key, chart');
+          if(!groups.has(p.group))error(at+'.group','unknown callout group');
+          else{
+            const count=groups.get(p.group)+1;
+            groups.set(p.group,count);
+            if(count>16)error(at+'.group','std/labels supports at most 16 items per group','split annotations into several areas');
+          }
+          projection(p.at,2,at+'.at');
+          if(p.key!==undefined&&(typeof p.key!=='string'||!p.key.trim()||p.key.length>256))error(at+'.key','expected a selection key');
+          if(p.chart!==undefined)targets.push({p,at});
+          obj.writable=['visible','opacity'];
+          obj.pin={...p};
+        },
+        finish(seen,objects){
+          for(const {p,at} of targets)if(!p.key||!seen.has(p.chart)||objects[p.chart]?.kind!=='chart')
+            error(at+'.chart','expected a chart in the same chapter and a pin key');
+          for(const [id,count] of groups)if(!count)error(path+'.callouts.'+id,'unused callout group');
+          if(groups.size)s.hasCallouts=true;
+        }
+      };
+    }
     const objects={},chapters=new Set();
     function add(o,path,parent){
       if(!valid(o?.id))throw Error(path+' needs a stable identifier');
@@ -116,7 +174,7 @@ export function checkPresentation(d,m,readFile,diags,ports){
       if(typeof c.title!=='string')error(path+'.title','expected title text');
       c.duration??=10;
       if(!Number.isFinite(c.duration)||c.duration<0.001||c.duration>86400)error(path+'.duration','duration must be in [0.001,86400] seconds');
-      const seen=new Set();
+      const seen=new Set(),notes=callouts(c,path);
       function visit(nodes,base,parent){
         for(const [j,n] of nodes.entries()){
           const key=base+'.nodes.'+j;
@@ -125,6 +183,7 @@ export function checkPresentation(d,m,readFile,diags,ports){
           seen.add(n.id);add(n,key,parent);
           const obj=objects[n.id];
           obj.writable=['visible','opacity','position','angle','scale'];
+          if(n.pin!==undefined)notes.pin(n,key,parent,obj);
           if(n.kind==='chart')obj.writable.push('type');
           if(n.kind==='label'||n.kind==='text'&&!n.rich&&!n.path&&!n.flow&&!n.motion&&!n.vertical)obj.writable.push('text');
           if(n.kind==='image')n.src=picture(n.src,key);
@@ -148,6 +207,11 @@ export function checkPresentation(d,m,readFile,diags,ports){
             const port=ports.find(p=>p.mode==='output'&&'outputs.'+p.name===a.bounds);
             if(port?.type!=='vec4'||a.id)error(key+'.flow.avoid','bounds needs a vec4 output and no id');
           }
+          if(n.maxHeight!==undefined){
+            if(n.kind!=='chart'||!Number.isFinite(n.maxHeight)||n.maxHeight<=0||n.maxHeight>1)
+              error(key+'.maxHeight','chart height must be a fraction of the viewport in (0, 1]');
+            else s.cappedCharts=true;
+          }
           if(n.kind==='chart'){
             if(n.format?.decimals!==undefined)fixedFormat(n.format,key);
             if(!charts.includes(n.type))error(key+'.type','invalid chart type',charts.join(', '));
@@ -170,6 +234,7 @@ export function checkPresentation(d,m,readFile,diags,ports){
         }
       }
       visit(c.nodes??[],path);
+      notes.finish(seen,objects);
       const params={};
       for(const [k,v] of Object.entries(c.set??{})){
         try{

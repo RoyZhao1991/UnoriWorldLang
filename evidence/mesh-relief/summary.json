@@ -1,0 +1,1037 @@
+{
+  "explicit": [
+    {
+      "w": 1920,
+      "frames": 112,
+      "eligible": false,
+      "peerMismatch": [
+        2
+      ],
+      "world": {
+        "bytes": 469370956,
+        "states": 34,
+        "repeats": {
+          "hdr": [],
+          "rgba": []
+        },
+        "passes": 19,
+        "peak": 17.75
+      },
+      "babylon": {
+        "bytes": 136889880,
+        "states": 34,
+        "repeats": {
+          "hdr": [],
+          "rgba": []
+        },
+        "passes": 4,
+        "peak": 17.75,
+        "hdr": {
+          "frames": 112,
+          "pixels": 142268,
+          "max": 1.853515625,
+          "frame": 24,
+          "x": 1276,
+          "y": 499,
+          "words": [
+            2145336278,
+            1591280477
+          ],
+          "rmse": 0.0007074704587173693,
+          "split": {
+            "first": [
+              66403,
+              63502
+            ],
+            "later": 12363,
+            "laterMax": 1.853515625
+          }
+        },
+        "rgba": {
+          "frames": 112,
+          "pixels": 149215,
+          "max": 123,
+          "frame": 24,
+          "x": 1276,
+          "y": 499,
+          "words": [
+            4291741375,
+            4283655811
+          ],
+          "rmse": 0.049962223590429684,
+          "split": {
+            "first": [
+              66068,
+              65787
+            ],
+            "later": 17360,
+            "laterMax": 123
+          }
+        }
+      },
+      "three": {
+        "bytes": 128601592,
+        "states": 34,
+        "repeats": {
+          "hdr": [],
+          "rgba": []
+        },
+        "passes": 4,
+        "peak": 17.75,
+        "hdr": {
+          "frames": 112,
+          "pixels": 78837,
+          "max": 1.853515625,
+          "frame": 24,
+          "x": 1276,
+          "y": 499,
+          "words": [
+            2145336278,
+            1591280477
+          ],
+          "rmse": 0.000547967038114361,
+          "split": {
+            "first": [
+              66403,
+              71
+            ],
+            "later": 12363,
+            "laterMax": 1.853515625
+          }
+        },
+        "rgba": {
+          "frames": 112,
+          "pixels": 83521,
+          "max": 123,
+          "frame": 24,
+          "x": 1276,
+          "y": 499,
+          "words": [
+            4291741375,
+            4283655811
+          ],
+          "rmse": 0.03921896939663566,
+          "split": {
+            "first": [
+              66068,
+              93
+            ],
+            "later": 17360,
+            "laterMax": 123
+          }
+        }
+      },
+      "replayed": 6,
+      "slots": [
+        2
+      ],
+      "reference": {
+        "channel": 51,
+        "i": 35,
+        "j": 15,
+        "part": 1,
+        "area": 0.07515252839179376,
+        "sample": {
+          "depth": 0.012330205416462785,
+          "weights": [
+            0.28090178150636,
+            0.5964001768250066,
+            0.12269804166863338
+          ]
+        },
+        "center": {
+          "depth": 0.011812910653812625,
+          "weights": [
+            -29.678085642681012,
+            0.7340798853119457,
+            29.944005757369066
+          ]
+        }
+      }
+    },
+    {
+      "w": 3840,
+      "frames": 112,
+      "eligible": false,
+      "peerMismatch": [],
+      "world": {
+        "bytes": 1719026124,
+        "states": 34,
+        "repeats": {
+          "hdr": [
+            67
+          ],
+          "rgba": [
+            67
+          ]
+        },
+        "passes": 19,
+        "peak": 19
+      },
+      "babylon": {
+        "bytes": 547462680,
+        "states": 34,
+        "repeats": {
+          "hdr": [],
+          "rgba": []
+        },
+        "passes": 4,
+        "peak": 19,
+        "hdr": {
+          "frames": 112,
+          "pixels": 46364,
+          "max": 1.77734375,
+          "frame": 4,
+          "x": 3326,
+          "y": 1500,
+          "words": [
+            2141141974,
+            1650021207
+          ],
+          "rmse": 0.00012986474666820599,
+          "split": {
+            "first": [
+              354,
+              270
+            ],
+            "later": 45740,
+            "laterMax": 1.77734375
+          }
+        },
+        "rgba": {
+          "frames": 112,
+          "pixels": 84241,
+          "max": 110,
+          "frame": 4,
+          "x": 3326,
+          "y": 1500,
+          "words": [
+            4291873218,
+            4284640644
+          ],
+          "rmse": 0.01250315721077522,
+          "split": {
+            "first": [
+              703,
+              815
+            ],
+            "later": 82723,
+            "laterMax": 110
+          }
+        }
+      },
+      "three": {
+        "bytes": 514291192,
+        "states": 34,
+        "repeats": {
+          "hdr": [],
+          "rgba": []
+        },
+        "passes": 4,
+        "peak": 19,
+        "hdr": {
+          "frames": 112,
+          "pixels": 46364,
+          "max": 1.77734375,
+          "frame": 4,
+          "x": 3326,
+          "y": 1500,
+          "words": [
+            2141141974,
+            1650021207
+          ],
+          "rmse": 0.00012986474666820599,
+          "split": {
+            "first": [
+              354,
+              270
+            ],
+            "later": 45740,
+            "laterMax": 1.77734375
+          }
+        },
+        "rgba": {
+          "frames": 112,
+          "pixels": 84241,
+          "max": 110,
+          "frame": 4,
+          "x": 3326,
+          "y": 1500,
+          "words": [
+            4291873218,
+            4284640644
+          ],
+          "rmse": 0.01250315721077522,
+          "split": {
+            "first": [
+              703,
+              815
+            ],
+            "later": 82723,
+            "laterMax": 110
+          }
+        }
+      },
+      "replayed": 6,
+      "slots": [
+        2
+      ],
+      "reference": {
+        "channel": 70,
+        "i": 13,
+        "j": 13,
+        "part": 1,
+        "area": 0.2897964272789135,
+        "sample": {
+          "depth": 0.01267513377456284,
+          "weights": [
+            0.14819469598975885,
+            0.7949448186979504,
+            0.05686048531229073
+          ]
+        },
+        "center": {
+          "depth": 0.012309049987774323,
+          "weights": [
+            -29.10923410151971,
+            0.24920854344667723,
+            29.860025558073033
+          ]
+        }
+      }
+    }
+  ],
+  "source": [
+    {
+      "w": 1920,
+      "frames": 112,
+      "eligible": false,
+      "peerMismatch": [
+        2
+      ],
+      "world": {
+        "bytes": 469370956,
+        "states": 34,
+        "repeats": {
+          "hdr": [],
+          "rgba": []
+        },
+        "passes": 19,
+        "peak": 17.75
+      },
+      "babylon": {
+        "bytes": 136889880,
+        "states": 34,
+        "repeats": {
+          "hdr": [],
+          "rgba": []
+        },
+        "passes": 4,
+        "peak": 17.75,
+        "hdr": {
+          "frames": 112,
+          "pixels": 181135,
+          "max": 3.62890625,
+          "frame": 22,
+          "x": 43,
+          "y": 1016,
+          "words": [
+            1742287603,
+            2275480582
+          ],
+          "rmse": 0.0009266062382284798,
+          "split": {
+            "first": [
+              66639,
+              64304
+            ],
+            "later": 50192,
+            "laterMax": 3.62890625
+          }
+        },
+        "rgba": {
+          "frames": 112,
+          "pixels": 200527,
+          "max": 147,
+          "frame": 7,
+          "x": 1315,
+          "y": 102,
+          "words": [
+            4292465350,
+            4284828979
+          ],
+          "rmse": 0.062046703196196505,
+          "split": {
+            "first": [
+              66342,
+              66652
+            ],
+            "later": 67533,
+            "laterMax": 147
+          }
+        }
+      },
+      "three": {
+        "bytes": 128601592,
+        "states": 34,
+        "repeats": {
+          "hdr": [],
+          "rgba": []
+        },
+        "passes": 4,
+        "peak": 17.75,
+        "hdr": {
+          "frames": 112,
+          "pixels": 117276,
+          "max": 3.62890625,
+          "frame": 22,
+          "x": 43,
+          "y": 1016,
+          "words": [
+            1742287603,
+            2275480582
+          ],
+          "rmse": 0.0008080213147865989,
+          "split": {
+            "first": [
+              66639,
+              445
+            ],
+            "later": 50192,
+            "laterMax": 3.62890625
+          }
+        },
+        "rgba": {
+          "frames": 112,
+          "pixels": 134539,
+          "max": 147,
+          "frame": 7,
+          "x": 1315,
+          "y": 102,
+          "words": [
+            4292465350,
+            4284828979
+          ],
+          "rmse": 0.053722697968591866,
+          "split": {
+            "first": [
+              66342,
+              664
+            ],
+            "later": 67533,
+            "laterMax": 147
+          }
+        }
+      },
+      "replayed": 6,
+      "slots": [
+        1,
+        3
+      ]
+    },
+    {
+      "w": 3840,
+      "frames": 112,
+      "eligible": false,
+      "peerMismatch": [
+        111
+      ],
+      "world": {
+        "bytes": 1719026124,
+        "states": 34,
+        "repeats": {
+          "hdr": [],
+          "rgba": []
+        },
+        "passes": 19,
+        "peak": 19
+      },
+      "babylon": {
+        "bytes": 547462680,
+        "states": 34,
+        "repeats": {
+          "hdr": [
+            111
+          ],
+          "rgba": [
+            111
+          ]
+        },
+        "passes": 4,
+        "peak": 19,
+        "hdr": {
+          "frames": 112,
+          "pixels": 209679,
+          "max": 3.6796875,
+          "frame": 8,
+          "x": 547,
+          "y": 1621,
+          "words": [
+            2275480582,
+            1687708368
+          ],
+          "rmse": 0.00031309664350842207,
+          "split": {
+            "first": [
+              1462,
+              2090
+            ],
+            "later": 206127,
+            "laterMax": 3.6796875
+          }
+        },
+        "rgba": {
+          "frames": 112,
+          "pixels": 343112,
+          "max": 139,
+          "frame": 8,
+          "x": 547,
+          "y": 1621,
+          "words": [
+            4293321175,
+            4285555788
+          ],
+          "rmse": 0.02463151842496043,
+          "split": {
+            "first": [
+              2989,
+              3836
+            ],
+            "later": 336287,
+            "laterMax": 139
+          }
+        }
+      },
+      "three": {
+        "bytes": 514291192,
+        "states": 34,
+        "repeats": {
+          "hdr": [],
+          "rgba": []
+        },
+        "passes": 4,
+        "peak": 19,
+        "hdr": {
+          "frames": 112,
+          "pixels": 209629,
+          "max": 3.6796875,
+          "frame": 8,
+          "x": 547,
+          "y": 1621,
+          "words": [
+            2275480582,
+            1687708368
+          ],
+          "rmse": 0.0003130359987367263,
+          "split": {
+            "first": [
+              1462,
+              2090
+            ],
+            "later": 206077,
+            "laterMax": 3.6796875
+          }
+        },
+        "rgba": {
+          "frames": 112,
+          "pixels": 343061,
+          "max": 139,
+          "frame": 8,
+          "x": 547,
+          "y": 1621,
+          "words": [
+            4293321175,
+            4285555788
+          ],
+          "rmse": 0.02463047682780179,
+          "split": {
+            "first": [
+              2989,
+              3836
+            ],
+            "later": 336236,
+            "laterMax": 139
+          }
+        }
+      },
+      "replayed": 6,
+      "slots": [
+        1,
+        3
+      ]
+    }
+  ],
+  "ordinal": [
+    {
+      "w": 1920,
+      "frames": 112,
+      "eligible": false,
+      "peerMismatch": [
+        2
+      ],
+      "world": {
+        "bytes": 469370956,
+        "states": 34,
+        "repeats": {
+          "hdr": [],
+          "rgba": []
+        },
+        "passes": 19,
+        "peak": 17.75
+      },
+      "babylon": {
+        "bytes": 136889880,
+        "states": 34,
+        "repeats": {
+          "hdr": [],
+          "rgba": []
+        },
+        "passes": 4,
+        "peak": 17.75,
+        "hdr": {
+          "frames": 112,
+          "pixels": 133298,
+          "max": 1.25,
+          "frame": 1,
+          "x": 1561,
+          "y": 138,
+          "words": [
+            2309045215,
+            2351043582
+          ],
+          "rmse": 0.0006609916974154321,
+          "split": {
+            "first": [
+              66601,
+              63719
+            ],
+            "later": 2978,
+            "laterMax": 0.03125
+          }
+        },
+        "rgba": {
+          "frames": 112,
+          "pixels": 133607,
+          "max": 77,
+          "frame": 1,
+          "x": 606,
+          "y": 148,
+          "words": [
+            4290227094,
+            4286278473
+          ],
+          "rmse": 0.044643139604485606,
+          "split": {
+            "first": [
+              66202,
+              65948
+            ],
+            "later": 1457,
+            "laterMax": 2
+          }
+        }
+      },
+      "three": {
+        "bytes": 128601304,
+        "states": 34,
+        "repeats": {
+          "hdr": [],
+          "rgba": []
+        },
+        "passes": 4,
+        "peak": 17.75,
+        "hdr": {
+          "frames": 112,
+          "pixels": 69605,
+          "max": 1.25,
+          "frame": 1,
+          "x": 1561,
+          "y": 138,
+          "words": [
+            2309045215,
+            2351043582
+          ],
+          "rmse": 0.0004817855939720457,
+          "split": {
+            "first": [
+              66601,
+              26
+            ],
+            "later": 2978,
+            "laterMax": 0.03125
+          }
+        },
+        "rgba": {
+          "frames": 112,
+          "pixels": 67670,
+          "max": 77,
+          "frame": 1,
+          "x": 606,
+          "y": 148,
+          "words": [
+            4290227094,
+            4286278473
+          ],
+          "rmse": 0.03211810024306916,
+          "split": {
+            "first": [
+              66202,
+              11
+            ],
+            "later": 1457,
+            "laterMax": 2
+          }
+        }
+      }
+    },
+    {
+      "w": 3840,
+      "frames": 112,
+      "eligible": false,
+      "peerMismatch": [],
+      "world": {
+        "bytes": 1719026124,
+        "states": 34,
+        "repeats": {
+          "hdr": [],
+          "rgba": []
+        },
+        "passes": 19,
+        "peak": 19
+      },
+      "babylon": {
+        "bytes": 547462680,
+        "states": 34,
+        "repeats": {
+          "hdr": [],
+          "rgba": []
+        },
+        "passes": 4,
+        "peak": 19,
+        "hdr": {
+          "frames": 112,
+          "pixels": 11548,
+          "max": 0.03125,
+          "frame": 3,
+          "x": 1238,
+          "y": 47,
+          "words": [
+            2023551683,
+            2027745987
+          ],
+          "rmse": 0.00000971545259842421,
+          "split": {
+            "first": [
+              90,
+              105
+            ],
+            "later": 11353,
+            "laterMax": 0.03125
+          }
+        },
+        "rgba": {
+          "frames": 112,
+          "pixels": 5574,
+          "max": 2,
+          "frame": 1,
+          "x": 3376,
+          "y": 401,
+          "words": [
+            4288711460,
+            4288580388
+          ],
+          "rmse": 0.0014491960298892406,
+          "split": {
+            "first": [
+              43,
+              53
+            ],
+            "later": 5478,
+            "laterMax": 2
+          }
+        }
+      },
+      "three": {
+        "bytes": 514290904,
+        "states": 34,
+        "repeats": {
+          "hdr": [],
+          "rgba": []
+        },
+        "passes": 4,
+        "peak": 19,
+        "hdr": {
+          "frames": 112,
+          "pixels": 11548,
+          "max": 0.03125,
+          "frame": 3,
+          "x": 1238,
+          "y": 47,
+          "words": [
+            2023551683,
+            2027745987
+          ],
+          "rmse": 0.00000971545259842421,
+          "split": {
+            "first": [
+              90,
+              105
+            ],
+            "later": 11353,
+            "laterMax": 0.03125
+          }
+        },
+        "rgba": {
+          "frames": 112,
+          "pixels": 5574,
+          "max": 2,
+          "frame": 1,
+          "x": 3376,
+          "y": 401,
+          "words": [
+            4288711460,
+            4288580388
+          ],
+          "rmse": 0.0014491960298892406,
+          "split": {
+            "first": [
+              43,
+              53
+            ],
+            "later": 5478,
+            "laterMax": 2
+          }
+        }
+      }
+    }
+  ],
+  "explicitProbe": [
+    {
+      "w": 1920,
+      "arithmetic": "explicit",
+      "diffs": [
+        {
+          "slot": 2,
+          "offset": [
+            0.125,
+            0.625
+          ],
+          "worldMatch": true,
+          "peerMatch": true,
+          "sourceMatch": true,
+          "centerV": 3.400390625,
+          "centroidV": 0.98486328125
+        }
+      ]
+    },
+    {
+      "w": 3840,
+      "arithmetic": "explicit",
+      "diffs": [
+        {
+          "slot": 2,
+          "offset": [
+            0.125,
+            0.625
+          ],
+          "worldMatch": true,
+          "peerMatch": true,
+          "sourceMatch": true,
+          "centerV": 2.564453125,
+          "centroidV": 0.8662109375
+        }
+      ]
+    }
+  ],
+  "sourceProbe": [
+    {
+      "w": 1920,
+      "arithmetic": "source",
+      "diffs": [
+        {
+          "slot": 1,
+          "offset": [
+            0.875,
+            0.375
+          ],
+          "worldMatch": true,
+          "peerMatch": true,
+          "sourceMatch": true,
+          "centerV": -0.312255859375,
+          "centroidV": 0.04638671875
+        },
+        {
+          "slot": 3,
+          "offset": [
+            0.625,
+            0.875
+          ],
+          "worldMatch": true,
+          "peerMatch": true,
+          "sourceMatch": true,
+          "centerV": -0.312255859375,
+          "centroidV": 0.04638671875
+        }
+      ]
+    },
+    {
+      "w": 3840,
+      "arithmetic": "source",
+      "diffs": [
+        {
+          "slot": 1,
+          "offset": [
+            0.875,
+            0.375
+          ],
+          "worldMatch": true,
+          "peerMatch": true,
+          "sourceMatch": true,
+          "centerV": -0.52490234375,
+          "centroidV": 0.11883544921875
+        },
+        {
+          "slot": 3,
+          "offset": [
+            0.625,
+            0.875
+          ],
+          "worldMatch": true,
+          "peerMatch": true,
+          "sourceMatch": true,
+          "centerV": 0.09576416015625,
+          "centroidV": 0.1260986328125
+        }
+      ]
+    }
+  ],
+  "hold": [
+    {
+      "w": 1920,
+      "world": {
+        "held": 10,
+        "drift": [
+          {
+            "frame": 2,
+            "changed": [
+              "distance",
+              "ambient",
+              "bilateral",
+              "hdr",
+              "rgba"
+            ],
+            "hdr": 66225,
+            "rgba": 65825
+          }
+        ],
+        "mismatch": {
+          "distance": 0,
+          "ambient": 0,
+          "bilateral": 0,
+          "hdr": 0,
+          "rgba": 0
+        }
+      },
+      "babylon": {
+        "held": 10,
+        "drift": [],
+        "mismatch": {
+          "distance": 16,
+          "ambient": 16,
+          "bilateral": 16,
+          "hdr": 16,
+          "rgba": 16
+        }
+      },
+      "three": {
+        "held": 10,
+        "drift": [],
+        "mismatch": {
+          "distance": 16,
+          "ambient": 16,
+          "bilateral": 16,
+          "hdr": 16,
+          "rgba": 16
+        }
+      }
+    },
+    {
+      "w": 3840,
+      "world": {
+        "held": 10,
+        "drift": [],
+        "mismatch": {
+          "distance": 0,
+          "ambient": 0,
+          "bilateral": 0,
+          "hdr": 0,
+          "rgba": 0
+        }
+      },
+      "babylon": {
+        "held": 10,
+        "drift": [],
+        "mismatch": {
+          "distance": 16,
+          "ambient": 16,
+          "bilateral": 16,
+          "hdr": 16,
+          "rgba": 16
+        }
+      },
+      "three": {
+        "held": 10,
+        "drift": [],
+        "mismatch": {
+          "distance": 16,
+          "ambient": 16,
+          "bilateral": 16,
+          "hdr": 16,
+          "rgba": 16
+        }
+      }
+    }
+  ],
+  "vertices": {
+    "inputs": 8910720,
+    "source": [
+      {
+        "count": 0,
+        "max": 0
+      },
+      {
+        "count": 0,
+        "max": 0
+      }
+    ],
+    "explicit": [
+      {
+        "count": 1995356,
+        "max": 4.76837158203125e-7
+      },
+      {
+        "count": 0,
+        "max": 0
+      }
+    ]
+  },
+  "files": {
+    "hold-1920.json": "c38010d64c27ea3679237f916b03091be50d5bc7e0eecdfe3be6affc19de6620",
+    "hold-3840.json": "218060af72e85d155c47d493552e61518bb404d8305b56e41ff203d479ccd565",
+    "interpolation-1920.json": "dd7d0312b06c0795a55541fdc9488d508fc88f478cf48312fcf26d5b0e21abae",
+    "interpolation-3840.json": "b031af879064a893d7a94481731a2520e0853e796005183ddd5e971a67cf964e",
+    "interpolation-source-1920.json": "16e3eb54d25a5f47f2e3a0176696cdec2543b8594397353f777c6bee762527a0",
+    "interpolation-source-3840.json": "2b0d9f412adc1a5890f87f1a7ff84b39437a7cd8e8eb7b2a4183dc072677d5a6",
+    "quality-1920.json": "c9d35df66737df4f3a526e2d9816547c11b66415510af2b7034106b86d75e153",
+    "quality-3840.json": "249cc6cd54080f77165fb9c7044852c0d6cbea66c34691f7ce4470a3c36d2e78",
+    "quality-ordinal-1920.json": "f7d2ad29ee7ab291bc3c4d1355210b29afe1d281bff656cbee01f8a0f16f3c61",
+    "quality-ordinal-3840.json": "c7078f4c337a176df9d93c8268aafbc1112b55e70ad816b72bb38fab91070e44",
+    "quality-source-1920.json": "2e11f98351f7634f9bae34e9299d49cab8eb7b8e1d8ba84bb3f507493934fff6",
+    "quality-source-3840.json": "a426a8e1b08958f84c9f5be3b0a28087c943844cc1115423f83adedc411f5b77",
+    "samples-1920.json": "a4f4b244c4c27c99dc2241d54bbcb9e08daa8b99ad8c97d8a01f243ab1efe6a0",
+    "samples-3840.json": "62abfd02022096e016c9ba278b62336721f68a8c56a85b18fe15bfccad4e1f93",
+    "samples-source-1920.json": "e210b741198eb3352dadfbc0ba0540c7695094eef193868dfabf6b3c6b64a49d",
+    "samples-source-3840.json": "ab9c84cf44f15c3e596b39beba6a49ce8603b64f7a46f01f35c5c79636b83305",
+    "vertices.json": "fe9262636b6fd8d3793728b044bdd789aec284dd9795e6d501fa5e0f28cd2bd8"
+  }
+}

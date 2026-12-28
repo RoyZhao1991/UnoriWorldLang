@@ -1,18 +1,19 @@
+import {blockTangent} from './network-block.mjs';
 import {sumTerms} from './network-plan.mjs';
 
 // Resolve laws against ordinary module symbols before checking the generated
-// program. Only an actual scalar @equation can provide this Jacobian.
+// program. Jacobian dimensions follow the declared space of the unknowns.
 export function bindResponses(f,err){
-  const seen=new Set();
+  const seen=new Set(),dim=f.decl.network.dimension??1,ty=dim===2?'vec2':'f32';
   for(const {fn,args,guard,origin} of f.decl.responses){
     const imported=fn.k==='member';
     const mod=imported?f.mod.syms.get(fn.a.name)?.target:f.mod;
     const law=mod?.syms.get(fn.name);
     const eq=law?.decl?.equation;
-    if(!eq||eq.n!==1||!!eq.potential!==!!origin.potential||imported&&!law.pub||law.params.length!==args.length+1||
-       law.params.some(p=>p.ty.name!=='f32')){
-      const need=origin.potential?'potential requires a visible scalar @potential':'response requires a visible scalar @equation';
-      err('E0471',fn.sp,need+' with a leading f32 difference and '+args.length+' f32 parameters');
+    if(!eq||eq.n!==dim||!!eq.potential!==!!origin.potential||imported&&!law.pub||law.params.length!==args.length+1||
+       law.params.some((p,i)=>p.ty.name!==(i?'f32':ty))){
+      const need=origin.potential?'potential requires a visible @potential':'response requires a visible @equation';
+      err('E0471',fn.sp,need+' with a leading '+ty+' difference and '+args.length+' f32 parameters');
       continue;
     }
     if(!seen.has(law)){
@@ -60,6 +61,7 @@ function tangent({name,sp,edges,group,number,helpers,generate,bad}){
 export function emitResponses(ctx){
   const {edges,group,loads,values,queries,program,outputs,read,evalValue,requireValue,expression,lowerLaw,number,sp,ret}=ctx;
   const {fixed,unknown}=group;
+  const {vector,pair}=ctx;
   const steps=64;
   const unit=2**-23;
   const largest=3.4028234663852886e38;
@@ -82,6 +84,12 @@ export function emitResponses(ctx){
     list.push({k:'let',name,nsp:sp,sp,mut,e});
     return name;
   }
+  const lane=(a,name)=>({k:'member',a,name,sp,nsp:sp});
+  const and=(a,b)=>binary('&&',a,b);
+  const both=(a,check)=>and(check(lane(a,'x')),check(lane(a,'y')));
+  const finite=a=>binary('<=',abs(a),f(largest));
+  const magnitude=a=>vector?max(abs(lane(a,'x')),abs(lane(a,'y'))):abs(a);
+  const validQuantity=a=>vector?both(a,finite):finite(a);
   const fixedPoint=new Map([...values].map(([k,v])=>[k,expression(v)]));
   const base=new Map(),point=new Map(fixedPoint),observed=new Map();
   const inputs=new Map();
@@ -101,7 +109,7 @@ export function emitResponses(ctx){
       inputs.set(name,{slope,shift});
     }
     if(queries.includes(name)){
-      const slot=save(program,f(0),true);
+      const slot=save(program,pair(0),true);
       observed.set(name,slot);outputs.set(name,slot);
     }
   }
@@ -131,23 +139,47 @@ export function emitResponses(ctx){
     const {name,a,b}=e,input=inputs.get(name);
     let delta=sub(point.get(a),point.get(b));
     if(input.shift!==0)delta=sub(delta,expression(input.shift));
-    let q;
+    let q,lower,upper;
     if(e.kind==='response'){
       const jet=save(loop,call(input.fn,delta,...input.args));
       loop.push(iff(invalid(member(jet,'valid')),ret(2)));
-      const good=binary('&&',binary('>',member(jet,'dx'),f(0)),binary('<=',member(jet,'dx'),f(largest)));
-      loop.push(iff(invalid(good),ret(6)));
-      slopes.push(member(jet,'dx'));q=member(jet,'value');
+      q=member(jet,'value');
+      const dx=member(jet,'dx');
+      if(vector){
+        const dy=member(jet,'dy'),xx=lane(dx,'x'),yx=lane(dx,'y'),xy=lane(dy,'x'),yy=lane(dy,'y');
+        // Check the full local Hessian before assembly. Scaling by its
+        // largest diagonal keeps the determinant in range. The two
+        // mixed partials may differ at the level of floating roundoff.
+        const temp=e=>id(save(loop,e));
+        const positive=x=>binary('>',x,f(0));
+        loop.push(iff(invalid(and(and(both(dx,finite),both(dy,finite)),and(positive(xx),positive(yy)))),ret(6)));
+        const scale=temp(max(xx,yy));
+        loop.push(iff(invalid(binary('<=',abs(sub(xy,yx)),mul(f(8*unit),scale))),ret(6)));
+        const cross=temp(add(mul(f(.5),xy),mul(f(.5),yx)));
+        const scaled=a=>temp(binary('/',a,scale));
+        const ax=scaled(xx),ay=scaled(yy),c=scaled(cross);
+        const det=temp(sub(mul(ax,ay),mul(c,c)));
+        loop.push(iff(invalid(positive(det)),ret(6)));
+        slopes.push(call('vec4',xx,cross,cross,yy));
+        // det / trace bounds the smaller eigenvalue from below. The
+        // infinity norm bounds amplification of endpoint rounding.
+        lower=mul(scale,binary('/',det,add(ax,ay)));
+        upper=add(scale,abs(cross));
+      }else{
+        loop.push(iff(invalid(and(binary('>',dx,f(0)),binary('<=',dx,f(largest)))),ret(6)));
+        slopes.push(dx);lower=upper=dx;
+      }
     }else{
-      slopes.push(expression(input.slope));q=mul(expression(input.slope),delta);
+      lower=upper=expression(input.slope);
+      slopes.push(vector?call('vec4',lower,f(0),f(0),lower):lower);
+      q=mul(lower,delta);
     }
     const current=save(loop,q);
-    loop.push(iff(invalid(binary('<=',abs(id(current)),f(largest))),ret(3)));
+    loop.push(iff(invalid(validQuantity(id(current))),ret(3)));
     if(observed.has(name))loop.push(set(observed.get(name),id(current)));
-    const tangent=slopes.at(-1);
-    for(const [n,sign] of [[a,'-'],[b,'+']])net.get(n)?.push({current,tangent,delta,sign,a,b,shift:input.shift});
+    for(const [n,sign] of [[a,'-'],[b,'+']])net.get(n)?.push({current,lower,upper,delta,sign,a,b,shift:input.shift});
   }
-  const plan={strategy:direct?'direct response':'damped Newton with sparse elimination',
+  const plan={strategy:direct?'direct response':vector?'damped Newton with coupled sparse elimination':'damped Newton with sparse elimination',
     staticGains:false,trialLimit:direct?1:steps};
   if(direct){program.push(...loop);return {residual:0,plan};}
   const rhs=[];
@@ -156,14 +188,14 @@ export function emitResponses(ctx){
   const plus=(a,b)=>a===0?b:b===0?a:id(save(loop,add(a,b)));
   const minus=(a,b)=>b===0?a:id(save(loop,sub(a,b)));
   for(const n of unknown){
-    const amount=loads.get(n),load=expression(amount);
+    const amount=loads.get(n),load=pair(amount);
     const terms=amount===0?[]:[load];
-    let scale=abs(load),sensitivity=f(0),span=f(0),lost=f(0);
-    for(const {sign,current,tangent,delta,a,b,shift} of net.get(n)){
+    let scale=magnitude(load),sensitivity=f(0),span=f(0),lost=f(0);
+    for(const {sign,current,lower,upper,delta,a,b,shift} of net.get(n)){
       terms.push(sign==='+'?id(current):{k:'un',op:'-',a:id(current),sp});
-      scale=add(scale,abs(id(current)));
-      sensitivity=add(sensitivity,tangent);
-      span=max(span,abs(delta));
+      scale=add(scale,magnitude(id(current)));
+      sensitivity=add(sensitivity,lower);
+      span=max(span,magnitude(delta));
       if(amount!==0){
         // TwoDiff restores the low part of a rounded endpoint difference.
         // A tiny applied source can otherwise disappear into opposing
@@ -171,7 +203,7 @@ export function emitResponses(ctx){
         const x=point.get(a),y=point.get(b);
         let correction=lowDifference(x,y);
         if(shift!==0)correction=add(correction,lowDifference(sub(x,y),expression(shift)));
-        lost=add(lost,mul(tangent,abs(correction)));
+        lost=add(lost,mul(upper,magnitude(correction)));
       }
     }
     const scaleAt=save(loop,scale),width=save(loop,span);
@@ -180,15 +212,20 @@ export function emitResponses(ctx){
     // A zero span at a valid equilibrium needs no nonzero relative scale.
     const margin=binary('>=',mul(sensitivity,id(width)),mul(f(Math.sqrt(unit)),id(scaleAt)));
     resolved=binary('&&',resolved,binary('||',binary('==',id(width),f(0)),margin));
-    if(amount!==0)resolved=binary('&&',resolved,binary('||',binary('==',load,f(0)),
-      binary('<=',lost,mul(f(Math.sqrt(unit)),abs(load)))));
+    if(amount!==0)resolved=binary('&&',resolved,binary('||',binary('==',vector?magnitude(load):load,f(0)),
+      binary('<=',lost,mul(f(Math.sqrt(unit)),magnitude(load)))));
     const deficit=save(loop,sumTerms(terms,plus,minus));
-    loop.push(iff(invalid(binary('<=',abs(id(deficit)),f(largest))),ret(3)));
-    loop.push(set(norm,max(id(norm),abs(id(deficit)))));
+    loop.push(iff(invalid(validQuantity(id(deficit))),ret(3)));
+    const error=magnitude(id(deficit));
+    loop.push(set(norm,max(id(norm),error)));
     rhs.push(id(deficit));
-    accurate=binary('&&',accurate,binary('<=',abs(id(deficit)),mul(f(8*unit),id(scaleAt))));
-    if(amount!==0)accurate=binary('&&',accurate,binary('||',
-      binary('==',load,f(0)),binary('<',abs(id(deficit)),abs(load))));
+    accurate=and(accurate,binary('<=',error,mul(f(8*unit),id(scaleAt))));
+    // A large force in one axis cannot mask complete loss of the other.
+    if(amount!==0)for(const axis of vector?['x','y']:[null]){
+      const requested=axis?lane(load,axis):load;
+      const missed=axis?abs(lane(id(deficit),axis)):error;
+      accurate=and(accurate,binary('||',binary('==',requested,f(0)),binary('<',missed,abs(requested))));
+    }
   }
   // The first correction below the positional roundoff bound can
   // still change a representable point. Evaluate that correction once.
@@ -205,12 +242,15 @@ export function emitResponses(ctx){
     set(solved,{k:'bool',v:true,sp}),{k:'break',sp}));
   const retry=unknown.map(n=>set(point.get(n).name,add(mul(f(.5),id(base.get(n))),mul(f(.5),point.get(n)))));
   loop.push(iff(binary('>',id(norm),id(best)),...retry,{k:'continue',sp}));
-  const update=save(loop,call(tangent(ctx),...slopes,...rhs));
+  const update=save(loop,call(vector?blockTangent(ctx):tangent(ctx),...slopes,...rhs));
   loop.push(iff(binary('!=',member(update,'status'),i(0)),ret(5,norm)));
   let small={k:'bool',v:true,sp};
-  const scale=[...point.values()].map(abs).reduce(max);
-  const tolerance=save(loop,mul(f(8*unit),scale));
-  for(const n of unknown)small=binary('&&',small,binary('<=',abs(member(update,n)),id(tolerance)));
+  for(const axis of vector?['x','y']:[null]){
+    const component=a=>abs(axis?lane(a,axis):a);
+    const scale=[...point.values()].map(component).reduce(max);
+    const tolerance=save(loop,mul(f(8*unit),scale));
+    for(const n of unknown)small=and(small,binary('<=',component(member(update,n)),id(tolerance)));
+  }
   loop.push(iff(binary('&&',id(balanced),small),set(finish,i(1))));
   loop.push(set(best,id(norm)));
   for(const n of unknown){
