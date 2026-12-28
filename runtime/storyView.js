@@ -111,7 +111,8 @@ export function mountPresentation(stage,story){
         catch(e){
           invalid=sig;x.dataset.error=e.message;show(n.id+' · '+e.message);return;
         }
-        prior=sig;
+        /*imprints:start*/x.dataset.chartType=type;
+        /*imprints:end*/prior=sig;
       }
       if(invalid){invalid=null;delete x.dataset.error;}
       chart.select(rows.some(r=>r.key===state.selected)?state.selected:null);
@@ -257,7 +258,7 @@ export function mountPresentation(stage,story){
   const resize=new ResizeObserver(()=>{layoutDirty=true;});
   resize.observe(root);
   story.observe(draw);
-  function frame(){
+  function frame(/*imprints:start*/preparing=false/*imprints:end*/){
     extension?.frame();
     if(watch.length||watchInputs.length){
       const sample=JSON.stringify([watch.length&&api.read(...watch),watchInputs.length&&story.readInputs(watchInputs)]);
@@ -270,9 +271,10 @@ export function mountPresentation(stage,story){
     media?.frame();
     typography?.frame(t);
     for(const chart of charts.values())chart.frame(dt);
-    story.notify();
+    /*imprints:start*/if(!preparing)/*imprints:end*/story.notify();
   }
-  return {frame,api:{...media?.api,...extension?.api,chart:id=>charts.get(id)?.snapshot(),diagnose:()=>typography?.diagnose()??[]},
+  return {frame,/*imprints:start*/layout:{head,screen,nav,node:id=>records.get(id),bind,selected:()=>state.selected,
+    select:(id,key)=>charts.get(id)?.select(key,true),signal:abort.signal},/*imprints:end*/api:{...media?.api,...extension?.api,chart:id=>charts.get(id)?.snapshot(),diagnose:()=>typography?.diagnose()??[]},
     destroy(){story.observe(null);media?.destroy();extension?.destroy();clearTimeout(timer);abort.abort();resize.disconnect();
       typography?.destroy();for(const chart of charts.values())chart.destroy();for(const face of fonts)document.fonts.delete(face);root.remove();}};
 }

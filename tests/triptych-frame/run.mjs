@@ -17,14 +17,16 @@ import {gzipSync} from 'node:zlib';
 import {band} from './band.mjs';
 import {audit} from './check.mjs';
 
-const solved=process.argv[2]==='--solved';
+const isolated=process.argv[2]==='--isolated';
+const derived=isolated||process.argv[2]==='--derived';
+const solved=derived||process.argv[2]==='--solved';
 if(solved)process.argv.splice(2,1);
 const guided=build('triptych',9,'guided');
 const file=join(ROOT,'acceptance/07/functions/triptych/main.wl');
 const source=readFileSync(file,'utf8');
 assert.equal(guided.source,source.replace('rayMediumDepth:1','rayMediumDepth:1,raySunPaths:9'));
 function resolved(w){
-  const entry=join(ROOT,'tests/triptych-frame/solved/main.wl');
+  const entry=join(ROOT,'tests/triptych-frame',isolated?'isolated':derived?'derived':'solved','main.wl');
   const code=readFileSync(entry,'utf8').replace('const H:i32=1080','const H:i32='+w*9/16);
   const c=focus(code,{entry});
   assert.deepEqual(c.diags.json(),[]);
@@ -32,8 +34,13 @@ function resolved(w){
   assert.equal(c.meta.compute.live.length,1);
   assert.equal(c.meta.rayCells.length,4);
   assert.equal(c.meta.compute.jobs.length,12);
+  if(derived){
+    assert.equal(c.report.opticalModels.length,1);
+    assert.equal(c.report.opticalModels[0].model,'exit_field');
+  }
   const page=webPage(c);
   return {page,info:{source:digest(code),page:digest(page),wasm:digest(c.wasm),
+    ...(derived?{model:c.report.opticalModels[0],module:digest(readFileSync(join(ROOT,'tests/optical-exit/cobalt.wl')))}:{}),
     size:Buffer.byteLength(page),bytes:c.wasm.length}};
 }
 const steps=[{ticks:0},{ticks:1},{ticks:29},{key:'Space',ticks:1},{key:'KeyR',ticks:1},

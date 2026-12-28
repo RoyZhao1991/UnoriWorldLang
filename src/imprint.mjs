@@ -1,0 +1,84 @@
+// View-only inputs. Layout never participates in the simulation state.
+import {createLedger} from '../runtime/ledger.js';
+import {T,arrayOf} from './types.mjs';
+const limit=1048576;
+const path=/^([A-Za-z_][\w-]*)\.([A-Za-z_][\w-]*)$/;
+export function declareImprints(modules,main,define,constant,error){
+  let total=0;
+  const bindings=[];
+  for(const m of modules)for(const d of m.decls)if(d.k==='imprint'){
+    const {name,nsp:sp,source,destination}=d;
+    const sym=m.syms.get(name);
+    if(sym?.decl!==d)continue;
+    const count=constant(d.count,m);
+    const valid=Number.isInteger(count)&&count>0&&count<=limit;
+    if(!valid|| (total+=count)>limit)
+      error('E0470',d.count.sp,'imprint needs a positive constant count, at most '+limit+' points per program');
+    sym.ty=arrayOf(T.vec4,valid?count:1);
+    if(d.pub||m!==main)error('E0470',sp,'declare imprint in the main module without pub');
+    const slots={points:name};
+    for(const [key,ty] of Object.entries({box:T.vec4,target:T.vec4,clusters:T.i32,status:T.i32,selected:T.bool,...(d.fit?{fit:T.vec4}:{})})){
+      const id=slots[key]=name+'_'+key;
+      define(m,{k:'imprint',name:id,sp,ty,pub:false});
+    }
+    if(!path.test(source.v)||destination&&!path.test(destination.v)){
+      error('E0470',d.sp,'use "textId.runId" and optionally to "chartId.rowKey"');continue;
+    }
+    const [owner,run]=source.v.split('.'),[chart,key]=destination?.v.split('.')??[null,null];
+    const b={name,owner,run,chart,key,count,slots};
+    if(d.fit)b.placement={
+      objective:'maximize uniform scale',ratio:'run width / run height',
+      inside:'presentation body',exclude:['intro','content'],whenEmpty:'zero rectangle'
+    };
+    bindings.push(b);
+  }
+  if(bindings.length)return bindings;
+}
+
+export function checkImprints(bindings,main,presentation,error){
+  const gather=nodes=>(Array.isArray(nodes)?nodes:[]).flatMap(n=>n.kind==='group'?[n,...gather(n.nodes)]:[n]);
+  const chapters=presentation?.chapters.map(c=>gather(c.nodes))??[];
+  const used=new Set();
+  let totals;
+  for(const b of bindings??[]){
+    const {owner,run,chart,key}=b,decl=main.syms.get(b.name).decl;
+    const bad=(msg,target=false)=>error('E0470',target?decl.destination.sp:decl.source.sp,msg);
+    const id=owner+'.'+run;
+    if(used.has(id))bad('duplicate imprint source '+id);
+    used.add(id);
+    let found=false;
+    for(const nodes of chapters){
+      const n=nodes.find(o=>o.id===owner);
+      if(!n)continue;
+      const rich=Array.isArray(n.rich)?n.rich:[];
+      const runs=rich.filter(x=>x?.id===run);
+      const r=runs[0];
+      if(rich.some(x=>x?.id!=null&&!['string','number'].includes(typeof x.id))||
+         runs.length!==1||n.kind!=='text'||n.path||n.vertical||n.motion||r?.motion||
+         typeof r?.text!=='string'||/[\r\n]/.test(r.text)){
+        bad('imprint needs one named horizontal text run without run motion');break;
+      }
+      if(found&&b.text!==r.text){bad('the data source of '+id+' changes between chapters');break;}
+      found=true;b.text=r.text;
+      // Atomize this run so paragraph recomposition never splits its ink.
+      r.nowrap=true;
+      if(!chart)continue;
+      const dest=nodes.find(o=>o.id===chart);
+      if(!dest||dest.kind!=='chart'||!['bar','column'].includes(dest.type)||
+          dest.series||dest.group||dest.drill||dest.dataset||dest.fields||!Array.isArray(dest.rows)){
+        bad('an imprint target needs a single-series column or bar chart in the same chapter',true);break;
+      }
+      const rows=dest.rows.filter(row=>row?.key===key);
+      if(rows.length!==1||rows[0].value!==r.text||!/^\{(?:values|outputs|totals)\.[\w-]+\}$/.test(r.text)){
+        bad('target row and source run need the same data binding and a unique row key',true);break;
+      }
+      const [kind,field]=r.text.slice(1,-1).split('.');
+      const port=main.syms.get(field);
+      if(kind==='totals'&&!totals)totals=presentation.ledger?createLedger(presentation.ledger).totals():{};
+      if(kind==='outputs'&&(!port?.decl||port.decl.port!=='output'||![T.i32,T.f32].includes(port.ty))||
+          kind==='values'&&!['f32','i32','integer','decimal','percent'].includes(presentation.controls?.[field]?.type)||
+          kind==='totals'&&!Object.hasOwn(totals,field))bad('unknown or nonnumeric reading '+r.text);
+    }
+    if(!found)bad('missing presentation text run '+id);
+  }
+}

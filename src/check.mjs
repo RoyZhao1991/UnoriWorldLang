@@ -10,6 +10,7 @@ import { sceneReflection, worldOptions } from './universe.mjs';
 import { checkPresentation } from './presentation.mjs';
 import {declareEquations,lowerEquation} from './equation.mjs';
 import {lowerOpticalModels} from './optical-model.mjs';
+import {declareImprints,checkImprints} from './imprint.mjs';
 import {checkChanges} from './on-change.mjs';
 import { lowerRecipes } from './recipes.mjs';
 import { parse } from './parser.mjs';
@@ -28,7 +29,7 @@ const HANDLERS = { start: [], tick: ['f32'], view: ['f32'], key: [], 'pointer mo
 const CTX = {
   pure: { what: 'a constant or initial value', ok: ['cpu'] },
   sim: { what: 'simulation code', ok: ['sample.read', 'cpu', 'state.read', 'state.write', 'print'] },
-  view: { what: '`on view`', ok: ['sample.read', 'cpu', 'state.read', 'uniform.read', 'uniform.write', 'draw', 'ink', 'assemble', 'print'] },
+  view: { what: '`on view`', ok: ['imprint.read', 'sample.read', 'cpu', 'state.read', 'uniform.read', 'uniform.write', 'draw', 'ink', 'assemble', 'print'] },
   world: { what: 'a `world` block', ok: ['cpu', 'place', 'assemble', 'require', 'print'] },
   part: { what: 'a part', ok: ['cpu','assemble','require'] },
   patch: { what: 'a parametric surface', ok: [] },
@@ -41,6 +42,7 @@ const CTX = {
 const WHY = {
   assemble: 'mount parts from world, on view or another part',
   require: 'put build-time checks inside mesh or world',
+  'imprint.read': 'read imprint geometry only in on view',
   'sample.read': 'read samples during simulation or view, or bind them to GPU storage with from',
   'storage.read': 'read GPU buffers in a compute kernel, a material stage or sky',
   'view.input': 'uniform storage needs a frame kernel, a material stage or sky',
@@ -182,10 +184,17 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
     err('E0203', sp, `expected ${ty.name}, found ${e.ty.name}`, help); return e;
   }
   // check an expression outside any function (constants, sizes, defaults)
+  const initializers=[];
+  function checkInitial(fn){
+    // Helper signatures can precede their bodies. Revisit the call edges
+    // once the effects of every transitive dependency are known.
+    if(fn.calls.length)initializers.push({...fn,direct:[]});
+    checkContext({...fn,calls:[]},'pure');
+  }
   function expr0(e, m, want) {
     if (e.ty) return e;
     const save = [cur, scopes, mod]; cur = { direct: [], calls: [], pureOnly: true }; scopes = [new Map()]; mod = m;
-    ex(e, want); checkContext({ name: 'constant', ...cur }, 'pure'); [cur, scopes, mod] = save; return e;
+    ex(e, want); checkInitial({ name: 'constant', ...cur }); [cur, scopes, mod] = save; return e;
   }
   const ex = (e, want) => { e.ty = exInner(e, want) ?? T.err; return e; };
 
@@ -214,6 +223,10 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
     if (s.k === 'const') {
       if(s.meshSample)effect('sample.read',e.sp,'reads baked samples '+s.name);
       return constType(s);
+    }
+    if(s.k==='imprint'){
+      effect('imprint.read',e.sp,'reads presentation layout '+s.name);
+      return s.ty??T.err;
     }
     if (s.k === 'storage') {
       const mirror=s.mod.syms.get(s.decl.source)?.k==='uniform';
@@ -689,12 +702,13 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
     if (s.k === 'uniform') { s.slot = uniforms.push(s) - 1; s.ty = type(d.tyx, m); if (s.ty.words > 4 || !s.ty.words) err('E0232', s.sp, 'uniforms must be a scalar, vector or quat'); }
     if (s.k === 'const') consts.push(s);
   }
+  options.imprints=declareImprints(order,main,define,(n,m)=>{expr0(n,m,T.i32);expect(n,T.i32);return ceval(n);},err);
   for(const d of main.decls)if(d.k==='reside'){
     const s=main.syms.get(d.status.v);
     if(s?.k==='state')s.residentStatus=true;
   }
   const sampled=sampleDeclarations(consts,type,err);
-  const arrayInit = (s, ty) => { const e = s.decl.e; if (e.ty || s.decl.attrs.baked) return; const save = [cur, scopes, mod]; cur = { direct: [], calls: [], arrayOk: ty.k === 'array' }; scopes = [new Map()]; mod = s.mod; ex(e, ty); expect(e, ty); checkContext({ name: s.name, ...cur }, 'pure'); s.initFns = cur.calls; [cur, scopes, mod] = save; };
+  const arrayInit = (s, ty) => { const e = s.decl.e; if (e.ty || s.decl.attrs.baked) return; const save = [cur, scopes, mod]; cur = { direct: [], calls: [], arrayOk: ty.k === 'array' }; scopes = [new Map()]; mod = s.mod; ex(e, ty); expect(e, ty); checkInitial({ name: s.name, ...cur }); s.initFns = cur.calls; [cur, scopes, mod] = save; };
   for (const s of consts) { if(sampled.has(s))continue; const ty = type(s.decl.tyx, s.mod); if (ty.k === 'array') { arrayInit(s, ty); s.ty = ty; } else constType(s); }
   for (const s of [...states, ...uniforms]) arrayInit(s, s.k === 'state' ? stateType(s) : s.ty);
   let meshId = 0;
@@ -967,6 +981,8 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
           'use the local _solve function or factor the polynomial explicitly');
     }
   }
+  for(const f of initializers)checkContext(f,'pure');
+  if(!diags.errors.length)checkImprints(options.imprints,main,presentation,err);
   if(!diags.errors.length)checkChanges(fns,options,readbacks,diags);
   for (const [f, c] of entries) checkContext(f, c);
   for(const b of batches.values())if(b.reachable&&b.autoRay){

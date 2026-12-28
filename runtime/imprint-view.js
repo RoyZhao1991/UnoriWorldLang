@@ -1,0 +1,130 @@
+// Draw the current story bindings before evaluating on view. The read-only
+// layout stream lives outside simulation snapshots and GPU storage.
+export function mountImprintView(stage,prog,ui){
+  const {layout}=ui,{node,bind,selected,select,signal}=layout;
+  const sample=createImprint(stage),doc=stage.ownerDocument,fonts=doc.fonts;
+  let fontEpoch=0;
+  fonts?.addEventListener('loadingdone',()=>{fontEpoch++;},{signal});
+  const slots=prog.meta.imprints.map(b=>{
+    const a=b.addresses,buffer=(key,n)=>prog.f32.subarray(a[key]/4,a[key]/4+n);
+    return {b,fit:b.placement?buffer('fit',4):null,points:buffer('points',4*b.count),box:buffer('box',4),target:buffer('target',4),
+      set:(k,n)=>{prog.i32[a[k]>>2]=n;},status:0,reads:0,clusters:0};
+  });
+  // Measure once per view, shared by every fit declaration. Ratios and
+  // positions are in CSS pixels until the final conversion to stage UV.
+  function regions(area){
+    const {head,nav,screen}=layout;
+    const h=head.getBoundingClientRect(),n=nav.getBoundingClientRect();
+    const x=h.width?h.left:area.left,y=h.height?h.bottom:area.top;
+    const bounds=[x,y,h.width||area.width,(n.height?n.top:area.bottom)-y];
+    const obstacles=[];
+    for(const el of screen.children){
+      const r=el.getBoundingClientRect();
+      if(r.width&&r.height)obstacles.push([r.left,r.top,r.width,r.height]);
+    }
+    return {bounds,obstacles};
+  }
+  function place(s,area,room){
+    const {bounds,obstacles}=room;
+    const ratio=s.width/s.height;
+    const key=[ratio,...bounds,...obstacles.flat(),area.left,area.top,area.width,area.height];
+    if(s.key&&key.length===s.key.length&&key.every((n,i)=>n===s.key[i]))return;
+    s.key=key;s.solves=(s.solves||0)+1;
+    const f=fitInk(bounds,obstacles,ratio);
+    if(!f){s.fit.fill(0);return;}
+    rect(s.fit,{left:f[0],top:f[1],width:f[2],height:f[3]},area);
+  }
+  const warned=ui.api.diagnose;
+  ui.api.diagnose=()=>[...warned(),...slots.filter(s=>s.status<0).map(({b,status})=>({
+    code:'IMPRINT',object:b.owner,run:b.run,status,
+    reason:['','文字不可见或无墨迹','需要横排单行文字','采样资源不足','数据和图表不同步'][-status],
+    help:'检查字体、文字片段和图表数据绑定'})),
+    ...slots.filter(s=>s.status===1&&s.fit&&!s.fit[3]).map(({b})=>({
+      code:'IMPRINT_FIT',object:b.owner,run:b.run,reason:'没有可放置字形的空白区域',
+      help:'检查正文和图表是否占满演示区域，或用原有正文显示读数'}))];
+  ui.api.imprint=name=>{
+    const slot=slots.find(s=>s.b.name===name);
+    if(!slot)return null;
+    const {b,status,reads,clusters,box,target}=slot;
+    return {name,owner:b.owner,run:b.run,chart:b.chart,key:b.key,path:b.text,status,reads,clusters,
+      points:b.count,box:[...box],target:[...target],text:slot.text??'',value:slot.value??'',
+      ...(slot.fit?{fit:[...slot.fit],solves:slot.solves??0}:{}),
+      selected:!!prog.i32[b.addresses.selected>>2]};
+  };
+  const wired=new WeakSet();
+  function connect(el,b,s){
+    if(!b.chart||wired.has(el))return;
+    wired.add(el);
+    el.setAttribute('role','button');el.tabIndex=0;
+    el.style.pointerEvents='auto';el.style.cursor='pointer';
+    const activate=()=>{if(s.el===el&&s.status===1)select(b.chart,b.key);};
+    el.addEventListener('click',activate,{signal});
+    el.addEventListener('keydown',e=>{
+      if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();if(!e.repeat)activate();}
+    },{signal});
+  }
+  function rect(dst,r,stageBox){
+    dst[0]=(r.left-stageBox.left)/stageBox.width;
+    dst[1]=(r.top-stageBox.top)/stageBox.height;
+    dst[2]=r.width/stageBox.width;
+    dst[3]=r.height/stageBox.height;
+  }
+  function clear(s,status){
+    if(s.status!==status||s.el){
+      if(s.el&&s.b.chart){s.el.setAttribute('aria-pressed','false');s.el.setAttribute('aria-disabled','true');}
+      s.box.fill(0);s.target.fill(0);s.points.fill(0);s.fit?.fill(0);s.key=null;
+      s.set('clusters',0);s.set('selected',0);s.set('status',status);
+    }
+    s.status=status;s.clusters=0;s.el=null;s.text=s.value='';
+  }
+  function refresh(s,area){
+    const {b}=s;
+    const owner=node(b.owner);
+    if(!owner)return clear(s,0);
+    const el=owner.querySelector('[data-run="'+b.run+'"]');
+    if(!el||!area.width||!area.height)return clear(s,-1);
+    const chart=b.chart&&node(b.chart);
+    const mark=chart?.querySelector('[data-key="'+b.key+'"] [data-mark="mark"]');
+    const value=bind(b.text);
+    const r=el.getBoundingClientRect(),t=mark?.getBoundingClientRect();
+    if(b.chart){
+      const type=chart?.dataset.chartType;
+      if(!mark||mark.localName!=='rect'||mark.dataset.value!==value||chart.dataset.error||
+          !['bar','column'].includes(type)||!(type==='column'?t.width:t.height))return clear(s,-4);
+      connect(el,b,s);
+      if(el.hasAttribute('aria-disabled'))el.removeAttribute('aria-disabled');
+    }
+    const style=doc.defaultView.getComputedStyle(el);
+    const sig=[el.textContent,r.width,r.height,style.font,style.fontVariantNumeric,style.letterSpacing,
+      style.visibility,style.direction,style.fontFeatureSettings,fontEpoch].join('\0');
+    if(el!==s.el||sig!==s.sig){
+      const ink=sample(el,b.count);
+      s.reads++;s.el=el;s.sig=sig;s.status=ink.status;
+      s.points.set(ink.points);s.clusters=ink.status===1?ink.clusters:0;
+      s.set('clusters',s.clusters);s.set('status',s.status);
+    }
+    const active=!!mark&&s.status===1&&selected()===b.key;
+    s.set('selected',Number(active));
+    if(mark&&el.getAttribute('aria-pressed')!==String(active))el.setAttribute('aria-pressed',String(active));
+    s.value=value;s.text=el.textContent;
+    if(s.status===1){
+      if(s.fit){s.width=r.width;s.height=r.height;}
+      rect(s.box,r,area);
+      if(t)rect(s.target,t,area);
+    }else{s.box.fill(0);s.target.fill(0);s.fit?.fill(0);s.key=null;}
+  }
+  const draw=ui.frame,view=prog.X.view;
+  // The same hook is used for normal rendering, manual frames, view-dependent
+  // compute and readback. Never increment the story clock in a view.
+  prog.X={...prog.X,view(alpha,w,h){
+    draw(true);
+    const area=stage.getBoundingClientRect();
+    let room;
+    for(const slot of slots){
+      refresh(slot,area);
+      if(slot.fit&&slot.status===1)place(slot,area,room??=regions(area));
+    }
+    return view(alpha,w,h);
+  }};
+  ui.frame=prog.story.notify;
+}

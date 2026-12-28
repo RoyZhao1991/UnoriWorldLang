@@ -182,6 +182,18 @@ export function catalog(search='') {
     use:'{id:"readout",kind:"text",flow:{keepUnits:true},rich:[{text:"{values.angle}",reserveDigits:2},{text:"°"}]}',
     example:'examples/light-lab/main.wl'
   }];
+  if(['imprint','文字几何','文字粒子','字形采样'].includes(query))return [{
+    id:'imprint',stage:'presentation',
+    description:'Read the ink of a named horizontal text run in on view. Each vec4 stores xy relative to its box, coverage and grapheme index. Optional chart row uses the same numeric binding. 正文、几何、图表共用同一读数。读取前检查 dots_status == 1。',
+    use:'imprint dots[4096] from "copy.reading" to "bars.direct" fit',
+    example:'examples/photon-type/main.wl'
+  }];
+  if(['exit_field','optics exit_field','动态出射面','动态折射'].includes(query))return [{
+    id:'optics exit_field',stage:'model',
+    description:'Project through a dielectric plate in air with changing exit normals. Supply a local slope function of position and time and a beam function of time. Generates two refractions, derivatives and branch checks. 支持平面上的动态法线场，局部逆解需验有效性，不能证明找到全部光路。',
+    use:'optics project exit_field {front:0.0,back:1.0,receiver:3.0,ior:1.5,center:vec2(0.0),half:vec2(1.0),slope:tilt,beam:beam}',
+    example:'tests/triptych-frame/derived/main.wl'
+  }];
   if(['optics slab','slab','平行平板','光学建模'].includes(query))return [{
     id:'optics slab',stage:'model',
     description:'A parallel dielectric slab in air. The compiler derives the direction change, two aperture checks, projection and first-pass unpolarized power. Describe planes, index and aperture, then query the receiver. See wl inspect for generated functions and assumptions.',

@@ -26,6 +26,12 @@ export function lower(prog, { bake = false, inspectParts = false, staticCount = 
     out.layout.ray_colors={addr:alloc(words),words};
   }
   for (const s of prog.consts) if (s.ty.k === 'array' && !(bake && s.meshSample)) s.addr = alloc(s.ty.words);
+  // Host-owned layout inputs are ephemeral, outside state hashing and rewind.
+  for(const b of prog.imprints??[])for(const name of Object.values(b.slots)){
+    const s=prog.main.syms.get(name);
+    s.addr=alloc(s.ty.words,4);
+    out.layout['imprint:'+name]={addr:s.addr,words:s.ty.words};
+  }
   const uniBase = alloc(4 * Math.max(1, prog.uniforms.length)); prog.uniforms.forEach((u, i) => { u.addr = uniBase + i * 16; });
   out.layout.uniforms = { addr: uniBase, words: 4 * Math.max(1, prog.uniforms.length) };
   const stateBase = alloc(0, 16), TICKS = alloc(1, 4), RESTART = alloc(1, 4), HEAD = alloc(1, 4), TAIL = alloc(1, 4), KEYS = alloc(nk, 4), QUEUE = alloc(EVQ * evWords, 4);
@@ -72,7 +78,7 @@ export function lower(prog, { bake = false, inspectParts = false, staticCount = 
     if (e.k === 'name' || (e.k === 'member' && e.ref !== undefined)) {
       const s = e.ref; if (!s) return null;
       if (s.k === 'local') return { ids: s.ids, ty: s.ty };
-      if (s.k === 'state' || s.k === 'uniform' || (s.k === 'const' && s.ty.k === 'array')) return { a: I(0), off: s.addr, ty: s.ty };
+      if (s.k === 'state' || s.k === 'imprint' || s.k === 'uniform' || (s.k === 'const' && s.ty.k === 'array')) return { a: I(0), off: s.addr, ty: s.ty };
       return null;
     }
     if (e.k === 'member') {

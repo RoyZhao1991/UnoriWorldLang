@@ -2,7 +2,7 @@ import { spline } from './spline.mjs';
 import { lex } from './lexer.mjs';
 
 export const RESERVED = new Set(['use', 'pub', 'const', 'state', 'uniform', 'struct', 'fn', 'on', 'let', 'var', 'if', 'else', 'while', 'for', 'in', 'return', 'break', 'continue', 'true', 'false', 'draw', 'place', 'emit', 'with']);
-const DECLS = new Set(['optics','storage','reside','checkpoint','observe','readback','compute','cinema','cloud','universe','texture', 'input', 'output', 'use', 'pub', 'const', 'state', 'uniform', 'struct', 'fn', 'event', 'on', 'mesh', 'patch', 'spline', 'part', 'material', 'sky', 'timeline', 'world', 'program', 'presentation', '@']);
+const DECLS = new Set(['imprint','optics','storage','reside','checkpoint','observe','readback','compute','cinema','cloud','universe','texture', 'input', 'output', 'use', 'pub', 'const', 'state', 'uniform', 'struct', 'fn', 'event', 'on', 'mesh', 'patch', 'spline', 'part', 'material', 'sky', 'timeline', 'world', 'program', 'presentation', '@']);
 const PREC = { '||': 1, '&&': 2, '==': 3, '!=': 3, '<': 4, '<=': 4, '>': 4, '>=': 4, '|': 5, '^': 6, '&': 7, '<<': 8, '>>': 8, '+': 9, '-': 9, '*': 10, '/': 10, '%': 10 };
 const join = (a, b) => [a[0], a[1], b[2]];
 class Bail extends Error {}
@@ -212,6 +212,12 @@ export function parse(text, file, diags, streams) {
         let options;
         if (eatId('with')) { op('{'); [options] = fields(); }
         return D({ k: 'use', name: n.v, path: f.v, nsp: n.sp, psp: f.sp, options });
+      }
+      case 'imprint': {
+        const n=ident('an imprint name');
+        op('[');const count=expr();op(']');kw('from');
+        const source=str('a text run'),destination=eatId('to')?str('a chart row'):null;
+        return D({k:'imprint',name:n.v,nsp:n.sp,count,source,destination,fit:!!eatId('fit')});
       }
       case 'optics': {
         const n=ident('a model name'),kind=ident('an optical model');

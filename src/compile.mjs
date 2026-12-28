@@ -426,6 +426,9 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
   if(transientDepth && meta.output==='direct')meta.transientDepth=true;
   if(prog.program.transparent)meta.transparent=true;
   if(prog.presentation){meta.presentation=prog.presentation;meta.rewind=ir.stateRange;}
+  if(prog.imprints)meta.imprints=prog.imprints.map(({slots,...item})=>({
+    ...item,addresses:Object.fromEntries(Object.entries(slots).map(([key,name])=>[key,L['imprint:'+name].addr]))
+  }));
   const ports=prog.states.filter(s=>s.decl.port);
   if(ports.length)meta.ports=ports.map(s=>({name:s.name,key:s.mod.name+'.'+s.name,mode:s.decl.port}));
   for(const {mesh,mat} of batchMesh){
@@ -538,6 +541,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
       ...(opt&&wgsl.rayUnlit?{rayUnlit:true}:{}),
       ...(wgsl.jobs?.some(j=>j.records)?{sharedRecords:wgsl.jobs.filter(j=>j.records).map(
         ({name,records,groups})=>({name,records,groups}))}:{}),
+      ...(prog.imprints?{imprints:prog.imprints.map(({slots,...item})=>({...item,slots:Object.values(slots)}))}:{}),
       ...(prog.opticalModels?.length?{opticalModels:prog.opticalModels}:{}),
       ...(prog.onChange?{onChange:prog.onChange}:{}),
       ...(prog.equations?{equations:prog.equations}:{}),

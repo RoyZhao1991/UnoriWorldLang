@@ -1,0 +1,58 @@
+{
+  "hand": {
+    "source": "549da9f36d83b0ae18fb38e79e3ced6ae716e6d54bd4971c565ef87704bd4453",
+    "lines": 42,
+    "codeLines": 36,
+    "bytes": 1419,
+    "tokens": 597,
+    "codeTokens": 507
+  },
+  "inferred": {
+    "source": "76f7f6ac906787ee1d6d4efb11e8edd39cf58a4023a0d032e99bcf2e8994ec63",
+    "lines": 22,
+    "codeLines": 21,
+    "bytes": 682,
+    "tokens": 329,
+    "codeTokens": 300
+  },
+  "slab": {
+    "source": "802e44e2f0f4d5872566e9567aa36d1df0ab1745db2ba8d372e32a86c9e7c6b4",
+    "lines": 4,
+    "codeLines": 4,
+    "bytes": 106,
+    "tokens": 54,
+    "codeTokens": 52
+  },
+  "binding": {
+    "source": "87369ccdd568d55a21cfbbe93ae1e25e2fc34528f7741479ff842313cd603d34",
+    "lines": 1,
+    "codeLines": 1,
+    "bytes": 60,
+    "tokens": 20,
+    "codeTokens": 19
+  },
+  "presentation": {
+    "source": "0334034836d3acd40bc4b3085cc0bdaff7e518e10516c52c89c626db61990c05",
+    "lines": 102,
+    "codeLines": 96,
+    "bytes": 3882,
+    "tokens": 1485,
+    "codeTokens": 1397
+  },
+  "solved": {
+    "source": "df0e31b4d23a7d30157d29a981f29a23823a801b4827bfcde1af5f1ca6d152c5",
+    "lines": 202,
+    "codeLines": 181,
+    "bytes": 7452,
+    "tokens": 2899,
+    "codeTokens": 2601
+  },
+  "isolated": {
+    "source": "201f8bfdba6f3d4f3b5ff786e95c9ada1eee28aba0880cd30bbb42caa2f03603",
+    "lines": 183,
+    "codeLines": 166,
+    "bytes": 6838,
+    "tokens": 2656,
+    "codeTokens": 2409
+  }
+}

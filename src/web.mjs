@@ -66,6 +66,7 @@ export function webPage({ wasm, meta, streaming, notices, report, inverseProgram
     if (!modules.includes(name)) throw new Error('Unknown runtime import ' + name);
     return '';
   });
+  src=runtimeSection(src,'imprints',meta.imprints);
   src=runtimeSection(src,'liveframe',!!meta.compute?.live);
   const scripts = modules.filter(n => (n!=='ports.js'||meta.ports||meta.presentation) && (!vectorOnly||n!=='render.js')).map(runtime);
   if (!vectorOnly) {
@@ -104,7 +105,9 @@ export function webPage({ wasm, meta, streaming, notices, report, inverseProgram
   }
   if(meta.presentation){
     const s=meta.presentation;
-    scripts.push(runtime('values.js'),runtime('story.js'),runtime('storyView.js'));
+    scripts.push(runtime('values.js'),runtime('story.js'),runtimeSection(runtime('storyView.js'),'imprints',meta.imprints));
+    if(meta.imprints?.some(b=>b.placement))scripts.push(runtime('fit-ink.js'));
+    if(meta.imprints)scripts.push(runtime('imprint.js'),runtime('imprint-view.js'));
     if(s.ledger)scripts.push(runtime('ledger.js'));
     if(s.media)scripts.push(runtime('media.js'));
     if(s.extension)scripts.push(runtime('extension.js'));

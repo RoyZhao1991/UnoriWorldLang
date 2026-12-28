@@ -1,0 +1,47 @@
+// Offline verification. The browser test separately captures live measurements.
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {ROOT} from './util.mjs';
+import {digest} from './scatter-beam.mjs';
+import {compile} from '../src/compile.mjs';
+import {validate} from '../verify/index.mjs';
+import {webPage} from '../src/web.mjs';
+import {fitInk} from '../runtime/fit-ink.js';
+import {ports} from '../runtime/ports.js';
+import {instantiate} from '../wl.mjs';
+const r=JSON.parse(readFileSync(join(ROOT,'evidence/photon-type.json')));
+const build=release=>compile(join(ROOT,'examples/photon-type/main.wl'),{release,verify:validate,portable:true});
+const c=build(true);
+assert.deepEqual(c.diags.json(),[]);assert.ok(c.proof.ok);
+assert.equal(digest(webPage(c)),r.release);assert.equal(digest(webPage(build(false))),r.manual);
+assert.equal(c.report.imprints[0].placement.objective,'maximize uniform scale');
+assert.equal(c.report.opticalModels[0].model,'slab');
+assert.equal(r.views.length,12);
+assert.deepEqual(r.restored,{passed:909,reflected:91,revisions:1});
+assert.ok(r.bright>20000);
+const p=instantiate(c);p.init();
+const {api}=ports(p);
+for(const [i,v] of r.views.entries()){
+  const {width:w,height:h,angle,occupied,output,ink}=v;
+  assert.deepEqual([w,h],[[1280,720],[390,844],[1024,768],[1920,1080]][Math.floor(i/3)]);
+  assert.equal(angle,[0,60,30][i%3]);assert.equal(output.revisions,i+2);
+  api.write({aspect:w/h,angle});p.tick();
+  assert.deepEqual(JSON.parse(JSON.stringify(api.read())),output);
+  const ci=Math.cos(angle*Math.PI/180),ct=Math.sqrt(1-(1-ci*ci)/2.25);
+  const power=(a,b)=>1-((a-b)/(a+b))**2;
+  const passed=Math.round(500*(power(ci,1.5*ct)**2+power(ct,1.5*ci)**2));
+  assert.equal(output.passed,passed);assert.equal(output.reflected,1000-passed);
+  assert.equal(ink.status,1);assert.equal(ink.text,String(passed));assert.equal(ink.value,ink.text);
+  assert.equal(ink.points,4096);assert.equal(ink.clusters,3);
+  assert.equal(ink.path,'{outputs.passed}');assert.equal(ink.key,'direct');
+  const [head,...content]=occupied.map(a=>a.map((x,i)=>x*(i%2?h:w)));
+  const nav=content.pop(),top=head[1]+head[3];
+  const box=fitInk([head[0],top,head[2],nav[1]-top],content,ink.box[2]*w/(ink.box[3]*h));
+  assert.ok(box?.every((x,j)=>Math.abs(ink.fit[j]-x/(j%2?h:w))<1e-6));
+}
+const frame=t=>r.motion.find(v=>v.at===t);
+assert.ok(frame(8.55).landed>0&&frame(8.55).landed<4096);
+assert.equal(frame(9).landed,4096);assert.ok(frame(10.25).delta<2e-6);
+assert.ok(frame(0).extent.every((v,i)=>Math.abs(v-frame(12).extent[i])<1e-6));
+console.log(JSON.stringify({release:r.release,states:r.views.length,poses:r.motion.length,landed:frame(9).landed,sourceError:frame(10.25).delta}));
