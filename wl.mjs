@@ -32,7 +32,7 @@ const USAGE = `UnoriWorldLang (wl)
   wl contract <file.wl>                               run presentation behaviour checks separately
   wl refs     <file.wl> --id NAME                      find references in presentation literals
   wl edit     <file.wl> --id ID --field title --value JSON -o NEW_FILE.wl
-  wl inspect <file.wl> [--ir|--wgsl|--proofs|--meta|--parts] [-O0]   compiler output (default: build report)`;
+  wl inspect <file.wl> [--equations|--ir|--wgsl|--proofs|--meta|--parts] [-O0]   compiler output (default: build report)`;
 
 export function serve(entry, { port = 0, ...options } = {}) {
   const types = { html: 'text/html', js: 'text/javascript', wgsl: 'text/plain' }, files = { '/ray-deform.js':'ray-deform.js', '/ray-geometry.js':'ray-geometry.js', '/cinema.js':'cinema.js', '/': 'index.html', '/host.js': 'host.js', '/quality.js': 'quality.js', '/vector.js': 'vector.js', '/textures.js':'textures.js', '/ink.js':'ink.js', '/ports.js':'ports.js', '/render.js': 'render.js', '/device.js':'device.js', '/rig.js':'rig.js', '/patches.js':'patches.js', '/post.wgsl': 'post.wgsl' };
@@ -342,6 +342,12 @@ async function main([cmd, file, ...rest]) {
     console.log(`state hash ${hash} after ${ticks} ticks`);
   }
   if (cmd === 'inspect') {
+    if(flag('--equations')){
+      const {explainNetwork}=await import('./src/network.mjs');
+      const networks=c.report.networks??[];
+      if(!networks.length){console.error('No network declarations in this program');process.exitCode=1;return;}
+      return console.log(networks.map(explainNetwork).join('\n\n'));
+    }
     if (flag('--ir')) return console.log(dumpIr(c.ir)); if (flag('--wgsl')) return console.log(c.wgsl);
     if (flag('--parts')) return console.log(JSON.stringify(c.parts,null,2));
     if (flag('--meta')) return console.log(JSON.stringify(c.meta, null, 1));

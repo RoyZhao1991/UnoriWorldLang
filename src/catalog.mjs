@@ -29,6 +29,7 @@ const modules = {
   layers: ['layers','Layered physical material and absorption · 分层材质 玻璃 透射','pure / surface','docs/CINEMA.md'],
   shading: ['shade','Pixel footprint filters, distance functions and curl · 像素覆盖 窗格 抗锯齿 距离场 着色器','pure / surface / compute','docs/SHADERS.md'],
   morph: ['morph','Guided particle transitions · 粒子 造型 速度 弹性 混合 形态转换','simulation / view','examples/launch/main.wl'],
+  transport: ['transfer','Scalar coefficients for network links. 均匀层、边界换热与近轴光程权重','pure / tick / compute','examples/heat-paths/main.wl'],
   optics: ['optic','Compute conductor reflectance, dielectric Fresnel and absorption. 折射率、金属、透射、吸收、清漆','pure / surface','examples/atelier/gt.wl'],
   light: ['field','Bake a diffuse light volume from static sources, walls and moving lights. 动态漫反射、间接光、色溢、体素、遮挡','world','examples/nightport/main.wl'],
   stock: ['stock','Mount ready parts or supply a custom finish. 现成零件、板材、灯条、立柱、支杆、屏幕、贴图 Panel texture','part / mesh / material','examples/nightport/main.wl'],
@@ -182,9 +183,15 @@ export function catalog(search='') {
     use:'{id:"readout",kind:"text",flow:{keepUnits:true},rich:[{text:"{values.angle}",reserveDigits:2},{text:"°"}]}',
     example:'examples/light-lab/main.wl'
   }];
+  if(['network','网络守恒','联立方程','自动建模'].includes(query))return [{
+    id:'network',stage:'model',
+    description:'Infer scalar balances from positive links, directed transfers and fixed boundaries. 查询返回 status、residual 和所求字段。每个未知节点需要能通过被动连接到达已知边界。用 wl inspect 检查生成的方程。',
+    use:'network branch(p:f32){ fixed ref=0.0; node x; inject x=p; resistance leg(x,ref)=2.0; solve x,leg }',
+    example:'examples/heat-paths/main.wl'
+  }];
   if(['imprint','文字几何','文字粒子','字形采样'].includes(query))return [{
     id:'imprint',stage:'presentation',
-    description:'Read the ink of a named horizontal text run in on view. Each vec4 stores xy relative to its box, coverage and grapheme index. Optional chart row uses the same numeric binding. 正文、几何、图表共用同一读数。读取前检查 dots_status == 1。',
+    description:'Read the ink of a named horizontal text run in on view. Each vec4 stores xy relative to its box, coverage and grapheme index. Optional chart row uses the same numeric binding. 正文、几何、图表共用同一读数。读取前检查 dots_status == 1。可在 fit 后加 morph 380ms，读取 dots_progress 获取过渡进度。',
     use:'imprint dots[4096] from "copy.reading" to "bars.direct" fit',
     example:'examples/photon-type/main.wl'
   }];

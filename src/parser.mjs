@@ -2,7 +2,7 @@ import { spline } from './spline.mjs';
 import { lex } from './lexer.mjs';
 
 export const RESERVED = new Set(['use', 'pub', 'const', 'state', 'uniform', 'struct', 'fn', 'on', 'let', 'var', 'if', 'else', 'while', 'for', 'in', 'return', 'break', 'continue', 'true', 'false', 'draw', 'place', 'emit', 'with']);
-const DECLS = new Set(['imprint','optics','storage','reside','checkpoint','observe','readback','compute','cinema','cloud','universe','texture', 'input', 'output', 'use', 'pub', 'const', 'state', 'uniform', 'struct', 'fn', 'event', 'on', 'mesh', 'patch', 'spline', 'part', 'material', 'sky', 'timeline', 'world', 'program', 'presentation', '@']);
+const DECLS = new Set(['network','imprint','optics','storage','reside','checkpoint','observe','readback','compute','cinema','cloud','universe','texture', 'input', 'output', 'use', 'pub', 'const', 'state', 'uniform', 'struct', 'fn', 'event', 'on', 'mesh', 'patch', 'spline', 'part', 'material', 'sky', 'timeline', 'world', 'program', 'presentation', '@']);
 const PREC = { '||': 1, '&&': 2, '==': 3, '!=': 3, '<': 4, '<=': 4, '>': 4, '>=': 4, '|': 5, '^': 6, '&': 7, '<<': 8, '>>': 8, '+': 9, '-': 9, '*': 10, '/': 10, '%': 10 };
 const join = (a, b) => [a[0], a[1], b[2]];
 class Bail extends Error {}
@@ -213,11 +213,37 @@ export function parse(text, file, diags, streams) {
         if (eatId('with')) { op('{'); [options] = fields(); }
         return D({ k: 'use', name: n.v, path: f.v, nsp: n.sp, psp: f.sp, options });
       }
+      case 'network': {
+        const n=ident('a network name'),args=params(),rows=[];
+        op('{');nls();
+        while(!isOp('}')){
+          const k=ident('a network statement');
+          if(!['node','fixed','inject','link','resistance','flow','solve'].includes(k.v))
+            fail('expected node, fixed, link, resistance, flow, inject or solve',k);
+          do{
+            const id=ident('a network quantity');
+            const row={kind:k.v,name:id.v,sp:id.sp};
+            if(k.v==='link'||k.v==='resistance'||k.v==='flow'){
+              op('(');const a=ident('the first endpoint');op(',');const b=ident('the second endpoint');op(')');
+              Object.assign(row,{a:a.v,asp:a.sp,b:b.v,bsp:b.sp});
+            }
+            if(k.v!=='node'&&k.v!=='solve'){op('=');row.value=expr();}
+            if((k.v==='link'||k.v==='resistance')&&eatId('offset'))row.offset=expr();
+            rows.push(row);
+          }while((k.v==='node'||k.v==='solve')&&eatOp(','));
+          endStmt();
+        }
+        op('}');
+        return D({k:'network',name:n.v,nsp:n.sp,params:args,rows});
+      }
       case 'imprint': {
         const n=ident('an imprint name');
         op('[');const count=expr();op(']');kw('from');
         const source=str('a text run'),destination=eatId('to')?str('a chart row'):null;
-        return D({k:'imprint',name:n.v,nsp:n.sp,count,source,destination,fit:!!eatId('fit')});
+        const fit=!!eatId('fit'),morph=eatId('morph')?next():null;
+        if(morph&&(!['s','ms'].includes(morph.unit)||!Number.isFinite(morph.v)||morph.v<=0))
+          fail('imprint morph needs a positive duration such as 300ms',morph);
+        return D({k:'imprint',name:n.v,nsp:n.sp,count,source,destination,fit,morph:morph?.v});
       }
       case 'optics': {
         const n=ident('a model name'),kind=ident('an optical model');

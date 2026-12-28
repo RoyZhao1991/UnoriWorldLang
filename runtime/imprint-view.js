@@ -10,7 +10,11 @@ export function mountImprintView(stage,prog,ui){
     return {b,fit:b.placement?buffer('fit',4):null,points:buffer('points',4*b.count),box:buffer('box',4),target:buffer('target',4),
       set:(k,n)=>{prog.i32[a[k]>>2]=n;},status:0,reads:0,clusters:0};
   });
-  // Measure once per view, shared by every fit declaration. Ratios and
+  /*inkmotion:start*/for(const s of slots)if(s.b.morph){
+    const at=s.b.addresses.progress>>2;
+    s.motion=inkMotion(s.points,s.b.morph,t=>{prog.f32[at]=t;});
+  }
+  /*inkmotion:end*/// Measure once per view, shared by every fit declaration. Ratios and
   // positions are in CSS pixels until the final conversion to stage UV.
   function regions(area){
     const {head,nav,screen}=layout;
@@ -49,7 +53,8 @@ export function mountImprintView(stage,prog,ui){
     return {name,owner:b.owner,run:b.run,chart:b.chart,key:b.key,path:b.text,status,reads,clusters,
       points:b.count,box:[...box],target:[...target],text:slot.text??'',value:slot.value??'',
       ...(slot.fit?{fit:[...slot.fit],solves:slot.solves??0}:{}),
-      selected:!!prog.i32[b.addresses.selected>>2]};
+      /*inkmotion:start*/...slot.motion?.info(),
+      /*inkmotion:end*/selected:!!prog.i32[b.addresses.selected>>2]};
   };
   const wired=new WeakSet();
   function connect(el,b,s){
@@ -75,7 +80,8 @@ export function mountImprintView(stage,prog,ui){
       s.box.fill(0);s.target.fill(0);s.points.fill(0);s.fit?.fill(0);s.key=null;
       s.set('clusters',0);s.set('selected',0);s.set('status',status);
     }
-    s.status=status;s.clusters=0;s.el=null;s.text=s.value='';
+    /*inkmotion:start*/s.motion?.reset();
+    /*inkmotion:end*/s.status=status;s.clusters=0;s.el=null;s.text=s.value='';
   }
   function refresh(s,area){
     const {b}=s;
@@ -97,10 +103,19 @@ export function mountImprintView(stage,prog,ui){
     const style=doc.defaultView.getComputedStyle(el);
     const sig=[el.textContent,r.width,r.height,style.font,style.fontVariantNumeric,style.letterSpacing,
       style.visibility,style.direction,style.fontFeatureSettings,fontEpoch].join('\0');
-    if(el!==s.el||sig!==s.sig){
+    /*inkmotion:start*/if(s.motion){
+      s.now=prog.story.clock().simulation;
+      if(s.generation!==prog.story.generation||s.lastOwner!==owner||s.now<s.lastTime){
+        s.motion.reset();s.sig=null;
+      }
+      s.generation=prog.story.generation;s.lastOwner=owner;s.lastTime=s.now;
+      s.motion.advance(s.now);
+    }
+    /*inkmotion:end*/if(el!==s.el||sig!==s.sig){
       const ink=sample(el,b.count);
       s.reads++;s.el=el;s.sig=sig;s.status=ink.status;
-      s.points.set(ink.points);s.clusters=ink.status===1?ink.clusters:0;
+      /*inkmotion:start*/if(s.motion)s.motion.retarget(ink,s.now,el.textContent,r.width/r.height);else
+      /*inkmotion:end*/s.points.set(ink.points);s.clusters=ink.status===1?ink.clusters:0;
       s.set('clusters',s.clusters);s.set('status',s.status);
     }
     const active=!!mark&&s.status===1&&selected()===b.key;

@@ -542,6 +542,8 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
       ...(wgsl.jobs?.some(j=>j.records)?{sharedRecords:wgsl.jobs.filter(j=>j.records).map(
         ({name,records,groups})=>({name,records,groups}))}:{}),
       ...(prog.imprints?{imprints:prog.imprints.map(({slots,...item})=>({...item,slots:Object.values(slots)}))}:{}),
+      ...(prog.dataOnly?{dataOnly:true}:{}),
+      ...(prog.networks?.length?{networks:prog.networks}:{}),
       ...(prog.opticalModels?.length?{opticalModels:prog.opticalModels}:{}),
       ...(prog.onChange?{onChange:prog.onChange}:{}),
       ...(prog.equations?{equations:prog.equations}:{}),

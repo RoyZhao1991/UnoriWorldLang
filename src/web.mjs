@@ -105,9 +105,11 @@ export function webPage({ wasm, meta, streaming, notices, report, inverseProgram
   }
   if(meta.presentation){
     const s=meta.presentation;
-    scripts.push(runtime('values.js'),runtime('story.js'),runtimeSection(runtime('storyView.js'),'imprints',meta.imprints));
+    const moving=meta.imprints?.some(b=>b.morph);
+    scripts.push(runtime('values.js'),runtimeSection(runtime('story.js'),'inkmotion',moving),runtimeSection(runtime('storyView.js'),'imprints',meta.imprints));
     if(meta.imprints?.some(b=>b.placement))scripts.push(runtime('fit-ink.js'));
-    if(meta.imprints)scripts.push(runtime('imprint.js'),runtime('imprint-view.js'));
+    if(moving)scripts.push(runtime('ink-match.js'),runtime('ink-motion.js'));
+    if(meta.imprints)scripts.push(runtime('imprint.js'),runtimeSection(runtime('imprint-view.js'),'inkmotion',moving));
     if(s.ledger)scripts.push(runtime('ledger.js'));
     if(s.media)scripts.push(runtime('media.js'));
     if(s.extension)scripts.push(runtime('extension.js'));

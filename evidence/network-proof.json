@@ -1,0 +1,1151 @@
+{
+  "compiler": "b38a725b76a336d78b81874666afdb482e2d7ccdf3cafcadfdaa301bcf7d5de1",
+  "encoding": "o200k_base",
+  "cost": {
+    "pair": {
+      "sha256": "bd3500e3bfa39ad2ff13756bcce52f74fb5f249a644d46c666caa84e0ead2d30",
+      "lines": 23,
+      "codeLines": 21,
+      "bytes": 558,
+      "tokens": 197
+    },
+    "pairRelations": {
+      "sha256": "42e5af5c25354e988b6d9b100473f764dfe62cad85180542c7750c43b727990b",
+      "lines": 8,
+      "codeLines": 8,
+      "bytes": 245,
+      "tokens": 76
+    },
+    "stack": {
+      "sha256": "7d75afe2f074e48634825632250481a24d34f79cf9a41294b2fd87ec716f0c10",
+      "lines": 35,
+      "codeLines": 33,
+      "bytes": 899,
+      "tokens": 333
+    },
+    "stackRelations": {
+      "sha256": "682d1e051cf8df407cde66c5453d6f4167cecb707b32054a1b515626775b8c0f",
+      "lines": 12,
+      "codeLines": 12,
+      "bytes": 378,
+      "tokens": 126
+    },
+    "foyer": {
+      "sha256": "2621e473401059a845717148f06b208aed1ff96e0f8b4a5ea78ac8c1c3255afd",
+      "lines": 33,
+      "codeLines": 30,
+      "bytes": 769,
+      "tokens": 294
+    },
+    "foyerRelations": {
+      "sha256": "0623d38b13e2497d54b47cf0bb574249c75057217db480e825d058c7ee28034f",
+      "lines": 12,
+      "codeLines": 12,
+      "bytes": 355,
+      "tokens": 123
+    },
+    "foyerFirst": {
+      "sha256": "c4d8cf8e5d3a61e79696591ff7ab191b39829bf10cd83e93f1860662e03e4616",
+      "lines": 31,
+      "codeLines": 29,
+      "bytes": 704,
+      "tokens": 261
+    },
+    "buffer": {
+      "sha256": "8348547d390e315966866c96f40916cff2e9d23c9182e8979f2fb785168236c1",
+      "lines": 36,
+      "codeLines": 33,
+      "bytes": 856,
+      "tokens": 334
+    },
+    "bufferRelations": {
+      "sha256": "e0a964bc9428b8f6daf7d76878fdef762fa65769e4710f5cc9c6b11657429410",
+      "lines": 15,
+      "codeLines": 15,
+      "bytes": 446,
+      "tokens": 162
+    },
+    "bufferFirst": {
+      "sha256": "32695cae7944f2b92ddc76ce35e5e40bafde6d87474b38d86d5ede6657e55658",
+      "lines": 34,
+      "codeLines": 32,
+      "bytes": 791,
+      "tokens": 301
+    },
+    "heat": {
+      "sha256": "f3708eac3ef798a413874d672c12ed2e03ba5121b5071acaa82ae06e9a6c6da1",
+      "lines": 144,
+      "codeLines": 135,
+      "bytes": 5737,
+      "tokens": 2270
+    },
+    "heatRelations": {
+      "sha256": "331d21c99ea78ef20638ff8b5f9f3138d5ebd9fdf8a9e6463a5b5e4d43b19667",
+      "lines": 11,
+      "codeLines": 11,
+      "bytes": 395,
+      "tokens": 146
+    },
+    "heatFirst": {
+      "sha256": "237fc439e8efc3a10d7173d41def318d12c0ddb537828d484d4428f9c47f6b36",
+      "lines": 143,
+      "codeLines": 135,
+      "bytes": 5669,
+      "tokens": 2258
+    },
+    "ink": {
+      "sha256": "e1e7ed5a49a5fc19ded1cfbb3331ab1a7b6280a214a1d2a2a3d523da176ce9cb",
+      "lines": 1,
+      "codeLines": 1,
+      "bytes": 74,
+      "tokens": 24
+    }
+  },
+  "cases": {
+    "pair": {
+      "file": "tests/network-media/pair.wl",
+      "dataOnly": true,
+      "first": {
+        "hit": 0.009990986436605453,
+        "flux": -0.00749323982745409,
+        "status": 0,
+        "residual": 1.3969838619232178e-9
+      },
+      "equations": [
+        "network pair.ray(glass, water, end)",
+        "  steady scalar potential, positive finite conductances, consistent units supplied by author",
+        "  source = 0",
+        "  screen = end",
+        "  front = p.paraxial(glass.index, glass.depth) * (source - joint)",
+        "  rear = p.paraxial(water.index, water.depth) * (joint - screen)",
+        "  [joint] rear - front = 0",
+        "  solve joint, front",
+        "  reads end, glass, water",
+        "  scalar balance [joint, front] via joint"
+      ],
+      "plan": {
+        "module": "pair",
+        "name": "ray",
+        "result": "Network_ray",
+        "inputs": [
+          "glass",
+          "water",
+          "end"
+        ],
+        "dependencies": [
+          "end",
+          "glass",
+          "water"
+        ],
+        "queries": [
+          "joint",
+          "front"
+        ],
+        "fixed": [
+          {
+            "node": "source",
+            "value": 0
+          },
+          {
+            "node": "screen",
+            "value": "end"
+          }
+        ],
+        "relations": [
+          {
+            "name": "front",
+            "from": "source",
+            "to": "joint",
+            "law": "link",
+            "value": {
+              "expression": "p.paraxial(glass.index, glass.depth)"
+            },
+            "offset": 0
+          },
+          {
+            "name": "rear",
+            "from": "joint",
+            "to": "screen",
+            "law": "link",
+            "value": {
+              "expression": "p.paraxial(water.index, water.depth)"
+            },
+            "offset": 0
+          }
+        ],
+        "balances": [
+          {
+            "node": "joint",
+            "outgoing": [
+              "rear"
+            ],
+            "incoming": [
+              "front"
+            ],
+            "injections": []
+          }
+        ],
+        "systems": [
+          {
+            "nodes": [
+              "source",
+              "screen",
+              "joint"
+            ],
+            "fixed": [
+              "source",
+              "screen"
+            ],
+            "unknown": [
+              "joint"
+            ],
+            "links": [
+              "front",
+              "rear"
+            ],
+            "injections": [],
+            "outputs": [
+              "joint",
+              "front"
+            ],
+            "steps": [
+              {
+                "pivot": "joint",
+                "neighbors": [
+                  "source",
+                  "screen"
+                ]
+              }
+            ],
+            "fill": 0,
+            "strategy": "scalar balance",
+            "staticGains": false
+          }
+        ],
+        "generatedLocals": 15,
+        "constantResult": false,
+        "semantics": {
+          "balance": "outgoing - incoming = sum(injections)",
+          "flow": "specified transfer",
+          "link": "gain * (from - to - offset)",
+          "resistance": "(from - to - offset) / resistance",
+          "assumptions": [
+            "steady scalar potential",
+            "positive finite conductances",
+            "consistent units supplied by author"
+          ],
+          "residual": "maximum absolute imbalance at solved unknowns in flow units"
+        },
+        "status": {
+          "0": "finite solution; check absolute node residual",
+          "1": "nonfinite input",
+          "2": "invalid gain or zero divisor",
+          "3": "unsupported numerical range",
+          "4": "imbalance reaches or exceeds a nonzero net load"
+        }
+      }
+    },
+    "stack": {
+      "file": "tests/network-media/stack.wl",
+      "dataOnly": true,
+      "first": {
+        "near": 0.0019653071649372578,
+        "far": -0.014236290007829666,
+        "interior": 0.007776766549795866,
+        "outgoing": 0.007776775863021612,
+        "status": 0,
+        "residual": 8.847564458847046e-9
+      },
+      "equations": [
+        "network stack.ray(water, air, glass, film, start, end)",
+        "  steady scalar potential, positive finite conductances, consistent units supplied by author",
+        "  left = start",
+        "  right = end",
+        "  first = p.paraxial(water.index, water.depth) * (left - a)",
+        "  gap = p.paraxial(air.index, air.depth) * (a - b)",
+        "  pane = p.paraxial(glass.index, glass.depth) * (b - c)",
+        "  exit = p.paraxial(film.index, film.depth) * (c - right)",
+        "  [a] gap - first = 0",
+        "  [b] pane - gap = 0",
+        "  [c] exit - pane = 0",
+        "  solve a, c, gap, exit",
+        "  reads start, end, water, air, glass, film",
+        "  sparse elimination [a, c, gap, exit] via a -> b -> c"
+      ],
+      "plan": {
+        "module": "stack",
+        "name": "ray",
+        "result": "Network_ray",
+        "inputs": [
+          "water",
+          "air",
+          "glass",
+          "film",
+          "start",
+          "end"
+        ],
+        "dependencies": [
+          "start",
+          "end",
+          "water",
+          "air",
+          "glass",
+          "film"
+        ],
+        "queries": [
+          "a",
+          "c",
+          "gap",
+          "exit"
+        ],
+        "fixed": [
+          {
+            "node": "left",
+            "value": "start"
+          },
+          {
+            "node": "right",
+            "value": "end"
+          }
+        ],
+        "relations": [
+          {
+            "name": "first",
+            "from": "left",
+            "to": "a",
+            "law": "link",
+            "value": {
+              "expression": "p.paraxial(water.index, water.depth)"
+            },
+            "offset": 0
+          },
+          {
+            "name": "gap",
+            "from": "a",
+            "to": "b",
+            "law": "link",
+            "value": {
+              "expression": "p.paraxial(air.index, air.depth)"
+            },
+            "offset": 0
+          },
+          {
+            "name": "pane",
+            "from": "b",
+            "to": "c",
+            "law": "link",
+            "value": {
+              "expression": "p.paraxial(glass.index, glass.depth)"
+            },
+            "offset": 0
+          },
+          {
+            "name": "exit",
+            "from": "c",
+            "to": "right",
+            "law": "link",
+            "value": {
+              "expression": "p.paraxial(film.index, film.depth)"
+            },
+            "offset": 0
+          }
+        ],
+        "balances": [
+          {
+            "node": "a",
+            "outgoing": [
+              "gap"
+            ],
+            "incoming": [
+              "first"
+            ],
+            "injections": []
+          },
+          {
+            "node": "b",
+            "outgoing": [
+              "pane"
+            ],
+            "incoming": [
+              "gap"
+            ],
+            "injections": []
+          },
+          {
+            "node": "c",
+            "outgoing": [
+              "exit"
+            ],
+            "incoming": [
+              "pane"
+            ],
+            "injections": []
+          }
+        ],
+        "systems": [
+          {
+            "nodes": [
+              "left",
+              "right",
+              "a",
+              "b",
+              "c"
+            ],
+            "fixed": [
+              "left",
+              "right"
+            ],
+            "unknown": [
+              "a",
+              "b",
+              "c"
+            ],
+            "links": [
+              "first",
+              "gap",
+              "pane",
+              "exit"
+            ],
+            "injections": [],
+            "outputs": [
+              "a",
+              "c",
+              "gap",
+              "exit"
+            ],
+            "steps": [
+              {
+                "pivot": "a",
+                "neighbors": [
+                  "left",
+                  "b"
+                ]
+              },
+              {
+                "pivot": "b",
+                "neighbors": [
+                  "left",
+                  "c"
+                ]
+              },
+              {
+                "pivot": "c",
+                "neighbors": [
+                  "left",
+                  "right"
+                ]
+              }
+            ],
+            "fill": 2,
+            "strategy": "sparse elimination",
+            "staticGains": false
+          }
+        ],
+        "generatedLocals": 53,
+        "constantResult": false,
+        "semantics": {
+          "balance": "outgoing - incoming = sum(injections)",
+          "flow": "specified transfer",
+          "link": "gain * (from - to - offset)",
+          "resistance": "(from - to - offset) / resistance",
+          "assumptions": [
+            "steady scalar potential",
+            "positive finite conductances",
+            "consistent units supplied by author"
+          ],
+          "residual": "maximum absolute imbalance at solved unknowns in flow units"
+        },
+        "status": {
+          "0": "finite solution; check absolute node residual",
+          "1": "nonfinite input",
+          "2": "invalid gain or zero divisor",
+          "3": "unsupported numerical range",
+          "4": "imbalance reaches or exceeds a nonzero net load"
+        }
+      }
+    },
+    "foyer": {
+      "file": "tests/network-blind/foyer.wl",
+      "dataOnly": false,
+      "first": {
+        "speed": 9,
+        "hallPa": 18,
+        "foyerPa": 9.75,
+        "feedLps": 45,
+        "transferLps": 10.5,
+        "status": 0,
+        "residual": 0
+      },
+      "equations": [
+        "network foyer.ventilation(supply, fan, exhaust)",
+        "  steady scalar potential, positive finite conductances, consistent units supplied by author",
+        "  inlet = supply",
+        "  outside = 0",
+        "  feed = (inlet - hall) / 0.4",
+        "  recirc = (hall - outside) / 0.8",
+        "  vent = (foyer - outside) / 0.5",
+        "  transfer = 2 * (hall - foyer - 3)",
+        "  blower = fan",
+        "  [hall] recirc + transfer - feed = (0 - exhaust)",
+        "  [foyer] vent - transfer - blower = 0",
+        "  solve hall, foyer, feed, transfer",
+        "  reads supply, exhaust, fan",
+        "  sparse elimination [hall, foyer, feed, transfer] via foyer -> hall"
+      ],
+      "plan": {
+        "module": "foyer",
+        "name": "ventilation",
+        "result": "Network_ventilation",
+        "inputs": [
+          "supply",
+          "fan",
+          "exhaust"
+        ],
+        "dependencies": [
+          "supply",
+          "exhaust",
+          "fan"
+        ],
+        "queries": [
+          "hall",
+          "foyer",
+          "feed",
+          "transfer"
+        ],
+        "fixed": [
+          {
+            "node": "inlet",
+            "value": "supply"
+          },
+          {
+            "node": "outside",
+            "value": 0
+          }
+        ],
+        "relations": [
+          {
+            "name": "feed",
+            "from": "inlet",
+            "to": "hall",
+            "law": "resistance",
+            "value": 0.4000000059604645,
+            "offset": 0
+          },
+          {
+            "name": "recirc",
+            "from": "hall",
+            "to": "outside",
+            "law": "resistance",
+            "value": 0.800000011920929,
+            "offset": 0
+          },
+          {
+            "name": "vent",
+            "from": "foyer",
+            "to": "outside",
+            "law": "resistance",
+            "value": 0.5,
+            "offset": 0
+          },
+          {
+            "name": "transfer",
+            "from": "hall",
+            "to": "foyer",
+            "law": "link",
+            "value": 2,
+            "offset": 3
+          },
+          {
+            "name": "blower",
+            "from": "outside",
+            "to": "foyer",
+            "law": "flow",
+            "value": "fan",
+            "offset": 0
+          }
+        ],
+        "balances": [
+          {
+            "node": "hall",
+            "outgoing": [
+              "recirc",
+              "transfer"
+            ],
+            "incoming": [
+              "feed"
+            ],
+            "injections": [
+              [
+                "-",
+                0,
+                "exhaust"
+              ]
+            ]
+          },
+          {
+            "node": "foyer",
+            "outgoing": [
+              "vent"
+            ],
+            "incoming": [
+              "transfer",
+              "blower"
+            ],
+            "injections": []
+          }
+        ],
+        "systems": [
+          {
+            "nodes": [
+              "inlet",
+              "outside",
+              "hall",
+              "foyer"
+            ],
+            "fixed": [
+              "inlet",
+              "outside"
+            ],
+            "unknown": [
+              "hall",
+              "foyer"
+            ],
+            "links": [
+              "feed",
+              "recirc",
+              "vent",
+              "transfer"
+            ],
+            "injections": [
+              0,
+              1
+            ],
+            "outputs": [
+              "hall",
+              "foyer",
+              "feed",
+              "transfer"
+            ],
+            "steps": [
+              {
+                "pivot": "foyer",
+                "neighbors": [
+                  "outside",
+                  "hall"
+                ]
+              },
+              {
+                "pivot": "hall",
+                "neighbors": [
+                  "inlet",
+                  "outside"
+                ]
+              }
+            ],
+            "fill": 0,
+            "strategy": "sparse elimination",
+            "staticGains": true
+          }
+        ],
+        "generatedLocals": 59,
+        "constantResult": false,
+        "semantics": {
+          "balance": "outgoing - incoming = sum(injections)",
+          "flow": "specified transfer",
+          "link": "gain * (from - to - offset)",
+          "resistance": "(from - to - offset) / resistance",
+          "assumptions": [
+            "steady scalar potential",
+            "positive finite conductances",
+            "consistent units supplied by author"
+          ],
+          "residual": "maximum absolute imbalance at solved unknowns in flow units"
+        },
+        "status": {
+          "0": "finite solution; check absolute node residual",
+          "1": "nonfinite input",
+          "2": "invalid gain or zero divisor",
+          "3": "unsupported numerical range",
+          "4": "imbalance reaches or exceeds a nonzero net load"
+        }
+      }
+    },
+    "buffer": {
+      "file": "tests/network-blind/buffer.wl",
+      "dataOnly": false,
+      "first": {
+        "speed": 9,
+        "lockPa": 10.263158798217773,
+        "returnLps": 11.113362312316895,
+        "entryLps": 6.558704376220703,
+        "exitLps": 0.558704137802124,
+        "status": 0,
+        "residual": 0.000003814697265625
+      },
+      "equations": [
+        "network buffer.ventilation(supply, fan, exhaust)",
+        "  steady scalar potential, positive finite conductances, consistent units supplied by author",
+        "  inlet = supply",
+        "  outside = 0",
+        "  feed = (inlet - foyer) / 0.4",
+        "  bypass = (inlet - hall) / 2",
+        "  recirc = (hall - outside) / 0.8",
+        "  vent = (foyer - outside) / 0.5",
+        "  entry = 2 * (foyer - lock - 3)",
+        "  exit = 1.5 * (lock - hall - 1)",
+        "  blower = fan",
+        "  [hall] recirc - bypass - exit - blower = (0 - exhaust)",
+        "  [foyer] vent + entry + blower - feed = 0",
+        "  [lock] exit - entry = (-6)",
+        "  solve lock, recirc, entry, exit",
+        "  reads supply, exhaust, fan",
+        "  sparse elimination [lock, recirc, entry, exit] via lock -> hall -> foyer"
+      ],
+      "plan": {
+        "module": "buffer",
+        "name": "ventilation",
+        "result": "Network_ventilation",
+        "inputs": [
+          "supply",
+          "fan",
+          "exhaust"
+        ],
+        "dependencies": [
+          "supply",
+          "exhaust",
+          "fan"
+        ],
+        "queries": [
+          "lock",
+          "recirc",
+          "entry",
+          "exit"
+        ],
+        "fixed": [
+          {
+            "node": "inlet",
+            "value": "supply"
+          },
+          {
+            "node": "outside",
+            "value": 0
+          }
+        ],
+        "relations": [
+          {
+            "name": "feed",
+            "from": "inlet",
+            "to": "foyer",
+            "law": "resistance",
+            "value": 0.4000000059604645,
+            "offset": 0
+          },
+          {
+            "name": "bypass",
+            "from": "inlet",
+            "to": "hall",
+            "law": "resistance",
+            "value": 2,
+            "offset": 0
+          },
+          {
+            "name": "recirc",
+            "from": "hall",
+            "to": "outside",
+            "law": "resistance",
+            "value": 0.800000011920929,
+            "offset": 0
+          },
+          {
+            "name": "vent",
+            "from": "foyer",
+            "to": "outside",
+            "law": "resistance",
+            "value": 0.5,
+            "offset": 0
+          },
+          {
+            "name": "entry",
+            "from": "foyer",
+            "to": "lock",
+            "law": "link",
+            "value": 2,
+            "offset": 3
+          },
+          {
+            "name": "exit",
+            "from": "lock",
+            "to": "hall",
+            "law": "link",
+            "value": 1.5,
+            "offset": 1
+          },
+          {
+            "name": "blower",
+            "from": "foyer",
+            "to": "hall",
+            "law": "flow",
+            "value": "fan",
+            "offset": 0
+          }
+        ],
+        "balances": [
+          {
+            "node": "hall",
+            "outgoing": [
+              "recirc"
+            ],
+            "incoming": [
+              "bypass",
+              "exit",
+              "blower"
+            ],
+            "injections": [
+              [
+                "-",
+                0,
+                "exhaust"
+              ]
+            ]
+          },
+          {
+            "node": "foyer",
+            "outgoing": [
+              "vent",
+              "entry",
+              "blower"
+            ],
+            "incoming": [
+              "feed"
+            ],
+            "injections": []
+          },
+          {
+            "node": "lock",
+            "outgoing": [
+              "exit"
+            ],
+            "incoming": [
+              "entry"
+            ],
+            "injections": [
+              -6
+            ]
+          }
+        ],
+        "systems": [
+          {
+            "nodes": [
+              "inlet",
+              "outside",
+              "hall",
+              "foyer",
+              "lock"
+            ],
+            "fixed": [
+              "inlet",
+              "outside"
+            ],
+            "unknown": [
+              "hall",
+              "foyer",
+              "lock"
+            ],
+            "links": [
+              "feed",
+              "bypass",
+              "recirc",
+              "vent",
+              "entry",
+              "exit"
+            ],
+            "injections": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "outputs": [
+              "lock",
+              "recirc",
+              "entry",
+              "exit"
+            ],
+            "steps": [
+              {
+                "pivot": "lock",
+                "neighbors": [
+                  "hall",
+                  "foyer"
+                ]
+              },
+              {
+                "pivot": "hall",
+                "neighbors": [
+                  "inlet",
+                  "outside",
+                  "foyer"
+                ]
+              },
+              {
+                "pivot": "foyer",
+                "neighbors": [
+                  "inlet",
+                  "outside"
+                ]
+              }
+            ],
+            "fill": 1,
+            "strategy": "sparse elimination",
+            "staticGains": true
+          }
+        ],
+        "generatedLocals": 120,
+        "constantResult": false,
+        "semantics": {
+          "balance": "outgoing - incoming = sum(injections)",
+          "flow": "specified transfer",
+          "link": "gain * (from - to - offset)",
+          "resistance": "(from - to - offset) / resistance",
+          "assumptions": [
+            "steady scalar potential",
+            "positive finite conductances",
+            "consistent units supplied by author"
+          ],
+          "residual": "maximum absolute imbalance at solved unknowns in flow units"
+        },
+        "status": {
+          "0": "finite solution; check absolute node residual",
+          "1": "nonfinite input",
+          "2": "invalid gain or zero divisor",
+          "3": "unsupported numerical range",
+          "4": "imbalance reaches or exceeds a nonzero net load"
+        }
+      }
+    },
+    "heat": {
+      "file": "examples/heat-paths/main.wl",
+      "dataOnly": false,
+      "first": {
+        "junction": 72,
+        "spreader": 60,
+        "blades": 52,
+        "airWatts": 141,
+        "caseWatts": 39,
+        "error": 0.000057220458984375,
+        "status": 0,
+        "revisions": 1
+      },
+      "equations": [
+        "network main.sink(watts, h, ambient)",
+        "  steady scalar potential, positive finite conductances, consistent units supplied by author",
+        "  room = ambient",
+        "  contact = physics.layer(6, 0.0016, 0.0008) * (chip - plate)",
+        "  bridge = physics.layer(360, 0.00008, 0.018) * (chip - fins)",
+        "  base = (plate - fins) / 0.075",
+        "  chassis = physics.film(18, 0.06) * (plate - room)",
+        "  fan = physics.film(h, 0.12) * (fins - room)",
+        "  [chip] contact + bridge = watts",
+        "  [plate] base + chassis - contact = 0",
+        "  [fins] fan - bridge - base = 0",
+        "  solve chip, plate, fins, fan, chassis",
+        "  reads ambient, watts, h",
+        "  sparse elimination [chip, plate, fins, fan, chassis] via chip -> plate -> fins"
+      ],
+      "plan": {
+        "module": "main",
+        "name": "sink",
+        "result": "Network_sink",
+        "inputs": [
+          "watts",
+          "h",
+          "ambient"
+        ],
+        "dependencies": [
+          "ambient",
+          "watts",
+          "h"
+        ],
+        "queries": [
+          "chip",
+          "plate",
+          "fins",
+          "fan",
+          "chassis"
+        ],
+        "fixed": [
+          {
+            "node": "room",
+            "value": "ambient"
+          }
+        ],
+        "relations": [
+          {
+            "name": "contact",
+            "from": "chip",
+            "to": "plate",
+            "law": "link",
+            "value": {
+              "expression": "physics.layer(6, 0.0016, 0.0008)"
+            },
+            "offset": 0
+          },
+          {
+            "name": "bridge",
+            "from": "chip",
+            "to": "fins",
+            "law": "link",
+            "value": {
+              "expression": "physics.layer(360, 0.00008, 0.018)"
+            },
+            "offset": 0
+          },
+          {
+            "name": "base",
+            "from": "plate",
+            "to": "fins",
+            "law": "resistance",
+            "value": 0.07500000298023224,
+            "offset": 0
+          },
+          {
+            "name": "chassis",
+            "from": "plate",
+            "to": "room",
+            "law": "link",
+            "value": {
+              "expression": "physics.film(18, 0.06)"
+            },
+            "offset": 0
+          },
+          {
+            "name": "fan",
+            "from": "fins",
+            "to": "room",
+            "law": "link",
+            "value": {
+              "expression": "physics.film(h, 0.12)"
+            },
+            "offset": 0
+          }
+        ],
+        "balances": [
+          {
+            "node": "chip",
+            "outgoing": [
+              "contact",
+              "bridge"
+            ],
+            "incoming": [],
+            "injections": [
+              "watts"
+            ]
+          },
+          {
+            "node": "plate",
+            "outgoing": [
+              "base",
+              "chassis"
+            ],
+            "incoming": [
+              "contact"
+            ],
+            "injections": []
+          },
+          {
+            "node": "fins",
+            "outgoing": [
+              "fan"
+            ],
+            "incoming": [
+              "bridge",
+              "base"
+            ],
+            "injections": []
+          }
+        ],
+        "systems": [
+          {
+            "nodes": [
+              "room",
+              "chip",
+              "plate",
+              "fins"
+            ],
+            "fixed": [
+              "room"
+            ],
+            "unknown": [
+              "chip",
+              "plate",
+              "fins"
+            ],
+            "links": [
+              "contact",
+              "bridge",
+              "base",
+              "chassis",
+              "fan"
+            ],
+            "injections": [
+              0
+            ],
+            "outputs": [
+              "chip",
+              "plate",
+              "fins",
+              "fan",
+              "chassis"
+            ],
+            "steps": [
+              {
+                "pivot": "chip",
+                "neighbors": [
+                  "plate",
+                  "fins"
+                ]
+              },
+              {
+                "pivot": "plate",
+                "neighbors": [
+                  "room",
+                  "fins"
+                ]
+              },
+              {
+                "pivot": "fins",
+                "neighbors": [
+                  "room"
+                ]
+              }
+            ],
+            "fill": 0,
+            "strategy": "sparse elimination",
+            "staticGains": false
+          }
+        ],
+        "generatedLocals": 89,
+        "constantResult": false,
+        "semantics": {
+          "balance": "outgoing - incoming = sum(injections)",
+          "flow": "specified transfer",
+          "link": "gain * (from - to - offset)",
+          "resistance": "(from - to - offset) / resistance",
+          "assumptions": [
+            "steady scalar potential",
+            "positive finite conductances",
+            "consistent units supplied by author"
+          ],
+          "residual": "maximum absolute imbalance at solved unknowns in flow units"
+        },
+        "status": {
+          "0": "finite solution; check absolute node residual",
+          "1": "nonfinite input",
+          "2": "invalid gain or zero divisor",
+          "3": "unsupported numerical range",
+          "4": "imbalance reaches or exceeds a nonzero net load"
+        }
+      }
+    }
+  }
+}

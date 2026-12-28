@@ -9,6 +9,7 @@ import { rankShape } from './rank.mjs';
 import { sceneReflection, worldOptions } from './universe.mjs';
 import { checkPresentation } from './presentation.mjs';
 import {declareEquations,lowerEquation} from './equation.mjs';
+import {lowerNetworks} from './network.mjs';
 import {lowerOpticalModels} from './optical-model.mjs';
 import {declareImprints,checkImprints} from './imprint.mjs';
 import {checkChanges} from './on-change.mjs';
@@ -92,7 +93,7 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
         else d.e = value;
       }
     }
-    m.decls = declareEquations(lowerOpticalModels(m.decls,diags),diags);
+    m.decls = declareEquations(lowerOpticalModels(lowerNetworks(m.decls,diags),diags),diags);
     for (const d of m.decls) if (d.k === 'use') {
       const target = d.path.startsWith('std/') ? resolve(LIB, d.path.slice(4) + '.wl') : resolve(dirname(path), d.path);
       // A configured module may pass its own numeric options to a child.
@@ -622,7 +623,11 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
         return;
       }
       if (shader && path.slice(0, -1).some(p => p.fn === f)) { err('E0241', path.find(p => p.fn === f).sp, `\`${f.name}\` is recursive, which GPU code does not support`); return; }
-      if (seen.has(f)) return; if (f !== fn) seen.add(f);
+      if(ctx==='pure'&&fn.decl?.network&&path.length&&(f===fn||path.slice(0,-1).some(p=>p.fn===f))){
+        err('E0471',path.at(-1).sp,'recursive network coefficient through '+f.name,'supply an explicit boundary or declare a network link');
+        return;
+      }
+      if (seen.has(f)) return; if(f!==fn)seen.add(f);
       // A part can be mounted both statically and by a per-frame caller.
       if(ctx==='paint' && (f.draws?.size || f.scene)) {
         err('E0240',path.at(-1)?.sp??f.sp,'texture drawing only accepts 2D commands');
@@ -685,6 +690,7 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
     if (d && !m.lib && Object.keys(d.attrs).some(a => a !== 'option' && a !== 'on_change')) err('E0231', s.sp, 'attributes are reserved for the standard library');
     if (d?.attrs.option !== undefined && !(d.k === 'const' && d.pub && ['f32','i32'].includes(d.tyx.name) && (d.attrs.option === true || Number.isFinite(d.attrs.option))))
       err('E0211', s.sp, '@option requires a public numeric constant and an optional numeric minimum');
+    if (d?.network) (options.networks??=[]).push({module:m.name,...d.network});
     if (d?.opticalModel) (options.opticalModels??=[]).push({module:m.name,...d.opticalModel});
     if (s.k === 'fn') { Object.assign(s, mkFn(m, s.name, s.sp, d.params.map(p => ({ ...p, ty: type(p.tyx, m) })), type(d.retx, m), d.body, d.attrs)); fns[fns.length - 1] = s;
       for (const p of s.params) if (p.ty.k === 'array') err('E0218', p.sp, 'arrays cannot be passed as parameters', 'pass an index into a `state` or `const` array'); }
@@ -982,6 +988,19 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
     }
   }
   for(const f of initializers)checkContext(f,'pure');
+  for(const f of fns)if(f.decl?.network){
+    for(const p of f.params)if(p.ty!==T.f32&&p.ty.k!=='struct')
+      err('E0471',p.sp,'network parameters must be f32 or a struct with scalar properties');
+    checkContext(f,'pure');
+    if(f.decl.checked.length){
+      // Check pruned coefficient calls in an isolated lexical context.
+      // Attaching these call edges to f would retain dead dependencies.
+      cur={name:f.name,mod:f.mod,ret:T.f32,direct:[],calls:[],decl:f.decl};mod=f.mod;scopes=[new Map()];
+      for(const p of f.params)declare(p.name,p.ty,false,p.sp,{param:true});
+      for(const e of f.decl.checked){ex(e,T.f32);expect(e,T.f32);}
+      checkContext(cur,'pure');cur=null;scopes=[];
+    }
+  }
   if(!diags.errors.length)checkImprints(options.imprints,main,presentation,err);
   if(!diags.errors.length)checkChanges(fns,options,readbacks,diags);
   for (const [f, c] of entries) checkContext(f, c);
@@ -991,7 +1010,20 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
   }
   if(scene)options.cinema=worldOptions(scene,diags,reflectedMedium);
   if(options.rayGeometry&&rt.rawInstances)err('E0266',[main.file,0,1],'use place and draw instead of numeric instance slots for secondary geometry');
-  if (!presentation && !handlers.some(h => h.on === 'view') && !diags.errors.length) err('E0239', [main.file, 0, 1], 'this program never draws anything', 'add an `on view(alpha) { camera { ... } }` block');
+  if(!presentation&&!handlers.some(h=>h.on==='view')&&!diags.errors.length){
+    // A data-only program needs an observable result reachable from a
+    // simulation entry point. An unused output declaration is insufficient.
+    const seen=new Set();
+    function writesOutput(f){
+      if(!f||seen.has(f))return false;
+      seen.add(f);
+      return f.direct.some(e=>e.eff==='state.write'&&e.state?.mod===main&&e.state.decl.port==='output')
+        ||f.calls.some(c=>!c.internal&&writesOutput(c.fn));
+    }
+    if(handlers.some(h=>(h.on==='tick'||h.on==='start')&&writesOutput(h.fn)))options.dataOnly=true;
+    else err('E0239',[main.file,0,1],'this program has no view or observable simulation result',
+      'assign an output in on tick or on start, or add `on view(a){camera{eye:vec3(0.0,0.0,2.0),look:vec3(0.0)}}`');
+  }
   if (diags.errors.length) throw new CompileError(diags);
   return { main, ...options, storage, kernels, readbacks, residency, presentation, modules: order, core, rt, fns, parts, meshes, meshCount: meshId, materials, textures,states, consts, uniforms, events, handlers, batches: [...batches.values()], keys, strings, program: { title: main.name, tick_rate: 60, frame_ms: 16.6, lod_px: 1, triangles: 2000000, draws: 1000, ...program }, sky, world, reflection, penumbra, shafts, rain, localFog };
 }
