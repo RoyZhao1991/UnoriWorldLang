@@ -3,6 +3,7 @@
 // permission to evaluate a feature. It is not proof that the feature exists.
 // Coverage follows the primary four-sample mask. A closed medium can opt in to a
 // single-scattering source. Thin surfaces keep extinction only.
+import {solarNodes} from './solar-disk.mjs';
 import {normalGradient} from './normal-gradient.mjs';
 const deepFields=new Set(['normal','ior','rough','thickness','absorption','scattering','phase',
   'crest_path','pixel_variance','slope_variance','foam','coverage']);
@@ -193,6 +194,9 @@ export function planRays(prog,module,diags,{uses,reach,sampler,changes,mediaLets
   // Only lit reflected surfaces consume a bent solar connection. Limits
   // on the available interfaces are shared with the viewing path.
   path.focus=focus.size>0&&receiver;
+  // The existing source_angle sets the extent of refracted sunlight.
+  // Emit only for a reachable caustic connection and a possible aperture.
+  if(path.focus&&prog.penumbra)path.sunDisk=solarNodes;
   // A complete air-to-air path must enter and leave. With only two
   // interfaces available its smooth probes have statically known length.
   const pair=path.focus&&path.layers===2;
@@ -237,7 +241,7 @@ export function describeRays(prog,{path,materials,particle,deform,forkArea,sampl
   return {reflection:authored.reflection,derived,budgets,strategy:path.strategy,
     ...(path.oneFork?{singleFork:true}:{}),...(forkArea?{areaPartition:true}:{}),
     materials:[...materials.values()].map(m=>m.name),
-    features:{...(path.slopes?{solarDifferentials:true}:{}),...(path.focus?{solarCaustics:true,pairedProbes:path.focusPair}:{}),deep:path.deep,media:path.media,cloud:path.cloud,particle,scatter:path.scatter,
+    features:{...(path.sunDisk?{solarDiskSamples:path.sunDisk}:{}),...(path.slopes?{solarDifferentials:true}:{}),...(path.focus?{solarCaustics:true,pairedProbes:path.focusPair}:{}),deep:path.deep,media:path.media,cloud:path.cloud,particle,scatter:path.scatter,
       gradients:path.gradients,displacement:!!deform?.displaced.length},
     resources:{fieldSources:new Set([...sampled,...(deform?.fields??[])]).size,
       storageSlots:new Set([...rayCells,...(deform?.cells??[])]).size,textures:ids.length}};

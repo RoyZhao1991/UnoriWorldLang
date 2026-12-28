@@ -325,6 +325,14 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
     }
     return bad(mixHelp);
   }
+  // Both the view statement and set_sun(Sun{...}) reach the same
+  // frame slot. A value passed through a function or mutable local may
+  // carry a nonzero diameter even when no literal appears at the call.
+  function mayHaveSolarDisk(value) {
+    if(value.k==='ifx')return mayHaveSolarDisk(value.a)||mayHaveSolarDisk(value.b);
+    if(value.k!=='scene'&&value.k!=='struct')return true;
+    return value.fields.some(f=>f.name==='source_angle'&&ceval(f.value)!==0);
+  }
   function call(e) {
     const f = e.f, A = e.args, n = A.length;
     const arity = (k, sig) => { if (n === k) return true; A.forEach(a => a.ty || a.k === 'str' || ex(a)); err('E0221', e.sp, `\`${sig ?? f.name}\` takes ${k} argument${k === 1 ? '' : 's'}, found ${n}`); return false; };
@@ -353,6 +361,7 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
     A.forEach((a, i) => { ex(a, s.params[i].ty); if (!same(a.ty, s.params[i].ty)) { expect(a, s.params[i].ty); } });
     // A direct runtime call selects a batch by number. Ordinary draw and
     // place statements have their own checked batch references below.
+    if(s.mod===rt&&s.name==='set_sun'&&mayHaveSolarDisk(A[0]))penumbra=true;
     if(s.mod===rt && (s.name==='draw_inst'||s.name==='place_inst'))rt.rawInstances=true;
     e.call = { k: 'fn', fn: s }; callee(s, e.sp); return s.ret;
   }
@@ -504,7 +513,7 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
         effect('draw', s.sp, `sets the ${s.name}`); s.ty = fieldsOf(s, struct(core.syms.get(sn)), s.nsp);
         // A scene helper or a later branch can enable a channel. Only
         // remove it when every assignment is provably zero.
-        if(s.name==='sun' && s.fields.some(f=>f.name==='source_angle' && ceval(f.value)!==0))penumbra=true;
+        if(s.name==='sun'&&mayHaveSolarDisk(s))penumbra=true;
         if(s.name==='light' && s.fields.some(f=>f.name==='cone' && ceval(f.value)!==0))rt.spots=true;
         if(s.name==='grade' && s.fields.some(f=>f.name==='blur' && ceval(f.value)!==0))rt.dof=true;
         if (s.name === 'fog') for (const {name,value} of s.fields) {

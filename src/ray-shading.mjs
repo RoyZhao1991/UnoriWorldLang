@@ -6,6 +6,7 @@ import {cloudRays} from './ray-cloud.mjs';
 import {particleLighting} from './ray-particle.mjs';
 import {scatterWGSL} from './ray-scatter.mjs';
 import {describeRays,planRays} from './ray-plan.mjs';
+import {diskLighting} from './solar-disk.mjs';
 import {solarFocus} from './ray-focus.mjs';
 import {reflectionPath} from './reflect-path.mjs';
 import {surfaceModules} from './surface-optics.mjs';
@@ -162,7 +163,7 @@ function indirectLighting(grid){
 // Refracted light can be antiparallel to the view even for a front-lit
 // receiver. An anisotropic lobe has an undefined half-vector there.
 const variableResponse=surfaceModules('ray',{variableSun:true}).response;
-export function secondaryDirect(lighting,{spots,lamps},sheets,media,grid,focus=false,attempts=1,brushed=false){
+export function secondaryDirect(lighting,{spots,lamps},sheets,media,grid,focus=false,attempts=1,brushed=false,disk=false){
   const indirect=grid?indirectLighting(grid):null;
   const {distribution,setup}=surface;
   const response=focus&&brushed?variableResponse:surface.response;
@@ -174,7 +175,7 @@ export function secondaryDirect(lighting,{spots,lamps},sheets,media,grid,focus=f
     lighting,lamps,spectra,...(indirect?[indirect.helpers]:[]),
     distribution,response,width,
     `fn rayDirect(x:vec3f,n:vec3f,v:vec3f,s:S_core_Surface${indirect?',ng:vec3f':''})->vec3f{
-      let sun=F[8].xyz;
+      ${disk?'':'let sun=F[8].xyz;'}
       let count=u32(F[9].w);
       ${indirect?'':'if(count==0u && all(F[9].rgb==vec3f(0.0))){return vec3f(0.0);}'}
       let variance=0.0;
@@ -182,7 +183,7 @@ export function secondaryDirect(lighting,{spots,lamps},sheets,media,grid,focus=f
       ${indirect?.body??''}
       var c=${indirect?'indirect*(saturate(s.ao_)*ambientField.a)':'vec3f(0.0)'};
       ${focus?`if(any(F[9].rgb>vec3f(0.0))){
-        ${multi?`var directions:array<vec3f,${attempts}>;
+        ${disk?diskLighting():''}${multi?`var directions:array<vec3f,${attempts}>;
         var countSun=0u;
         for(var trial=0u;trial<${attempts}u;trial++){
         let beam=raySunlight(x,sun,trial);
@@ -211,7 +212,7 @@ export function secondaryDirect(lighting,{spots,lamps},sheets,media,grid,focus=f
           }`:`let bent=${solar('beam.dir','dot(n,beam.dir)')}*beam.power;`}
           key=mix(key,bent,beam.mixIn);
         }
-        c+=key;${multi?'\n        }':''}
+        c+=key${disk?'*diskWeight':''};${multi?'\n        }':''}${disk?'\n        }':''}
       }`:`let nl=dot(n,sun);
       if((${facing})
         && any(F[9].rgb>vec3f(0.0))${sheets?'':' && rayHit(x+sun*.0002,sun,1e12,true).w==0.0'}){

@@ -5,7 +5,7 @@ import {openPages} from './scatter-beam.mjs';
 import {linearFrame,checkLinear} from './ray-linear.mjs';
 import {press} from './resident-rays.mjs';
 import {frame,diff,stats} from './grazing-replay.mjs';
-import {focus,source} from './focus.mjs';
+import {focus,source,matchedVolume} from './focus.mjs';
 import {reference,path,atZ,forward} from './focus-reference.mjs';
 
 async function shot(p){
@@ -123,23 +123,7 @@ test('07.03 a matched, nested scattering volume preserves projected flux through
   // Its index and total RGB extinction equal those of the parent. No
   // viewing ray in the analytic crop intersects either volume. In-scattering
   // on the camera side and the particle must not leak into the solar solve.
-  const mixed=source.replace('rayTriangles:18,reflectionLayers:2,rayMediumDepth:1',
-      'rayTriangles:34,reflectionLayers:4,rayMediumDepth:2,rayOverlap:true,rayScatterSteps:3')
-    .replace('sky(_d)',`material Core medium two_sided {
-  surface(f){return Medium{normal:f.normal,ior:1.5,rough:0.0,boundary:true,
-    absorption:vec3(0.03,0.07,0.15),scattering:vec3(0.01),phase:min(f.pixelSpan,0.5)}}
-}
-material Dust blend {
-  surface(f){return Surface{normal:f.normal,particle:true,albedo:vec3(0.3),opacity:0.45}}
-}
-material Water medium deep {
-  surface(f){return Medium{normal:f.normal,scattering:vec3(0.07),absorption:vec3(0.3)}}
-}
-sky(_d)`)
-    .replace('    draw Cell with Lens',`    draw Cell with Core at transform(vec3(3.6,0.0,7.0),NO_ROTATION,vec3(-1.8,1.8,0.4))
-    draw s.Panel with Dust at transform(vec3(-1.9,0.0,6.0),yaw(180deg),vec3(0.35,1.2,1.0))
-    draw s.Panel with Water at transform(vec3(-2.3,0.0,8.0),yaw(180deg),vec3(0.4,1.2,1.0))
-    draw Cell with Lens`);
+  const mixed=matchedVolume();
   const c=focus(mixed);
   assert.ok(c.proof.ok,JSON.stringify(c.diags.json()));
   const f=c.report.rayPlan.features;

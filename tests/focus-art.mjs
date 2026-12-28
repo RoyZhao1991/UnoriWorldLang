@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
-import {compile} from '../src/compile.mjs';
+import {compile,implicitSolarStore} from '../src/compile.mjs';
 import {generalSolarPath,solarLowering} from '../src/ray-focus.mjs';
 import {validate} from '../verify/index.mjs';
 import {ROOT} from './util.mjs';
@@ -16,7 +16,7 @@ const current=process.argv[4]==='analytic';
 const work='examples/focusing/main.wl';
 const text=readFileSync(join(ROOT,work),'utf8'),pages={},builds={};
 for(const key of ['general','paired']){
-  const c=compile(join(ROOT,work),{portable:true,verify:validate,[generalSolarPath]:key==='general',
+  const c=compile(join(ROOT,work),{portable:true,verify:validate,[implicitSolarStore]:true,[generalSolarPath]:key==='general',
     [solarLowering]:current?(key==='general'?{analytic:true}:undefined):{}});
   assert.deepEqual(c.diags.json(),[]);
   assert.equal(c.proof.ok,true);

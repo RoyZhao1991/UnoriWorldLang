@@ -86,7 +86,9 @@ const siteInfo = (ir, diags) => ir.sites.map(s => ({ msg: s.msg, ...diags.pos(s.
 
 // Internal differential build target. It is not part of the WL author API.
 export const flatEye=Symbol('flatEye');
-export function compile(entry, { readFile = defaultRead, readImage=readFileSync, opt = true, packStatic = true, varyingDirect = true, tintColumns = true, inferVariance = false, terminalDeep = true, forkMode = 'auto', [referenceInterface]:interfaceWGSL, [generalSolarPath]:generalFocus, [solarLowering]:solar, [flatEye]:carryEye = false, identityDirect = false, transientDepth = false, emptyDepth = true, passes, noLod = false, verify, portable = false, inspectParts = false, assetNotices = [], release = false } = {}) {
+// Internal comparison with archives from before explicit HDR conversion.
+export const implicitSolarStore=Symbol('implicit HDR store');
+export function compile(entry, { readFile = defaultRead, readImage=readFileSync, opt = true, packStatic = true, varyingDirect = true, tintColumns = true, inferVariance = false, terminalDeep = true, forkMode = 'auto', [referenceInterface]:interfaceWGSL, [generalSolarPath]:generalFocus, [solarLowering]:solar, [implicitSolarStore]:implicitStore, [flatEye]:carryEye = false, identityDirect = false, transientDepth = false, emptyDepth = true, passes, noLod = false, verify, portable = false, inspectParts = false, assetNotices = [], release = false } = {}) {
   const T0 = performance.now(), ms = {}, lap = (k, t) => { ms[k] = +(performance.now() - t).toFixed(1); };
   const streams = [];
   const checkPass = (diags, overrides) => check(entry, readFile, diags, overrides, streams);
@@ -340,6 +342,8 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
     if(wgsl.rayMedia)meta.rayMedia=true;
     if(wgsl.rayDeep)meta.rayDeep=true;
     if(wgsl.rayLeafGroups)meta.rayLeafGroups=true;
+    if(wgsl.rayPlan?.features.solarCaustics&&!implicitStore)meta.raySolarRound=true;
+    if(wgsl.rayPlan?.features.solarDiskSamples)meta.raySolarDisk=true;
     if(wgsl.rayForkArea)meta.rayForkArea=true;
     if(wgsl.rayDeferred)meta.rayDeferred=true;
     if(wgsl.rayDeform){

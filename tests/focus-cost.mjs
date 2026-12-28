@@ -20,13 +20,13 @@ const program=entry?readFileSync(entry,'utf8'):source;
 const names=['general','paired'],keys=animated?[]:fold?['KeyD','KeyV','KeyD','KeyH']:['Digit2','Space','Digit3','Space'];
 const pages={},info={},compileMs={};
 for(const key of names){
-  const general=key==='general',t=performance.now(),c=focus(program,{general,entry,lowering:current?(general?{analytic:true}:undefined):{}});
+  const general=key==='general',t=performance.now(),c=focus(program,{legacyStore:true,general,entry,lowering:current?(general?{analytic:true}:undefined):{}});
   compileMs[key]=performance.now()-t;
   assert.ok(c.proof.ok&&!c.meta.universe.adaptive);
   assert.equal(c.report.rayPlan.features.pairedProbes,!general);
   assert.equal(!!c.report.rayPlan.features.solarDifferentials,current);
   assert.equal(!!c.meta.rayLeafGroups,current&&!general);
-  const page=pages[key]=webPage(c);
+  const page=pages[key]=webPage(c,undefined,{uniformRayNodes:false});
   info[key]={source:digest(program),wasm:digest(c.wasm),page:digest(page),
     bytes:c.wasm.length,pageBytes:Buffer.byteLength(page)};
 }

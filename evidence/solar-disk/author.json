@@ -1,0 +1,22 @@
+{
+  "version": "1.0.21",
+  "encoding": "o200k_base",
+  "rows": [
+    {
+      "path": "acceptance/07/mirror-fold.wl",
+      "source": "ed61718cf49c85c45c4f3bd72c7fa737f70a64e8def8ff7b38862403772c63c4",
+      "lines": 58,
+      "bytes": 2299,
+      "tokens": 925,
+      "withoutCommentLines": 815
+    },
+    {
+      "path": "acceptance/07/mirror-disk.wl",
+      "source": "2f49fe87d0fa68889828f53afcbcc9d64f5942501ab15a76d28e6064d39776b5",
+      "lines": 62,
+      "bytes": 2433,
+      "tokens": 994,
+      "withoutCommentLines": 875
+    }
+  ]
+}

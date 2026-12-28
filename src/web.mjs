@@ -2,6 +2,7 @@
 // the script. Program data (including user strings) stays in a binary payload.
 import { readFileSync } from 'node:fs';
 import {cloudRecord,projectionBody} from '../runtime/cloud-kernels.js';
+import {uniformRayNodeCount} from '../runtime/cinema.js';
 import { gzipSync } from 'node:zlib';
 import { compactRuntime, releaseHost, releaseShader } from './release.mjs';
 
@@ -36,7 +37,7 @@ export function runtimeSection(code,tag,keep){
     code.replace(new RegExp(mark+'start'+end+'[\\s\\S]*?'+mark+'end'+end,'g'),'');
 }
 
-export function webPage({ wasm, meta, streaming, notices, report, release = false }, store, { minify, specializeRays = true, projectRays = true, watertightRays = true, deformRefit = true, reuseRayPages = true, explicitCoverage = false } = {}) {
+export function webPage({ wasm, meta, streaming, notices, report, release = false }, store, { minify, specializeRays = true, projectRays = true, watertightRays = true, deformRefit = true, reuseRayPages = true, explicitCoverage = false, uniformRayNodes = true } = {}) {
   const pages=streaming?.();
   const manifest=[], blocks=[];
   if(pages) {
@@ -120,6 +121,9 @@ programBytes.catch(()=>{});`;
   let code = scripts.concat(release ? releaseHost(src) : src).join('\n');
   // Both encodings enable every sample. Keep the explicit backend for
   // coverage verification while measuring the extra cost on tile GPUs.
+  code=runtimeSection(code,'uniformnodes',uniformRayNodes&&uniformRayNodeCount(meta));
+  code=runtimeSection(code,'solarround',meta.raySolarRound);
+  code=runtimeSection(code,'sundisk',meta.raySolarDisk);
   code=runtimeSection(code,'samplemask',explicitCoverage&&meta.output!=='direct');
   // Omit solid placement keys and optical normals
   // from programs that use the original sheet model.

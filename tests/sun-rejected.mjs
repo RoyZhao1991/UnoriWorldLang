@@ -31,12 +31,12 @@ async function build(name){
       cpSync(join(ROOT,path),join(tmp,path),{recursive:true});
     if(name!=='baseline')
       execFileSync('git',['apply','-'],{cwd:tmp,input:readFileSync(join(dir,name+'.patch'))});
-    const {compile}=await import(pathToFileURL(join(tmp,'src/compile.mjs')));
+    const {compile,implicitSolarStore}=await import(pathToFileURL(join(tmp,'src/compile.mjs')));
     const {webPage}=await import(pathToFileURL(join(tmp,'src/web.mjs')));
-    const start=performance.now(),c=compile(entry,{portable:true,verify:validate});
+    const start=performance.now(),c=compile(entry,{portable:true,verify:validate,[implicitSolarStore]:true});
     const ms=performance.now()-start;
     assert.ok(c.proof.ok&&!c.meta.universe.adaptive&&c.meta.cinema.raySunPaths===9);
-    const page=webPage(c);
+    const page=webPage(c,undefined,{uniformRayNodes:false});
     return {ms,page,info:{source:digest(readFileSync(entry)),wasm:digest(c.wasm),page:digest(page),
       bytes:c.wasm.length,pageBytes:Buffer.byteLength(page)}};
   }finally{rmSync(tmp,{recursive:true,force:true});}

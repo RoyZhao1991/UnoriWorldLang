@@ -22,9 +22,9 @@ for(const [id,path,distinct] of [
   const entry=join(ROOT,path),s=readFileSync(entry,'utf8'),r=release[id];
   const explicit=s.replace('reflection:"scene"','reflection:1.0,rayMaterials:true,rayMedia:true');
   for(const [code,cost] of [[s,r.cost],[explicit,r.expanded]]){
-    const c=focus(code,{entry,release:true});
+    const c=focus(code,{legacyStore:true,entry,release:true});
     assert.ok(c.proof.ok&&c.report.rayPlan.features.solarDifferentials);
-    const page=webPage(c);
+    const page=webPage(c,undefined,{uniformRayNodes:false});
     assert.equal(digest(page),r.html);
     assert.equal(Buffer.byteLength(page),r.bytes);
     assert.equal(Buffer.byteLength(code),cost.bytes);

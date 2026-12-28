@@ -17,7 +17,7 @@ const entry=join(ROOT,'examples/focusing/main.wl'),source=readFileSync(entry,'ut
 const width=320,height=180;
 const pages={},record={source:digest(source),plate:digest(code),width,height,builds:{},frames:[]};
 for(const key of ['probes','analytic']){
-  const c=focus(code,{entry,lowering:key==='probes'?{}:undefined});
+  const c=focus(code,{legacyStore:true,entry,lowering:key==='probes'?{}:undefined});
   assert.ok(c.proof.ok);
   assert.equal(!!c.report.rayPlan.features.solarDifferentials,key==='analytic');
   pages[key]=webPage(c);

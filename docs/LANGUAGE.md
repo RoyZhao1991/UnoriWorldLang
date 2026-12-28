@@ -238,11 +238,13 @@ on view(a){camera {eye:vec3(0.3,0.6,1.9),look:vec3(0.3,0.6,0.0)}}
 | Statement | Fields (defaults in `lib/core.wl`) |
 |---|---|
 | `camera` | `eye`, `look`, `up`, `fov`, `near`, `range` |
-| `sun` | `dir`, `color`, `ambient`, `shadow_range` |
+| `sun` | `dir`, `color`, `ambient`, `shadow_range`, `source_angle` (full angular diameter, default zero) |
 | `light` | `at`, `color`, `radius`, `size` (finite highlight width, no shadow) |
 | `fog` | `color`, `density`, `falloff`, `base`, `shafts`, `rain` |
 | `reflection` | `height` of one horizontal plane, enabled for this frame |
 | `grade` | `exposure`, `bloom`, `vignette`, `saturation`, `tint`, `fade` |
+
+For reflected sunlight through smooth closed media, `sun.source_angle` controls the [solar disk](../acceptance/07/mirror-disk.wl). The [cinema reference](CINEMA.md) explains the interaction with `Medium.caustics` and `cinema.raySunPaths`. Query `node wl.mjs catalog source_angle --json` for the field and an example.
 
 `surface(f)` receives a `Fragment` (`world`, `local`, `normal`, `view`, `tint`, `uv`, `time`, `dist`, `attr`, `pixelSpan`) and returns a `Surface` (`albedo`, `normal`, `rough`, `metal`, `glow`, `ao`, `mirror`, `unlit`, `clearcoat`, `opacity`, `ior`, `coat_rough`, `sheen`, `scatter`, `height`, `coat_normal`, `coat_height`, `coat_depth`, `film_weight`, `film_normal`, `film_depth`, `film_rough`, `scene_reflection`, `anisotropy`, `tangent`, `grain`). `mirror` defaults to zero. A positive value samples the reflected scene when the camera faces the reflective side of the plane. The half-resolution view clips geometry behind the plane and has no nested reflection. `displace(v)` receives a `Vertex` and returns a world-space offset. `sky(d)` returns the colour in direction `d`, and also lights the scene.
 

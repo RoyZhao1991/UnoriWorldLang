@@ -1,0 +1,15 @@
+--- a/runtime/cinema.js
++++ b/runtime/cinema.js
+@@ -1328,8 +1328,6 @@
+   }
+-  /*solarround:start*/${cfg.roundSolar?`// Keep SDR unchanged. For HDR channels the two formats share the
+-  // normal range up to the existing clamp. Drop 13 low mantissa bits,
+-  // adding half a step minus one plus the retained low bit (ties to even).
+-  let m=bitcast<vec3u>(c);
+-  let rounded=(m+vec3u(4095u)+((m>>vec3u(13u))&vec3u(1u)))&vec3u(0xffffe000u);
+-  c=select(c,bitcast<vec3f>(rounded),c>vec3f(1.));
++  /*solarround:start*/${cfg.roundSolar?`// Preserve the original SDR transfer. Above diffuse white the ULP
++  // reaches 2^-10: a truncating store can exceed a half-step at white.
++  // Round just the HDR channels at the existing RGBA16F boundary.
++  c=select(c,quantizeToF16(min(c,vec3f(62000.0))),c>vec3f(1.));
+   `:''}/*solarround:end*/return vec4f(min(c,vec3f(62000.0)),z);

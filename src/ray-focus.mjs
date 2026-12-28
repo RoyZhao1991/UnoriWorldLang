@@ -4,6 +4,7 @@
 // receives the new direction, transmission and solid-angle density.
 
 // Internal differential-test switch. It cannot be set by a WL program.
+import {diskFootprint} from './solar-disk.mjs';
 import {solarDifferentials} from './ray-differential.mjs';
 import {solarCrossing} from './ray-volumes.mjs';
 export const solarLowering=Symbol('solar compiler options');
@@ -40,7 +41,7 @@ ${tangentFrame('sun','  ')}  let disk=array<vec2f,${disk.length}>(${disk.join(',
 `;
 }
 
-export function solarFocus({cinema,layers,gradients,rough,deep,porous,overlap,focusPair,solarScalar,slopes}){
+export function solarFocus({cinema,layers,gradients,rough,deep,porous,overlap,focusPair,solarScalar,slopes,sunDisk}){
   const attempts=cinema?.raySunPaths??1;
   const multi=attempts>1;
   const trial=multi?',trial:u32':'';
@@ -98,7 +99,7 @@ fn rayProbe(x:vec3f,dir:vec3f,path:ptr<function,SolarPath>)->vec3f{
   }
   ${solarScalar?'return vec3f(0.);':'return select(vec3f(0.),d,stack.level==0u);'}
 }
-fn rayConnect(x:vec3f,dir:vec3f,path:ptr<function,SolarPath>)->bool{
+${sunDisk?diskFootprint():''}fn rayConnect(x:vec3f,dir:vec3f,path:ptr<function,SolarPath>)->bool{
   var p=x+dir*.0002;
   var d=dir;
   ${state}
@@ -216,7 +217,7 @@ ${multi?`${correction}    // A small output residual need not imply a localized 
           path.power=vec3f(0.);
         }
       }`:'if(path.overflow){return SolarBeam();}'}
-      return SolarBeam(d,path.power/abs(area),path.weight${multi?',true':''});
+      return SolarBeam(d,path.power/abs(area)${sunDisk?'*solarCell(x,d,u,v,g,area,&path)':''},path.weight${multi?',true':''});
     }
 ${multi?'':correction}    ${multi?`// A near-fold Newton step can cross both neighbouring basins.
     // Constrain the angular correction to a quarter of the inner cone.

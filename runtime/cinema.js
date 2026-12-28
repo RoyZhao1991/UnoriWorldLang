@@ -2,7 +2,21 @@ import {cloudTree,cloudBuilder} from './ray-cloud.js';
 import {topologyCache} from './ray-geometry.js';
 import {rayDeformer} from './ray-deform.js';
 
-/*pageplans:start*/// Keep only tree connectivity for recurring rigid layouts. No geometry,
+/*uniformnodes:start*/// Repeated walks of a small immutable tree can use a uniform binding.
+// Reserve space for the declared maximum, including future animation.
+// Keep storage for GPU writers and consumers that require storage layouts.
+export function uniformRayNodeCount(meta,limits){
+  const c=meta.cinema,n=c?.rayTriangles;
+  if(!meta.rayLeafGroups||!meta.layout?.ray_colors||!meta.rayMedia||
+      !Number.isInteger(n)||n<1||n>32||!(c.raySunPaths>1)||!c.reflectionLayers||!c.rayMediumDepth||
+      meta.rayDeform||meta.rayResidency||c.rayHitCache||c.rayRoughSamples||
+      c.rayOriginSolids||c.rayScatterSteps||c.rayCloud)return 0;
+  const count=n*2;
+  if(limits&&!(limits.maxUniformBufferBindingSize>=count*64&&limits.maxUniformBuffersPerShaderStage>=6))return 0;
+  return count;
+}
+
+/*uniformnodes:end*//*pageplans:start*/// Keep only tree connectivity for recurring rigid layouts. No geometry,
 // materials, GPU resources or references into Wasm survive a page eviction.
 // Every leaf and inner bound is repacked by the normal refit algorithm.
 export function residentPartitions(stats,endpoints,byteLimit=2*1024*1024){
@@ -108,7 +122,9 @@ export function fitRaySlabs(rows){
 export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,rays,smp,black,tex,environment,dirty}){
   const cfg={gi:0,reflection:0,contact:0,scatter:0,shutter:0,focus:5,aperture:0,flare:0,taa:0,
     exposure:0,contrast:1,saturation:1,oit:false,...meta.cinema};
-  /*deeprays:start*/if(meta.rayDeep)cfg.rayDeep=true;
+  /*solarround:start*/cfg.roundSolar=meta.raySolarRound;
+  /*solarround:end*//*uniformnodes:start*/cfg.uniformNodes=uniformRayNodeCount(meta,dev.limits);
+  /*uniformnodes:end*//*deeprays:start*/if(meta.rayDeep)cfg.rayDeep=true;
   /*deeprays:end*//*cloudrays:start*/if(cfg.rayCloud)cfg.rayAdditive=meta.cloud.additive!==false;
   /*cloudrays:end*/const limits={gi:[0,1],reflection:[0,1],contact:[0,1],scatter:[0,1],shutter:[0,2],focus:[.001,62000],
     aperture:[0,48],flare:[0,2],taa:[0,.98],exposure:[-12,12],contrast:[.25,4],saturation:[0,3]};
@@ -163,7 +179,7 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
   /*cloudrays:end*//*hitcache:start*/let hitEntries;
   /*hitcache:end*/const layout=dev.createBindGroupLayout({entries:/*hitcache:start*/hitEntries=/*hitcache:end*//*raycells:start*/baseEntries=/*raycells:end*/[
     {buffer:{}},{buffer:{}},{sampler:{}},...Array.from({length:8},()=>({texture:{}})),
-    {buffer:{type:'read-only-storage'}},{buffer:{type:'read-only-storage'}},{buffer:{}},{buffer:{}},{buffer:{type:'read-only-storage'}},
+    {buffer:{type:'read-only-storage'}},{buffer:{type:'read-only-storage'}},{buffer:{}},{buffer:{}},{buffer:/*uniformnodes:start*/cfg.uniformNodes?{}:/*uniformnodes:end*/{type:'read-only-storage'}},
     ...(meta.rayShader?[{buffer:{type:'read-only-storage'}},{buffer:{}}]:[]),
     ...(/*deeprays:start*/environment?.length===1?[{texture:{}}]:/*deeprays:end*/environment?[{texture:{}},{sampler:{}},{texture:{}},
       ...environment.slice(3).map(()=>({texture:{viewDimension:'3d'}}))]:[])
@@ -216,7 +232,17 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
   for(const name of schedule)ready.push(dev.createRenderPipelineAsync({
     layout:/*raycells:start*/rayStage(name)?cellPipeline:/*raycells:end*/pipelineLayout,vertex:{module:post,entryPoint:'full'},fragment:{module:post,entryPoint:name,targets:[{format:hdr}]}
   }).then(p=>{effects[name]=p;}));
-  /*hitcache:start*/// Keep the normal pipeline available even on devices that can
+  /*sundisk:start*/// One shader, two constant-folded pipelines. With a zero angular
+  // diameter the disk estimator, including its extra differential probes,
+  // must not affect rounding in the original directional solution.
+  if(meta.raySolarDisk)for(const name of ['transport','relay','bounce']){
+    ready.push(dev.createRenderPipelineAsync({
+      layout:/*raycells:start*/rayStage(name)?cellPipeline:/*raycells:end*/pipelineLayout,
+      vertex:{module:post,entryPoint:'full'},
+      fragment:{module:post,entryPoint:name,constants:{solarDiskActive:0},targets:[{format:hdr}]}
+    }).then(p=>{effects[name+'Point']=p;}));
+  }
+  /*sundisk:end*//*hitcache:start*/// Keep the normal pipeline available even on devices that can
   // compile this variant. Its targets may outgrow the binding limit later.
   let hitLayout,hitPipeline,hitReason;
   if(cfg.rayHitCache){
@@ -326,7 +352,7 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
   // Flatten a binary tree in depth-first order. Interior nodes store a skip
   // index so rays have a fixed register footprint even for deep hierarchies.
   const capacity=meta.cinema.rayTriangles??8192;
-  const geometryBuffer=storage(Math.max(1,2*capacity)*64);
+  const geometryBuffer=/*uniformnodes:start*/cfg.uniformNodes?uniform(cfg.uniformNodes*64):/*uniformnodes:end*/storage(Math.max(1,2*capacity)*64);
   const faceWords=varying?40:28;
   const attributesBuffer=meta.rayShader&&storage(capacity*faceWords*4);
   const deform=meta.rayDeform&&await rayDeformer(dev,B,meta.rayDeform,capacity,geometryBuffer,attributesBuffer,rayFaceType(varying),stats,endpoints);
@@ -623,7 +649,14 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
       F[i]+=dx*F[12+i];F[4+i]+=dy*F[12+i];
       if(i<3)F[28+i]-=dx*F[20+i]+dy*F[24+i];
     }
-    dev.queue.writeBuffer(B.frame,0,F);
+    /*sundisk:start*/if(meta.raySolarDisk){
+      // F[25].x contains the tangent of the current source half-angle.
+      const suffix=F[100]>0?'':'Point';
+      screen.first[1]=effects['bounce'+suffix];
+      screen.second[1]=effects['relay'+suffix];
+      screen.direct[1]=screen.integrate[1]=effects['transport'+suffix];
+    }
+    /*sundisk:end*/dev.queue.writeBuffer(B.frame,0,F);
     binLights(F);
     dev.queue.writeBuffer(params,0,new Float32Array([
       cfg.gi,cfg.reflection,cfg.contact,cfg.scatter,
@@ -947,7 +980,7 @@ fn screen(q:vec3f)->vec3f {
   return vec3f(vec2f(dot(x,F[0]),dot(x,F[1]))/max(d,0.0001)*vec2f(0.5,-0.5)+0.5,d);
 }
 struct RayMeshNode { a:vec4f, b:vec4f, c:vec4f, color:vec4f }
-@group(0) @binding(15) var<storage,read> rayScene:array<RayMeshNode>;
+@group(0) @binding(15) /*uniformnodes:start*/${cfg.uniformNodes?`var<uniform> rayScene:array<RayMeshNode,${cfg.uniformNodes}>;`:`/*uniformnodes:end*/var<storage,read> rayScene:array<RayMeshNode>;/*uniformnodes:start*/`}/*uniformnodes:end*/
 ${geometryFirst/*seam:start*/||endpoints/*seam:end*/?projectedEdges:''}
 fn rayHit(p:vec3f,d:vec3f,limit:f32,anyHit:bool)->vec4f{${layers?`
   return rayHitSegment(p,d,limit,anyHit,.0001,false,0u);
@@ -1293,7 +1326,13 @@ var<private> hitKey:vec4u;
     let sun=F[9].rgb*smoothstep(-.16,.18,F[8].y);
     c=c*trans+(1.0-trans)*(phase/sigma*sun+F[8].w*.22);
   }
-  return vec4f(min(c,vec3f(62000.0)),z);
+  /*solarround:start*/${cfg.roundSolar?`// Keep SDR unchanged. For HDR channels the two formats share the
+  // normal range up to the existing clamp. Drop 13 low mantissa bits,
+  // adding half a step minus one plus the retained low bit (ties to even).
+  let m=bitcast<vec3u>(c);
+  let rounded=(m+vec3u(4095u)+((m>>vec3u(13u))&vec3u(1u)))&vec3u(0xffffe000u);
+  c=select(c,bitcast<vec3f>(rounded),c>vec3f(1.));
+  `:''}/*solarround:end*/return vec4f(min(c,vec3f(62000.0)),z);
 }
 
 // Velocity uses the previous pose of this instance in the previous

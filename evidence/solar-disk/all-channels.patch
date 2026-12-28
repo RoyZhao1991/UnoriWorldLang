@@ -1,0 +1,14 @@
+--- a/runtime/cinema.js
++++ b/runtime/cinema.js
+@@ -1328,8 +1328,5 @@
+   }
+-  /*solarround:start*/${cfg.roundSolar?`// Keep SDR unchanged. For HDR channels the two formats share the
+-  // normal range up to the existing clamp. Drop 13 low mantissa bits,
+-  // adding half a step minus one plus the retained low bit (ties to even).
+-  let m=bitcast<vec3u>(c);
+-  let rounded=(m+vec3u(4095u)+((m>>vec3u(13u))&vec3u(1u)))&vec3u(0xffffe000u);
+-  c=select(c,bitcast<vec3f>(rounded),c>vec3f(1.));
++  /*solarround:start*/${cfg.roundSolar?`// Convert only at the existing RGBA16F store. An implicit write
++  // can truncate a bright caustic even when the solver is accurate.
++  c=quantizeToF16(min(c,vec3f(62000.0)));
+   `:''}/*solarround:end*/return vec4f(min(c,vec3f(62000.0)),z);

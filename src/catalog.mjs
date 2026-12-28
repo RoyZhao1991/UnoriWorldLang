@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {parse} from './parser.mjs';
 import {controls,mediumControls} from './surface.mjs';
 import {SCENE} from './scene.mjs';
+import {solarNodes} from './solar-disk.mjs';
 import {Diags} from './diag.mjs';
 
 const modules = {
@@ -81,6 +82,9 @@ const scatterUse='cinema {reflection:1.0,rayMaterials:true,rayMedia:true,reflect
 const sunPathsUse='cinema {reflection:"scene",reflectionLayers:2,rayMediumDepth:1,raySunPaths:9}';
 const roughSamplesUse='cinema {reflection:1.0,rayMaterials:true,rayMedia:true,reflectionLayers:2,reflectionBounces:2,rayRoughSamples:8}';
 const environmentUse='cinema {reflection:1.0,rayMaterials:true,rayEnvironment:true}';
+const sunFields={source_angle:{
+  help:`Full angular diameter in radians or deg. For reflected solar caustics, zero uses one direction. A positive angle samples ${solarNodes} directions, each with its own cinema.raySunPaths search budget. 太阳角直径可逐帧调整。主视图软阴影和水面高光仍按原有方式使用此角度。`
+}};
 const scenes={
   camera:['eye:vec3(0.0,0.0,2.0),look:vec3(0.0)','Camera pose and lens · 相机'],
   sun:['dir:vec3(0.0,1.0,0.0),color:vec3(0.0),ambient:0.0','Directional light. A direction is required even with zero intensity · 日光'],
@@ -97,9 +101,16 @@ export function catalog(search='') {
     return (query==='view'?Object.keys(SCENE):[name]).map(key=>{
       const [args,description]=scenes[key];
       return {id:'view.'+key,stage:'on view',description,use:key+'{'+args+'}',
-        example:'docs/LANGUAGE.md',fields:surfaceSchema(SCENE[key],{})};
+        example:'docs/LANGUAGE.md',fields:surfaceSchema(SCENE[key],key==='sun'?sunFields:{})};
     });
   }
+  if(['source_angle','source angle','sun.source_angle','solar disk','sun disk','angular diameter','太阳角直径','光源视直径','太阳圆盘','日盘','有限日盘'].includes(name))return [{
+    id:'view.sun.source_angle',stage:'on view',
+    description:`For refracted sunlight through smooth closed media with Medium.caustics, a finite solar disk can cost up to ${solarNodes} × raySunPaths connection attempts per reflected surface point. 镜中折射聚光对每个方向独立求根。零角度退回单方向。有限采样和浮点精度会影响焦散峰值，仍可能漏解。`,
+    use:'sun{dir:vec3(0.6,0.0,-0.8),color:vec3(0.45),ambient:0.0,source_angle:0.53deg}',
+    example:'acceptance/07/mirror-disk.wl',
+    fields:{source_angle:surfaceSchema(SCENE.sun,sunFields).source_angle}
+  }];
   if(['adaptive','universe.adaptive','自适应','自适应分辨率','固定分辨率'].includes(query))return [{
     id:'universe.adaptive',stage:'world',
     description:'Keep a world at its initial quality with adaptive:false. World budgets only adapt when enabled. For pixel comparisons also specify a fixed viewport and check the actual canvas size.',
@@ -156,7 +167,7 @@ export function catalog(search='') {
   }];
   if(['raysunpaths','cinema.raysunpaths','sun paths','solar caustics','refracted sunlight','caustics','焦散','日光焦散','折射焦散','镜中焦散','日光路径','日光路径预算'].includes(query))return [{
     id:'cinema.raySunPaths',stage:'compile time',
-    description:'Limit refracted sunlight connection attempts per lit surface point in a reflection. Requires rayMediumDepth in 1..8 and reflectionLayers in 2..16. 每个镜中受光点可尝试 1 到 16 次，含中心路径。省略时只尝试中心路径。光滑封闭介质须设置正的 Medium.caustics 才会聚光。有限搜索可能漏掉其他光路。',
+    description:'Limit refracted sunlight connection attempts per direction at each reflected surface point. Requires rayMediumDepth in 1..8 and reflectionLayers in 2..16. 每个日光方向可尝试 1 到 16 次，含中心路径。太阳角直径由 sun.source_angle 独立控制。省略时只尝试中心路径。光滑封闭介质须设置正的 Medium.caustics 才会聚光。有限搜索可能漏掉其他光路。',
     use:sunPathsUse,example:'acceptance/07/mirror-fold.wl',
     fields:{raySunPaths:{type:'i32',default:1,minimum:1,maximum:16,help:'Unitless integer literal. The center attempt counts toward the total. The budget alone produces no caustics. Set Medium.caustics above zero on a smooth, fully covered, closed medium two_sided with boundary:true and rough:0.0. Bounded search can miss valid paths.'}}
   }];

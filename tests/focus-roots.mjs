@@ -19,12 +19,12 @@ const record={source:digest(code),builds:{},frames:[]};
 const field=[148,78,172,102],regions=[field,singleCrop];
 for(const key of ['single','general','paired']){
   const text=key==='single'?code.replace('raySunPaths:9','raySunPaths:1'):code;
-  const general=key==='general',c=focus(text,{entry,general,lowering:general?{analytic:true}:undefined});
+  const general=key==='general',c=focus(text,{legacyStore:true,entry,general,lowering:general?{analytic:true}:undefined});
   const {features,budgets}=c.report.rayPlan;
   assert.ok(c.proof.ok&&features.solarDifferentials);
   assert.equal(features.pairedProbes,!general);
   assert.equal(budgets.raySunPaths,key==='single'?1:9);
-  pages[key]=webPage(c);
+  pages[key]=webPage(c,undefined,{uniformRayNodes:false});
   record.builds[key]=digest(pages[key]);
 }
 function sample(regions){
