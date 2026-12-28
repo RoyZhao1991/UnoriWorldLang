@@ -70,7 +70,14 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
     if(e.length)throw new Error('WGSL: '+e.map(x=>`${x.message} @ ${src.split('\n')[x.lineNum-1]?.slice(0,200)}`).join('\n'));
   }));
 
-  const patchJob = meta.patches && patchCache(dev,mod,meta,new Int32Array(mem.buffer,L.count.addr,L.count.words));
+  /*patchrays:start*/// Reserve the combined host footprint before any reflected grid is
+  // submitted. Reuse the resulting indexed pool for the whole device.
+  let reservedPool;
+  function reserveGeometry(patchBytes){
+    const state=new Int32Array(mem.buffer),counts=new Int32Array(mem.buffer,L.count.addr,L.count.words);
+    reservedPool=geometryPages(dev,meta,sections,counts,state,patchBytes);
+  }
+  /*patchrays:end*/const patchJob = meta.patches && patchCache(dev,mod,meta,new Int32Array(mem.buffer,L.count.addr,L.count.words)/*patchrays:start*/,reserveGeometry/*patchrays:end*/);
   // ---- buffers
   const G = GPUBufferUsage, buf = (size, usage) => dev.createBuffer({ size: Math.max(16, size), usage: usage | G.COPY_DST }), bytes = n => L[n].words * 4;
   // A 64^3 periodic lattice shared across all regions and octaves.
@@ -442,7 +449,7 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
   const qs = timing && dev.createQuerySet({ type: 'timestamp', count: 2 }), resolve = timing && dev.createBuffer({ size: 16, usage: G.QUERY_RESOLVE | G.COPY_SRC }), ring = timing ? Array.from({ length: 4 }, () => ({ b: dev.createBuffer({ size: 16, usage: G.COPY_DST | G.MAP_READ }), busy: false })) : [];
   const i32 = new Int32Array(mem.buffer), f32 = new Float32Array(mem.buffer), at = n => L[n].addr >> 2, LOD = meta.lodLevels, NB = Math.max(1, meta.batches.length), STEP = 3;
   const indexFormat = meta.indexFormat;
-  const pool = geometryPages(dev,meta,sections,i32.subarray(at('count'),at('count')+L.count.words),i32);
+  const pool = /*patchrays:start*/reservedPool??/*patchrays:end*/geometryPages(dev,meta,sections,i32.subarray(at('count'),at('count')+L.count.words),i32);
   // material, count/first slot, index count of everything that can be drawn, grouped by material
   // Thin, single-layer glazing follows opaque surfaces and sky. Keep
   // identical batch offsets for the indirect tables and the patch cache.
@@ -750,7 +757,7 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
           // Preserve dirty state across a rejected upload. The instance
           // spans already carry the candidate state, including its pose.
           rayDirty=true;
-          cinema.syncGeometry(instanceRays(meta,sections,f32,i32,n,skin/*residerays:start*/,pool.rayPages/*residerays:end*/));/*residerays:start*/
+          cinema.syncGeometry(instanceRays(meta,sections,f32,i32,n,skin/*residerays:start*/,pool.rayPages/*residerays:end*//*patchrays:start*/,patches?.raySources/*patchrays:end*/));/*residerays:start*/
           if(pool.rayPages)pool.rayPages.dirty=false;/*residerays:end*/
           rayDirty=false;rayUpdate=true;
         }
@@ -1041,14 +1048,14 @@ export function lightSlabs(bins, bits, values, offset, n) {
 // Physical pages for indexed geometry. CPU sections remain the backing
 // store. A frame pins the union of its camera, cascades and mirror views.
 // Formula patches have their own generated GPU pages in patchCache.
-export function geometryPages(dev,meta,sections,counts,state) {
+export function geometryPages(dev,meta,sections,counts,state/*patchrays:start*/,patchBytes=0/*patchrays:end*/) {
   const width=meta.indexFormat==='uint16'?2:4, stride=meta.batches.length*meta.lodLevels;
   // The three input sections were decoded before initialization. Check the
   // combined size before allocating lookup, packed vertices or local indices.
   // Typed views of existing sections share their backing stores.
   const backing=sections.vertices.byteLength+sections.indices.byteLength+(sections.parents?.byteLength??0);
   const localLength=sections.indices.byteLength/width+(width===2?1:0);
-  const hostBytes=backing+meta.vertices*(4+48)+localLength*width;
+  const hostBytes=backing+meta.vertices*(4+48)+localLength*width/*patchrays:start*/+patchBytes/*patchrays:end*/;
   const hostLimit=meta.universe?.geometryHostBytes??Infinity;
   if(hostBytes>hostLimit)throw RangeError('Indexed geometry requires '+hostBytes+' host bytes, geometryHostBytes limit '+hostLimit);
   // Preserve the original vertex order on the wire (better byte deltas).

@@ -115,7 +115,7 @@ fn alpha(f:Fragment)->f32{return inner(f)}`;
   rejected(source(layered,opaque.replace('Finish','Finish display')),/rayMaterials/);
 });
 
-test('07.03 displaced blend geometry can be shaded, while unsupported ray vertex inputs and proxies are diagnosed',()=>{
+test('07.03 displaced blends and parameterized sheets share supported secondary material inputs',()=>{
   const deform=sheet.replace('surface(f)', 'displace(v){return v.normal*0.1}\n surface(f)');
   const mesh='mesh Quad {quad(vert(vec3(0.0)),vert(vec3(1.0,0.0,0.0)),vert(vec3(1.0)),vert(vec3(0.0,1.0,0.0)));displaced(0.2,0.01)}';
   const code=source(layered,mesh+'\n'+deform,placement.replace('s.Panel','Quad'));
@@ -127,7 +127,9 @@ test('07.03 displaced blend geometry can be shaded, while unsupported ray vertex
   assert.deepEqual(meta.rayDeform.fields,[0]);
   assert.equal(meta.rayFields,undefined);
   const patch='patch Patch(u,v){return vec3(u,v,0.0)}';
-  rejected(source(layered,patch+'\n'+sheet,placement.replace('s.Panel','Patch')),/resident indexed/);
+  const formula=payload(compileScene(source(layered,patch+'\n'+sheet,placement.replace('s.Panel','Patch')))).meta;
+  assert.equal(formula.rayPatches.length,1);
+  assert.equal(formula.meshes[formula.rayPatches[0]].lods[0][1],6);
 });
 
 test('07.03 implicit one-bounce and explicit one-bounce shaders stay identical without layer traversal',()=>{

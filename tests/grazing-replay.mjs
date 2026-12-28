@@ -15,14 +15,14 @@ const widths=[1280,1920,3840];
 const target=join(ROOT,'evidence/grazing/replay.json');
 const history=read('previous').works;
 const block=32768;
-export async function frame(ticks,width){
+export async function frame(ticks,width,expectedLosses=0){
   for(let i=0;i<ticks;i++){
     if(wl.step(1))throw Error('failed step');
     if(i+1<ticks&&!wl.frame(0))throw Error('failed draw');
   }
   const rgba=await wl.pixels(0),c=wl.world.cinema,frames=c.stats.frames;
   let snapshot;
-  if(c.save().patch.taa!==0||wl.renderScale!==1||wl.lost||wl.trap)throw Error('invalid state');
+  if(c.save().patch.taa!==0||wl.renderScale!==1||wl.lost!==expectedLosses||wl.recovered!==expectedLosses||wl.trap)throw Error('invalid state');
   c.set({taa:.5});
   try{snapshot=c.snapshot();}finally{c.set({taa:0});}
   const {w,h,image:hdr}=(await snapshot).temporal;

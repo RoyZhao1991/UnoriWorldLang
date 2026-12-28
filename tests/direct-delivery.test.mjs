@@ -8,7 +8,7 @@ import {deliveryVariant} from './direct-delivery.mjs';
 const render=new URL('../runtime/render.js',import.meta.url);
 // Match the direct-output specialization used by webPage before applying
 // the frozen pitch experiment. Its hunk contexts stay exact.
-const direct=runtimeSection(readFileSync(render,'utf8'),'residerays',false);
+const direct=runtimeSection(runtimeSection(readFileSync(render,'utf8'),'residerays',false),'patchrays',false);
 const url=render.href+'?delivery=pitch';
 const hook=registerHooks({load(path,ctx,next){
   return path===url?{format:'module',source:deliveryVariant(direct,'pitch'),shortCircuit:true}:next(path,ctx);

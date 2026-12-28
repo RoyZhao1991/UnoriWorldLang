@@ -1,6 +1,6 @@
 // Secondary geometry follows authored placements, including culled objects.
 // Use source LOD 0, independent of camera detail and GPU buffer relocation.
-export function instanceRays(meta,sections,f32,i32,count,skin/*residerays:start*/,pages/*residerays:end*/){/*residerays:start*/
+export function instanceRays(meta,sections,f32,i32,count,skin/*residerays:start*/,pages/*residerays:end*//*patchrays:start*/,patchSources/*patchrays:end*/){/*residerays:start*/
   // Opted-in mesh regions use the level pinned by geometryPages. A
   // missing fine page has zeroed indices, never usable as triangles.
   if(meta.rayResidency&&!pages)throw Error('Missing secondary geometry residency');
@@ -22,7 +22,9 @@ export function instanceRays(meta,sections,f32,i32,count,skin/*residerays:start*
     if(total>cap)throw RangeError('Secondary geometry requires at least '+total+' triangles, cinema.rayTriangles limit '+cap);
     const useMaterial=f32[c+3]===2;
     const radiance=useMaterial?[0,0,0]:[f32[c],f32[c+1],f32[c+2]];
-    const corners=indices.subarray(first,first+n);
+    /*patchrays:start*/const patch=mesh.grids?patchSources?.get(batch.mesh):null;
+    if(mesh.grids&&!patch)throw Error('Missing secondary patch grid '+batch.mesh);
+    /*patchrays:end*/const corners=/*patchrays:start*/patch?.indices??/*patchrays:end*/indices.subarray(first,first+n);
     // Adjacent instances often share an indexed mesh. Recompute on
     // every traversal so replacing the LOD data cannot leave stale limits.
     if(mesh!==lastMesh){
@@ -46,7 +48,7 @@ export function instanceRays(meta,sections,f32,i32,count,skin/*residerays:start*
     const positions=new Float32Array(3*size);
     const a=f32[k+4],b=f32[k+5],d=f32[k+6],s=f32[k+7];
     const sx=f32[k+8],sy=f32[k+9],sz=f32[k+10],tx=f32[k],ty=f32[k+1],tz=f32[k+2];
-    const src=shape?.positions??points,stride=shape?3:8,offset=shape?0:8*mesh.base;
+    const src=shape?.positions??/*patchrays:start*/patch?.points??/*patchrays:end*/points,stride=shape?3:8,offset=shape?0:8*mesh.base;
     for(let j=0;j<size;j++){
       const p=offset+j*stride;
       const x=src[p]*sx,y=src[p+1]*sy,z=src[p+2]*sz;
@@ -61,7 +63,7 @@ export function instanceRays(meta,sections,f32,i32,count,skin/*residerays:start*
       object.material=batch.mat;/*volume:start*/
       if(meta.cinema.rayMediumDepth)object.volume=sx*sy*sz<0?-f32[c]:f32[c];/*volume:end*/
       object.tint=[f32[k+12],f32[k+13],f32[k+14],f32[k+15]];
-      object.attributes=secondaryAttributes(points,mesh.base,size,f32,k,shape?.normals/*volume:start*/,precise/*volume:end*/);
+      object.attributes=secondaryAttributes(/*patchrays:start*/patch?.points??/*patchrays:end*/points,mesh.base,size,f32,k,shape?.normals/*patchrays:start*/??patch?.normals/*patchrays:end*//*volume:start*/,precise/*volume:end*/);
     }
     objects.push(object);
   }
@@ -83,7 +85,12 @@ function octNormal(points,p,out,k/*volume:start*/,precise/*volume:end*/){
   /*volume:end*/const scale=32767/(Math.abs(nx)+Math.abs(ny)+Math.abs(nz)||1);
   const packedX=Math.round(nz>=0?nx*scale:(nx<0?-1:1)*(32767-Math.abs(ny)*scale));
   const packedY=Math.round(nz>=0?ny*scale:(ny<0?-1:1)*(32767-Math.abs(nx)*scale));
-  const ox=f(packedX/32767),oy=f(packedY/32767),z=f(f(1-Math.abs(ox))-Math.abs(oy));
+  const ox=f(packedX/32767),oy=f(packedY/32767)/*patchrays:start*/;
+  decodeOct(ox,oy,out,k);
+}
+
+export function decodeOct(ox,oy,out,k){
+  const f=Math.fround/*patchrays:end*/,z=f(f(1-Math.abs(ox))-Math.abs(oy));
   const fold=Math.min(0,z);
   const x=f(ox+(ox>=0?fold:-fold)),y=f(oy+(oy>=0?fold:-fold));
   const inv=1/Math.sqrt(x*x+y*y+z*z);

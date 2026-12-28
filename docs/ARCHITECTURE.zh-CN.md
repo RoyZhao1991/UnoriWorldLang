@@ -95,6 +95,6 @@ node tests/architecture-order-cost.mjs run "$BASE" ../inline-new inline
 node tests/architecture-order-cost.mjs run "$BASE" ../area-new auto
 ```
 
-[70 项复核](PROGRESS70.zh-CN.md)继续保留 07.03 与 10.05 的缺口。按需驻留网格、计算曲面、折射焦散、稳定 4K 帧时和第二台实体设备的对照仍待完成。
+[70 项复核](PROGRESS70.zh-CN.md)继续保留 07.03 与 10.05 的缺口。后续实现已覆盖[按需驻留网格](RESIDENT-RAYS.zh-CN.md)和[计算曲面](PATCH-RAYS.zh-CN.md)。折射焦散、稳定 4K 帧时和第二台实体设备的对照仍待完成。
 
 日常验证优先保存源程序、输入、硬件标识、摘要、误差反例与计时数据。本轮无需录像。后续确需录制时，待录制和验证全部结束、轻量证据落盘后，只清理该次登记的临时录像及分段、转码副本。保留源素材、交付件和仍在使用的文件。

@@ -290,12 +290,14 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
     pick.ray_colors=L.ray_colors;
     for(const b of first.batches)if(b.ray){
       for(let i=0;i<b.mesh.count;i++){
+        if(b.mesh.decl.patch&&!b.allPatches&&!b.patchIds?.has(i))continue;
         const id=b.mesh.id+i;
         for(const k of clusters.find(c=>c.mesh===id)?.regions??[id]){
           if(!table[k].lods[0][1]){
             diags.error('E0266',b.mesh.sp,'radiance needs at least one nondegenerate triangle');
             throw new CompileError(diags);
           }
+          if(table[k].grids&&!table[k].ray)(meta.rayPatches??=[]).push(k);
           table[k].ray=true;
         }
       }

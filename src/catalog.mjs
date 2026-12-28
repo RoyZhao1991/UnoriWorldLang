@@ -217,12 +217,12 @@ export function catalog(search='') {
   }];
   if(['raymaterials','cinema.raymaterials','离屏材质','间接反射'].includes(query))return [{
     id:'cinema.rayMaterials',stage:'world / view / surface',
-    description:'Evaluate WL surfaces on fixed or reside-managed indexed meshes at secondary hits, including textures, label_mask, skeletal animation and Surface.particle with signed phase. Particle shading uses mesh hits. See acceptance/07/mirror-particle.wl. For sky lighting see rayEnvironment. For extra mirror segments see reflectionBounces. Reflected blend surfaces need reflectionLayers. Reflected media also need rayMedia. Explicit radiance overrides the surface.',
+    description:'Evaluate WL surfaces on formula patches and fixed or reside-managed indexed meshes at secondary hits, including textures, label_mask, skeletal animation and Surface.particle with signed phase. Particle shading uses mesh hits. See acceptance/07/mirror-particle.wl. For sky lighting see rayEnvironment. For extra mirror segments see reflectionBounces. Reflected blend surfaces need reflectionLayers. Reflected media also need rayMedia. Explicit radiance overrides the surface.',
     use:'cinema {gi:1.0,reflection:1.0,rayMaterials:true,rayTriangles:128}',example:'acceptance/07/relay-indirect.wl',
     exports:[{signature:'cinema {rayMaterials:true}'},{signature:'draw stock.Panel with Matte at pose tint vec4(rgb,1.0)'}]
   }];
   if(['radiance','离屏几何','次级光线'].includes(query))return [{
-    id:'radiance',stage:'world / view',description:'Give an indexed mesh placement its linear RGB for off-camera rays. Use zero for an occluder.',
+    id:'radiance',stage:'world / view',description:'Give an indexed mesh or formula patch placement its linear RGB for off-camera rays. Use zero for an occluder.',
     use:'draw stock.Block with stock.Lamp at pose tint vec4(c,1.0) radiance c',example:'acceptance/07/mesh-reflection.wl',
     exports:[{signature:'cinema {reflection:1.0,rayTriangles:8192}'},{signature:'place or draw ... [tint vec4] radiance vec3'}]
   }];

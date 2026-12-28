@@ -530,13 +530,19 @@ export function check(entry, readFile, diags, overrides = {}) {
           const draws=cur.draws??=new Map();
           const autoRay=!s.radiance&&options.cinema?.rayMaterials?s.sp:null;
           draws.set(s.batch,draws.get(s.batch)??autoRay);
+          // Track possible formula variants at the same reachable draw
+          // sites as the material. A dynamic subscript needs its full family.
+          if(mesh.decl.patch&&(autoRay||s.radiance)){
+            const id=idx?ceval(idx):0;
+            (cur.patchRays??=[]).push({batch:s.batch,id});
+          }
         }
         if(s.radiance){
           expect(ex(s.radiance),T.vec3);
           if(!options.cinema||options.cinema.rayTriangles===0)
             err('E0266',s.sp,'radiance needs cinema with nonzero rayTriangles capacity');
-          if(mesh?.decl.patch||mat?.fns.displace)
-            err('E0266',s.sp,'radiance needs an indexed mesh without displacement');
+          if(mat?.fns.displace)
+            err('E0266',s.sp,'radiance needs geometry without displacement');
           if(s.batch)s.batch.ray=true;
           options.rayGeometry=true;
         }
@@ -586,6 +592,10 @@ export function check(entry, readFile, diags, overrides = {}) {
         b.reachable=true;
         if(autoRay)b.autoRay??=autoRay;
         if(ctx==='view')b.dynamic=true;
+      }
+      if(ctx==='view'||ctx==='world')for(const {batch,id} of f.patchRays??[]){
+        if(Number.isInteger(id)&&id>=0&&id<batch.mesh.count)(batch.patchIds??=new Set()).add(id);
+        else batch.allPatches=true;
       }
       // Ordinary functions have no implicit parent. A mount in such a
       // helper would silently put the child in global coordinates.
@@ -892,8 +902,6 @@ export function check(entry, readFile, diags, overrides = {}) {
   for (const [f, c] of entries) checkContext(f, c);
   for(const b of batches.values())if(b.reachable&&b.autoRay){
     if(b.mat.decl.medium)reflectedMedium??=b.mat;
-    if(b.mesh.decl.patch)
-      err('E0266',b.autoRay,'cinema.rayMaterials needs a resident indexed mesh level. Use mesh for reflected geometry');
     options.rayGeometry=b.ray=true;
   }
   if(scene)options.cinema=worldOptions(scene,diags,reflectedMedium);

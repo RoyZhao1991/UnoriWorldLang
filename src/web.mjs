@@ -53,7 +53,7 @@ export function webPage({ wasm, meta, streaming, notices, report, release = fals
     scripts[scripts.length-1]=scripts.at(-1).replace("import {instanceRays} from './ray-geometry.js';",()=>meta.layout.ray_colors?runtime('ray-geometry.js'):'');
     const line = "import { patchCache } from './patches.js';";
     if (!scripts.at(-1).includes(line)) throw new Error('Missing patch runtime import');
-    scripts[scripts.length-1] = scripts.at(-1).replace(line, () => runtime('patches.js'));
+    scripts[scripts.length-1] = scripts.at(-1).replace(line, () => runtime('patches.js').replace("import {decodeOct} from './ray-geometry.js';",''));
     scripts[scripts.length-1]=scripts.at(-1).replace("import {poseBank} from './rig.js';",()=>meta.rigs?runtime('rig.js'):'');
     const imp="import {textureBank} from './textures.js';";
     if(!scripts.at(-1).includes(imp))throw Error('Missing texture module');
@@ -110,7 +110,7 @@ programBytes.catch(()=>{});`;
   const seam=watertightRays&&meta.layout.ray_colors&&!meta.cinema?.reflectionLayers&&!(meta.cinema?.reflectionBounces>1);
   const moving=deformRefit&&meta.layout.ray_colors&&meta.rayDeform&&(meta.cinema.rayTriangles??8192)>=128;
   const pageplans=reuseRayPages&&meta.rayResidency&&!meta.rigs&&!meta.rayDeform;
-  for(const [tag,keep] of Object.entries({area,forkarea,moving,pageplans,residerays:meta.rayResidency,deeprays:meta.rayDeep,hitcache:meta.cinema?.rayHitCache,rough,reuse:rough,origin:meta.cinema?.rayOriginSolids,seam,
+  for(const [tag,keep] of Object.entries({area,forkarea,moving,pageplans,patchrays:meta.rayPatches,residerays:meta.rayResidency,deeprays:meta.rayDeep,hitcache:meta.cinema?.rayHitCache,rough,reuse:rough,origin:meta.cinema?.rayOriginSolids,seam,
     projection:slabs,cloudgaps:meta.cinema?.rayCloudGaps,cloudrays:meta.cinema?.rayCloud,cellviews,cellmotion,vertexcells,raylabels:meta.rayImages?.labels,lightwords:meta.rayLightWords,raydust:meta.rayParticle,raycells:meta.rayCells,rayfields:meta.rayFields||meta.rayDeform?.fields,gridmotion,fieldstats:meta.fields&&meta.universe})){
     code=runtimeSection(code,tag,keep);
   }
