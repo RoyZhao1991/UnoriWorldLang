@@ -439,7 +439,7 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     /*leafgroups:start*/// A flat scan is bounded by the original tree's 4 KiB footprint.
     // Keep binary topology for every consumer that retains node indices,
     // refits bounds, projects slabs or enumerates potential beam blockers.
-    const groupLeaves=meta.rayLeafGroups&&rows.byteLength<=4096&&meta.layout.ray_colors&&
+    const groupLeaves=meta.rayLeafGroups&&/*foldbounds:start*/(meta.rayForkArea||/*foldbounds:end*/rows.byteLength<=4096/*foldbounds:start*/)/*foldbounds:end*/&&meta.layout.ray_colors&&
       cfg.reflectionLayers&&cfg.rayMediumDepth&&meta.rayMedia&&!order&&!deform&&
       !meta.rayResidency&&!cfg.rayHitCache&&!cfg.rayRoughSamples&&!cfg.rayOriginSolids&&
       !cfg.rayScatterSteps&&!cfg.rayCloud;
@@ -478,7 +478,7 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
       if(axis>=0){dim=axis;set.sort(compare);}
       return mid;
     }
-/*area:end*/    function flatten(set,depth=0){
+/*area:end*/    function flatten(set,depth=0/*foldbounds:start*/,parentLo,parentHi/*foldbounds:end*/){
       const pos=16*used++;
       if(set.length===1){
         const {a,b,c,radiance,detail,rank}=set[0];
@@ -551,10 +551,14 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
       // ray and a nonincreasing distance limit, rejecting that parent
       // implies rejection at each retained box, including parallel axes.
       // Keep DFS order, authored ranks and every leaf's last bound.
-      const fold=groupLeaves&&mid>1&&set.length-mid>1;
+      const fold=groupLeaves&&mid>1&&set.length-mid>1/*foldbounds:start*/&&
+        // On a larger area tree remove only the root (both children
+        // have boxes) and repeated tests of the exact same bounds.
+        (rows.byteLength<=4096||costs&&(!depth||
+          lo.every((x,i)=>x===parentLo[i]&&hi[i]===parentHi[i])))/*foldbounds:end*/;
       if(fold)used--;
-      /*leafgroups:end*/const left=flatten(set.slice(0,mid),depth+1);
-      const right=flatten(set.slice(mid),depth+1);
+      /*leafgroups:end*/const left=flatten(set.slice(0,mid),depth+1/*foldbounds:start*/,lo,hi/*foldbounds:end*/);
+      const right=flatten(set.slice(mid),depth+1/*foldbounds:start*/,lo,hi/*foldbounds:end*/);
       /*leafgroups:start*/if(fold)return;
       /*leafgroups:end*/rows.set([...lo,used,...hi,0],pos);
       if(left||right){

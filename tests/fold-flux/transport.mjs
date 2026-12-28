@@ -4,12 +4,14 @@ import assert from 'node:assert/strict';
 import {mkdirSync,existsSync,readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {ROOT} from '../util.mjs';
+import {replayFoldArchive} from '../guided-history.mjs';
 import {frame} from '../grazing-replay.mjs';
 import {openPages,digest} from '../scatter-beam.mjs';
 import {samples,reference} from '../fold-flux-reference.mjs';
 import {build} from './build.mjs';
 
 const [mode='--audit',dir=join(ROOT,'evidence/fold-flux'),...rest]=process.argv.slice(2);
+replayFoldArchive(import.meta.url,mode,dir);
 assert.ok(['--run','--audit'].includes(mode)&&!rest.length,'transport.mjs --run DIR | --audit [DIR]');
 const file=join(dir,'transport.json'),budgets=[9,16],versions=['ring','guided','general'];
 const points=samples();

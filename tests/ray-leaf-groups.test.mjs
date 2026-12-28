@@ -109,8 +109,11 @@ for(const area of [false,true])test('07.03 small subtree folding preserves candi
     const positions=Float32Array.from({length:9*n},()=>rand()*12-6);
     const meshes=n?[{positions,indices:Uint16Array.from({length:3*n},(_,k)=>k),radiance:[0,1,2]}]:[];
     const before=a.upload(meshes),after=b.upload(meshes);
-    if(n>32||n<4)assert.deepEqual(before,after);
-    else compare(before,after);
+    if(n<4||n>=128||(!area&&n>32))assert.deepEqual(before,after);
+    else{
+      compare(before,after);
+      assert.ok(after.rows.length<=before.rows.length);
+    }
   }
   assert.equal(b.stats.rayReuses,1);
   assert.ok(b.stats.rayCacheBytes>0);
@@ -119,6 +122,17 @@ for(const area of [false,true])test('07.03 small subtree folding preserves candi
   assert.equal(b.cine.geometryReady,false);
   assert.equal(b.stats.rayCacheBytes,0);
   assert.deepEqual(b.upload(list),small);
+});
+
+test('07.03 repeated large boxes retain triangle ranks, boundaries and distance cuts',async t=>{
+  const a=await renderer(t,false,true),b=await renderer(t,true,true);
+  const positions=Float32Array.of(-1,-1,0, 1,-1,0, 0,1,0);
+  for(const n of [33,40,65,127]){
+    const list=[{positions,indices:Uint16Array.from({length:3*n},(_,k)=>k%3),radiance:[0,1,2]}];
+    const full=a.upload(list),folded=b.upload(list);
+    compare(full,folded);
+    assert.ok(folded.rows.length<full.rows.length);
+  }
 });
 
 test('07.03 node consumers retain their original buffers even when grouping is requested',async t=>{

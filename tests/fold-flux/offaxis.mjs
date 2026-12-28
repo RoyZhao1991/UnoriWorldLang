@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {ROOT,overlay} from '../util.mjs';
+import {replayFoldArchive} from '../guided-history.mjs';
 import {compile} from '../../src/compile.mjs';
 import {validate} from '../../verify/index.mjs';
 import {instantiate} from '../../wl.mjs';
@@ -15,6 +16,7 @@ import {press} from '../resident-rays.mjs';
 import {displayed} from '../ray-linear.mjs';
 
 const [mode='--audit',dir=join(ROOT,'evidence/fold-flux'),...rest]=process.argv.slice(2);
+replayFoldArchive(import.meta.url,mode,dir);
 assert.ok(['--run','--audit','--check'].includes(mode)&&!rest.length,'offaxis.mjs --run DIR | --audit [DIR] | --check');
 const file=join(dir,'offaxis.json'),width=320,height=180,x=160,y=89;
 const steps=[

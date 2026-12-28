@@ -4,10 +4,12 @@ import {join} from 'node:path';
 import {readFileSync,writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {ROOT} from '../util.mjs';
+import {replayFoldArchive} from '../guided-history.mjs';
 import {pairedTiming} from '../paired-timing.mjs';
 import {build} from './build.mjs';
 
 const [mode='--audit',dir=join(ROOT,'evidence/fold-flux'),...which]=process.argv.slice(2);
+replayFoldArchive(import.meta.url,mode,dir);
 const jobs=['triptych-ring-9','triptych-general-9','sweep-ring-9','fold-ring-9','triptych-ring-16',
   'triptych-median-9','triptych-median-16','sweep-median-9','fold-median-9'];
 assert.ok(mode==='--run'||mode==='--audit');

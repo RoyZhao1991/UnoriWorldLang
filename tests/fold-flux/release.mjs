@@ -9,6 +9,7 @@ import {webPage} from '../../src/web.mjs';
 import {png} from '../../src/image.mjs';
 import {validate} from '../../verify/index.mjs';
 import {ROOT,overlay} from '../util.mjs';
+import {replayFoldArchive} from '../guided-history.mjs';
 import {launch,stats} from '../browser.mjs';
 import {digest} from '../scatter-beam.mjs';
 import {displayed} from '../ray-linear.mjs';
@@ -16,6 +17,7 @@ import {reference} from '../fold-flux-reference.mjs';
 import {probe,radii,rotations} from './reference.mjs';
 
 const [mode='--audit',folder=join(ROOT,'evidence/fold-flux'),...rest]=process.argv.slice(2);
+replayFoldArchive(import.meta.url,mode,folder);
 assert.ok(['--run','--audit','--build'].includes(mode)&&!rest.length,'release.mjs --build DIR | --run DIR | --audit [DIR]');
 const dir=resolve(folder),file=join(dir,'release.json'),width=320,height=180;
 const sources={

@@ -37,7 +37,7 @@ export function runtimeSection(code,tag,keep){
     code.replace(new RegExp(mark+'start'+end+'[\\s\\S]*?'+mark+'end'+end,'g'),'');
 }
 
-export function webPage({ wasm, meta, streaming, notices, report, release = false }, store, { minify, specializeRays = true, projectRays = true, watertightRays = true, deformRefit = true, reuseRayPages = true, explicitCoverage = false, uniformRayNodes = true, fixedSolarFrame = true } = {}) {
+export function webPage({ wasm, meta, streaming, notices, report, release = false }, store, { minify, specializeRays = true, projectRays = true, watertightRays = true, deformRefit = true, reuseRayPages = true, explicitCoverage = false, uniformRayNodes = true, fixedSolarFrame = true, foldBounds = true } = {}) {
   const pages=streaming?.();
   const manifest=[], blocks=[];
   if(pages) {
@@ -135,6 +135,7 @@ programBytes.catch(()=>{});`;
   code=meta.cinema?.rayMediumDepth?code.replace(/\/\*volume:(?:start|end)\*\//g,''):
     code.replace(/\/\*volume:start\*\/[\s\S]*?\/\*volume:end\*\//g,'');
   const forkarea=meta.rayForkArea;
+  code=runtimeSection(code,'foldbounds',foldBounds&&meta.rayLeafGroups&&forkarea);
   const area=meta.cinema?.rayMediumDepth||forkarea;
   const slabs=projectRays&&meta.cinema?.rayRoughSamples&&meta.cinema.rayMediumDepth&&meta.cinema.reflectionLayers&&!meta.rayDeform;
   const vertexcells=meta.rayDeform?.cells,cellmotion=meta.motion?.cells,cellviews=meta.rayCells||cellmotion;

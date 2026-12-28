@@ -6,10 +6,12 @@ import {createHash} from 'node:crypto';
 import {readFileSync,realpathSync} from 'node:fs';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {restoreGuidedInputs} from './guided-history.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 export function restoreOpticalInputs(tmp){
   assert.notEqual(realpathSync(tmp),realpathSync(root));
+  restoreGuidedInputs(tmp);
   const input=readFileSync(join(root,'evidence/fold-flux/previous.patch'));
   execFileSync('git',['apply','--no-index','-'],{cwd:tmp,input});
   // Check whole files, including unchanged lines outside the diff hunks.

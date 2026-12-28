@@ -21,6 +21,8 @@ function plan(name,replace=[],options={}){
   const page=c.meta.rayShader;
   for(const symbol of ['fn solarGuess(','fn solarResidual(','struct SolarSearch'])
     assert.equal(page.includes(symbol),guided,symbol);
+  for(const symbol of ['fn solarPlane(','fn solarReciprocal(','if(glide)','var verify=true;'])
+    assert.equal(page.includes(symbol),guided&&process.env.WL_TEST_CONTINUATION==='1',symbol);
   return {features,guided,budgets,area:c.report.rayPlan.areaPartition};
 }
 const lens='refraction/caustic';

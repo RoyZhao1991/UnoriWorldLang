@@ -7,24 +7,27 @@ import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {tmpdir} from 'node:os';
 import {ROOT} from '../util.mjs';
-import {focus} from '../focus.mjs';
-import {webPage} from '../../src/web.mjs';
-import {build} from '../fold-flux/build.mjs';
+import {copyGuidedTree} from '../guided-history.mjs';
 import {digest} from '../scatter-beam.mjs';
 
 export const archive=join(ROOT,'evidence/edge-optics');
 export async function stage(visit){
-  const temp=mkdtempSync(join(tmpdir(),'wl-edge-'));
+  const dir=mkdtempSync(join(tmpdir(),'wl-edge-'));
+  const original=join(dir,'original'),temp=join(dir,'trial');
   try{
-    for(const path of ['src','runtime','verify','lib','wl.mjs','tests','package.json','LICENSE',
-      'LICENSE-EXCEPTION','NOTICE','TRADEMARKS.md','acceptance/07','evidence/architecture'])
-      cpSync(join(ROOT,path),join(temp,path),{recursive:true});
+    copyGuidedTree(original);
+    cpSync(original,temp,{recursive:true});
+    const ribbon='examples/ribbon/main.wl';
+    cpSync(join(ROOT,ribbon),join(original,ribbon));
     const patch=readFileSync(join(archive,'solver.patch'));
     execFileSync('git',['apply','--no-index','-'],{cwd:temp,input:patch});
+    const {focus}=await import(pathToFileURL(join(original,'tests/focus.mjs')));
+    const {webPage}=await import(pathToFileURL(join(original,'src/web.mjs')));
+    const {build}=await import(pathToFileURL(join(original,'tests/fold-flux/build.mjs')));
     const trial=await import(pathToFileURL(join(temp,'tests/fold-flux/build.mjs')));
     function edition(id,release=false){
       if(id==='ribbon'){
-        const entry=join(ROOT,'examples/ribbon/main.wl'),source=readFileSync(entry,'utf8');
+        const entry=join(original,ribbon),source=readFileSync(entry,'utf8');
         const start=performance.now(),c=focus(source,{entry,release}),compileMs=performance.now()-start;
         assert.deepEqual(c.diags.json(),[]);
         assert.ok(c.proof.ok&&c.report.rayPlan.features.solarSearch==='guided'&&!c.meta.universe.adaptive);
@@ -36,5 +39,5 @@ export async function stage(visit){
       return (id==='original'?build:trial.build)('triptych',9,id==='general'?'general':'guided',release);
     }
     return await visit(edition,digest(patch),temp);
-  }finally{rmSync(temp,{recursive:true,force:true});}
+  }finally{rmSync(dir,{recursive:true,force:true});}
 }

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {ROOT} from '../util.mjs';
+import {replayFoldArchive} from '../guided-history.mjs';
 import {openPages,digest} from '../scatter-beam.mjs';
 import {frame} from '../grazing-replay.mjs';
 import {press} from '../resident-rays.mjs';
@@ -11,6 +12,7 @@ import {build} from './build.mjs';
 import {pixel,probe,radii,rotations} from './reference.mjs';
 
 const [mode='--audit',dir=join(ROOT,'evidence/fold-flux'),...rest]=process.argv.slice(2);
+replayFoldArchive(import.meta.url,mode,dir);
 assert.ok(['--run','--audit'].includes(mode)&&!rest.length,'sweep.mjs --run DIR | --audit [DIR]');
 const file=join(dir,'lens.json'),width=320,height=180;
 const versions=['guided','general','ring'],budgets=[9,16];

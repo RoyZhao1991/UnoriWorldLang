@@ -3,11 +3,12 @@
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {cpSync,mkdirSync,mkdtempSync,readFileSync,rmSync} from 'node:fs';
+import {mkdirSync,mkdtempSync,readFileSync,rmSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {check} from './check.mjs';
+import {copyGuidedTree} from '../guided-history.mjs';
 
 const [mode='--audit',folder,...extra]=process.argv.slice(2);
 assert.ok(['--audit','--run'].includes(mode)&&!extra.length&&(mode!=='--run'||folder),
@@ -30,9 +31,7 @@ if(target===archive){
 if(mode==='--run')mkdirSync(target);
 const tmp=mkdtempSync(join(tmpdir(),'wl-projected-disk-'));
 try{
-  for(const name of ['src','lib','runtime','tests','verify','acceptance/07','wl.mjs','package.json',
-    'LICENSE','LICENSE-EXCEPTION','NOTICE','TRADEMARKS.md','evidence/architecture'])
-    cpSync(join(root,name),join(tmp,name),{recursive:true});
+  copyGuidedTree(tmp);
   execFileSync('git',['apply','--no-index','-'],{cwd:tmp,input:patch});
   for(const suite of ['quality','holdout']){
     // Recompile the four programs and check source, page and Wasm digests,

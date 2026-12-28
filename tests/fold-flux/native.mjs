@@ -6,6 +6,7 @@ import {join} from 'node:path';
 import {openPages,digest} from '../scatter-beam.mjs';
 import {frame} from '../grazing-replay.mjs';
 import {ROOT} from '../util.mjs';
+import {replayFoldArchive} from '../guided-history.mjs';
 import {build} from './build.mjs';
 
 async function timings(w){
@@ -28,6 +29,7 @@ async function timings(w){
   return {rows,host:wl.world.metrics().geometryHostBytes,first:wl.firstFrameMs,ua:navigator.userAgent};
 }
 const [mode='--audit',dir=join(ROOT,'evidence/fold-flux'),...widths]=process.argv.slice(2);
+replayFoldArchive(import.meta.url,mode,dir);
 assert.ok(mode==='--run'||mode==='--audit');
 const pages={},info={},compileMs={};
 for(const id of ['median','guided']){
