@@ -1,0 +1,373 @@
+diff --git a/runtime/cinema.js b/runtime/cinema.js
+index 525230a2c9499d40180ca9a56bcead588925de28..7dd200bab3b431c815aba76694031a6cf3f8ca5e 100644
+--- a/runtime/cinema.js
++++ b/runtime/cinema.js
+@@ -172,6 +172,20 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
+   const post=dev.createShaderModule({code:'const packedRays='+rays+';\n'+cinemaShader(meta.rayShader,meta.rayGradients,varying,cfg,meta.rayMedia,meta.rayDeferred/*raydust:start*/,meta.rayParticle/*raydust:end*//*seam:start*/,endpoints/*seam:end*/)});
+   const e=(await post.getCompilationInfo()).messages.filter(w=>w.type==='error');
+   if(e.length)throw Error('cinema WGSL: '+e.map(w=>w.lineNum+' '+w.message).join('\n'));
++  const charts=meta.rayProjection;
++  const planeData=charts&&uniform(32+16*48);
++  let planePass,planeGroup,planeIndices,planeCount=0,planeIndexCount=0,planePipeline;
++  if(charts){
++    const vertex=GPUShaderStage.VERTEX;
++    const layout=dev.createBindGroupLayout({entries:[0,17,26].map(binding=>({binding,visibility:vertex,buffer:{}}))});
++    planeGroup=dev.createBindGroup({layout,entries:[
++      {binding:0,resource:binding(B.frame)},{binding:17,resource:binding(B.uniforms)},{binding:26,resource:binding(planeData)}]});
++    ready.push(dev.createRenderPipelineAsync({
++      layout:dev.createPipelineLayout({bindGroupLayouts:[layout]}),
++      vertex:{module:post,entryPoint:'chartVertex'},
++      fragment:{module:post,entryPoint:'chartPixel',targets:[{format:'rgba32float'},{format:'r8unorm',blend:add}]}
++    }).then(p=>{planePipeline=p;}));
++  }
+   const schedule=['sources','bounce','transport','temporal','lens'];
+   if(meta.rayShader)schedule.push('relay');
+   // Identical layouts for all full-screen passes. Distinct read and write
+@@ -188,7 +202,8 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
+     ...(meta.rayShader?[{buffer:{type:'read-only-storage'}},{buffer:{}}]:[]),
+     ...(/*deeprays:start*/environment?.length===1?[{texture:{}}]:/*deeprays:end*/environment?[{texture:{}},{sampler:{}},{texture:{}},
+       ...environment.slice(3).map(()=>({texture:{viewDimension:'3d'}}))]:[])
+-  ].map((r,binding)=>({...r,binding,visibility:frag}))/*rayfields:start*/
++  ].map((r,binding)=>({...r,binding,visibility:frag}))
++    .concat(charts?[{binding:26,visibility:frag,buffer:{}},{binding:27,visibility:frag,texture:{sampleType:'unfilterable-float'}},{binding:28,visibility:frag,texture:{}}]:[])/*rayfields:start*/
+     .concat(meta.rayFields?[{binding:23,buffer:{type:'read-only-storage'},visibility:frag}]:[])/*rayfields:end*//*cloudrays:start*/
+     .concat(tree?[{binding:24,buffer:{type:'read-only-storage'},visibility:frag}]:[])/*cloudrays:end*/});
+   // The material group shares the texture bank's views and samplers
+@@ -398,7 +413,62 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
+     if(meta.layout.ray_colors)throw Error('WL radiance owns secondary geometry');
+     syncGeometry(list);
+   }
++  function syncPlanes(list){
++    const data=new Float32Array(200),solids=new Map(charts);
++    planeCount=0;
++    let receiver=false,valid=true,nx=1,ny=1;
++    for(const m of list){
++      if(m.material==null)continue;
++      const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
++      for(const i of m.indices)for(let j=0;j<3;j++){
++        const v=m.positions[i*3+j];lo[j]=Math.min(lo[j],v);hi[j]=Math.max(hi[j],v);
++      }
++      if(!solids.has(m.material)){
++        if(receiver||lo[2]!==hi[2]||hi[0]<=lo[0]||hi[1]<=lo[1]){valid=false;break;}
++        receiver=true;
++        data.set([lo[0],lo[1],1/(hi[0]-lo[0]),1/(hi[1]-lo[1])]);
++        data[6]=lo[2];
++        continue;
++      }
++      if(planeCount>=16||lo.some((v,j)=>v>=hi[j])){valid=false;break;}
++      const corners=new Set();
++      for(const i of m.indices){
++        let bits=0;
++        for(let j=0;j<3;j++){
++          const x=m.positions[3*i+j];
++          if(x===hi[j])bits|=1<<j;
++          else if(x!==lo[j])valid=false;
++        }
++        corners.add(bits);
++      }
++      if(corners.size!==8||m.indices.length!==36)valid=false;
++      nx=Math.max(nx,Math.ceil((hi[0]-lo[0])/.008));
++      ny=Math.max(ny,Math.ceil((hi[1]-lo[1])/.008));
++      data.set([lo[0],lo[1],hi[0],hi[1],lo[2],hi[2],m.material,solids.get(m.material),...m.tint],8+12*planeCount++);
++    }
++    for(let i=0;i<planeCount;i++)if(data[8+12*i+5]>=data[6])valid=false;
++    if(!receiver||!valid||nx*ny>1048576)planeCount=0;
++    data.set([nx,ny],4);data[7]=planeCount;
++    dev.queue.writeBuffer(planeData,0,data);
++    if(planeCount&&(!planeIndices||nx!==stats.projectionX||ny!==stats.projectionY)){
++      planeIndices?.destroy();
++      const a=new Uint32Array(nx*ny*6);
++      let k=0;
++      for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){
++        const i=y*(nx+1)+x;
++        a[k++]=i;a[k++]=i+1;a[k++]=i+nx+1;
++        a[k++]=i+nx+1;a[k++]=i+1;a[k++]=i+nx+2;
++      }
++      planeIndices=dev.createBuffer({size:a.byteLength,usage:G.INDEX|G.COPY_DST});
++      dev.queue.writeBuffer(planeIndices,0,a);
++      planeIndexCount=a.length;
++      stats.projectionX=nx;stats.projectionY=ny;
++      stats.projectionBytes=800+a.byteLength;
++    }
++    stats.projectionSheets=planeCount;
++  }
+   function syncGeometry(list){
++    if(charts)syncPlanes(list);
+     if(!Array.isArray(list))throw TypeError('Expected an array of ray meshes');
+     if(cached?.update(list)){
+       stats.rayReuses++;
+@@ -585,7 +655,7 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
+     reset();
+     const grid=lightClusters(w,h),tiles=storage(grid.indices.byteLength);
+     all.push(tiles);
+-    stats.bytes=tiles.size/*cloudrays:start*/+(tree?tree.bytes:0)/*cloudrays:end*/+prior.size+priorObjects.size+params.size+lamps.size+geometryBuffer.size+(attributesBuffer?.size??0)+(deform?.bytes??0);
++    stats.bytes=(stats.projectionBytes??0)+tiles.size/*cloudrays:start*/+(tree?tree.bytes:0)/*cloudrays:end*/+prior.size+priorObjects.size+params.size+lamps.size+geometryBuffer.size+(attributesBuffer?.size??0)+(deform?.bytes??0);
+     stats.targetBytes=0;/*reuse:start*/
+     stats.reusedTargetBytes=0;/*reuse:end*/
+     function make(format=hdr,ms=1,retain=null){
+@@ -610,6 +680,11 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
+         loadOp:'clear',clearValue:[0,0,0,0],storeOp:'discard'}));
+       return {resolved,pass:{colorAttachments,depthStencilAttachment:{view:depth.createView(),depthReadOnly:true}}};
+     }
++    const atlas=charts&&make('rgba32float'),count=charts&&make('r8unorm');
++    if(charts){
++      planePass={colorAttachments:[atlas,count].map(view=>({view,loadOp:'clear',storeOp:'store',clearValue:[0,0,0,0]}))};
++      stats.targetBytes+=w*h*9;
++    }
+     const geometry=hasSolid&&aux([hdr,hdr,'rgba8unorm']);
+     const transparent=hasOIT&&aux([hdr,'r16float']);
+     const [velocity,normal,base]=geometry?geometry.resolved:[black,black,black];
+@@ -624,7 +699,8 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
+       if(environment)resources.push(...environment);
+       /*raycells:start*/const readCells=rayStage(name);
+       /*raycells:end*//*hitcache:start*/let descriptor;
+-      /*hitcache:end*/const group=dev.createBindGroup(/*hitcache:start*/descriptor=/*hitcache:end*/{layout/*raycells:start*/:readCells?rayLayout:layout/*raycells:end*/,entries:resources.map((resource,binding)=>({resource,binding}))/*raycells:start*/
++      /*hitcache:end*/const group=dev.createBindGroup(/*hitcache:start*/descriptor=/*hitcache:end*/{layout/*raycells:start*/:readCells?rayLayout:layout/*raycells:end*/,entries:resources.map((resource,binding)=>({resource,binding}))
++        .concat(charts?[{binding:26,resource:binding(planeData)},{binding:27,resource:atlas},{binding:28,resource:count}]:[])/*raycells:start*/
+         .filter(e=>!readCells||e.binding!==12)/*raycells:end*//*rayfields:start*/
+         .concat(meta.rayFields?[{binding:23,resource:binding(B.fields)}]:[])/*rayfields:end*//*cloudrays:start*/
+         .concat(tree?[{binding:24,resource:binding(cloudBuffer)}]:[])/*cloudrays:end*/});
+@@ -712,6 +788,13 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
+     /*profile:start*/if(screen.single){run(screen.single);}else{
+     /*profile:end*/if(geometry)bind(begin(geometry.pass),poses);
+     if(transparent)bind(begin(transparent.pass),null);
++    if(charts&&planeCount){
++      const p=begin(planePass);
++      p.setPipeline(planePipeline);p.setBindGroup(0,planeGroup);
++      p.setIndexBuffer(planeIndices,'uint32');
++      p.drawIndexed(planeIndexCount,planeCount);p.end();
++      stats.projections=(stats.projections??0)+1;
++    }
+     run(source);
+     /*cloudrays:start*/if(tree){
+       if(cfg.gi>0){run(first);run(second);}
+diff --git a/runtime/render.js b/runtime/render.js
+index 0cbb76f5dc3909197122d5f05df456c2799fc574..510fce2cf2cddaae453e0fd5003ad25a9a0ff56a 100644
+--- a/runtime/render.js
++++ b/runtime/render.js
+@@ -697,7 +697,7 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
+     /*fieldstats:end*/get targetBytes() {
+       let total=0;
+       for(const a of T?.all??[])if(a.format){
+-        const unit=a.format==='rgba16float'?8:a.format==='r16float'?2:4;
++        const unit=a.format==='rgba32float'?16:a.format==='r8unorm'?1:a.format==='rgba16float'?8:a.format==='r16float'?2:4;
+         for(let j=0;j<a.mipLevelCount;j++)
+           total+=Math.max(1,a.width>>j)*Math.max(1,a.height>>j)*a.depthOrArrayLayers*a.sampleCount*unit;
+       }
+diff --git a/src/compile.mjs b/src/compile.mjs
+index f396bb52357b06d334e6157d1b51a2ce0a8c8e21..8b76e410e33ac46d3b8d42efa193c2425480add4 100644
+--- a/src/compile.mjs
++++ b/src/compile.mjs
+@@ -353,6 +353,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
+       meta.rayDeform=release?{...d,code:releaseShader(d.code)}:d;
+     }
+     if(wgsl.rayImages)meta.rayImages=wgsl.rayImages;
++    if(wgsl.rayProjection)meta.rayProjection=wgsl.rayProjection;
+     if(wgsl.rayShader)meta.rayShader=release?releaseShader(wgsl.rayShader):wgsl.rayShader;
+     if(prog.cinemaLights){
+       const {data,count,capacity}=prog.cinemaLights;
+diff --git a/src/link.mjs b/src/link.mjs
+index 6aa3ef400a5019b247f6ef5c66e3edd3fdcf8c50..df93e65fbf50897998938908e24d5ef22d7e09e0 100644
+--- a/src/link.mjs
++++ b/src/link.mjs
+@@ -274,7 +274,7 @@ fn grid_sample(start:u32,width:u32,height:u32,uv:vec2f)->vec4f {
+   meta.volumes=screen && (usesSetter('reflection_box') || usesSetter('reflection_sphere'));
+   const lighting=`const LIQUID=${meta.optical.has('film_weight')}; const COATED=${meta.optical.has('clearcoat')}; const BRUSHED=${meta.optical.has('anisotropy')}; const FIBRES=${meta.optical.has('sheen')}; const TRANSLUCENT=${meta.optical.has('scatter')}; const LOCAL_LIGHTS=${usesSetter('set_light')}; const HEIGHT_FOG=${usesSetter('set_fog')};\n`;
+   const renderer=renderers[+!!prog.rt.spots];
+-  if(meta.rayShader)meta.rayShader+='\n'+secondaryDirect(lighting,renderer,prog.cinema.reflectionLayers,meta.rayMedia,prog.cinema.rayEnvironment?lightShader(light,'ray'):null,meta.rayPlan?.features.solarCaustics,prog.cinema.raySunPaths,meta.rayBrushed,meta.rayPlan?.features.solarDiskSamples,meta.rayPlan?.features.solarDiskTransition,meta.rayPlan?.features.solarSearch==='guided');
++  if(meta.rayShader)meta.rayShader+='\n'+secondaryDirect(lighting,renderer,prog.cinema.reflectionLayers,meta.rayMedia,prog.cinema.rayEnvironment?lightShader(light,'ray'):null,meta.rayPlan?.features.solarCaustics,prog.cinema.raySunPaths,meta.rayBrushed,meta.rayPlan?.features.solarDiskSamples,meta.rayPlan?.features.solarDiskTransition,meta.rayPlan?.features.solarSearch==='guided',!!meta.rayProjection);
+   const optics=interfaces.size?rasterMedium({
+     interfaceWGSL:meta.interfaceWGSL,
+     spots:renderer.spots,emitters:usesSetter('set_light'),planar:prog.reflection,
+diff --git a/src/ray-plan.mjs b/src/ray-plan.mjs
+index 09e85ecf5a3cfaad82d43b57926a0f52919a43fc..d852864a6cc18ac5afc5b63f855df1f9a03632c5 100644
+--- a/src/ray-plan.mjs
++++ b/src/ray-plan.mjs
+@@ -79,6 +79,7 @@ export function planPath(cinema,materials,{gradients=false,solids=[],scatter=fal
+ // The author controls optical intent and explicit work bounds in WL.
+ const automaticSun=Object.freeze({analytic:true,scalar:true,groups:true});
+ export function planRays(prog,module,diags,{uses,reach,sampler,changes,mediaLets,terminalDeep,forkMode,generalFocus,solar=automaticSun,ex,ty}){
++  const sheetsByID=[];
+   const roots=new Map(),deps=new Set(),textures=new Set();
+   for(const b of prog.batches)if(b.autoRay&&b.reachable)roots.set(b.mat.id,b);
+   if(!roots.size)return;
+@@ -115,6 +116,17 @@ export function planRays(prog,module,diags,{uses,reach,sampler,changes,mediaLets
+       }
+       if(boundary){
+         solids.push(i);
++        if(solar.project){
++          const fields=uses.get(b.mat.fns.surface).mediumWrites??[];
++          const literal=k=>{
++            const values=fields.filter(w=>w.name===k);
++            if(values.length!==1)return;
++            const e=values[0].value;
++            return e.cv??(e.k==='float'?e.v:undefined);
++          };
++          const ior=literal('ior');
++          if(ior>=1&&ior<=3&&literal('caustics')===1)sheetsByID.push([i,ior]);
++        }
+         if(!m.twoSided)diags.error('E0266',boundary.sp,
+           'cinema.rayMediumDepth requires two_sided on a Medium boundary',
+           'declare material '+m.name+' medium two_sided so reflected rays can exit the closed mesh');
+@@ -231,6 +243,9 @@ export function planRays(prog,module,diags,{uses,reach,sampler,changes,mediaLets
+         path.guided=true;
+     }
+   }
++  if(solar.project&&path.guided&&path.focusPair&&path.solarScalar&&solids.length===sheetsByID.length&&
++      !drivers.length&&!particle&&!ids.length&&!path.cloud&&!path.sunDisk&&!sampled.length&&!rayCells.length)
++    path.project=sheetsByID;
+   // Only proven closures can be expanded. Unproved materials and the
+   // original finite-difference lowering retain their regular function calls.
+   if(path.differentiatedCalls&&solar.bindings!==false)
+diff --git a/src/ray-shading.mjs b/src/ray-shading.mjs
+index 25d1c0efab2fc3607fbdd11a7841eff34d4c34cf..08a307d461897fbc55120cc5c361c167688b1efe 100644
+--- a/src/ray-shading.mjs
++++ b/src/ray-shading.mjs
+@@ -7,6 +7,7 @@ import {particleLighting} from './ray-particle.mjs';
+ import {scatterWGSL} from './ray-scatter.mjs';
+ import {describeRays,planRays} from './ray-plan.mjs';
+ import {diskLighting} from './solar-disk.mjs';
++import {projection} from './solar-projection.mjs';
+ import {solarFocus} from './ray-focus.mjs';
+ import {reflectionPath} from './reflect-path.mjs';
+ import {surfaceModules} from './surface-optics.mjs';
+@@ -79,6 +80,10 @@ export function emitRayShader(prog,module,diags,context){
+   if(path.cloud)module.rayShader+=cloudRays(prog.cloud,{...prog.cinema,rayMedia:path.media});
+   module.rayShader+=reflectionPath(path);
+   if(path.focus)module.rayShader+=solarFocus(path);
++  if(path.project){
++    module.rayProjection=path.project;
++    module.rayShader+=projection;
++  }
+   if(module.rayDeep){
+     if(!prog.cinema.rayEnvironment)module.rayShader+='\n@group(0) @binding(18) var ggxTable:texture_2d<f32>;\n';
+     module.rayShader+=deepWGSL(prog.cinema,prog.rt.spots,module.interfaceWGSL);
+@@ -163,7 +168,7 @@ function indirectLighting(grid){
+ // Refracted light can be antiparallel to the view even for a front-lit
+ // receiver. An anisotropic lobe has an undefined half-vector there.
+ const variableResponse=surfaceModules('ray',{variableSun:true}).response;
+-export function secondaryDirect(lighting,{spots,lamps},sheets,media,grid,focus=false,attempts=1,brushed=false,disk=false,charts,guided=false){
++export function secondaryDirect(lighting,{spots,lamps},sheets,media,grid,focus=false,attempts=1,brushed=false,disk=false,charts,guided=false,project=false){
+   const indirect=grid?indirectLighting(grid):null;
+   const {distribution,setup}=surface;
+   const response=focus&&brushed?variableResponse:surface.response;
+@@ -183,7 +188,10 @@ export function secondaryDirect(lighting,{spots,lamps},sheets,media,grid,focus=f
+       ${indirect?.body??''}
+       var c=${indirect?'indirect*(saturate(s.ao_)*ambientField.a)':'vec3f(0.0)'};
+       ${focus?`if(any(F[9].rgb>vec3f(0.0))){
+-        ${disk?diskLighting(charts):''}${multi?`var directions:array<vec3f,${attempts}>;
++        ${project?`let mapped=chartLookup(x,sun);
++        if(mapped.root){
++          c+=${solar('mapped.dir','dot(n,mapped.dir)')}*mapped.power;
++        }else{`:''}${disk?diskLighting(charts):''}${multi?`var directions:array<vec3f,${attempts}>;
+         var countSun=0u;
+         ${guided?'var search:SolarSearch;\n        ':''}for(var trial=0u;trial<${attempts}u;trial++){
+         let beam=raySunlight(x,sun,trial${guided?',&search':''});
+@@ -212,7 +220,7 @@ export function secondaryDirect(lighting,{spots,lamps},sheets,media,grid,focus=f
+           }`:`let bent=${solar('beam.dir','dot(n,beam.dir)')}*beam.power;`}
+           key=mix(key,bent,beam.mixIn);
+         }
+-        c+=key${disk?'*diskWeight':''};${multi?'\n        }':''}${disk?'\n        }':''}
++        c+=key${disk?'*diskWeight':''};${project?'\n        }':''}${multi?'\n        }':''}${disk?'\n        }':''}
+       }`:`let nl=dot(n,sun);
+       if((${facing})
+         && any(F[9].rgb>vec3f(0.0))${sheets?'':' && rayHit(x+sun*.0002,sun,1e12,true).w==0.0'}){
+diff --git b/src/solar-projection.mjs b/src/solar-projection.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..7e7545693e72fd9b5199dd320f1fb54764db659a
+--- /dev/null
++++ b/src/solar-projection.mjs
+@@ -0,0 +1,93 @@
++// Experimental projection for planar receivers, parallel-faced media and a
++// collimated source. Uses the exact normal program and derivative columns
++// in the original WL closure. No author spelling is used to select a path.
++export const projection=`
++struct Projector { rect:vec4f, bounds:vec4f, tint:vec4f }
++struct Projection { rect:vec4f, limits:vec4f, sheet:array<Projector,16> }
++@group(0) @binding(26) var<uniform> chart:Projection;
++@group(0) @binding(27) var coords:texture_2d<f32>;
++@group(0) @binding(28) var multiplicity:texture_2d<f32>;
++struct MapPoint { pos:vec2f, x:vec2f, y:vec2f, ray:vec3f, jac:f32 }
++struct Projected { @builtin(position) clip:vec4f, @location(0) seed:vec4f }
++struct Charts { @location(0) field:vec4f, @location(1) count:f32 }
++fn determinant2(a:vec2f,b:vec2f)->f32{return a.x*b.y-a.y*b.x;}
++fn projectSun(q:vec2f,s:Projector,sun:vec3f)->MapPoint{
++  let p=vec3f(q,s.bounds.y);
++  let face=vec3f(0.,0.,1.);
++  let id=u32(s.bounds.z);
++  let ux=vec3f(1.,0.,0.);
++  let uy=vec3f(0.,1.,0.);
++  let g=solarSlope(id,p,face,s.tint,ux,uy);
++  let len=dot(g.n,g.n);
++  if(len<1e-9){return MapPoint();}
++  let inv=inverseSqrt(len);
++  let n=g.n*inv;
++  let ior=s.bounds.w;
++  let L=vec3f(-sun.xy,sqrt(ior*ior-dot(sun.xy,sun.xy)));
++  let ci=dot(n,L);
++  let k=ci*ci+(1.-ior)*(1.+ior);
++  if(ci<=0.||k<=1e-6){return MapPoint();}
++  let ct=sqrt(k);
++  let beta=(1.-ior)*(1.+ior)/(ci+ct);
++  let r=L+beta*n;
++  if(r.z<.001){return MapPoint();}
++  let h=(chart.limits.z-s.bounds.y)/r.z;
++  let dx=solarNormalDelta(n,g.dx,inv);
++  let dy=solarNormalDelta(n,g.dy,inv);
++  let rx=beta*(dx-n*(dot(r,dx)/ct));
++  let ry=beta*(dy-n*(dot(r,dy)/ct));
++  let x=ux.xy+h*(rx.xy-r.xy*(rx.z/r.z));
++  let y=uy.xy+h*(ry.xy-r.xy*(ry.z/r.z));
++  return MapPoint(q+h*r.xy,x,y,r,determinant2(x,y));
++}
++@vertex fn chartVertex(@builtin(vertex_index) vid:u32,@builtin(instance_index) slot:u32)->Projected{
++  let s=chart.sheet[slot];
++  let size=vec2u(chart.limits.xy);
++  let index=vec2u(vid%(size.x+1u),vid/(size.x+1u));
++  let q=mix(s.rect.xy,s.rect.zw,vec2f(index)/vec2f(size));
++  let r=projectSun(q,s,F[8].xyz);
++  let uv=(r.pos-chart.rect.xy)*chart.rect.zw;
++  return Projected(vec4f(uv*vec2f(2.,-2.)+vec2f(-1.,1.),.5,1.),vec4f(q,f32(slot),r.jac));
++}
++@fragment fn chartPixel(p:Projected)->Charts{
++  return Charts(p.seed,1./255.);
++}
++// Resolve one isolated regular branch. Use the real BVH for both interfaces,
++// the segment to the emitter and all shadow tests. The proposal carries no
++// radiance. Uncovered, overlapping or ill-conditioned pixels fall through.
++fn chartLookup(p:vec3f,sun:vec3f)->SolarBeam{
++  if(rayOccupants.level!=0u||sun.z>=-.001||chart.limits.w<1.||abs(p.z-chart.limits.z)>.0001){return SolarBeam();}
++  let uv=(p.xy-chart.rect.xy)*chart.rect.zw;
++  if(any(uv<vec2f(0.))||any(uv>=vec2f(1.))){return SolarBeam();}
++  let ij=vec2i(uv*vec2f(textureDimensions(coords)));
++  let layers=textureLoad(multiplicity,ij,0).x;
++  if(layers<.5/255.||layers>1.5/255.){return SolarBeam();}
++  let hint=textureLoad(coords,ij,0);
++  if(hint.w<.08){return SolarBeam();}
++  let s=chart.sheet[u32(round(hint.z))];
++  var q=hint.xy;
++  for(var i=0u;i<5u;i++){
++    let f=projectSun(q,s,sun);
++    if(f.jac<.08){break;}
++    let delta=p.xy-f.pos;
++    if(dot(delta,delta)<1e-12){
++      if(any(q<s.rect.xy)||any(q>s.rect.zw)){break;}
++      let d= -f.ray;
++      let axis=select(vec3f(0.,0.,1.),vec3f(0.,1.,0.),abs(d.z)>.9);
++      let u=unit(cross(axis,d));
++      let v=cross(d,u);
++      var path:SolarPath;
++      path.slope=BeamGradient(.0002*u,.0002*v,u,v,true);
++      if(!rayConnect(p,d,&path)||path.count!=2u||!path.slope.valid||path.weight!=1.){break;}
++      let error=path.outDir-sun;
++      if(dot(error,error)>4e-12){break;}
++      let area=dot(cross(path.slope.u,path.slope.v),sun);
++      if(area<.04){break;}
++      if(rayHitSegment(path.exitPos,path.outDir,1e12,false,.0001,true,path.leaf[1]).w>0.){break;}
++      return SolarBeam(d,path.power/area,1.,true);
++    }
++    q+=vec2f(determinant2(delta,f.y),determinant2(f.x,delta))/f.jac;
++  }
++  return SolarBeam();
++}
++`;

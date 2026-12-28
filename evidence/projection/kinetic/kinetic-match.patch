@@ -1,0 +1,40 @@
+--- a/examples/kinetic/main.wl
++++ b/examples/kinetic/main.wl
+@@ -68,7 +68,7 @@
+   return mix(floor,wall,smoothstep(-0.18,-0.1,d.y))
+ }
+ material Alloy two_sided {
+-  displace(v){return band(v.local.xy,v.tint.x,control).p-v.local}
++  displace(v){return band(v.local.xy,v.tint.x,control).p-v.world}
+   varying(v){return vec4(band(v.local.xy,v.tint.x,control).n,v.tint.x)}
+   surface(f){
+     let id=f.attr.w
+--- a/tests/kinetic-peer/rings.wgsl
++++ b/tests/kinetic-peer/rings.wgsl
+@@ -29,11 +29,10 @@
+   let minor=.058+.013*sin(slot*11.);
+   let radial=horizontal*cos(a)+vec3f(0.,1.,0.)*sin(a);
+   let normal=radial*cos(b)+axis*sin(b);
+-  var actual=center+radial*major+normal*minor;
+-  if(id<0.){actual.y=2.*-1.24-actual.y;}
+-  let offset=actual-input.position;
+-  let base=input.position*vec3f(input.world0.x,input.world1.y,input.world2.z);
+-  let point=base+offset;
++  let spine=fma(radial,vec3f(major),center);
++  let shape=fma(normal,vec3f(minor),spine);
++  let actual=select(shape,vec3f(shape.x,2.*-1.24-shape.y,shape.z),id<0.);
++  let point=actual;
+   vertexOutputs.point=point;
+   vertexOutputs.localPoint=input.position;
+   vertexOutputs.frameAndID=vec4f(normal,id);
+--- a/tests/kinetic-peer/babylon.mjs
++++ b/tests/kinetic-peer/babylon.mjs
+@@ -116,7 +116,7 @@
+   const depth=target.depthStencilTexture?._hardwareTexture.underlyingResource;
+   if(depth?.format!=='depth32float'||!engine.useReverseDepthBuffer)throw Error('expected reversed depth32float');
+   const spiral=Array.from({length:10},(_,i)=>{
+-    const angle=i*Math.PI*(3-Math.sqrt(5)),r=(i+.5)/10;
++    const angle=i*2.39996323,r=(i+.5)/10;
+     return 'vec2f('+(r*Math.cos(angle)).toFixed(9)+','+(r*Math.sin(angle)).toFixed(9)+')';
+   });
+   const kernel='const offsets=array<vec2f,10>('+spiral.join(',')+');\n';

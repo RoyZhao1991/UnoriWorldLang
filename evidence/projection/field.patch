@@ -1,0 +1,276 @@
+diff --git b/runtime/cinema.js c/runtime/cinema.js
+index 7dd200bab3b431c815aba76694031a6cf3f8ca5e..9f13ea09227ff5d162084231a04d053bde743734 100644
+--- b/runtime/cinema.js
++++ c/runtime/cinema.js
+@@ -418,11 +418,15 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
+     planeCount=0;
+     let receiver=false,valid=true,nx=1,ny=1;
+     for(const m of list){
+-      if(m.material==null)continue;
+       const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
+       for(const i of m.indices)for(let j=0;j<3;j++){
+         const v=m.positions[i*3+j];lo[j]=Math.min(lo[j],v);hi[j]=Math.max(hi[j],v);
+       }
++      if(m.material==null){
++        if(data[193]||lo[2]!==hi[2]||m.indices.length!==6){valid=false;break;}
++        data.set([lo[0],lo[1],hi[0],hi[1],lo[2],1],188);
++        continue;
++      }
+       if(!solids.has(m.material)){
+         if(receiver||lo[2]!==hi[2]||hi[0]<=lo[0]||hi[1]<=lo[1]){valid=false;break;}
+         receiver=true;
+@@ -430,7 +434,7 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
+         data[6]=lo[2];
+         continue;
+       }
+-      if(planeCount>=16||lo.some((v,j)=>v>=hi[j])){valid=false;break;}
++      if(planeCount>=15||lo.some((v,j)=>v>=hi[j])){valid=false;break;}
+       const corners=new Set();
+       for(const i of m.indices){
+         let bits=0;
+@@ -446,7 +450,10 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
+       ny=Math.max(ny,Math.ceil((hi[1]-lo[1])/.008));
+       data.set([lo[0],lo[1],hi[0],hi[1],lo[2],hi[2],m.material,solids.get(m.material),...m.tint],8+12*planeCount++);
+     }
+-    for(let i=0;i<planeCount;i++)if(data[8+12*i+5]>=data[6])valid=false;
++    for(let i=0;i<planeCount;i++){
++      if(data[8+12*i+5]>=data[6]||data[8+12*i+4]!==data[12]||data[8+12*i+5]!==data[13])valid=false;
++      if(data[193]&&data[192]>=data[12])valid=false;
++    }
+     if(!receiver||!valid||nx*ny>1048576)planeCount=0;
+     data.set([nx,ny],4);data[7]=planeCount;
+     dev.queue.writeBuffer(planeData,0,data);
+@@ -463,6 +470,7 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
+       dev.queue.writeBuffer(planeIndices,0,a);
+       planeIndexCount=a.length;
+       stats.projectionX=nx;stats.projectionY=ny;
++      stats.bytes+=(800+a.byteLength)-(stats.projectionBytes??0);
+       stats.projectionBytes=800+a.byteLength;
+     }
+     stats.projectionSheets=planeCount;
+diff --git b/src/ray-shading.mjs c/src/ray-shading.mjs
+index 08a307d461897fbc55120cc5c361c167688b1efe..41dc30d3fde6bd44352cad3987c1f63c88a4e8eb 100644
+--- b/src/ray-shading.mjs
++++ c/src/ray-shading.mjs
+@@ -188,9 +188,12 @@ export function secondaryDirect(lighting,{spots,lamps},sheets,media,grid,focus=f
+       ${indirect?.body??''}
+       var c=${indirect?'indirect*(saturate(s.ao_)*ambientField.a)':'vec3f(0.0)'};
+       ${focus?`if(any(F[9].rgb>vec3f(0.0))){
+-        ${project?`let mapped=chartLookup(x,sun);
+-        if(mapped.root){
+-          c+=${solar('mapped.dir','dot(n,mapped.dir)')}*mapped.power;
++        ${project?`if(chartValid(x,sun)){
++          var light=chartField(x,sun);
++          for(var j=0u;j<light.count;j++){
++            let r=light.beams[j];
++            c+=${solar('r.dir','dot(n,r.dir)')}*r.power;
++          }
+         }else{`:''}${disk?diskLighting(charts):''}${multi?`var directions:array<vec3f,${attempts}>;
+         var countSun=0u;
+         ${guided?'var search:SolarSearch;\n        ':''}for(var trial=0u;trial<${attempts}u;trial++){
+diff --git b/src/solar-projection.mjs c/src/solar-projection.mjs
+index 7e7545693e72fd9b5199dd320f1fb54764db659a..24d4ae6329208b00583e53bf6686e6ca948e3865 100644
+--- b/src/solar-projection.mjs
++++ c/src/solar-projection.mjs
+@@ -7,7 +7,7 @@ struct Projection { rect:vec4f, limits:vec4f, sheet:array<Projector,16> }
+ @group(0) @binding(26) var<uniform> chart:Projection;
+ @group(0) @binding(27) var coords:texture_2d<f32>;
+ @group(0) @binding(28) var multiplicity:texture_2d<f32>;
+-struct MapPoint { pos:vec2f, x:vec2f, y:vec2f, ray:vec3f, jac:f32 }
++struct MapPoint { pos:vec2f, x:vec2f, y:vec2f, ray:vec3f, jac:f32, throughput:f32, shift:vec2f }
+ struct Projected { @builtin(position) clip:vec4f, @location(0) seed:vec4f }
+ struct Charts { @location(0) field:vec4f, @location(1) count:f32 }
+ fn determinant2(a:vec2f,b:vec2f)->f32{return a.x*b.y-a.y*b.x;}
+@@ -38,7 +38,13 @@ fn projectSun(q:vec2f,s:Projector,sun:vec3f)->MapPoint{
+   let ry=beta*(dy-n*(dot(r,dy)/ct));
+   let x=ux.xy+h*(rx.xy-r.xy*(rx.z/r.z));
+   let y=uy.xy+h*(ry.xy-r.xy*(ry.z/r.z));
+-  return MapPoint(q+h*r.xy,x,y,r,determinant2(x,y));
++  // Evaluate the small displacement relative to the flat interface.
++  // Avoid subtracting two world positions to recover a caustic residual.
++  let nz=-dot(n.xy,n.xy)/(1.+n.z);
++  let dc=dot(n.xy,L.xy)+nz*L.z;
++  let dz=dc*((ci+L.z)/(ct-sun.z)-1.)+beta*nz;
++  let shift=h*(beta*n.xy-(sun.xy/sun.z)*dz);
++  return MapPoint(q+h*r.xy,x,y,r,determinant2(x,y),chartPass(ior,ci/ior,ct),shift);
+ }
+ @vertex fn chartVertex(@builtin(vertex_index) vid:u32,@builtin(instance_index) slot:u32)->Projected{
+   let s=chart.sheet[slot];
+@@ -52,42 +58,146 @@ fn projectSun(q:vec2f,s:Projector,sun:vec3f)->MapPoint{
+ @fragment fn chartPixel(p:Projected)->Charts{
+   return Charts(p.seed,1./255.);
+ }
+-// Resolve one isolated regular branch. Use the real BVH for both interfaces,
+-// the segment to the emitter and all shadow tests. The proposal carries no
+-// radiance. Uncovered, overlapping or ill-conditioned pixels fall through.
+-fn chartLookup(p:vec3f,sun:vec3f)->SolarBeam{
+-  if(rayOccupants.level!=0u||sun.z>=-.001||chart.limits.w<1.||abs(p.z-chart.limits.z)>.0001){return SolarBeam();}
++// For a collimated wave, conservation of flux gives
++// |sun.z| / (r.z * |det DF|) times Fresnel transmission and Beer loss.
++// The Jacobian can reverse sign. A fold adds flux; it never subtracts it.
++fn chartPass(eta:f32,ci:f32,ct:f32)->f32{
++  let a=vec2f(ci,eta*ci);
++  let b=vec2f(eta*ct,ct);
++  let ratio=(a-b)/max(a+b,vec2f(1e-7));
++  return select(1.-saturate(.5*dot(ratio,ratio)),1.,eta==1.);
++}
++struct LightField { beams:array<SolarBeam,10>, count:u32 }
++fn chartValid(p:vec3f,sun:vec3f)->bool{
++  return rayOccupants.level==0u&&sun.z<-.001&&chart.limits.w>=1.&&abs(p.z-chart.limits.z)<.0001;
++}
++fn chartBlocked(p:vec3f,sun:vec3f)->bool{
++  let a=chart.sheet[15];
++  let q=p.xy+((a.bounds.x-p.z)/sun.z)*sun.xy;
++  return a.bounds.y!=0.&&all(q>=a.rect.xy)&&all(q<=a.rect.zw);
++}
++fn chartLoss(s:Projector,q:vec3f,n:vec3f,d:vec3f)->vec3f{
++  var f:S_core_Fragment;
++  f.world_=q;f.normal_=n;f.tint_=s.tint;f.view_=d;
++  let m=rayMedium(u32(s.bounds.z),f);
++  return max(m.absorption_,vec3f(0.))+max(m.scattering_,vec3f(0.));
++}
++fn chartInside(q:vec2f,s:Projector)->bool{
++  return all(q>=s.rect.xy)&&all(q<=s.rect.zw);
++}
++fn chartSolve(p:vec3f,sun:vec3f,s:Projector,guess:vec2f)->SolarBeam{
++  let offset=(s.bounds.y-p.z)*(sun.xy/sun.z);
++  let center=p.xy+offset;
++  let back=center-offset;
++  let lo=(offset-(center-back))+(p.xy-back);
++  var q=guess;
++  for(var i=0u;i<12u;i++){
++    let f=projectSun(q,s,sun);
++    if(abs(f.jac)<1e-5){break;}
++    let delta=(center-q)+(lo-f.shift);
++    let step=vec2f(determinant2(delta,f.y),determinant2(f.x,delta))/f.jac;
++    if(dot(delta,delta)<1e-12&&(dot(step,step)<4e-12||i==11u)){
++      let eta=s.bounds.w;
++      let cz=sqrt(eta*eta-dot(sun.xy,sun.xy));
++      let shift=(s.bounds.y-s.bounds.x)/cz;
++      let entry=q+shift*sun.xy;
++      if(!chartInside(q,s)||!chartInside(entry,s)||chartBlocked(vec3f(entry,s.bounds.x),sun)){break;}
++      let loss=chartLoss(s,vec3f(q,s.bounds.y),vec3f(0.,0.,1.),f.ray);
++      let T=f.throughput*chartPass(1./eta,-sun.z,cz/eta);
++      let gain=(-sun.z*T)/(f.ray.z*abs(f.jac));
++      return SolarBeam(-f.ray,exp(-loss*(eta*shift))*gain,1.,true);
++    }
++    q+=step*min(1.,.08/max(.000001,length(step)));
++  }
++  return SolarBeam();
++}
++// Intersect the diagonal with each slab in z order. For two parallel
++// side faces, outgoing and incoming directions coincide. Account for the
++// lateral displacement inside the glass before checking the second gap.
++fn chartStraight(p:vec3f,d:vec3f)->vec3f{
++  let inv=1./select(d,vec3f(1e-16),abs(d)<vec3f(1e-16));
++  var entry=1e20;var first=0u;var axis=0u;
++  for(var i=0u;i<u32(chart.limits.w);i++){
++    let s=chart.sheet[i];
++    let t0=(vec3f(s.rect.xy,s.bounds.x)-p)*inv;
++    let t1=(vec3f(s.rect.zw,s.bounds.y)-p)*inv;
++    let lo=min(t0,t1);let hi=max(t0,t1);
++    let t=max(max(lo.x,lo.y),lo.z);
++    if(t<entry&&t<min(min(hi.x,hi.y),hi.z)){
++      entry=t;first=i;axis=select(select(0u,1u,t==lo.y),2u,t==lo.z);
++    }
++  }
++  if(entry==1e20){return vec3f(select(1.,0.,chartBlocked(p,d)));}
++  if(axis==2u){return vec3f(0.);}
++  let s=chart.sheet[first];let eta=s.bounds.w;
++  let ci=abs(d[axis]);let ct=sqrt(1.-(1.-ci*ci)/(eta*eta));
++  let q=p+entry*d;
++  var inside=d/eta;
++  inside[axis]=sign(d[axis])*ct;
++  let dist=(s.rect[axis+2u]-s.rect[axis])/ct;
++  let a=q+dist*inside;
++  let j=1u-axis;
++  if(a.z<=s.bounds.x||a[j]<s.rect[j]||a[j]>s.rect[j+2u]||chartBlocked(a,d)){return vec3f(0.);}
++  for(var i=0u;i<u32(chart.limits.w);i++){
++    if(i==first){continue;}
++    let b=chart.sheet[i];
++    let left=(b.rect.xy-a.xy)*inv.xy;
++    let right=(b.rect.zw-a.xy)*inv.xy;
++    let lo=min(left,right);let hi=max(left,right);
++    if(max(0.,max(lo.x,lo.y))<min((b.bounds.x-a.z)*inv.z,min(hi.x,hi.y))){return vec3f(0.);}
++  }
++  var face=vec3f(0.);face[axis]=-sign(d[axis]);
++  let throughput=chartPass(1./eta,ci,ct);
++  return throughput*throughput*exp(-dist*chartLoss(s,q,face,-d));
++}
++fn chartField(p:vec3f,sun:vec3f)->LightField{
++  var light:LightField;
++  let straight=chartStraight(p,sun);
++  if(any(straight>vec3f(0.))){
++    light.beams[0]=SolarBeam(sun,straight,1.,true);light.count=1u;
++  }
+   let uv=(p.xy-chart.rect.xy)*chart.rect.zw;
+-  if(any(uv<vec2f(0.))||any(uv>=vec2f(1.))){return SolarBeam();}
+   let ij=vec2i(uv*vec2f(textureDimensions(coords)));
+   let layers=textureLoad(multiplicity,ij,0).x;
+-  if(layers<.5/255.||layers>1.5/255.){return SolarBeam();}
+   let hint=textureLoad(coords,ij,0);
+-  if(hint.w<.08){return SolarBeam();}
+-  let s=chart.sheet[u32(round(hint.z))];
+-  var q=hint.xy;
+-  for(var i=0u;i<5u;i++){
+-    let f=projectSun(q,s,sun);
+-    if(f.jac<.08){break;}
+-    let delta=p.xy-f.pos;
+-    if(dot(delta,delta)<1e-12){
+-      if(any(q<s.rect.xy)||any(q>s.rect.zw)){break;}
+-      let d= -f.ray;
+-      let axis=select(vec3f(0.,0.,1.),vec3f(0.,1.,0.),abs(d.z)>.9);
+-      let u=unit(cross(axis,d));
+-      let v=cross(d,u);
+-      var path:SolarPath;
+-      path.slope=BeamGradient(.0002*u,.0002*v,u,v,true);
+-      if(!rayConnect(p,d,&path)||path.count!=2u||!path.slope.valid||path.weight!=1.){break;}
+-      let error=path.outDir-sun;
+-      if(dot(error,error)>4e-12){break;}
+-      let area=dot(cross(path.slope.u,path.slope.v),sun);
+-      if(area<.04){break;}
+-      if(rayHitSegment(path.exitPos,path.outDir,1e12,false,.0001,true,path.leaf[1]).w>0.){break;}
+-      return SolarBeam(d,path.power/area,1.,true);
++  let primary=u32(round(hint.z));
++  var one=layers>.5/255.&&layers<1.5/255.;
++  if(one){
++    for(var k=0u;k<4u;k++){
++      let strides=array<vec2i,4>(vec2i(1,0),vec2i(-1,0),vec2i(0,1),vec2i(0,-1));
++      let site=ij+strides[k];
++      if(textureLoad(multiplicity,site,0).x>1.5/255.||textureLoad(coords,site,0).w<.14){one=false;}
+     }
+-    q+=vec2f(determinant2(delta,f.y),determinant2(f.x,delta))/f.jac;
+   }
+-  return SolarBeam();
++  let offset=(chart.sheet[0].bounds.y-p.z)*(sun.xy/sun.z);
++  let center=p.xy+offset;
++  let radius=max(.001,length(offset)*.025);
++  for(var i=0u;i<u32(chart.limits.w);i++){
++    let s=chart.sheet[i];
++    let diff=clamp(center,s.rect.xy,s.rect.zw)-center;
++    if(dot(diff,diff)>radius*radius&&i!=primary){continue;}
++    let edge=min(center-s.rect.xy,s.rect.zw-center);
++    let interior=min(edge.x,edge.y)>radius;
++    let seeded=layers>.5/255.&&primary==i;
++    let regular=interior&&one&&seeded&&hint.w>.4;
++    let begin=light.count;
++    for(var trial=0u;trial<9u;trial++){
++      var guess=select(clamp(center,s.rect.xy,s.rect.zw),hint.xy,seeded);
++      if(trial>0u){
++        let angle=.7853981634*f32(trial-1u);
++        guess=center+radius*.55*vec2f(cos(angle),sin(angle));
++      }
++      let beam=chartSolve(p,sun,s,guess);
++      if(!beam.root){continue;}
++      var duplicate=false;
++      for(var j=begin;j<light.count;j++){
++        let d=beam.dir-light.beams[j].dir;
++        if(dot(d,d)<4e-10){duplicate=true;break;}
++      }
++      if(!duplicate&&light.count<10u){light.beams[light.count]=beam;light.count++;}
++      if(regular){break;}
++    }
++  }
++  return light;
+ }
+ `;

@@ -1,0 +1,275 @@
+{
+  "info": {
+    "trace": {
+      "source": "50544fb9814b2032cffa2a6c6adff9bef4674c5db4df6bd5fe044f16d4e4efdf",
+      "page": "ff9143c7600e91c93e36c9d8d32c5e4f1577381eae2b275c190756643ca99092",
+      "wasm": "53ccac13a3d2f34701cda658ec2aff4344081a6c5254ec11c69ee0c05917fe65",
+      "size": 313790,
+      "bytes": 162138
+    },
+    "source": "50544fb9814b2032cffa2a6c6adff9bef4674c5db4df6bd5fe044f16d4e4efdf",
+    "projected": {
+      "page": "14da356e0b52bae2d3f5959331c880eb188b74a6dbc79b3ae4de9bebfc541d25",
+      "size": 322186,
+      "wasm": "66ddb6e1e671a08e348c39e486465d4b1071656064cddc5a19ef780df618be2f",
+      "bytes": 170844
+    },
+    "patch": "48570610e48be482ef35ee8db2afdf17f66cf992e09a2d6aec98318c69f80d9f",
+    "field": "79eae0207de122526e923b06330be90096037bcc8267fccad801af0a92b75226"
+  },
+  "w": 1920,
+  "rows": [
+    {
+      "k": "trace",
+      "readyMs": 1982.0816670000002,
+      "before": {
+        "hdr": "25d85e2c1d889838df3b08cef8736d9be0ba47648fda8c89dddbf3bb08c45bc5",
+        "rgba": "3faeca411e356239000c1237047e7d216675a8d7b72a1730f8f6b60c355629b3",
+        "ticks": 0,
+        "state": "47ef2ab4",
+        "faces": 40,
+        "bytes": 537025760,
+        "wasm": 655360,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        }
+      },
+      "run": {
+        "latency": [
+          343.39999997615814,
+          338.9000000357628,
+          335.19999998807907,
+          343.39999997615814,
+          328.69999998807907,
+          338.9000000357628,
+          339.4000000357628,
+          342.19999998807907,
+          329.39999997615814,
+          339.4000000357628,
+          333,
+          325.80000001192093
+        ],
+        "blocks": [
+          1994,
+          2036.199999988079
+        ],
+        "batch": 6,
+        "frames": 24,
+        "projections": 0,
+        "grid": [
+          null,
+          null,
+          null
+        ],
+        "extra": 0
+      },
+      "after": {
+        "hdr": "03384008d07bf4a5283a03d6d9a0591e156457449920080b1774691885ff2f3f",
+        "rgba": "b56e3e0a29fb4f3fd50704b8a056675f2cdeac9c498a30cd0d592de4cc33ced3",
+        "ticks": 25,
+        "state": "9428b04d",
+        "faces": 40,
+        "bytes": 537025760,
+        "wasm": 655360,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        }
+      }
+    },
+    {
+      "k": "projected",
+      "readyMs": 351.9419170000001,
+      "before": {
+        "hdr": "71d83d9761b9da28c7e9dfe14c29d811d8434d915bd86066589f562f2ca0bfda",
+        "rgba": "9adb507ec2e0fafe6740bc8340fd764556f70d9b5a56b1a6a01e91559d693201",
+        "ticks": 0,
+        "state": "47ef2ab4",
+        "faces": 40,
+        "bytes": 573285160,
+        "wasm": 655360,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        }
+      },
+      "run": {
+        "latency": [
+          30.80000001192093,
+          29.599999964237213,
+          23.400000035762787,
+          31.399999976158142,
+          28.400000035762787,
+          26.799999952316284,
+          34.60000002384186,
+          29.899999976158142,
+          31.900000035762787,
+          28.5,
+          28.899999976158142,
+          31.100000023841858
+        ],
+        "blocks": [
+          161.19999998807907,
+          162.60000002384186
+        ],
+        "batch": 6,
+        "frames": 24,
+        "projections": 24,
+        "grid": [
+          3,
+          575,
+          73
+        ],
+        "extra": 1008200
+      },
+      "after": {
+        "hdr": "871055dc5f1f960c9d76911a7cb837e22d45a5fc76694acbac7a1803b73b5efd",
+        "rgba": "702747bda3335fea2a4ac1b24079c9a6bcbb04840e3f57a0aa886220ebfe13a4",
+        "ticks": 25,
+        "state": "9428b04d",
+        "faces": 40,
+        "bytes": 573285160,
+        "wasm": 655360,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        }
+      }
+    },
+    {
+      "k": "projected",
+      "readyMs": 736.5826670000006,
+      "before": {
+        "hdr": "71d83d9761b9da28c7e9dfe14c29d811d8434d915bd86066589f562f2ca0bfda",
+        "rgba": "9adb507ec2e0fafe6740bc8340fd764556f70d9b5a56b1a6a01e91559d693201",
+        "ticks": 0,
+        "state": "47ef2ab4",
+        "faces": 40,
+        "bytes": 573285160,
+        "wasm": 655360,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        }
+      },
+      "run": {
+        "latency": [
+          30.80000001192093,
+          28.399999976158142,
+          32.60000002384186,
+          32.59999996423721,
+          33.30000001192093,
+          32.80000001192093,
+          33.19999998807907,
+          34.19999998807907,
+          31.80000001192093,
+          30,
+          32.69999998807907,
+          32.90000003576279
+        ],
+        "blocks": [
+          167.9000000357628,
+          160.19999998807907
+        ],
+        "batch": 6,
+        "frames": 24,
+        "projections": 24,
+        "grid": [
+          3,
+          575,
+          73
+        ],
+        "extra": 1008200
+      },
+      "after": {
+        "hdr": "871055dc5f1f960c9d76911a7cb837e22d45a5fc76694acbac7a1803b73b5efd",
+        "rgba": "702747bda3335fea2a4ac1b24079c9a6bcbb04840e3f57a0aa886220ebfe13a4",
+        "ticks": 25,
+        "state": "9428b04d",
+        "faces": 40,
+        "bytes": 573285160,
+        "wasm": 655360,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        }
+      }
+    },
+    {
+      "k": "trace",
+      "readyMs": 1547.358959000001,
+      "before": {
+        "hdr": "25d85e2c1d889838df3b08cef8736d9be0ba47648fda8c89dddbf3bb08c45bc5",
+        "rgba": "3faeca411e356239000c1237047e7d216675a8d7b72a1730f8f6b60c355629b3",
+        "ticks": 0,
+        "state": "47ef2ab4",
+        "faces": 40,
+        "bytes": 537025760,
+        "wasm": 655360,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        }
+      },
+      "run": {
+        "latency": [
+          344.5999999642372,
+          339.9000000357628,
+          342.69999998807907,
+          327.60000002384186,
+          356.0999999642372,
+          347.19999998807907,
+          357.80000001192093,
+          342,
+          333.80000001192093,
+          342.10000002384186,
+          334.0999999642372,
+          326.80000001192093
+        ],
+        "blocks": [
+          2031.8999999761581,
+          2051.900000035763
+        ],
+        "batch": 6,
+        "frames": 24,
+        "projections": 0,
+        "grid": [
+          null,
+          null,
+          null
+        ],
+        "extra": 0
+      },
+      "after": {
+        "hdr": "03384008d07bf4a5283a03d6d9a0591e156457449920080b1774691885ff2f3f",
+        "rgba": "b56e3e0a29fb4f3fd50704b8a056675f2cdeac9c498a30cd0d592de4cc33ced3",
+        "ticks": 25,
+        "state": "9428b04d",
+        "faces": 40,
+        "bytes": 537025760,
+        "wasm": 655360,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        }
+      }
+    }
+  ]
+}

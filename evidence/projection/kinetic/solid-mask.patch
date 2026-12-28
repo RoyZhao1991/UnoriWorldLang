@@ -1,0 +1,77 @@
+--- a/src/compile.mjs
++++ b/src/compile.mjs
+@@ -87,8 +87,9 @@
+ // Internal differential build target. It is not part of the WL author API.
+ export const flatEye=Symbol('flatEye');
+ // Internal comparison with archives from before explicit HDR conversion.
++export const explicitSolidCoverage=Symbol('explicit solid coverage');
+ export const implicitSolarStore=Symbol('implicit HDR store');
+-export function compile(entry, { readFile = defaultRead, readImage=readFileSync, opt = true, packStatic = true, varyingDirect = true, tintColumns = true, inferVariance = false, terminalDeep = true, forkMode = 'auto', [referenceInterface]:interfaceWGSL, [generalSolarPath]:generalFocus, [solarLowering]:solar, [implicitSolarStore]:implicitStore, [flatEye]:carryEye = false, identityDirect = false, transientDepth = false, emptyDepth = true, passes, noLod = false, verify, portable = false, inspectParts = false, assetNotices = [], release = false } = {}) {
++export function compile(entry, { readFile = defaultRead, readImage=readFileSync, opt = true, packStatic = true, varyingDirect = true, tintColumns = true, inferVariance = false, terminalDeep = true, forkMode = 'auto', [referenceInterface]:interfaceWGSL, [generalSolarPath]:generalFocus, [solarLowering]:solar, [implicitSolarStore]:implicitStore, [flatEye]:carryEye = false, [explicitSolidCoverage]:solidCoverage = false, identityDirect = false, transientDepth = false, emptyDepth = true, passes, noLod = false, verify, portable = false, inspectParts = false, assetNotices = [], release = false } = {}) {
+   const T0 = performance.now(), ms = {}, lap = (k, t) => { ms[k] = +(performance.now() - t).toFixed(1); };
+   const streams = [];
+   const checkPass = (diags, overrides) => check(entry, readFile, diags, overrides, streams);
+@@ -149,7 +150,7 @@
+     }
+     baked.log = drainCommands(i32, f32, L, p2.strings).prints;
+   }
+-  const wgsl = emitWgsl(first, diags, baked.light, null, {inferVariance,terminalDeep,forkMode,interfaceWGSL,generalFocus,solar,carryEye});
++  const wgsl = emitWgsl(first, diags, baked.light, null, {inferVariance,terminalDeep,forkMode,interfaceWGSL,generalFocus,solar,carryEye,solidCoverage});
+   if (diags.errors.length) throw new CompileError(diags);
+   lap('bake', t);
+
+--- a/src/wgsl.mjs
++++ b/src/wgsl.mjs
+@@ -8,7 +8,7 @@
+ const num = v => { const s = String(Math.fround(v)); return Number.isFinite(v) ? (/[.e]/.test(s) ? s + 'f' : s + '.0f') : '0.0f'; };
+ const TY = { f32: 'f32', i32: 'i32', bool: 'bool', vec2: 'vec2f', vec3: 'vec3f', vec4: 'vec4f', quat: 'vec4f' };
+
+-export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,terminalDeep=true,forkMode='auto',interfaceWGSL,generalFocus,solar,carryEye}={}) {
++export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,terminalDeep=true,forkMode='auto',interfaceWGSL,generalFocus,solar,carryEye,solidCoverage}={}) {
+   const reads=new Map();
+   // Filtering and addressing are fixed by the declaration. Share a
+   // sampler across pages and images, including non-colour channels.
+@@ -460,7 +460,7 @@
+   if(output==='direct')module.solid=solidOutputs(prog,mats,uses,reach,ex);
+   out.push(...structs.values(), ...consts.values(), ...fns.values());
+   module.code=out.join('\n');
+-  module.code = link(prog,module,diags,light,carryEye);
++  module.code = link(prog,module,diags,light,carryEye,solidCoverage);
+   if(module.rayCells||motion.cells?.vertex){
+     // Screen tiles belong only to direct lighting. The ray stages retain
+     // the BVH, face attributes and off-screen lights. Count each stage
+--- a/src/link.mjs
++++ b/src/link.mjs
+@@ -135,7 +135,7 @@
+     : {field:'',write:'',read:origin};
+ }
+
+-export function link(prog,meta,diags,light,carryEye=false) {
++export function link(prog,meta,diags,light,carryEye=false,solidCoverage=false) {
+   const eye=eyeBinding(carryEye&&meta.output!=='direct');
+   if (!usesWorld(prog) && !meta.mats.length && !meta.sky && !prog.localFog && !meta.patches.length) return meta.code;
+   const stages=prog.reflection ? ['vs','sh','fs','mv','mf'] : ['vs','sh','fs'];
+@@ -212,8 +212,12 @@
+   ${screen?'@location(2) coupling:vec4f,':''}
+   ${mixed?'@location('+(screen?3:2)+') display:vec4f,':''}`;
+   // The same four MSAA samples gate colour, radiance, display and depth.
+-  // No coverage output on a continuous interface or ordinary solid.
+-  const pair=meta.output==='direct'?'':`struct Layers {${outputs}}`+
++  // All sample bits pass the original raster and depth tests. Restrict
++  // this optional lowering to wholly opaque scene graphs. Porous surfaces
++  // still own their original coverage function and masks.
++  const explicit=solidCoverage&&meta.output!=='direct'&&meta.mats.length>0&&
++    meta.mats.every(m=>!m.mask&&!m.medium&&!m.blend&&!m.display);
++  const pair=meta.output==='direct'?'':`struct Layers {${explicit?' @builtin(sample_mask) mask:u32,':''}${outputs}}`+
+     (meta.mats.some(m=>m.mask)?`
+ struct Porous {${outputs} @builtin(sample_mask) mask:u32 }
+ fn coverage_mask(a:f32)->u32 {
+@@ -238,7 +242,7 @@
+     const coupling=veil?`rayWeight*${opacity},-z`:`${m.reflect?'rayWeight':'vec3f(0.0)'},${opacity}`;
+     return body+`
+   let z=clamp(1.0/max(o.pos.w,0.000016),0.0,62000.0);
+-  ${veil?'if(s.opacity_<=0.0){discard;}':''}return ${m.mask?'Porous':'Layers'}(vec4f(${plane},${opacity}), ${screen?`vec4f(z,${ray}),vec4f(${coupling})`:'vec4f(floor(z),fract(z),0.0,0.0)'}${mixed?', '+ui:''}${m.mask?',coverage_mask(s.opacity_)':''});`;
++  ${veil?'if(s.opacity_<=0.0){discard;}':''}return ${m.mask?'Porous':'Layers'}(${explicit?'0xffffffffu,':''}vec4f(${plane},${opacity}), ${screen?`vec4f(z,${ray}),vec4f(${coupling})`:'vec4f(floor(z),fract(z),0.0,0.0)'}${mixed?', '+ui:''}${m.mask?',coverage_mask(s.opacity_)':''});`;
+   }
+   const rigs=prog.meshes.some(m=>m.decl.pose);
+   const sb=firstImage+slots+meta.samplers.length;
