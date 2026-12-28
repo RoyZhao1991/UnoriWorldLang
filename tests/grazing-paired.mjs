@@ -8,10 +8,10 @@ import {file} from './architecture-replay.mjs';
 import {toolchain} from './architecture-build.mjs';
 import {runBatch,replay,stats} from './beam-cost.mjs';
 import {openPages} from './scatter-beam.mjs';
+import {sequence,verifyTail} from './grazing-tail.mjs';
 
 const archive=await toolchain(),live=await toolchain(ROOT,{historical:false});
 const ids=['previous','current'],nameOf=(name,h)=>join(ROOT,'evidence/grazing',name+'-'+h+'-paired.json');
-const sequence=Array.from({length:18},(_,i)=>({n:i<9?1:8,order:([0,3,5,6].includes(i%9%8)===(i<9))?ids:ids.toReversed()}));
 async function measure(name,h,info,pages){
   const w=h*16/9,rows=[];
   const cfg=JSON.stringify({name,width:w,height:h,warmup:0,frames:8});
@@ -33,7 +33,7 @@ function verify(data,name,h,info){
   const ref=JSON.parse(readFileSync(join(ROOT,'evidence/grazing',name+'-'+h+'-1.json')));
   assert.deepEqual(ref.info,info);
   const old=ref.runs[0].groups[0];
-  assert.equal(data.rows.length,36);
+  verifyTail(data);
   const times={previous:{one:[],multi:[]},current:{one:[],multi:[]}};
   for(const [i,{order,n}] of sequence.entries()){
     const [a,b]=data.rows.slice(i*2,i*2+2);
@@ -45,7 +45,6 @@ function verify(data,name,h,info){
       assert.deepEqual([g.adapter,g.browser,g.bytes,g.triangles],[old.adapter,old.browser,old.bytes,old.triangles]);
       assert.equal(g.n,n);assert.equal(g.rows.length*n,8);assert.equal(g.frames,8);
       if(i===2||i===5)assert.deepEqual(row.shot,ref.runs.find(v=>v.key===row.key).shots[i===2?0:1]);
-      if(i===17)assert.match(row.shot.hdr,/^[a-f0-9]{64}$/);
       for(const [submit,total] of g.rows){
         assert.ok(total>=submit&&submit>=0&&total>0);
         if(i%9)times[row.key][n===1?'one':'multi'].push(total);

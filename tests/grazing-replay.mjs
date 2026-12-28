@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import {writeFileSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
+import {pathToFileURL} from 'node:url';
 import {ROOT} from './util.mjs';
 import {toolchain,read,digest} from './architecture-build.mjs';
 import {controls,file} from './architecture-replay.mjs';
@@ -14,7 +15,7 @@ const widths=[1280,1920,3840];
 const target=join(ROOT,'evidence/grazing/replay.json');
 const history=read('previous').works;
 const block=32768;
-async function frame(ticks,width){
+export async function frame(ticks,width){
   for(let i=0;i<ticks;i++){
     if(wl.step(1))throw Error('failed step');
     if(i+1<ticks&&!wl.frame(0))throw Error('failed draw');
@@ -44,7 +45,7 @@ function chunk(k,at,size){
   for(let i=0;i<bytes.length;i+=8192)b+=String.fromCharCode(...bytes.subarray(i,i+8192));
   return btoa(b);
 }
-async function diff(pages,k){
+export async function diff(pages,k){
   const query=(fn,...args)=>Promise.all(pages.map(p=>p.ev('('+fn+')(...'+JSON.stringify(args)+')',60000)));
   const [a,b]=await query(blocks,k,block),rows=[];
   assert.equal(a.length,b.length);
@@ -64,7 +65,7 @@ function decode(x){
   assert.ok(e<31);
   return (x&32768?-1:1)*(e?(1+f/1024)*2**(e-15):f*2**-24);
 }
-function stats(rows,k,width){
+export function stats(rows,k,width){
   let max=0,last=-1,ulps=0;
   for(const [i,x,y] of rows){
     assert.ok(Number.isInteger(i)&&i>last&&i<width*width*9/4);
@@ -94,6 +95,7 @@ async function captureSeries(name,width,pair){
   })));
   return frames;
 }
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
 const engine=await toolchain(),live=await toolchain(ROOT,{historical:false});
 const record=process.argv[2]==='record',evidence=record?{}:JSON.parse(readFileSync(target));
 const summary=[];
@@ -136,3 +138,4 @@ for(const name of names){
 }
 if(record)writeFileSync(target,JSON.stringify(evidence)+'\n');
 console.log(JSON.stringify(summary,null,2));
+}
