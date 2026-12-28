@@ -1,0 +1,14 @@
+--- a/runtime/render.js
++++ b/runtime/render.js
+@@ -944,7 +944,10 @@
+               formats:[HDR],samples:4,depth:T.z});
+           pass.end();
+         }/*cloudrays:end*/);
+-        for(let i=updateDepth&&!emptyDepth?0:2;i<T.post.length/*profile:start*/&&(!emptyDepth||f32[at('frame')+49]!==0)/*profile:end*/;i++) run(T.post[i],i<2?rect:null);
++        /*profile:start*/// Keep both depth-dependent passes. The bloom mips also feed
++        // screen rays, independently of the visible grade's bloom gain.
++        const postEnd=(rays||f32[at('frame')+49]!==0)?T.post.length:2;
++        /*profile:end*/for(let i=updateDepth&&!emptyDepth?0:2;i<T.post.length/*profile:start*/&&i<postEnd/*profile:end*/;i++) run(T.post[i],i<2?rect:null);
+         if(fogCount && (fogChanged || updateDepth || shadows || !T.fogKey || pose)){
+           const key=T.fogKey??=new Int32Array(L.frame.words);
+           if(frameChanged(key) || fogChanged || updateDepth || shadows)run(T.cloud,null,4,fogCount);

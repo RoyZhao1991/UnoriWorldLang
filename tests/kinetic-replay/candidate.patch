@@ -1,0 +1,149 @@
+--- a/runtime/cinema.js
++++ b/runtime/cinema.js
+@@ -119,7 +119,17 @@
+
+ /*projection:end*/// Optional HDR pipeline, inserted before the stock bloom, atmospheric
+ // volumes, display surfaces and output transfer function.
+-export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,rays,smp,black,tex,environment,dirty}){
++/*depthprofile:start*/// With opaque surfaces and only an output transform the scene still needs
++// depth and AO. No geometry pass supplies any input to the cinema stage
++// until a live control or an auxiliary lamp actually consumes it.
++export function depthProfile(meta){
++  return !!meta.cinema&&!meta.emptyDepth&&!meta.rayShader&&!meta.layout.ray_colors&&!meta.cinemaLights&&
++    Object.keys(meta.cinema).every(k=>k==='curve'||k==='gamut'||k==='headroom')&&
++    meta.materials.some(m=>m.entry?.fs&&!m.blend&&!m.display&&!m.medium)&&
++    meta.materials.every(m=>!m.reflect);
++}
++
++/*depthprofile:end*/export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,rays,smp,black,tex,environment,dirty}){
+   const cfg={gi:0,reflection:0,contact:0,scatter:0,shutter:0,focus:5,aperture:0,flare:0,taa:0,
+     exposure:0,contrast:1,saturation:1,oit:false,...meta.cinema};
+   /*solarround:start*/cfg.roundSolar=meta.raySolarRound;
+@@ -129,7 +139,8 @@
+   /*cloudrays:end*//*profile:start*/cfg.emptyDepth=meta.emptyDepth;
+   // Only a static display transform is needed. Keep the last linear
+   // frame for snapshots and transitions to the general temporal path.
+-  const colorOnly=()=>meta.emptyDepth&&!cfg.gi&&!cfg.reflection&&!cfg.contact&&!cfg.scatter&&
++  /*depthprofile:start*/const profile=depthProfile(meta)&&dev.features.has('rg11b10ufloat-renderable');
++  /*depthprofile:end*/const colorOnly=()=>/*depthprofile:start*/(profile&&!lightData.length||/*depthprofile:end*/meta.emptyDepth/*depthprofile:start*/)/*depthprofile:end*/&&!cfg.gi&&!cfg.reflection&&!cfg.contact&&!cfg.scatter&&
+     !cfg.shutter&&!cfg.aperture&&!cfg.flare&&!cfg.taa&&!cfg.exposure&&cfg.contrast===1&&cfg.saturation===1;
+   /*profile:end*/const limits={gi:[0,1],reflection:[0,1],contact:[0,1],scatter:[0,1],shutter:[0,2],focus:[.001,62000],
+     aperture:[0,48],flare:[0,2],taa:[0,.98],exposure:[-12,12],contrast:[.25,4],saturation:[0,3]};
+@@ -583,7 +594,40 @@
+
+   function resize(w,h,all,depth,hdrView,z/*reuse:start*/,hdrTiles/*reuse:end*/){
+     reset();
+-    const grid=lightClusters(w,h),tiles=storage(grid.indices.byteLength);
++    /*depthprofile:start*/if(profile){
++      // Keep the display and history view stable for all downstream bindings.
++      // Select the graph at draw time, so edits and snapshots between draws
++      // observe the last frame without allocating an unused full graph.
++      const shared=tex(w,h,hdr,{usage:X.TEXTURE_BINDING|X.COPY_SRC|X.COPY_DST});
++      const output=shared.createView();
++      all.push(shared);
++      let selected,owned=[];
++      function choose(){
++        const idle=colorOnly();
++        if(selected===idle)return;
++        for(const t of owned){
++          all.splice(all.indexOf(t),1);
++          t.destroy();
++        }
++        owned=[];
++        graph(owned,output,idle);
++        stats.targetBytes+=w*h*8;
++        all.push(...owned);
++        if(idle)screen.images=[shared,shared];
++        else if(age()){
++          const e=dev.createCommandEncoder();
++          e.copyTextureToTexture({texture:shared},{texture:screen.images[next^1]},[w,h]);
++          dev.queue.submit([e.finish()]);
++        }
++        screen.choose=choose;
++        selected=idle;
++      }
++      choose();
++      return output;
++    }
++    return graph(all);
++    function graph(all,output,idle){
++    /*depthprofile:end*/const grid=/*depthprofile:start*/idle?{w,h,nx:0,ny:0,indices:{byteLength:4}}:/*depthprofile:end*/lightClusters(w,h),tiles=storage(grid.indices.byteLength);
+     all.push(tiles);
+     stats.bytes=tiles.size/*cloudrays:start*/+(tree?tree.bytes:0)/*cloudrays:end*/+prior.size+priorObjects.size+params.size+lamps.size+geometryBuffer.size+(attributesBuffer?.size??0)+(deform?.bytes??0);
+     stats.targetBytes=0;/*reuse:start*/
+@@ -610,12 +654,12 @@
+         loadOp:'clear',clearValue:[0,0,0,0],storeOp:'discard'}));
+       return {resolved,pass:{colorAttachments,depthStencilAttachment:{view:depth.createView(),depthReadOnly:true}}};
+     }
+-    const geometry=hasSolid&&aux([hdr,hdr,'rgba8unorm']);
++    const geometry=hasSolid&&/*depthprofile:start*/!idle&&/*depthprofile:end*/aux([hdr,hdr,'rgba8unorm']);
+     const transparent=hasOIT&&aux([hdr,'r16float']);
+     const [velocity,normal,base]=geometry?geometry.resolved:[black,black,black];
+     const [acc,tau]=transparent?transparent.resolved:[black,black];
+     /*profile:start*/const single=colorOnly(),keep=[];
+-    /*profile:end*/const scene=/*profile:start*/single?make(hdr,1,keep):/*profile:end*/make(),diffuse=/*profile:start*/single?null:/*profile:end*/make(),outgoing=/*profile:start*/single?null:/*profile:end*/make(),images=[],hist=/*profile:start*/single?null:/*profile:end*/[make(hdr,1,images),make(hdr,1,images)];
++    /*profile:end*/const scene=/*depthprofile:start*/output??(/*depthprofile:end*//*profile:start*/single?make(hdr,1,keep):/*profile:end*/make()/*depthprofile:start*/)/*depthprofile:end*/,diffuse=/*profile:start*/single?null:/*profile:end*/make(),outgoing=/*profile:start*/single?null:/*profile:end*/make(),images=[],hist=/*profile:start*/single?null:/*profile:end*/[make(hdr,1,images),make(hdr,1,images)];
+     const stages=[];/*hitcache:start*/const hitStages=[];/*hitcache:end*//*raycells:start*/
+     const cellStages=[];/*raycells:end*/
+     const stage=(name,src,extra,dst)=>{
+@@ -639,7 +683,8 @@
+       // the transport clamp. No surfaces, scattering, temporal blend
+       // or lens effects intervene. Preserve the actual distance in A.
+       const pass=stage('transport',hdrView,black,scene);
+-      screen={...grid,tiles,images:[keep[0],keep[0]],single:pass,expand(){
++      /*depthprofile:start*/if(idle){screen={...grid,tiles,single:pass};return scene;}
++      /*depthprofile:end*/screen={...grid,tiles,images:[keep[0],keep[0]],single:pass,expand(){
+         const pair=[make(hdr,1,images),make(hdr,1,images)];
+         if(age()){
+           const e=dev.createCommandEncoder();
+@@ -671,7 +716,8 @@
+     screen={...grid,stages,/*cloudrays:start*/overlay,/*cloudrays:end*//*raycells:start*/cellStages,/*raycells:end*/tiles,source,first,second,integrate,direct,history,geometry,transparent,images};
+     /*hitcache:start*/if(hits)hits.resize(w,h,all,hitStages);
+     /*hitcache:end*/return scene;/*profile:start*/
+-    }/*profile:end*/
++    }/*profile:end*//*depthprofile:start*/
++    }/*depthprofile:end*/
+   }
+   const samples=[[.5,1/3],[.25,2/3],[.75,1/9],[.125,4/9],[.625,7/9],[.375,2/9],[.875,5/9],[.0625,8/9]];
+   const fixedBytes=meta.nStatic*64,dynamicCapacity=priorObjects.size-fixedBytes;
+@@ -679,7 +725,8 @@
+   function prepare(input,time,count=dynamicCapacity/64){
+     activeBytes=Math.min(dynamicCapacity,Math.max(0,count*64));
+     if(time<lastTime||time-lastTime>.25)reset();
+-    lastTime=time;
++    lastTime=time;/*depthprofile:start*/
++    screen.choose?.();/*depthprofile:end*/
+     const a=samples[age()%8],{w,h}=screen;
+     const j=cfg.taa?[a[0]-.5,a[1]-.5]:[0,0];
+     const F=input.slice(),dx=j[0]*2/w,dy=-j[1]*2/h;
+@@ -696,7 +743,7 @@
+       screen.direct[1]=screen.integrate[1]=effects['transport'+suffix];
+     }
+     /*sundisk:end*/dev.queue.writeBuffer(B.frame,0,F);
+-    binLights(F);
++    /*depthprofile:start*/if(!screen.single||!profile)/*depthprofile:end*/binLights(F);
+     dev.queue.writeBuffer(params,0,new Float32Array([
+       cfg.gi,cfg.reflection,cfg.contact,cfg.scatter,
+       cfg.shutter,cfg.focus,cfg.aperture,cfg.flare,
+--- a/src/web.mjs
++++ b/src/web.mjs
+@@ -2,7 +2,7 @@
+ // the script. Program data (including user strings) stays in a binary payload.
+ import { readFileSync } from 'node:fs';
+ import {cloudRecord,projectionBody} from '../runtime/cloud-kernels.js';
+-import {uniformRayNodeCount} from '../runtime/cinema.js';
++import {depthProfile,uniformRayNodeCount} from '../runtime/cinema.js';
+ import { gzipSync } from 'node:zlib';
+ import { compactRuntime, releaseHost, releaseShader } from './release.mjs';
+
+@@ -128,7 +128,9 @@
+   code=runtimeSection(code,'sunrepeat',meta.raySolarCharts&&!(meta.cinema?.raySunPaths>1));
+   code=runtimeSection(code,'sunchart',fixedSolarFrame&&meta.raySolarCharts);
+   code=runtimeSection(code,'sundisk',meta.raySolarDisk);
+-  code=runtimeSection(code,'profile',meta.emptyDepth&&meta.cinema);
++  const solids=depthProfile(meta);
++  code=runtimeSection(code,'depthprofile',solids);
++  code=runtimeSection(code,'profile',solids||meta.emptyDepth&&meta.cinema);
+   code=runtimeSection(code,'samplemask',explicitCoverage&&meta.output!=='direct');
+   // Omit solid placement keys and optical normals
+   // from programs that use the original sheet model.

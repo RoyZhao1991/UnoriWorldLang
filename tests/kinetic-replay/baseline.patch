@@ -1,0 +1,300 @@
+--- a/examples/kinetic/main.wl
++++ b/examples/kinetic/main.wl
+@@ -68,7 +68,7 @@
+   return mix(floor,wall,smoothstep(-0.18,-0.1,d.y))
+ }
+ material Alloy two_sided {
+-  displace(v){return band(v.local.xy,v.tint.x,control).p-v.local}
++  displace(v){return band(v.local.xy,v.tint.x,control).p-v.world}
+   varying(v){return vec4(band(v.local.xy,v.tint.x,control).n,v.tint.x)}
+   surface(f){
+     let id=f.attr.w
+--- a/tests/kinetic-peer/rings.wgsl
++++ b/tests/kinetic-peer/rings.wgsl
+@@ -29,11 +29,10 @@
+   let minor=.058+.013*sin(slot*11.);
+   let radial=horizontal*cos(a)+vec3f(0.,1.,0.)*sin(a);
+   let normal=radial*cos(b)+axis*sin(b);
+-  var actual=center+radial*major+normal*minor;
+-  if(id<0.){actual.y=2.*-1.24-actual.y;}
+-  let offset=actual-input.position;
+-  let base=input.position*vec3f(input.world0.x,input.world1.y,input.world2.z);
+-  let point=base+offset;
++  let spine=fma(radial,vec3f(major),center);
++  let shape=fma(normal,vec3f(minor),spine);
++  let actual=select(shape,vec3f(shape.x,2.*-1.24-shape.y,shape.z),id<0.);
++  let point=actual;
+   vertexOutputs.point=point;
+   vertexOutputs.localPoint=input.position;
+   vertexOutputs.frameAndID=vec4f(normal,id);
+--- a/tests/kinetic-peer/babylon.mjs
++++ b/tests/kinetic-peer/babylon.mjs
+@@ -116,7 +116,7 @@
+   const depth=target.depthStencilTexture?._hardwareTexture.underlyingResource;
+   if(depth?.format!=='depth32float'||!engine.useReverseDepthBuffer)throw Error('expected reversed depth32float');
+   const spiral=Array.from({length:10},(_,i)=>{
+-    const angle=i*Math.PI*(3-Math.sqrt(5)),r=(i+.5)/10;
++    const angle=i*2.39996323,r=(i+.5)/10;
+     return 'vec2f('+(r*Math.cos(angle)).toFixed(9)+','+(r*Math.sin(angle)).toFixed(9)+')';
+   });
+   const kernel='const offsets=array<vec2f,10>('+spiral.join(',')+');\n';
+--- a/tests/kinetic-peer/build.mjs
++++ b/tests/kinetic-peer/build.mjs
+@@ -1,7 +1,7 @@
+-import {join} from 'node:path';
++import {fileURLToPath} from 'node:url';
++import {fixedResolve} from './resolve.mjs';
+ import {readFileSync} from 'node:fs';
+ import assert from 'node:assert/strict';
+-import {ROOT} from '../util.mjs';
+ import {compile} from '../../src/compile.mjs';
+ import {webPage} from '../../src/web.mjs';
+ import {validate} from '../../verify/index.mjs';
+@@ -10,7 +10,7 @@
+ import {babylon} from './babylon.mjs';
+ export {ready,keys,controls,capture} from '../orbit-peer/build.mjs';
+
+-export const entry=join(ROOT,'examples/kinetic/main.wl');
++export const entry=fileURLToPath(new URL('../../examples/kinetic/main.wl',import.meta.url));
+ const shading=Object.fromEntries(['rings','environment','wall','alloy','contact','filter','display'].map(name=>[name,
+   readFileSync(new URL('./'+name+'.wgsl',import.meta.url),'utf8')]));
+ export const source=readFileSync(entry,'utf8');
+@@ -34,7 +34,8 @@
+   assert.ok(c.proof.ok&&!c.meta.universe.adaptive);
+   const page=webPage(c);
+   const compileMs=performance.now()-start;
+-  const trace=check?`<script>(${resources})(); (${observe})(); (${draws})();</script>`:'';
++  const observePage=check?`<script>(${resources})(); (${observe})(); (${draws})();</script>`:'';
++  const trace=observePage+`<script>(${fixedResolve})(${check});</script>`;
+   const pages={
+     world:page.replace('<head>','<head>'+trace),
+     babylon:`<!doctype html><html><head>${trace}<style>body{margin:0}canvas{display:block}</style></head>
+--- a/tests/kinetic-peer/run.mjs
++++ b/tests/kinetic-peer/run.mjs
+@@ -79,7 +79,8 @@
+           draws.push(await p.ev('indexedCalls.slice()'));
+         }
+         const errors=await p.ev('globalThis.errs??globalThis.wl?.renderer.errors??[]');
+-        data[id]={...setup,bytes,samples,frames,errors,draws};
++        const resolve=await p.ev('distanceStats');
++        data[id]={...setup,bytes,samples,frames,errors,draws,resolve};
+       });
+     },modules);
+     writeFileSync(q,JSON.stringify(data)+'\n',{flag:'wx'});
+@@ -87,6 +88,8 @@
+   const data=JSON.parse(readFileSync(q));
+   for(const id of ['world','babylon']){
+     const {draws,bytes}=data[id];
++    assert.equal(data[id].resolve.coverage,1);
++    assert.ok(data[id].resolve.passes>=keys.length);
+     assert.ok(bytes.formats.rg16float>=4);
+     assert.equal(draws.length,keys.length);
+     for(const calls of draws){
+--- /dev/null
++++ b/tests/kinetic-peer/resolve.mjs
+@@ -0,0 +1,82 @@
++// Benchmark-only WebGPU adapter, installed identically on both pages.
++// The two engines retain separate geometry and material programs.
++// Neither the adapter nor the readback observer runs in a shipped work.
++export function fixedResolve(check){
++  const stats=check?(globalThis.distanceStats={passes:0,coverage:0}):null;
++  const dev=GPUDevice.prototype,shader=dev.createShaderModule;
++  // This pins opaque fragment coverage. Babylon ShaderMaterial generates
++  // its own output signature, so add only the missing sample-mask output.
++  // The WorldLang counterpart can also be emitted by the compiler.
++  dev.createShaderModule=function(desc){
++    let code=desc.code;
++    if(code.includes('@fragment fn fs_0(')&&code.includes('return Layers(')){
++      code=code.replace('struct Layers {','struct Layers { @builtin(sample_mask) mask:u32,')
++        .replace('return Layers(','return Layers(0xffffffffu,');
++    }else if(code.includes('frameAndID')&&code.includes('fragData1')&&code.includes('@fragment')){
++      code=code.replace(/struct FragmentOutputs\s*\{/,'struct FragmentOutputs { @builtin(sample_mask) mask:u32,')
++        .replace(/fragmentOutputs\.fragData0\s*=/,'fragmentOutputs.mask=0xffffffffu; fragmentOutputs.fragData0=');
++    }
++    if(stats&&code!==desc.code)stats.coverage++;
++    return shader.call(this,code===desc.code?desc:{...desc,code});
++  };
++  const sources=new WeakMap(),views=new WeakMap(),caches=new WeakMap();
++  const create=dev.createTexture;
++  dev.createTexture=function(desc){
++    if(desc.format!=='rg16float'||desc.sampleCount!==4)return create.call(this,desc);
++    const usage=(desc.usage&~(GPUTextureUsage.TRANSIENT_ATTACHMENT??0))|GPUTextureUsage.TEXTURE_BINDING;
++    const texture=create.call(this,{...desc,usage});
++    sources.set(texture,this);
++    return texture;
++  };
++  const view=GPUTexture.prototype.createView;
++  GPUTexture.prototype.createView=function(...args){
++    const v=view.apply(this,args);
++    if(sources.has(this))views.set(v,sources.get(this));
++    return v;
++  };
++  function merge(d,src){
++    let state=caches.get(d);
++    if(!state){
++      const code=`
++        @group(0) @binding(0) var depthSamples:texture_multisampled_2d<f32>;
++        @vertex fn quad(@builtin(vertex_index) i:u32)->@builtin(position) vec4f{
++          return vec4f(select(-1.,3.,i==1u),select(-1.,3.,i==2u),0.,1.);
++        }
++        @fragment fn merge(@builtin(position) at:vec4f)->@location(0) vec4f{
++          let p=vec2i(at.xy);
++          let lo=textureLoad(depthSamples,p,0).xy+textureLoad(depthSamples,p,1).xy;
++          let hi=textureLoad(depthSamples,p,2).xy+textureLoad(depthSamples,p,3).xy;
++          let mean=(lo+hi)*.25;
++          return vec4f(unpack2x16float(pack2x16float(mean)),0.,0.);
++        }`;
++      const module=d.createShaderModule({code});
++      const pipeline=d.createRenderPipeline({layout:'auto',vertex:{module,entryPoint:'quad'},
++        fragment:{module,entryPoint:'merge',targets:[{format:'rg16float'}]}});
++      state={pipeline,groups:new WeakMap()};
++      caches.set(d,state);
++    }
++    let group=state.groups.get(src);
++    if(!group){
++      group=d.createBindGroup({layout:state.pipeline.getBindGroupLayout(0),entries:[{binding:0,resource:src}]});
++      state.groups.set(src,group);
++    }
++    return {pipeline:state.pipeline,group};
++  }
++  const enc=GPUCommandEncoder.prototype,begin=enc.beginRenderPass;
++  enc.beginRenderPass=function(desc){
++    const pair=desc.colorAttachments[1];
++    if(!pair||!views.has(pair.view)||!pair.resolveTarget||!desc.depthStencilAttachment)return begin.call(this,desc);
++    const colors=desc.colorAttachments.slice(),d=views.get(pair.view),dst=pair.resolveTarget;
++    colors[1]={...pair,storeOp:'store',resolveTarget:undefined};
++    const pass=begin.call(this,{...desc,colorAttachments:colors});
++    const end=pass.end.bind(pass);
++    pass.end=()=>{
++      end();
++      const {pipeline,group}=merge(d,pair.view);
++      const next=begin.call(this,{colorAttachments:[{view:dst,loadOp:'clear',storeOp:'store'}]});
++      next.setPipeline(pipeline);next.setBindGroup(0,group);next.draw(3);next.end();
++      if(stats)stats.passes++;
++    };
++    return pass;
++  };
++}
+--- /dev/null
++++ b/tests/kinetic-peer/sequence.mjs
+@@ -0,0 +1,44 @@
++import {makePages,ready,keys,controls,capture} from './build.mjs';
++import {session} from '../orbit-peer/host.mjs';
++import {mkdirSync,writeFileSync,readFileSync,existsSync} from 'node:fs';
++import assert from 'node:assert/strict';
++import {join} from 'node:path';
++const [dir,quality]=process.argv.slice(2);
++if(!dir||!quality)throw Error('sequence.mjs new-directory quality-directory');
++mkdirSync(dir,{recursive:true});
++for(const w of [1920,3840]){
++ const file=join(dir,'sequence-'+w+'.json');
++ assert.ok(!existsSync(file));
++ const reference=JSON.parse(readFileSync(join(quality,'quality-'+w+'.json')));
++ const {pages,info}=makePages(w,true);
++ assert.deepEqual(info,reference.info);
++ const data={w,info,keys,utc:new Date().toISOString()};
++ await session(w,pages,async open=>{
++  for(const id of ['world','babylon'])await open(id,async(p,start)=>{
++   const setup=await ready(id,p,w,start),tick=controls();
++   assert.deepEqual(setup.device,reference[id].device);
++   const frames=[];
++   for(let i=0;i<112;i++){
++    const key=keys[i%keys.length];
++    const shot=await capture(p,w,key);
++    assert.deepEqual(shot.state,tick(key));
++    frames.push(shot);
++    if((i+1)%16===0)console.log(w,id,i+1,new Date().toISOString());
++   }
++   const startup=await p.ev('distanceStats');
++   assert.ok(startup.passes>=112&&startup.coverage===1);
++   assert.deepEqual(await p.ev('globalThis.errs??globalThis.wl?.renderer.errors??[]'),[]);
++   data[id]={...setup,startup,frames};
++  });
++ },process.env.WL_PEER_MODULES);
++ for(const id of ['world','babylon'])assert.deepEqual(data[id].frames.slice(0,keys.length),reference[id].frames);
++ const failures=[];
++ for(let i=0;i<112;i++){
++  const a=data.world.frames[i],b=data.babylon.frames[i];
++  if(a.hdr!==b.hdr||a.rgba!==b.rgba)failures.push({tick:i+1,hdr:a.hdr!==b.hdr,rgba:a.rgba!==b.rgba});
++ }
++ data.failures=failures;
++ writeFileSync(file,JSON.stringify(data)+'\n',{flag:'wx'});
++ console.log(w,'mismatches',JSON.stringify(failures));
++ if(failures.length)process.exitCode=1;
++}
+--- /dev/null
++++ b/tests/kinetic-peer/audit.mjs
+@@ -0,0 +1,73 @@
++// Offline audit of the exact quality probes, warm-up sequence, timed states,
++// independently measured throughput rounds, and logical resource payloads.
++import {readFileSync} from 'node:fs';
++import {join} from 'node:path';
++import assert from 'node:assert/strict';
++import {digest} from '../scatter-beam.mjs';
++import {analyze,timed,schedule} from '../orbit-peer/timings.mjs';
++import {validate} from '../orbit-peer/quality.mjs';
++import {keys,controls,makePages} from './build.mjs';
++const [full,...sets]=process.argv.slice(2);
++if(!full||!sets.length)throw Error('audit.mjs full-sequence-directory timing-directory [...]');
++const read=(dir,k,w)=>JSON.parse(readFileSync(join(dir,k+'-'+w+'.json')));
++const report=[];
++for(const w of [1920,3840]){
++ const record=read(full,'sequence',w);
++ const check=makePages(w,true),normal=makePages(w,false);
++ assert.deepEqual(record.keys,keys);
++ assert.deepEqual(record.info,check.info);
++ assert.deepEqual(record.failures,[]);
++ const frames=record.world.frames;
++ assert.equal(frames.length,112);
++ assert.deepEqual(frames,record.babylon.frames);
++ const tick=controls();
++ for(const [i,f] of frames.entries()){
++   assert.deepEqual(f.state,tick(keys[i%keys.length]));
++   for(const k of ['hdr','rgba'])assert.match(f[k],/^[0-9a-f]{64}$/);
++   assert.equal(f.hdrFormat,'rg11b10ufloat');
++   assert.equal(f.coverage,w*w*9/16);
++   assert.ok(f.peak>1&&Number.isFinite(f.peak));
++ }
++ for(const id of ['world','babylon']){
++   assert.equal(record[id].startup.coverage,1);
++   assert.ok(record[id].startup.passes>=112);
++   assert.ok(!normal.pages[id].includes('globalThis.readOrbit='));
++   assert.ok(!normal.pages[id].includes('globalThis.orbitBytes='));
++ }
++ const unique=new Set(frames.map(f=>JSON.stringify(f.state))).size;
++ for(const dir of sets){
++  const data=read(dir,'quality',w);
++  const summary=validate(data,w,check.info);
++  const perf=read(dir,'times',w);
++  const header={w,info:normal.info,probe:digest(timed.toString()),quality:summary.framesDigest,keys};
++  const timing=analyze(perf,{data,summary},header);
++  assert.deepEqual(perf.runs.map(x=>x.id),schedule);
++  const resources={};
++  for(const id of ['world','babylon']){
++   const engine=data[id];
++   assert.deepEqual(engine.device,record[id].device);
++   assert.deepEqual(engine.frames,frames.slice(0,16));
++   assert.equal(engine.resolve.coverage,1);
++   assert.ok(engine.resolve.passes>=16);
++   const shape=engine.draws[0].filter(([n])=>n!==3);
++   assert.ok(shape.length>=2&&shape.length%2===0);
++   assert.equal(engine.draws.length,16);
++   for(const calls of engine.draws)assert.deepEqual(calls.filter(([n])=>n!==3),shape);
++   for(const call of shape)assert.deepEqual(call,[6144,50]);
++   const b=engine.bytes;
++   assert.equal(b.bufferBytes+b.textureBytes,b.liveBytes);
++   assert.ok(b.tileOnlyBytes<=b.textureBytes);
++   resources[id]={geometryPasses:shape.length/2,bytes:b.liveBytes,transient:b.tileOnlyBytes,estimated:b.estimated,scope:b.scope};
++  }
++  for(const run of perf.runs){
++   let t=16;
++   for(const {n,rows} of run.samples)for(const row of rows){
++    t+=n;assert.deepEqual(row[2],frames[t-1].state);
++   }
++   assert.equal(t,frames.length);
++  }
++  report.push({dir,w,frames:frames.length,states:unique,hash:digest(JSON.stringify(frames)),resources,
++    compileMs:perf.compileMs,comparison:timing});
++ }
++}
++console.log(JSON.stringify(report,null,2));
