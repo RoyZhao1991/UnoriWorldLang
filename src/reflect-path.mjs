@@ -9,45 +9,23 @@ import {rayMediaWGSL,mediumSteps} from './ray-media.mjs';
 // Compile a finite, front-to-back specular path. Opaque hits reflect one
 // direction. Thin sheets attenuate that same segment, never fork the path.
 // The single-bounce opaque default needs none of these functions or fields.
-export function reflectionPath(cinema,materials,roots,gradients,media,lazy,solids=[],scatter=false,terminalDeep=true){
-  const volumes=solids.length!==0;
-  const seeded=volumes&&cinema.rayOriginSolids;
-  const bounces=cinema.reflectionBounces??1,layers=cinema.reflectionLayers??0;
-  const cloud=!!cinema.rayCloud;
-  if(bounces===1&&!layers&&!cloud)return '';
-  const rough=cinema.rayRoughSamples;
-
-  const sky=media&&cinema.rayEnvironment;
-  const masks=[...roots.keys()].filter(id=>materials[id].mask);
-  const porous=masks.some(id=>materials[id].medium);
-  const water=[...roots.keys()].filter(id=>materials[id].medium==='deep');
-  const deep=media&&water.length>0;
-  const masked=masks.length>0;
-  // With one segment and no refraction all open ranks share the same
-  // continuation. Resolve the covered ones now and walk the BVH only once.
-  const single=masked&&bounces===1&&!media;
-  const sheets=[...roots.keys()].filter(id=>materials[id].blend||masks.includes(id)||(media&&materials[id].medium));
-  // All transmitting layers must be absent. A blend, a finite medium,
-  // a cutout Surface or a second reflection needs the general path.
-  const terminal=terminalDeep&&deep&&bounces===1&&!rough&&!cloud&&sheets.length===water.length;
-  // A thin layer can lie exactly on the virtual exit plane of a slab.
-  // Its triangle intersection and the analytic exit can differ by ULPs.
-  const slab=media&&sheets.some(id=>materials[id].medium==='layer'&&!solids.includes(id));
-  const junction=slab&&(layers>1||deep);
-  const contact=slab&&(junction||sheets.some(id=>!materials[id].medium));
-  const nested=(volumes||rough&&media)?volumeSteps(cinema,gradients,volumes&&cinema.rayOverlap,seeded,scatter,contact,porous,junction):null;
-  const tree=!nested&&media&&cinema.reflectionBranches?branchSteps(cinema.reflectionBranches,bounces,gradients,cinema.rayEnvironment,cloud):null;
-  const split=media&&bounces>1&&!tree&&!nested;
-  const mode=m=>(m.medium?2:0)+(m.twoSided?2:1);
+export function reflectionPath(plan){
+  const {strategy,cinema,bounces,layers,rough,cloud,media,gradients,solids,scatter,
+    masks,water,modes,masked,porous,deep,depth,junction,contact,overlap,seeded,
+    sky,retain,single,lazy}=plan;
+  if(strategy==='direct')return '';
+  const terminal=strategy==='terminal';
+  const nested=strategy==='stack'?volumeSteps(cinema,gradients,overlap,seeded,scatter,contact,porous,junction):null;
+  const tree=strategy==='branches'?branchSteps(cinema.reflectionBranches,bounces,gradients,sky,cloud,plan.oneFork):null;
   const classify=layers?`
 fn rayLayerMode(id:u32)->u32{
   switch id {
-    ${sheets.map(id=>'case '+id+'u:{return '+mode(materials[id])+'u;}').join('\n    ')}
+    ${[...modes].map(([id,mode])=>'case '+id+'u:{return '+mode+'u;}').join('\n    ')}
     default:{return 0u;}
   }
 }
 ${deep?`fn rayIsDeep(id:u32)->bool{return ${water.map(id=>'id=='+id+'u').join('||')};}
-`:''}${masked?maskWGSL(masks,gradients,media,rough,single,porous):''}${media?rayMediaWGSL(layers,gradients,volumes?cinema.rayMediumDepth:0,rough,volumes&&cinema.rayOverlap,scatter,masked,porous,deep,terminal):`// Shadow rays need the authored opacity only. Never call the recursive
+`:''}${masked?maskWGSL(masks,gradients,media,rough,single,porous):''}${media?rayMediaWGSL(layers,gradients,depth,rough,overlap,scatter,masked,porous,deep,terminal):`// Shadow rays need the authored opacity only. Never call the recursive
 // lighting path here. Beyond the sheet budget retain all opaque blockers.
 fn rayTransmission(p:vec3f,d:vec3f,limit:f32)->f32{
   var after=.0001;
@@ -80,7 +58,6 @@ fn rayResponse(s:S_core_Surface,n:vec3f,d:vec3f)->vec3f{
   // the stack-free path. Its reflected child cannot split again.
   const trace=child=>{
     const steps=nested??(media?mediumSteps(gradients,child?0:bounces,tree,sky,contact,cloud,porous,junction):{});
-    const retain=deep&&bounces>1;
     const signature=child?'rayRebound(origin:vec3f,direction:vec3f,start:u32,skip:u32'+(cloud?',childEye:CloudLens':'')+')':
       (masked&&!single?'reflectedRank':rough?'reflectedSample':'reflectedPath')+'(origin:vec3f,direction:vec3f,original:vec3f)';
     return `fn ${signature}->vec4f{
@@ -242,5 +219,5 @@ fn rayResponse(s:S_core_Surface,n:vec3f,d:vec3f)->vec3f{
   };
   const locate=media?originWGSL(cinema.rayOriginSolids,solids,cinema.rayMediumDepth,gradients,scatter,porous):'';
   if(terminal)return classify+locate+response+terminalPath(layers,masked);
-  return (rough?roughWGSL(rough):'')+classify+locate+response+(nested?.fields??tree?.fields??'')+(split?trace(true):'')+trace(false)+(rough?roughPath(rough,gradients,media,layers,seeded&&!porous,cloud):'');
+  return (rough?roughWGSL(rough):'')+classify+locate+response+(nested?.fields??tree?.fields??'')+(strategy==='split'?trace(true):'')+trace(false)+(rough?roughPath(rough,gradients,media,layers,seeded&&!porous,cloud):'');
 }

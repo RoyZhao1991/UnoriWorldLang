@@ -105,6 +105,18 @@ export function catalog(search='') {
     use:'universe {adaptive:false}',example:'examples/periscope/main.wl',
     fields:{adaptive:{type:'bool',default:false,help:'For a world budget, true permits runtime quality adjustments. This does not set the viewport dimensions.'}}
   }];
+  if(['reflection:scene','reflection:"scene"','scene reflection','cinema.reflection','场景反射','反射意图','反射推导'].includes(query))return [{
+    id:'cinema.reflection',stage:'compile time',
+    description:'Trace scene materials at full strength and infer medium support from reachable placements. Keep optical budgets explicit. See wl inspect for rayPlan.',
+    use:'cinema {reflection:"scene",reflectionLayers:2,rayEnvironment:true,rayTriangles:13200}',
+    example:'examples/breakwater-intent/main.wl',
+    fields:{
+      reflection:{type:'0..1 or "scene"',default:0,help:'A number sets intensity only. "scene" enables material rays at strength 1.'},
+      reflectionLayers:{type:'i32',default:'off',help:'Budget of 1..16 per segment. Required for a reflected medium.'},
+      rayEnvironment:{type:'bool',default:false,help:'Explicitly include environment lighting.'},
+      rayCloud:{type:'bool',default:false,help:'Explicitly include cloud particles.'}
+    }
+  }];
   if(['reflectionbounces','cinema.reflectionbounces','reflection','反射','多次反射','多次镜面反射','镜中镜'].includes(query))return [{
     id:'cinema.reflectionBounces',stage:'compile time',
     description:'Count reflected segments from the visible surface. Above 1, enable rayMaterials and keep rayTriangles positive.',

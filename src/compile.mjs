@@ -82,7 +82,7 @@ export function checkOnly(entry, { readFile = defaultRead,readImage=readFileSync
 export function trapMessage(sites, id, fallback) { const s = sites[id - 1]; return s ? `${s.msg} at ${s.path}:${s.line}:${s.col}` : fallback; }
 const siteInfo = (ir, diags) => ir.sites.map(s => ({ msg: s.msg, ...diags.pos(s.sp) }));
 
-export function compile(entry, { readFile = defaultRead, readImage=readFileSync, opt = true, packStatic = true, varyingDirect = true, tintColumns = true, inferVariance = false, terminalDeep = true, identityDirect = false, transientDepth = false, emptyDepth = true, passes, noLod = false, verify, portable = false, inspectParts = false, assetNotices = [], release = false } = {}) {
+export function compile(entry, { readFile = defaultRead, readImage=readFileSync, opt = true, packStatic = true, varyingDirect = true, tintColumns = true, inferVariance = false, terminalDeep = true, forkMode = 'auto', identityDirect = false, transientDepth = false, emptyDepth = true, passes, noLod = false, verify, portable = false, inspectParts = false, assetNotices = [], release = false } = {}) {
   const T0 = performance.now(), ms = {}, lap = (k, t) => { ms[k] = +(performance.now() - t).toFixed(1); };
   let t = performance.now(); const diags = new Diags(), first = check(entry, readFile, diags); if (diags.errors.length) throw new CompileError(diags); lap('check', t);
 
@@ -141,7 +141,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
     }
     baked.log = drainCommands(i32, f32, L, p2.strings).prints;
   }
-  const wgsl = emitWgsl(first, diags, baked.light, null, {inferVariance,terminalDeep});
+  const wgsl = emitWgsl(first, diags, baked.light, null, {inferVariance,terminalDeep,forkMode});
   if (diags.errors.length) throw new CompileError(diags);
   lap('bake', t);
 
@@ -327,6 +327,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
     if(wgsl.rayGradients)meta.rayGradients=true;
     if(wgsl.rayMedia)meta.rayMedia=true;
     if(wgsl.rayDeep)meta.rayDeep=true;
+    if(wgsl.rayForkArea)meta.rayForkArea=true;
     if(wgsl.rayDeferred)meta.rayDeferred=true;
     if(wgsl.rayDeform){
       const d=wgsl.rayDeform;
@@ -483,6 +484,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
   return { wasm, streaming, notices, release, meta, ir, proof, prog, parts:baked.parts ?? [], wgsl: wgsl.code, diags, bakeLog: baked.log ?? [], obligations: user, ms,
     report: { ...(prog.presentation?{presentation:{chapters:prog.presentation.chapters.map(c=>c.id),controls:prog.presentation.controls,objects:prog.presentation.objects}}:{}),source: diags.files.filter(f => !/(^|\/)lib\//.test(f.path)).map(f => f.path), ms, wasmBytes: wasm.length, codeBytes: codeSize(wasm), ir: ir.stats, sites: Object.fromEntries(['retained', 'proved', 'eliminated', 'unreachable'].map(k => [k, user.filter(o => o.status === k).length])), meshes: first.meshCount, vertices: nv, trianglesLod0: table.reduce((s, r) => s + r.lods[0][1] / 3, 0), lodTriangles: Array.from({ length: LODS }, (_, k) => table.reduce((s, r) => s + (r.lods[k]?.[1] ?? 0) / 3, 0)), staticInstances: sourceInstances, regionalInstances: order.length, bvhNodes: nodes.length, memoryBytes: ir.memBytes,
       ...(opt&&wgsl.rayUnlit?{rayUnlit:true}:{}),
+      ...(wgsl.rayPlan?{rayPlan:wgsl.rayPlan}:{}),
       ...(wgsl.output==='direct'?{direct:directReport(wgsl,ir.stream,compact,packed)}:{}),
       geometry: {
         clusters,

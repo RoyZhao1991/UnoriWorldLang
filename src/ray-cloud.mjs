@@ -2,11 +2,12 @@
 // The reflected camera basis is carried through straight sheets and folds.
 import {readFileSync} from 'node:fs';
 import {cloudTree} from '../runtime/ray-cloud.js';
-const primary=readFileSync(new URL('../runtime/cloud.js',import.meta.url),'utf8');
-const coverage=primary.slice(primary.indexOf('fn coverage('),primary.indexOf('fn rotateY('))
-  .replace('fn coverage(','fn cloudCoverage(').replace('F[7].y','cloudTree[1].y');
-const random=primary.slice(primary.indexOf('fn scramble('),primary.indexOf('fn random('))
-  .replace('fn scramble(','fn cloudHash(');
+import {wgslFunctions} from './wgsl-functions.mjs';
+const point=wgslFunctions(readFileSync(new URL('../runtime/cloud.js',import.meta.url),'utf8'));
+const coverage=point('coverage',['vec2f','vec2f','vec2f','f32','u32'],'f32',{
+  as:'cloudCoverage',bind:{'F[7].y':'cloudTree[1].y'}
+});
+const random=point('scramble',['u32'],'u32',{as:'cloudHash'});
 
 export function cloudRays(cloud,cinema){
   const {count,leaf,faces,start,stride,segments}=cloudTree(cloud);

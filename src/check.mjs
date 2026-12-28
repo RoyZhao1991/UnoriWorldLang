@@ -5,7 +5,7 @@ import { controls, mediumControls } from './surface.mjs';
 import {sampleDeclarations} from './sample-types.mjs';
 import {SCENE} from './scene.mjs';
 import { rankShape } from './rank.mjs';
-import { worldOptions } from './universe.mjs';
+import { sceneReflection, worldOptions } from './universe.mjs';
 import { checkPresentation } from './presentation.mjs';
 import { lowerRecipes } from './recipes.mjs';
 import { parse } from './parser.mjs';
@@ -624,6 +624,7 @@ export function check(entry, readFile, diags, overrides = {}) {
     m.name = key;
   }
   const options={},storage=[],kernels=[],readbacks=[],residency=[];
+  let scene,reflectedMedium;
   let presentation = null, program = null, sky = null; const world = [], entries = [];
   for (const m of order) for (const d of m.decls) if (d.nsp && d.name && !['use', 'on'].includes(d.k)) define(m, { k: d.k, name: d.name, pub: d.pub, decl: d, sp: d.nsp, ty: d.k === 'struct' ? { k: 'struct', name: d.name, mod: m, words: 0 } : null });
   for (const m of order) for (const s of m.syms.values()) if (s.k === 'struct') struct(s);
@@ -723,7 +724,11 @@ export function check(entry, readFile, diags, overrides = {}) {
     const once = (prev, what) => { if (prev) err('E0202', d.sp, `only one \`${what}\` is allowed`); };
     if(['cinema','cloud','universe'].includes(d.k)){
       if(m!==main||d.pub||options[d.k])err('E0260',d.sp,d.k+' must occur once in the main module');
-      options[d.k]=worldOptions(d,diags);
+      // Validate scene reflection once the existing draw reachability pass
+      // has identified the materials on the secondary path.
+      const intent=sceneReflection(d);
+      if(intent)scene=d;
+      options[d.k]=intent??worldOptions(d,diags);
     }
     if(d.k==='reside'){
       const mesh=main.syms.get(d.mesh.v),want=main.syms.get(d.want.v),status=main.syms.get(d.status.v);
@@ -886,10 +891,12 @@ export function check(entry, readFile, diags, overrides = {}) {
   for (const f of fns) if (f.body) body(f);
   for (const [f, c] of entries) checkContext(f, c);
   for(const b of batches.values())if(b.reachable&&b.autoRay){
+    if(b.mat.decl.medium)reflectedMedium??=b.mat;
     if(b.mesh.decl.patch||residency.some(r=>r.mesh===b.mesh))
       err('E0266',b.autoRay,'cinema.rayMaterials needs resident indexed meshes');
     options.rayGeometry=b.ray=true;
   }
+  if(scene)options.cinema=worldOptions(scene,diags,reflectedMedium);
   if(options.rayGeometry&&rt.rawInstances)err('E0266',[main.file,0,1],'use place and draw instead of numeric instance slots for secondary geometry');
   if (!presentation && !handlers.some(h => h.on === 'view') && !diags.errors.length) err('E0239', [main.file, 0, 1], 'this program never draws anything', 'add an `on view(alpha) { camera { ... } }` block');
   if (diags.errors.length) throw new CompileError(diags);

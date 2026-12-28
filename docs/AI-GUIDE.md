@@ -1,5 +1,7 @@
 # UnoriWorldLang 使用手册 · 从任务找到零件
 
+**场景反射**　写 `cinema {reflection:"scene",reflectionLayers:2}` 可让编译器根据实际放置推导材质与介质开关。层数、采样数、三角形数等预算仍由作者控制。`node wl.mjs catalog 场景反射` 查用法，`node wl.mjs inspect examples/breakwater-intent/main.wl` 的 `rayPlan` 显示推导结果、可达材质和光路。需要单独调强度时沿用数字写法。见[参数说明](CINEMA-INTENT.zh-CN.md)和[光路选择](RAY-PLAN.zh-CN.md)。
+
 **镜中水面**　水底不可见时使用 `material Water medium deep`，打开 `rayMaterials`、`rayMedia` 和 `reflectionLayers`，要天空照明时加 `rayEnvironment:true`。`coverage` 控制孔，`foam` 控制泡沫。让镜面参与反射时去掉 `unlit:true`。W0310 会指出直接返回的自发光表面中冲突的反射设置。见[《岬灯》](../examples/breakwater/main.wl)和[使用说明](DEEP.zh-CN.md)。
 
 **半透与镂空**　玻璃图案用 `Medium.coverage` 控制四个样本中哪些穿过介质。染色用 `absorption` 配合 `thickness`，均匀混合用 `blend`。镜中玻璃打开 `rayMedia:true` 和 `rayMaterials:true`，`reflectionLayers` 计入穿孔，封闭体出入各一层。见[镜中光阑](../acceptance/07/mirror-perforated.wl)和[蝶影](../examples/lattice/main.wl)。

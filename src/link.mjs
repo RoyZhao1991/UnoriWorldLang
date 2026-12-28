@@ -2,11 +2,14 @@
 // to the compilation, never derived from untrusted file names.
 import { readFileSync } from 'node:fs';
 import {coverage} from './ray-mask.mjs';
+import {renderTemplate} from './render-functions.mjs';
+import {rasterSurface} from './surface-optics.mjs';
+import {rasterMedium} from './medium-optics.mjs';
 import {secondaryDirect} from './ray-shading.mjs';
 import {cinemaStages} from './cinema.mjs';
 import {lightShader} from './light.mjs';
 const skinShader=readFileSync(new URL('../runtime/rig.wgsl',import.meta.url),'utf8');
-const renderer = readFileSync(new URL('../runtime/spectral.wgsl',import.meta.url),'utf8')+'\n'+readFileSync(new URL('../runtime/render.wgsl',import.meta.url),'utf8');
+const renderer = readFileSync(new URL('../runtime/spectral.wgsl',import.meta.url),'utf8')+'\n'+rasterSurface(renderTemplate);
 
 // Patch functions are ordinary checked WL functions, lowered to WGSL. A grid
 // cache entry belongs to one device, surface, variant and resolution.
@@ -254,13 +257,11 @@ fn grid_sample(start:u32,width:u32,height:u32,uv:vec2f)->vec4f {
   meta.volumes=screen && (usesSetter('reflection_box') || usesSetter('reflection_sphere'));
   const lighting=`const LIQUID=${meta.optical.has('film_weight')}; const COATED=${meta.optical.has('clearcoat')}; const BRUSHED=${meta.optical.has('anisotropy')}; const FIBRES=${meta.optical.has('sheen')}; const TRANSLUCENT=${meta.optical.has('scatter')}; const LOCAL_LIGHTS=${usesSetter('set_light')}; const HEIGHT_FOG=${usesSetter('set_fog')};\n`;
   const spotSections=/\/\*spot\*\/([\s\S]*?)\/\*end-spot\*\//g;
-  if(meta.rayShader)meta.rayShader+='\n'+secondaryDirect(lighting,spotSections,prog.rt.spots,prog.cinema.reflectionLayers,meta.rayMedia,prog.cinema.rayEnvironment?lightShader(light):null);
-  const optics=interfaces.size?readFileSync(new URL('../runtime/medium.wgsl',import.meta.url),'utf8')
-    .replace(spotSections,prog.rt.spots?'$1':'')
-    .replace(/\/\*emitters\*\/([\s\S]*?)\/\*end-emitters\*\//g,usesSetter('set_light')?'$1':'')
-    .replace(/\/\*planar\*\/([\s\S]*?)\/\*end-planar\*\//g,prog.reflection?'$1':'')
-    .replace(/\/\*background\*\/([\s\S]*?)\/\*end-background\*\//g,meta.mats.some(m=>m.entry.fs && m.medium==='layer')?'$1':'')
-    .replace(/\/\*display\*\/([\s\S]*?)\/\*end-display\*\//g,mixed?'$1':''):'';
+  if(meta.rayShader)meta.rayShader+='\n'+secondaryDirect(lighting,spotSections,prog.rt.spots,prog.cinema.reflectionLayers,meta.rayMedia,prog.cinema.rayEnvironment?lightShader(light,'ray'):null);
+  const optics=interfaces.size?rasterMedium({
+    spots:prog.rt.spots,emitters:usesSetter('set_light'),planar:prog.reflection,
+    background:meta.mats.some(m=>m.entry.fs && m.medium==='layer'),display:mixed
+  }):'';
   const cinema=prog.cinema && meta.output!=='direct';
   const cells=(meta.cells??[]).map((b,i)=>{
     b.binding=fieldBinding+1+i;

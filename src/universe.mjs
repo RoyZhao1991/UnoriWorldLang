@@ -1,9 +1,29 @@
 import {createLineage} from '../runtime/lineage.js';
+// The scene intent selects material rays before checking place/draw. Only
+// reachable, unproxied hits (or explicit media budgets) need medium support.
+// Preserve author order for metadata, inserting prerequisites at reflection.
+export function sceneReflection(d,medium){
+  const v=d.value;
+  if(d.k!=='cinema'||v?.reflection!=='scene')return;
+  const media=medium||Object.hasOwn(v,'rayMediumDepth')||Object.hasOwn(v,'reflectionBranches');
+  const fields=[];
+  for(const [k,value] of Object.entries(v)){
+    if(k!=='reflection'){fields.push([k,value]);continue;}
+    fields.push([k,1]);
+    if(!Object.hasOwn(v,'rayMaterials'))fields.push(['rayMaterials',true]);
+    if(media&&!Object.hasOwn(v,'rayMedia'))fields.push(['rayMedia',true]);
+  }
+  return Object.fromEntries(fields);
+}
+
 // World feature contracts. These use the same inert literal syntax as presentation.
-export function worldOptions(d,diags) {
+export function worldOptions(d,diags,medium) {
   const fail=(s,msg)=>diags.error('E0260',d.spans.get(s)??d.sp,d.k+(s?'.'+s:'')+' '+msg);
-  const o=d.value;
+  const scene=sceneReflection(d,medium);
+  const o=scene??d.value;
   if(!o||typeof o!=='object'||Array.isArray(o)||d.file){ fail('','expects an inline record');return {}; }
+  if(scene&&o.rayMaterials===false)fail('rayMaterials','cannot be false with reflection:"scene"');
+  if(scene&&medium&&o.rayMedia===false)fail('rayMedia','cannot be false with reflected medium '+medium.name);
   const rules={
     cinema:{lights:'string',lightCount:'string',gamut:'string',curve:'string',headroom:[1,16],rayTriangles:[0,131072],rayMaterials:'boolean',rayCloud:'boolean',rayCloudGaps:'boolean',rayHitCache:'boolean',rayMedia:'boolean',rayEnvironment:'boolean',
       reflectionBounces:{maxCount:8,materialsFrom:2},reflectionLayers:{maxCount:16,materialsFrom:1},
@@ -47,8 +67,11 @@ export function worldOptions(d,diags) {
     }else if(!Number.isFinite(v)||v<t[0]||v>t[1]||(['geometryBytes','geometryHostBytes','count','baseId','seed','segments','contactLimit','rayTriangles'].includes(k)&&!Number.isInteger(v)))fail(k,'must be in '+t.join('..'));
   }
   // A supplied layer budget already checks the literal and rayMaterials.
-  if(d.k==='cinema'&&o.rayMedia===true&&!Object.hasOwn(o,'reflectionLayers'))
-    fail('rayMedia','requires rayMaterials:true, reflectionLayers in 1..16 and positive rayTriangles');
+  if(d.k==='cinema'&&o.rayMedia===true&&!Object.hasOwn(o,'reflectionLayers')){
+    if(scene&&!Object.hasOwn(d.value,'rayMedia'))
+      fail('reflection','requires explicit reflectionLayers in 1..16 for '+(medium?'reflected medium '+medium.name:'media budgets'));
+    else fail('rayMedia','requires rayMaterials:true, reflectionLayers in 1..16 and positive rayTriangles');
+  }
   // Other invalid depths already have a diagnostic on the offending literal.
   if(d.k==='cinema'&&o.rayOverlap===true&&(!Object.hasOwn(o,'rayMediumDepth')||
       (d.intFields.has('rayMediumDepth')&&o.rayMediumDepth===1)))

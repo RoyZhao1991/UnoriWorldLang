@@ -1,0 +1,646 @@
+{
+  "base": "4660205ebbc9157302ef5faabf400ea969e08554",
+  "node": "v22.22.2",
+  "runs": [
+    {
+      "key": "previous",
+      "rows": [
+        {
+          "name": "breakwater",
+          "compileMs": 1014.0626249999999,
+          "details": {
+            "check": 161.6,
+            "bake": 82.3,
+            "assets": 331.9,
+            "lower": 24.2,
+            "optimize": 33.1,
+            "verify": 359.8,
+            "encode": 20.1,
+            "total": 1013.1
+          },
+          "page": "620c80096b34e2f34e5a1fad078a9b242588dfea0a10ad63c1d9eb696d763813"
+        },
+        {
+          "name": "lattice",
+          "compileMs": 156.98362499999985,
+          "details": {
+            "check": 11.7,
+            "bake": 24.1,
+            "assets": 30.1,
+            "lower": 11.1,
+            "optimize": 21.6,
+            "verify": 54.1,
+            "encode": 4.1,
+            "total": 156.9
+          },
+          "page": "114eaff8d5e443bc2904643a7b216c1cb3e3e344430d86b2ca7d476211434c72"
+        },
+        {
+          "name": "orbits",
+          "compileMs": 122.95833400000015,
+          "details": {
+            "check": 8.4,
+            "bake": 14.8,
+            "assets": 19.6,
+            "lower": 7.9,
+            "optimize": 17.9,
+            "verify": 51.7,
+            "encode": 2.6,
+            "total": 122.9
+          },
+          "page": "dd64e953a781b0c6b3394ce329a36fbe534889ab2ec1e3628545176f2193ec6b"
+        },
+        {
+          "name": "veil",
+          "compileMs": 110.30200000000013,
+          "details": {
+            "check": 7.2,
+            "bake": 15.9,
+            "assets": 0.9,
+            "lower": 8.1,
+            "optimize": 17.8,
+            "verify": 57.6,
+            "encode": 2.7,
+            "total": 110.2
+          },
+          "page": "63a6460256e8d464b5f882b37ede575576ea5bf4d3d062c569e6b6a116fa5fb9"
+        },
+        {
+          "name": "lantern",
+          "compileMs": 112.26354200000014,
+          "details": {
+            "check": 13.1,
+            "bake": 25.7,
+            "assets": 0.2,
+            "lower": 10.3,
+            "optimize": 21.2,
+            "verify": 39.6,
+            "encode": 1.9,
+            "total": 112.2
+          },
+          "page": "997910a42e742a331314517fd9233d6b8ca9f26f0680de13943ea8d8b4887925"
+        }
+      ]
+    },
+    {
+      "key": "current",
+      "rows": [
+        {
+          "name": "lantern",
+          "compileMs": 176.92883400000005,
+          "details": {
+            "check": 24.8,
+            "bake": 30.9,
+            "assets": 2.9,
+            "lower": 14.5,
+            "optimize": 24.1,
+            "verify": 61.2,
+            "encode": 17.5,
+            "total": 176
+          },
+          "page": "997910a42e742a331314517fd9233d6b8ca9f26f0680de13943ea8d8b4887925"
+        },
+        {
+          "name": "veil",
+          "compileMs": 163.9357910000001,
+          "details": {
+            "check": 23.5,
+            "bake": 34.6,
+            "assets": 5,
+            "lower": 9.5,
+            "optimize": 21.7,
+            "verify": 67.4,
+            "encode": 2,
+            "total": 163.8
+          },
+          "page": "63a6460256e8d464b5f882b37ede575576ea5bf4d3d062c569e6b6a116fa5fb9"
+        },
+        {
+          "name": "orbits",
+          "compileMs": 211.2783330000002,
+          "details": {
+            "check": 10.4,
+            "bake": 17.3,
+            "assets": 71.5,
+            "lower": 13.2,
+            "optimize": 33.2,
+            "verify": 61.6,
+            "encode": 3.9,
+            "total": 211.2
+          },
+          "page": "dd64e953a781b0c6b3394ce329a36fbe534889ab2ec1e3628545176f2193ec6b"
+        },
+        {
+          "name": "lattice",
+          "compileMs": 231.4124579999998,
+          "details": {
+            "check": 7.9,
+            "bake": 55.8,
+            "assets": 34.9,
+            "lower": 16.6,
+            "optimize": 30.6,
+            "verify": 80.3,
+            "encode": 5.2,
+            "total": 231.4
+          },
+          "page": "114eaff8d5e443bc2904643a7b216c1cb3e3e344430d86b2ca7d476211434c72"
+        },
+        {
+          "name": "breakwater",
+          "compileMs": 690.042708,
+          "details": {
+            "check": 36.5,
+            "bake": 36.4,
+            "assets": 276.1,
+            "lower": 20.5,
+            "optimize": 30.8,
+            "verify": 284.6,
+            "encode": 5.2,
+            "total": 690
+          },
+          "page": "620c80096b34e2f34e5a1fad078a9b242588dfea0a10ad63c1d9eb696d763813"
+        }
+      ]
+    },
+    {
+      "key": "current",
+      "rows": [
+        {
+          "name": "breakwater",
+          "compileMs": 476.29254200000014,
+          "details": {
+            "check": 24.3,
+            "bake": 61.8,
+            "assets": 5.4,
+            "lower": 26.3,
+            "optimize": 38.4,
+            "verify": 312.7,
+            "encode": 7,
+            "total": 475.9
+          },
+          "page": "620c80096b34e2f34e5a1fad078a9b242588dfea0a10ad63c1d9eb696d763813"
+        },
+        {
+          "name": "lattice",
+          "compileMs": 145.5402079999999,
+          "details": {
+            "check": 12.5,
+            "bake": 35.6,
+            "assets": 0.4,
+            "lower": 18.3,
+            "optimize": 26.5,
+            "verify": 49.1,
+            "encode": 2.9,
+            "total": 145.5
+          },
+          "page": "114eaff8d5e443bc2904643a7b216c1cb3e3e344430d86b2ca7d476211434c72"
+        },
+        {
+          "name": "orbits",
+          "compileMs": 180.24625000000015,
+          "details": {
+            "check": 7.3,
+            "bake": 25,
+            "assets": 0.9,
+            "lower": 14.3,
+            "optimize": 40.4,
+            "verify": 86.7,
+            "encode": 5.5,
+            "total": 180.1
+          },
+          "page": "dd64e953a781b0c6b3394ce329a36fbe534889ab2ec1e3628545176f2193ec6b"
+        },
+        {
+          "name": "veil",
+          "compileMs": 128.24754200000007,
+          "details": {
+            "check": 16,
+            "bake": 23.2,
+            "assets": 0.2,
+            "lower": 7.1,
+            "optimize": 20.7,
+            "verify": 58.8,
+            "encode": 2.1,
+            "total": 128.2
+          },
+          "page": "63a6460256e8d464b5f882b37ede575576ea5bf4d3d062c569e6b6a116fa5fb9"
+        },
+        {
+          "name": "lantern",
+          "compileMs": 107.04091599999992,
+          "details": {
+            "check": 11.6,
+            "bake": 20.8,
+            "assets": 0.1,
+            "lower": 10.8,
+            "optimize": 16.6,
+            "verify": 44.5,
+            "encode": 2.4,
+            "total": 107
+          },
+          "page": "997910a42e742a331314517fd9233d6b8ca9f26f0680de13943ea8d8b4887925"
+        }
+      ]
+    },
+    {
+      "key": "previous",
+      "rows": [
+        {
+          "name": "lantern",
+          "compileMs": 162.21587499999987,
+          "details": {
+            "check": 11.6,
+            "bake": 26.4,
+            "assets": 0.1,
+            "lower": 11.2,
+            "optimize": 26.7,
+            "verify": 83.3,
+            "encode": 2.8,
+            "total": 162.2
+          },
+          "page": "997910a42e742a331314517fd9233d6b8ca9f26f0680de13943ea8d8b4887925"
+        },
+        {
+          "name": "veil",
+          "compileMs": 158.21179200000006,
+          "details": {
+            "check": 14.3,
+            "bake": 30.4,
+            "assets": 0.7,
+            "lower": 18.8,
+            "optimize": 23.1,
+            "verify": 67.2,
+            "encode": 3.6,
+            "total": 158.1
+          },
+          "page": "63a6460256e8d464b5f882b37ede575576ea5bf4d3d062c569e6b6a116fa5fb9"
+        },
+        {
+          "name": "orbits",
+          "compileMs": 114.78054099999918,
+          "details": {
+            "check": 9.1,
+            "bake": 17.5,
+            "assets": 1.4,
+            "lower": 9.2,
+            "optimize": 18.9,
+            "verify": 53.9,
+            "encode": 4.6,
+            "total": 114.7
+          },
+          "page": "dd64e953a781b0c6b3394ce329a36fbe534889ab2ec1e3628545176f2193ec6b"
+        },
+        {
+          "name": "lattice",
+          "compileMs": 158.57354100000066,
+          "details": {
+            "check": 15.1,
+            "bake": 32.1,
+            "assets": 1.5,
+            "lower": 12.4,
+            "optimize": 21,
+            "verify": 73.4,
+            "encode": 2.9,
+            "total": 158.5
+          },
+          "page": "114eaff8d5e443bc2904643a7b216c1cb3e3e344430d86b2ca7d476211434c72"
+        },
+        {
+          "name": "breakwater",
+          "compileMs": 450.3741250000003,
+          "details": {
+            "check": 19.2,
+            "bake": 41.9,
+            "assets": 1.8,
+            "lower": 17.7,
+            "optimize": 39.5,
+            "verify": 325.5,
+            "encode": 4.4,
+            "total": 450.2
+          },
+          "page": "620c80096b34e2f34e5a1fad078a9b242588dfea0a10ad63c1d9eb696d763813"
+        }
+      ]
+    },
+    {
+      "key": "current",
+      "rows": [
+        {
+          "name": "breakwater",
+          "compileMs": 559.799833,
+          "details": {
+            "check": 30.2,
+            "bake": 41.3,
+            "assets": 3,
+            "lower": 37.6,
+            "optimize": 29.6,
+            "verify": 411.9,
+            "encode": 6,
+            "total": 559.7
+          },
+          "page": "620c80096b34e2f34e5a1fad078a9b242588dfea0a10ad63c1d9eb696d763813"
+        },
+        {
+          "name": "lattice",
+          "compileMs": 229.5140419999998,
+          "details": {
+            "check": 11.7,
+            "bake": 26.2,
+            "assets": 0.5,
+            "lower": 28.2,
+            "optimize": 39,
+            "verify": 119.3,
+            "encode": 4.5,
+            "total": 229.4
+          },
+          "page": "114eaff8d5e443bc2904643a7b216c1cb3e3e344430d86b2ca7d476211434c72"
+        },
+        {
+          "name": "orbits",
+          "compileMs": 121.60579199999938,
+          "details": {
+            "check": 12.3,
+            "bake": 23.5,
+            "assets": 0.4,
+            "lower": 12.4,
+            "optimize": 19.6,
+            "verify": 51.3,
+            "encode": 2,
+            "total": 121.5
+          },
+          "page": "dd64e953a781b0c6b3394ce329a36fbe534889ab2ec1e3628545176f2193ec6b"
+        },
+        {
+          "name": "veil",
+          "compileMs": 114.69708300000002,
+          "details": {
+            "check": 10,
+            "bake": 17,
+            "assets": 0.4,
+            "lower": 7.1,
+            "optimize": 18.9,
+            "verify": 58.5,
+            "encode": 2.7,
+            "total": 114.6
+          },
+          "page": "63a6460256e8d464b5f882b37ede575576ea5bf4d3d062c569e6b6a116fa5fb9"
+        },
+        {
+          "name": "lantern",
+          "compileMs": 100.00691600000027,
+          "details": {
+            "check": 6.1,
+            "bake": 12.3,
+            "assets": 0.1,
+            "lower": 7.8,
+            "optimize": 20.6,
+            "verify": 50.5,
+            "encode": 2.5,
+            "total": 100
+          },
+          "page": "997910a42e742a331314517fd9233d6b8ca9f26f0680de13943ea8d8b4887925"
+        }
+      ]
+    },
+    {
+      "key": "previous",
+      "rows": [
+        {
+          "name": "lantern",
+          "compileMs": 240.565834,
+          "details": {
+            "check": 22,
+            "bake": 35.6,
+            "assets": 0.3,
+            "lower": 40.4,
+            "optimize": 29.3,
+            "verify": 101.1,
+            "encode": 11.8,
+            "total": 240.5
+          },
+          "page": "997910a42e742a331314517fd9233d6b8ca9f26f0680de13943ea8d8b4887925"
+        },
+        {
+          "name": "veil",
+          "compileMs": 160.28629100000035,
+          "details": {
+            "check": 15.6,
+            "bake": 25.2,
+            "assets": 0.1,
+            "lower": 11.5,
+            "optimize": 22.3,
+            "verify": 81.9,
+            "encode": 3.5,
+            "total": 160.2
+          },
+          "page": "63a6460256e8d464b5f882b37ede575576ea5bf4d3d062c569e6b6a116fa5fb9"
+        },
+        {
+          "name": "orbits",
+          "compileMs": 137.5624170000001,
+          "details": {
+            "check": 9.4,
+            "bake": 19.4,
+            "assets": 0.4,
+            "lower": 9.6,
+            "optimize": 34,
+            "verify": 59.7,
+            "encode": 4.8,
+            "total": 137.5
+          },
+          "page": "dd64e953a781b0c6b3394ce329a36fbe534889ab2ec1e3628545176f2193ec6b"
+        },
+        {
+          "name": "lattice",
+          "compileMs": 134.49383399999988,
+          "details": {
+            "check": 18.5,
+            "bake": 27.8,
+            "assets": 0.4,
+            "lower": 13.8,
+            "optimize": 24.9,
+            "verify": 46.7,
+            "encode": 2.3,
+            "total": 134.4
+          },
+          "page": "114eaff8d5e443bc2904643a7b216c1cb3e3e344430d86b2ca7d476211434c72"
+        },
+        {
+          "name": "breakwater",
+          "compileMs": 328.0863330000002,
+          "details": {
+            "check": 12.9,
+            "bake": 26.3,
+            "assets": 2.5,
+            "lower": 13.6,
+            "optimize": 22.3,
+            "verify": 246.8,
+            "encode": 3.7,
+            "total": 328
+          },
+          "page": "620c80096b34e2f34e5a1fad078a9b242588dfea0a10ad63c1d9eb696d763813"
+        }
+      ]
+    },
+    {
+      "key": "previous",
+      "rows": [
+        {
+          "name": "breakwater",
+          "compileMs": 382.6991249999992,
+          "details": {
+            "check": 24.5,
+            "bake": 51.8,
+            "assets": 2.2,
+            "lower": 15.7,
+            "optimize": 21.2,
+            "verify": 262.4,
+            "encode": 4.6,
+            "total": 382.6
+          },
+          "page": "620c80096b34e2f34e5a1fad078a9b242588dfea0a10ad63c1d9eb696d763813"
+        },
+        {
+          "name": "lattice",
+          "compileMs": 141.1636669999998,
+          "details": {
+            "check": 20.3,
+            "bake": 35.7,
+            "assets": 0.4,
+            "lower": 10,
+            "optimize": 23.1,
+            "verify": 48.4,
+            "encode": 3.1,
+            "total": 141.1
+          },
+          "page": "114eaff8d5e443bc2904643a7b216c1cb3e3e344430d86b2ca7d476211434c72"
+        },
+        {
+          "name": "orbits",
+          "compileMs": 110.5571660000005,
+          "details": {
+            "check": 7.4,
+            "bake": 13.4,
+            "assets": 0.4,
+            "lower": 8.5,
+            "optimize": 17.7,
+            "verify": 60.5,
+            "encode": 2.6,
+            "total": 110.5
+          },
+          "page": "dd64e953a781b0c6b3394ce329a36fbe534889ab2ec1e3628545176f2193ec6b"
+        },
+        {
+          "name": "veil",
+          "compileMs": 124.45337499999914,
+          "details": {
+            "check": 12.4,
+            "bake": 26.3,
+            "assets": 0.1,
+            "lower": 11.8,
+            "optimize": 17,
+            "verify": 53.5,
+            "encode": 3.3,
+            "total": 124.4
+          },
+          "page": "63a6460256e8d464b5f882b37ede575576ea5bf4d3d062c569e6b6a116fa5fb9"
+        },
+        {
+          "name": "lantern",
+          "compileMs": 94.7779159999991,
+          "details": {
+            "check": 8.4,
+            "bake": 15.1,
+            "assets": 0.1,
+            "lower": 7.4,
+            "optimize": 15.8,
+            "verify": 45.4,
+            "encode": 2.4,
+            "total": 94.7
+          },
+          "page": "997910a42e742a331314517fd9233d6b8ca9f26f0680de13943ea8d8b4887925"
+        }
+      ]
+    },
+    {
+      "key": "current",
+      "rows": [
+        {
+          "name": "lantern",
+          "compileMs": 131.18833300000006,
+          "details": {
+            "check": 13,
+            "bake": 32.1,
+            "assets": 0.3,
+            "lower": 10,
+            "optimize": 20,
+            "verify": 53.4,
+            "encode": 2.3,
+            "total": 131.1
+          },
+          "page": "997910a42e742a331314517fd9233d6b8ca9f26f0680de13943ea8d8b4887925"
+        },
+        {
+          "name": "veil",
+          "compileMs": 85.0729169999995,
+          "details": {
+            "check": 6.5,
+            "bake": 13.7,
+            "assets": 0.1,
+            "lower": 7.4,
+            "optimize": 14.9,
+            "verify": 40.8,
+            "encode": 1.6,
+            "total": 85
+          },
+          "page": "63a6460256e8d464b5f882b37ede575576ea5bf4d3d062c569e6b6a116fa5fb9"
+        },
+        {
+          "name": "orbits",
+          "compileMs": 88.7022909999996,
+          "details": {
+            "check": 7.3,
+            "bake": 13.7,
+            "assets": 0.4,
+            "lower": 11.3,
+            "optimize": 16.3,
+            "verify": 36.8,
+            "encode": 2.8,
+            "total": 88.7
+          },
+          "page": "dd64e953a781b0c6b3394ce329a36fbe534889ab2ec1e3628545176f2193ec6b"
+        },
+        {
+          "name": "lattice",
+          "compileMs": 137.20779100000073,
+          "details": {
+            "check": 6.6,
+            "bake": 16.3,
+            "assets": 0.4,
+            "lower": 19,
+            "optimize": 26,
+            "verify": 65.6,
+            "encode": 3.3,
+            "total": 137.2
+          },
+          "page": "114eaff8d5e443bc2904643a7b216c1cb3e3e344430d86b2ca7d476211434c72"
+        },
+        {
+          "name": "breakwater",
+          "compileMs": 267.6337089999997,
+          "details": {
+            "check": 12.8,
+            "bake": 28.2,
+            "assets": 2.7,
+            "lower": 12,
+            "optimize": 19,
+            "verify": 189.9,
+            "encode": 3,
+            "total": 267.6
+          },
+          "page": "620c80096b34e2f34e5a1fad078a9b242588dfea0a10ad63c1d9eb696d763813"
+        }
+      ]
+    }
+  ]
+}

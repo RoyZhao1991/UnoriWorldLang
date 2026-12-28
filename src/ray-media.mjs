@@ -1,3 +1,4 @@
+import {reflectionWeight} from './ray-branches.mjs';
 import {terminalShadow} from './ray-terminal.mjs';
 import {volumeWGSL} from './ray-volumes.mjs';
 import {rankedTransmission,deepBlocker} from './ray-mask.mjs';
@@ -133,7 +134,7 @@ export function mediumSteps(gradients,bounces,tree,sky,contact,cloud,porous,junc
         raySpreadX=reflect(sx,m.n);raySpreadY=reflect(sy,m.n);
         rayShiftX=reflect(ux,m.n);rayShiftY=reflect(uy,m.n);`:''}
         let bounce=rayRebound(x+reflected*.0002,reflected,segment+1u,u32(h.x)${cloud?',cloudFold(lens,m.n,lens.depth+dot(lens.z,d)*(h.w+.0002))':''});
-        sum+=scale*(m.reflectance*Q.light.y)*bounce.rgb;
+        sum+=${reflectionWeight}*bounce.rgb;
         ${gradients?`rayTravel=savedTravel;
         raySpreadX=sx;raySpreadY=sy;rayShiftX=ux;rayShiftY=uy;`:''}
       }`:''}

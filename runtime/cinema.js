@@ -327,10 +327,12 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     // require median splits, independent of the static SAH heuristic.
     const movedOrder=reuseTopology&&meta.layout.ray_colors&&deform&&tris.length>=128&&new Uint32Array(tris.length);
     /*moving:end*/let used=1,cursor=0;
-/*volume:start*/    // For a refractive surface one primary hit can lead to many traversals.
+/*area:start*/    // For a refractive surface one primary hit can lead to many traversals.
     // Minimise the total child area weighted by primitive count. Scratch
     // storage is shared across the depth-first build, never across frames.
-    const costs=meta.cinema.rayMediumDepth&&order?new Float64Array(1024):null;
+    const costs=/*forkarea:start*/meta.rayForkArea&&tris.length>=3&&tris.length<=1024?
+      new Float64Array(tris.length):
+      /*forkarea:end*/meta.cinema.rayMediumDepth&&order?new Float64Array(1024):null;
     function splitByArea(set){
       let best=Infinity,axis=-1,mid=0;
       function scan(reverse){
@@ -356,7 +358,7 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
       if(axis>=0){dim=axis;set.sort(compare);}
       return mid;
     }
-/*volume:end*/    function flatten(set,depth=0){
+/*area:end*/    function flatten(set,depth=0){
       const pos=16*used++;
       if(set.length===1){
         const {a,b,c,radiance,detail,rank}=set[0];
@@ -419,8 +421,8 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
           }
         }
       }
-/*volume:start*/      if(!mid&&costs&&set.length>=3&&set.length<=costs.length&&depth<28)mid=splitByArea(set);
-/*volume:end*/      if(mid===0){
+/*area:start*/      if(!mid&&costs&&set.length>=3&&set.length<=costs.length&&depth<28)mid=splitByArea(set);
+/*area:end*/      if(mid===0){
         mid=set.length>>1;
         set.sort((a,b)=>a.lo[axis]+a.hi[axis]-b.lo[axis]-b.hi[axis]);
       }

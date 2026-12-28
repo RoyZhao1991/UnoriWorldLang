@@ -90,17 +90,19 @@ export function webPage({ wasm, meta, streaming, notices, report, release = fals
 let programBytes=(async()=>{const b=inline(document.getElementById("program"));return ${compressed?'unzip(b)':'b'}})();
 programBytes.catch(()=>{});`;
   let code = scripts.concat(release ? releaseHost(src) : src).join('\n');
-  // Omit solid placement keys, optical normals and the optional BVH split
+  // Omit solid placement keys and optical normals
   // from programs that use the original sheet model.
   code=meta.cinema?.rayMediumDepth?code.replace(/\/\*volume:(?:start|end)\*\//g,''):
     code.replace(/\/\*volume:start\*\/[\s\S]*?\/\*volume:end\*\//g,'');
+  const forkarea=meta.rayForkArea;
+  const area=meta.cinema?.rayMediumDepth||forkarea;
   const slabs=projectRays&&meta.cinema?.rayRoughSamples&&meta.cinema.rayMediumDepth&&meta.cinema.reflectionLayers&&!meta.rayDeform;
   const vertexcells=meta.rayDeform?.cells,cellmotion=meta.motion?.cells,cellviews=meta.rayCells||cellmotion;
   const rough=meta.cinema?.rayRoughSamples,gridmotion=meta.rayDeform?.fields||vertexcells;
   // Multi-segment and layered programs already project shared endpoints.
   const seam=watertightRays&&meta.layout.ray_colors&&!meta.cinema?.reflectionLayers&&!(meta.cinema?.reflectionBounces>1);
   const moving=deformRefit&&meta.layout.ray_colors&&meta.rayDeform&&(meta.cinema.rayTriangles??8192)>=128;
-  for(const [tag,keep] of Object.entries({moving,deeprays:meta.rayDeep,hitcache:meta.cinema?.rayHitCache,rough,reuse:rough,origin:meta.cinema?.rayOriginSolids,seam,
+  for(const [tag,keep] of Object.entries({area,forkarea,moving,deeprays:meta.rayDeep,hitcache:meta.cinema?.rayHitCache,rough,reuse:rough,origin:meta.cinema?.rayOriginSolids,seam,
     projection:slabs,cloudgaps:meta.cinema?.rayCloudGaps,cloudrays:meta.cinema?.rayCloud,cellviews,cellmotion,vertexcells,raylabels:meta.rayImages?.labels,lightwords:meta.rayLightWords,raydust:meta.rayParticle,raycells:meta.rayCells,rayfields:meta.rayFields||meta.rayDeform?.fields,gridmotion,fieldstats:meta.fields&&meta.universe})){
     const mark='\\/\\*'+tag+':';
     const end='\\*\\/';

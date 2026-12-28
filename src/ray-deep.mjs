@@ -1,26 +1,12 @@
-// A deep hit has no transmitted background. Reuse the raster optical
-// model up to (but not including) its camera-space fog correction.
-import {readFileSync} from 'node:fs';
-const optics=readFileSync(new URL('../runtime/medium.wgsl',import.meta.url),'utf8');
-const render=readFileSync(new URL('../runtime/render.wgsl',import.meta.url),'utf8');
-function section(text,begin,end){
-  const a=text.indexOf(begin),b=text.indexOf(end,a+1);
-  if(a<0||b<a)throw Error('Missing shared deep-medium section '+begin);
-  return text.slice(a,b);
-}
+// Raster and ray hits share the same material equations. This adapter
+// owns the reflected view, its visibility queries and its bounce output.
+import {mediumOptics} from './medium-optics.mjs';
+import {render} from './render-functions.mjs';
 
-const rayType=section(optics,'struct OpticalRay','fn optical_ray(');
-const shading=section(optics,'  // At grazing angles','  let eta=1.0/');
-const travel=section(optics,'  let eta=1.0/','// Unpolarized')
-  .replace('normal_variance(n)','variance');
-const glint=section(optics,'// Unpolarized','struct OpticalFlux');
-// Keep these independent of the optional particle and volume helpers.
-const phase=section(render,'fn phase_k(','/*particle*/');
-const flux=section(optics,'  let ng=ray.ng;', '  /*emitters*/');
-const scatter=section(optics,'  // Single scattering from local emitters','  for(var mask=local_lights(');
-const emitter=section(optics,'    let delta=lamp.p.xyz-o.world;', '  }\n  /*end-emitters*/');
-const dfg=section(render,'fn integrated(','// Elliptical GGX').replace('ggxTable,envSmp','ggxTable,smp')+
-  section(render,'fn horizon_visibility(','// Phase approximation');
+const phase=render('phase_k',{as:'deepPhaseK'})+
+  render('phase_gain',{as:'deepPhaseGain'});
+const dfg=render('integrated',{bind:{envSmp:'smp'}})+
+  render('horizon_visibility');
 
 // The optional authored light table uses the same world-space bit masks
 // as rayLamps. No projection onto the primary view or its screen tiles.
@@ -44,23 +30,7 @@ const table=`
 
 export function deepWGSL(cinema,spots){
   const env=cinema.rayEnvironment;
-  const fill=env?'env(probe_uv(ng),5.0)*F[8].w+irradiance(x,ng).rgb':'vec3f(0.)';
-  const incident=flux
-    .replace('var visibility=0.0;','var visibility=vec3f(0.0);')
-    .replace('visibility=shadow_at(o.world,ng,ign(o.pos.xy));','visibility=deepVisibility(x,sun,1e12);')
-    .replace('if(visibility*nl>0.0)','if(nl>0.0&&any(visibility>vec3f(0.)))')
-    .replace('env(probe_uv(ng),5.0)*F[8].w+irradiance(o.world,ng).rgb',fill)
-    .replace('+reflected*reflectance+','+');
-  const lamp=emitter.replaceAll('o.world','x').replaceAll('continue;','return local;')
-    .replace('/*spot*/*cone_gain(firstTrailingBit(mask),dir)/*end-spot*/','*gain')
-    .replace('    let intensity=',`    var gain=1.;
-    ${spots?'if(index<32u){gain=cone_gain(index,dir);if(gain<=0.){return local;}}':''}
-    var intensity=`)
-    .replace('    let denom=',`    if(strength>0.&&dist2>4e-8){
-      let reach=sqrt(dist2);
-      intensity*=mix(vec3f(1.),deepVisibility(x,delta/reach,reach),strength);
-    }
-    let denom=`);
+  const {rayType,shading,travel,glint,incident,scatter,lamp}=mediumOptics('ray',{spots,environment:env});
   const visibility=cinema.reflectionLayers?
     'vec3f(rayTransmission(start,dir,limit))':
     'vec3f(select(1.,0.,rayHit(start,dir,limit,true).w>0.))';
@@ -83,7 +53,8 @@ fn deepOptics(s:S_core_Medium,normal:vec3f,d:vec3f,variance:f32)->OpticalRay{
   let v=-d;
   let ng=deepFace(normal,d);
   let n=deepNormal(s,normal,d);
-${travel}
+${travel}}
+
 ${glint}
 fn deepVisibility(x:vec3f,dir:vec3f,reach:f32)->vec3f{
   let start=x+.0002*dir;
@@ -112,7 +83,7 @@ ${scatter}
   let weight=vec3f((1.-coverage)*reflectance);
   return DeepLight(local,weight,n,rough);
 }
-`.replaceAll('phase_k(','deepPhaseK(').replaceAll('phase_gain(','deepPhaseGain(');
+`;
   if(/\bo\.|\b(?:ign|shadow_at|dpdx|dpdy|normal_variance|HEIGHT_FOG|mirrorMap|backdrop)\b/.test(code))
     throw Error('Primary-view dependency in deep ray lighting');
   return code;

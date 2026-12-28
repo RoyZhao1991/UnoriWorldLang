@@ -85,21 +85,23 @@ export function bakeLight(records) {
   return {size,origin,step,pixels,transfer,transport:{origin,step,disks}};
 }
 
-export function lightShader(light) {
+export function lightShader(light,stage='raster') {
+  if(stage!=='ray'&&stage!=='raster')throw TypeError('Unknown irradiance stage '+stage);
+  const [group,slot,grid,weights]=stage==='ray'?[0,21,'rayGrid','rayWeights']:[1,6,'radiance','transport'];
   if(!light)return 'fn irradiance(p: vec3f, n: vec3f) -> vec4f { return vec4f(0.0,0.0,0.0,1.0); }';
   const {origin,step,size}=light;
   const vec=a=>'vec3f('+a.map(x=>x.toExponential(8)).join(',')+')';
   const bounce=light.transport?`
-  let weights=textureSampleLevel(transport,envSmp,q,0.0);
+  let weights=textureSampleLevel(${weights},envSmp,q,0.0);
   let w=weights*weights;
   rgb+=${light.transport.disks.map((_,i)=>`lamps.bounce[${i}].xyz*w[${i}]`).join('+')};`:'';
-  return `${bounce?'@group(1) @binding(7) var transport: texture_3d<f32>;':''}
-@group(1) @binding(6) var radiance: texture_3d<f32>;
+  return `${bounce?`@group(${group}) @binding(${slot+1}) var ${weights}: texture_3d<f32>;`:''}
+@group(${group}) @binding(${slot}) var ${grid}: texture_3d<f32>;
 fn irradiance(p: vec3f, n: vec3f) -> vec4f {
   let scale = ${vec(size.map(k=>1/k))};
   let uv = ((p - ${vec(origin)}) / ${step.toExponential(8)} + n * 0.62 + 1.0) * scale;
   let q=clamp(uv,scale*0.5,1.0-scale*0.5);
-  let t=textureSampleLevel(radiance,envSmp,q,0.0);
+  let t=textureSampleLevel(${grid},envSmp,q,0.0);
   var rgb=t.rgb*t.rgb*16.0;${bounce}
   return vec4f(rgb, 1.0 - 0.62*t.a);
 }`;

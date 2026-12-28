@@ -6,6 +6,22 @@ license, modification history and applicable notices for third-party inputs.
 Keep dependencies and artwork distinguishable from original code. Do not
 submit confidential data, private weights, or material you cannot license.
 
+## Rendering and validation
+
+Define each physical rule once. Keep creative choices in WorldLang.
+Share the implementation between backends and let the compiler select
+specializations from semantic facts, dependencies, hardware and runtime
+state. Each specialization needs a general fallback, a differential test
+and an independent physical reference where applicable. Preserve quality
+and performance. See the [rendering validation record](docs/ARCHITECTURE.zh-CN.md).
+
+Use numerical traces and frame digests by default. If a validation run
+needs video, record the temporary filenames for that run. Once recording
+and all checks have finished, save the conclusions, reproduction inputs
+and small supporting records. Then remove those temporary recordings,
+transcodes and segments. Exclude files in use, creative source assets,
+requested deliverables and any capture owned by another active run.
+
 ## Additional permission for embeddable code
 
 [WorldLang Compiled Output Exception 1.0](LICENSE-EXCEPTION) is a proposal

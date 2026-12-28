@@ -7,7 +7,7 @@ import { T } from './types.mjs';
 const num = v => { const s = String(Math.fround(v)); return Number.isFinite(v) ? (/[.e]/.test(s) ? s + 'f' : s + '.0f') : '0.0f'; };
 const TY = { f32: 'f32', i32: 'i32', bool: 'bool', vec2: 'vec2f', vec3: 'vec3f', vec4: 'vec4f', quat: 'vec4f' };
 
-export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,terminalDeep=true}={}) {
+export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,terminalDeep=true,forkMode='auto'}={}) {
   const reads=new Map();
   // Filtering and addressing are fixed by the declaration. Share a
   // sampler across pages and images, including non-colour channels.
@@ -367,7 +367,7 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
     if(inputs.vertex||inputs.sky||inputs.mirror)motion.cells=inputs;
   }
   if(prog.cinema?.rayMaterials)
-    emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,helpers:out,sampler,changes,mediaLets,terminalDeep});
+    emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,helpers:out,sampler,changes,mediaLets,terminalDeep,forkMode});
   if(prog.cinema?.rayCloud&&!module.rayShader){
     const d=prog.main.decls.find(d=>d.k==='cinema');
     diags.error('E0266',d.spans.get('rayCloud')??d.sp,'cinema.rayCloud needs a reachable indexed surface with automatic ray materials',

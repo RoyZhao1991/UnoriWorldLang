@@ -1,0 +1,1085 @@
+{
+  "base": "4660205ebbc9157302ef5faabf400ea969e08554",
+  "records": {
+    "acceptance/07/07.05.wl": {
+      "debug": {
+        "source": "551897dde9365c97f9408cc790576d09768e20131c2a5d226d8c0040092e4c62",
+        "wasm": "5a890e5752ce72352914d2bd1e091cf74f4f1691fd92554cdc2cad49d0044588",
+        "raster": "3ab141f73c8c2861b5ec3ededcaf2705b0636d1e976cc50ceb3efc6cddd848d2",
+        "reflected": null,
+        "vertex": null,
+        "page": "2b0443da43023c8a5464dc667d2d8c254c28ae41fb312394951bedb4f99b49ec",
+        "bytes": 178981
+      },
+      "release": {
+        "source": "551897dde9365c97f9408cc790576d09768e20131c2a5d226d8c0040092e4c62",
+        "wasm": "67f3aed1c2f1adefc38aa850953e4d0ddbb0d7e0d42d5949f05b6087fb8d0a81",
+        "raster": "3ab141f73c8c2861b5ec3ededcaf2705b0636d1e976cc50ceb3efc6cddd848d2",
+        "reflected": null,
+        "vertex": null,
+        "page": "ff6ad93e10f30bb1f16e37c4da4e3ce1f33468bf3757b9f1466cb6e75da45018",
+        "bytes": 146141
+      }
+    },
+    "acceptance/07/displaced-reflection.wl": {
+      "debug": {
+        "source": "04f773584d0a06613aca41e64992c06ba75682333fec4fd3a89a8edf412515d8",
+        "wasm": "f6b6f1571260d2b3fa979dbdc99b3db0b909386b7d4676ae22983b58fb623b0c",
+        "raster": "862873413492a7edae3d36b5aad1350759ddc66bc2a75ce1b81adb1e2af20720",
+        "reflected": "6da8580544dea2f2cd74043c772303ed7695196fb5a00bbbc3ef860e30ad3296",
+        "vertex": "731b8a2fd549083df1b0ebac4bced0e5a2e52ead027d76e6505528cf767b5abf",
+        "page": "89fff03398a851df3403680b5147a57b83ab453832e0c348a1508ee4ee021586",
+        "bytes": 294398
+      },
+      "release": {
+        "source": "04f773584d0a06613aca41e64992c06ba75682333fec4fd3a89a8edf412515d8",
+        "wasm": "654d2c95c3217b1b724f485215f09ae71456c03a2e23e0dd902024e1bf48ce72",
+        "raster": "862873413492a7edae3d36b5aad1350759ddc66bc2a75ce1b81adb1e2af20720",
+        "reflected": "d35970272fd844e6144f665ba30787f9042742222b2dfd9ee5a5af3923b52e01",
+        "vertex": "fc254f4972ffe47d8e2467f7207daa6c08b07b5d742aebc6493f004faaf260af",
+        "page": "113b1c8d2990a72b827a18cb5c0f9921741d7bcbd58232431243a9db05306e4b",
+        "bytes": 245637
+      }
+    },
+    "acceptance/07/lighting-reflection.wl": {
+      "debug": {
+        "source": "537219f8a05e81af2aec1fed165527ef7474408ffa67067adcb9037287df7231",
+        "wasm": "ba5c9d963ab05a4df80851819f1e278f829eec6a5cb279b96e2b78e31fd843d9",
+        "raster": "896e893ed777523c6b78eeab7a379a74ee6ce3609435370a3a0013a4857d4239",
+        "reflected": "e42f483e11bbd0d869582cb9dc9c0601edacdfe3b4448ac6cd032421663abfd3",
+        "vertex": null,
+        "page": "0eaa9bef3982330abc6fdebf5d95db7b346270c93e64dc5f8a2cc5fcd1f1ae88",
+        "bytes": 290879
+      },
+      "release": {
+        "source": "537219f8a05e81af2aec1fed165527ef7474408ffa67067adcb9037287df7231",
+        "wasm": "8fb0456f9d4047ad82c9ae6da7519beb7d525549225f30d8da499f38cd508d07",
+        "raster": "896e893ed777523c6b78eeab7a379a74ee6ce3609435370a3a0013a4857d4239",
+        "reflected": "6b5a8176f20777e23578ed0f7700f476fd27c1150677428b7b9abc990847bf03",
+        "vertex": null,
+        "page": "61cb4f5df9089d6312d535df4bf8c84c43730cd32a67008d913520ff661178c1",
+        "bytes": 242693
+      }
+    },
+    "acceptance/07/mirror-branches.wl": {
+      "debug": {
+        "source": "384d9b36fe32c4ad70c516fbf4a367c1b3c949affa1cfcd9ef1181f4cd9fd255",
+        "wasm": "e9c1e152d0cf92cd8f989d39ef0392dd34109e7c332e58222e8fb35f88392678",
+        "raster": "16309354632fd54e60f65c0ef2320dd993cd7d6f35b4093693ae0bd8841c4995",
+        "reflected": "1f2f03024937fd340da45daa0465a5da7b8d15c4e695a4158e773c602befd596",
+        "vertex": null,
+        "page": "12aeb7ddc2f64180f13d85bf67b2816add4fb9c17e7400349a2b9d5f49486d2c",
+        "bytes": 305433
+      },
+      "release": {
+        "source": "384d9b36fe32c4ad70c516fbf4a367c1b3c949affa1cfcd9ef1181f4cd9fd255",
+        "wasm": "6b985a87419e1228c72c048c8f5f82c9b4be63ec32a02235b8ad9ba4ba622449",
+        "raster": "16309354632fd54e60f65c0ef2320dd993cd7d6f35b4093693ae0bd8841c4995",
+        "reflected": "6d5c68e180561aeb563b9f1d8c531e598de5d111fe767c47757b6fc3394637ee",
+        "vertex": null,
+        "page": "aacfb3c65ce617aabe3e08bb39a6ba9796c6c1879bc66b49e294753be0e2a874",
+        "bytes": 253135
+      }
+    },
+    "acceptance/07/mirror-cache.wl": {
+      "debug": {
+        "source": "88036a523a5579e13958fcd9b0322b8de2a5b3a007a98051376b631597804813",
+        "wasm": "69a6708c77c68171171a8f4d0f40d82058ba475b6a8f71b3e057fe7b8356ceb4",
+        "raster": "ed495b0894dedf789a6a8fc459d5f721d00e2e670877ef60a8242bf4dbc7541a",
+        "reflected": "a244852d83d98fc562aeb4ffe153fda159dafeeabcd0d13c9c4d0aeddfd91339",
+        "vertex": null,
+        "page": "a73ca752cb26ed1f996900a3aa5b262d86af8c367485eccd40e63d5e509d99e3",
+        "bytes": 289067
+      },
+      "release": {
+        "source": "88036a523a5579e13958fcd9b0322b8de2a5b3a007a98051376b631597804813",
+        "wasm": "e49143833fdd629afc66294eb8b497b0eeb64495bb3e51928509c6bd9f0e991b",
+        "raster": "ed495b0894dedf789a6a8fc459d5f721d00e2e670877ef60a8242bf4dbc7541a",
+        "reflected": "828731f2a242482bb907d98eb1b6e4d803f0b92b17b0185b806720a0d9586cbe",
+        "vertex": null,
+        "page": "9c9d8eaba05cd52c03484000978ce5188e33cc506686982fb0e14f46bca1abfa",
+        "bytes": 240535
+      }
+    },
+    "acceptance/07/mirror-chain.wl": {
+      "debug": {
+        "source": "0ab7727e6d75b98b875732bb16b580b0d1f9a36c87cd8460f34194d0575b3355",
+        "wasm": "efb0cc0acfc3d37580126108763170d71daced659c089d0ed56bc24618f34589",
+        "raster": "bf5b265da1c87706b5e15427d8c6112c39c38000eb388c38ab7489ddccd4b3c6",
+        "reflected": "0285c2194ca27be5abdd9cbd50fc7090e7725d0e895af533853485cad568e717",
+        "vertex": null,
+        "page": "5757196f03aef50641c9f0f84b9db127b786d5fbe96eb241e265316a7d32a4ff",
+        "bytes": 292145
+      },
+      "release": {
+        "source": "0ab7727e6d75b98b875732bb16b580b0d1f9a36c87cd8460f34194d0575b3355",
+        "wasm": "d8c05718b895b123a8d32700c24ea608cde3b37f833b7097e0df10acf7342c33",
+        "raster": "bf5b265da1c87706b5e15427d8c6112c39c38000eb388c38ab7489ddccd4b3c6",
+        "reflected": "8216ce95073c63c2ff9b1937f201c4ff7b0814d614319bc2b29b9c1697de511c",
+        "vertex": null,
+        "page": "a73e43b1d184f5ce626fadf65bdfba8253ca137b5ae2cd4da6aa178205a67178",
+        "bytes": 243699
+      }
+    },
+    "acceptance/07/mirror-cloud.wl": {
+      "debug": {
+        "source": "f8942bd12378e11f3df07212ab3003f4400c6619c305a9d1cb976fcace873ac9",
+        "wasm": "76732e7e00ec723f1c333dcd38adee599b178c2ff12349fac9f0503b35b68858",
+        "raster": "8299382561ed091807752344381a98b45167b131e7f0ed7cd4c87f695abde25b",
+        "reflected": "87b33276d21c5d4ee6e9809ec6d32b702b37d120000c7adb53a98eeca9beadcb",
+        "vertex": null,
+        "page": "e542a2ae262befc6d61112051a920015ff44a8494cb3539319a9f02b5f4406bc",
+        "bytes": 356582
+      },
+      "release": {
+        "source": "f8942bd12378e11f3df07212ab3003f4400c6619c305a9d1cb976fcace873ac9",
+        "wasm": "d687b4e879fba06f4a43e58910ce816ae5bc36fd4bd22e58ecf54f4eb0b169c3",
+        "raster": "8299382561ed091807752344381a98b45167b131e7f0ed7cd4c87f695abde25b",
+        "reflected": "0ed5f8923bf814c8d95cd58c2a814a3890949643f75465228998b81f416812dc",
+        "vertex": null,
+        "page": "774d885fb57eb8abdee7671ba6d4e0a9bd32321efadc2084908eaded896e403f",
+        "bytes": 302227
+      }
+    },
+    "acceptance/07/mirror-deep.wl": {
+      "debug": {
+        "source": "c6a8f6ccc8ef921ea9d3bf2273ddcd181367cce18cef164eb6e44d65f7711d3c",
+        "wasm": "8fe0661e6a141a3eefca67393a8ebef3bd2294690fad5666ec67af65244a781f",
+        "raster": "3969a80a81777fcc2628b1eb873dc7da8bdf87712637015f074442cbe2cd2669",
+        "reflected": "bd186abdd8ba276e4875df9ec58dde040201ff92750498df3ef816537ce9fa21",
+        "vertex": null,
+        "page": "b25e4d8b1a292cbbe179f35185b7e1eab9669f7d288f2f0883006ef9fb6c3961",
+        "bytes": 303956
+      },
+      "release": {
+        "source": "c6a8f6ccc8ef921ea9d3bf2273ddcd181367cce18cef164eb6e44d65f7711d3c",
+        "wasm": "cdf635e6e4afb6eea0694158ecff9eae0b33e40d53e9d5dac6171aa26f7f285a",
+        "raster": "3969a80a81777fcc2628b1eb873dc7da8bdf87712637015f074442cbe2cd2669",
+        "reflected": "37247d01cf2c2453e60370ad8621ce7a379c7e5f031df269ad2061881b7884c2",
+        "vertex": null,
+        "page": "53841074d388cebfd5d21af6f106890f9575a614838657c27b4f3de3d8acc944",
+        "bytes": 252414
+      }
+    },
+    "acceptance/07/mirror-environment.wl": {
+      "debug": {
+        "source": "cdd0b6774ab7df39b5c7ecd306741f2334b5e5813850777b8b1f8678a22d6d50",
+        "wasm": "25eed8a42be94b7d86683a5a89d076319d981c966a4e0b0ed4137f223e41a5b5",
+        "raster": "e94c3807a1cc5fa666adec0300d07d3cb28e259690b1c96d5d3eea0f893382c2",
+        "reflected": "70d2c2a93fc2f69cdf3e383ee5cca75f7e3d54c19217ceafef02e491e70041ba",
+        "vertex": null,
+        "page": "805d4aa859ef02e5273703266aa8246d2048df0c5f18ce37de04a414a1a0fcf9",
+        "bytes": 340569
+      },
+      "release": {
+        "source": "cdd0b6774ab7df39b5c7ecd306741f2334b5e5813850777b8b1f8678a22d6d50",
+        "wasm": "fc902063574709edc0b3733698f617a3abdbe1ebf54bcec43781f5eff269b473",
+        "raster": "e94c3807a1cc5fa666adec0300d07d3cb28e259690b1c96d5d3eea0f893382c2",
+        "reflected": "be5ab82b9cdbf07271d8cc84f9cee067060b307a9e32ad3026bc3039e149039b",
+        "vertex": null,
+        "page": "03593980653fbca1f776287a9f350991733e01573f72d6b2ba8e353ef2396a7a",
+        "bytes": 291567
+      }
+    },
+    "acceptance/07/mirror-field.wl": {
+      "debug": {
+        "source": "10fb736649e5bdb813516f524fb8d5dbb9c795664164971b6ceb9247b8b6b969",
+        "wasm": "fdf3d4149967c8bfb4d6c1ba8a1c6292210a427d8d8b14d2a59eedd7663221f3",
+        "raster": "be3dcbb8f445c18aeb29e6f8a23caa55f6d66c5aeacba16cc75c4cb024a8def7",
+        "reflected": "a2ff03add4441ee43a7b5a131cd2585a9840f904830dbcb6959f89b2a3637e68",
+        "vertex": null,
+        "page": "1daaaf6ec6f872455abf51ea621729e976742c8712863d498e128c228828c287",
+        "bytes": 300646
+      },
+      "release": {
+        "source": "10fb736649e5bdb813516f524fb8d5dbb9c795664164971b6ceb9247b8b6b969",
+        "wasm": "bf4a275e041dcadabaa620b165d1e9def0c464a7c1387757741b63fa87f743f6",
+        "raster": "be3dcbb8f445c18aeb29e6f8a23caa55f6d66c5aeacba16cc75c4cb024a8def7",
+        "reflected": "02581092281d83894211d46a29bc3ee1ac91d2a1207f0aee9bcc3c617c7db9a5",
+        "vertex": null,
+        "page": "d5565c5f88032db2b905d2bfd5a21847458db97f8f0d036ee53264cbd1d9227c",
+        "bytes": 247965
+      }
+    },
+    "acceptance/07/mirror-frost.wl": {
+      "debug": {
+        "source": "1330f9b9ce17fd49cb32cef2dcd5f0837b64bd51ec96aea6442b6e1c288acbd1",
+        "wasm": "a95ddd02ec1f13907139ded5e29d94d93238fb54363cbe078408847a924584af",
+        "raster": "d2087134c3d9c4822b2a292ba7319a9611eb71420f03d007dfe12ef2a097d45c",
+        "reflected": "168e875f1bfb8314f93d91ee822a828d7e8e6a2e13a69d631e8d305f149bf72b",
+        "vertex": null,
+        "page": "9c455cdfdc6145ef56800a0fdd2934f9e261b942504bdc8854ec6542ad393bb2",
+        "bytes": 312403
+      },
+      "release": {
+        "source": "1330f9b9ce17fd49cb32cef2dcd5f0837b64bd51ec96aea6442b6e1c288acbd1",
+        "wasm": "84680ff4c5a95bcbe821b0ee6d1968985ab4a6f408a84cd925062a4409c3e66b",
+        "raster": "d2087134c3d9c4822b2a292ba7319a9611eb71420f03d007dfe12ef2a097d45c",
+        "reflected": "cccf81a86529310e12eee8a4a9dd45d6debe3df9566b4c0b6dbb9f4283dc7cd2",
+        "vertex": null,
+        "page": "698bb99bc06611d285fcec246f38a003536085bdeb9445a993a79539d37131c7",
+        "bytes": 257741
+      }
+    },
+    "acceptance/07/mirror-label.wl": {
+      "debug": {
+        "source": "d4645704d2e6b0e548db46d657eb9c6a0e055786151e37bceaa9cbf27612d201",
+        "wasm": "db41b5837874b8e3a0a148b163a229c59d38f280f884a27c1e881549bc66f675",
+        "raster": "e09d98be60fb38209ab3f6ba8bd6d489413a1e8af66ae191c6fb476274cedc96",
+        "reflected": "1e20b742b583af4f06342455b27833b6337e9ed71c7cd02a81e8957926ab5373",
+        "vertex": null,
+        "page": "919484f82e494a5964d3625974b74f6eba051e3b4414c70313a099ebbea7ec70",
+        "bytes": 288377
+      },
+      "release": {
+        "source": "d4645704d2e6b0e548db46d657eb9c6a0e055786151e37bceaa9cbf27612d201",
+        "wasm": "30834ee552fc466995ec15e16496b464fcd297a7d52fd6ee2b795ecdebce8922",
+        "raster": "e09d98be60fb38209ab3f6ba8bd6d489413a1e8af66ae191c6fb476274cedc96",
+        "reflected": "e1ce7b1c4050398381db368aee7f7602ce712cfc00b3ad9510f4dd6dceb72e50",
+        "vertex": null,
+        "page": "1b03c3a667901cb85575a3dc5ebbcfcfb0abfdd6b30204e9fcc6942beca07678",
+        "bytes": 240797
+      }
+    },
+    "acceptance/07/mirror-layers.wl": {
+      "debug": {
+        "source": "788d067474ae4e5d71e5834d0bcba5e59b7bbf934d3bb01904a49bfbddc559a3",
+        "wasm": "ecce901fd3a88fad90c91ae52cac72338545dd3f99d51f469208e208bcafc0a2",
+        "raster": "680a88f27f638f068e5ef082169a8417d7567085170bdbdb52b84bd4ec030944",
+        "reflected": "fb00e0dfde0cc6e30786374049df1a407e452bd515bec4a730c110779a056abd",
+        "vertex": null,
+        "page": "e18d1fbe55bfd25466281ffdf4640c92d78bc792c37e20f4a373d9b583e2bebf",
+        "bytes": 291317
+      },
+      "release": {
+        "source": "788d067474ae4e5d71e5834d0bcba5e59b7bbf934d3bb01904a49bfbddc559a3",
+        "wasm": "11cec50bed9cc12712cabce12cb7cc7fa57a3ff92136b85b5a07fbcfe120c505",
+        "raster": "680a88f27f638f068e5ef082169a8417d7567085170bdbdb52b84bd4ec030944",
+        "reflected": "9a591769cb5a4b6633d8527fc1fc210417e959a2b6df4e54be5be9e46945710e",
+        "vertex": null,
+        "page": "cc21e022d76a93ef9bbe483cfdf84d10d2becdab22dd5e38f2de22c0a39c1d89",
+        "bytes": 242823
+      }
+    },
+    "acceptance/07/mirror-masks.wl": {
+      "debug": {
+        "source": "525e338e0a33816a925119c0bc5622d3c6c4ef9e7c35e74833687cf761d03ea9",
+        "wasm": "472a2d65e8bdfd6a61a8986af56634ffdf2d518edded36bab736e97c79eae4d3",
+        "raster": "72d0e896ee26330e968d9f8023aa26d04a21351df257023d48cd6040cb6f871c",
+        "reflected": "eb792fdaad7c9d7ace986f9c635bd6413e26039843992087d5f161cd4fc44b78",
+        "vertex": null,
+        "page": "8783186eb596ab1bb4f5d497228cab5f65099705e15e57220a9e9b70c77b3135",
+        "bytes": 292453
+      },
+      "release": {
+        "source": "525e338e0a33816a925119c0bc5622d3c6c4ef9e7c35e74833687cf761d03ea9",
+        "wasm": "4da3f29e50c7f63c0ee25d96b35c42657acafd3b37e912a5889851b4dea7ddd8",
+        "raster": "72d0e896ee26330e968d9f8023aa26d04a21351df257023d48cd6040cb6f871c",
+        "reflected": "f14651f6f19829c6f58244b66d64eaa1c517b56a299196a5e87aaf093da97b9b",
+        "vertex": null,
+        "page": "6f60eff27647bdc8566b46d664f7040bf662c3e26be8332f45b76d650ea419be",
+        "bytes": 243743
+      }
+    },
+    "acceptance/07/mirror-medium.wl": {
+      "debug": {
+        "source": "8d4c04d96bf2892185342b66af4bfaeb4466b2856f86c146250f77c5150df7a0",
+        "wasm": "c691d4d1e81099f7b59219ee5650f32fe863262b3eafe7146fd908de65ee78da",
+        "raster": "b033cc5277effecb617f3ae5a9f67e8af3ee1b8b9078a969d9fe63679c4772f7",
+        "reflected": "4567dc002ac3e5d2fb52c78697af43a68f2f601e5cf261edb7d6fb7d56b0a62a",
+        "vertex": null,
+        "page": "ae9473abc319bb47357e84fea345141c18acb856eaf3bafccfa5fda058380cc5",
+        "bytes": 304377
+      },
+      "release": {
+        "source": "8d4c04d96bf2892185342b66af4bfaeb4466b2856f86c146250f77c5150df7a0",
+        "wasm": "ca9781ac85473e5ff9cea552f66b721ad8f72241a4de12d018f0175f0ab2c4bd",
+        "raster": "b033cc5277effecb617f3ae5a9f67e8af3ee1b8b9078a969d9fe63679c4772f7",
+        "reflected": "4678d031f3de64b443124e184f4ef2798d5c69e2aabb4f34486b4f2e2f2d59c4",
+        "vertex": null,
+        "page": "d4912a0335e533a2f847b4b63bb2887c1ada222699386248f4b2f932fb38b76c",
+        "bytes": 252163
+      }
+    },
+    "acceptance/07/mirror-origin.wl": {
+      "debug": {
+        "source": "5a0558d83f46ba4a386b938d3fa96c1cb431c2e8641d82bbb43523790e1a1175",
+        "wasm": "ba1a233ea0392c263cbce96aefcafa7034d8f00e5a4368b145d62d17e3bf9b8e",
+        "raster": "8bffcce1d0049d728d1b2933838b50f4d5fbee8705906d655f1bcaf9be464ae4",
+        "reflected": "8572e254ffc53cb8108fcad9f5c12e5dbb14ca360c983d30eae598eb674db1cd",
+        "vertex": null,
+        "page": "bacd75388b8ee44dbac2f1df1b3ad92622cc2d3861a73af32521a6ee3f636fd0",
+        "bytes": 308725
+      },
+      "release": {
+        "source": "5a0558d83f46ba4a386b938d3fa96c1cb431c2e8641d82bbb43523790e1a1175",
+        "wasm": "6423c5143a74b64586958754b39d638f464e54bd783044389deb898be604d4a7",
+        "raster": "8bffcce1d0049d728d1b2933838b50f4d5fbee8705906d655f1bcaf9be464ae4",
+        "reflected": "b686627880ead53360936d76aadfcfe3ac90b5381cec037b01427e8e0ed8f6c8",
+        "vertex": null,
+        "page": "db4e411674f3873343c5eaab28c2c53b355a9e015e61886f512c25d4f1325c9e",
+        "bytes": 254994
+      }
+    },
+    "acceptance/07/mirror-overlap.wl": {
+      "debug": {
+        "source": "c155686b877b3476ddba4b2bd514f962697fabbc76eb9db24883540a7dd37fe5",
+        "wasm": "d202074ab9fb94c5d12f536c95e9e48b4107a46e1aac51603c3f8851377786d0",
+        "raster": "4357a3f619fca758828ec731fc14efadc392f2184c6f2181bbfb2be5c965764f",
+        "reflected": "fcaf28168e28699c4b7a97b06c5a956902975744c97046b6f7900b45e86e1f74",
+        "vertex": null,
+        "page": "f08e49d72a94405898549c4c4efdb5edaa07377ad60f59538065ce227c0264c1",
+        "bytes": 308147
+      },
+      "release": {
+        "source": "c155686b877b3476ddba4b2bd514f962697fabbc76eb9db24883540a7dd37fe5",
+        "wasm": "3065541177d7e8cd8cf9564bb55b657ef6621f128e06ad87aa5e88a83f2a077e",
+        "raster": "4357a3f619fca758828ec731fc14efadc392f2184c6f2181bbfb2be5c965764f",
+        "reflected": "18d9d0f4d6626a877862221ff911fd066b9334e3b0e4009fddeafc418dbd3d5e",
+        "vertex": null,
+        "page": "8306bfebc5fa700db3f2eb22e75a40a0ecad85d5a5329be536ddd79d82c799e2",
+        "bytes": 254628
+      }
+    },
+    "acceptance/07/mirror-particle-table.wl": {
+      "debug": {
+        "source": "9a8a99452ea7c2542f0bd35ce71884f82f21280fd4c72367e2f925775420609a",
+        "wasm": "363115b51814b70a7acda848746693c1a6e03c63b1166081331bb445c87b61dc",
+        "raster": "6d022ef7f6c185ae21835e13fc78661c147bec820aef98f9f6f31d3e03c1ce67",
+        "reflected": "0be56ea55cdd3def1dc8964624034ba0a5be6a7ab9555d62885e7344941c228d",
+        "vertex": null,
+        "page": "7699f74dfede839cf271afb6cf21d7fb87417a1b40f994cd48b07240d45b31ef",
+        "bytes": 325894
+      },
+      "release": {
+        "source": "9a8a99452ea7c2542f0bd35ce71884f82f21280fd4c72367e2f925775420609a",
+        "wasm": "e3f4e589f46327977932faa2721313c47081c41e2ae9929c90b669982f4ffa10",
+        "raster": "6d022ef7f6c185ae21835e13fc78661c147bec820aef98f9f6f31d3e03c1ce67",
+        "reflected": "388eaa96cd01330e0f14038491f103fbb8195f683a81fff720bd7b8a64d8bed0",
+        "vertex": null,
+        "page": "a732c2058f7a7667709ef99b56002d56d2cac9b93f71e8c4922e657a92be2d13",
+        "bytes": 268909
+      }
+    },
+    "acceptance/07/mirror-particle.wl": {
+      "debug": {
+        "source": "86b9afbcbbf7ab2dcd51d843bc7ed002501a6154b9873d997a6a9721ee4f7355",
+        "wasm": "c429baefaff2f95f0983b13bfb6e7809a0630bd1f3dbcf37a124e82d39abfb9a",
+        "raster": "3afa63516fb1a0767c69e91fb219d379a0eeadf08ad35e822d1c7ba4aadccb13",
+        "reflected": "41adc6b6c182cff2ef8a228634477fea06efd87d63cb47a687dff6eb78214e64",
+        "vertex": null,
+        "page": "10170db61bc683530a9158a3248e5545db46a38e19830cd8dec7eeefdb2cbd30",
+        "bytes": 294947
+      },
+      "release": {
+        "source": "86b9afbcbbf7ab2dcd51d843bc7ed002501a6154b9873d997a6a9721ee4f7355",
+        "wasm": "7388e22f3cf4a11b5cac025613b79178536216ddeaf6be03ce1e553040c9a566",
+        "raster": "3afa63516fb1a0767c69e91fb219d379a0eeadf08ad35e822d1c7ba4aadccb13",
+        "reflected": "f450f6c355aca41df77c41c41691adb02a4ea3bcc9b4289aff76358f7ae8584c",
+        "vertex": null,
+        "page": "f805cfd1df386ebc7fdfbbb7323b1ae386bc9402c69edf7979fcb5ded85fac13",
+        "bytes": 246043
+      }
+    },
+    "acceptance/07/mirror-perforated.wl": {
+      "debug": {
+        "source": "96e9ce9b6cb54b7b763e021e2542acc7a82c24c3bc17370535882cfb5269abf2",
+        "wasm": "fdaab498368bb417d50087feddcb9d64ff278d089a1a74ce21a1898b8014f4a3",
+        "raster": "a6cd05a83a45d6f6e98b477501fe5ca0393f0ee2900ac47dfc8086af88154544",
+        "reflected": "44a827eb607599372b024c9e32187cc88ce72480fcbd544a86d91e730e1a6d7c",
+        "vertex": null,
+        "page": "444b7a77ad73f639d10bd2fdbd81b560515c2e6272e6d17b4b16c0ebeea10c59",
+        "bytes": 306389
+      },
+      "release": {
+        "source": "96e9ce9b6cb54b7b763e021e2542acc7a82c24c3bc17370535882cfb5269abf2",
+        "wasm": "3c1ebdfaf1a2c746de36aa262401daa3cc9142a0d218c4ab4d4cae66c02eff0e",
+        "raster": "a6cd05a83a45d6f6e98b477501fe5ca0393f0ee2900ac47dfc8086af88154544",
+        "reflected": "ea7e3f1e8d80fbf5c0e5ffa8acdfd145fd9ffe54cfd2a8deb6fa93187f1fe2d2",
+        "vertex": null,
+        "page": "813df359f2b0f5cb7b1d23324c8ad8b512fc5e7bf774c713e651e0694cd15987",
+        "bytes": 253775
+      }
+    },
+    "acceptance/07/mirror-prism.wl": {
+      "debug": {
+        "source": "65dab84ff9c0923dc87ace7ec9a8a8191525864deb9a1833baa4f8dac2b7c239",
+        "wasm": "06bcf569dfafa864c277a1d8c193f6f8c40437632780265a9940f553f7abfe0b",
+        "raster": "833114568c025f3b71e4e20dbbbc4192d028f6a71b8f7868f8b82248fe4123f6",
+        "reflected": "8bd39aa5dd2540d2c96ab7bfe2d6b4d7b127c11422b2d84a80088146a628762e",
+        "vertex": null,
+        "page": "0d12755d91a48cec89152909cd0595eaff3815b6a98ed488189e426370fdb865",
+        "bytes": 308116
+      },
+      "release": {
+        "source": "65dab84ff9c0923dc87ace7ec9a8a8191525864deb9a1833baa4f8dac2b7c239",
+        "wasm": "c3a7122e16529c39ec5dee70356ca2f9882b68eae912d35fb0c563ca59aa48ae",
+        "raster": "833114568c025f3b71e4e20dbbbc4192d028f6a71b8f7868f8b82248fe4123f6",
+        "reflected": "bb59d430554e8843021ba35123ee65a0b89191c499ff163ae5b6d7595a502435",
+        "vertex": null,
+        "page": "3335025ac1aee4f33df58e904fffa0657a61a28e8ea2ac940ad5e7c0ef55628d",
+        "bytes": 254529
+      }
+    },
+    "acceptance/07/mirror-scatter.wl": {
+      "debug": {
+        "source": "0e8275cb8d714a813163f8a2d92ec48fff89960d1f999e575397a4da4bfd8dd2",
+        "wasm": "337a6941e61f54c0adfb7b66f191ee5bd94121a5991b95dd4b2f246a8dc681ff",
+        "raster": "aadd1e92b40da676ddb398e764971827cc591b443a9d1d5a4cad7cb2ee1dad4d",
+        "reflected": "e62e05c42450679925e500444ccf39c42c0b177aa05c06083e01d0c97b9fc5aa",
+        "vertex": null,
+        "page": "abce275e57cf69867364132aa38d485a1bfba80fee49bf319383fc7481df102e",
+        "bytes": 306012
+      },
+      "release": {
+        "source": "0e8275cb8d714a813163f8a2d92ec48fff89960d1f999e575397a4da4bfd8dd2",
+        "wasm": "1beeef0e6a59596dfb1cd68e07a06689adf3d8f3b72207f1739636c2e893b757",
+        "raster": "aadd1e92b40da676ddb398e764971827cc591b443a9d1d5a4cad7cb2ee1dad4d",
+        "reflected": "769432dead17ba0d44f95c4c042db22c0d180618cf1e7b112c7c371d58d5b91a",
+        "vertex": null,
+        "page": "734987232e142102802b42ae2694d0c1029423bb003faeb4071d5611d418774f",
+        "bytes": 251752
+      }
+    },
+    "acceptance/07/mirror-seam.wl": {
+      "debug": {
+        "source": "edfbd48dec0b87328029d7447880b6d603ef3c59ff947f79e071d907d9332bb9",
+        "wasm": "8d7328054d3d03b1503407f694774d86c6b591039e4fe3829bbd4704e0ab86b0",
+        "raster": "bdaa39a50f9d9250dfec96e7257bd1050c9ccb18adcb394c452991b0e48adcbf",
+        "reflected": "d5d401f1dda4cc4146c1f5a12649643d0d539d4950cb4414677268c1ab16ca37",
+        "vertex": null,
+        "page": "6a0bc2d4975594f96802397029e8f6e34d4ffd4fde27cf1678e2662af85dd4d7",
+        "bytes": 280885
+      },
+      "release": {
+        "source": "edfbd48dec0b87328029d7447880b6d603ef3c59ff947f79e071d907d9332bb9",
+        "wasm": "e235f976c3b19dbea5f3c87429f68eba3bd43582dbd846d4e3bce7c0dc27cd16",
+        "raster": "bdaa39a50f9d9250dfec96e7257bd1050c9ccb18adcb394c452991b0e48adcbf",
+        "reflected": "959b8f5f1ab4bf5a123dcabf481fb725b98ae3953c1d35fac92fdeb6b7cc8a31",
+        "vertex": null,
+        "page": "2df49aac5f6ac5b31a62983fd3af0cee34aae425ff96a62f5b62836efa72c65e",
+        "bytes": 233946
+      }
+    },
+    "acceptance/07/mirror-shutter.wl": {
+      "debug": {
+        "source": "2483518ab23a001a5844ab2adfaaaf56a221178c7fd69efdb943edb2ffc05f79",
+        "wasm": "66048b88d3c353e5709fcf653a8266febaa9c5dacba59e7c87bb6d6ceb452191",
+        "raster": "2efdbf22ef8a172c9c2e8f87183f0129ea6284f685b99e963d506423acea23da",
+        "reflected": "47cf5e78ab9692d97b95ccb39ed995734bcd07d93c0651da67387d64419e6881",
+        "vertex": null,
+        "page": "76ca00bb115272fd521ac28271e8ba4511fc9d1f02621a1cb898cfc6b814351f",
+        "bytes": 314455
+      },
+      "release": {
+        "source": "2483518ab23a001a5844ab2adfaaaf56a221178c7fd69efdb943edb2ffc05f79",
+        "wasm": "79a4b26371a1c10f4b771137970e6aa5dd9d7cacba5486ac6cc74e2d518db74c",
+        "raster": "2efdbf22ef8a172c9c2e8f87183f0129ea6284f685b99e963d506423acea23da",
+        "reflected": "4f3914ae6b43e53bd0c8d89b3f4e424ab333e7364fdece6f62f1ab4cbb227e1a",
+        "vertex": null,
+        "page": "17f5b0e68cb9ec4ac341db79b98a2cc9395ec5880d8b10f009901c2ab8f0a6db",
+        "bytes": 257996
+      }
+    },
+    "acceptance/07/mirror-storage-motion.wl": {
+      "debug": {
+        "source": "838ce4e796e7be4a020d6c8a6fcf40280a0bbd28f801fe1c01db95a21d107ee8",
+        "wasm": "2ea36c38060f018c0ed7efaecd86ca0f8e1f8e2f658b85067932b10b263c63de",
+        "raster": "b7491ba4599bb1950ea87aeb215ce235bda0337cd8156be6eaf6dbc2fb3d192d",
+        "reflected": "a31dce3c59990503e39d1c617e861907a005f436dd278f0610aa9a453917ac03",
+        "vertex": "63b06b6d1b1241fb034dee84522173435d0254f0258d8b690f9eec7b3df3d94d",
+        "page": "6eaec402aeb316af9664fe21fa8b4b4f1e06b0b620f8d93adc9964dc9ed02a20",
+        "bytes": 314331
+      },
+      "release": {
+        "source": "838ce4e796e7be4a020d6c8a6fcf40280a0bbd28f801fe1c01db95a21d107ee8",
+        "wasm": "492ce555a1588ec89f457fb5740855d855eef44c082ebfd7d81ab5755ed3b613",
+        "raster": "b7491ba4599bb1950ea87aeb215ce235bda0337cd8156be6eaf6dbc2fb3d192d",
+        "reflected": "d226f11e7e656dc707ed80449331099f24f78f2235dc2027c740349b9df4d734",
+        "vertex": "d50650a8d58ff8598531ab3e5542419589c99a36122230ba844c4dd146b99bfc",
+        "page": "f062f12b4f45ada64bc13eba5214bb925542604b5e80ce40168838aef8d5e7d8",
+        "bytes": 262432
+      }
+    },
+    "acceptance/07/mirror-storage.wl": {
+      "debug": {
+        "source": "8cf365a2d37d9bd8d31ffce598fc95159446b4c6a6a3593a08af1348f16f0368",
+        "wasm": "332774bf34fc2e503ad5b2043c31de1a5d5618c6a180b3d713f8c2015bd2888c",
+        "raster": "f7b00cd5fb6ff6a9c7b38ebdbf5a1b30dccc4caaa74e3cb699958f1e0db5473a",
+        "reflected": "7f5202e860908ecae6def1f491ea7992b4e1527ddeb8237d699596c2eaca3646",
+        "vertex": null,
+        "page": "1da8de84ffa119e667a4a2eceb2ade9f28c59cb0bde348362ac37d2287e6a634",
+        "bytes": 319157
+      },
+      "release": {
+        "source": "8cf365a2d37d9bd8d31ffce598fc95159446b4c6a6a3593a08af1348f16f0368",
+        "wasm": "5351356dce108a568c4c038f1897c078928e3edc92c72ff0428a4907abcec09f",
+        "raster": "f7b00cd5fb6ff6a9c7b38ebdbf5a1b30dccc4caaa74e3cb699958f1e0db5473a",
+        "reflected": "4e4845ea28f68aa4966e194ee481045c6524a3c28c9490cf3159b88d558cbc38",
+        "vertex": null,
+        "page": "5206aa72b177b78d47f2416315441a6fbcf17422c800f4ac43a271c336801d5a",
+        "bytes": 263835
+      }
+    },
+    "acceptance/07/mirror-volumes.wl": {
+      "debug": {
+        "source": "33a140ef1816bc17796d6c787d62f44ce636f60eadca40ad9500189d658069aa",
+        "wasm": "c3e205ad3f7f7e1952a121db503bb0aa4f146cf587ca797258c306e2c9fe85f1",
+        "raster": "61cc9f650591ece8451c5d47954f74636b80191ecd40b35e3e2c977e9919b8c0",
+        "reflected": "05d224bd4121bb9bfad648b924e8290d66dca9b2d4e88ca80372d9b0520c6ed2",
+        "vertex": null,
+        "page": "4018d6fd7e6240ca509a0a6e5ac4c63918a75ad6ea79349b52ccfbc5c9a53a6b",
+        "bytes": 307799
+      },
+      "release": {
+        "source": "33a140ef1816bc17796d6c787d62f44ce636f60eadca40ad9500189d658069aa",
+        "wasm": "60b6feafb2d7e10534ba24695360c17893b7123e3e3aa2deb4b10decb7b5858c",
+        "raster": "61cc9f650591ece8451c5d47954f74636b80191ecd40b35e3e2c977e9919b8c0",
+        "reflected": "a08c81739cccabe4121baae17dd096c4fff9825db75494370a3cfdd2507cb990",
+        "vertex": null,
+        "page": "34e0c0f08501594df6482db084f4caea7df7ae8d4547d6d121104e63237e8316",
+        "bytes": 254420
+      }
+    },
+    "acceptance/07/moving-mesh.wl": {
+      "debug": {
+        "source": "1fb3af7c7ef347aa807e9c27cabf676a4331a4d9062952aa46ad2c5ad7fc9f1a",
+        "wasm": "ee69adf04ca2e8cf24dcf7fd6aa1f142ef0dbf248e36fb921e3aaf108dd86a87",
+        "raster": "4c7d5383039757cf1c8d4adf3e148c021ebc1352f119acab393e98e9efc61d06",
+        "reflected": "d90094926385706555f8ac6c002a977133ada03909b3fa9c2ceb5c584b3ba1ba",
+        "vertex": null,
+        "page": "48f2acdfbc81ec9377911ea45aa3d11435fd7d7ecc871226a88fc6af27c5e84a",
+        "bytes": 299947
+      },
+      "release": {
+        "source": "1fb3af7c7ef347aa807e9c27cabf676a4331a4d9062952aa46ad2c5ad7fc9f1a",
+        "wasm": "c80fa5f1b75c1c1d6f55b3fea369b3aca6443d594703ab98a6cc8ee6668a3349",
+        "raster": "4c7d5383039757cf1c8d4adf3e148c021ebc1352f119acab393e98e9efc61d06",
+        "reflected": "7d4e9f2c9d1b1e2615f1dd2df26b7258d4c034954660e6bf6049bdea8629aa3f",
+        "vertex": null,
+        "page": "7ea1186645542377b1b7f9fa2ec126ea025d2fcec88551f499e4bc99f2fd1914",
+        "bytes": 251733
+      }
+    },
+    "acceptance/07/order.wl": {
+      "debug": {
+        "source": "35d8e74263bd9be1df1e1a867dc593eaeda6cdc52dfca6e08c308b3382c193ef",
+        "wasm": "cba2d45ec35bff08e3891669a34c07313eb51cf023200834760c3154a5245f88",
+        "raster": "e24860e513dbdd1ee0d92ffceeb8bfb11e04eee0b3793a250f0230f8ea911218",
+        "reflected": "fa52b140776e535a6cb3b1edf903ee75f76a5d83e662420d666b5868c331707f",
+        "vertex": null,
+        "page": "eddd8644d02a8b2fda53c6c943cfefdebf0d523d765872934775afecef9f85b2",
+        "bytes": 356029
+      },
+      "release": {
+        "source": "35d8e74263bd9be1df1e1a867dc593eaeda6cdc52dfca6e08c308b3382c193ef",
+        "wasm": "86387c7e5552b3ba40c3d9f0eeb1a4fc7183be4f2e3b77a3c6f3eac5d5c27967",
+        "raster": "e24860e513dbdd1ee0d92ffceeb8bfb11e04eee0b3793a250f0230f8ea911218",
+        "reflected": "c0521fdf8d18f968905885ecf0b299f533f36338a406c1548c5571b34a5d4163",
+        "vertex": null,
+        "page": "0a148674c31c27c831cc2500563e4f955e181d994e348c0b2c7f13141a1b4bb0",
+        "bytes": 301403
+      }
+    },
+    "acceptance/07/relay-indirect.wl": {
+      "debug": {
+        "source": "f44087a3b87ac919276e5fb9f4fe4bd6a8c9b5a1e54e3873e569477ec9dfd98c",
+        "wasm": "1ae76e37ac42645562bbd6605cf39201781b635592a96390abbc3223c6948691",
+        "raster": "aa30245aa36b243c9baea4ca641dc30dd1052539661efedf11304412658bbcb1",
+        "reflected": "f97120778515568a6a2396ac31b9d3720c4c13338f0d190f9f8f6e9d4c6e6def",
+        "vertex": null,
+        "page": "fdb0b45cca3059f1d6755a7c9f3ec0380d569c65cea2178a2b63f5544f473778",
+        "bytes": 289383
+      },
+      "release": {
+        "source": "f44087a3b87ac919276e5fb9f4fe4bd6a8c9b5a1e54e3873e569477ec9dfd98c",
+        "wasm": "07328a53cbad265c8ccb2e369bb583c2928da6e81699a826dcdbc3bda8232dad",
+        "raster": "aa30245aa36b243c9baea4ca641dc30dd1052539661efedf11304412658bbcb1",
+        "reflected": "ea02f56c2830c9faf7d0f0179f384743e90ac0ceda5547a691d1dde2afec8179",
+        "vertex": null,
+        "page": "6905287de493300d3f8e4fab2ec3e8edc641f51ed392f0bd2b2c9fcdfac576f3",
+        "bytes": 241461
+      }
+    },
+    "acceptance/07/skinned-reflection.wl": {
+      "debug": {
+        "source": "18a1b0a1c34ad508a5788cb9611d1bfa94a4e89caec5f1a68606a0424198083f",
+        "wasm": "a18e3d878d1878492def400adcf54d254628294f53ad53f91cf1e4de86c06f0c",
+        "raster": "dd9118489ddd5f7577c2d3dd002d2c2463cee4e998ca313e2675fd8898b36de8",
+        "reflected": "941967de760cc64dbcf973864a487e4d81dfaf1781e1abf1e515d943038d903b",
+        "vertex": null,
+        "page": "0cfc18349a8ea00a8d27fa1ab82fd26485cac059634f884b0bf68382f9482eb0",
+        "bytes": 294789
+      },
+      "release": {
+        "source": "18a1b0a1c34ad508a5788cb9611d1bfa94a4e89caec5f1a68606a0424198083f",
+        "wasm": "1c44acf41e14e8040025112fac901f47da5e3fed81eacfc08b7a69654e35a8e8",
+        "raster": "dd9118489ddd5f7577c2d3dd002d2c2463cee4e998ca313e2675fd8898b36de8",
+        "reflected": "35aaad042b7338e160628c264ed1eb0ed7074ee012371931e8b3b3a54842d9ba",
+        "vertex": null,
+        "page": "af00fab3fd227d5b3fbca39b1b4af426f8977a0622d96b1348e14a6d17d54c94",
+        "bytes": 246015
+      }
+    },
+    "acceptance/07/surface-reflection.wl": {
+      "debug": {
+        "source": "54d9cd0985584e9950d495e31354d93b19ceb77fe8cb2ccd83124f7d7d1bf1e6",
+        "wasm": "153c339d06393d91e7e64b045a864546a95d79eee99eb6a762486e43923bcded",
+        "raster": "e2cb47b5af9326c27ac33fa8110f8f7c9902c97a08234c3f37967840fba75f76",
+        "reflected": "f3efc995a102a978a895090de5ffa31a673fc1cc8151e186e86b0bcbed933227",
+        "vertex": null,
+        "page": "3efb74301241059a49a3c8328c66c466a8b1cfa27fe75383091dbcda563b8802",
+        "bytes": 289403
+      },
+      "release": {
+        "source": "54d9cd0985584e9950d495e31354d93b19ceb77fe8cb2ccd83124f7d7d1bf1e6",
+        "wasm": "ec2cebb5bf56eb4043ce3a6e90896247ff7cfe659f2edcff3f1b89ad5fdfcc64",
+        "raster": "e2cb47b5af9326c27ac33fa8110f8f7c9902c97a08234c3f37967840fba75f76",
+        "reflected": "14e9b1ea98b73d1b98a347e833bf3f93bfd5c65d27c29bf684eb6a735f2dcd74",
+        "vertex": null,
+        "page": "8c3a66491a491870f3f09e9a93444a5c625a9c2eaf66373599654d164bd5d76d",
+        "bytes": 241469
+      }
+    },
+    "acceptance/07/texture-reflection.wl": {
+      "debug": {
+        "source": "6b73d68c65800cf351a955cec3ac1a6a7c3187abbff1d8ef0b8379673003d0a4",
+        "wasm": "852c6db3f6d76bb35a44457e195fcf7e11872fdd016dbdc252028de3ef438d69",
+        "raster": "a9d2590a93d306dff6b77a9ea3b0b083466ec9c4134f540e6dc3af572723bb34",
+        "reflected": "cd0d48044778370f1970b94ccfd6500977aedb889bcad077d26e0a393a2a5103",
+        "vertex": null,
+        "page": "ef7d778587eedb4f3d4d2b8d2449f5e883d517a0cc98934090fc33590dde4db9",
+        "bytes": 325621
+      },
+      "release": {
+        "source": "6b73d68c65800cf351a955cec3ac1a6a7c3187abbff1d8ef0b8379673003d0a4",
+        "wasm": "6739875a44aa96d17afd96a3d0e2adaef2aed9098ba6e2889f7c7553c6a2bcc6",
+        "raster": "a9d2590a93d306dff6b77a9ea3b0b083466ec9c4134f540e6dc3af572723bb34",
+        "reflected": "33265867e01155904efba3c7ed444c8a88bf8e5550823c077b3f8074cc4fc39f",
+        "vertex": null,
+        "page": "d827d1f82fcd960e5a17199a20fd04cc6d048a1b46448364f977bf0cb7c71a32",
+        "bytes": 270161
+      }
+    },
+    "examples/breakwater/main.wl": {
+      "debug": {
+        "source": "4296285c2d4526b82f557795b1b296629946a4a4f73bac65cf15d26bd20559e4",
+        "wasm": "87625933a0c10412c3c8cf9f3c2befcbe89fd4b64735f7ce0a68b9b59c1fbd50",
+        "raster": "f46b734b5ddef54a06be438b859e4c3b6c275a566d227bb1000b187bd8415303",
+        "reflected": "68fa5582fd8932e3e8f7934a9973d1bfdce98848e2ea0794d119e98a991c2834",
+        "vertex": "7a0023efadf7d45e9e7188f7d3b3ae60f8d3121cde78c7ada195ad6c8ba2f4eb",
+        "page": "620c80096b34e2f34e5a1fad078a9b242588dfea0a10ad63c1d9eb696d763813",
+        "bytes": 445790
+      },
+      "release": {
+        "source": "4296285c2d4526b82f557795b1b296629946a4a4f73bac65cf15d26bd20559e4",
+        "wasm": "428d49026262b2719dbbf74a145b6fded2b4af0b27a13ea34c635707c423fc96",
+        "raster": "f46b734b5ddef54a06be438b859e4c3b6c275a566d227bb1000b187bd8415303",
+        "reflected": "cc780fb84077a4e383114b6803175fed03bae0f49793f7c4de3f2317dd281399",
+        "vertex": "8d2257e707948e3904d443dc3f53de75b1c3637177f10ed287dde3cd5782a077",
+        "page": "d64587048d4110cf99a54b2b126daa282602953306d737f09888c6adec287512",
+        "bytes": 391077
+      }
+    },
+    "examples/cinema/main.wl": {
+      "debug": {
+        "source": "138846ca8dfc95d3f7e5d3570591d693ab4be46d0c376a5ff7983164ceed95aa",
+        "wasm": "e1501a4cb010cb235590a39d339dabdb0c0d0b706cbb74678450a3a6350cf140",
+        "raster": "cc943dbef07eb1ba5aa2d881cdc00afcc1eaee62f0e666b8af276358fa3792a1",
+        "reflected": null,
+        "vertex": null,
+        "page": "a5641cf3ff4ad2208b880ce22954ff5714c09d6dbbe576887046cccca7bc9b77",
+        "bytes": 380603
+      },
+      "release": {
+        "source": "138846ca8dfc95d3f7e5d3570591d693ab4be46d0c376a5ff7983164ceed95aa",
+        "wasm": "a78ef68968be970bd3da8dd68f2d9b11d6e68fadfbceeea5144e0b95c1ca5182",
+        "raster": "cc943dbef07eb1ba5aa2d881cdc00afcc1eaee62f0e666b8af276358fa3792a1",
+        "reflected": null,
+        "vertex": null,
+        "page": "56bcbc18c4b5209147e16b801ab6d6fe1064ff90ace87f787698f946dc2cbebb",
+        "bytes": 332231
+      }
+    },
+    "examples/confluence/main.wl": {
+      "debug": {
+        "source": "247b3d41ca6189eedffec0addf35acff4c0184bbab02d3ab7ac54642860d61de",
+        "wasm": "288e681c349efaeccf3cc18bbe6c9fe01ac721c852f3cc7e830399a7f268203f",
+        "raster": "4baf1e843e057c358ea852a818c19c50755954e0904074f4f7be34275904d5bd",
+        "reflected": null,
+        "vertex": null,
+        "page": "f84792b60264bdef5704d112baf27c8253c07db57e923826849f65083db9dfb9",
+        "bytes": 627030
+      },
+      "release": {
+        "source": "247b3d41ca6189eedffec0addf35acff4c0184bbab02d3ab7ac54642860d61de",
+        "wasm": "a137810ff0c3e01ca9840444034d5757b7f8528b400b59e060e5806d71b7fada",
+        "raster": "4baf1e843e057c358ea852a818c19c50755954e0904074f4f7be34275904d5bd",
+        "reflected": null,
+        "vertex": null,
+        "page": "c04194ab9319dd5f15627cce62a7392d0dff7874c4ce4d1cf900e2c09c8787b5",
+        "bytes": 588613
+      }
+    },
+    "examples/district/main.wl": {
+      "debug": {
+        "source": "2870d66ac203c664aa9320e35069c5fea3813532352589cd7dc134e64ad73e94",
+        "wasm": "79c296de6bd90b8879ff1d35aec2a614af034abcfd2ddd1be8ab11335365278e",
+        "raster": "e4fd1e39da67d74e2e6f708e8fd59c0b7ffa0ee8cbe6de6b7244d376ca945625",
+        "reflected": null,
+        "vertex": null,
+        "page": "167b72d8986f4d6376eb3a2923ff20d22d87b4af5f8c99f4dc08e4a1ebc0d287",
+        "bytes": 541197
+      },
+      "release": {
+        "source": "2870d66ac203c664aa9320e35069c5fea3813532352589cd7dc134e64ad73e94",
+        "wasm": "71a727796524ba7036234a04927b67b87c75629c345019f99dcaef28529a2621",
+        "raster": "e4fd1e39da67d74e2e6f708e8fd59c0b7ffa0ee8cbe6de6b7244d376ca945625",
+        "reflected": null,
+        "vertex": null,
+        "page": "dca035e527d514b6159fe39fae6fa780214b1aad19b77a019f42d3d2b8b5a4f5",
+        "bytes": 498491
+      }
+    },
+    "examples/filament/main.wl": {
+      "debug": {
+        "source": "48cb336d110cdff4ba80047b2b97fe0d73e058141aef72855467797ceaf1c273",
+        "wasm": "8169107a58dd3f64cc9bf77dfb91109b72e2610cb4ff230261d017d5f6732280",
+        "raster": "f281945121959f9890296245700b0d7b1179d409f02dfde9fd8127ea90817a49",
+        "reflected": "e22cdcea3e84e445f2777b72773da193e1cc295fdb65ed2b347e19fe9f62dc13",
+        "vertex": null,
+        "page": "5ab4edcd3c917dc8abddbb42f7712434646bfadc4089068b9b6042eaa104784d",
+        "bytes": 465402
+      },
+      "release": {
+        "source": "48cb336d110cdff4ba80047b2b97fe0d73e058141aef72855467797ceaf1c273",
+        "wasm": "3b22b6c82b07a98b8083bc2f5c7a941a796b8be874b90d7c118c4ce1b116a326",
+        "raster": "f281945121959f9890296245700b0d7b1179d409f02dfde9fd8127ea90817a49",
+        "reflected": "dfef173100aabd2a5860796c8e780e9bfaec55c117f056ca14df373d2b69ddcf",
+        "vertex": null,
+        "page": "f8cc3ada0b6597ee79158120fe8a2f40b90b9dfd52e050e45e771b96da941918",
+        "bytes": 410505
+      }
+    },
+    "examples/gyre/main.wl": {
+      "debug": {
+        "source": "0083f0471554f0217561a8cc29cb61a1944df1068b268277bd0a10717d189210",
+        "wasm": "13c749f4afb349632f59b1f2171a57ac325a3b4c981a500cbbe0d7e58b6a8d77",
+        "raster": "979ec40c58ced4595e58dbd45a151e2d167b66442c4a7b4b815e22078eade239",
+        "reflected": "855291c8e3096423ff223669fed44a5de3bda4488c65236c3b82f87909c1c808",
+        "vertex": null,
+        "page": "b5ee36ee4ace31af707d9655d10c6b71fdbae7d80fe05d8bc345fd847140e863",
+        "bytes": 313870
+      },
+      "release": {
+        "source": "0083f0471554f0217561a8cc29cb61a1944df1068b268277bd0a10717d189210",
+        "wasm": "5d8a9cf7fc4f0640481ae43b36ac2dd59529b06f3e7a8c448a31b02df70291f4",
+        "raster": "979ec40c58ced4595e58dbd45a151e2d167b66442c4a7b4b815e22078eade239",
+        "reflected": "d3ee1845df52ab8929166cf15924b169302e647250a7c2716c01b8552c0f278b",
+        "vertex": null,
+        "page": "dd1c47a67d900d6eefed56b27eed82dbf51e5c124b1bb720a19d95964286016b",
+        "bytes": 261574
+      }
+    },
+    "examples/inlet/main.wl": {
+      "debug": {
+        "source": "073974cca259928e0657bebeaf854484dfe449a0a67a0831beb5b2c23ac0ff42",
+        "wasm": "3a65e4485f44332f79f543a30637abf3ea9bd1ae2e618abf44dad19e9b42616f",
+        "raster": "c032add0d1159576a20087fd78ffb73320b5f590c8d0c29ea195b2345807d459",
+        "reflected": null,
+        "vertex": null,
+        "page": "53bec0862a78628485a18326c596da1c1683e7ae783108b5caf0537a1b129e16",
+        "bytes": 7495561
+      },
+      "release": {
+        "source": "073974cca259928e0657bebeaf854484dfe449a0a67a0831beb5b2c23ac0ff42",
+        "wasm": "6961cb4fe383464f10935a615f459f4826bddf94a9348b237f076d744d2be607",
+        "raster": "c032add0d1159576a20087fd78ffb73320b5f590c8d0c29ea195b2345807d459",
+        "reflected": null,
+        "vertex": null,
+        "page": "194d92d4104bf0e1686b5e7bd42536a681d8068dffd514c7f67df907aa26c772",
+        "bytes": 7455973
+      }
+    },
+    "examples/lantern/main.wl": {
+      "debug": {
+        "source": "b3808d90fa3aba4f918c3e11ac9e4946de91c4413eee73080105b4db4da485d0",
+        "wasm": "c459fbed404ca599575f534b881ce15dedd0ffcf91cd73e71d79ac0c4c0df47c",
+        "raster": "3712de153abe567ed4039147f4db3d4e9c26973f01e09257a71cb1dee98cc2c0",
+        "reflected": "ccbc39ef9c1903142dec2da158bd524746d5d62707fbe7b41c6972d3d2addb48",
+        "vertex": null,
+        "page": "997910a42e742a331314517fd9233d6b8ca9f26f0680de13943ea8d8b4887925",
+        "bytes": 311097
+      },
+      "release": {
+        "source": "b3808d90fa3aba4f918c3e11ac9e4946de91c4413eee73080105b4db4da485d0",
+        "wasm": "5a58f4f6f2914417cf0d94d054881e38fb2527255102d76f834bd04345429a2a",
+        "raster": "3712de153abe567ed4039147f4db3d4e9c26973f01e09257a71cb1dee98cc2c0",
+        "reflected": "2784dba2222b147e53ee32368d581feb5ca3760ded230c9d4871334653acd831",
+        "vertex": null,
+        "page": "c59cbe41ace74d9b7316fd39a461326c2c33b23d4c2f16129f90b4071bd2f3a9",
+        "bytes": 256757
+      }
+    },
+    "examples/lattice/main.wl": {
+      "debug": {
+        "source": "2317475bf7e838fb54b89084f516bf053315ed2387e7f6b391ff045a49493b7f",
+        "wasm": "5241d11bd265bcf2656262e5048570069d3a545cd61b1e89b0d6b5bd23653659",
+        "raster": "b0e8d476d7ace98c32a0e572687190daa26b3f5095192e299180c82bc0972dc9",
+        "reflected": "b9b37d691af94cba50127919df3bfe9165f1e93e18c686888dc783ddbbf0f46d",
+        "vertex": null,
+        "page": "114eaff8d5e443bc2904643a7b216c1cb3e3e344430d86b2ca7d476211434c72",
+        "bytes": 335546
+      },
+      "release": {
+        "source": "2317475bf7e838fb54b89084f516bf053315ed2387e7f6b391ff045a49493b7f",
+        "wasm": "aaa1655a12fce301e51c09c5c00aa293b8ddc6efdaf2772c6cd9e3e777abf8f4",
+        "raster": "b0e8d476d7ace98c32a0e572687190daa26b3f5095192e299180c82bc0972dc9",
+        "reflected": "71ea37fadd99d1f03edce3877a8f6404871aa0320edd34d65badb29a7463147e",
+        "vertex": null,
+        "page": "db79e69f1855969d6ac49e025e8b2a6143b6e29ec80692c50ee901b01e98e363",
+        "bytes": 283423
+      }
+    },
+    "examples/lucid/main.wl": {
+      "debug": {
+        "source": "09d44e5820fba2d34806a121cc91d54b9042d47748b1b12999a3f93b0f0e68c4",
+        "wasm": "5f4aaff6d1ef674bb2b843c392a6fd74c5a19888057a4f40e5ecc6941f3a6e56",
+        "raster": "22135e2d03db874d56927d6c2ee67c98de5d07de8738d7a52d4e4dc64f1c1c4f",
+        "reflected": "c093bebfd8d1232a8dae8c8f516876517ebb78041d9c01c1e329374f0dc95c76",
+        "vertex": null,
+        "page": "7867a134077acebb282f0b1fe8b5ac5b7ffe1c6bb6a7fa9432a16c5959085904",
+        "bytes": 313189
+      },
+      "release": {
+        "source": "09d44e5820fba2d34806a121cc91d54b9042d47748b1b12999a3f93b0f0e68c4",
+        "wasm": "5d27443de922810dd9cc8f37add72aa720c93a171e295893f65565069c3f9616",
+        "raster": "22135e2d03db874d56927d6c2ee67c98de5d07de8738d7a52d4e4dc64f1c1c4f",
+        "reflected": "a6b46342c8922918940e6e8eecb9c5d07d5684ecea518b45160115c651dd5885",
+        "vertex": null,
+        "page": "558f2a5205464747bc69b80d13d2dfde34325ee2954f86e62ac231f7edf76ff6",
+        "bytes": 259177
+      }
+    },
+    "examples/motes/main.wl": {
+      "debug": {
+        "source": "edd6e43d7be6fd657809a220c5792b2978ddab20cabf3b6b6b0fdf8dac491080",
+        "wasm": "738ffbfae0c90378dda85753ae5d1d1de482322eea1f6617fce80be23caf94f9",
+        "raster": "c5b209386720d6d1ed6eae320f8bcb4457406dfbd81829115fdfe09b2e983c1a",
+        "reflected": "9a24b4cb58891752bf7cd2e8f9bf8b7e5a5b3503111be2437a1e51451cea2228",
+        "vertex": null,
+        "page": "6e84c8c8593321bc034bf3ddfa57eb671ce725013c46ec52ea9055d970c0f43c",
+        "bytes": 300024
+      },
+      "release": {
+        "source": "edd6e43d7be6fd657809a220c5792b2978ddab20cabf3b6b6b0fdf8dac491080",
+        "wasm": "39b0ba5cec97f62e999f2d30f9c691b79d6a02ee6791f2a68e91b48b5df50c90",
+        "raster": "c5b209386720d6d1ed6eae320f8bcb4457406dfbd81829115fdfe09b2e983c1a",
+        "reflected": "d74c0d56728686716672b0f84c38bc5c68a5f0d250461a16acac87198c16c6c6",
+        "vertex": null,
+        "page": "9000de78733653b6d3800b745c8a3ee2b31065e0bf8435ef504edd7fcfb980eb",
+        "bytes": 251295
+      }
+    },
+    "examples/optics/main.wl": {
+      "debug": {
+        "source": "ae5415a3962212456519d10114d257935179c20bcbb9faa6fdb1747ca56280af",
+        "wasm": "9b2f6cb337dc2e6ca7c17db9ca713b099beb4a04a7363b92ad842b096f140798",
+        "raster": "3d0005838bb459a96c8fd63755bd12ecf7d9907746f0d82c18ff3547d03f0b64",
+        "reflected": null,
+        "vertex": null,
+        "page": "910fb4e9f22d6c257ef7ca38f8f243686439077e442ff425ae84ccb694072a27",
+        "bytes": 286384
+      },
+      "release": {
+        "source": "ae5415a3962212456519d10114d257935179c20bcbb9faa6fdb1747ca56280af",
+        "wasm": "0800c1b564df3efe7be33517afa323fc23d0547b071c32f19ca1a2fa612fa5fe",
+        "raster": "3d0005838bb459a96c8fd63755bd12ecf7d9907746f0d82c18ff3547d03f0b64",
+        "reflected": null,
+        "vertex": null,
+        "page": "5538d04ff6cd29dad57faece4c5f7ad404a756261ac0ed626dd10a08701853ab",
+        "bytes": 253679
+      }
+    },
+    "examples/orbits/main.wl": {
+      "debug": {
+        "source": "e58688a496a70010ec4269cd6b44e98d1e755c07956f452ea96ec82bb33318c1",
+        "wasm": "127da1fe825c7b477d659cdbba97f2ca5b4378d41afa7c3c219a71f6d929eadf",
+        "raster": "b2e099220bbd005e93dd7574f0139156a526ddac75fb186f1766d3ea65a7d8de",
+        "reflected": "798684c5bc3b1e847598aa1b0f6eb01ecceb34b028ec13f33b9e7f379579f4e2",
+        "vertex": null,
+        "page": "dd64e953a781b0c6b3394ce329a36fbe534889ab2ec1e3628545176f2193ec6b",
+        "bytes": 391134
+      },
+      "release": {
+        "source": "e58688a496a70010ec4269cd6b44e98d1e755c07956f452ea96ec82bb33318c1",
+        "wasm": "a8d19f8c4e75fdd8bb2ad4081e7b90711b9e2b8dc1f90e8698f34057b42d733b",
+        "raster": "b2e099220bbd005e93dd7574f0139156a526ddac75fb186f1766d3ea65a7d8de",
+        "reflected": "b365fc61cadddd009957f36f2a1a5659028a0b78b3913d19ab2c63dd685541c8",
+        "vertex": null,
+        "page": "6366bc1b61e8d868c54389291152158d14ca71f6b20ea86c980e2620f58eea66",
+        "bytes": 336363
+      }
+    },
+    "examples/periscope/main.wl": {
+      "debug": {
+        "source": "571d9615be0b7cc64fd555dc58ef53ec2288ae85e0402b151d49f9df22314c49",
+        "wasm": "32f2f7503d6f1292fc0aaee8ce3f612cf19f12c8d5ed69722997582bbdae6324",
+        "raster": "470e8649b762fd95a51cc21623866426b479e76e150eb040cecaf0ad9f09e8cd",
+        "reflected": "036ce3abdbf55b1a9e90e50e3d5b84707d462105ef837e7d264ca6e5d70b0aba",
+        "vertex": null,
+        "page": "0ca6fb306c3e32a4338697aba3622d1d987f30da8d9d9e326f127cf15bf06766",
+        "bytes": 324262
+      },
+      "release": {
+        "source": "571d9615be0b7cc64fd555dc58ef53ec2288ae85e0402b151d49f9df22314c49",
+        "wasm": "44e2ecf59b486c0ca48b0cee279a8837d8c5f5c5922ce31bac4aa019ea340cdb",
+        "raster": "470e8649b762fd95a51cc21623866426b479e76e150eb040cecaf0ad9f09e8cd",
+        "reflected": "a82bd34e616addba2e6515e72aa4216a8eed14692a1498ca8259277d3eb29569",
+        "vertex": null,
+        "page": "d6d80939cb1231aab7df08289a4040fb86cf0609a43b6755d8abfbb1ee0bd2e4",
+        "bytes": 275903
+      }
+    },
+    "examples/silkfall/main.wl": {
+      "debug": {
+        "source": "1eac876e37ec7eff103c0eb85cf8786638933ddfd5b513762d7e256b8b7b1626",
+        "wasm": "e0f0fb8067267f6b20bbc99ceee80b4a69f6fac3e43ddc5ebf5c59da09cb79b9",
+        "raster": "1c6b7fe802390067630723917c758e5ee17597bcd21f64d42b812fec94eff752",
+        "reflected": "9abcbdae5ed6af732ce78e31fdf1a2067924bb9bda040f0f55bc6edc263037e8",
+        "vertex": null,
+        "page": "5dd87bae9bd72af4e1397ef54fe1ff09340bf053dcd83408b114087f77efc285",
+        "bytes": 308077
+      },
+      "release": {
+        "source": "1eac876e37ec7eff103c0eb85cf8786638933ddfd5b513762d7e256b8b7b1626",
+        "wasm": "4ebccf91efc0c950c62666741ec222420be17b32b73809ca13cb71a703a0bb29",
+        "raster": "1c6b7fe802390067630723917c758e5ee17597bcd21f64d42b812fec94eff752",
+        "reflected": "9307d028f3575ffb1d19662ec6fcae0a36b93df86146be0415293ed0b244e122",
+        "vertex": null,
+        "page": "89b6bfecd868c67e3a0f89ce0c6e2e1d7aaa266d1e9f2cecde6c108bb72f9cac",
+        "bytes": 257512
+      }
+    },
+    "examples/solstice/main.wl": {
+      "debug": {
+        "source": "a1b3bd62d3907bac0f47d9ce9d6e737ae5c35680d2c0b8c538caa4348a0fe8fc",
+        "wasm": "be5bf204a754c2de587de75f95e09844dde462e8cb9173b7d24a094503889a43",
+        "raster": "2965302763acd3ad44aa07afdff0bc26bd1b38ae5e10e8223bad24c4df343373",
+        "reflected": "93b4c9ec79d622c6af05bf38cff901862b2382739e45cc61a0028368e55dad52",
+        "vertex": null,
+        "page": "dcb722a8d91fe326ee49da8b81781773bdaab57ef2cc6b1a15ff5dddd716c7f5",
+        "bytes": 324046
+      },
+      "release": {
+        "source": "a1b3bd62d3907bac0f47d9ce9d6e737ae5c35680d2c0b8c538caa4348a0fe8fc",
+        "wasm": "7b96499b8a72a7d3989ef474151431866e1a534c9834da71696d957ac8a7d807",
+        "raster": "2965302763acd3ad44aa07afdff0bc26bd1b38ae5e10e8223bad24c4df343373",
+        "reflected": "207a103cf6f260df4015f13055772522fb90326877c80f6df84ffefa04f1534b",
+        "vertex": null,
+        "page": "51a2f0213990f3e50203cde68fcc932cbe43dad5a363ef5109b21d9c1a645206",
+        "bytes": 272899
+      }
+    },
+    "examples/syzygy/main.wl": {
+      "debug": {
+        "source": "1bf6dbbee4cc852d2fffb49a1eb1b221902b42925ff87201cf937d83de3d4c4c",
+        "wasm": "773e31cc1e250bc68995d53e60f51042a2e4f2c1c290feefb0d7622929ecb92c",
+        "raster": "91a601c92fa4b17e8c2282d6812c089409eb1c25a4a8fa6d859ce8ef16128729",
+        "reflected": "ebc7725e11ff45eb41d0fc0eb9719a18795074ba68e99fc9e32a38476dc0c013",
+        "vertex": null,
+        "page": "85ad7207a141f9f57eede0785cae2677e9e8e7063c94cabe1eed0a9b663bef99",
+        "bytes": 345854
+      },
+      "release": {
+        "source": "1bf6dbbee4cc852d2fffb49a1eb1b221902b42925ff87201cf937d83de3d4c4c",
+        "wasm": "a504c0a1a02559727faefa1f5c1c7b0c180ac3581a3e7d53717b135d97d04dc6",
+        "raster": "91a601c92fa4b17e8c2282d6812c089409eb1c25a4a8fa6d859ce8ef16128729",
+        "reflected": "79a2f337a448cd40ec198b6c4f54984ae1381c2e723608eec57cf7c596a3121a",
+        "vertex": null,
+        "page": "20f355d3e8785ce0f60acb1d465d8847b3284abc0b2ef1319ca490986f8d30d1",
+        "bytes": 293355
+      }
+    },
+    "examples/tideglass/main.wl": {
+      "debug": {
+        "source": "39afd8c15eb3229776a7df8cbe6404ba0460ed5c0c0adfaf44f9dfac9868b34f",
+        "wasm": "460f7011501e8a097fc2d684362d86aa8d00464024c453b6599baf4a82ec95bb",
+        "raster": "ac72731c1725c9770cc594080676319566436edecb3a5bfd106f203c956a7f4c",
+        "reflected": "d1591b6e9517b0730cc0dec17763bfe2e53c37058b1f31db3013e2da243a5347",
+        "vertex": null,
+        "page": "e3b9c646b6ee7c6265bfc8625fb7ea6420ea7a23d459c94f6b61c2123c444873",
+        "bytes": 295488
+      },
+      "release": {
+        "source": "39afd8c15eb3229776a7df8cbe6404ba0460ed5c0c0adfaf44f9dfac9868b34f",
+        "wasm": "d64f82d8b7a58d7df0aa3142a58e745616cc0835b247d8293c22831044fb34d9",
+        "raster": "ac72731c1725c9770cc594080676319566436edecb3a5bfd106f203c956a7f4c",
+        "reflected": "c0a7f4424bcc3536f11cb9b38c51729d4886612607f1f2ae54abac13ff40e086",
+        "vertex": null,
+        "page": "db5b602f56bcb4a48f5f4ea5e0c1509c75fd355e9d550bae44a18547658582fa",
+        "bytes": 246636
+      }
+    },
+    "examples/veil/main.wl": {
+      "debug": {
+        "source": "f46668030b0f3711b35d7a15740d4703e3aa0a1915f70a28cae84b931574a70b",
+        "wasm": "01d51124b6450931abd46793dc9dd8bbf85c7e04d308def5afe35fac1b9937f9",
+        "raster": "e4f3ddfc8a2072d86bf7c264376e106002fec746df18d94f5300d439ff703caf",
+        "reflected": "191d1d79b792eaec5646e04319fa7d8fa8d71c2e4c7a600d49f484d1b6efc928",
+        "vertex": null,
+        "page": "63a6460256e8d464b5f882b37ede575576ea5bf4d3d062c569e6b6a116fa5fb9",
+        "bytes": 313480
+      },
+      "release": {
+        "source": "f46668030b0f3711b35d7a15740d4703e3aa0a1915f70a28cae84b931574a70b",
+        "wasm": "6ffcda9e24b8287afa1a97d254b28291dd8d5edf9c1d3edddedd122c069c1de8",
+        "raster": "e4f3ddfc8a2072d86bf7c264376e106002fec746df18d94f5300d439ff703caf",
+        "reflected": "4db52350b01457e0fc7d5b52545fd9229d66a57c51881ed013297e9bc79c500d",
+        "vertex": null,
+        "page": "5c0c188019467ae399f965e663d77dbfccbac680d8142c4ef754c4f1c771f2cf",
+        "bytes": 260013
+      }
+    },
+    "examples/wake/main.wl": {
+      "debug": {
+        "source": "357796fde7a0dab76dd009ccac39c9ea1b7117ae5792dcd8413f7bbb2195705d",
+        "wasm": "613091f1323261e3790adfd0a864e6961206c3457b7cedb0841c75cf72c8b69f",
+        "raster": "8d8e9adb8f4b81831e9da5555776dd89bcf31bed43c37a4ef37c235274826a70",
+        "reflected": null,
+        "vertex": null,
+        "page": "72e4e3b0c471bceac56b045b6d6ef3b0d1fee0dc90c225ad2130fe0a8a4a3f32",
+        "bytes": 4213841
+      },
+      "release": {
+        "source": "357796fde7a0dab76dd009ccac39c9ea1b7117ae5792dcd8413f7bbb2195705d",
+        "wasm": "def2f2e4454c5892db6dfaa9020239835932fb3cf5770abc1aa9bcb877a62dee",
+        "raster": "8d8e9adb8f4b81831e9da5555776dd89bcf31bed43c37a4ef37c235274826a70",
+        "reflected": null,
+        "vertex": null,
+        "page": "a4ea49a70ff64e20be1956e17c78a1b6087766018eb1fac3f3f802e55e16ae83",
+        "bytes": 4173681
+      }
+    },
+    "examples/water/main.wl": {
+      "debug": {
+        "source": "954a6abef16388432d4785cfdd0829413f6c3d63159cd053efbefac756716341",
+        "wasm": "3e47a772ca38ac89bc87a4cef2d8a4b6a4a3eaea73bee2fb1eb9990b823ad0c5",
+        "raster": "703c6c90cd6f984d231d710a1e2e9368210b520c1becb1fc25e691afb1a9cd26",
+        "reflected": null,
+        "vertex": null,
+        "page": "a2daced325125d658354d1bc52dfc97653ff1b96c68a506fad305f23b87bd8a0",
+        "bytes": 8057227
+      },
+      "release": {
+        "source": "954a6abef16388432d4785cfdd0829413f6c3d63159cd053efbefac756716341",
+        "wasm": "a5a5794ca4acc080d0ada6bd1487d25c0679cf6bffe340f14fd4eaab790fdac5",
+        "raster": "703c6c90cd6f984d231d710a1e2e9368210b520c1becb1fc25e691afb1a9cd26",
+        "reflected": null,
+        "vertex": null,
+        "page": "46c326ca1badda04ebc4e567186ba2eea242b5fd450bf251769b5a7c90acb2c3",
+        "bytes": 8014751
+      }
+    }
+  }
+}

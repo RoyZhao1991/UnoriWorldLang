@@ -7,6 +7,8 @@ For the optional top-level presentation declaration, see the [syntax, types, def
 UnoriWorldLang (`.wl`) describes a real-time 3D world: its geometry, materials, simulation, input, camera work and time.
 One source compiles to one self-contained WebAssembly file holding the logic, the generated WGSL shaders, mesh data, parametric surface functions, detail levels, and the spatial index.
 
+For full-strength reflection of authored scene materials, `cinema {reflection:"scene",reflectionLayers:2}` infers the material and medium flags from reachable placements. Budgets and optional cloud and environment contributions remain explicit. Numeric `reflection` retains its previous behavior. Run `node wl.mjs catalog cinema.reflection` or see [scene reflection](CINEMA-INTENT.zh-CN.md).
+
 ## A complete program
 
 The test suite compiles and runs this block.

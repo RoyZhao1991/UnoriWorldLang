@@ -1,5 +1,7 @@
 # UnoriWorldLang
 
+[场景反射简写](examples/breakwater-intent/main.wl) · [参数推导](docs/CINEMA-INTENT.zh-CN.md) · [光路选择](docs/RAY-PLAN.zh-CN.md) · [光学公式复用](docs/SHARED-OPTICS.zh-CN.md) · [架构与同画质复核](docs/ARCHITECTURE.zh-CN.md)
+
 [《岬灯》源码](examples/breakwater/main.wl) · [《潮线》源码](acceptance/07/mirror-deep.wl) · [镜中深水、程序诊断与实测](docs/DEEP.zh-CN.md)
 
 [《蝶影》源码](examples/lattice/main.wl) · [《镜中光阑》源码](acceptance/07/mirror-perforated.wl) · [介质覆盖与折射接缝](docs/PERFORATION.zh-CN.md) · [《昼针》源码](acceptance/07/mirror-cache.wl) · [首交点缓存与使用代价](docs/HIT-CACHE.zh-CN.md)

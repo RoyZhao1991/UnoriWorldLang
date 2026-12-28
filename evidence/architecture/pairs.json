@@ -1,0 +1,406 @@
+{
+  "file": "tests/ray-plan.browser.test.mjs",
+  "digest": "e3526ff88f9f43150056a7083c888b025a838a530ceaccfe0c8d54c7d60a2e9d",
+  "rows": [
+    {
+      "name": "deep",
+      "width": 320,
+      "height": 180,
+      "fast": {
+        "source": "c6a8f6ccc8ef921ea9d3bf2273ddcd181367cce18cef164eb6e44d65f7711d3c",
+        "wasm": "d15deaeb9782866c87eade8583c125b7c877b48fbc3d0a7c4daa97b58c83a78d",
+        "shader": "bd186abdd8ba276e4875df9ec58dde040201ff92750498df3ef816537ce9fa21",
+        "html": "3fd7cb4e797b7a48c6479e60d1f0f3121753aac43fbb67c87e7506f48836f8ab"
+      },
+      "general": {
+        "source": "c6a8f6ccc8ef921ea9d3bf2273ddcd181367cce18cef164eb6e44d65f7711d3c",
+        "wasm": "0d85cfb40d906a9bd5e2956acabaf93a5e136465f956de2b5227c3fd2c07cea1",
+        "shader": "916656ad745d4aeb86512f2e52c55fe0742f4d309e11d91fdab82af622f479e3",
+        "html": "14904ce9856279b6cb0384e18b67fabffa77bfa9a1ee295fc42e81756cee0322"
+      },
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "description": "",
+        "fallback": false
+      },
+      "frames": [
+        {
+          "key": null,
+          "faces": 8,
+          "state": "ddec9be6",
+          "rgba": "0a403adb65c332e99fb281d87ea6c33a368f41f772518ebf31204479ef5cafa6",
+          "hdr": "3233195247b13da4b852d66a76a798b820fea852e8fd2cb012fe18f25f9bd2a0"
+        },
+        {
+          "key": "KeyF",
+          "faces": 8,
+          "state": "ca11ae7a",
+          "rgba": "78f04dc80ccc5f4866ad662eccd27453d57f4ddcd1565569c4b30cc8442c3ce8",
+          "hdr": "710a87a8a6a78fcb0041e078b34a424742d602cc54d0bac18e73bcc1a57b4319"
+        },
+        {
+          "key": "Digit2",
+          "faces": 8,
+          "state": "d9789ab6",
+          "rgba": "3bd3021e7884b02d9a87711fbc1f32c0c5d015ea77cf2a0a40876601cca545cc",
+          "hdr": "f428b5da4554590067f43b0681ba9140b0cef85768d8c04d5daf2aa0827170ea"
+        },
+        {
+          "key": "ArrowRight",
+          "faces": 8,
+          "state": "66dc7ba5",
+          "rgba": "d78638a6ee764d31ec5374214fe0ec78b810c4c43fe5241bfaf34be06a12abf2",
+          "hdr": "9ce18e8fa8a9c928bb4559888b6f32eba3419c28bd163b37d8ed45003d9aa210"
+        },
+        {
+          "key": "Space",
+          "faces": 8,
+          "state": "c04430c1",
+          "rgba": "6f73c68565be06e141ab1f68f04954d1de076f50c3a8346c96281f1e4634f805",
+          "hdr": "f940c34e8c5df50908d85ad42f60f284e7f70a3051d86f44176a7370fefd6ffc"
+        },
+        {
+          "key": "KeyR",
+          "faces": 8,
+          "state": "93aa1b19",
+          "rgba": "0a403adb65c332e99fb281d87ea6c33a368f41f772518ebf31204479ef5cafa6",
+          "hdr": "3233195247b13da4b852d66a76a798b820fea852e8fd2cb012fe18f25f9bd2a0"
+        }
+      ]
+    },
+    {
+      "name": "glass",
+      "width": 320,
+      "height": 180,
+      "fast": {
+        "source": "648d99ead2dcd3e98fbd538cd4cb26f0b2323bd3383f1ae5c36c928bd4552143",
+        "wasm": "60585a889547766659282fb8217d27af18c9e19a250dff942d8136a00847ee2f",
+        "shader": "f7f13a791d368d4a29d130eb7e669bff06406f019b219b57563515ce7908aa81",
+        "html": "1150b13662db75023446a35aa3d7baa48e74b84c9097dbd765e97e3c87a07e86"
+      },
+      "general": {
+        "source": "648d99ead2dcd3e98fbd538cd4cb26f0b2323bd3383f1ae5c36c928bd4552143",
+        "wasm": "30a38d0d6eb557c79546f6c04e0e4efae30682edf0b721a386ebd4a1d9f3670f",
+        "shader": "f7f13a791d368d4a29d130eb7e669bff06406f019b219b57563515ce7908aa81",
+        "html": "5540ac46e3ad4a25ee5b0665fef601fa440914141f822c058c38a946ffa56857"
+      },
+      "trial": {
+        "source": "648d99ead2dcd3e98fbd538cd4cb26f0b2323bd3383f1ae5c36c928bd4552143",
+        "wasm": "52238d11e43749b841d164021345d92776ea553a015a6ba4af19de98de8ff2b6",
+        "shader": "b91b56af115e1d70336802a59971ed014e0596c46886f05554b4e937a65a7692",
+        "html": "7ac42fb996e5d4337dec817e999199d69fa0d356c2f1568aad60bede4104414c"
+      },
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "description": "",
+        "fallback": false
+      },
+      "frames": [
+        {
+          "key": null,
+          "faces": 12,
+          "state": "6cc8dfe9",
+          "rgba": "9e0e848b96a8d4da4f870cf15dfb21f77445d3d42656611f6d461b252b389d4a",
+          "hdr": "927fba9423a825f849d2accfec9590fa3d0ddbfa4faaec2afb723d2f64ba9873"
+        },
+        {
+          "key": "KeyW",
+          "faces": 12,
+          "state": "6bbbf1f6",
+          "rgba": "b852f43ab437611bb302aba7026ab21c773856f9f3c4ed4bd1d836db47443dda",
+          "hdr": "056720529cc5cb5427542ab7b514d0ad22f1d5dccc564a5757ec954d933584b3"
+        },
+        {
+          "key": "Digit2",
+          "faces": 10,
+          "state": "bff2b212",
+          "rgba": "067b8229a0074cb845e853e2b8ac2521df05904237e217c4a7441c0dc83d9723",
+          "hdr": "d245fc7cc17c68fa9f183938ae8bb6e0e6e2818d56d7868005cdbfc16f947746"
+        },
+        {
+          "key": "Space",
+          "faces": 10,
+          "state": "32123c90",
+          "rgba": "a4abfe2dbb1c60be40089db04a34b450ffdd8a60d0da4da5f49080dc4a56977b",
+          "hdr": "e2d8d812958ed0f61e5ef50def0243b38aaea4941c90dcb0e63c3c4df0f3a157"
+        },
+        {
+          "key": "KeyR",
+          "faces": 12,
+          "state": "972402c5",
+          "rgba": "9e0e848b96a8d4da4f870cf15dfb21f77445d3d42656611f6d461b252b389d4a",
+          "hdr": "927fba9423a825f849d2accfec9590fa3d0ddbfa4faaec2afb723d2f64ba9873"
+        }
+      ]
+    },
+    {
+      "name": "footprint",
+      "width": 320,
+      "height": 180,
+      "fast": {
+        "source": "164a620f51f63f0399f10706f46d61034156610d6d306023744e8ba459a0d64e",
+        "wasm": "12cb58cd1ca0e73859e278c232899526f3db6d5e53740c5b17d993913d3fca3c",
+        "shader": "f657ad03f32186dc58c2ca1d7fef44c7699823b89fa6e3ef66587155099eb102",
+        "html": "a9eaa2c15583ee7c76c6512beec3df256e98c93789622ff1c94bf8de0137086d"
+      },
+      "general": {
+        "source": "164a620f51f63f0399f10706f46d61034156610d6d306023744e8ba459a0d64e",
+        "wasm": "e8949f9c3d20fbc006507d53d1ddd17dfafe49266115b76f2d78a0d789eefdcc",
+        "shader": "f657ad03f32186dc58c2ca1d7fef44c7699823b89fa6e3ef66587155099eb102",
+        "html": "4f0debe61e327680f46106349b77f2e1758ac300ab7f7082e96c40c7ac05f2d4"
+      },
+      "trial": {
+        "source": "164a620f51f63f0399f10706f46d61034156610d6d306023744e8ba459a0d64e",
+        "wasm": "5ff14d646c1e966b47b83b1b9797ec0dca9e114cc5b9ff897566ec6e6ca46b26",
+        "shader": "d0d9ba9e3a0572003669e30ec471dc548eced1fb4d17f85e8949e8b0c2305d87",
+        "html": "6895ea69228d880bd7602f8b653efd5228879b4d9e0f767f94674bf90ba1df1d"
+      },
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "description": "",
+        "fallback": false
+      },
+      "frames": [
+        {
+          "key": null,
+          "faces": 12,
+          "state": "6cc8dfe9",
+          "rgba": "ccb794c9147b152253e8a10f98e7efd086f11cda45d48434786af88a9f2601cd",
+          "hdr": "d3a4a034a904cf25c4fc1ab814e3c62f8cc4af371559b133841c8ace16073ff1"
+        },
+        {
+          "key": "KeyW",
+          "faces": 12,
+          "state": "6bbbf1f6",
+          "rgba": "2e918765471c0a073c34b22f97669bfd1252dec740029d885da0e5cb07237a1a",
+          "hdr": "8346f4e2b88146b71704988a9b267a1d9829746affa196faf738bf46c943ca48"
+        },
+        {
+          "key": "KeyK",
+          "faces": 12,
+          "state": "34778dcb",
+          "rgba": "61d94e7b997c541c77305c78bf864c5c0e6a338c282feae0f9c34d788764ea28",
+          "hdr": "7fec131f5c9f8b7693aafc27373fc0e7dee409ed521c1f88cda67706c4c2a83a"
+        },
+        {
+          "key": "Digit2",
+          "faces": 10,
+          "state": "cd5c4291",
+          "rgba": "52b97e20d274cd229270e479a98cb95ae4a1764db00ed7919e22f6d22d101f26",
+          "hdr": "2ac0c61b926816ce9108ab4013cab38931acd7e249afcaecb97fe6d9cb842596"
+        },
+        {
+          "key": "Space",
+          "faces": 10,
+          "state": "d17e7abd",
+          "rgba": "e32ec2e3784a979a6ff0c8de0cc6f197768758c7695a9d6849f6bfe5d2c6a8de",
+          "hdr": "00bae0206a137a16d1e33799237bf951aaa3b21213aaeba7fefa57ef583b7b7f"
+        },
+        {
+          "key": "KeyR",
+          "faces": 12,
+          "state": "3cfdf7b6",
+          "rgba": "ccb794c9147b152253e8a10f98e7efd086f11cda45d48434786af88a9f2601cd",
+          "hdr": "d3a4a034a904cf25c4fc1ab814e3c62f8cc4af371559b133841c8ace16073ff1"
+        }
+      ]
+    },
+    {
+      "name": "frost",
+      "width": 320,
+      "height": 180,
+      "fast": {
+        "source": "7e371caf25b037de0932b0deeb620ad496b93af51dcee7dccdb3bd7848c0a654",
+        "wasm": "1c05ad83f918bfd5ec85f4650ebcfa13b3af230aa1f488a6763bb8301cf164af",
+        "shader": "168e875f1bfb8314f93d91ee822a828d7e8e6a2e13a69d631e8d305f149bf72b",
+        "html": "43dc32a34765986899353661151aeace9e62191c215951dee7803796e75ec747"
+      },
+      "general": {
+        "source": "7e371caf25b037de0932b0deeb620ad496b93af51dcee7dccdb3bd7848c0a654",
+        "wasm": "1c05ad83f918bfd5ec85f4650ebcfa13b3af230aa1f488a6763bb8301cf164af",
+        "shader": "168e875f1bfb8314f93d91ee822a828d7e8e6a2e13a69d631e8d305f149bf72b",
+        "html": "d0dc90beb4854a72e7c6f304c5784c9b63cca92e5550ae03b2f81c262ac67878"
+      },
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "description": "",
+        "fallback": false
+      },
+      "frames": [
+        {
+          "key": null,
+          "faces": 16,
+          "state": "9b7071f9",
+          "rgba": "d47a545f842699af1e045f760723ef925eb047b8fe6c420ad615c43b73aab6d8",
+          "hdr": "941c2d4627f449ebb86e0bb95062da80e6a4361d794f01159af3d9de1e7ff8ed"
+        },
+        {
+          "key": "Digit1",
+          "faces": 16,
+          "state": "20f874e3",
+          "rgba": "8bac3ea65b80d0f3f3277b4f4069a12e88a4c8cf105e729b9e26d31e40e68757",
+          "hdr": "de8b7032e2b8511757be0d17a0ffeb70abfac1aedbc2e30e5bad2543e327abf9"
+        },
+        {
+          "key": "Digit2",
+          "faces": 16,
+          "state": "9b941ed9",
+          "rgba": "cba774e990e52fe92cabd843f7d72aa3f99b8b634ce40a312574e4760bb6ace1",
+          "hdr": "8deaa3e42e0a9fcf9267244d96473c90f32bd9c9e63d5da17c5ba6a342fdb9ca"
+        },
+        {
+          "key": "Space",
+          "faces": 16,
+          "state": "1d25185f",
+          "rgba": "462b235b17e40ab5a24d1cd7618e3def815517dc12a06de6bfadf324df192097",
+          "hdr": "d7852c5ccf771fc0e75ff7f78075b35bec671f1d189fb9618c1f160e92fbcfce"
+        },
+        {
+          "key": "KeyR",
+          "faces": 16,
+          "state": "77c37aa5",
+          "rgba": "d47a545f842699af1e045f760723ef925eb047b8fe6c420ad615c43b73aab6d8",
+          "hdr": "941c2d4627f449ebb86e0bb95062da80e6a4361d794f01159af3d9de1e7ff8ed"
+        }
+      ]
+    },
+    {
+      "name": "cloud",
+      "width": 320,
+      "height": 180,
+      "fast": {
+        "source": "3049ee494f6b3a53b121cf533f8ef7cbc445743a4a0d391bcefb35dee113ab91",
+        "wasm": "eefe1d3984f837fc876766475d697c9b897c8ea26fd2653ff1c1ae8d9afa0d49",
+        "shader": "137846234779e7ae304091035e32a31aa1cd5416dc3e97234a12532f42413e22",
+        "html": "d588561b1637fe7b6de00fa49f3ae1bdd14abc004017dea29aead8206b84f482"
+      },
+      "general": {
+        "source": "659ade6916cfbadbf801daa9484e23c1d077e271d4a297f2cd7e7f0fb653ac73",
+        "wasm": "34f9ff0725d466d93acd2ae1926984050e7d6ab863e4b7cb4fe5da5e1328ccc8",
+        "shader": "70dfd418edd2f84d30aaace19d8fbfa7c6862db69f40566770e9ee9b7a3de6d3",
+        "html": "5c442fb4101f2bf227f9295848b1e6c390079c3b8f2d9a0979b2fcca0dd23cf1"
+      },
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "description": "",
+        "fallback": false
+      },
+      "frames": [
+        {
+          "key": null,
+          "faces": 2,
+          "state": "9fe84e64",
+          "rgba": "e9094ead11c7487e562050fc57c33f4ceee9fd1ed44a3c597c81e81903d87e15",
+          "hdr": "29ff691b5a9db968baadc796af7d1b1da28807012caf8bd010e49d19e71cf72b"
+        },
+        {
+          "key": "KeyC",
+          "faces": 2,
+          "state": "63da4e5f",
+          "rgba": "7119b32405f4c3e9957ada29a4cbaf3872c34e624cab49681c348b5b3289c016",
+          "hdr": "9c04b59d18a7fb52c5d42e3b3bf37d86f9f0d738f1bedfc4400b3bb286dc27a6"
+        },
+        {
+          "key": "KeyB",
+          "faces": 4,
+          "state": "cd0c1e1f",
+          "rgba": "976eb7040629a819fd207cc09f89b55743ca4d8a711b669bd6eaf0e48e1666f6",
+          "hdr": "400585751af29baefeef6c902a10582134a67c2c91bea64b4ca7c77aacbb0e3d"
+        },
+        {
+          "key": "ArrowRight",
+          "faces": 4,
+          "state": "4873d400",
+          "rgba": "a91f6998dc048e96529e6adaa26ef6d9ee075ce2a3f1b3e36b35551168f189f7",
+          "hdr": "7e1a0eb338e300b3f82aafd95035d9aaa3e375de02c905ce3ddfac68b2ae1d06"
+        },
+        {
+          "key": "Space",
+          "faces": 4,
+          "state": "5281e29",
+          "rgba": "068cfdaf73b7ddb653c969895678e25b5089c901c07db2b6e8cd502ac0e57929",
+          "hdr": "bf81eda09b1eaae7e6317024c3e335ef9d2764a3f777eb102f0b3e116f1511d6"
+        },
+        {
+          "key": "KeyR",
+          "faces": 2,
+          "state": "217a3bb",
+          "rgba": "e9094ead11c7487e562050fc57c33f4ceee9fd1ed44a3c597c81e81903d87e15",
+          "hdr": "29ff691b5a9db968baadc796af7d1b1da28807012caf8bd010e49d19e71cf72b"
+        }
+      ]
+    },
+    {
+      "name": "scattering",
+      "width": 320,
+      "height": 180,
+      "fast": {
+        "source": "d3e036a4a1022117cf76dcb342ad325450645cbc522705d41ecbbe4572b116d9",
+        "wasm": "76e224d537ea69ae3c01404d32d95c9eb10979b11343edbe410d7115cde54613",
+        "shader": "eecbeefb83360c05cfb80aeafc5487c61b60d8eeab411b63e8c23253e2675cbc",
+        "html": "7590f523d1686ea06f8869edd74a0fec8a96c4b78f7113240e6a1c38a6d9e33f"
+      },
+      "general": {
+        "source": "66c0b4393c19825305dc8779fae15a4ae7ac1ad9b6ae36f73f303ad7ee41a090",
+        "wasm": "bfc8d76ca19d375d8dd601f0f64bd1d1d973a468d2d0b9f7a864d9eb4296fceb",
+        "shader": "4eb0673510929d6dd2cd37a2c38ba8f269bc283b3862cd45ae4212eabe5a45dc",
+        "html": "66b3555f18b8b9f0bf7b47cecc50c5085fbcb11981fb596b52befeff87c41f0f"
+      },
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "description": "",
+        "fallback": false
+      },
+      "frames": [
+        {
+          "key": null,
+          "faces": 18,
+          "state": "efaffeec",
+          "rgba": "9fa5864204b5dfa2c9b383d6dfbec1b93facaa1be9923d3da553109d4266df64",
+          "hdr": "47728a1d2af7e02c84c22e25ac89fad07b54bb8d82f896753d7d4d15b76b22c5"
+        },
+        {
+          "key": "KeyP",
+          "faces": 16,
+          "state": "208bb2f8",
+          "rgba": "3e9b68973f5b5012328570a14853a542a5e3c71826dc916ff06e74db0c3ce3d3",
+          "hdr": "ab9c6a8cdf93d5924fa1f4d0add20ec29d3c08d3ae1a519e4f0b58f8bf51bdaf"
+        },
+        {
+          "key": "KeyB",
+          "faces": 28,
+          "state": "efac2d04",
+          "rgba": "eee1fc5b3fc8f2c5a76fdd1bdeda0d36062d60df2d5f04e50590832bb5b2d536",
+          "hdr": "f3ed65a302d13c80aa8c308b2e34b602d6914fbf42602cd17728bb05876a5874"
+        },
+        {
+          "key": "Space",
+          "faces": 28,
+          "state": "fa4cc81c",
+          "rgba": "a08a8fbb905268bf9df79ffbf5f392bce05360240f3bae491daccd00ba49d83e",
+          "hdr": "cf7527a68f19f25db42aea64482316d963476b90356730571ef3f3c5e5be0990"
+        },
+        {
+          "key": "KeyP",
+          "faces": 30,
+          "state": "8bfd925a",
+          "rgba": "499dde1c39aacbac02cf6cddb84d2820bab290c66490f5229f50b3fd3cddfc10",
+          "hdr": "70b7eba889ee86cca3435178b1756109e6e6973a9f8cc45be3c6f3620a28089c"
+        },
+        {
+          "key": "KeyR",
+          "faces": 18,
+          "state": "ccb16d07",
+          "rgba": "9fa5864204b5dfa2c9b383d6dfbec1b93facaa1be9923d3da553109d4266df64",
+          "hdr": "47728a1d2af7e02c84c22e25ac89fad07b54bb8d82f896753d7d4d15b76b22c5"
+        }
+      ]
+    }
+  ]
+}

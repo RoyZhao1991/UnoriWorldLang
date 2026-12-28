@@ -1,0 +1,346 @@
+TAP version 13
+# Subtest: 07.03 reflectionBranches accepts exactly unitless integer literals from 1 to 128
+ok 1 - 07.03 reflectionBranches accepts exactly unitless integer literals from 1 to 128
+  ---
+  duration_ms: 123.00425
+  type: 'test'
+  ...
+# Subtest: 07.03 reflectionBranches requires media and a second segment and keeps media prerequisites
+ok 2 - 07.03 reflectionBranches requires media and a second segment and keeps media prerequisites
+  ---
+  duration_ms: 47.076625
+  type: 'test'
+  ...
+# Subtest: 07.03 branch help explains ordering, shared limits, exhaustion and omission in a usable declaration
+ok 3 - 07.03 branch help explains ordering, shared limits, exhaustion and omission in a usable declaration
+  ---
+  duration_ms: 11.595292
+  type: 'test'
+  ...
+# Subtest: 07.03 reachable glass specializes branch budgets and preserves omitted settings in portable Wasm
+ok 4 - 07.03 reachable glass specializes branch budgets and preserves omitted settings in portable Wasm
+  ---
+  duration_ms: 544.24025
+  type: 'test'
+  ...
+# Subtest: numeric reflection keeps strength and all previous opt-ins
+ok 5 - numeric reflection keeps strength and all previous opt-ins
+  ---
+  duration_ms: 370.69625
+  type: 'test'
+  ...
+# Subtest: the scene intent follows reachable placement and draw sites, including mixed batches
+ok 6 - the scene intent follows reachable placement and draw sites, including mixed batches
+  ---
+  duration_ms: 274.967375
+  type: 'test'
+  ...
+# Subtest: the scene intent keeps environment, point visibility and all budgets explicit
+ok 7 - the scene intent keeps environment, point visibility and all budgets explicit
+  ---
+  duration_ms: 248.248167
+  type: 'test'
+  ...
+# Subtest: field order does not change shaders, bindings, resource use or four frames of Wasm execution
+ok 8 - field order does not change shaders, bindings, resource use or four frames of Wasm execution
+  ---
+  duration_ms: 84.295
+  type: 'test'
+  ...
+# Subtest: breakwater preserves complete portable debug and release artifacts with scene reflection
+ok 9 - breakwater preserves complete portable debug and release artifacts with scene reflection
+  ---
+  duration_ms: 1702.737
+  type: 'test'
+  ...
+# Subtest: lattice preserves complete portable debug and release artifacts with scene reflection
+ok 10 - lattice preserves complete portable debug and release artifacts with scene reflection
+  ---
+  duration_ms: 564.285875
+  type: 'test'
+  ...
+# Subtest: orbits preserves complete portable debug and release artifacts with scene reflection
+ok 11 - orbits preserves complete portable debug and release artifacts with scene reflection
+  ---
+  duration_ms: 466.006041
+  type: 'test'
+  ...
+# Subtest: veil preserves complete portable debug and release artifacts with scene reflection
+ok 12 - veil preserves complete portable debug and release artifacts with scene reflection
+  ---
+  duration_ms: 468.718625
+  type: 'test'
+  ...
+# Subtest: lantern preserves complete portable debug and release artifacts with scene reflection
+ok 13 - lantern preserves complete portable debug and release artifacts with scene reflection
+  ---
+  duration_ms: 394.315375
+  type: 'test'
+  ...
+# Subtest: 07.03 rayMediumDepth accepts only unitless integer literals in 1..8
+ok 14 - 07.03 rayMediumDepth accepts only unitless integer literals in 1..8
+  ---
+  duration_ms: 124.633292
+  type: 'test'
+  ...
+# Subtest: 07.03 depth requires rayMedia and retains its dependencies independently of split and segment counts
+ok 15 - 07.03 depth requires rayMedia and retains its dependencies independently of split and segment counts
+  ---
+  duration_ms: 49.052166
+  type: 'test'
+  ...
+# Subtest: 07.03 nested media help links a runnable WL scene with distinct two-sided volumes
+ok 16 - 07.03 nested media help links a runnable WL scene with distinct two-sided volumes
+  ---
+  duration_ms: 122.945208
+  type: 'test'
+  ...
+# Subtest: 07.03 explicit depth survives portable builds and radiance keeps glass out of the automatic path
+ok 17 - 07.03 explicit depth survives portable builds and radiance keeps glass out of the automatic path
+  ---
+  duration_ms: 264.67575
+  type: 'test'
+  ...
+# Subtest: 07.03 rayCloud is discoverable from source spelling and Chinese search
+ok 18 - 07.03 rayCloud is discoverable from source spelling and Chinese search
+  ---
+  duration_ms: 0.763667
+  type: 'test'
+  ...
+# Subtest: 07.03 rayCloud is a typed opt-in with a reachable automatic reflection surface
+ok 19 - 07.03 rayCloud is a typed opt-in with a reachable automatic reflection surface
+  ---
+  duration_ms: 654.848917
+  type: 'test'
+  ...
+# Subtest: 07.03 gap bounds require plain reflected points and leave ordinary programs unchanged
+ok 20 - 07.03 gap bounds require plain reflected points and leave ordinary programs unchanged
+  ---
+  duration_ms: 405.8265
+  type: 'test'
+  ...
+# Subtest: 07.03 cloud tree capacity preserves padding, trail generations and mesh face multiplicity
+ok 21 - 07.03 cloud tree capacity preserves padding, trail generations and mesh face multiplicity
+  ---
+  duration_ms: 8.671083
+  type: 'test'
+  ...
+# Subtest: 07.03 secondary storage limit includes the cloud tree beside fields and material buffers
+ok 22 - 07.03 secondary storage limit includes the cloud tree beside fields and material buffers
+  ---
+  duration_ms: 587.04125
+  type: 'test'
+  ...
+# Subtest: 07.03 rayEnvironment requires a boolean, material rays and a positive triangle capacity
+ok 23 - 07.03 rayEnvironment requires a boolean, material rays and a positive triangle capacity
+  ---
+  duration_ms: 114.994209
+  type: 'test'
+  ...
+# Subtest: 07.03 the sky probe entry is discoverable in both languages and needs no glass or extra bounce
+ok 24 - 07.03 the sky probe entry is discoverable in both languages and needs no glass or extra bounce
+  ---
+  duration_ms: 100.951583
+  type: 'test'
+  ...
+# Subtest: 07.03 explicit false preserves the secondary shader generated when rayEnvironment is absent
+ok 25 - 07.03 explicit false preserves the secondary shader generated when rayEnvironment is absent
+  ---
+  duration_ms: 133.775375
+  type: 'test'
+  ...
+# Subtest: 07.03 secondary texture limits include the sky, GGX and both optional baked grids at 16 and 17
+ok 26 - 07.03 secondary texture limits include the sky, GGX and both optional baked grids at 16 and 17
+  ---
+  duration_ms: 565.732208
+  type: 'test'
+  ...
+# Subtest: 07.03 unused and explicit radiance placements keep their textures out of the secondary union
+ok 27 - 07.03 unused and explicit radiance placements keep their textures out of the secondary union
+  ---
+  duration_ms: 127.423083
+  type: 'test'
+  ...
+# Subtest: 07.03 primary lighting grids use no secondary slots when the probe is off
+ok 28 - 07.03 primary lighting grids use no secondary slots when the probe is off
+  ---
+  duration_ms: 55.704292
+  type: 'test'
+  ...
+# Subtest: 07.03 hit cache and medium coverage have native searchable declarations
+ok 29 - 07.03 hit cache and medium coverage have native searchable declarations
+  ---
+  duration_ms: 0.666791
+  type: 'test'
+  ...
+# Subtest: 07.03 reject cache-incompatible programs at the originating field
+ok 30 - 07.03 reject cache-incompatible programs at the originating field
+  ---
+  duration_ms: 136.879125
+  type: 'test'
+  ...
+# Subtest: 07.03 cache code disappears by default. Both variants use the same WL closure and device limits
+ok 31 - 07.03 cache code disappears by default. Both variants use the same WL closure and device limits
+  ---
+  duration_ms: 1159.214584
+  type: 'test'
+  ...
+# Subtest: 07.03 optional buffers trigger a warning without requiring a higher device limit
+ok 32 - 07.03 optional buffers trigger a warning without requiring a higher device limit
+  ---
+  duration_ms: 891.652083
+  type: 'test'
+  ...
+# Subtest: secondary ray type, reachability and explicit override are checked before emission
+ok 33 - secondary ray type, reachability and explicit override are checked before emission
+  ---
+  duration_ms: 880.173792
+  type: 'test'
+  ...
+# Subtest: static and dynamic WL draws carry automatic material tags under both compilation modes
+ok 34 - static and dynamic WL draws carry automatic material tags under both compilation modes
+  ---
+  duration_ms: 422.827167
+  type: 'test'
+  ...
+# Subtest: secondary stages recognize built-ins by symbol and include reachable particle shading
+ok 35 - secondary stages recognize built-ins by symbol and include reachable particle shading
+  ---
+  duration_ms: 156.277334
+  type: 'test'
+  ...
+# Subtest: rayMedia is optional and requires the shared per-segment budget, material rays and triangle capacity
+ok 36 - rayMedia is optional and requires the shared per-segment budget, material rays and triangle capacity
+  ---
+  duration_ms: 122.227791
+  type: 'test'
+  ...
+# Subtest: rayMedia help is bilingual and the declared example compiles with a finite interface
+ok 37 - rayMedia help is bilingual and the declared example compiles with a finite interface
+  ---
+  duration_ms: 197.81775
+  type: 'test'
+  ...
+# Subtest: 07.03 a media option without a reachable automatic interface preserves the surface shader
+ok 38 - 07.03 a media option without a reachable automatic interface preserves the surface shader
+  ---
+  duration_ms: 361.580083
+  type: 'test'
+  ...
+# Subtest: 07.03 finite media survive static and dynamic placement, mixed layers and a per-draw override
+ok 39 - 07.03 finite media survive static and dynamic placement, mixed layers and a per-draw override
+  ---
+  duration_ms: 129.238042
+  type: 'test'
+  ...
+# Subtest: 07.03 secondary glass admits deep media and assigned coverage while unbound attributes stay diagnosed
+ok 40 - 07.03 secondary glass admits deep media and assigned coverage while unbound attributes stay diagnosed
+  ---
+  duration_ms: 752.630834
+  type: 'test'
+  ...
+# Subtest: 07.03 texture, footprint, displacement and vertex varyings follow a reflected Medium into the player
+ok 41 - 07.03 texture, footprint, displacement and vertex varyings follow a reflected Medium into the player
+  ---
+  duration_ms: 177.701875
+  type: 'test'
+  ...
+# Subtest: 07.03 rayMedia reports explicit optical differences once per source field across shared helpers
+ok 42 - 07.03 rayMedia reports explicit optical differences once per source field across shared helpers
+  ---
+  duration_ms: 74.029541
+  type: 'test'
+  ...
+# Subtest: 07.03 rayMedia keeps omitted and explicitly disabled controls quiet and checks dynamic writes
+ok 43 - 07.03 rayMedia keeps omitted and explicitly disabled controls quiet and checks dynamic writes
+  ---
+  duration_ms: 23.242666
+  type: 'test'
+  ...
+# Subtest: 07.03 rayMedia checks only eligible implicit surface closures, including mixed placement batches
+ok 44 - 07.03 rayMedia checks only eligible implicit surface closures, including mixed placement batches
+  ---
+  duration_ms: 57.645375
+  type: 'test'
+  ...
+# Subtest: 07.03 only active two-sided boundaries opt in to the volume shader and its diagnostic contract
+ok 45 - 07.03 only active two-sided boundaries opt in to the volume shader and its diagnostic contract
+  ---
+  duration_ms: 423.253042
+  type: 'test'
+  ...
+# Subtest: cinema keeps implicit one-segment rendering and carries independent limits into portable builds
+ok 46 - cinema keeps implicit one-segment rendering and carries independent limits into portable builds
+  ---
+  duration_ms: 561.265416
+  type: 'test'
+  ...
+# Subtest: mirror counts require unitless integer literals and report the complete invalid value span
+ok 47 - mirror counts require unitless integer literals and report the complete invalid value span
+  ---
+  duration_ms: 316.419708
+  type: 'test'
+  ...
+# Subtest: extra reflections and every explicit layer budget require material rays with geometry capacity
+ok 48 - extra reflections and every explicit layer budget require material rays with geometry capacity
+  ---
+  duration_ms: 95.720583
+  type: 'test'
+  ...
+# Subtest: author help names each mirror limit, default and usable declaration
+ok 49 - author help names each mirror limit, default and usable declaration
+  ---
+  duration_ms: 17.768375
+  type: 'test'
+  ...
+# Subtest: reflection layer opt-in admits thin sheets and keeps unsupported surfaces out of secondary shading
+ok 50 - reflection layer opt-in admits thin sheets and keeps unsupported surfaces out of secondary shading
+  ---
+  duration_ms: 66.362458
+  type: 'test'
+  ...
+# Subtest: fixed quality is discoverable without a player flag, including from Chinese queries
+ok 51 - fixed quality is discoverable without a player flag, including from Chinese queries
+  ---
+  duration_ms: 306.9275
+  type: 'test'
+  ...
+# Subtest: 07.03 rayRoughSamples requires a unitless integer literal from 2 to 64
+ok 52 - 07.03 rayRoughSamples requires a unitless integer literal from 2 to 64
+  ---
+  duration_ms: 146.993583
+  type: 'test'
+  ...
+# Subtest: 07.03 either a second segment or a layer budget enables rough sampling with material rays
+ok 53 - 07.03 either a second segment or a layer budget enables rough sampling with material rays
+  ---
+  duration_ms: 111.340208
+  type: 'test'
+  ...
+# Subtest: 07.03 rough sampling budgets are opt-in and survive both portable build modes
+ok 54 - 07.03 rough sampling budgets are opt-in and survive both portable build modes
+  ---
+  duration_ms: 392.3045
+  type: 'test'
+  ...
+# Subtest: 07.03 enabling rough refraction removes only the Medium.rough warning
+ok 55 - 07.03 enabling rough refraction removes only the Medium.rough warning
+  ---
+  duration_ms: 16.254416
+  type: 'test'
+  ...
+# Subtest: 07.03 rough reflection and refraction help links a runnable WL example
+ok 56 - 07.03 rough reflection and refraction help links a runnable WL example
+  ---
+  duration_ms: 64.665084
+  type: 'test'
+  ...
+1..56
+# tests 56
+# suites 0
+# pass 56
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 17489.785041
