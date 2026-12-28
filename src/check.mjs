@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { controls, mediumControls } from './surface.mjs';
 import {sampleDeclarations} from './sample-types.mjs';
 import {SCENE} from './scene.mjs';
+import {checkInverse} from './inverse-operator.mjs';
 import { rankShape } from './rank.mjs';
 import { sceneReflection, worldOptions } from './universe.mjs';
 import { checkPresentation } from './presentation.mjs';
@@ -816,6 +817,11 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
       if(m!==main||d.pub||dest?.k!=='storage'||!dest.ty.el){err('E0260',d.sp,'compute needs a storage output in the main module');continue;}
       if(dest.decl.source)err('E0260',d.sp,'CPU-backed storage cannot be a compute output');
       if(!['start','tick','frame','manual'].includes(d.rate))err('E0260',d.sp,'expected start, tick, frame or manual');
+      if(d.inverse){
+        const inverse=checkInverse(d,m,storage,err);
+        if(inverse)kernels.push({name:d.name,rate:d.rate,target:d.target,sp:d.sp,inverse});
+        continue;
+      }
       if(d.rank){
         const {source,field,order}=d.rank;
         const input=storage.find(b=>b.name===source.v),out=storage.find(b=>b.name===d.target);
@@ -905,6 +911,7 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
   const stagingWords=Math.max(...['start','tick'].map(rate=>readbacks.reduce((n,r)=>n+(r.rate===rate?r.words:0),0)));
   const computeBytes=stagingWords*4+storage.reduce((n,b)=>n+b.width*(b.capacity??b.count)*(b.immutable?4:8),0)+
     kernels.reduce((n,k)=>n+256*(k.rank?.passes??0),0);
+  if(kernels.some(k=>k.inverse))options.computeBytes=computeBytes;
   if(kernels.length>128||computeBytes>(options.universe?.budgetMB??512)*1048576)err('E0260',[main.file,0,1],'GPU plan exceeds the storage or kernel budget');
   const parts=fns.filter(f=>f.decl?.part);
   parts.forEach((f,i)=>{f.partId=i+1; entries.push([f,'part']);});

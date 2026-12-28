@@ -2,6 +2,8 @@
 
 **《弦环》1080p 接近持平，4K 四轮均落后 Babylon.js。《回声环》的 GPU 求解与 Babylon.js、Three.js 差距小于轮次波动。综合 1.5 倍目标尚未达到。**
 
+后续的[《三棱光》双界面接收带三方实测](INVERSE-GPU.zh-CN.md)独立核对了十个姿态的返回光路，列出完整建表成本与查询阶段的外部基线。
+
 ## 《弦环》整帧
 
 测试机为 Apple M4，Headless Chrome 159，WebGPU Metal 3，使用硬件设备。两端独立实现控制器与着色程序，原生分辨率，4× MSAA，线性 HDR 均为 `rg11b10ufloat`，画布均为 `bgra8unorm`。没有动态缩放。Babylon.js 8.30.0 使用 WebGPUEngine、Scene、RenderTargetTexture 和 ShaderMaterial。WorldLang 从 `examples/equation-orbit/main.wl` 编译。两端均用全屏三角形绘制解析几何，再做显示变换。场景有中心反射体、12 个运动体、刻纹地面、动态阴影和最多三次命中。此结果适用于这类完整渲染负载，不能外推到任意模型、海量粒子或整个行业。

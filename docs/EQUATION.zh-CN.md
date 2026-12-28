@@ -6,6 +6,8 @@
 
 新增 [二维区间隔离与主流引擎对照](EQUATION-BASELINES.zh-CN.md)。命令行 `wl isolate` 能从同一份二维 `@equation` 生成离线双精度模型。在给定矩形范围内，它会区分已隔离的根、已排除的区域和仍有疑问的区域。性能结论采用同质量、同任务的外部基线。
 
+[原生 GPU 批量求逆](INVERSE-GPU.zh-CN.md)给出了 `compute ... = inverse(...)`、`wl invert --verify`、交互作品、同任务三方实测与漏解反例。
+
 ## 作者只写一次方程
 
 ```wl

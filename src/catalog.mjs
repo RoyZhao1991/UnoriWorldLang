@@ -285,11 +285,12 @@ export function catalog(search='') {
     use:'observe perf',example:'docs/EXECUTION.md',
     exports:[{signature:'checkpoint when saveNow restore when loadNow'},{signature:'observe perf'}]
   }];
-  if(['readback','回读','argsort','排序','gpu','compute','storage','cloud','universe','cinema','shader','并行计算','粒子场','着色器'].includes(query))return [{
+  if(['readback','回读','inverse','求逆','argsort','排序','gpu','compute','storage','cloud','universe','cinema','shader','并行计算','粒子场','着色器'].includes(query))return [{
     id:'compute',stage:'start / tick / frame / manual',description:'GPU stages, shared storage, particle clouds, HDR and record identity. Read pos[i] in surface, displace, varying and sky, including reflected materials. 通用计算 粒子 数据溯源 材质直读',
     use:'storage pos:[vec4;1024]',example:'examples/flux/main.wl',
     exports:[{signature:'compute seed(i) start -> pos {return vec4(f32(i),0.0,0.0,1.0)}'},
       {signature:'compute nearest frame -> ids = argsort(keys.x, ascending)'},
+      {signature:'compute roots frame -> answers = inverse(field, targets, [-1,1,-1,1], [16,16])'},
       {signature:'readback tick -> selected = hits[0]'},
       {signature:'readback tick -> selected = hits[index] when requested'},
       {signature:'cloud {count:1024,positions:"pos"}'},{signature:'universe {inspect:true,pauseKey:"Space"}'},

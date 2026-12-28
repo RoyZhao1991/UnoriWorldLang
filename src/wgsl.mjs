@@ -2,6 +2,7 @@ import {recordPlan,emitRecords} from './compute-records.mjs';
 import {primalBindings} from './primal-bindings.mjs';
 import {emitRayShader} from './ray-shading.mjs';
 // Checked AST -> WGSL for the functions reachable from material stages and the sky.
+import {inverseJob} from './inverse-operator.mjs';
 import {rankJob} from './rank.mjs';
 import {solidOutputs} from './direct.mjs';
 import { link } from './link.mjs';
@@ -454,10 +455,13 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
     if(prog.sky && readsField(reach(prog.sky)))module.fieldSky=true;
   }
   if(prog.kernels?.length){
-    module.jobs=prog.kernels.map(k=>k.rank?rankJob(k):emitWgsl(prog,diags,light,k,{groupRecords}));
+    const pool={tables:new Map(),remaining:(prog.universe?.budgetMB??512)*1048576-(prog.computeBytes??0)};
+    module.jobs=prog.kernels.map(k=>k.rank?rankJob(k):
+      k.inverse?inverseJob(k,pool,bad):emitWgsl(prog,diags,light,k,{groupRecords}));
+    if(pool.tables.size)module.inverseTables=Array.from(pool.tables.values(),({name,map})=>({name,atlas:map.atlas}));
     // Only index, step and dt are passed to the entry point. The merge
     // rank primitive uses its own parameter buffer instead of the clock.
-    module.clockFree=prog.kernels.flatMap((k,i)=>k.rank||k.fn.params.length<2?[i]:[]);
+    module.clockFree=prog.kernels.flatMap((k,i)=>k.rank||k.inverse||k.fn.params.length<2?[i]:[]);
     const byRate=new Map();
     for(const [i,j] of module.jobs.entries()){
       const r=byRate.get(j.target);

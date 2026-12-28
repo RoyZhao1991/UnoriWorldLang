@@ -367,7 +367,15 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
     }),jobs:wgsl.jobs};
     // Scheduling hints are deliberately outside the checkpoint schema.
     if(wgsl.clockFree?.length)meta.clockFree=wgsl.clockFree;
-    if(prog.storage.some(b=>b.immutable)){
+    if(wgsl.inverseTables){
+      for(const {name,atlas} of wgsl.inverseTables){
+        const addr=Math.ceil(ir.memBytes/16)*16;
+        ir.memBytes=addr+atlas.byteLength;
+        data.push({addr,bytes:new Uint8Array(atlas.buffer,atlas.byteOffset,atlas.byteLength)});
+        meta.compute.buffers.push({name,type:'vec4',count:atlas.length/4,width:4,immutable:true,addr});
+      }
+    }
+    if(wgsl.inverseTables||prog.storage.some(b=>b.immutable)){
       const hash=createHash('sha256');
       for(const f of d3.files)hash.update(f.text).update('\0');
       for(const seg of data)hash.update(seg.bytes);

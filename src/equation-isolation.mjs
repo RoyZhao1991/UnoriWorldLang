@@ -176,5 +176,10 @@ export function compileMap({domain:D,image},{nx,ny,overlap=.22,bins=128}){
     }
     return out;
   }
-  return {query,stats,guesses};
+  // The GPU backend consumes these same domain owners and image bounds.
+  // Do not export point solutions or the per-target search state.
+  function visitTiles(fn){
+    for(const {T,view,orientation,C,inner,center} of tiles)fn(T,view,orientation,C,inner,center);
+  }
+  return {query,stats,guesses,visitTiles};
 }

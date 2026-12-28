@@ -12,8 +12,10 @@ check tests/equation/search.mjs --audit
 check tests/equation/search.mjs --audit evidence/equation/refine.json --refine
 check tests/equation/rounding.mjs --audit
 check tests/equation/field.mjs --audit evidence/equation/field 320 1280 1920 3840
-check tests/equation/peers.mjs --audit
-check tests/equation-orbit/report.mjs
 check tests/equation/isolation/compiled.mjs --audit
 check tests/equation/isolation/run.mjs --audit
+check tests/equation/inverse-band.mjs --audit
+# Runs the full-frame and both compute audits before deriving external ratios.
+check tests/equation/industry.mjs
+check tests/equation/receiver.mjs --audit
 echo 'Evidence checks passed.'

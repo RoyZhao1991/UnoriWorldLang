@@ -16,6 +16,7 @@ const USAGE = `UnoriWorldLang (wl)
   wl matter "轻微氧化的拉丝铜" [--with JSON]               resolve and explain a physical material
   wl catalog [module or term] [--json]                find standard modules, signatures and source examples
   wl isolate <file.wl> --equation NAME --domain '[xmin,xmax,ymin,ymax]' [--parameters '[]'] [--target '[0,0]'] [--limit N]
+  wl invert  <file.wl> --equation NAME --domain '[xmin,xmax,ymin,ymax]' [--parameters '[]'] --targets '[[x,y],...]' [--grid '[16,16]'] [--capacity 8] [--verify]
   wl check   <file.wl> [--json]                       type, effect and shader link checks
   wl fix     <file.wl> [-o NEW_FILE.wl] [--json]      preview exact count repairs or write a checked copy
   wl web     <file.wl> [-o page.html] [--verify] [--gpu-check] [--stream] offline HTML or HTTP detail pages
@@ -224,6 +225,13 @@ async function main([cmd, file, ...rest]) {
     return showCatalog(file ? [file, ...rest] : []);
   }
   if (!cmd || !file) { console.log(USAGE); process.exit(cmd && cmd !== 'help' ? 2 : 0); }
+  if(cmd==='invert'){
+    const {invert}=await import('./src/equation-invert.mjs');
+    const result=await invert(file,rest);
+    console.log(JSON.stringify(result,(_,v)=>typeof v==='number'&&!Number.isFinite(v)?String(v):v));
+    if(result.status==='unresolved')process.exitCode=1;
+    return;
+  }
   if(cmd==='isolate'){
     for(let i=0;i<rest.length;i+=2){
       if(!['--equation','--parameters','--target','--domain','--limit'].includes(rest[i]))
@@ -343,7 +351,7 @@ async function main([cmd, file, ...rest]) {
   }
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main(process.argv.slice(2)).catch(e => {
-  if(process.argv[2]==='exec' && !(e instanceof CompileError))console.error('wl exec: '+e.message);
+  if(['exec','invert'].includes(process.argv[2]) && !(e instanceof CompileError))console.error('wl '+process.argv[2]+': '+e.message);
   else console.error(e instanceof CompileError || e.message.startsWith('trap') || e.code ? e.message : e.stack);
   process.exit(1);
 });

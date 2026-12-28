@@ -350,7 +350,13 @@ export function parse(text, file, diags, streams) {
         const n=ident('kernel name'),args=isOp('(')?params(false):null,rate=ident('start, tick, frame or manual');
         op('->');const dest=ident('output buffer');
         if(!args){
-          op('=');kw('argsort');op('(');
+          op('=');
+          if(eatId('inverse')){
+            op('(');
+            const [inverse]=list(')',()=>free(expr));
+            return D({k:'compute',name:n.v,nsp:n.sp,rate:rate.v,target:dest.v,inverse});
+          }
+          kw('argsort');op('(');
           const source=ident('GPU key buffer');
           const field=eatOp('.')?ident('sort component'):null;
           const order=eatOp(',')?ident('ascending or descending'):null;

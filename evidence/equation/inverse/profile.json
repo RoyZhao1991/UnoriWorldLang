@@ -1,0 +1,41 @@
+{
+  "node": "v22.22.2",
+  "ticks": [
+    0,
+    30,
+    111
+  ],
+  "iterations": 3,
+  "samplingUs": 500,
+  "runs": [
+    {
+      "interval": 1472,
+      "fit": 449,
+      "table": 99,
+      "gc": 300,
+      "other": 10
+    },
+    {
+      "interval": 1432,
+      "fit": 460,
+      "table": 93,
+      "gc": 325,
+      "other": 13
+    },
+    {
+      "interval": 1458,
+      "fit": 429,
+      "table": 93,
+      "gc": 307,
+      "other": 1
+    }
+  ],
+  "n": 6941,
+  "percent": {
+    "interval": 62.84,
+    "fit": 19.28,
+    "table": 4.11,
+    "gc": 13.43,
+    "other": 0.35
+  }
+}

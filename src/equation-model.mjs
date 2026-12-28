@@ -20,7 +20,10 @@ export function equationModel(entry,name,parameters=[],readFile=p=>readFileSync(
   const prog=check(resolve(entry),readFile,new Diags());
   const matches=prog.fns.filter(f=>f.decl?.equation&&(name===f.name||name===f.mod.name+'.'+f.name));
   if(matches.length!==1)fail('Expected one @equation named '+name);
-  const {jet,n}=matches[0].decl.equation;
+  return modelFromEquation(matches[0],parameters);
+}
+export function modelFromEquation(fn,parameters=[]){
+  const {jet,n}=fn.decl.equation;
   if(n!==2)fail('Isolation requires a vec2 equation');
   if(!Array.isArray(parameters)||parameters.length!==jet.params.length-1)fail('Expected '+(jet.params.length-1)+' parameters');
   const vars=new Map([['_p0',[0,1]]]),point=[0,0],box=[null,null],steps=[],constants=new Map();
@@ -40,7 +43,7 @@ export function equationModel(entry,name,parameters=[],readFile=p=>readFileSync(
     if(!Object.hasOwn(ops,op))fail('No interval bound for '+op);
     const out=point.length;
     point.push(0);box.push(null);
-    steps.push({out,a,b,scalar:ops[op][0],interval:ops[op][1]});
+    steps.push({op,out,a,b,scalar:ops[op][0],interval:ops[op][1]});
     return out;
   }
   const dot=(x,y)=>x.map((v,i)=>issue('*',v,y[i])).reduce((a,b)=>issue('+',a,b));
@@ -79,6 +82,31 @@ export function equationModel(entry,name,parameters=[],readFile=p=>readFileSync(
   const out=[...value,dx[0],dy[0],dx[1],dy[1]];
   return {
     operations:steps.length,
+    // A forward-only batch evaluator for shared local approximations.
+    // Keep the same checked operations and binary64 constants as eval().
+    sampler(){
+      const used=new Set(value),code=[];
+      for(let i=steps.length-1;i>=0;i--){
+        const {op,a,b,out}=steps[i];
+        if(!used.has(out))continue;
+        used.add(a);if(b!==undefined)used.add(b);
+        const x='p'+a,y='p'+b;
+        // Only whitelisted operators and internal integer slots are emitted.
+        // No source identifiers, author text or parameter literals are spliced.
+        let rhs;
+        switch(op){
+          case '+':case '-':case '*':case '/':rhs=x+op+y;break;
+          case 'neg':rhs='-'+x;break;
+          case 'sqrt':case 'cos':case 'sin':rhs='Math.'+op+'('+x+')';break;
+          default:fail('No point operation for '+op);
+        }
+        code.push('const p'+out+'='+rhs+';');
+      }
+      const prefix=[];
+      for(const i of constants.values())if(used.has(i))prefix.push('const p'+i+'=c['+i+'];');
+      return Function('c','"use strict";'+prefix.join('')+'return function sample(p0,p1,a,i){'+
+        code.reverse().join('')+'a[i]=p'+value[0]+';a[i+1]=p'+value[1]+';}')(point);
+    },
     eval(u,v){
       point[0]=u;point[1]=v;
       for(const k of steps)point[k.out]=k.scalar(point[k.a],point[k.b]);
