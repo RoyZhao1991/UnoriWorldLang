@@ -16,7 +16,8 @@ console.log('# WorldLang 原始 70 项复核进度\n');
 console.log('在最初 70 项里，**'+core+' 项已有纯 WorldLang 入口和核心行为证据，'+open.length+' 项仍缺关键能力或验证**。相对历史的 '+cpu.baseline+' 项，净增 '+(core-cpu.baseline)+' 项。十组都保留原编号。\n');
 console.log('70 份独立源程序都通过编译、优化验证、Wasm 初始化与单步检查。在本机 Chrome 中分别加载离线发布版，经过三个动画帧后截屏，均未检测到异常。运行检查只证明能启动和推进。功能判断还要看逐项的计算结果、交互、画面或反例。\n');
 console.log('尚未完成最终验收。各项还需要适用范围内的完整画质与性能对照、复合负载和跨设备证据。纯计算程序可能没有可见图形。\n');
-console.log('当前优先推进[通用方程求解](EQUATION.zh-CN.md)，用 **07.03** 的[多光路反射和折射](FOLD-INVERSE.zh-CN.md)验证。性能以[同算法的 Babylon.js 和 Three.js 对照](EQUATION-BASELINES.zh-CN.md)为准，整帧和纯计算分别报告。[原生 GPU 批量求逆](INVERSE-GPU.zh-CN.md)已对《三棱光》十个姿态的双界面接收带核对光路。[实时参数和主流框架对照](LIVE-INVERSE.zh-CN.md)给出《弦环》整帧外部基线。[并行建表与光能核验](PARALLEL-INVERSE.zh-CN.md)覆盖六姿态、1080p 和 4K 钴蓝接收带。完整九路作品仍有光能偏差，数学求解只验证了接收带，有限光源与整帧 4K 实时仍未通过。暂停《潮弦》跑分，保留[既有对照](KINETIC-COST.zh-CN.md)。**10.05 跨实体设备实测为发布前待验**。两项均保留未通过状态。\n');
+console.log('智能演示是首个应用方向。四条主线同步推进，本轮重点是从几何和材料声明自动生成光学方程，以及正文、三维标注与数据图表联动。另两条主线持续做高性能实时渲染与原生语言开发效率验证。详见[本轮进展](SOLAR-RESPONSE.zh-CN.md)。\n');
+console.log('继续推进[通用方程求解](EQUATION.zh-CN.md)，用 **07.03** 的[多光路反射和折射](FOLD-INVERSE.zh-CN.md)验证。性能以[同算法的 Babylon.js 和 Three.js 对照](EQUATION-BASELINES.zh-CN.md)为准，整帧和纯计算分别报告。[原生 GPU 批量求逆](INVERSE-GPU.zh-CN.md)已对《三棱光》十个姿态的双界面接收带核对光路。[实时参数和主流框架对照](LIVE-INVERSE.zh-CN.md)给出《弦环》整帧外部基线。[并行建表与光能核验](PARALLEL-INVERSE.zh-CN.md)覆盖六姿态、1080p 和 4K 钴蓝接收带。原九路作品存在光能偏差。[日光响应和行业基线](SOLAR-RESPONSE.zh-CN.md)已把方程接入完整作品中钴蓝玻璃的内部区域，两档共 72,714 个镜面 HDR 样点满足逐通道 1% 误差界。三方同画质计时仅覆盖钴蓝接收带。其他区域、有限光源、整帧跨引擎对照和稳定 4K 实时仍待验证。暂停《潮弦》跑分，保留[既有对照](KINETIC-COST.zh-CN.md)。**10.05 跨实体设备实测为发布前待验**。两项均保留未通过状态。\n');
 console.log('| 模块 | 核心行为有证据 | 还缺关键证据的编号 |\n|---|---:|---|');
 modules.forEach((label,i)=>{
  const prefix=String(i+1).padStart(2,'0'),rows=review.filter(x=>x.id.startsWith(prefix));

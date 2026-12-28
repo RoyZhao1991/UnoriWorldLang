@@ -244,7 +244,7 @@ async function boot() { // fresh memory; also the recovery path after a trap
     const [from,to]=prog.meta.rewind,mem=new Uint8Array(prog.mem.buffer,from,to-from),spec=prog.meta.presentation;
     const bridge={
       save:()=>({state:mem.slice(),queue:structuredClone(queue),clock,pointer:capturedPoint()}),
-      restore:s=>{mem.set(s.state);queue=structuredClone(s.queue);restoreCapture(s.pointer);clock=s.clock;acc=0;R?.redraw();}
+      restore:s=>{/*viewinputs:start*/viewEpoch++;/*viewinputs:end*/mem.set(s.state);queue=structuredClone(s.queue);restoreCapture(s.pointer);clock=s.clock;acc=0;R?.redraw();}
     };
     const story=prog.story=createStory(spec,{io:prog.inputs,ledger:spec.ledger?createLedger(spec.ledger):null,bridge,validate:checkValue});
     const ui=prog.storyView=mountPresentation($('stage'),story);
@@ -271,7 +271,7 @@ async function gpu(warm) {
       save:()=>({state:mem.slice(),queue:structuredClone(queue),clock,acc}),
       validate(s){if(!(s?.state instanceof Uint8Array)||s.state.length!==mem.length||!Array.isArray(s.queue)||
         !Number.isFinite(s.clock)||!Number.isFinite(s.acc))throw Error('Invalid CPU snapshot');},
-      restore(s,internal){mem.set(s.state);queue=structuredClone(s.queue);clock=s.clock;acc=internal?0:s.acc;last=performance.now();needsSize=true;},
+      restore(s,internal){/*viewinputs:start*/viewEpoch++;/*viewinputs:end*/mem.set(s.state);queue=structuredClone(s.queue);clock=s.clock;acc=internal?0:s.acc;last=performance.now();needsSize=true;},
       resetTime(){last=performance.now();}
     };
     world=await mountWorld(prog,R,canvas,bridge,!!quality);wl.world=world.api;
@@ -287,7 +287,8 @@ function guard(f) {
   }
 }
 const deliver = () => { for (const [f, ...a] of queue) guard(() => prog.X[f](...a)); queue = []; };
-const tick = () => {
+const tick = () => {/*viewinputs:start*/
+  viewEpoch++;/*viewinputs:end*/
   if(world?.api.paused){deliver();drain();return;}
   /*story:start*/if(prog.story){
     if(!guard(()=>prog.story.advance(prog.meta.tick)))return;
@@ -299,9 +300,22 @@ const tick = () => {
   }
   drain();
 };
-function frame(alpha,prepared=false) {
+/*viewinputs:start*/// Only programs with view-dependent compute inputs need this ordering.
+// A concurrent restore, manual view, tick or resize invalidates an
+// in-flight view. The compute adapter independently checks its keys.
+let viewEpoch=0;
+function evaluateView(alpha){
+  viewEpoch++;
+  return guard(()=>prog.X.view(alpha,canvas.width,canvas.height));
+}
+/*viewinputs:end*/function frame(alpha,prepared=false) {
   if (stopped||world?.pending) return false;
-  if(world){if(world.api.paused)alpha=0; if(!guard(()=>world.before()))return false;}
+  if(world){if(world.api.paused)alpha=0; /*viewinputs:start*/
+    if(!prepared&&prog.meta.compute?.viewInputs){
+      if(!evaluateView(alpha))return false;
+      prepared=true;
+    }
+    /*viewinputs:end*/if(!guard(()=>world.before()))return false;}
   if (!prepared && !guard(() => prog.X.view(alpha, canvas.width, canvas.height))) return false;
   const morph=prog.sections.detail?.request();
   drain(true);
@@ -428,16 +442,23 @@ async function loop(now) {
       if(stopped)break;
     }
   }
-  /*liveframe:start*/if(!stopped&&world?.api.compute?.prepareFrame&&!world.api.paused&&R.alive){
-    const owner=world,before=performance.now();
-    try{await owner.api.compute.prepareFrame();}
+  /*viewinputs:start*/let staged;
+  /*viewinputs:end*//*liveframe:start*/if(!stopped&&world?.api.compute?.prepareFrame&&!world.api.paused&&R.alive){
+    /*viewinputs:start*/if(prog.meta.compute?.viewInputs){
+      if(needsSize||density!==devicePixelRatio)size();
+      if(evaluateView(acc/prog.meta.tick))staged={owner:world,epoch:viewEpoch};
+    }
+    /*viewinputs:end*/const owner=world,before=performance.now();
+    try{/*viewinputs:start*/if(!stopped)/*viewinputs:end*/await owner.api.compute.prepareFrame();}
     catch(e){if(owner===world)guard(()=>{throw e;});}
     wait+=performance.now()-before;
     if(!running||request!==current)return;
   }
-  /*liveframe:end*/if (needsSize || density !== devicePixelRatio) size();
+  /*liveframe:end*//*viewinputs:start*/const viewed=staged&&staged.owner===world&&staged.epoch===viewEpoch&&
+    !world.api.paused&&!needsSize&&density===devicePixelRatio;
+  /*viewinputs:end*/if (needsSize || density !== devicePixelRatio) size();
   if (!stopped && (vectorOnly || R.alive)) {
-    const drawn = frame(acc / prog.meta.tick);
+    const drawn = frame(acc / prog.meta.tick/*viewinputs:start*/,viewed/*viewinputs:end*/);
     if (world?world.report(Math.max(0,performance.now()-t-wait),dt*1000,wait):quality?.update(dt * 1000, R.gpuTimes.at(-1), drawn)) needsSize = true;
   }
   /*dev*/ wl.cpu.push(performance.now() - t); wl.intervals.push(dt * 1000); if (wl.cpu.length > 4000) { wl.cpu.shift(); wl.intervals.shift(); }
@@ -455,7 +476,11 @@ const wl = window.wl = {
     }
   }, frame, push: (...e) => queue.push(e), restart,
   opts(o) { const p = prog.meta.layout.opts.addr >> 2; if ('px' in o) prog.f32[p] = o.px; if ('cull' in o) prog.f32[p + 1] = o.cull; if ('lod' in o) prog.f32[p + 2] = o.lod; R?.redraw(); },
-  async pixels(alpha = 0) { if (!R) throw new Error('Vector scenes have no 3D pixels'); if(world?.pending)await settleTick();world?.before();guard(() => prog.X.view(alpha, canvas.width, canvas.height)); drain(true); await prog.sections.detail?.request(true); return R.readback(clock + alpha * prog.meta.tick); },
+  async pixels(alpha = 0) { if (!R) throw new Error('Vector scenes have no 3D pixels'); if(world?.pending)await settleTick();/*viewinputs:start*/if(prog.meta.compute?.viewInputs){
+    if(world.api.paused)alpha=0;
+    if(!evaluateView(alpha))return;
+    world.before();
+  }else{/*viewinputs:end*/world?.before();guard(() => prog.X.view(alpha, canvas.width, canvas.height));/*viewinputs:start*/}/*viewinputs:end*/ drain(true); await prog.sections.detail?.request(true); return R.readback(clock + alpha * prog.meta.tick); },
   state(n) { const s = prog.meta.state[n], A = /i32|bool/.test(s.type) ? prog.i32 : prog.f32, v = Array.from(A.subarray(s.addr >> 2, (s.addr >> 2) + s.words)); return v.length === 1 ? v[0] : v; },
   hash() { const [a, b] = prog.meta.stateRange; let h = 2166136261; for (let i = a >> 2; i < b >> 2; i++) h = Math.imul(h ^ prog.i32[i], 16777619); return (h >>> 0).toString(16); },
   stats() { const p = prog.meta.layout.stats.addr >> 2, s = Array.from(prog.i32.subarray(p, p + 20)), v = k => ({ instances: s[k * 4], triangles: s[k * 4 + 1], draws: s[k * 4 + 2], nodes: s[k * 4 + 3] }); const views = prog.meta.output==='direct'?[v(0)]:[0, 1, 2, 3].map(v); if (prog.meta.reflection) views.push(v(4)); return { views, triangles: views.reduce((a,x)=>a+x.triangles,0), draws: views.reduce((a,x)=>a+x.draws,0), dynamic: prog.i32[prog.meta.layout.n_dyn.addr >> 2], lodPx: prog.f32[(prog.meta.layout.opts.addr >> 2) + 3] }; },

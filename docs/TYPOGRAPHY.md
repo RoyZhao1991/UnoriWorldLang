@@ -9,6 +9,7 @@
 | 字段 | 作用 |
 | --- | --- |
 | rich | 有序的文字片段列表。支持 text、id、lang、dir、font、size、spacing、weight、color、italic、underline、background、nowrap、format 及 motion。size 与 spacing 传数值时使用 em，外层节点的 size 按正文比例指定。保留换行符。 |
+| rich[].reserveDigits | 在段落文字片段上预留 1 至 32 个半角数字的最小宽度。用当前字形的 0 字宽和表格数字，末端对齐。更长的内容自然撑开，原文和复制内容不补零。暂不覆盖路径文字。 |
 | format | 数值字符串可配置 group、minDigits、prefix、suffix。逐字符添加千分位并补齐小数，不会舍弃已有数字。舍入由数据源处理。 |
 | flow | leading 是行距比例，indent 是首行缩进，columns 为最多列数，minColumn 为最小列宽，gap 为列距，后三者中长度单位为 em。balance 平衡短标题。transition 用模拟秒控制相邻单行片段重排的平滑过渡。 |
 | flow.avoid | 数组元素含 side、width、height、shape、margin、x、y。shape 使用 CSS 圆、多边形等形状。可直接提供 label 和 background，也可用 id 将同屏图形放入浮动避让区。例如 `{id:"figure",width:150,height:150,shape:"circle(48%)",side:"right"}`。三维投影须由场景提供对应屏幕占位。 |
@@ -18,6 +19,23 @@
 | motion.target | 指向同屏柱图的 id，key 是数据行标识，series 指定系列字段。peak 为额外放大比例。动画保留原句中的数字，屏幕上的同值副本移向对应柱顶。 |
 
 每个动画默认读取章节 elapsed，可选 clock 为 time 或 simulation。暂停和跳转均由宿主驱动。保留相邻片段，数据更新时只替换发生变化的文字。将需要连写或复杂塑形的文字按词或整段处理。逐字拆分可能破坏原有连字。需要真实三维字形与逐笔分解时，使用[金属字示例](MORPH.md)。
+
+## 数字、单位与中文标点
+
+例如在演示中用 `{text:"{values.angle}",reserveDigits:2}` 绑定 0 至 60 的入射角，后一个片段书写度数符号。将其与 `flow.keepUnits` 组合，数值由 42 变成 0 时仍保留两位字宽，度数符号紧随数值。
+
+普通段落可以开启 `flow.keepUnits`。下面的 `text` 节点绑定作品中已声明的 `values.rate`。
+
+```wl
+{id:"body",kind:"text",lang:"zh-CN",
+ flow:{keepUnits:true,units:["万亿次/秒","台套"]},
+ rich:[{text:"当前吞吐（"},{text:"{values.rate}",weight:700,format:{}},
+       {text:" GB/s），持续运行 24 小时。"}]}
+```
+
+排版使用绑定和格式化后的整段原文。中文开括号与后一个字素同排，句末标点与前一个字素同排，数字与常见单位（如 GB/s、°C、元、小时）同排。可用 `units` 追加自定义单位，按字面匹配并优先取最长的单位。数值支持符号、小数、千位分隔和科学计数法。保留空格和显式换行，允许跨多个样式片段组合。未启用时沿用原排版。SVG 路径文字不支持此选项。
+
+检查时，组合比整行还宽会报告 `UNBREAKABLE`，给出原文、段落内 UTF-16 起点和量得的尺寸。出现替换字符或已声明的首选字体子集未覆盖文字时，`MISSING_GLYPH` 给出字体、片段、字符及 Unicode 码位。系统回退字体的实际字形覆盖情况仍须在目标环境核对。
 
 ## 检查与边界
 

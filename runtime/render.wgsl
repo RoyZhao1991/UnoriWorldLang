@@ -224,6 +224,7 @@ fn shade(o: VOut, s: S_core_Surface, v: vec3f, distanceToEye: f32, variance:f32)
   /*@surface setup*/
   /*@surface indirect*/
   var c = s.glow_ + indirect * (saturate(s.ao_) * ambientField.a); let sun = F[8].xyz; let nl = dot(n, sun);
+  /*@surface solarBegin*/
   if ((nl > -fringe || (coatWeight>0.0 && dot(top,sun)>0.0) || (wet>0.0 && dot(wn,sun)>0.0)) && dot(F[9].xyz, vec3f(1.0)) > 0.0) {
     let visibility=shadow_at(o.world,ng,ign(o.pos.xy));
     if(visibility>0.0){ c += brdf(n, v, sun, viewCos, nl, lambert, f0, rough, coatWeight, finish, 0.0, wrap, fuzz, layers) * F[9].xyz * 3.14159265 * visibility; }
@@ -253,6 +254,7 @@ fn shade(o: VOut, s: S_core_Surface, v: vec3f, distanceToEye: f32, variance:f32)
     let part=wrap*diffuse*(1.0-fr);
     c=max(vec3f(0.0),c+F[9].xyz*part*((spill-center)*saturate(nl)*0.52+transmitted*0.52));
   }
+  /*@surface solarEnd*/
   let nLights = u32(F[9].w);
   // Each bit represents a conservative light box. Coalesce all lanes
   // that miss the radial support before evaluating the layered BSDF.

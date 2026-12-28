@@ -365,6 +365,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
       const symbol=prog.main.syms.get(prog.main.syms.get(b.name).decl.source);
       return {...b,addr:symbol.addr};
     }),jobs:wgsl.jobs};
+    if(prog.viewInputs)meta.compute.viewInputs=true;
     // Scheduling hints are deliberately outside the checkpoint schema.
     if(wgsl.clockFree?.length)meta.clockFree=wgsl.clockFree;
     if(wgsl.inverseTables){
@@ -537,6 +538,8 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
       ...(opt&&wgsl.rayUnlit?{rayUnlit:true}:{}),
       ...(wgsl.jobs?.some(j=>j.records)?{sharedRecords:wgsl.jobs.filter(j=>j.records).map(
         ({name,records,groups})=>({name,records,groups}))}:{}),
+      ...(prog.opticalModels?.length?{opticalModels:prog.opticalModels}:{}),
+      ...(prog.onChange?{onChange:prog.onChange}:{}),
       ...(prog.equations?{equations:prog.equations}:{}),
       ...(wgsl.rayPlan?{rayPlan:wgsl.rayPlan}:{}),
       ...(wgsl.output==='direct'?{direct:directReport(wgsl,ir.stream,compact,packed)}:{}),

@@ -34,6 +34,12 @@ export function checkInverse(d,main,storage,err,stateType){
   const parameters=[];
   for(const [i,p] of params.entries()){
     const a=args[i],symbol=a?.k==='name'?main.syms.get(a.name):null;
+    if(symbol?.k==='uniform'){
+      if(d.rate!=='frame')return fail(a,'inverse uniform parameters require frame scheduling');
+      if(symbol.ty!==p.ty)return fail(a,'inverse needs '+p.ty.name+' uniform for parameter '+(i+1));
+      parameters.push({state:symbol.name,words:p.ty.words});
+      continue;
+    }
     if(symbol?.k==='state'){
       if(stateType(symbol)!==p.ty)return fail(a,'inverse needs '+p.ty.name+' state for parameter '+(i+1));
       parameters.push({state:symbol.name,words:p.ty.words});
@@ -41,7 +47,7 @@ export function checkInverse(d,main,storage,err,stateType){
     }
     const v=p.ty.words===1?[number(a)]:tuple(a);
     if(v.length!==p.ty.words||!v.every(finite))
-      return fail(a,'expected a constant '+p.ty.name+' parameter or matching state (use brackets for vector components)');
+      return fail(a,'expected a constant '+p.ty.name+' parameter, matching state or frame uniform (use brackets for vector components)');
     parameters.push(v.length===1?v[0]:v);
   }
   return {fn,domain,grid,parameters,capacity,src};

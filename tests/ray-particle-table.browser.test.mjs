@@ -54,8 +54,8 @@ test('07.03 particle scattering reads a GPU property and the last active table l
     assert.equal(await check(4096,.4,true),shadow);
     await key(p,'Space');
     assert.equal(await check(4096),initial);
-    const stats=await p.ev('({reads:wl.world.compute.stats.downloaded,bindings:wl.world.cinema.stats.rayStorageBindings})');
-    assert.deepEqual(stats,{reads:0,bindings:2});
+    const stats=await p.ev('({reads:wl.world.compute.stats.downloaded,bytes:wl.world.compute.stats.bytes,bindings:wl.world.cinema.stats.rayStorageBindings,switches:wl.world.cinema.stats.rayStorageSwitches})');
+    assert.deepEqual(stats,{reads:0,bytes:32,bindings:1,switches:1});
   });
 });
 

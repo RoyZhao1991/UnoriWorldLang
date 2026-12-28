@@ -39,7 +39,7 @@ test('07.03 reflected label cutout can share a group with dynamic paint and a se
     assert.equal(new Set([a,b,c,swap]).size,4);
     assert.deepEqual(coverage[3],coverage[5]);
     const stats=await p.ev('({reads:wl.world.compute.stats.downloaded,groups:wl.world.cinema.stats.rayStorageBindings})');
-    assert.deepEqual(stats,{reads:0,groups:2});
+    assert.deepEqual(stats,{reads:0,groups:1});
     t.diagnostic(JSON.stringify({hashes,coverage,stats}));
   });
 });

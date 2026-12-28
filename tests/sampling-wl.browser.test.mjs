@@ -70,7 +70,8 @@ for(const id of ['04.02','04.03','04.04'])test(id+' pure WL phases, immutable GP
   const expected=fixed.map(b=>digest(cpu.f32.subarray(b.addr/4,b.addr/4+b.count*b.width)));
   const bytes=b=>4*b.count*b.width;
   const staticBytes=fixed.reduce((s,b)=>s+bytes(b),0);
-  const allocated=buffers.reduce((s,b)=>s+bytes(b)*(b.immutable?1:2),0);
+  const feedback=c.meta.compute.jobs.filter(j=>j.reads.includes(j.target)).map(j=>j.target);
+  const allocated=buffers.reduce((s,b)=>s+bytes(b)*(feedback.includes(b.name)?2:1),0);
   const dir=mkdtempSync(join(tmpdir(),'wl-sampling-'));
   const browser=await launch({width:320,height:320,developer:false});
   try{
@@ -106,7 +107,7 @@ for(const id of ['04.02','04.03','04.04'])test(id+' pure WL phases, immutable GP
           wl.world.restore(first);
           return [g.stats.uploaded-n,await (${inspect})('${id}',0)];
         })()`);
-        assert.ok(restored[0]<=((allocated-staticBytes)/2));
+        assert.equal(restored[0],buffers.filter(b=>!b.immutable).reduce((n,b)=>n+bytes(b),0));
         assert.ok(restored[1]<1e-5);
         assert.deepEqual(await gpuHashes(),expected);
       }

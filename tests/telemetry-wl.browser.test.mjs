@@ -39,7 +39,7 @@ test('10.01 observe times completed tick and frame dispatches without changing k
       else assert.deepEqual(values,[-1,-1]);
       assert.equal(s.compute.timingBytes,measured?80:0);
       assert.equal(s.bytes.timing,s.compute.timingBytes);
-      assert.equal(s.compute.bytes,32768*4*2*2);
+      assert.equal(s.compute.bytes,32768*4*3);
       assert.equal(s.compute.downloaded,0);
       assert.deepEqual(await p.ev('wl.world.compute.read("pixels",32766,2).then(a=>Array.from(a))'),[65540,65542]);
       const after=await p.ev(`(async()=>{

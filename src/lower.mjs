@@ -30,6 +30,13 @@ export function lower(prog, { bake = false, inspectParts = false, staticCount = 
   out.layout.uniforms = { addr: uniBase, words: 4 * Math.max(1, prog.uniforms.length) };
   const stateBase = alloc(0, 16), TICKS = alloc(1, 4), RESTART = alloc(1, 4), HEAD = alloc(1, 4), TAIL = alloc(1, 4), KEYS = alloc(nk, 4), QUEUE = alloc(EVQ * evWords, 4);
   for (const s of states) if (!isRt(s)) { s.addr = alloc(s.ty.words, 4); out.layout['state:' + s.mod.name + '.' + s.name] = { addr: s.addr, words: s.ty.words, type: s.ty.name }; }
+  // The validity bit and the exact last input words travel with rewind,
+  // restart and state hashing, but are not author-visible storage or ports.
+  const changes=new Map();
+  if(prog.onChange)for(const f of prog.fns)if(f.changeInputs){
+    const words=f.changeInputs.flatMap(s=>Array.from({length:s.ty.words},(_,i)=>s.addr+4*i));
+    changes.set(f,{words,base:alloc(words.length+1,4)});
+  }
   out.stateRange = [stateBase, top]; out.memBytes = top;
 
   // ---- function lowering
@@ -280,7 +287,25 @@ export function lower(prog, { bake = false, inspectParts = false, staticCount = 
     const ps = f.params.flatMap(p => scalars(p.ty));
     const g = func(`${f.mod.name}.${f.name}`, ps, scalars(f.ret), () => {
       let k = 0; for (const p of f.params) { const n = p.ty.words; if (p.v) p.v.ids = Array.from({ length: n }, (_, i) => k + i); k += n; }
-      f.track ? track(f) : block(f.body);
+      if(changes.has(f)){
+        const {words,base}=changes.get(f);
+        // Equality here is equality of representations, including signed
+        // zero and NaN payloads. A balanced tree bounds expression depth.
+        const old=i=>base+4*(i+1);
+        function same(lo,hi){
+          if(hi-lo===1)return eq(ld0(words[lo]),ld0(old(lo)));
+          const mid=(lo+hi)>>1;
+          return B('i32.and','i32',same(lo,mid),same(mid,hi));
+        }
+        const clean=B('i32.and','i32',ld0(base),same(0,words.length));
+        emit({o:'if',c:clean,th:[{o:'ret',es:[]}],el:[]});
+        // The wrapper commits on normal completion, even for early returns.
+        // A trapped body cannot publish a successful observation.
+        st0(base,0);
+        callFn({...f,name:f.name+'$update',changeInputs:null},[]);
+        words.forEach((off,i)=>emit({o:'st',t:'i32',a:I(0),off:old(i),e:ld0(off)}));
+        st0(base,1);
+      }else f.track ? track(f) : block(f.body);
     });
     g.src = f; done.set(f, g);
   }
@@ -303,6 +328,7 @@ export function lower(prog, { bake = false, inspectParts = false, staticCount = 
 
   const reset = internal('reset', [], () => { [TICKS, RESTART, HEAD, TAIL].forEach(a => st0(a, 0));
     if (prog.events.length) { const i = newLocal('i32'); emit({ o: 'for', v: i, lo: I(0), hi: I(EVQ * evWords), brk: label(), cont: label(), body: into(() => emit({ o: 'st', t: 'i32', a: tmp(imul(L(i), I(4))), off: QUEUE, e: I(0) })) }); } // so a restart restores the state byte for byte
+    for(const {words,base} of changes.values())for(let i=0;i<=words.length;i++)st0(base+4*i,0);
     for (const s of states) if (!isRt(s)) initStorage(s); for (const h of on('start')) callFn(h.fn, []); });
   exp('init', [], () => { for (const s of states) if (isRt(s)) initStorage(s); for (const s of prog.consts) if (s.ty.k === 'array') initStorage(s); for (const u of prog.uniforms) store({ a: I(0), off: u.addr }, val(u.decl.e)); if (!bake) invoke(reset); });
   if (bake) {

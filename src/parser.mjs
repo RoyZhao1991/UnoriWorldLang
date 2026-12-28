@@ -2,7 +2,7 @@ import { spline } from './spline.mjs';
 import { lex } from './lexer.mjs';
 
 export const RESERVED = new Set(['use', 'pub', 'const', 'state', 'uniform', 'struct', 'fn', 'on', 'let', 'var', 'if', 'else', 'while', 'for', 'in', 'return', 'break', 'continue', 'true', 'false', 'draw', 'place', 'emit', 'with']);
-const DECLS = new Set(['storage','reside','checkpoint','observe','readback','compute','cinema','cloud','universe','texture', 'input', 'output', 'use', 'pub', 'const', 'state', 'uniform', 'struct', 'fn', 'event', 'on', 'mesh', 'patch', 'spline', 'part', 'material', 'sky', 'timeline', 'world', 'program', 'presentation', '@']);
+const DECLS = new Set(['optics','storage','reside','checkpoint','observe','readback','compute','cinema','cloud','universe','texture', 'input', 'output', 'use', 'pub', 'const', 'state', 'uniform', 'struct', 'fn', 'event', 'on', 'mesh', 'patch', 'spline', 'part', 'material', 'sky', 'timeline', 'world', 'program', 'presentation', '@']);
 const PREC = { '||': 1, '&&': 2, '==': 3, '!=': 3, '<': 4, '<=': 4, '>': 4, '>=': 4, '|': 5, '^': 6, '&': 7, '<<': 8, '>>': 8, '+': 9, '-': 9, '*': 10, '/': 10, '%': 10 };
 const join = (a, b) => [a[0], a[1], b[2]];
 class Bail extends Error {}
@@ -204,7 +204,7 @@ export function parse(text, file, diags, streams) {
     const attrs = {}; const s = peek().sp;
     while (eatOp('@')) { const n = ident('an attribute'); attrs[n.v] = eatOp('(') ? [next().v, op(')')][0] : true; nls(); }
     const pub = !!eatId('pub'), t = peek(), D = o => ({ pub, attrs, sp: join(s, toks[p - 1].sp), ...o });
-    if (t.k !== 'id' || !DECLS.has(t.v)) fail(`expected a declaration, found ${show(t)}`, t, 'top level allows use, const, state, uniform, struct, fn, event, on, mesh, patch, spline, part, material, sky, timeline, world, program and presentation');
+    if (t.k !== 'id' || !DECLS.has(t.v)) fail(`expected a declaration, found ${show(t)}`, t, 'top level allows use, const, state, uniform, struct, fn, event, on, mesh, patch, spline, part, material, optics, sky, timeline, world, program and presentation');
     next();
     switch (t.v) {
       case 'use': {
@@ -212,6 +212,11 @@ export function parse(text, file, diags, streams) {
         let options;
         if (eatId('with')) { op('{'); [options] = fields(); }
         return D({ k: 'use', name: n.v, path: f.v, nsp: n.sp, psp: f.sp, options });
+      }
+      case 'optics': {
+        const n=ident('a model name'),kind=ident('an optical model');
+        op('{');const [parameters]=fields();
+        return D({k:'optics',name:n.v,nsp:n.sp,model:kind.v,msp:kind.sp,parameters});
       }
       case 'texture': {
         const n=ident('a texture name'), d=D({k:'texture', name:n.v,nsp:n.sp});

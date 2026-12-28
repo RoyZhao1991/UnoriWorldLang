@@ -92,6 +92,20 @@ export function checkPresentation(d,m,readFile,diags,ports){
           if(n.kind==='chart')obj.writable.push('type');
           if(n.kind==='label'||n.kind==='text'&&!n.rich&&!n.path&&!n.flow&&!n.motion&&!n.vertical)obj.writable.push('text');
           if(n.kind==='image')n.src=picture(n.src,key);
+          if(Array.isArray(n.rich))for(const [index,run] of n.rich.entries()){
+            const digits=run?.reserveDigits;
+            if(digits===undefined)continue;
+            if(n.kind!=='text'||n.path||!Number.isInteger(digits)||digits<1||digits>32)
+              error(key+'.rich.'+index+'.reserveDigits','expected 1 to 32 digits in a paragraph run');
+          }
+          if(n.flow?.keepUnits!==undefined||n.flow?.units!==undefined){
+            if(n.kind!=='text'||n.path)error(key+'.flow','keepUnits needs a text paragraph without a path');
+            if(typeof n.flow.keepUnits!=='boolean')error(key+'.flow.keepUnits','expected bool');
+            const units=n.flow.units;
+            if(units!==undefined&&(!n.flow.keepUnits||!Array.isArray(units)||
+                units.some(u=>typeof u!=='string'||!u.trim()||u!==u.trim()||/[\r\n]/.test(u))))
+              error(key+'.flow.units','expected a list of unit names with keepUnits enabled');
+          }
           for(const a of n.flow?.avoid??[])if(a.bounds){
             const port=ports.find(p=>p.mode==='output'&&'outputs.'+p.name===a.bounds);
             if(port?.type!=='vec4'||a.id)error(key+'.flow.avoid','bounds needs a vec4 output and no id');

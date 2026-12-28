@@ -8,6 +8,7 @@ import {solarNodes} from './solar-disk.mjs';
 import {Diags} from './diag.mjs';
 
 const modules = {
+  labels: ['labels','Constrain up to 16 labels along an axis · 标注避让 标签布局 空间约束','pure / view','examples/light-lab/main.wl'],
   bounds: ['bounds','Cull ray segments outside an enclosing ball · 运动包围球 线段求交 粗筛','pure / sky / compute','examples/equation-orbit/main.wl'],
   sphere: ['sphere','Indexed latitude-longitude sphere with shared seam and poles · 球面 网格 球体','mesh','trials/telemetry/stdlib.wl'],
   window3: ['window3','Circular 3D sample window and nearest-point queries · 环形窗口 三维采样 最近点','tick / view','trials/telemetry/stdlib.wl'],
@@ -168,6 +169,30 @@ export function catalog(search='') {
     description:'Integrate direct single scattering on reflected paths inside closed media with boundary:true. Requires rayMediumDepth in 1..8. 镜中光线在封闭介质内的每段路径按指定步数取中点，计算日光和局部光的透射、遮挡与单次体积散射。薄片仅计算消光。省略时关闭，暂不模拟多次散射。',
     use:scatterUse,example:'acceptance/07/mirror-scatter.wl',
     fields:{rayScatterSteps:{type:'i32',default:'omitted',minimum:1,maximum:32,help:'Unitless integer literal from 1 to 32. Sample this many midpoints per interior interval. For individual lamps, concentrate them on the illuminated part of the interval. Medium.scattering and Medium.phase control the response to sunlight and local lights, including transmission and occlusion. Use rayOriginSolids when the mirror starts inside a solid and rayOverlap for intersecting solids. Omit for extinction only. Sheets retain extinction only. Multiple scattering is excluded.'}}
+  }];
+  if(['@on_change','on_change','增量计算'].includes(query))return [{
+    id:'@on_change',stage:'CPU',
+    description:'Run at first call and when a read-only input changes. Arguments and results use scalar or vector state. Writes must be exclusive. 作者指定调用时机，编译器推断只读依赖。',
+    use:'input x:i32=0 output y:i32=0 @on_change fn refresh(){y=x+1} on tick(_dt){refresh()}',
+    example:'examples/light-lab/main.wl'
+  }];
+  if(['flow.keepunits','keepunits','reservedigits','数字排版'].includes(query))return [{
+    id:'flow.keepUnits',stage:'presentation',
+    description:'Keep measurements and punctuation together across styled spans. Reserve 1 to 32 digit widths for a numeric run. 动态数值保留字宽，单位和标点跟随原文。',
+    use:'{id:"readout",kind:"text",flow:{keepUnits:true},rich:[{text:"{values.angle}",reserveDigits:2},{text:"°"}]}',
+    example:'examples/light-lab/main.wl'
+  }];
+  if(['optics slab','slab','平行平板','光学建模'].includes(query))return [{
+    id:'optics slab',stage:'model',
+    description:'A parallel dielectric slab in air. The compiler derives the direction change, two aperture checks, projection and first-pass unpolarized power. Describe planes, index and aperture, then query the receiver. See wl inspect for generated functions and assumptions.',
+    use:'optics pane slab {front:0.0,back:20.0,receiver:40.0,ior:1.5,center:vec2(0.0),half:vec2(60.0,20.0)}',
+    example:'examples/light-lab/main.wl'
+  }];
+  if(['with_solar','solar response','日光响应','太阳响应'].includes(query))return [{
+    id:'with_solar',stage:'surface',
+    description:'Return a lit Surface with a resolved response to a unit sun. Supply the integrated outgoing linear RGB including visibility and BSDF. The renderer applies sun.color once. An unset response uses standard solar transport. 原材质保留本地灯、间接光和自发光。显式零表示完全遮光。请在适用域外返回原材质。',
+    exports:[{signature:'with_solar(s:Surface, unitResponse:vec3) -> Surface'}],
+    use:'with_solar(card,card.albedo*cosine*transmission)',example:'examples/solar-response/main.wl'
   }];
   if(['solardifferentials','solarhelpercalls','solarfallbacks','normal gradient','normal derivative','法线求导','解析求导','焦散求导'].includes(query))return [{
     id:'rayPlan.features.solarDifferentials',stage:'compiler',

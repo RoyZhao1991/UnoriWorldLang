@@ -48,7 +48,12 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
   const labels = [], runs = new Map();
   const structs = new Map(), fns = new Map(), consts = new Map(), out = [], uses = new Map(); let now = null;
   const bad = (sp, msg, help) => { diags.error('E0242', sp, msg, help); return '0'; };
-  const ty = t => { if (TY[t.name] && t.k !== 'struct') return TY[t.name]; if (t.k === 'array') return `array<${ty(t.el)}, ${t.n}>`; const n = `S_${t.mod===prog.core?'core':t.mod.id}_${t.name}`; if (!structs.has(n)) { structs.set(n, null); structs.set(n, `struct ${n} { ${t.fields.map(f => `${f.name}_: ${ty(f.ty)}`).join(', ')} }`); } return n; };
+  // A resolved response travels with this value through branches and helper
+  // calls. Omit it from the GPU ABI entirely when no closure can define one.
+  const resolved=prog.resolvedSolar&&!kernel;
+  const structFields=t=>[...t.fields.map(f=>`${f.name}_: ${ty(f.ty)}`),
+    ...(resolved&&t===surface?['solarResponse: vec4f']:[])];
+  const ty = t => { if (TY[t.name] && t.k !== 'struct') return TY[t.name]; if (t.k === 'array') return `array<${ty(t.el)}, ${t.n}>`; const n = `S_${t.mod===prog.core?'core':t.mod.id}_${t.name}`; if (!structs.has(n)) { structs.set(n, null); structs.set(n, `struct ${n} { ${structFields(t).join(', ')} }`); } return n; };
   const ids = new Map(prog.fns.map((f,i)=>[f,i]));
   const dependencies = () => ({ slots:new Set(), calls:new Set(), textures:new Set() });
   const fname = f => { const n = `f_${ids.get(f)}_${f.name}`; now?.calls.add(f); if (!fns.has(f)) { const outer = now; now = dependencies(); uses.set(f, now); fns.set(f, null); fns.set(f, fnText(f, n)); now = outer; } return n; };
@@ -107,7 +112,7 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
           if(e.fields.some(f=>f.name==='scene_reflection' && f.value.v!==0))now.reflect=true;
           if(e.fields.some(f=>gradients.has(f.name) && f.value.v!==0))now.bump=true;
         }
-        return `${ty(e.ty)}(${e.vals.map(ex).join(', ')})`;
+        return `${ty(e.ty)}(${e.vals.map(ex).join(', ')}${resolved&&e.ty===surface?', vec4f(0.)':''})`;
       case 'call': {
         if(e.field){
           const {grid,w}=e.field;
@@ -156,6 +161,14 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
           }
           return `${name}(${A.join(', ')})`;
         } if (c.k === 'conv' || c.k === 'ctor') return `${ty(e.ty)}(${A.join(', ')})`;
+        if(c.name==='with_solar'){
+          structs.set('wl_with_solar',`fn wl_with_solar(s:S_core_Surface, unitLight:vec3f)->S_core_Surface{
+  var result=s;
+  result.solarResponse=vec4f(max(vec3f(0.),unitLight),1.);
+  return result;
+}`);
+          return `wl_with_solar(${A.join(', ')})`;
+        }
         if(c.name==='tangent_normal'){
           mapped=true;
           now.tangentNormal=true;
@@ -335,6 +348,7 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
     const values={albedo:'base.rgb',normal:'n',ao:'base.a',rough:'micro.b',metal:'micro.a'};
     if(split)Object.assign(values,{ao:'mask.r',rough:'mask.g',metal:'mask.b',opacity:'base.a'});
     const args=surface.fields.map(f=>values[f.name]??ex(f.def));
+    if(resolved)args.push('vec4f(0.)');
     const helper=sample=>`fn sample_set_${split?3:2}(f:S_core_Fragment, uv:vec2f, strength:f32,
         colorMap:texture_2d<f32>, colorSmp:sampler, dataMap:texture_2d<f32>, dataSmp:sampler${split?', maskMap:texture_2d<f32>, maskSmp:sampler':''}) -> S_core_Surface {
       let base=${sample()}colorMap,colorSmp,uv);
@@ -456,8 +470,17 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
   }
   if(prog.kernels?.length){
     const pool={tables:new Map(),remaining:(prog.universe?.budgetMB??512)*1048576-(prog.computeBytes??0)};
+    // Inverse and rank require separate source and destination. Ordinary
+    // kernels may feed back through a helper or a different rate. Charge
+    // the extra slot before allocating any shared inverse tables.
     module.jobs=prog.kernels.map(k=>k.rank?rankJob(k):
-      k.inverse?inverseJob(k,pool,bad):emitWgsl(prog,diags,light,k,{groupRecords}));
+      k.inverse?null:emitWgsl(prog,diags,light,k,{groupRecords}));
+    const feedback=new Set(module.jobs.filter(j=>j?.reads.includes(j.target)).map(j=>j.target));
+    for(const b of prog.storage)if(feedback.has(b.name))
+      pool.remaining-=b.width*(b.capacity??b.count)*4;
+    if(pool.remaining<0)diags.error('E0260',[prog.main.file,0,1],'GPU plan exceeds the storage or kernel budget');
+    for(const [i,k] of prog.kernels.entries())if(k.inverse)
+      module.jobs[i]=inverseJob(k,pool,bad);
     if(pool.tables.size)module.inverseTables=Array.from(pool.tables.values());
     // Only index, step and dt are passed to the entry point. The merge
     // rank primitive uses its own parameter buffer instead of the clock.

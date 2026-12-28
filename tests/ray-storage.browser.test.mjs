@@ -10,6 +10,14 @@ const file=new URL('../acceptance/07/mirror-storage.wl',import.meta.url);
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 const full=[0,0,320,180],channels=320*180*3;
 const tableBytes=16+257*16+129*4+193*16;
+// The original tables overwrite all elements. This variant can hold
+// their previous values even as the three input controls change.
+const hold={source:readFileSync(file,'utf8')
+  .replace('on key "Digit1"', 'on key "KeyH" down {controls.w=1.0-controls.w}\non key "Digit1"')
+  .replace('tick -> dye {','tick -> dye {if knobs[0].w>0.5{return dye[i]}\n')
+  .replace('tick -> veil {','tick -> veil {if knobs[0].w>0.5{return veil[i]}\n')
+  .replace('frame -> panel {','frame -> panel {if knobs[0].w>0.5{return panel[i]}')};
+const doubleBytes=tableBytes+(tableBytes-16); // knobs always has a single input allocation
 const press=async (p,code)=>{await p.key(code,true);await p.key(code,false);};
 const readStats=p=>p.ev(`(()=>{
   const {rayBuilds,rayTriangles,rayStorageBindings,rayStorageSwitches}=wl.world.cinema.stats;
@@ -48,11 +56,11 @@ function spectrum(mask){
   };
 }
 
-async function inspect(t,p,mask,label,release=false){
+async function inspect(t,p,mask,label,release=false,feedback=false){
   const image=await linearFrame(p,full,release?png(await p.shot()).rgba:undefined);
   const stats=await readStats(p);
   assert.equal(stats.rayTriangles,18);
-  assert.equal(stats.bytes,2*tableBytes);
+  assert.equal(stats.bytes,feedback?doubleBytes:tableBytes);
   const hashes={hdr:digest(new Float32Array(image.hdr)),rgba:digest(image.rgba)};
   checkLinear(t,image,spectrum(mask),{label,mask,release,...stats,...hashes},channels);
   return {hashes,stats};
@@ -79,9 +87,9 @@ function watchStorage(){
   return true;
 }
 
-test('07.03 tick and frame storage feed glass, blend and emission with only control-word uploads',async t=>{
+for(const feedback of [false,true])test('07.03 tick and frame storage feed glass, blend and emission with only control-word uploads '+(feedback?'with hold':'without feedback'),async t=>{
   const run=await harness(t);
-  await run(file,async p=>{
+  await run(feedback?hold:file,async p=>{
     const first=await readStats(p);
     assert.deepEqual([first.dispatches,first.bindings,first.switches,first.uploaded],[3,1,1,16]);
     await p.ev('('+watchStorage+')()');
@@ -92,12 +100,13 @@ test('07.03 tick and frame storage feed glass, blend and emission with only cont
     for(const [key,n,mask] of [[null,0,0],['Digit1',1,1],['Digit2',2,3],['Digit3',3,7],['KeyR',5,0]]){
       if(key)await press(p,key);
       await p.ev('wl.step('+n+')');
-      const {hashes,stats}=await inspect(t,p,mask,key??'boot');
+      const {hashes,stats}=await inspect(t,p,mask,key??'boot',false,feedback);
       dispatches+=2*n+1;
       const current=await active();
-      assert.deepEqual(current.map((b,i)=>Number(b!==prior[i])),[n%2,n%2,1]);
+      assert.deepEqual(current.map((b,i)=>Number(b!==prior[i])),feedback?[n%2,n%2,1]:[0,0,0]);
       assert.equal(stats.dispatches,dispatches);
-      assert.equal(stats.switches,++switches);
+      switches+=Number(feedback);
+      assert.equal(stats.switches,switches);
       assert.equal(stats.rayBuilds,first.rayBuilds);
       assert.equal(stats.downloaded,0);
       pairs.add(current.join('/'));prior=current;
@@ -106,36 +115,46 @@ test('07.03 tick and frame storage feed glass, blend and emission with only cont
       else if(key==='KeyR')assert.deepEqual(hashes,initial);
       else assert.notEqual(hashes.hdr,initial.hdr);
     }
-    assert.equal(pairs.size,4);
+    assert.equal(pairs.size,feedback?4:1);
     await p.ev('wl.world.pause()');
-    const paused=await inspect(t,p,0,'paused');
+    const paused=await inspect(t,p,0,'paused',false,feedback);
     assert.deepEqual(paused.hashes,initial);
-    assert.deepEqual([paused.stats.dispatches,paused.stats.bindings,paused.stats.switches],[dispatches,4,switches]);
+    assert.deepEqual([paused.stats.dispatches,paused.stats.bindings,paused.stats.switches],[dispatches,pairs.size,switches]);
     const transfers=await p.ev('stopWatch()');
     t.diagnostic(JSON.stringify({transfers,pairs:[...pairs]}));
     assert.deepEqual(transfers,[['write','knobs',0,4],['write','knobs',4,4],['write','knobs',8,4],['write','knobs',0,12]]);
     assert.equal(paused.stats.uploaded,40);
+    if(feedback){
+      await p.ev('wl.world.resume()');
+      for(const key of ['KeyH','Digit1','Digit2','Digit3'])await press(p,key);
+      await p.ev('wl.step(1)');
+      const frozen=await inspect(t,p,0,'held',false,true);
+      assert.deepEqual(frozen.hashes,initial);
+      await press(p,'KeyH');await p.ev('wl.step(1)');
+      const resumed=await inspect(t,p,7,'resumed',false,true);
+      assert.notEqual(resumed.hashes.hdr,initial.hdr);
+    }
     assert.deepEqual(await p.ev('[wl.lost,wl.trap,wl.renderer.errors]'),[0,null,[]]);
   });
 });
 
-test('07.03 explicit snapshot, opposite-slot replay and new-device initialization preserve reflected GPU tables',async t=>{
+for(const feedback of [false,true])test('07.03 explicit snapshot, replay and new-device initialization preserve reflected GPU tables '+(feedback?'across slots':'in place'),async t=>{
   const run=await harness(t);
-  await run(file,async p=>{
+  await run(feedback?hold:file,async p=>{
     for(const key of ['Digit1','Digit2','Digit3'])await press(p,key);
     await p.ev('wl.step(3)');
-    const original=await inspect(t,p,7,'before snapshot');
+    const original=await inspect(t,p,7,'before snapshot',false,feedback);
     assert.equal(original.stats.downloaded,0);
     const sizes=await p.ev('wl.world.snapshot().then(s=>{window.saved=s;return s.compute.data.map(a=>a.byteLength)})');
     assert.deepEqual(sizes,[16,4112,516,3088]);
     const after=async()=>{
       await press(p,'Digit1');await p.ev('wl.step(1)');
-      return inspect(t,p,6,'advance');
+      return inspect(t,p,6,'advance',false,feedback);
     };
     const next=await after();
     assert.equal(next.stats.downloaded,tableBytes);
     await p.ev('wl.world.restore(saved);wl.world.pause()');
-    const restored=await inspect(t,p,7,'restored while paused');
+    const restored=await inspect(t,p,7,'restored while paused',false,feedback);
     assert.deepEqual(restored.hashes,original.hashes);
     assert.equal(restored.stats.uploaded,next.stats.uploaded+tableBytes);
     assert.equal(restored.stats.dispatches,next.stats.dispatches);
@@ -147,7 +166,7 @@ test('07.03 explicit snapshot, opposite-slot replay and new-device initializatio
     assert.ok(await p.until('wl.recovered===1',15000));
     // No saved GPU buffer survives device loss. Rebuild from the current
     // Wasm controls via the WL start kernels, before the next simulation tick.
-    const fresh=await inspect(t,p,6,'rebuilt');
+    const fresh=await inspect(t,p,6,'rebuilt',false,feedback);
     assert.deepEqual(fresh.hashes,next.hashes);
     assert.deepEqual([fresh.stats.dispatches,fresh.stats.uploaded,fresh.stats.downloaded,fresh.stats.bindings],[3,16,0,1]);
     assert.deepEqual(await p.ev('[wl.lost,wl.recovered,wl.trap,wl.renderer.errors]'),[1,1,null,[]]);
@@ -165,7 +184,7 @@ test('07.03 portable release shades all three reflected GPU tables and accepts k
       await p.ev('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))))');
       const shot=await inspect(t,p,mask,key,true);
       assert.equal(shot.stats.downloaded,0);
-      assert.ok(shot.stats.bindings<=4);
+      assert.deepEqual([shot.stats.bindings,shot.stats.switches],[1,1]);
       if(!mask)assert.deepEqual(shot.hashes,initial.hashes);
     }
   },true);
@@ -220,6 +239,9 @@ test('07.03 six direct storage readers share texture, environment and grid bindi
   await run({source:clocks},async p=>{
     const first=await readStats(p);
     assert.equal(first.dispatches,5);
+    // ticks and frames need their old values. All four derived tables
+    // feed later stages without reading their own output.
+    assert.equal(first.bytes,65*(8+8+8+4+16+4));
     let ticks=0,frames=1;
     const states=new Set(['01']);
     for(const steps of [0,1,2,3,0,5,2,1]){
@@ -258,12 +280,12 @@ storage primary:[f32;1]
 storage pigments:[vec4;2] from palette
 storage cursor:[i32;1]
 compute scroll(i) tick -> cursor {return 1-cursor[i]}
-compute rotate(i) frame -> primary {return 0.0}
+compute rotate(i) frame -> primary {return 1.0-primary[i]}
 fn color(f:Fragment)->vec3{
   return pigments[cursor[0]].xyz+vec3(0.25*(f.world.z-5.0),0.15*(f.uv.y-0.5),0.18*f.view.z)
 }
 material Front {`)
-    .replace('rough:0.05,albedo:vec3(1.0)','rough:0.05,glow:vec3(primary[0]),albedo:vec3(1.0)')
+    .replace('rough:0.05,albedo:vec3(1.0)','rough:0.05,glow:vec3(max(0.0,primary[0]-1.0)),albedo:vec3(1.0)')
     .replace('vec3(1.6,1.0,1.0))','vec3(1.6,1.0,1.0)) radiance vec3(0.0)')
     .replace('vec3(0.27,0.06,0.025)','color(f)');
   const rect=[145,78,175,102],direct=[];
@@ -273,11 +295,17 @@ material Front {`)
       assert.deepEqual(await p.ev('[wl.prog.meta.rayDeferred,wl.prog.meta.rayCells]'),[true,[1,2]]);
       await p.ev('wl.io.write({animate:false,hide:true,fold:true})');
       let index=0,switched=1,k=0;
+      const primary=()=>p.ev('wl.world.compute.buffer("primary").label');
+      let prior=await primary();
       for(const steps of [1,0,2,3,0]){
         await p.ev('wl.step('+steps+')');
         index^=steps%2;switched+=steps%2;
         const frame=await linearFrame(p,rect);
+        const current=await primary();
+        assert.notEqual(current,prior);
+        prior=current;
         const stats=await readStats(p);
+        assert.equal(stats.bytes,48);
         assert.deepEqual([stats.rayTriangles,stats.bindings,stats.switches,stats.uploaded,stats.downloaded],[6,2,switched,32,0]);
         const base=index?[.51,.22,.18]:[.25,.32,.42];
         checkLinear(t,frame,(x,y)=>{

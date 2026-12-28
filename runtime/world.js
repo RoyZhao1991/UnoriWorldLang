@@ -164,7 +164,7 @@ export async function mountWorld(prog,R,canvas,bridge,adaptive) {
   }
   function before(){
     const start=performance.now();
-    compute?.upload();if(!paused)compute?.frame(step);
+    compute?.upload();if(!paused/*viewinputs:start*/||m.compute?.viewInputs/*viewinputs:end*/)compute?.frame(step);
     sync();computeCPU+=performance.now()-start;
   }
   function after(){

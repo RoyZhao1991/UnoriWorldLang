@@ -27,7 +27,16 @@ const outputs={
   }`,
 };
 
-export function surfaceModules(view,{spots=false,variableSun=false}={}){
+// Unit-source outgoing radiance includes the BRDF, visibility and all
+// solar paths. A valid zero is full extinction. Unset means ordinary light.
+export function solarScope(enabled){
+  return enabled?{
+    solarBegin:'  if(s.solarResponse.w>0.){c+=s.solarResponse.xyz*F[9].xyz;}else{\n',
+    solarEnd:'  }\n'
+  }:{solarBegin:'',solarEnd:''};
+}
+
+export function surfaceModules(view,{spots=false,variableSun=false,resolvedSolar=false}={}){
   if(view!=='raster'&&view!=='ray')throw TypeError('Unknown surface stage '+view);
   const ray=view==='ray';
   const X=ray?'rayWorldX':'dpdx(p)',Y=ray?'rayWorldY':'dpdy(p)';
@@ -271,6 +280,7 @@ ${ray?'  ':''}`;
 
   const modules={lamps,environment,distribution,response,tangent,heightGradient,setup,indirect};
   if(!ray){
+    Object.assign(modules,solarScope(resolvedSolar));
     modules.particleLight=`    light+=lamp.c.xyz${spots?'*cone_gain(firstTrailingBit(mask),delta*inverseSqrt(max(d2,1e-7)))':''}*(0.125*phase_gain(k,mu)*falloff*falloff/(d2+0.35));
 `;
     modules.surfaceLight=`    c += brdf(n, v, d * inv, viewCos, cosine * inv, lambert, f0, min(1.0,rough+spread), coatWeight, finish, spread, wrap, fuzz, layers) * lamps.items[i].c.xyz ${spots?'* cone_gain(i,d*inv) ':''}* (w * w * 3.14159265 / (d2 + 0.35));

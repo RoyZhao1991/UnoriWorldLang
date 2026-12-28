@@ -1,0 +1,77 @@
+{
+  "encoding": "o200k_base",
+  "trace": "43a9371e8fb9482f59a511c18ee8f37c20d956569474391ab2d208730a6060d7",
+  "observations": 366,
+  "rows": [
+    {
+      "path": "examples/light-lab/main.wl",
+      "lines": 172,
+      "bytes": 7185,
+      "tokens": 2741,
+      "sha256": "dd53fd2fb69eb71639136398f14d9304979b24924a21b608650459fa0acce2d4"
+    },
+    {
+      "path": "manualGuard",
+      "lines": 175,
+      "bytes": 7246,
+      "tokens": 2761,
+      "sha256": "7a1937abf9a80875854a8cc2c793b4aaf058c8657a2994a8f636f13e83369e3e"
+    },
+    {
+      "path": "slab",
+      "lines": 4,
+      "bytes": 106,
+      "tokens": 54,
+      "sha256": "802e44e2f0f4d5872566e9567aa36d1df0ab1745db2ba8d372e32a86c9e7c6b4"
+    },
+    {
+      "path": "examples/optical-model/main.wl",
+      "lines": 59,
+      "bytes": 1766,
+      "tokens": 738,
+      "sha256": "7baf9586a59906d9c70ae2e0873cf103fea458bb9929e5ffb3447590219a85ab"
+    },
+    {
+      "path": "examples/solar-response/main.wl",
+      "lines": 33,
+      "bytes": 1162,
+      "tokens": 439,
+      "sha256": "9f8beaa45189492607ec7e7ad013896137035c48869f2416e18f3c79092c0621"
+    },
+    {
+      "path": "tests/triptych-frame/solved/main.wl",
+      "lines": 143,
+      "bytes": 5381,
+      "tokens": 1997,
+      "sha256": "4bc658b57ddd3d06f9b8c44729972731a67effa10fdf2847827f9f7e85b083d8"
+    },
+    {
+      "path": "tests/equation/cobalt.wl",
+      "lines": 27,
+      "bytes": 912,
+      "tokens": 414,
+      "sha256": "d73eeec4a9bd05289dfe7fe4610f7de7f76d226102544f1722c81f700456ef80"
+    },
+    {
+      "path": "tests/equation/law.wl",
+      "lines": 32,
+      "bytes": 1159,
+      "tokens": 488,
+      "sha256": "867f63ca7a90404891eae9e31b13293d90f144b2ca2b4aa084ab4aaab711e5f3"
+    },
+    {
+      "path": "acceptance/07/functions/shared/wave.wl",
+      "lines": 6,
+      "bytes": 363,
+      "tokens": 184,
+      "sha256": "74ddd9761e52f49d5baa76e5c12c8dfa2ad319c06908b9127d27a18ec4faca1a"
+    },
+    {
+      "path": "examples/equation-orbit/main.wl",
+      "lines": 134,
+      "bytes": 4373,
+      "tokens": 1870,
+      "sha256": "bc003f10f972863db871fcbe82d678d403a5dddfc52463d562bbd242a2f938c6"
+    }
+  ]
+}

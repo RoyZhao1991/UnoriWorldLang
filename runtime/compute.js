@@ -9,12 +9,17 @@ export async function createCompute(device,plan,cpu,observe=false,clockFree) {
   const buffer=(label,size,usage=U.STORAGE|U.COPY_SRC|U.COPY_DST)=>device.createBuffer({label,size,usage});
   const get=name=>{const b=buffers.get(name);if(!b)throw Error('Unknown storage '+name);return b;};
   const schema=JSON.stringify(plan);
+  // A dispatch may see its own old destination only when the checked
+  // read set contains it. Compute dispatches, draws, copies and external
+  // writes are ordered on one queue. Allocate a second buffer only for
+  // this alias, considering every rate, including manual jobs.
+  const feedback=new Set((plan.jobs??[]).filter(j=>j.reads.includes(j.target)).map(j=>j.target));
   for(const b of plan.buffers){
     const bytes=(b.capacity??b.count)*b.width*4;
     if(bytes>device.limits.maxStorageBufferBindingSize)throw RangeError('Device limit for '+b.name);
     const pair=[buffer(b.name,bytes)];
-    if(!b.immutable)pair.push(buffer(b.name+' back',bytes));
-    else{
+    if(feedback.has(b.name))pair.push(buffer(b.name+' back',bytes));
+    if(b.immutable){
       q.writeBuffer(pair[0],0,cpu,b.addr/4,b.count*b.width);
       stats.uploaded+=bytes;
     }
@@ -34,7 +39,7 @@ export async function createCompute(device,plan,cpu,observe=false,clockFree) {
     const first=j.rank||usesClock?0:1;
     const layout=device.createBindGroupLayout({entries:['uniform','storage',...j.reads.map(()=>'read-only-storage')].map((type,binding)=>({binding,visibility:GPUShaderStage.COMPUTE,buffer:{type,hasDynamicOffset:!!j.rank&&binding===0}})).slice(first)});
     const pipe=await device.createComputePipelineAsync({label:j.name,layout:device.createPipelineLayout({bindGroupLayouts:[layout]}),compute:{module,entryPoint:'run'}});
-    const job={...j,pipe,usesClock,first,bindings:new Map(),dst:get(j.target),inputs:j.reads.map(get)};
+    const job={...j,pipe,usesClock,first,bindings:new Map(),dst:get(j.target),flip:Number(feedback.has(j.target)),inputs:j.reads.map(get)};
     if(j.rank){
       const stride=device.limits.minUniformBufferOffsetAlignment;
       const params=buffer('merge spans',stride*j.rank.stages.length,U.UNIFORM|U.COPY_DST);
@@ -126,7 +131,7 @@ export async function createCompute(device,plan,cpu,observe=false,clockFree) {
       const to=j.dst,inputs=j.inputs;
       const key=inputs.reduce((a,b)=>a*2+b.slot,to.slot);
       if(!j.bindings.has(key)){
-        const list=[j.params??stamp,to.pair[1-to.slot],...inputs.map(b=>b.pair[b.slot])];
+        const list=[j.params??stamp,to.pair[to.slot^j.flip],...inputs.map(b=>b.pair[b.slot])];
         j.bindings.set(key,device.createBindGroup({layout:j.pipe.getBindGroupLayout(0),
           entries:list.map((buffer,binding)=>({binding,resource:j.rank&&binding===0?{buffer,size:8}:{buffer}})).slice(j.first)}));
       }
@@ -142,7 +147,7 @@ export async function createCompute(device,plan,cpu,observe=false,clockFree) {
       }else{
         pass.setBindGroup(0,binding);pass.dispatchWorkgroups(/*sharedrecords:start*/j.groups??/*sharedrecords:end*/Math.ceil(to.count/64));stats.dispatches++;
       }
-      to.slot^=1;/*cellmotion:start*/to.revision=(to.revision??0)+1;/*cellmotion:end*/
+      to.slot^=j.flip;/*cellmotion:start*/to.revision=(to.revision??0)+1;/*cellmotion:end*/
     }
     pass.end();
     if(slot)timing.copy(enc,slot);

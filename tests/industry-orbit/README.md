@@ -1,5 +1,30 @@
 # 弦环整帧对照 · Three.js r180
 
+## 当前版本的三方整帧复核
+
+当前版本在同一台机器分别配对 Babylon.js 8.30.0 与 Three.js r180。每次比较都先验证 112 帧，另开无探针网页计时。两个配对使用相同的 WorldLang 计时页面和提交序列。复核同一配对的质量档、四轮交替计时、末状态，以及两组的 WorldLang 完整状态与 HDR、显示摘要。
+
+```sh
+node tests/industry-orbit/current.mjs
+```
+
+若需重新采集，准备硬件 WebGPU、Chrome、@babylonjs/core@8.30.0 和 three@0.180.0。下面的命令使用一个新建的空目录，不改动已有记录。将 WL_PEER_MODULES 指向这两个依赖所在的 node_modules 目录。
+
+```sh
+set -e
+d=$(mktemp -d)
+export WL_PEER_MODULES="$PWD/node_modules"
+node tests/equation-orbit/run.mjs cadence verify "$d/babylon" 1920 3840
+node tests/industry-orbit/run.mjs --verify "$d/three" 1920 3840
+node tests/equation-orbit/run.mjs cadence measure "$d/babylon" 1920 3840
+node tests/industry-orbit/run.mjs --measure "$d/three" 1920 3840
+node tests/industry-orbit/run.mjs --repeat "$d/three" 3840 1920
+node tests/equation-orbit/run.mjs repeat measure "$d/babylon" 3840 1920
+node tests/industry-orbit/current.mjs "$d"
+```
+
+## 原始 Three.js 归档
+
 在源码根目录运行。默认离线复核三档 112 帧的验证记录，以及 1080p、4K 两档各四轮计时。使用 Node.js 22，不启动浏览器，无需安装 Three.js。
 
 ```sh

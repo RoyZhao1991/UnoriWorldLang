@@ -1,3 +1,44 @@
+// Half-open UTF-16 offsets into the original bound text. Preserve copy,
+// selection, accessibility and the author's spacing without control bytes.
+export function paragraphBonds(text,units=[],atoms=[]){
+  const standard=('千瓦时 兆瓦时 毫秒 微秒 纳秒 秒钟 秒 分钟 小时 天 年 月 日 千米 厘米 毫米 公里 米 平方米 立方米 平方公里 吨 千克 公斤 克 毫克 升 毫升 摄氏度 度 亿元 万元 元 亿 万 倍 个 人 次 台 帧 像素 点 '+
+    'MB/s GB/s TB/s MiB/s GiB/s Mbps Gbps kbps fps FPS dpi px Hz kHz MHz GHz ns μs µs ms min h s km/h m/s km cm mm m² m³ m kg mg g L mL kWh kW MW W KiB MiB GiB TiB KB MB GB TB °C °F ℃ ℉ ° % ％ ‰').split(' ');
+  const suffix=[...units,...standard].sort((a,b)=>b.length-a.length);
+  const spans=[];
+  // An optional space may bind a unit, but never crosses a paragraph.
+  const number=/[+−±\-＋－]?[¥￥$€£]?[0-9０-９]+(?:[,，.．٫٬][0-9０-９]+)*(?:[eE][+\-−]?[0-9]+)?/gu;
+  for(const match of text.matchAll(number)){
+    const start=match.index,end=start+match[0].length;
+    let at=end;
+    while(/[ \u00a0\u202f\u2009]/u.test(text[at]??''))at++;
+    const unit=suffix.find(u=>text.startsWith(u,at)&&
+      !(/[a-zA-Z]$/.test(u)&&/[a-zA-Z]/.test(text[at+u.length]??'')));
+    if(unit||end-start>1)spans.push([start,unit?at+unit.length:end]);
+  }
+  // Include whole grapheme clusters when protecting boundary punctuation.
+  const open=/^[（［｛〈《「『【〔〖〘〚“‘]/u;
+  const close=/^[，。；：！？、．）］｝〉》」』】〕〗〙〛”’…]/u;
+  const parts=Intl.Segmenter?new Intl.Segmenter('und').segment(text):
+    Array.from(text.matchAll(/\P{M}\p{M}*|\p{M}+/gu),m=>({index:m.index,segment:m[0]}));
+  let prior;
+  for(const {segment,index} of parts){
+    if(!segment.trim()){prior=null;continue;}
+    if(prior&&(open.test(prior.segment)||close.test(segment)))spans.push([prior.index,index+segment.length]);
+    prior={segment,index};
+  }
+  // Expanding a bond to include a motion unit keeps its animation clock.
+  // Standalone atoms still use their original layout.
+  for(const [a,b] of atoms)spans.push([a,b,true]);
+  spans.sort((a,b)=>a[0]-b[0]);
+  const result=[];
+  for(const [a,b,atom] of spans){
+    const prev=result.at(-1);
+    if(prev&&prev[1]>a){prev[1]=Math.max(b,prev[1]);prev[2]&&=atom;}
+    else result.push([a,b,atom]);
+  }
+  return result.filter(r=>!r[2]).map(([a,b])=>[a,b]);
+}
+
 // Native shaping, line breaking and selection. The story clock is the only
 // animation driver. Diagnostics are explicit, not a per-frame layout scan.
 export function createTypography(root,spec={}) {
@@ -101,6 +142,49 @@ export function createTypography(root,spec={}) {
       run.units.push({el:part,index:i++,last:null});
     }
   }
+  function compose(host,runs,flow){
+    const text=runs.map(r=>r.value).join('');
+    const atoms=[],items=[];
+    let at=0;
+    for(const run of runs){
+      const append=(str,child)=>{
+        const start=at;
+        at+=str.length;
+        if(child||run.nowrap||run.motion?.target)atoms.push([start,at]);
+        items.push({run,start,end:at,child});
+      };
+      if(run.motion&&!run.motion.target&&!run.nowrap){
+        for(const child of run.children)append(child.textContent,child);
+      }else append(run.value);
+    }
+    const bonds=paragraphBonds(text,flow.units,atoms);
+    const fragment=doc.createDocumentFragment();
+    let group=null,index=0,previous,last;
+    for(const {run,start,end,child} of items){
+      let pos=start;
+      do{
+        while(index<bonds.length&&pos>=bonds[index][1]){index++;group=null;}
+        const bond=bonds[index],inside=bond&&pos>=bond[0];
+        if(inside&&!group){
+          group=node(fragment,'span');
+          group.dataset.bond=String(bond[0]);
+          Object.assign(group.style,{display:'inline-block',whiteSpace:'pre',overflowWrap:'normal',textIndent:'0'});
+        }
+        const parent=group??fragment;
+        if(previous!==run||last.parentNode!==parent){
+          const el=previous===run?run.el.cloneNode(false):run.el;
+          if(child)el.replaceChildren();
+          parent.append(el);
+          previous=run;last=el;
+        }
+        const stop=bond?Math.min(end,inside?bond[1]:bond[0]):end;
+        if(child)last.append(child);
+        else if(!run.motion)last.textContent=text.slice(pos,stop);
+        pos=stop;
+      }while(pos<end);
+    }
+    host.replaceChildren(fragment);
+  }
   function mount(x,n,bind,lookup=()=>null) {
     const flow=n.flow??{};
     const masks=[];
@@ -130,16 +214,21 @@ export function createTypography(root,spec={}) {
       }
     }
     style(block,{...n,size:null});
+    const host=!guide&&flow.keepUnits?node(block,'span'):null;
     const rich=Array.isArray(n.rich)?n.rich:[{text:n.text}];
     const runs=rich.map((value,i)=>{
       const r=typeof value==='string'?{text:value}:value;
-      const el=node(block,guide?'tspan':'span',!!guide);
+      const el=node(host??block,guide?'tspan':'span',!!guide);
       style(el,r);
+      if(r.reserveDigits)Object.assign(el.style,{
+        display:'inline-block',minInlineSize:r.reserveDigits+'ch',
+        whiteSpace:'nowrap',fontVariantNumeric:'tabular-nums',textAlign:'end',textIndent:'0'
+      });
       if(guide)el.setAttribute('fill','currentColor');
       el.dataset.run=String(r.id??i);
       const motion=r.motion??n.motion;
       if(motion?.target)Object.assign(el.style,{position:'relative',display:'inline-block',whiteSpace:'nowrap'});
-      return {el,text:r.text,format:r.format,motion,svg:!!guide,units:[],value:null};
+      return {el,text:r.text,format:r.format,nowrap:r.reserveDigits||(r.nowrap??n.nowrap),motion,svg:!!guide,units:[],value:null};
     });
     const item={x,n,block,runs,masks,lookup};
     entries.set(x,item);sizeChange.observe(x);
@@ -166,9 +255,11 @@ export function createTypography(root,spec={}) {
         run.value=val; run.source=source;
         if(run.motion?.target)run.el.dataset.numberCopy=val;
         unitNodes(run,val);
+        if(host&&run.motion)run.children=Array.from(run.el.childNodes);
         changed=true;
       }
       if(changed) {
+        if(host)compose(host,runs,flow);
         x.setAttribute('aria-label',runs.map(r=>r.value).join(''));
         dirty=true;
       }
@@ -306,7 +397,7 @@ export function createTypography(root,spec={}) {
     const out=[...issues.values()],seen=new Set();
     function add(code,x,reason,help,extra){
       const d=issue(code,x,reason,help,extra);
-      const key=JSON.stringify([code,d.object,d.other]);
+      const key=JSON.stringify([code,d.object,d.other,d.offset,d.run,d.points]);
       if(!seen.has(key)){out.push(d);seen.add(key);}
     }
     const under=(el,selector)=>el.closest(selector);
@@ -340,6 +431,17 @@ export function createTypography(root,spec={}) {
       const scroll=under(x,'.scroll');
       if (b.x<viewport.x-2||b.right>viewport.right+2||(!scroll&&(b.y<viewport.y-2||b.bottom>viewport.bottom+2)) || x.scrollWidth>x.clientWidth+2)
         add('OVERFLOW',x,'对象超出可见区域','缩短长词、允许换行或改变列数');
+      const item=entries.get(x);
+      if(item?.n.flow?.keepUnits){
+        const p=item.block;
+        for(const group of p.querySelectorAll('[data-bond]')){
+          const vertical=!!item.n.vertical;
+          const limit=vertical?p.clientHeight:p.clientWidth;
+          const extent=vertical?group.offsetHeight:group.offsetWidth;
+          if(limit&&extent>limit+1)add('UNBREAKABLE',group,'数值或标点组合超过可用行宽',
+            '扩展文字区域或缩短单位',{text:group.textContent,offset:+group.dataset.bond,extent,limit});
+        }
+      }
       if(!x.classList.contains('label'))leaves.push([x,b]);
       if(x.matches('h2,h3,.text')&&fs>=headSize&&!x.querySelector('[data-unit]'))
         add('HIERARCHY',x,'正文与主标题字号没有区分','调整标题与正文的字号和字重');
@@ -355,7 +457,8 @@ export function createTypography(root,spec={}) {
         const primary=style.fontFamily.split(',')[0].trim().replace(/["']/g,'');
         const face=spec.fonts?.find(f=>f.family===primary&&f.coverage);
         const missing=face?Array.from(new Set(Array.from(el.textContent).filter(c=>c.trim()&&!face.coverage.includes(c)))):[];
-        if(el.textContent.includes('\ufffd')||missing.length)add('MISSING_GLYPH',el,'包含替换字符或内嵌子集没有覆盖的字符','补齐字库子集或声明备用字体',{missing});
+        if(el.textContent.includes('\ufffd')&&!missing.includes('\ufffd'))missing.push('\ufffd');
+        if(missing.length)add('MISSING_GLYPH',el,'包含替换字符或内嵌子集没有覆盖的字符','补齐字库子集或声明备用字体',{missing,font:primary,run:el.dataset.run,points:missing.map(c=>'U+'+c.codePointAt(0).toString(16).toUpperCase().padStart(4,'0'))});
       }
       if(x.textContent.length>32 && x.textContent.length*fs*fs>1.18*b.width*b.height)
         add('DENSITY',x,'文字数量与可用区域不匹配','分段、分栏或扩展内容区域');

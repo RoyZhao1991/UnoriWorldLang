@@ -24,7 +24,7 @@ function reference(index,bias,gain){
   };
 }
 
-async function sample(t,p,index,bias,gain,label,release=false){
+async function sample(t,p,index,bias,gain,label,release=false,toneFeedback=false){
   const image=await linearFrame(p,rect,release?png(await p.shot()).rgba:undefined);
   const stats=await p.ev(`(()=>{
     const {rayBuilds,rayTriangles,rayVertexPasses,rayRefits,rayVertexStorageBindings}=wl.world.cinema.stats;
@@ -42,7 +42,9 @@ async function sample(t,p,index,bias,gain,label,release=false){
   },{label,index,bias,gain,...stats,...hashes},15500);
   assert.ok(interior>=580);
   assert.equal(stats.faces,4);
-  assert.equal(stats.bytes,96);
+  // 64-byte path, two cursor slots, one pace and one gain word.
+  // Tones alternate only for a recurrence.
+  assert.equal(stats.bytes,64+8+4+4+(toneFeedback?8:4));
   if(!release)assert.deepEqual(await p.ev('[wl.trap,wl.renderer.errors,wl.stats().views[0].instances]'),[null,[],1]);
   return {stats,hashes};
 }
@@ -176,12 +178,15 @@ test('07.03 release streams GPU vertex input with independently editable colour 
 // No storage is reachable from the fragment closure. Frame edits affect
 // just varying(), whose helper also samples a shared state grid.
 // Tick jobs write only the cursor consumed by displace().
-test('07.03 mixed grid and vertex-only storage invalidate only the stages that read them',async t=>{
+for(const feedback of [false,true])test('07.03 mixed grid and vertex-only storage invalidate only the stages that read them '+(feedback?'with tone feedback':'without tone feedback'),async t=>{
   const run=await harness(t);
+  const tone=feedback
+    ? 'return if step==0 || tones[i]>=0.046875 {0.0} else {tones[i]+0.015625}'
+    : 'return f32(step%4)/64.0';
   const source=scene
     .replace('storage tones:[f32;1] from bias',`state mark:[vec4;4]=[vec4(0.03125);4]
 storage tones:[f32;1]
-compute color(i,step) frame -> tones {return f32(step%4)/64.0}`)
+compute color(i,step) frame -> tones {${tone}}`)
     .replace('0.2*p.x+tones[0]','0.2*p.x+tones[0]+sample_field(mark,2,p.xy).x')
     .replace('f.attr.xyz*watts[0]','f.attr.xyz');
   await run({source},async p=>{
@@ -196,7 +201,7 @@ compute color(i,step) frame -> tones {return f32(step%4)/64.0}`)
       frame++;
       index=(index+steps)%8;
       const bias=.03125+(frame%4)/64;
-      const next=await sample(t,p,index,bias,1,'vertex only');
+      const next=await sample(t,p,index,bias,1,'vertex only',false,feedback);
       await observe();
       assert.equal(next.stats.bindings,slots.size);
       assert.equal(next.stats.passes,prior.rayVertexPasses+1);
@@ -204,6 +209,6 @@ compute color(i,step) frame -> tones {return f32(step%4)/64.0}`)
       assert.equal(next.stats.downloaded,0);
       prior=await p.ev('wl.world.cinema.stats');
     }
-    assert.equal(slots.size,4);
+    assert.equal(slots.size,feedback?4:2);
   });
 });

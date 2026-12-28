@@ -118,6 +118,27 @@ async function setup(t,observe=false){
   return {...q,g,values,active:v=>{p.i32[head.flag/4]=v},index:v=>{p.i32[pair.index/4]=v}};
 }
 
+test('only an actual read of the destination needs two slots, across all stages and helpers',async t=>{
+  const {g}=await setup(t);
+  const fixed=g.buffer('paired'),first=g.buffer('cells');
+  await g.tick(.25);
+  assert.equal(g.buffer('paired'),fixed);
+  assert.notEqual(g.buffer('cells'),first);
+  await g.tick(.25);
+  assert.equal(g.buffer('cells'),first);
+  assert.equal(g.buffer('paired'),fixed);
+  assert.equal(g.stats.bytes,3*5*4+12);
+});
+
+test('storage admission counts one physical copy except for transitive feedback',()=>{
+  const src='universe {budgetMB:1}\nstorage a:[vec4;65536]\ncompute fill(i) start -> a{return vec4(f32(i))}';
+  assert.ok(build(src).meta.compute);
+  const self='\nfn last(i:i32)->vec4{return a[i]}\ncompute add(i) manual -> a{return last(i)+vec4(1.0)}';
+  assert.throws(()=>build(src+self),/GPU plan exceeds/);
+  assert.ok(build(src.replace('65536','32768')+self).meta.compute);
+  assert.throws(()=>build(src.replace('65536','32769')+self),/GPU plan exceeds/);
+});
+
 test('start and tick append all enabled slices to their pass submission, using the just-written slots',async t=>{
   const {g,values,clocks,calls,maps}=await setup(t);
   assert.deepEqual(calls,[['pass','seed','end','cells back -> readback']]);
@@ -128,7 +149,7 @@ test('start and tick append all enabled slices to their pass submission, using t
   await g.tick(.5);
   assert.deepEqual(values(),[108,218,220]);
   assert.deepEqual(calls.slice(1),[
-    ['pass','move','twice','end','cells -> readback','paired back -> readback'],
+    ['pass','move','twice','end','cells -> readback','paired -> readback'],
     ['pass','move','twice','end','cells back -> readback','paired -> readback']
   ]);
   assert.deepEqual(clocks,[[0,.25],[1,.5]]);
@@ -208,7 +229,7 @@ test('timing resolve, staging copies and deferred publication are independent on
   const {g,device,values,index,calls,maps}=await setup(t,true);
   device.hold=true;
   const ready=g.tick(.25);
-  assert.deepEqual(calls[1],['timed','move','twice','end','resolve','compute timing -> tick timing','cells -> readback','paired back -> readback']);
+  assert.deepEqual(calls[1],['timed','move','twice','end','resolve','compute timing -> tick timing','cells -> readback','paired -> readback']);
   assert.deepEqual(maps.slice(1).map(m=>[m.label,m.after]),[['tick timing',2],['readback',2]]);
   assert.deepEqual(values(),[101,0,0]);
   maps[2].finish();

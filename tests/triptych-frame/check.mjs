@@ -82,7 +82,7 @@ export function audit(data,header){
     assert.equal(f.phase,phase);
     assert.match(f.state,/^[0-9a-f]{1,8}$/);
     assert.equal(f.faces,40);assert.equal(f.cinemaPasses,5);
-    assert.equal(f.submits,1);
+    assert.equal(f.submits,header.solarSearch==='inverse+guided'?2:1);
     assert.equal(f.hdrFormat,hdr);
     assert.ok(['bgra8unorm','rgba8unorm'].includes(f.canvasFormat));
     assert.equal(f.canvasFormat,frames[0].canvasFormat);
@@ -105,5 +105,5 @@ export function audit(data,header){
     peak:Math.max(...frames.flatMap(f=>f.bands.map(b=>b.peak))),
     optics:{checked:frames.length*2,multi,maxRelativeRGBSum:worst,withinOnePercent:worst<=.01},
     liveBytes:setup.bytes.liveBytes,contract:digest(JSON.stringify(contract(data))),
-    scope:'WorldLang guided nine-attempt frame quality only'};
+    scope:header.solarSearch==='inverse+guided'?'WorldLang inverse and guided frame quality only':'WorldLang guided nine-attempt frame quality only'};
 }

@@ -112,7 +112,7 @@ test('10.01 bounded mappings cover entire passes, isolate rates and keep the new
   await Promise.resolve();
   assert.equal(g.stats.tickGpuMs,1.250001);
   assert.equal(g.stats.downloaded,0);
-  assert.equal(g.stats.bytes,8);
+  assert.equal(g.stats.bytes,4);
   assert.ok(pending.every(r=>!r.b.mapped));
   g.destroy();
 });

@@ -9,6 +9,8 @@ import { rankShape } from './rank.mjs';
 import { sceneReflection, worldOptions } from './universe.mjs';
 import { checkPresentation } from './presentation.mjs';
 import {declareEquations,lowerEquation} from './equation.mjs';
+import {lowerOpticalModels} from './optical-model.mjs';
+import {checkChanges} from './on-change.mjs';
 import { lowerRecipes } from './recipes.mjs';
 import { parse } from './parser.mjs';
 import { CompileError, suggest } from './diag.mjs';
@@ -19,7 +21,7 @@ const GEN1 = new Set(['abs', 'floor', 'ceil', 'round', 'trunc', 'sqrt', 'fract',
 const GEN2 = new Set(['min', 'max', 'step', 'pow', 'atan2']);
 export const LIBM = new Set(['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'exp', 'exp2', 'log', 'log2', 'pow', 'atan2']);
 const INT_OK = new Set(['abs', 'sign', 'min', 'max', 'clamp']);
-const INTRINSICS = [...GEN1, ...GEN2, 'clamp', 'mix', 'smoothstep', 'dot', 'length', 'distance', 'normalize', 'cross', 'reflect', 'len', 'key', 'require', 'sample_field', 'sample_pbr', 'tangent_normal', 'sample2d', 'label_mask', 'now', 'restart', 'print', 'text', 'bits', 'from_bits'];
+const INTRINSICS = [...GEN1, ...GEN2, 'clamp', 'mix', 'smoothstep', 'dot', 'length', 'distance', 'normalize', 'cross', 'reflect', 'len', 'key', 'require', 'sample_field', 'sample_pbr', 'with_solar', 'tangent_normal', 'sample2d', 'label_mask', 'now', 'restart', 'print', 'text', 'bits', 'from_bits'];
 const KEYS = new Set(['Space', 'Enter', 'Escape', 'Tab', 'Backspace', 'ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight', 'AltLeft', 'AltRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End',
   'Minus', 'Equal', 'Comma', 'Period', 'Slash', 'BracketLeft', 'BracketRight', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(c => 'Key' + c), ...'0123456789'.split('').map(c => 'Digit' + c)]);
 const HANDLERS = { start: [], tick: ['f32'], view: ['f32'], key: [], 'pointer move': ['vec2', 'vec2'], 'pointer down': ['vec2', 'i32'], 'pointer up': ['vec2', 'i32'], 'pointer wheel': ['f32'] };
@@ -32,7 +34,7 @@ const CTX = {
   patch: { what: 'a parametric surface', ok: [] },
   mesh: { what: 'a `mesh` block', ok: ['cpu', 'geom', 'require', 'print'] },
   paint: {what:'texture drawing',ok:['cpu','state.read','uniform.read','draw','ink']},
-  surface: { what: 'GPU code', ok: ['storage.read','uniform.read','sample_field', 'label_mask','sample2d'] },
+  surface: { what: 'GPU code', ok: ['solar','storage.read','uniform.read','sample_field', 'label_mask','sample2d'] },
   compute: { what: 'a compute kernel', ok: ['storage.read'] },
   gpu: { what: 'GPU code', ok: ['uniform.read','sample_field','storage.read'] },
 };
@@ -41,6 +43,7 @@ const WHY = {
   require: 'put build-time checks inside mesh or world',
   'sample.read': 'read samples during simulation or view, or bind them to GPU storage with from',
   'storage.read': 'read GPU buffers in a compute kernel, a material stage or sky',
+  'view.input': 'uniform storage needs a frame kernel, a material stage or sky',
   'state.write': '`on view` is read-only so rendering can never change the simulation; move the write to `on tick` or an input handler',
   'state.read': 'compile-time and GPU code cannot see simulation state; pass values through a `uniform` or a per-draw `tint`',
   'uniform.write': 'uniforms are set once per frame inside `on view`', 'uniform.read': 'uniforms only exist while rendering',
@@ -68,7 +71,9 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
     const m = { path, file, id: modules.size, lib, name: options ? instance : path.split('/').at(-1).replace(/\.wl$/, ''), syms: new Map() };
     m.route = route ?? m.name;
     modules.set(options ?? path, m);
-    m.decls = declareEquations(lowerRecipes(parse(text, file, diags, streams), text, diags),diags);
+    m.decls = lowerRecipes(parse(text, file, diags, streams), text, diags);
+    for(const d of m.decls)if(d.attrs?.on_change!==undefined&&d.k!=='fn')
+      err('E0465',d.sp,'@on_change must annotate a CPU function');
     if (options) {
       const params = new Map(m.decls.filter(d => d.k === 'const' && d.pub && d.attrs.option !== undefined).map(d => [d.name, d]));
       if (!params.size) { err('E0211', sp, 'this module exports no configurable constants'); return null; }
@@ -85,6 +90,7 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
         else d.e = value;
       }
     }
+    m.decls = declareEquations(lowerOpticalModels(m.decls,diags),diags);
     for (const d of m.decls) if (d.k === 'use') {
       const target = d.path.startsWith('std/') ? resolve(LIB, d.path.slice(4) + '.wl') : resolve(dirname(path), d.path);
       // A configured module may pass its own numeric options to a child.
@@ -158,7 +164,7 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
 
   // ---- function bodies
   let cur = null, scopes = [], mod = null, loops = 0; // cur collects effects and calls of the function being checked
-  const effect = (eff, sp, what) => cur?.direct.push({ eff, sp, what });
+  const effect = (eff, sp, what, state) => cur?.direct.push({ eff, sp, what, state });
   const callee = (fn, sp) => { cur?.calls.push({ fn, sp }); };
   const local = n => { for (let i = scopes.length - 1; i >= 0; i--) if (scopes[i].has(n)) return scopes[i].get(n); };
   function declare(name, ty, mut, sp, extra = {}) {
@@ -209,9 +215,13 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
       if(s.meshSample)effect('sample.read',e.sp,'reads baked samples '+s.name);
       return constType(s);
     }
-    if (s.k === 'storage') { effect('storage.read',e.sp,'reads storage '+s.name); return s.ty??T.err; }
+    if (s.k === 'storage') {
+      const mirror=s.mod.syms.get(s.decl.source)?.k==='uniform';
+      effect(mirror?'view.input':'storage.read',e.sp,'reads storage '+s.name);
+      return s.ty??T.err;
+    }
     if (s.k === 'cue') { e.cv = s.value; return T.f32; }
-    if (s.k === 'state') { if (!s.rt) effect('state.read', e.sp, `reads state \`${s.name}\``); return stateType(s); }
+    if (s.k === 'state') { if (!s.rt) effect('state.read', e.sp, `reads state \`${s.name}\``,s); else if(cur)cur.rtAccess=true; return stateType(s); }
     if (s.k === 'uniform') { effect('uniform.read', e.sp, `reads uniform \`${s.name}\``); return s.ty; }
     return err('E0207', e.sp, `\`${s.name}\` is a ${s.k}, not a value`, s.k === 'fn' ? `call it: \`${s.name}(...)\`` : s.k === 'track' ? `sample it at a time: \`${s.tl.name}.${s.name}(t)\`` : null);
   }
@@ -398,6 +408,13 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
     if (nm === 'now') { typed(); effect('state.read', e.sp, 'reads the simulation clock'); return T.f32; }
     if (nm === 'bits') { typed(T.f32); return T.i32; }
     if (nm === 'from_bits') { typed(T.i32); return T.f32; }
+    if(nm==='with_solar'){
+      const surface=struct(core.syms.get('Surface'));
+      effect('solar',e.sp,'sets the directional light response of a surface');
+      typed(surface,T.vec3);
+      options.resolvedSolar=true;
+      return surface;
+    }
     if(nm==='tangent_normal'){
       effect('sample2d',e.sp,'evaluates UV derivatives');
       typed(struct(core.syms.get('Fragment')),T.vec2,T.vec2,T.f32);
@@ -494,7 +511,7 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
         const v = r.ref; if (v === null) { ex(s.e); return false; }
         if (r.k !== 'name' && r.k !== 'member') err('E0226', s.target.sp, 'cannot assign to this expression');
         else if (v?.k === 'local') { if (!v.mut) err('E0226', s.target.sp, `cannot assign to \`${v.name}\` because it is immutable`, v.loop ? 'loop variables cannot be changed' : v.param ? 'parameters are immutable; copy it into a `var`' : 'declare it with `var` instead of `let`', [{ msg: 'declared here', sp: v.sp }]); }
-        else if (v?.k === 'state') { if(v.residentStatus)err('E0226',s.sp,'mesh residency is read-only'); if(v.decl.observe)err('E0226',s.sp,'frame statistics are read-only'); if(v.decl.port==='input')err('E0226',s.sp,'host inputs are read-only'); if (v.mod !== mod) err('E0226', s.target.sp, `state \`${v.name}\` can only be changed inside its own module`, 'export a function that changes it'); if (!v.rt) effect('state.write', s.sp, `writes state \`${v.name}\``); }
+        else if (v?.k === 'state') { if(v.residentStatus)err('E0226',s.sp,'mesh residency is read-only'); if(v.decl.observe)err('E0226',s.sp,'frame statistics are read-only'); if(v.decl.port==='input')err('E0226',s.sp,'host inputs are read-only'); if (v.mod !== mod) err('E0226', s.target.sp, `state \`${v.name}\` can only be changed inside its own module`, 'export a function that changes it'); if (!v.rt) effect('state.write', s.sp, `writes state \`${v.name}\``,v); }
         else if (v?.k === 'uniform') effect('uniform.write', s.sp, `sets uniform \`${v.name}\``);
         else if (v) err('E0226', s.target.sp, `cannot assign to ${v.k} \`${v.name ?? ''}\``);
         ex(s.e, t); if (s.op === '=') expect(s.e, t); else { s.sp0 = s.sp; const r2 = bin(s, s.op[0], s.target, s.e); if (!same(r2, t)) err('E0203', s.sp, `\`${s.op}\` would change the type from ${t.name} to ${r2.name}`); }
@@ -618,7 +635,8 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
       // The same walk visits imported helpers. Pure arithmetic and 2D
       // commands have no frame inputs. Camera queries are view-dependent.
       if(ctx==='paint'&&effects.some(d=>d.eff!=='ink'&&d.eff!=='cpu'))fn.dynamicPaint=true;
-      for (const d of effects) if (!ok.includes(d.eff)) {
+      const frame=ctx==='gpu'||ctx==='surface'||(ctx==='compute'&&fn.frame);
+      for (const d of effects) if (!ok.includes(d.eff)&&!(frame&&d.eff==='view.input')) {
         const top = path[0], notes = path.slice(1).map(p => ({ msg: 'through this call', sp: p.sp })).concat(top ? [{ msg: `${d.what} here`, sp: d.sp }] : []);
         err('E0240', top?.sp ?? d.sp, top ? `${what} cannot call \`${top.fn.name}\`, which ${d.what}` : `${what} cannot do this: it ${d.what}`, WHY[d.eff], notes);
       }
@@ -651,9 +669,10 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
   for (const m of order) for (const s of m.syms.values()) if (s.k === 'struct') struct(s);
   for (const m of order) for (const s of [...m.syms.values()]) {
     const d = s.decl;
-    if (d && !m.lib && Object.keys(d.attrs).some(a => a !== 'option')) err('E0231', s.sp, 'attributes are reserved for the standard library');
+    if (d && !m.lib && Object.keys(d.attrs).some(a => a !== 'option' && a !== 'on_change')) err('E0231', s.sp, 'attributes are reserved for the standard library');
     if (d?.attrs.option !== undefined && !(d.k === 'const' && d.pub && ['f32','i32'].includes(d.tyx.name) && (d.attrs.option === true || Number.isFinite(d.attrs.option))))
       err('E0211', s.sp, '@option requires a public numeric constant and an optional numeric minimum');
+    if (d?.opticalModel) (options.opticalModels??=[]).push({module:m.name,...d.opticalModel});
     if (s.k === 'fn') { Object.assign(s, mkFn(m, s.name, s.sp, d.params.map(p => ({ ...p, ty: type(p.tyx, m) })), type(d.retx, m), d.body, d.attrs)); fns[fns.length - 1] = s;
       for (const p of s.params) if (p.ty.k === 'array') err('E0218', p.sp, 'arrays cannot be passed as parameters', 'pass an index into a `state` or `const` array'); }
     if (s.k === 'event') { s.params = d.params.map(p => ({ ...p, ty: type(p.tyx, m) })); s.id = events.push(s) - 1; s.handlers = []; for (const p of s.params) if (p.ty.k === 'array') err('E0218', p.sp, 'events cannot carry arrays'); }
@@ -845,6 +864,7 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
       }
       if(!d.params.length||d.params.length>3){err('E0260',d.sp,'compute takes (index[, step[, dt]])');continue;}
       const f=mkFn(m,'kernel_'+d.name,d.sp,d.params.map((p,i)=>({...p,ty:i===2?T.f32:T.i32})),dest.ty.el,d.body);
+      if(d.rate==='frame')f.frame=true;
       kernels.push({name:d.name,rate:d.rate,target:d.target,fn:f});
       entries.push([f,'compute']);
     }
@@ -878,12 +898,27 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
     const d=main.syms.get(b.name)?.decl;
     if(!d?.source)continue;
     const a=main.syms.get(d.source);
+    if(a?.k==='uniform'){
+      if(b.count!==1||a.ty!==T[b.type]){
+        err('E0260',d.sp,'uniform storage needs one matching scalar or vector');
+        continue;
+      }
+      options.viewInputs=true;
+      for(const k of kernels)if(k.rate!=='frame'&&(k.rank?.source===b.name||k.inverse?.src.name===b.name))
+        err('E0260',k.sp,'uniform storage requires frame scheduling');
+      for(const r of readbacks)if(r.source===b.name)
+        err('E0263',d.sp,'a uniform mirror cannot feed a simulation readback');
+      b.source=a.mod.name+'.'+a.name;
+      continue;
+    }
     const t=a?.k==='state'?stateType(a):a?.k==='const'?a.ty:null;
     if(a?.k==='const')b.immutable=true;
     if(!t||!((t.k==='array'&&t.el.name===b.type&&t.n===b.count)||(!b.immutable&&b.count===1&&t.name===b.type)))
       err('E0260',d.sp,'CPU storage source must be a state, input or immutable array with the same element type and count');
     else b.source=a.mod.name+'.'+a.name;
   }
+  if(kernels.some(k=>k.inverse?.parameters.some(p=>main.syms.get(p.state)?.k==='uniform')))
+    options.viewInputs=true;
   const channels={positions:'vec4',colors:'vec4',field:'vec4',rotations:'vec4',scales:'vec4',data:'i32',flags:'i32',radii:'f32'};
   for(const [key,kind] of Object.entries(channels))if(options.cloud?.[key]){
     const buf=storage.find(b=>b.name===options.cloud[key]);
@@ -909,9 +944,11 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
     else options.cinemaLights={data,count,capacity:t.n/2};
   }
   const stagingWords=Math.max(...['start','tick'].map(rate=>readbacks.reduce((n,r)=>n+(r.rate===rate?r.words:0),0)));
-  const computeBytes=stagingWords*4+storage.reduce((n,b)=>n+b.width*(b.capacity??b.count)*(b.immutable?4:8),0)+
+  // Minimum resident storage. WGSL lowering has the final, transitive
+  // read sets needed to budget self-dependent outputs exactly once.
+  const computeBytes=stagingWords*4+storage.reduce((n,b)=>n+b.width*(b.capacity??b.count)*4,0)+
     kernels.reduce((n,k)=>n+256*(k.rank?.passes??0),0);
-  if(kernels.some(k=>k.inverse))options.computeBytes=computeBytes;
+  if(kernels.length)options.computeBytes=computeBytes;
   if(kernels.length>128||computeBytes>(options.universe?.budgetMB??512)*1048576)err('E0260',[main.file,0,1],'GPU plan exceeds the storage or kernel budget');
   const parts=fns.filter(f=>f.decl?.part);
   parts.forEach((f,i)=>{f.partId=i+1; entries.push([f,'part']);});
@@ -930,6 +967,7 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
           'use the local _solve function or factor the polynomial explicitly');
     }
   }
+  if(!diags.errors.length)checkChanges(fns,options,readbacks,diags);
   for (const [f, c] of entries) checkContext(f, c);
   for(const b of batches.values())if(b.reachable&&b.autoRay){
     if(b.mat.decl.medium)reflectedMedium??=b.mat;

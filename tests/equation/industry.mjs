@@ -6,6 +6,13 @@ import {join} from 'node:path';
 import assert from 'node:assert/strict';
 import {summarize} from '../triptych-frame/report.mjs';
 import {ROOT} from '../util.mjs';
+import {archived,replay} from './paired.mjs';
+
+// This command reports only the original, identified capture versions.
+if(!archived){
+  replay(process.execPath,['tests/equation/industry.mjs']);
+  process.exit(0);
+}
 
 const read=name=>JSON.parse(readFileSync(join(ROOT,'evidence/equation',name+'.json')));
 const run=(file,...args)=>execFileSync(process.execPath,[join(ROOT,'tests',file),...args],{cwd:ROOT,encoding:'utf8'}).trim();

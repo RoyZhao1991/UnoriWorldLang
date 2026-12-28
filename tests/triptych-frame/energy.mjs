@@ -29,13 +29,28 @@ function score(stats,row){
 for(const w of widths.length?widths.map(Number):[1920,3840]){
   const data=JSON.parse(readFileSync(join(dir,'quality-'+w+'.json'))),frames=data.frames;
   assert.equal(data.header.w,w);
-  const proof=JSON.parse(readFileSync(join(dir,'receiver-'+w+'.json')));
+  const solved=data.header.solarSearch==='inverse+guided';
+  // Reuse the independently captured compute-only result, never as a
+  // rendering input. It must have observed the same ordered physical poses.
+  const referenceDir=solved?join(ROOT,'evidence/triptych-frame'):dir;
+  const proof=JSON.parse(readFileSync(join(referenceDir,'receiver-'+w+'.json')));
+  const hdr={aboveOnePercent:0,worstChannel:0};
   const single=counters(),multiple=counters(),poses=[],seen=new Set();
   const inverse={single:counters(),multiple:counters(),worstChannel:0,aboveOnePercent:0};
   const sources={reference:digest(reference.toString()),critical:digest(probeAt.toString()),
     frame:digest(readFileSync(join(dir,'quality-'+w+'.json'))),
-    receiver:digest(readFileSync(join(dir,'receiver-'+w+'.json')))};
-  assert.equal(proof.header.fullScene,sources.frame);
+    receiver:digest(readFileSync(join(referenceDir,'receiver-'+w+'.json')))};
+  if(solved){
+    const raw=readFileSync(join(referenceDir,'quality-'+w+'.json'));
+    const guided=JSON.parse(raw);
+    sources.guided=digest(raw);
+    assert.equal(proof.header.fullScene,sources.guided);
+    assert.deepEqual(guided.header.steps,data.header.steps);
+    const sequence=f=>[f.ticks,f.values,f.phase,f.faces,f.passes];
+    assert.deepEqual(guided.frames.map(sequence),frames.map(sequence));
+    assert.deepEqual(guided.setup.adapter,data.setup.adapter);
+    assert.equal(guided.setup.agent,data.setup.agent);
+  }else assert.equal(proof.header.fullScene,sources.frame);
   let positions=0;
   for(const frame of frames){
     if(seen.has(frame.phase)){assert.ok(!frame.energy);continue;}
@@ -62,6 +77,15 @@ for(const w of widths.length?widths.map(Number):[1920,3840]){
       const range=solution.rgbRange.reduce(([a,b],[l,h])=>[a+l,b+h],[0,0]);
       const sum=measured[0]+measured[1]+measured[2];
       assert.ok(range[0]>0&&range[1]>=range[0]);
+      if(solved){
+        let bound=0;
+        for(let c=0;c<3;c++)for(const v of solution.rgbRange[c])
+          bound=Math.max(bound,Math.abs(measured[c]/v-1));
+        if(bound>.01)hdr.aboveOnePercent++;
+        if(bound>hdr.worstChannel){
+          hdr.worstChannel=bound;hdr.witness={t,x,y,measured,envelope:solution.rgbRange};
+        }
+      }
       const row={t,x,y,k,measured,range,minRatio:sum/range[1],maxRatio:sum/range[0]};
       score(k===1?single:multiple,row);score(tally,row);
       const values=[0,1,2].map(c=>answer.readFloatLE(12*j+4*c));
@@ -90,6 +114,11 @@ for(const w of widths.length?widths.map(Number):[1920,3840]){
   assert.equal(proof.tally.mismatches,0,'GPU candidate count differs from the independent mask');
   assert.equal(inverse.aboveOnePercent,0,'Receiver RGB outside the one percent bound');
   const summary={w,positions,poses,single,multiple,eligible,inverse,sources};
+  if(solved){
+    assert.equal(eligible,true,'Integrated receiver total energy exceeds tolerance');
+    assert.equal(hdr.aboveOnePercent,0,'Integrated receiver channel outside one percent');
+    summary.hdr=hdr;
+  }
   const file=join(dir,'energy-'+w+'.json');
   if(mode==='--measure')writeFileSync(file,JSON.stringify(summary,null,2)+'\n',{flag:'wx'});
   else assert.deepEqual(summary,JSON.parse(readFileSync(file)));

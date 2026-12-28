@@ -9,7 +9,7 @@ import {describeRays,planRays} from './ray-plan.mjs';
 import {diskLighting} from './solar-disk.mjs';
 import {solarFocus} from './ray-focus.mjs';
 import {reflectionPath} from './reflect-path.mjs';
-import {surfaceModules} from './surface-optics.mjs';
+import {surfaceModules,solarScope} from './surface-optics.mjs';
 import {render} from './render-functions.mjs';
 const surface=surfaceModules('ray');
 const {heightGradient,tangent}=surface;
@@ -163,7 +163,8 @@ function indirectLighting(grid){
 // Refracted light can be antiparallel to the view even for a front-lit
 // receiver. An anisotropic lobe has an undefined half-vector there.
 const variableResponse=surfaceModules('ray',{variableSun:true}).response;
-export function secondaryDirect(lighting,{spots,lamps},sheets,media,grid,focus=false,attempts=1,brushed=false,disk=false,charts,guided=false){
+export function secondaryDirect(lighting,{spots,lamps,resolvedSolar},sheets,media,grid,focus=false,attempts=1,brushed=false,disk=false,charts,guided=false){
+  const {solarBegin,solarEnd}=solarScope(resolvedSolar);
   const indirect=grid?indirectLighting(grid):null;
   const {distribution,setup}=surface;
   const response=focus&&brushed?variableResponse:surface.response;
@@ -182,7 +183,7 @@ export function secondaryDirect(lighting,{spots,lamps},sheets,media,grid,focus=f
       ${setup}
       ${indirect?.body??''}
       var c=${indirect?'indirect*(saturate(s.ao_)*ambientField.a)':'vec3f(0.0)'};
-      ${focus?`if(any(F[9].rgb>vec3f(0.0))){
+      ${solarBegin}${focus?`if(any(F[9].rgb>vec3f(0.0))){
         ${disk?diskLighting(charts):''}${multi?`var directions:array<vec3f,${attempts}>;
         var countSun=0u;
         ${guided?'var search:SolarSearch;\n        ':''}for(var trial=0u;trial<${attempts}u;trial++){
@@ -217,7 +218,7 @@ export function secondaryDirect(lighting,{spots,lamps},sheets,media,grid,focus=f
       if((${facing})
         && any(F[9].rgb>vec3f(0.0))${sheets?'':' && rayHit(x+sun*.0002,sun,1e12,true).w==0.0'}){
         c+=${solar('sun','nl')}${sheets?'*rayTransmission(x+sun*.0002,sun,1e12)':''};
-      }`}
+      }`}${solarEnd}
       for(var mask=local_lights(x,count);mask!=0u;mask=mask&(mask-1u)){
         let i=firstTrailingBit(mask);
         let lamp=lamps.items[i];

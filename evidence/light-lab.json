@@ -1,0 +1,1306 @@
+{
+  "html": "34852df3bcee7aa9b4416705dce1ca1b88aa6ae9ebddd25a77c4913d2fcc71bb",
+  "model": {
+    "module": "main",
+    "name": "pane",
+    "model": "slab",
+    "inputs": {
+      "front": 0,
+      "back": 20,
+      "receiver": 40,
+      "ior": 1.5,
+      "center": [
+        0,
+        0
+      ],
+      "half": [
+        32,
+        14
+      ]
+    },
+    "parameters": {
+      "p": "vec2",
+      "d": "vec3"
+    },
+    "functions": [
+      "pane",
+      "pane_exit",
+      "pane_entry",
+      "pane_status",
+      "pane_valid",
+      "pane_transmission"
+    ],
+    "strategy": "analytic",
+    "forward": {
+      "from": "front",
+      "to": "receiver",
+      "fn": "pane"
+    },
+    "inverse": {
+      "from": "receiver",
+      "entry": "pane_entry",
+      "exit": "pane_exit",
+      "check": "pane_status"
+    },
+    "laws": [
+      "Snell refraction",
+      "polarization-resolved Fresnel transmission"
+    ],
+    "assumptions": [
+      "parallel z planes in air",
+      "positive z propagation",
+      "open rectangular aperture",
+      "direct unpolarized transmission without absorption, internal bounces or occlusion"
+    ],
+    "status": {
+      "0": "valid",
+      "1": "invalid direction",
+      "2": "total reflection or unresolved critical angle",
+      "3": "outside exit",
+      "4": "outside entry"
+    }
+  },
+  "dependencies": {
+    "module": "main",
+    "name": "measureBeam",
+    "inputs": [
+      "main.angle"
+    ],
+    "writes": [
+      "main.revisions",
+      "main.incoming",
+      "main.hit",
+      "main.status",
+      "main.leave",
+      "main.transmit",
+      "main.passed",
+      "main.reflected",
+      "main.landing"
+    ],
+    "snapshotBytes": 8
+  },
+  "views": [
+    {
+      "width": 1280,
+      "height": 720,
+      "steps": [
+        {
+          "chapter": "beam",
+          "angle": 42,
+          "outputs": {
+            "passed": 909,
+            "reflected": 91,
+            "landing": 28,
+            "status": 0,
+            "transmit": 0.9089480638504028,
+            "hit": [
+              27.97662353515625,
+              0
+            ],
+            "leave": [
+              9.968542098999023,
+              0
+            ],
+            "revisions": 1
+          },
+          "control": "42",
+          "introLines": [
+            "光以 42° 射入厚 20 mm 的玻璃板。",
+            "改变角度，出射光仍与入射光平行。"
+          ],
+          "angleWidth": 22.328125,
+          "rangeOverflow": 0,
+          "issue": null,
+          "clip": [],
+          "bonds": [
+            [
+              "42°",
+              1
+            ],
+            [
+              "20 mm",
+              1
+            ],
+            [
+              "板。",
+              1
+            ],
+            [
+              "度，",
+              1
+            ],
+            [
+              "行。",
+              1
+            ]
+          ],
+          "text": "01 / 折射\n光穿过玻璃\n\n光以 42° 射入厚 20 mm 的玻璃板。改变角度，出射光仍与入射光平行。\n\n入射角\n42°\n测量落点",
+          "diagnostics": [],
+          "bar": null
+        },
+        {
+          "chapter": "beam",
+          "angle": 0,
+          "outputs": {
+            "passed": 922,
+            "reflected": 78,
+            "landing": 0,
+            "status": 0,
+            "transmit": 0.9215998649597168,
+            "hit": [
+              0,
+              0
+            ],
+            "leave": [
+              0,
+              0
+            ],
+            "revisions": 2
+          },
+          "control": "0",
+          "introLines": [
+            "光以 0° 射入厚 20 mm 的玻璃板。",
+            "改变角度，出射光仍与入射光平行。"
+          ],
+          "angleWidth": 22.328125,
+          "rangeOverflow": 0,
+          "issue": null,
+          "clip": [],
+          "bonds": [
+            [
+              "0°",
+              1
+            ],
+            [
+              "20 mm",
+              1
+            ],
+            [
+              "板。",
+              1
+            ],
+            [
+              "度，",
+              1
+            ],
+            [
+              "行。",
+              1
+            ]
+          ],
+          "text": "01 / 折射\n光穿过玻璃\n\n光以 0° 射入厚 20 mm 的玻璃板。改变角度，出射光仍与入射光平行。\n\n入射角\n0°\n测量落点",
+          "diagnostics": [],
+          "bar": null
+        },
+        {
+          "chapter": "distance",
+          "angle": 0,
+          "outputs": {
+            "passed": 922,
+            "reflected": 78,
+            "landing": 0,
+            "status": 0,
+            "transmit": 0.9215998649597168,
+            "hit": [
+              0,
+              0
+            ],
+            "leave": [
+              0,
+              0
+            ],
+            "revisions": 2
+          },
+          "control": "0",
+          "introLines": [],
+          "rangeOverflow": 0,
+          "issue": null,
+          "clip": [],
+          "bonds": [
+            [
+              "方。",
+              1
+            ],
+            [
+              "20 mm，",
+              1
+            ],
+            [
+              "米。",
+              1
+            ]
+          ],
+          "text": "02 / 横向距离\n落点在哪里？\n接收屏上的横坐标\n0mm\n\n原点在入射点正下方。接收屏离出射面 20 mm，图中数值四舍五入到毫米。\n\n入射角\n0°\n查看能量分配",
+          "diagnostics": [],
+          "bar": null
+        },
+        {
+          "chapter": "distance",
+          "angle": 60,
+          "outputs": {
+            "passed": 837,
+            "reflected": 163,
+            "landing": 49,
+            "status": 0,
+            "transmit": 0.8372170925140381,
+            "hit": [
+              48.78314971923828,
+              0
+            ],
+            "leave": [
+              14.142135620117188,
+              0
+            ],
+            "revisions": 3
+          },
+          "control": "60",
+          "introLines": [],
+          "rangeOverflow": 0,
+          "issue": null,
+          "clip": [],
+          "bonds": [
+            [
+              "方。",
+              1
+            ],
+            [
+              "20 mm，",
+              1
+            ],
+            [
+              "米。",
+              1
+            ]
+          ],
+          "text": "02 / 横向距离\n落点在哪里？\n接收屏上的横坐标\n49mm\n\n原点在入射点正下方。接收屏离出射面 20 mm，图中数值四舍五入到毫米。\n\n入射角\n60°\n查看能量分配",
+          "diagnostics": [],
+          "bar": null
+        },
+        {
+          "chapter": "power",
+          "angle": 60,
+          "outputs": {
+            "passed": 837,
+            "reflected": 163,
+            "landing": 49,
+            "status": 0,
+            "transmit": 0.8372170925140381,
+            "hit": [
+              48.78314971923828,
+              0
+            ],
+            "leave": [
+              14.142135620117188,
+              0
+            ],
+            "revisions": 3
+          },
+          "control": "60",
+          "introLines": [],
+          "rangeOverflow": 0,
+          "issue": null,
+          "clip": [],
+          "bonds": [
+            [
+              "1,000 份",
+              1
+            ],
+            [
+              "中，",
+              1
+            ],
+            [
+              "837 份",
+              1
+            ],
+            [
+              "过。",
+              1
+            ]
+          ],
+          "text": "03 / 首次透射\n多少光能到达？\n\n空气中的无镀膜平板，折射率为 1.50。只统计第一次穿过两面的光，忽略吸收和内部多次反射。\n\n每 1,000 份光能中，有 837 份直接透过。\n\n份\n0\n200\n400\n600\n800\n1000\n首次透射\n837\n界面反射\n163\n入射角\n60°",
+          "diagnostics": [],
+          "bar": {
+            "value": "837",
+            "height": 193.05429077148438,
+            "unitText": "837",
+            "unitOpacity": "0",
+            "chartOpacity": "1",
+            "chartText": "837",
+            "source": "837"
+          }
+        },
+        {
+          "chapter": "power",
+          "angle": 30,
+          "outputs": {
+            "passed": 919,
+            "reflected": 81,
+            "landing": 19,
+            "status": 0,
+            "transmit": 0.9189437031745911,
+            "hit": [
+              18.618072509765625,
+              0
+            ],
+            "leave": [
+              7.071067810058594,
+              0
+            ],
+            "revisions": 4
+          },
+          "control": "30",
+          "introLines": [],
+          "rangeOverflow": 0,
+          "issue": null,
+          "clip": [],
+          "bonds": [
+            [
+              "1,000 份",
+              1
+            ],
+            [
+              "中，",
+              1
+            ],
+            [
+              "919 份",
+              1
+            ],
+            [
+              "过。",
+              1
+            ]
+          ],
+          "text": "03 / 首次透射\n多少光能到达？\n\n空气中的无镀膜平板，折射率为 1.50。只统计第一次穿过两面的光，忽略吸收和内部多次反射。\n\n每 1,000 份光能中，有 919 份直接透过。\n\n份\n0\n200\n400\n600\n800\n1000\n首次透射\n919\n界面反射\n81\n入射角\n30°",
+          "diagnostics": [],
+          "bar": {
+            "value": "919",
+            "height": 211.96762084960938,
+            "unitText": "919",
+            "unitOpacity": "0",
+            "chartOpacity": "1",
+            "chartText": "919",
+            "source": "919"
+          }
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "steps": [
+        {
+          "chapter": "beam",
+          "angle": 42,
+          "outputs": {
+            "passed": 909,
+            "reflected": 91,
+            "landing": 28,
+            "status": 0,
+            "transmit": 0.9089480638504028,
+            "hit": [
+              27.97662353515625,
+              0
+            ],
+            "leave": [
+              9.968542098999023,
+              0
+            ],
+            "revisions": 1
+          },
+          "control": "42",
+          "introLines": [
+            "光以 42° 射入厚 20 mm 的玻璃板。",
+            "改变角度，出射光仍与入射光平行。"
+          ],
+          "angleWidth": 22.171875,
+          "rangeOverflow": 0,
+          "issue": null,
+          "clip": [],
+          "bonds": [
+            [
+              "42°",
+              1
+            ],
+            [
+              "20 mm",
+              1
+            ],
+            [
+              "板。",
+              1
+            ],
+            [
+              "度，",
+              1
+            ],
+            [
+              "行。",
+              1
+            ]
+          ],
+          "text": "01 / 折射\n光穿过玻璃\n\n光以 42° 射入厚 20 mm 的玻璃板。改变角度，出射光仍与入射光平行。\n\n入射角\n42°\n测量落点",
+          "diagnostics": [],
+          "bar": null
+        },
+        {
+          "chapter": "beam",
+          "angle": 0,
+          "outputs": {
+            "passed": 922,
+            "reflected": 78,
+            "landing": 0,
+            "status": 0,
+            "transmit": 0.9215998649597168,
+            "hit": [
+              0,
+              0
+            ],
+            "leave": [
+              0,
+              0
+            ],
+            "revisions": 2
+          },
+          "control": "0",
+          "introLines": [
+            "光以 0° 射入厚 20 mm 的玻璃板。",
+            "改变角度，出射光仍与入射光平行。"
+          ],
+          "angleWidth": 22.171875,
+          "rangeOverflow": 0,
+          "issue": null,
+          "clip": [],
+          "bonds": [
+            [
+              "0°",
+              1
+            ],
+            [
+              "20 mm",
+              1
+            ],
+            [
+              "板。",
+              1
+            ],
+            [
+              "度，",
+              1
+            ],
+            [
+              "行。",
+              1
+            ]
+          ],
+          "text": "01 / 折射\n光穿过玻璃\n\n光以 0° 射入厚 20 mm 的玻璃板。改变角度，出射光仍与入射光平行。\n\n入射角\n0°\n测量落点",
+          "diagnostics": [],
+          "bar": null
+        },
+        {
+          "chapter": "distance",
+          "angle": 0,
+          "outputs": {
+            "passed": 922,
+            "reflected": 78,
+            "landing": 0,
+            "status": 0,
+            "transmit": 0.9215998649597168,
+            "hit": [
+              0,
+              0
+            ],
+            "leave": [
+              0,
+              0
+            ],
+            "revisions": 2
+          },
+          "control": "0",
+          "introLines": [],
+          "rangeOverflow": 0,
+          "issue": null,
+          "clip": [],
+          "bonds": [
+            [
+              "方。",
+              1
+            ],
+            [
+              "20 mm，",
+              1
+            ],
+            [
+              "米。",
+              1
+            ]
+          ],
+          "text": "02 / 横向距离\n落点在哪里？\n接收屏上的横坐标\n0mm\n\n原点在入射点正下方。接收屏离出射面 20 mm，图中数值四舍五入到毫米。\n\n入射角\n0°\n查看能量分配",
+          "diagnostics": [],
+          "bar": null
+        },
+        {
+          "chapter": "distance",
+          "angle": 60,
+          "outputs": {
+            "passed": 837,
+            "reflected": 163,
+            "landing": 49,
+            "status": 0,
+            "transmit": 0.8372170925140381,
+            "hit": [
+              48.78314971923828,
+              0
+            ],
+            "leave": [
+              14.142135620117188,
+              0
+            ],
+            "revisions": 3
+          },
+          "control": "60",
+          "introLines": [],
+          "rangeOverflow": 0,
+          "issue": null,
+          "clip": [],
+          "bonds": [
+            [
+              "方。",
+              1
+            ],
+            [
+              "20 mm，",
+              1
+            ],
+            [
+              "米。",
+              1
+            ]
+          ],
+          "text": "02 / 横向距离\n落点在哪里？\n接收屏上的横坐标\n49mm\n\n原点在入射点正下方。接收屏离出射面 20 mm，图中数值四舍五入到毫米。\n\n入射角\n60°\n查看能量分配",
+          "diagnostics": [],
+          "bar": null
+        },
+        {
+          "chapter": "power",
+          "angle": 60,
+          "outputs": {
+            "passed": 837,
+            "reflected": 163,
+            "landing": 49,
+            "status": 0,
+            "transmit": 0.8372170925140381,
+            "hit": [
+              48.78314971923828,
+              0
+            ],
+            "leave": [
+              14.142135620117188,
+              0
+            ],
+            "revisions": 3
+          },
+          "control": "60",
+          "introLines": [],
+          "rangeOverflow": 0,
+          "issue": null,
+          "clip": [],
+          "bonds": [
+            [
+              "1,000 份",
+              1
+            ],
+            [
+              "中，",
+              1
+            ],
+            [
+              "837 份",
+              1
+            ],
+            [
+              "过。",
+              1
+            ]
+          ],
+          "text": "03 / 首次透射\n多少光能到达？\n\n空气中的无镀膜平板，折射率为 1.50。只统计第一次穿过两面的光，忽略吸收和内部多次反射。\n\n每 1,000 份光能中，有 837 份直接透过。\n\n份\n0\n250\n500\n750\n1000\n首次透射\n837\n界面反射\n163\n入射角\n60°",
+          "diagnostics": [],
+          "bar": {
+            "value": "837",
+            "height": 151.03848266601562,
+            "unitText": "837",
+            "unitOpacity": "0",
+            "chartOpacity": "1",
+            "chartText": "837",
+            "source": "837"
+          }
+        },
+        {
+          "chapter": "power",
+          "angle": 30,
+          "outputs": {
+            "passed": 919,
+            "reflected": 81,
+            "landing": 19,
+            "status": 0,
+            "transmit": 0.9189437031745911,
+            "hit": [
+              18.618072509765625,
+              0
+            ],
+            "leave": [
+              7.071067810058594,
+              0
+            ],
+            "revisions": 4
+          },
+          "control": "30",
+          "introLines": [],
+          "rangeOverflow": 0,
+          "issue": null,
+          "clip": [],
+          "bonds": [
+            [
+              "1,000 份",
+              1
+            ],
+            [
+              "中，",
+              1
+            ],
+            [
+              "919 份",
+              1
+            ],
+            [
+              "过。",
+              1
+            ]
+          ],
+          "text": "03 / 首次透射\n多少光能到达？\n\n空气中的无镀膜平板，折射率为 1.50。只统计第一次穿过两面的光，忽略吸收和内部多次反射。\n\n每 1,000 份光能中，有 919 份直接透过。\n\n份\n0\n250\n500\n750\n1000\n首次透射\n919\n界面反射\n81\n入射角\n30°",
+          "diagnostics": [],
+          "bar": {
+            "value": "919",
+            "height": 165.8355712890625,
+            "unitText": "919",
+            "unitOpacity": "0",
+            "chartOpacity": "1",
+            "chartText": "919",
+            "source": "919"
+          }
+        }
+      ]
+    },
+    {
+      "width": 1024,
+      "height": 768,
+      "steps": [
+        {
+          "chapter": "beam",
+          "angle": 42,
+          "outputs": {
+            "passed": 909,
+            "reflected": 91,
+            "landing": 28,
+            "status": 0,
+            "transmit": 0.9089480638504028,
+            "hit": [
+              27.97662353515625,
+              0
+            ],
+            "leave": [
+              9.968542098999023,
+              0
+            ],
+            "revisions": 1
+          },
+          "control": "42",
+          "introLines": [
+            "光以 42° 射入厚 20 mm 的玻璃板。",
+            "改变角度，出射光仍与入射光平行。"
+          ],
+          "angleWidth": 22.171875,
+          "rangeOverflow": 0,
+          "issue": null,
+          "clip": [],
+          "bonds": [
+            [
+              "42°",
+              1
+            ],
+            [
+              "20 mm",
+              1
+            ],
+            [
+              "板。",
+              1
+            ],
+            [
+              "度，",
+              1
+            ],
+            [
+              "行。",
+              1
+            ]
+          ],
+          "text": "01 / 折射\n光穿过玻璃\n\n光以 42° 射入厚 20 mm 的玻璃板。改变角度，出射光仍与入射光平行。\n\n入射角\n42°\n测量落点",
+          "diagnostics": [],
+          "bar": null
+        },
+        {
+          "chapter": "beam",
+          "angle": 0,
+          "outputs": {
+            "passed": 922,
+            "reflected": 78,
+            "landing": 0,
+            "status": 0,
+            "transmit": 0.9215998649597168,
+            "hit": [
+              0,
+              0
+            ],
+            "leave": [
+              0,
+              0
+            ],
+            "revisions": 2
+          },
+          "control": "0",
+          "introLines": [
+            "光以 0° 射入厚 20 mm 的玻璃板。",
+            "改变角度，出射光仍与入射光平行。"
+          ],
+          "angleWidth": 22.171875,
+          "rangeOverflow": 0,
+          "issue": null,
+          "clip": [],
+          "bonds": [
+            [
+              "0°",
+              1
+            ],
+            [
+              "20 mm",
+              1
+            ],
+            [
+              "板。",
+              1
+            ],
+            [
+              "度，",
+              1
+            ],
+            [
+              "行。",
+              1
+            ]
+          ],
+          "text": "01 / 折射\n光穿过玻璃\n\n光以 0° 射入厚 20 mm 的玻璃板。改变角度，出射光仍与入射光平行。\n\n入射角\n0°\n测量落点",
+          "diagnostics": [],
+          "bar": null
+        },
+        {
+          "chapter": "distance",
+          "angle": 0,
+          "outputs": {
+            "passed": 922,
+            "reflected": 78,
+            "landing": 0,
+            "status": 0,
+            "transmit": 0.9215998649597168,
+            "hit": [
+              0,
+              0
+            ],
+            "leave": [
+              0,
+              0
+            ],
+            "revisions": 2
+          },
+          "control": "0",
+          "introLines": [],
+          "rangeOverflow": 0,
+          "issue": null,
+          "clip": [],
+          "bonds": [
+            [
+              "方。",
+              1
+            ],
+            [
+              "20 mm，",
+              1
+            ],
+            [
+              "米。",
+              1
+            ]
+          ],
+          "text": "02 / 横向距离\n落点在哪里？\n接收屏上的横坐标\n0mm\n\n原点在入射点正下方。接收屏离出射面 20 mm，图中数值四舍五入到毫米。\n\n入射角\n0°\n查看能量分配",
+          "diagnostics": [],
+          "bar": null
+        },
+        {
+          "chapter": "distance",
+          "angle": 60,
+          "outputs": {
+            "passed": 837,
+            "reflected": 163,
+            "landing": 49,
+            "status": 0,
+            "transmit": 0.8372170925140381,
+            "hit": [
+              48.78314971923828,
+              0
+            ],
+            "leave": [
+              14.142135620117188,
+              0
+            ],
+            "revisions": 3
+          },
+          "control": "60",
+          "introLines": [],
+          "rangeOverflow": 0,
+          "issue": null,
+          "clip": [],
+          "bonds": [
+            [
+              "方。",
+              1
+            ],
+            [
+              "20 mm，",
+              1
+            ],
+            [
+              "米。",
+              1
+            ]
+          ],
+          "text": "02 / 横向距离\n落点在哪里？\n接收屏上的横坐标\n49mm\n\n原点在入射点正下方。接收屏离出射面 20 mm，图中数值四舍五入到毫米。\n\n入射角\n60°\n查看能量分配",
+          "diagnostics": [],
+          "bar": null
+        },
+        {
+          "chapter": "power",
+          "angle": 60,
+          "outputs": {
+            "passed": 837,
+            "reflected": 163,
+            "landing": 49,
+            "status": 0,
+            "transmit": 0.8372170925140381,
+            "hit": [
+              48.78314971923828,
+              0
+            ],
+            "leave": [
+              14.142135620117188,
+              0
+            ],
+            "revisions": 3
+          },
+          "control": "60",
+          "introLines": [],
+          "rangeOverflow": 0,
+          "issue": null,
+          "clip": [],
+          "bonds": [
+            [
+              "1,000 份",
+              1
+            ],
+            [
+              "中，",
+              1
+            ],
+            [
+              "837 份",
+              1
+            ],
+            [
+              "过。",
+              1
+            ]
+          ],
+          "text": "03 / 首次透射\n多少光能到达？\n\n空气中的无镀膜平板，折射率为 1.50。只统计第一次穿过两面的光，忽略吸收和内部多次反射。\n\n每 1,000 份光能中，有 837 份直接透过。\n\n份\n0\n200\n400\n600\n800\n1000\n首次透射\n837\n界面反射\n163\n入射角\n60°",
+          "diagnostics": [],
+          "bar": {
+            "value": "837",
+            "height": 220.77194213867188,
+            "unitText": "837",
+            "unitOpacity": "0",
+            "chartOpacity": "1",
+            "chartText": "837",
+            "source": "837"
+          }
+        },
+        {
+          "chapter": "power",
+          "angle": 30,
+          "outputs": {
+            "passed": 919,
+            "reflected": 81,
+            "landing": 19,
+            "status": 0,
+            "transmit": 0.9189437031745911,
+            "hit": [
+              18.618072509765625,
+              0
+            ],
+            "leave": [
+              7.071067810058594,
+              0
+            ],
+            "revisions": 4
+          },
+          "control": "30",
+          "introLines": [],
+          "rangeOverflow": 0,
+          "issue": null,
+          "clip": [],
+          "bonds": [
+            [
+              "1,000 份",
+              1
+            ],
+            [
+              "中，",
+              1
+            ],
+            [
+              "919 份",
+              1
+            ],
+            [
+              "过。",
+              1
+            ]
+          ],
+          "text": "03 / 首次透射\n多少光能到达？\n\n空气中的无镀膜平板，折射率为 1.50。只统计第一次穿过两面的光，忽略吸收和内部多次反射。\n\n每 1,000 份光能中，有 919 份直接透过。\n\n份\n0\n200\n400\n600\n800\n1000\n首次透射\n919\n界面反射\n81\n入射角\n30°",
+          "diagnostics": [],
+          "bar": {
+            "value": "919",
+            "height": 242.40072631835938,
+            "unitText": "919",
+            "unitOpacity": "0",
+            "chartOpacity": "1",
+            "chartText": "919",
+            "source": "919"
+          }
+        }
+      ]
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "steps": [
+        {
+          "chapter": "beam",
+          "angle": 42,
+          "outputs": {
+            "passed": 909,
+            "reflected": 91,
+            "landing": 28,
+            "status": 0,
+            "transmit": 0.9089480638504028,
+            "hit": [
+              27.97662353515625,
+              0
+            ],
+            "leave": [
+              9.968542098999023,
+              0
+            ],
+            "revisions": 1
+          },
+          "control": "42",
+          "introLines": [
+            "光以 42° 射入厚 20 mm 的玻璃板。改变角度，出射光仍与入射光平行。"
+          ],
+          "angleWidth": 32.296875,
+          "rangeOverflow": 0,
+          "issue": null,
+          "clip": [],
+          "bonds": [
+            [
+              "42°",
+              1
+            ],
+            [
+              "20 mm",
+              1
+            ],
+            [
+              "板。",
+              1
+            ],
+            [
+              "度，",
+              1
+            ],
+            [
+              "行。",
+              1
+            ]
+          ],
+          "text": "01 / 折射\n光穿过玻璃\n\n光以 42° 射入厚 20 mm 的玻璃板。改变角度，出射光仍与入射光平行。\n\n入射角\n42°\n测量落点",
+          "diagnostics": [],
+          "bar": null
+        },
+        {
+          "chapter": "beam",
+          "angle": 0,
+          "outputs": {
+            "passed": 922,
+            "reflected": 78,
+            "landing": 0,
+            "status": 0,
+            "transmit": 0.9215998649597168,
+            "hit": [
+              0,
+              0
+            ],
+            "leave": [
+              0,
+              0
+            ],
+            "revisions": 2
+          },
+          "control": "0",
+          "introLines": [
+            "光以 0° 射入厚 20 mm 的玻璃板。改变角度，出射光仍与入射光平行。"
+          ],
+          "angleWidth": 32.296875,
+          "rangeOverflow": 0,
+          "issue": null,
+          "clip": [],
+          "bonds": [
+            [
+              "0°",
+              1
+            ],
+            [
+              "20 mm",
+              1
+            ],
+            [
+              "板。",
+              1
+            ],
+            [
+              "度，",
+              1
+            ],
+            [
+              "行。",
+              1
+            ]
+          ],
+          "text": "01 / 折射\n光穿过玻璃\n\n光以 0° 射入厚 20 mm 的玻璃板。改变角度，出射光仍与入射光平行。\n\n入射角\n0°\n测量落点",
+          "diagnostics": [],
+          "bar": null
+        },
+        {
+          "chapter": "distance",
+          "angle": 0,
+          "outputs": {
+            "passed": 922,
+            "reflected": 78,
+            "landing": 0,
+            "status": 0,
+            "transmit": 0.9215998649597168,
+            "hit": [
+              0,
+              0
+            ],
+            "leave": [
+              0,
+              0
+            ],
+            "revisions": 2
+          },
+          "control": "0",
+          "introLines": [],
+          "rangeOverflow": 0,
+          "issue": null,
+          "clip": [],
+          "bonds": [
+            [
+              "方。",
+              1
+            ],
+            [
+              "20 mm，",
+              1
+            ],
+            [
+              "米。",
+              1
+            ]
+          ],
+          "text": "02 / 横向距离\n落点在哪里？\n接收屏上的横坐标\n0mm\n\n原点在入射点正下方。接收屏离出射面 20 mm，图中数值四舍五入到毫米。\n\n入射角\n0°\n查看能量分配",
+          "diagnostics": [],
+          "bar": null
+        },
+        {
+          "chapter": "distance",
+          "angle": 60,
+          "outputs": {
+            "passed": 837,
+            "reflected": 163,
+            "landing": 49,
+            "status": 0,
+            "transmit": 0.8372170925140381,
+            "hit": [
+              48.78314971923828,
+              0
+            ],
+            "leave": [
+              14.142135620117188,
+              0
+            ],
+            "revisions": 3
+          },
+          "control": "60",
+          "introLines": [],
+          "rangeOverflow": 0,
+          "issue": null,
+          "clip": [],
+          "bonds": [
+            [
+              "方。",
+              1
+            ],
+            [
+              "20 mm，",
+              1
+            ],
+            [
+              "米。",
+              1
+            ]
+          ],
+          "text": "02 / 横向距离\n落点在哪里？\n接收屏上的横坐标\n49mm\n\n原点在入射点正下方。接收屏离出射面 20 mm，图中数值四舍五入到毫米。\n\n入射角\n60°\n查看能量分配",
+          "diagnostics": [],
+          "bar": null
+        },
+        {
+          "chapter": "power",
+          "angle": 60,
+          "outputs": {
+            "passed": 837,
+            "reflected": 163,
+            "landing": 49,
+            "status": 0,
+            "transmit": 0.8372170925140381,
+            "hit": [
+              48.78314971923828,
+              0
+            ],
+            "leave": [
+              14.142135620117188,
+              0
+            ],
+            "revisions": 3
+          },
+          "control": "60",
+          "introLines": [],
+          "rangeOverflow": 0,
+          "issue": null,
+          "clip": [],
+          "bonds": [
+            [
+              "1,000 份",
+              1
+            ],
+            [
+              "中，",
+              1
+            ],
+            [
+              "837 份",
+              1
+            ],
+            [
+              "过。",
+              1
+            ]
+          ],
+          "text": "03 / 首次透射\n多少光能到达？\n\n空气中的无镀膜平板，折射率为 1.50。只统计第一次穿过两面的光，忽略吸收和内部多次反射。\n\n每 1,000 份光能中，有 837 份直接透过。\n\n份\n0\n200\n400\n600\n800\n1000\n首次透射\n837\n界面反射\n163\n入射角\n60°",
+          "diagnostics": [],
+          "bar": {
+            "value": "837",
+            "height": 325.3326416015625,
+            "unitText": "837",
+            "unitOpacity": "0",
+            "chartOpacity": "1",
+            "chartText": "837",
+            "source": "837"
+          }
+        },
+        {
+          "chapter": "power",
+          "angle": 30,
+          "outputs": {
+            "passed": 919,
+            "reflected": 81,
+            "landing": 19,
+            "status": 0,
+            "transmit": 0.9189437031745911,
+            "hit": [
+              18.618072509765625,
+              0
+            ],
+            "leave": [
+              7.071067810058594,
+              0
+            ],
+            "revisions": 4
+          },
+          "control": "30",
+          "introLines": [],
+          "rangeOverflow": 0,
+          "issue": null,
+          "clip": [],
+          "bonds": [
+            [
+              "1,000 份",
+              1
+            ],
+            [
+              "中，",
+              1
+            ],
+            [
+              "919 份",
+              1
+            ],
+            [
+              "过。",
+              1
+            ]
+          ],
+          "text": "03 / 首次透射\n多少光能到达？\n\n空气中的无镀膜平板，折射率为 1.50。只统计第一次穿过两面的光，忽略吸收和内部多次反射。\n\n每 1,000 份光能中，有 919 份直接透过。\n\n份\n0\n200\n400\n600\n800\n1000\n首次透射\n919\n界面反射\n81\n入射角\n30°",
+          "diagnostics": [],
+          "bar": {
+            "value": "919",
+            "height": 357.2051086425781,
+            "unitText": "919",
+            "unitOpacity": "0",
+            "chartOpacity": "1",
+            "chartText": "919",
+            "source": "919"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -123,6 +123,7 @@ programBytes.catch(()=>{});`;
   let code = scripts.concat(release ? releaseHost(src) : src).join('\n');
   // Both encodings enable every sample. Keep the explicit backend for
   // coverage verification while measuring the extra cost on tile GPUs.
+  code=runtimeSection(code,'viewinputs',meta.compute?.viewInputs);
   code=runtimeSection(code,'uniformnodes',uniformRayNodes&&uniformRayNodeCount(meta));
   code=runtimeSection(code,'solarround',meta.raySolarRound);
   // Repeated visits come from either root searches or angular integration.
