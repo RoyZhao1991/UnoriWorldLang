@@ -126,7 +126,10 @@ export function compare(a,b){
     reasons.push('processor models do not establish distinct host profiles');
   if(!x.timing||!y.timing||x.timing.frames!==y.timing.frames||x.timing.frames<12000)
     reasons.push('need equal runs of at least 12000 timed frames');
-  if(x.timing&&y.timing&&x.timing.frames===y.timing.frames&&a.measurements.every((v,i)=>v===b.measurements[i]))
+  // Captures store floating-point milliseconds. A round trip through the
+  // continuous recorder's integer microseconds is still the same trace.
+  if(x.timing&&y.timing&&x.timing.frames===y.timing.frames&&
+     a.measurements.every((v,i)=>Math.round(v*1000)===Math.round(b.measurements[i]*1000)))
     reasons.push('duplicate timing trace');
   return {labels:[a.label,b.label],adapters:[a.adapter,b.adapter],processors:[a.processor,b.processor],
     differences,timings:[x.timing,y.timing],profiles:[x.profile,y.profile],visualPass,

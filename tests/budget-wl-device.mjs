@@ -210,6 +210,22 @@ function visualReasons(rows){
   return reasons;
 }
 
+// Only these poses of 10.05 have measured motion between every pair.
+// Other phases may project to the same image even with different cells.
+// The paired test verifies this set against the original GPU captures.
+const moving=new Set([...marks,start,start+Math.floor(period/2),start+12000]);
+function checkMotion(frames){
+  const seen=new Map();
+  for(const frame of frames){
+    const phase=frame.output.steps%period;
+    if(!moving.has(phase)||seen.has(phase))continue;
+    const pixels=image(frame);
+    for(const [other,prior] of seen)
+      assert.ok(diff(prior,pixels).pctOver16>5,'frozen 10.05 phases '+other+' and '+phase);
+    seen.set(phase,pixels);
+  }
+}
+
 export function compareSoaks(a,b){
   assert.equal(a.program,b.program,'different continuous builds');
   assert.equal(a.frames,b.frames,'different continuous frame counts');
@@ -222,7 +238,12 @@ export function compareSoaks(a,b){
     reasons.push('processor models do not establish distinct host profiles');
   if([x,y].some(p=>!p.vendor||!p.architecture))reasons.push('missing GPU profile');
   if(runs[0].trace===runs[1].trace)reasons.push('duplicate continuous timing trace');
-  if(runs[0].clock===runs[1].clock)reasons.push('duplicate continuous clock timeline');
+  // Keep the original absolute-clock digests for report compatibility.
+  // A different performance.now origin alone does not change the timeline.
+  const offset=b.windows[0].begin-a.windows[0].begin;
+  if(a.windows.every((w,i)=>b.windows[i].begin-w.begin===offset&&b.windows[i].end-w.end===offset))
+    reasons.push('duplicate continuous clock timeline');
+  for(const r of [a,b])checkMotion(r.checkpoints);
   // auditSoak has checked all integer cells, same-phase RGBA, recovery
   // and replay on each host. Compare each distinct phase just once.
   const phases=new Map();
@@ -250,6 +271,7 @@ export function compareDevices(shortA,soakA,shortB,soakB){
       const peer=byPhase.get(f.output.steps%period);
       if(peer)assert.ok(image(f).equals(image(peer)),'same-host short and continuous RGBA mismatch');
     }
+    checkMotion([...byPhase.values(),...frames(s)]);
   }
   const b=frames(shortB),differences=[];
   for(const [i,a] of frames(shortA).entries()){

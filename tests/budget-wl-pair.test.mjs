@@ -4,13 +4,13 @@ import assert from 'node:assert/strict';
 import {deflateSync,inflateSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
-import {mkdtempSync,rmSync,writeFileSync} from 'node:fs';
+import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {ROOT} from './util.mjs';
 import {compile} from '../src/compile.mjs';
 import {webPage} from '../src/web.mjs';
-import {stats} from './browser.mjs';
+import {diff,stats} from './browser.mjs';
 import {reference} from './budget-wl-reference.mjs';
 import {marks,width,height,warmup,summary,image} from './budget-wl-audit.mjs';
 import {start,period,minimum,chunk,offsets} from './budget-wl-soak-audit.mjs';
@@ -39,19 +39,23 @@ function short(id,n=12000){
     requestedFrames:measurements.length,timing:summary(measurements),
     recovery:{warmup,final,replayed:final,restored:frames.at(-1)}};
 }
-function soak(id){
-  const windows=[],checkpoints=offsets(minimum).map(t=>frame(start+t,t%period?150:40));
+function soak(id,n=minimum){
+  // Distinct times and distinct poses, including a possible partial cycle.
+  const levels=new Map([[0,194],[Math.floor(period/2),8],[12000,168]]);
+  const level=t=>levels.get(t%period)??40;
+  const windows=[],checkpoints=offsets(n).map(t=>frame(start+t,level(t)));
+  const stride=3000+id;
   let cursor=0;
-  for(const end of offsets(minimum).slice(1))while(cursor<end){
+  for(const end of offsets(n).slice(1))while(cursor<end){
     const count=Math.min(end-cursor,chunk);
     const raw=Buffer.alloc(count*4);
     for(let i=0;i<count;i++)raw.writeUInt32LE(id*1000,4*i);
     windows.push({frame:cursor,step:start+cursor+count,count,us:deflateSync(raw).toString('base64'),
-      begin:id+cursor*3000,end:id+(cursor+count)*3000,dynamic:576,scale:1,
+      begin:id+cursor*stride,end:id+(cursor+count)*stride,dynamic:576,scale:1,
       lost:0,recovered:0,sameDevice:true,errors:0,wasmBytes:512,geometryHostBytes:42,gpuKnownBytes:4096,jsHeapBytes:null});
     cursor+=count;
   }
-  return {...hardware(id),format:'10.05-soak-1',width,height,program,frames:minimum,
+  return {...hardware(id),format:'10.05-soak-1',width,height,program,frames:n,
     windows,checkpoints,restored:checkpoints[0],replayed:checkpoints.at(-1)};
 }
 const first=short(1),second=short(2),a=soak(1),b=soak(2);
@@ -79,12 +83,69 @@ test('10.05 compression, timestamps and hardware strings cannot disguise a dupli
     w.us=deflateSync(inflateSync(Buffer.from(w.us,'base64')),{level:0}).toString('base64');
   }
   assert.notEqual(a.windows[0].us,copied.windows[0].us);
-  assert.deepEqual(reasons(compareSoaks(a,copied)),['duplicate continuous timing trace']);
-  const timeline=structuredClone(b);
-  for(const w of timeline.windows){w.begin--;w.end--;}
-  assert.deepEqual(reasons(compareSoaks(a,timeline)),['duplicate continuous clock timeline']);
+  assert.deepEqual(reasons(compareSoaks(a,copied)),['duplicate continuous timing trace','duplicate continuous clock timeline']);
+  for(const offset of [0,3124000]){
+    const timeline=structuredClone(b);
+    for(const [i,w] of timeline.windows.entries()){
+      w.begin=a.windows[i].begin+offset;
+      w.end=a.windows[i].end+offset;
+    }
+    assert.deepEqual(reasons(compareSoaks(a,timeline)),['duplicate continuous clock timeline']);
+  }
+  // Timestamp origins may differ. One changed internal gap makes these
+  // two timelines distinct even though they share their start and end.
+  const shifted=structuredClone(b);
+  for(const [i,w] of shifted.windows.entries()){
+    w.begin=a.windows[i].begin+100;
+    w.end=a.windows[i].end+100;
+  }
+  shifted.windows[2].end--;
+  assert.deepEqual(reasons(compareSoaks(a,shifted)),[]);
   const clonedShort={...first,...hardware(2)};
   assert.ok(reasons(compareDevices(first,a,clonedShort,b)).includes('duplicate timing trace'));
+});
+const evidence=file=>JSON.parse(readFileSync(join(ROOT,'evidence',file),'utf8'));
+test('10.05 short timings remain duplicates after a microsecond round trip',()=>{
+  const s=evidence('sunpath/m4.json'),r=evidence('branch/soak.json');
+  const measurements=s.measurements.map(ms=>Math.round(ms*1000)/1000);
+  assert.notDeepEqual(s.measurements,measurements);
+  const rounded={...s,measurements,timing:summary(measurements)};
+  assert.ok(reasons(compareDevices(s,r,rounded,r)).includes('duplicate timing trace'));
+  measurements[1]+=.001;
+  assert.ok(!reasons(compareDevices(s,r,{...rounded,timing:summary(measurements)},r)).includes('duplicate timing trace'));
+});
+test('10.05 measured phases cannot reuse a frozen short image at a different continuous checkpoint',()=>{
+  const s=evidence('sunpath/m4.json'),r=evidence('branch/soak.json');
+  const poses=[...s.frames,s.recovery.final,...r.checkpoints.slice(0,2)];
+  assert.deepEqual(poses.map(f=>f.output.steps),[...marks,start+12000,start,start+Math.floor(period/2)]);
+  for(const [i,f] of poses.entries())for(const prior of poses.slice(0,i))
+    assert.ok(diff(image(f),image(prior)).pctOver16>5);
+  // Both machines would report perfect cross-device agreement, replay
+  // and periodicity despite a frozen image. The integers remain correct.
+  for(const source of [...s.frames,s.recovery.final]){
+    const pixels=image(source);
+    pixels[0]^=255;
+    const stale=deflateSync(pixels).toString('base64');
+    const bad=structuredClone(r);
+    for(const frame of [bad.checkpoints[0],bad.checkpoints[2],bad.checkpoints[4],bad.restored,bad.replayed])
+      frame.rgba=stale;
+    assert.throws(()=>compareDevices(s,bad,s,bad),/frozen.*phase/);
+  }
+});
+test('10.05 partial cycle endpoint must move at the known phase and agree with its matching short sample',()=>{
+  const x=soak(1,minimum+12000),y=soak(2,minimum+12000);
+  assert.deepEqual(reasons(compareDevices(first,x,second,y)),[]);
+  for(const r of [x,y])r.checkpoints.at(-1).rgba=r.checkpoints[1].rgba;
+  assert.throws(()=>compareSoaks(x,y),/frozen.*phase/);
+});
+test('10.05 motion threshold does not generalize to an unmeasured endpoint',()=>{
+  const x=soak(1,minimum+1),y=soak(2,minimum+1);
+  // A one-tick tail carries a distinct state. Only a small fraction of
+  // this synthetic image changes compared with the first short pose.
+  for(const r of [x,y])alter(r.checkpoints.at(-1),(x,y)=>x<12?20:0);
+  const delta=diff(image(first.frames[0]),image(x.checkpoints.at(-1))).pctOver16;
+  assert.ok(delta>0&&delta<5);
+  assert.deepEqual(reasons(compareDevices(first,x,second,y)),[]);
 });
 function alter(f,edit){
   const p=image(f);
