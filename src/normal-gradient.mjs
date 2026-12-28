@@ -65,7 +65,10 @@ export function normalGradient(fn,{ex,ty,bindLiterals=true},name,stats={}){
       reject(e,'fragment-field');
     }
     if(e.ref?.k==='local')return env.get(e.ref)??reject(e);
-    if((e.cv!==undefined&&e.k!=='call')||e.ref?.k==='uniform'||['float','int','bool','color'].includes(e.k))
+    // Preserve the f32 value of a literal across immutable aliases and
+    // helper arguments. A mutable binding or a uniform cannot prove a range.
+    if(e.k==='float')return {v:ex(e),literal:Math.fround(e.v)};
+    if((e.cv!==undefined&&e.k!=='call')||e.ref?.k==='uniform'||['int','bool','color'].includes(e.k))
       return {v:ex(e),always:e.k==='bool'&&e.v};
     if(e.ref?.k==='const')return expr(e.ref.decl.e);
     if(e.k==='member'&&e.swz){
@@ -74,7 +77,9 @@ export function normalGradient(fn,{ex,ty,bindLiterals=true},name,stats={}){
     }
     if(e.k==='un'&&(e.op==='-'||e.op==='!')){
       const a=expr(e.a);
-      return operation(e.op+a.v,[a],j=>'-'+a.d[j]);
+      const r=operation(e.op+a.v,[a],j=>'-'+a.d[j]);
+      if(a.literal!==undefined&&e.op==='-')r.literal=-a.literal;
+      return r;
     }
     if(e.k==='bin'&&!e.opfn){
       const a=expr(e.a),op=e.op;
@@ -115,6 +120,34 @@ export function normalGradient(fn,{ex,ty,bindLiterals=true},name,stats={}){
       return operation(ctor(args.map(x=>x.v)),args,j=>ctor(args.map((x,i)=>x.d?.[j]??zero(e.args[i].ty))));
     }
     const op=e.call.name;
+    if(op==='mix'){
+      // WL admits a scalar weight as well as one weight per channel.
+      // Both endpoints can move independently of the blend profile.
+      const w=args[2],mix=(x,y)=>'mix('+x+', '+y+', '+w.v+')';
+      return operation(mix(a.v,b.v),args,j=>[
+        (a.d||b.d)&&mix(a.d?.[j]??zero(e.ty),b.d?.[j]??zero(e.ty)),
+        w.d&&'('+b.v+' - '+a.v+') * '+w.d[j]
+      ].filter(Boolean).join(' + '));
+    }
+    if(op==='smoothstep'){
+      // Only a strictly increasing, finite f32 interval has a known
+      // Hermite slope. Either endpoint can itself flush to zero even if
+      // their difference is a normal f32.
+      const span=Math.fround(b.literal-a.literal);
+      const stable=v=>v===0||Math.abs(v)>=2**-126;
+      if(!(stable(a.literal)&&stable(b.literal)&&span>=2**-126&&Number.isFinite(span)))
+        reject(e,'unproved-smoothstep-range');
+      const x=args[2],splat=v=>e.ty.k==='vec'?ty(e.ty)+'('+v+')':v;
+      const lo=splat(a.v),hi=splat(b.v);
+      let slope;
+      if(x.d){
+        const width=bind(hi+' - '+lo);
+        const t=bind('clamp(('+x.v+' - '+lo+') / '+width+', '+zero(e.ty)+', '+splat('1.')+')');
+        // The derivative vanishes on both plateaus, including the joins.
+        slope=bind('6. * '+t+' * ('+splat('1.')+' - '+t+') / '+width);
+      }
+      return operation('smoothstep('+lo+', '+hi+', '+x.v+')',args,j=>slope+' * '+x.d[j]);
+    }
     if(op==='sin'||op==='cos'){
       const scale=a.d&&bind((op==='sin'?'cos(':'-sin(')+a.v+')');
       return operation(op+'('+a.v+')',[a],j=>scale+' * '+a.d[j]);
@@ -150,7 +183,7 @@ export function normalGradient(fn,{ex,ty,bindLiterals=true},name,stats={}){
       if(!s.mut&&a.bound){env.set(s.v,a);return;}
       const v=bind(a.v,s.mut),float=t.k==='f32'||t.k==='vec';
       const slots=(a.d||s.mut&&float)?pair(j=>bind(a.d?.[j]??zero(t),s.mut)):null;
-      env.set(s.v,{v,slots,d:a.d&&slots,face:a.face,always:!s.mut&&a.always});
+      env.set(s.v,{v,slots,d:a.d&&slots,face:a.face,always:!s.mut&&a.always,literal:s.mut?undefined:a.literal});
     }else if(s.k==='assign'&&s.op==='='&&s.target.k==='name'){
       const dst=env.get(s.target.ref),a=expr(s.e);
       if(!dst||dst===fragment||s.target.ty!==s.e.ty)reject(s,'unsupported-statement');

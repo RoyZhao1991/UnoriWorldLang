@@ -1,13 +1,18 @@
 // node tests/fold-flux-reference.mjs
 // Independent exit-plane isolation for Triptych, not a renderer seed search.
-// Only direct two-crossing paths through the Cobalt strip are counted.
+// reference() covers the Cobalt interior. classify() includes all three
+// apertures, straight paths and parallel sides at the two-crossing limit.
 // All lengths are in world units. RGB is linear, before grade and bloom.
 import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
 import {forward,target} from './triptych-reference.mjs';
 
 const {abs,min,max,sqrt,hypot}=Math;
-const sx=.0074*1.6,sy=.0082*1.6;
+function pane(name,x,y,gain,speed,loss){
+  return {name,x,y,sx:.0074*gain,sy:.0082*gain,speed,loss};
+}
+const cobalt=pane('Cobalt',3.6,.6,1.6,1.4,[.62,.23,.035]);
+const panes=[cobalt,pane('Jade',2.5,0,.9,-.75,[.45,.03,.18]),pane('Amber',3,-.6,1.2,1,[.025,.15,.65])];
 // Expand each elementary interval operation by more than one ulp. The
 // calculation is binary64 with conservative guards, not exact algebra.
 function pad(a,b=a){
@@ -75,8 +80,9 @@ function refract([lx,ly,lz],u,v){
   return {delta,column,d,t,n2,ray:[rx,ry,rz]};
 }
 
-function enclose(box,L,phase){
-  const x=sub(box[0],pad(3.6)),y=sub(box[1],pad(.6));
+function enclose(box,L,phase,glass=cobalt){
+  const {sx,sy}=glass;
+  const x=sub(box[0],pad(glass.x)),y=sub(box[1],pad(glass.y));
   const arg=(i,j,k)=>sum(scale(i,x),scale(j,y),scale(k,phase));
   const [s1,c1]=trig(arg(2.1,6.2,.41)),[s2,c2]=trig(arg(-3.4,5.7,-.64));
   const [s3,c3]=trig(arg(7.8,-1.5,-.25)),[s4,c4]=trig(arg(7.9,3.25,.37));
@@ -97,15 +103,15 @@ function enclose(box,L,phase){
 // Every zero in B lies in K=c-C F(c)+(I-C J(B))(B-c), where C is a
 // fixed numeric inverse approximation. Disjointness excludes it. Strict
 // containment plus a contraction proves existence and uniqueness in B.
-function contract(box,screen,L,phase){
-  const {dx,dy,delta}=enclose(box,L,phase);
+function contract(box,screen,L,phase,glass){
+  const {dx,dy,delta}=enclose(box,L,phase,glass);
   for(let j=0;j<2;j++){
     if(empty(intersect(box[j],sub(screen[j],delta[j]))))return null;
   }
   const [a,b]=dx.map(mid),[c,d]=dy.map(mid),det=a*d-b*c;
   if(abs(det)<1e-11)return {box,unique:false};
   const center=box.map(q=>pad(mid(q)));
-  const s=enclose(center,L,phase).delta;
+  const s=enclose(center,L,phase,glass).delta;
   const f=center.map((q,j)=>sub(add(q,s[j]),screen[j]));
   const C=[[d/det,-c/det],[-b/det,a/det]];
   let norm=0;
@@ -131,25 +137,30 @@ function transmission(a,b,ci,ct){
 const fifth=x=>mul(sq(sq(x)),x);
 function beer(loss,distance){
   const x=scale(-loss,distance),a=mid(x);
-  assert.ok(a<0&&a>-1.4);
+  // Amber reaches -1.419. The order-22 remainder on [-1.5,0] is
+  // bounded by 1.5^23/23! < 5e-19.
+  assert.ok(a<0&&a>-1.5);
   let term=1,y=1;
   for(let i=1;i<=22;i++){term*=a/i;y+=term;}
   const e=size(x)/2+2e-14;
   return [y-e,y+e];
 }
-function powerBounds({determinant:J,d,t,n2,ray},[x,y],L){
+function powerBounds({determinant:J,d,t,n2,ray},screen,L,loss=cobalt.loss){
   const area=J[0]>0?J:scale(-1,J);
   const unit=inv(root(n2)),ci=scale(1/1.5,mul(d,unit)),ct=mul(t,unit);
   const tz=scale(1/1.5,L[2]);
   const pass=mul(transmission(1,1.5,pad(.8),tz),transmission(1.5,1,ci,ct));
   const fluxRange=scale(1.65*.8,mul(pass,inv(area)));
+  return radiance(ray,screen,fluxRange,scale(2,inv(tz)),loss);
+}
+function radiance(ray,[x,y],fluxRange,distance,loss){
   const one=[1,1],eye=inv(root(sum(sq(x),sq(y),sq(pad(13.996)))));
   const view=mul(eye,sum(mul(x,ray[0]),mul(y,ray[1]),scale(13.996,ray[2])));
   const edge=sub(scale(.8,add(one,view)),pad(.5));
   const factor=u=>add(one,mul(edge,fifth(sub(one,u))));
   const diffuse=mul(factor(scale(13.996,eye)),factor(ray[2]));
-  const color=scale(.82,mul(diffuse,fluxRange)),distance=scale(2,inv(tz));
-  const rgbRange=[.62,.23,.035].map(k=>mul(color,beer(k,distance)));
+  const color=scale(.82,mul(diffuse,fluxRange));
+  const rgbRange=loss.map(k=>mul(color,beer(k,distance)));
   return {fluxRange,rgbRange};
 }
 
@@ -171,41 +182,24 @@ function contribution(box,screen,seconds,L,phase){
   const edge=.8*(1+cosVL)-.5,diffuse=(1+edge*(1-13.996/eye)**5)*(1+edge*(1-outgoing[2])**5);
   // Equal areas at entry and exit. Both orientations contribute positively.
   const flux=1.65*.8*pass/abs(jacobian);
-  const rgb=[.62,.23,.035].map(loss=>.82*diffuse*flux*Math.exp(-loss*distance));
+  const rgb=cobalt.loss.map(loss=>.82*diffuse*flux*Math.exp(-loss*distance));
   const {fluxRange,rgbRange}=powerBounds(map,screen,L);
   assert.ok(within([flux,flux],fluxRange));
   assert.ok(rgb.every((v,i)=>within([v,v],rgbRange[i])));
   return {entry,exit,outgoing,box,residual,jacobian,jacobianRange:J,flux,rgb,fluxRange,rgbRange};
 }
 
-// Global envelope for every possible exit satisfying the plane equation.
-// At these times the incident y component is nonpositive. A beam entering
-// a side cannot transmit through the upper z face (inside z=0.8/1.5 is
-// below the critical cosine), nor reach the opposite x side in two metres.
-// Parallel y-side exits lie at or below y=.31 and travel toward lower y.
-// A flat-face entry cannot transmit through a side. Paths involving more
-// reflections are outside the two-crossing model.
-export function reference(x,y,width=320,seconds=0){
-  const [px,py]=target(x,y,width);
-  assert.ok(py>=.4&&py<=.66&&abs(px)<1.25&&seconds>=0&&seconds<=6);
-  const screen=[pad(px),pad(py)],L=light(seconds),phase=scale(1.4,pad(seconds));
-  const {delta}=refract(L,[-sx,sx],[-sy,sy]);
-  const initial=screen.map((s,i)=>sub(s,delta[i]));
-  const entrance=initial.map((q,i)=>sub(q,scale(2,mul(L[i],inv(L[2])))));
-  const margin=min(...[initial,entrance].flatMap(([a,b])=>[a[0]-1.3,5.9-a[1],b[0]-.31,.89-b[1]]));
-  // The bound uses the largest slope amplitude among all three panes.
-  // Hence no neighbouring exit can account for a receiver in this crop.
-  assert.ok(margin>0,'Global envelope touches a side of the Cobalt pane');
+function isolateRoots(initial,screen,L,phase,glass,measure){
   const roots=[],unresolved=[];
   let boxes=0;
   function isolate(box,depth,known=false){
     if(++boxes>20000||depth>=60){unresolved.push(box);return;}
-    const result=contract(box,screen,L,phase);
+    const result=contract(box,screen,L,phase,glass);
     if(!result){assert.ok(!known);return;}
     const next=result.box,unique=known||result.unique;
     const extent=max(...next.map(size));
     if(unique&&extent<1e-9){
-      const p=contribution(next,screen,seconds,L,phase);
+      const p=measure(next);
       if(p)roots.push(p);
       else unresolved.push(next);
       return;
@@ -222,6 +216,30 @@ export function reference(x,y,width=320,seconds=0){
   }
   isolate(initial,0);
   roots.sort((a,b)=>a.exit[0]-b.exit[0]);
+  return {roots,unresolved,boxes};
+}
+
+// Global envelope for every possible exit satisfying the plane equation.
+// At these times the incident y component is nonpositive. A beam entering
+// a side cannot transmit through the upper z face (inside z=0.8/1.5 is
+// below the critical cosine), nor reach the opposite x side in two metres.
+// Parallel y-side exits lie at or below y=.31 and travel toward lower y.
+// A flat-face entry cannot transmit through a side. Paths involving more
+// reflections are outside the two-crossing model.
+export function reference(x,y,width=320,seconds=0){
+  const [px,py]=target(x,y,width);
+  assert.ok(py>=.4&&py<=.66&&abs(px)<1.25&&seconds>=0&&seconds<=6);
+  const {sx,sy}=cobalt;
+  const screen=[pad(px),pad(py)],L=light(seconds),phase=scale(1.4,pad(seconds));
+  const {delta}=refract(L,[-sx,sx],[-sy,sy]);
+  const initial=screen.map((s,i)=>sub(s,delta[i]));
+  const entrance=initial.map((q,i)=>sub(q,scale(2,mul(L[i],inv(L[2])))));
+  const margin=min(...[initial,entrance].flatMap(([a,b])=>[a[0]-1.3,5.9-a[1],b[0]-.31,.89-b[1]]));
+  // The bound uses the largest slope amplitude among all three panes.
+  // Hence no neighbouring exit can account for a receiver in this crop.
+  assert.ok(margin>0,'Global envelope touches a side of the Cobalt pane');
+  const {roots,unresolved,boxes}=isolateRoots(initial,screen,L,phase,cobalt,
+    box=>contribution(box,screen,seconds,L,phase));
   let separation=Infinity;
   for(let i=0;i<roots.length;i++)for(const p of roots.slice(0,i)){
     const q=roots[i];
@@ -238,6 +256,67 @@ export function reference(x,y,width=320,seconds=0){
   const fluxRange=roots.reduce((s,p)=>add(s,p.fluxRange),[0,0]);
   return {x,y,width,seconds,roots,rgb,flux,rgbRange,fluxRange,complete,degree,unresolved,margin,boxes,
     separation:roots.length>1?separation:null};
+}
+
+// Clip to BOTH z faces. The exit must also lie in the projection of
+// the entry aperture along the ray inside the glass.
+function frontPaths(glass,screen,L,seconds){
+  const {sx,sy,name,speed,loss}=glass,phase=scale(speed,pad(seconds));
+  const {delta}=refract(L,[-sx,sx],[-sy,sy]);
+  const face=[[1.3,5.9],pad(glass.y-.29,glass.y+.29)];
+  const shift=[0,1].map(i=>scale(2,mul(L[i],inv(L[2]))));
+  const initial=face.map((q,i)=>intersect(intersect(q,add(q,shift[i])),sub(screen[i],delta[i])));
+  if(initial.some(empty))return {roots:[],unresolved:[]};
+  return isolateRoots(initial,screen,L,phase,glass,box=>{
+    const map=enclose(box,L,phase,glass),J=map.determinant;
+    if(J[0]<=0&&J[1]>=0)return null;
+    const exit=box.map(mid),entry=exit.map((q,i)=>q-mid(shift[i]));
+    const margin=min(...[exit,entry].flatMap(([a,b])=>[a-1.3,5.9-a,.29-abs(b-glass.y)]));
+    if(margin<=1e-9)return null;
+    const {rgbRange}=powerBounds(map,screen,L,loss);
+    return {name,exit,entry,margin,jacobian:mid(J),rgb:rgbRange.map(mid),rgbRange};
+  });
+}
+
+// For this viewport all straight rays cross z=6..8 inside x=1.3..5.9.
+// A pair of y walls leaves the x/z slope unchanged, even inside the pane.
+// Mixed pairs of faces are excluded by total internal reflection, as
+// above. No internal reflections or further interface pairs are counted.
+export function classify(x,y,width=960,seconds=0){
+  assert.ok(Number.isInteger(width)&&x>=0&&x<=width-1&&y>=0&&y<=width*9/16-1);
+  assert.ok(seconds>=0&&seconds<=6.001);
+  const [px,py]=target(x,y,width),screen=[pad(px),pad(py)],L=light(seconds);
+  const ci=scale(-1,L[1]),slope=scale(1/.8,ci);
+  const y6=add(screen[1],scale(6,slope)),y8=add(screen[1],scale(4,slope));
+  const ct=scale(1/1.5,root(add(pad(1.25),sq(ci)))),distance=scale(.58,inv(ct));
+  const dz=scale(.8/1.5,distance);
+  // A side ray traverses .58 in y instead of slope*dz. Back-project to
+  // z=6 to check that the entry is not hidden behind another pane.
+  const before=add(y6,sub(pad(.58),mul(slope,dz)));
+  const front=[],side=[];
+  let direct=true,unknown=0;
+  for(const [i,glass] of panes.entries()){
+    const {roots,unresolved}=frontPaths(glass,screen,L,seconds);
+    front.push(...roots);
+    unknown+=unresolved.length;
+    const lo=glass.y-.29,hi=glass.y+.29;
+    if(y6[1]>=lo&&y8[0]<=hi){
+      direct=false;
+      if(y6[0]<=lo||y8[1]>=hi)unknown++;
+    }
+    if(seconds===0)continue;
+    const lower=i+1<panes.length?panes[i+1].y+.29:-Infinity;
+    const upper=i>0?panes[i-1].y-.29:Infinity;
+    if(empty(intersect(y8,[lower,lo]))||empty(intersect(before,[hi,upper])))continue;
+    // Exact corners are ambiguous. Do not count a zero-width route as
+    // light, or turn uncertainty into a proof of complete shadow.
+    if(!within(y8,[lower,lo])||!within(before,[hi,upper])||ci[0]<=0){unknown++;continue;}
+    const zExit=12-(lo-py)/mid(slope),zEnter=zExit-mid(dz);
+    const pass=sq(transmission(1,1.5,ci,ct));
+    const {rgbRange}=radiance([L[0],L[1],pad(.8)],screen,scale(1.65*.8,pass),distance,glass.loss);
+    side.push({name:glass.name,zEnter,zExit,rgb:rgbRange.map(mid),rgbRange});
+  }
+  return {x,y,width,seconds,py,direct,front,side,unknown,shadow:!direct&&!front.length&&!side.length&&!unknown};
 }
 
 // Deterministic selection from geometry only. A negative-J hit is a

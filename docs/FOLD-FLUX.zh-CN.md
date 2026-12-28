@@ -2,6 +2,8 @@
 
 一束准直日光通过弯曲玻璃，可以沿几条不同的路径照到同一处。丢掉其中一条，会让局部亮度严重偏低。三色玻璃的 320 × 180 画面里，像素 (289,22) 的线性 RGB 总量原来只有独立参考的 2.66%。同样给 9 个搜索初值，新版恢复到 99.61%。
 
+这里的黑点统计只覆盖蓝色玻璃内部。两条接缝另见[全帧阴影和漏解核查](EDGE-OPTICS.zh-CN.md)。
+
 ## 用 WorldLang 控制预算
 
 在[三棱光](../acceptance/07/functions/triptych/main.wl)中，只在原电影参数中增加一个预算。源文件保留省略预算的版本。[独立试件](../acceptance/07/refraction/caustic.wl)直接使用 9 个初值。三色玻璃依赖的[波面模块](../acceptance/07/functions/shared/wave.wl)保持不变。
