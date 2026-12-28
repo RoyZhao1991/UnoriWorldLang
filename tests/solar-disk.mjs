@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {ROOT} from './util.mjs';
-import {focus,originalDisk} from './focus.mjs';
+import {diskFocus as focus,originalDisk} from './focus.mjs';
 import {openPages,digest} from './scatter-beam.mjs';
 import {webPage} from '../src/web.mjs';
 import {frame} from './grazing-replay.mjs';

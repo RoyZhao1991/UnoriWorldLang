@@ -9,12 +9,20 @@ export const file=join(ROOT,'acceptance/07/mirror-focus.wl');
 export const source=readFileSync(file,'utf8');
 // Reconstruct the exact pre-transition shader for archived comparisons.
 // Only tests can request this lowering. The WL author has no extra knob.
-export const originalDisk=Object.freeze({analytic:true,scalar:true,groups:true,legacyDisk:true});
+export const originalDisk=Object.freeze({analytic:true,scalar:true,groups:true,guided:false,legacyDisk:true});
 export function focus(text=source,{general=false,release=false,entry=file,legacyStore=false,lowering}={}){
   const strategy=legacyStore?
     {...(lowering??{analytic:true,scalar:true,groups:true}),guided:false}:lowering;
   return compile(entry,{portable:true,verify:validate,readFile:overlay({[entry]:text}),
     [implicitSolarStore]:legacyStore,[generalSolarPath]:general,[solarLowering]:strategy,release});
+}
+
+// Historical disk comparisons compiled a literal zero-angle control
+// with the same angular ring as their finite disk. Preserve that control
+// in both chart revisions, including the isolated projected-disk trial.
+export function diskFocus(text,options){
+  const strategy=options.lowering??{analytic:true,scalar:true,groups:true};
+  return focus(text,{...options,lowering:{...strategy,guided:false}});
 }
 
 export function matchedVolume(text=source){
