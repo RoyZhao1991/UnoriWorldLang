@@ -16,9 +16,26 @@ export function sceneReflection(d,medium){
   return Object.fromEntries(fields);
 }
 
+// Number("2.0000000000000001") is 2. Prove decimal equality against
+// the source, without expanding an exponent or silently dropping a unit.
+function exactCount(d,diags,k,v,min,max){
+  if(d.intFields.has(k)||d.units.has(k)||!Number.isSafeInteger(v)||v<min||v>max)return;
+  const [file,start,end]=d.spans.get(k);
+  const original=diags.files[file].text.slice(start,end);
+  const match=/^(\d+)(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/.exec(original.replace(/(?<=\d)_(?=\d)/g,''));
+  if(!match)return;
+  const [,whole,fraction='',exp='0']=match;
+  const digits=(whole+fraction).replace(/^0+/,'');
+  const replacement=String(v);
+  if(digits.length-fraction.length+Number(exp)!==replacement.length||
+      digits.replace(/0+$/,'')!==replacement.replace(/0+$/,''))return;
+  return {kind:'exact-count',original,replacement};
+}
+
 // World feature contracts. These use the same inert literal syntax as presentation.
 export function worldOptions(d,diags,medium) {
-  const fail=(s,msg)=>diags.error('E0260',d.spans.get(s)??d.sp,d.k+(s?'.'+s:'')+' '+msg);
+  const fail=(s,msg,help,notes,suggestion)=>diags.error('E0260',d.spans.get(s)??d.sp,d.k+(s?'.'+s:'')+' '+msg,help,notes,suggestion);
+  const note=(k,msg)=>d.spans.has(k)?[{sp:d.spans.get(k),msg}]:undefined;
   const scene=sceneReflection(d,medium);
   const o=scene??d.value;
   if(!o||typeof o!=='object'||Array.isArray(o)||d.file){ fail('','expects an inline record');return {}; }
@@ -40,15 +57,21 @@ export function worldOptions(d,diags,medium) {
     if(!Object.hasOwn(rules,k))fail(k,'is unknown');
     else if(t.maxCount){
       const min=t.minCount??1;
-      if(!d.intFields.has(k)||v<min||v>t.maxCount)fail(k,'expects an integer literal in '+min+'..'+t.maxCount);
-      else if(k==='raySunPaths'){
+      if(!d.intFields.has(k)||v<min||v>t.maxCount){
+        const edit=exactCount(d,diags,k,v,min,t.maxCount);
+        fail(k,'expects an integer literal in '+min+'..'+t.maxCount,
+          edit?'write '+edit.replacement+' to keep the exact count':'choose a unitless count in the declared range',undefined,edit);
+      }else if(k==='raySunPaths'){
         // Each connection through a closed solid needs an entry and an
         // exit. Leave malformed supplied limits to their own diagnostics.
         const missing=[];
         if(!Object.hasOwn(o,'rayMediumDepth'))missing.push('rayMediumDepth in 1..8');
         if(!Object.hasOwn(o,'reflectionLayers')||(d.intFields.has('reflectionLayers')&&o.reflectionLayers===1))
           missing.push('reflectionLayers in 2..16');
-        if(missing.length)fail(k,'requires '+missing.join(' and '));
+        if(missing.length)fail(k,'requires '+missing.join(' and '),
+          'each closed medium needs an entry and an exit, independent of the number of solar attempts',
+          o.reflectionLayers===1&&d.intFields.has('reflectionLayers')
+            ?note('reflectionLayers','reflectionLayers allows only one interface here'):undefined);
       }else if(k==='rayOriginSolids'||k==='rayScatterSteps'){
         // These counts are independent of the stack size. Let the depth
         // option validate its own literal and the material prerequisites.
@@ -63,10 +86,11 @@ export function worldOptions(d,diags,medium) {
           if(single&&!Object.hasOwn(o,'reflectionLayers'))
             fail(k,'requires rayMaterials:true and either reflectionBounces in 2..8 or reflectionLayers in 1..16');
         }else if(k==='rayMediumDepth'){
-          if(noMedia)fail(k,'requires rayMedia:true');
+          if(noMedia)fail(k,'requires rayMedia:true',undefined,note('rayMedia','rayMedia is disabled here'));
         }else if(noMedia||single)fail(k,'requires rayMedia:true and reflectionBounces in 2..8');
       }else if(v>=t.materialsFrom&&o.rayMaterials!==true)
-        fail(k,'requires rayMaterials:true and positive rayTriangles');
+        fail(k,'requires rayMaterials:true and positive rayTriangles',undefined,
+          o.rayMaterials===false?note('rayMaterials','rayMaterials is disabled here'):undefined);
     }else if(t==='records'){try{createLineage(v);}catch(e){fail(k,e.message);}}
     else if(typeof t==='number'){
       if(!Array.isArray(v)||!v.every(Number.isFinite)||!(t===9?v.length>0&&v.length%9===0:v.length===t||k==='color'&&v.length===3)) fail(k,'expects a numeric tuple or triangle list of width '+t);
@@ -83,7 +107,7 @@ export function worldOptions(d,diags,medium) {
   // Other invalid depths already have a diagnostic on the offending literal.
   if(d.k==='cinema'&&o.rayOverlap===true&&(!Object.hasOwn(o,'rayMediumDepth')||
       (d.intFields.has('rayMediumDepth')&&o.rayMediumDepth===1)))
-    fail('rayOverlap','requires rayMediumDepth in 2..8');
+    fail('rayOverlap','requires rayMediumDepth in 2..8',undefined,note('rayMediumDepth','rayMediumDepth allows only one medium here'));
   if(d.k==='cinema'&&o.rayEnvironment===true&&(!Object.hasOwn(o,'rayMaterials')||o.rayMaterials===false))
     fail('rayEnvironment','requires rayMaterials:true and positive rayTriangles');
   if(d.k==='cinema'&&o.rayHitCache===true){

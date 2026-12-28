@@ -16,6 +16,7 @@ const USAGE = `UnoriWorldLang (wl)
   wl matter "轻微氧化的拉丝铜" [--with JSON]               resolve and explain a physical material
   wl catalog [module or term] [--json]                find standard modules, signatures and source examples
   wl check   <file.wl> [--json]                       type, effect and shader link checks
+  wl fix     <file.wl> [-o NEW_FILE.wl] [--json]      preview exact count repairs or write a checked copy
   wl web     <file.wl> [-o page.html] [--verify] [--gpu-check] [--stream] offline HTML or HTTP detail pages
   wl build   <file.wl> [-o out.wasm] [-O0] [--verify] one self-contained .wasm (code, shaders, meshes, spatial index)
   --notice <file>   append author-provided legal text to web/build (repeatable)
@@ -222,6 +223,16 @@ async function main([cmd, file, ...rest]) {
     return showCatalog(file ? [file, ...rest] : []);
   }
   if (!cmd || !file) { console.log(USAGE); process.exit(cmd && cmd !== 'help' ? 2 : 0); }
+  if(cmd==='fix'){
+    const out=flag('-o')?required('-o'):undefined;
+    if(rest.length!==2*Number(!!out)+Number(flag('--json')))
+      throw Error('Usage: wl fix <file.wl> [-o NEW_FILE.wl] [--json]');
+    const {repair}=await import('./src/repair.mjs');
+    const report=repair(file,out);
+    console.log(JSON.stringify(report,null,2));
+    if(report.status==='manual')process.exitCode=1;
+    return;
+  }
   if(['contract','edit','refs'].includes(cmd)){
     const {author,verifyStory}=await import('./src/contracts.mjs');
     if(cmd==='contract'){
