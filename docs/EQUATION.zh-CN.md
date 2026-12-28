@@ -8,6 +8,8 @@
 
 [原生 GPU 批量求逆](INVERSE-GPU.zh-CN.md)给出了 `compute ... = inverse(...)`、`wl invert --verify`、交互作品、同任务三方实测与漏解反例。
 
+[动态参数与主流引擎实测](LIVE-INVERSE.zh-CN.md)说明如何从状态、输入和输出更新方程参数，查看光路漏解反例，并按相同任务复核包含建表的耗时。
+
 ## 作者只写一次方程
 
 ```wl

@@ -818,7 +818,7 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
       if(dest.decl.source)err('E0260',d.sp,'CPU-backed storage cannot be a compute output');
       if(!['start','tick','frame','manual'].includes(d.rate))err('E0260',d.sp,'expected start, tick, frame or manual');
       if(d.inverse){
-        const inverse=checkInverse(d,m,storage,err);
+        const inverse=checkInverse(d,m,storage,err,stateType);
         if(inverse)kernels.push({name:d.name,rate:d.rate,target:d.target,sp:d.sp,inverse});
         continue;
       }

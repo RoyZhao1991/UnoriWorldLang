@@ -291,6 +291,7 @@ export function catalog(search='') {
     exports:[{signature:'compute seed(i) start -> pos {return vec4(f32(i),0.0,0.0,1.0)}'},
       {signature:'compute nearest frame -> ids = argsort(keys.x, ascending)'},
       {signature:'compute roots frame -> answers = inverse(field, targets, [-1,1,-1,1], [16,16])'},
+      {signature:'compute focus frame -> branches = inverse(project, pixels, [-1,1,-1,1], [16,16], phase)',example:'tests/equation/moving.wl'},
       {signature:'readback tick -> selected = hits[0]'},
       {signature:'readback tick -> selected = hits[index] when requested'},
       {signature:'cloud {count:1024,positions:"pos"}'},{signature:'universe {inspect:true,pauseKey:"Space"}'},

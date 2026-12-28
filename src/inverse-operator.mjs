@@ -1,13 +1,14 @@
 // Native inverse compute operator. Only the map and its domain are
-// static. Targets are live storage, produced by any earlier compute stage.
+// static for literals. Host state can supply any varying parameters.
 import {modelFromEquation} from './equation-model.mjs';
-import {patchMap} from './equation-patches.mjs';
+import {patchMap,planMap} from './equation-patches.mjs';
+import {mapCapacity} from './equation-atlas.mjs';
 
 const number=e=>e?.k==='un'&&e.op==='-'?-number(e.a):
   e?.k==='float'||e?.k==='int'?e.v:NaN;
 const tuple=e=>e?.k==='array'?e.items.map(number):[];
 const finite=n=>Number.isFinite(Math.fround(n));
-export function checkInverse(d,main,storage,err){
+export function checkInverse(d,main,storage,err,stateType){
   const [f,source,limits,partition,...args]=d.inverse;
   const fail=(e,msg)=>{err('E0463',e?.sp??d.sp,msg);return null;};
   const mod=f?.k==='member'&&f.a.k==='name'?main.syms.get(f.a.name):null;
@@ -32,31 +33,56 @@ export function checkInverse(d,main,storage,err){
   if(params.length!==args.length)return fail(f,'inverse expects '+params.length+' fixed parameters after the grid');
   const parameters=[];
   for(const [i,p] of params.entries()){
-    const a=args[i],v=p.ty.words===1?[number(a)]:tuple(a);
+    const a=args[i],symbol=a?.k==='name'?main.syms.get(a.name):null;
+    if(symbol?.k==='state'){
+      if(stateType(symbol)!==p.ty)return fail(a,'inverse needs '+p.ty.name+' state for parameter '+(i+1));
+      parameters.push({state:symbol.name,words:p.ty.words});
+      continue;
+    }
+    const v=p.ty.words===1?[number(a)]:tuple(a);
     if(v.length!==p.ty.words||!v.every(finite))
-      return fail(a,'expected a constant '+p.ty.name+' parameter (use brackets for vector components)');
+      return fail(a,'expected a constant '+p.ty.name+' parameter or matching state (use brackets for vector components)');
     parameters.push(v.length===1?v[0]:v);
   }
   return {fn,domain,grid,parameters,capacity,src};
 }
 
-// Coalesce immutable tables even when stages run at different rates.
+// Share a table across all consumers of the same map, even at different rates.
 export function inverseJob(k,pool,bad){
   const {tables}=pool;
   const {fn,domain,grid,parameters,capacity,src}=k.inverse;
   const [nx,ny]=grid;
   try{
-    const key=JSON.stringify([fn.mod.id,fn.name,parameters,domain,grid]);
+    const initial=parameters.map(v=>v.state?(v.words===1?0:Array(v.words).fill(0)):v);
+    const model=modelFromEquation(fn,initial),{execution}=model;
+    const inputs=[];
+    const args=parameters.map((p,i)=>{
+      const used=execution.dependencies[i];
+      if(!used.some(Boolean))return null;
+      if(!p.state)return Array.isArray(p)?p.map((x,j)=>used[j]?x:null):p;
+      const indices=execution.parametersAt[i].map((slot,j)=>used[j]?slot:null);
+      inputs.push({state:p.state,indices});
+      return p;
+    });
+    const key=JSON.stringify([fn.mod.id,fn.name,args,domain,grid]);
     let table=tables.get(key);
     if(!table){
-      const model=modelFromEquation(fn,parameters);
-      const bins=Math.min(256,Math.ceil(Math.sqrt(nx*ny)*2));
-      const map=patchMap(model,domain,{nx,ny,bins,budget:pool.remaining});
-      pool.remaining-=map.atlas.byteLength;
-      table={name:'$inverse'+tables.size,map};
+      const config={nx,ny,bins:Math.min(256,Math.ceil(Math.sqrt(nx*ny)*2))};
+      const name='$inverse'+tables.size;
+      if(inputs.length){
+        const length=mapCapacity(nx,ny,config.bins);
+        if(length*16>pool.remaining)throw RangeError('dynamic inverse tables exceed the GPU storage budget');
+        const live={domain,config,length,inputs,values:execution.values};
+        pool.remaining-=length*16;
+        table={name,live,source:execution.source,plan:planMap(domain,config,length)};
+      }else{
+        const {atlas,plan}=patchMap(model,domain,{...config,budget:pool.remaining});
+        pool.remaining-=atlas.byteLength;
+        table={name,atlas,plan};
+      }
       tables.set(key,table);
     }
-    const {groups,code}=table.map.plan(src.count,capacity,src.width).jobs[0];
+    const {groups,code}=table.plan(src.count,capacity,src.width).jobs[0];
     return {name:k.name,target:k.target,rate:k.rate,groups,reads:[table.name,src.name],code,
       inverse:{equation:fn.mod.name+'.'+fn.name,domain,grid,parameters,capacity,table:table.name}};
   }catch(e){

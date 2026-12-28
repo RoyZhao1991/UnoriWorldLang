@@ -15,7 +15,8 @@ check tests/equation/field.mjs --audit evidence/equation/field 320 1280 1920 384
 check tests/equation/isolation/compiled.mjs --audit
 check tests/equation/isolation/run.mjs --audit
 check tests/equation/inverse-band.mjs --audit
-# Runs the full-frame and both compute audits before deriving external ratios.
+# Runs the frame and compute audits before deriving external ratios.
 check tests/equation/industry.mjs
 check tests/equation/receiver.mjs --audit
+check tests/equation/moving.mjs --audit
 echo 'Evidence checks passed.'

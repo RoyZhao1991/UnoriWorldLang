@@ -1,6 +1,7 @@
 // No server, external scripts or data URLs. Only trusted runtime code is in
 // the script. Program data (including user strings) stays in a binary payload.
 import { readFileSync } from 'node:fs';
+import {liveWorld} from './inverse-web.mjs';
 import {cloudRecord,projectionBody} from '../runtime/cloud-kernels.js';
 import {uniformRayNodeCount} from '../runtime/cinema.js';
 import { gzipSync } from 'node:zlib';
@@ -37,7 +38,7 @@ export function runtimeSection(code,tag,keep){
     code.replace(new RegExp(mark+'start'+end+'[\\s\\S]*?'+mark+'end'+end,'g'),'');
 }
 
-export function webPage({ wasm, meta, streaming, notices, report, release = false }, store, { minify, specializeRays = true, projectRays = true, watertightRays = true, deformRefit = true, reuseRayPages = true, explicitCoverage = false, uniformRayNodes = true, fixedSolarFrame = true, foldBounds = true, deferSky = true, sampleSky = true } = {}) {
+export function webPage({ wasm, meta, streaming, notices, report, inversePrograms, release = false }, store, { minify, specializeRays = true, projectRays = true, watertightRays = true, deformRefit = true, reuseRayPages = true, explicitCoverage = false, uniformRayNodes = true, fixedSolarFrame = true, foldBounds = true, deferSky = true, sampleSky = true } = {}) {
   const pages=streaming?.();
   const manifest=[], blocks=[];
   if(pages) {
@@ -96,7 +97,7 @@ export function webPage({ wasm, meta, streaming, notices, report, release = fals
     scripts[scripts.length-1]=scripts.at(-1).replace(/\/\*local-fog-js\*\/[\s\S]*?\/\*end-local-fog-js\*\//,'');
   }
   if(meta.universe){
-    scripts.push(runtime('lineage.js'),runtime('spatial.js'),runtime('world.js'));
+    scripts.push(runtime('lineage.js'),runtime('spatial.js'),meta.compute?.live?liveWorld(inversePrograms):runtime('world.js'));
     if(meta.compute)scripts.push(runtime('compute.js'));
     if(meta.cloud)scripts.push(bundleCloud(runtime('cloud.js')));
   }

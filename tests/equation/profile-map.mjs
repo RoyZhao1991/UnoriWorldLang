@@ -50,8 +50,8 @@ function count({nodes,samples}){
   for(const leaf of samples){
     const stack=[];
     for(let i=leaf;i!==undefined;i=parents.get(i))stack.push(names.get(i));
-    if(stack.includes('equation-isolation.mjs/compileMap'))bins.interval++;
-    else if(stack.includes('equation-isolation.mjs/visitTiles'))bins.fit++;
+    if(stack.includes('equation-atlas.mjs/fitTile')||stack.includes('equation-isolation.mjs/visitTiles'))bins.fit++;
+    else if(stack.includes('equation-isolation.mjs/eachTile')||stack.includes('equation-isolation.mjs/compileMap'))bins.interval++;
     else if(stack.includes('equation-patches.mjs/patchMap'))bins.table++;
     else if(stack[0]?.includes('garbage collector'))bins.gc++;
     else bins.other++;

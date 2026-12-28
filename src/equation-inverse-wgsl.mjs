@@ -57,7 +57,10 @@ fn startPoint(j:u32)->vec2f{
     let ext=atlas[b];
     if(any(${nativeWidth===4?'queryPoint':'p.xy'}<ext.xz)||any(${nativeWidth===4?'queryPoint':'p.xy'}>ext.yw)){continue;}
     let center=atlas[b+1u];
-    let local=(p.xy-center.xy)+(p.zw-center.zw);
+    // Round the high displacement before applying the low anchor. These
+    // bounds follow from the forward-image test and cannot clip a valid p.
+    let high=clamp(p.xy-center.xy,ext.xz-center.xy,ext.yw-center.xy);
+    let local=high+(p.zw-center.zw);
     let chart=atlas[b+2u];
     let inverseRows=atlas[b+3u];
     let limits=atlas[b+4u];
@@ -88,7 +91,7 @@ fn startPoint(j:u32)->vec2f{
     for(var j=0u;j<9u;j++){
       var z=startPoint(j);
       attempts++;
-      for(var iter=0u;iter<16u;iter++){
+      for(var iter=0u;iter<32u;iter++){
         let f=evaluate(b,z,local);
         let det=wedge(f.dx,f.dy);
         if(!(abs(det)>1.e-32)){break;}
@@ -136,7 +139,18 @@ fn startPoint(j:u32)->vec2f{
           }
           break;
         }
-        z-=diff;
+        // A nearly singular inverse may oscillate at the evaluation floor.
+        // Dampen only there and permit more refinement under the same
+        // residual and step bounds. Unsettled far points do not qualify.
+        if(iter>=15u && (regular || normInf(f.r)>floorR)){break;}
+        let next=z-select(diff,diff*.5,iter>=8u && normInf(f.r)<floorR);
+        if(normInf(next)<1.4){z=next;continue;}
+        if(regular||iter>0u){break;}
+        // The undamped step can leave a critical chart even when that
+        // chart contains several roots. Correct the observable component
+        // first, retaining the seed along the nearly singular direction.
+        let scale=dot(f.dx,f.dx)+dot(f.dy,f.dy);
+        z-=vec2f(dot(f.dx,f.r),dot(f.dy,f.r))/scale;
         if(!(normInf(z)<1.4)){break;}
       }
       if(regular&&n>first){break;}

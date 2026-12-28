@@ -40,7 +40,7 @@ function apply(E,base,point,T){
   const row=(i)=>add(base[i],add(mul(E[2*i],u),mul(E[2*i+1],v)));
   return [...row(0),...row(1)];
 }
-function tile(T,D,read,r){
+function tile(T,D,read,r,needOuter=true){
   const H=halo(T,r,D),z=box(mid(x(T)),mid(y(T)));
   const bounds=read(H),J=bounds.J,center=read(z);
   const C=inverse(center.J.map(mid));
@@ -50,7 +50,7 @@ function tile(T,D,read,r){
   // Both remainder boxes are independent of the receiver. Per pixel
   // only C*(target-F(center)) and axis bounds are needed.
   const delta=B=>apply(E,[[0,0],[0,0]],z,B);
-  return {T,H,z,J,view,C,center,orientation,inner:E&&delta(T),outer:E&&orientation&&delta(H)};
+  return {T,H,z,J,view,C,center,orientation,inner:E&&delta(T),outer:needOuter&&E&&orientation&&delta(H)};
 }
 function project(t,p){
   if(!t.C)return {pending:t.T};
@@ -70,18 +70,31 @@ function project(t,p){
 // the integral of DF along any chord belongs to the same interval matrix.
 // K(H) strictly inside H then proves existence by the fixed point theorem.
 // K(T) disjoint from T excludes a root in the owner, even for singular H.
-export function compileMap({domain:D,image},{nx,ny,overlap=.22,bins=128}){
+function eachTile({domain:D,image},{nx,ny,overlap=.22,bins=128},visit,needOuter){
   if(!Array.isArray(D)||D.length!==4||!D.every(Number.isFinite)||D[0]>=D[1]||D[2]>=D[3]||
      ![nx,ny,bins].every(n=>Number.isInteger(n)&&n>=1&&n<=1024)||nx*ny>262144||
      !Number.isFinite(overlap)||overlap<0||overlap>1)throw RangeError('Invalid isolation domain or partition');
-  const tiles=[],stats={boxes:0,points:0,regular:0,links:0,nx,ny};
+  const stats={boxes:0,points:0,regular:0,links:0,nx,ny};
   const read=b=>{stats[width(b)?'boxes':'points']++;return image(b);};
   const u=i=>i===nx?D[1]:D[0]+(D[1]-D[0])*i/nx;
   const v=i=>i===ny?D[3]:D[2]+(D[3]-D[2])*i/ny;
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
-    const t=tile([u(i),u(i+1),v(j),v(j+1)],D,read,overlap);
-    tiles.push(t);stats.regular+=+!!t.orientation;
+    const t=tile([u(i),u(i+1),v(j),v(j+1)],D,read,overlap,needOuter);
+    visit(t);stats.regular+=+!!t.orientation;
   }
+  return stats;
+}
+
+// Device maps build their own outward-rounded index. Emit one owner at
+// a time and discard it, without also building the host query grid.
+export function streamTiles(model,partition,visit){
+  const stats=eachTile(model,partition,({T,view,orientation,C,inner,center})=>
+    visit(T,view,orientation,C,inner,center),false);
+  return {stats};
+}
+export function compileMap({domain:D,image},{nx,ny,overlap=.22,bins=128}){
+  const tiles=[];
+  const stats=eachTile({domain:D,image},{nx,ny,overlap,bins},t=>tiles.push(t),true);
   const R=tiles.map(t=>t.view).reduce(hull);
   const idx=(x,i)=>min(bins-1,max(0,Math.floor((x-R[i])*bins/(R[i+1]-R[i]))));
   const grid=Array.from({length:bins*bins},()=>[]);

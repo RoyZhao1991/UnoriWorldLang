@@ -458,7 +458,7 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
     const pool={tables:new Map(),remaining:(prog.universe?.budgetMB??512)*1048576-(prog.computeBytes??0)};
     module.jobs=prog.kernels.map(k=>k.rank?rankJob(k):
       k.inverse?inverseJob(k,pool,bad):emitWgsl(prog,diags,light,k,{groupRecords}));
-    if(pool.tables.size)module.inverseTables=Array.from(pool.tables.values(),({name,map})=>({name,atlas:map.atlas}));
+    if(pool.tables.size)module.inverseTables=Array.from(pool.tables.values());
     // Only index, step and dt are passed to the entry point. The merge
     // rank primitive uses its own parameter buffer instead of the clock.
     module.clockFree=prog.kernels.flatMap((k,i)=>k.rank||k.inverse||k.fn.params.length<2?[i]:[]);

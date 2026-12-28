@@ -4,6 +4,8 @@
 
 后续的[《三棱光》双界面接收带三方实测](INVERSE-GPU.zh-CN.md)独立核对了十个姿态的返回光路，列出完整建表成本与查询阶段的外部基线。
 
+[后续实测](LIVE-INVERSE.zh-CN.md)增加了《弦环》对 Three.js 的整帧对照及三家的逐次建表与求解实测。下文保留 Babylon.js 同期的记录。
+
 ## 《弦环》整帧
 
 测试机为 Apple M4，Headless Chrome 159，WebGPU Metal 3，使用硬件设备。两端独立实现控制器与着色程序，原生分辨率，4× MSAA，线性 HDR 均为 `rg11b10ufloat`，画布均为 `bgra8unorm`。没有动态缩放。Babylon.js 8.30.0 使用 WebGPUEngine、Scene、RenderTargetTexture 和 ShaderMaterial。WorldLang 从 `examples/equation-orbit/main.wl` 编译。两端均用全屏三角形绘制解析几何，再做显示变换。场景有中心反射体、12 个运动体、刻纹地面、动态阴影和最多三次命中。此结果适用于这类完整渲染负载，不能外推到任意模型、海量粒子或整个行业。
