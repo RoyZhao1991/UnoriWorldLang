@@ -10,7 +10,7 @@ import {capture,peerSha,versions} from './pick-engines-browser.mjs';
 
 const groups=[[1024,1,1],[16,1,1],[1,1,1],[1,1,1]];
 const read=path=>JSON.parse(readFileSync(path,'utf8'));
-function artifacts(){
+export function artifacts(){
   const result=build();
   result.builds.peers=peerSha;
   result.builds.driver=digest(readFileSync(new URL('./pick-engines-browser.mjs',import.meta.url)));
@@ -18,12 +18,15 @@ function artifacts(){
   return result;
 }
 
-export function checkPage(row,testing,prior){
+export function checkPage(row,testing,prior,policy='clock'){
+  assert.ok(['initial','merge','clock'].includes(policy));
+  let previous=screenRay([0,0]);
   assert.ok(row.startup>0&&Number.isFinite(row.startup));
   assert.equal(row.device.isFallbackAdapter,false);
   assert.ok(row.device.agent&&row.device.vendor&&row.device.architecture);
   if(prior)assert.deepEqual(row.device,prior.device);
   verifyHit(row.first,[0,0],row.overlap);
+  if(prior)assert.deepEqual(row.first,prior.first);
   assert.equal(row.samples.length,testing?checks(row.overlap).length:points.length);
   if(!testing)assert.deepEqual(row.counters,row.name==='world'?{jobs:points.length*4,bytes:points.length*16}:null);
   const inputs=testing?checks(row.overlap):points;
@@ -36,13 +39,23 @@ export function checkPage(row,testing,prior){
       assert.deepEqual(s.copies,[16],hitKey+' copy '+j);
       assert.deepEqual(s.maps,[[1,16]],hitKey+' map '+j);
       assert.deepEqual(s.ray,screenRay(inputs[j]),hitKey+' ray '+j);
-      assert.ok(s.writes.every(n=>Number.isSafeInteger(n)&&n>0&&n%4===0));
+      if(policy!=='initial'){
+        const shape={world:[1],babylon:[2],three:[1,1]};
+        assert.deepEqual(s.submits,shape[row.name]);
+      }
+      if(row.name==='world'){
+        const changed=s.ray.flatMap((v,i)=>Object.is(v,previous[i])?[]:[i]);
+        const writes=changed.length?[4*(changed.at(-1)-changed[0]+1)]:[];
+        if(policy!=='clock')writes.push(16);
+        assert.deepEqual(s.writes,writes);
+        previous=s.ray;
+      }else assert.deepEqual(s.writes,[16]);
     }else if(j>=warm){
-      assert.ok(Number.isFinite(s.elapsed)&&s.elapsed>0&&s.submit>=0&&s.submit<=s.elapsed);
+      assert.ok(Number.isFinite(s.elapsed)&&s.elapsed>0&&Number.isFinite(s.submit)&&s.submit>=0&&s.submit<=s.elapsed);
     }else assert.ok(!('elapsed' in s)&&!('submit' in s));
   }
 }
-export function auditVerify(data,builds){
+export function auditVerify(data,builds,policy){
   assert.deepEqual(data.builds,builds);
   assert.deepEqual(data.versions,versions);
   assert.equal(data.rows.length,6);
@@ -52,7 +65,7 @@ export function auditVerify(data,builds){
     assert.deepEqual([row.name,row.round,row.overlap],[order[i%3],+overlap,overlap]);
     assert.equal(row.centers,builds[overlap?'overlap':'grid'].centers);
     assert.deepEqual(row.device,data.rows[0].device);
-    checkPage(row,true,refs[overlap]);refs[overlap]??=row;
+    checkPage(row,true,refs[overlap],policy);refs[overlap]??=row;
   }
   const first=checks(false).length-points.length;
   return {...refs.false,samples:refs.false.samples.slice(first)};
@@ -62,15 +75,19 @@ function stats(values){
   const a=values.toSorted((a,b)=>a-b);
   return {n:a.length,p50:percentile(a,.5),p95:percentile(a,.95),p99:percentile(a,.99),max:a.at(-1)};
 }
-export function audit(data,verification,builds){
-  const ref=auditVerify(verification,builds);
+export function audit(data,verification,builds,policy){
+  const ref=auditVerify(verification,builds,policy);
+  const traces=new Set();
   assert.deepEqual(data.builds,builds);
   assert.deepEqual(data.versions,versions);
   assert.equal(data.rows.length,18);
   for(const [i,row] of data.rows.entries()){
     const round=Math.floor(i/3);
     assert.deepEqual([row.name,row.round,row.overlap],[orders[round][i%3],round,false]);
-    checkPage(row,false,ref);
+    checkPage(row,false,ref,policy);
+    const trace=JSON.stringify(row.samples.slice(warm).map(s=>[s.submit,s.elapsed]));
+    assert.ok(!traces.has(trace),'copied timing trace');
+    traces.add(trace);
   }
   const results={};
   for(const name of engines){

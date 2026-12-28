@@ -1,0 +1,39 @@
+{
+  "cpu": {
+    "tests": 768,
+    "pass": 768,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "browserFirst": {
+    "tests": 98,
+    "pass": 97,
+    "fail": 1,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "failure": "not ok 55 - offline patches on WebGPU, cached levels, folds, reflection, input and device recovery",
+    "detail": "|-\n    Expected values to be strictly equal:\n    \n    1 !== 0",
+    "location": [
+      "patch.browser.test.mjs:12:1",
+      "patch.browser.test.mjs:63:10"
+    ]
+  },
+  "browserStrict": {
+    "tests": 98,
+    "pass": 97,
+    "fail": 1,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "failure": "not ok 55 - offline patches on WebGPU, cached levels, folds, reflection, input and device recovery",
+    "detail": "'device recovered at (22,198) R 39 -> 40, max RGB difference 6'",
+    "location": [
+      "patch.browser.test.mjs:12:1",
+      "patch.browser.test.mjs:59:12",
+      "patch.browser.test.mjs:86:20"
+    ]
+  }
+}

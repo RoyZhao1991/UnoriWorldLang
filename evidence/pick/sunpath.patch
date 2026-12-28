@@ -1,0 +1,370 @@
+diff --git b/runtime/compute.js a/runtime/compute.js
+index 96c40d4310f8f552137e913dbe5751b47779f8eb..a120e988d7d234f690824b812a36fd4cce08173b 100644
+--- b/runtime/compute.js
++++ a/runtime/compute.js
+@@ -1,7 +1,7 @@
+ // Each stage sees its inputs as they were on entry, including its own destination.
+ // Commands are submitted in program order. Only readback, snapshots and
+ // explicitly enabled telemetry transfer data back to the host.
+-export async function createCompute(device,plan,cpu,observe=false,clockFree) {
++export async function createCompute(device,plan,cpu,observe=false) {
+   const U=GPUBufferUsage, q=device.queue, buffers=new Map(),jobs=new Map();
+   const stats={bytes:0,uploaded:0,downloaded:0,dispatches:0,sortPasses:0,
+     tickGpuMs:-1,frameGpuMs:-1,timingBytes:0};
+@@ -21,20 +21,13 @@ export async function createCompute(device,plan,cpu,observe=false,clockFree) {
+     buffers.set(b.name,{...b,pair,slot:0,Type:b.type==='i32'?Int32Array:Float32Array});
+     stats.bytes+=bytes*pair.length;
+   }
+-  // Keep binding numbers stable. An unused clock is absent from the
+-  // entry point's resource interface. Older plans retain the binding.
+-  const untimed=new Set(clockFree);
+-  const needsClock=(plan.jobs??[]).some((j,id)=>!j.rank&&!untimed.has(id));
+-  const stamp=needsClock?buffer('WorldLang step',16,U.UNIFORM|U.COPY_DST):null;
+-  stats.clockBytes=stamp?.size??0;
+-  const tile=new ArrayBuffer(stats.clockBytes),ints=new Int32Array(tile),floats=new Float32Array(tile);
+-  for(const [id,j] of (plan.jobs??[]).entries()){
++  const stamp=buffer('WorldLang step',16,U.UNIFORM|U.COPY_DST);
++  const tile=new ArrayBuffer(16),ints=new Int32Array(tile),floats=new Float32Array(tile);
++  for(const j of plan.jobs??[]){
+     const module=device.createShaderModule({label:j.name,code:j.code});
+-    const usesClock=!j.rank&&!untimed.has(id);
+-    const first=j.rank||usesClock?0:1;
+-    const layout=device.createBindGroupLayout({entries:['uniform','storage',...j.reads.map(()=>'read-only-storage')].map((type,binding)=>({binding,visibility:GPUShaderStage.COMPUTE,buffer:{type,hasDynamicOffset:!!j.rank&&binding===0}})).slice(first)});
++    const layout=device.createBindGroupLayout({entries:['uniform','storage',...j.reads.map(()=>'read-only-storage')].map((type,binding)=>({binding,visibility:GPUShaderStage.COMPUTE,buffer:{type,hasDynamicOffset:!!j.rank&&binding===0}}))});
+     const pipe=await device.createComputePipelineAsync({label:j.name,layout:device.createPipelineLayout({bindGroupLayouts:[layout]}),compute:{module,entryPoint:'run'}});
+-    const job={...j,pipe,usesClock,first,bindings:new Map(),dst:get(j.target),inputs:j.reads.map(get)};
++    const job={...j,pipe,bindings:new Map(),dst:get(j.target),inputs:j.reads.map(get)};
+     if(j.rank){
+       const stride=device.limits.minUniformBufferOffsetAlignment;
+       const params=buffer('merge spans',stride*j.rank.stages.length,U.UNIFORM|U.COPY_DST);
+@@ -106,20 +99,13 @@ export async function createCompute(device,plan,cpu,observe=false,clockFree) {
+     return {timers,descriptor,copy,sample,reset,destroy};
+   }
+   const timing=observe&&device.features.has('timestamp-query')?makeTimers():null;
+-  // Automatic rates always execute their declared jobs in source order.
+-  const stagesByRate={start:[],tick:[],frame:[]};
+-  for(const job of jobs.values())if(job.rate!=='manual')stagesByRate[job.rate].push(job);
+-  const clockRates=new Set([...jobs.values()].filter(j=>j.usesClock).map(j=>j.rate));
+-  function submit(rate,dt=0,name,rows){
++  function submit(rate,dt=0,name){
+     if(!Number.isFinite(dt)||dt<0)throw RangeError('Invalid step duration');
+-    if(rate==='manual'&&jobs.get(name)?.rate!=='manual')throw Error('Expected a manual kernel: '+name);
+-    const stages=rate==='manual'?[jobs.get(name)]:stagesByRate[rate];
+-    if(!stages.length)return rows?.length?transfer(rows):undefined;
+-    const step=counters[rate]++;
+-    if(name?stages[0].usesClock:clockRates.has(rate)){
+-      ints[0]=step;floats[1]=dt;
+-      q.writeBuffer(stamp,0,tile);
+-    }
++    const stages=name?[jobs.get(name)]:[...jobs.values()].filter(j=>j.rate===rate);
++    if(name&&stages[0]?.rate!=='manual')throw Error('Expected a manual kernel: '+name);
++    if(!stages.length)return;
++    ints[0]=counters[rate]++;floats[1]=dt;
++    q.writeBuffer(stamp,0,tile);
+     const timer=timing?.timers[rate],slot=timer?.slots.find(s=>!s.busy);
+     const enc=device.createCommandEncoder(),pass=enc.beginComputePass(slot?timing.descriptor:undefined);
+     for(const j of stages){
+@@ -128,7 +114,7 @@ export async function createCompute(device,plan,cpu,observe=false,clockFree) {
+       if(!j.bindings.has(key)){
+         const list=[j.params??stamp,to.pair[1-to.slot],...inputs.map(b=>b.pair[b.slot])];
+         j.bindings.set(key,device.createBindGroup({layout:j.pipe.getBindGroupLayout(0),
+-          entries:list.map((buffer,binding)=>({binding,resource:j.rank&&binding===0?{buffer,size:8}:{buffer}})).slice(j.first)}));
++          entries:list.map((buffer,binding)=>({binding,resource:j.rank&&binding===0?{buffer,size:8}:{buffer}}))}));
+       }
+       pass.setPipeline(j.pipe);
+       const binding=j.bindings.get(key);
+@@ -146,10 +132,6 @@ export async function createCompute(device,plan,cpu,observe=false,clockFree) {
+     }
+     pass.end();
+     if(slot)timing.copy(enc,slot);
+-    if(rows?.length)return transfer(rows,enc,timer,slot);
+-    flush(enc,timer,slot);
+-  }
+-  function flush(enc,timer,slot){
+     q.submit([enc.finish()]);
+     // Never wait for an observation, even when all staging slots are busy.
+     if(slot)void timing.sample(timer,slot);
+@@ -188,28 +170,20 @@ export async function createCompute(device,plan,cpu,observe=false,clockFree) {
+   const staging=maxWords?buffer('readback',maxWords*4,U.COPY_DST|U.MAP_READ):null;
+   if(staging)stats.bytes+=staging.size;
+   let closed=false;
+-  function transfer(rows,enc,timer,slot){
++  function transfer(rows){
+     let words=0;
+     const active=[];
+-    try{
+-      for(const r of rows){
+-        if(r.flag!==undefined&&!cpu[r.flag>>2])continue;
+-        const b=get(r.source),start=r.index===undefined?r.start:cpu[r.index>>2];
+-        span(b,start,r.count);
+-        active.push({r,b,start,at:words});words+=r.words;
+-      }
+-    }catch(error){
+-      // A bad index aborts the transfer, not the already advanced GPU step.
+-      if(enc)flush(enc,timer,slot);
+-      throw error;
++    for(const r of rows){
++      if(r.flag!==undefined&&!cpu[r.flag>>2])continue;
++      const b=get(r.source),start=r.index===undefined?r.start:cpu[r.index>>2];
++      span(b,start,r.count);
++      active.push({r,b,start,at:words});words+=r.words;
+     }
+-    if(words){
+-      enc??=device.createCommandEncoder();
+-      for(const {r,b,start,at} of active)
+-        enc.copyBufferToBuffer(b.pair[b.slot],start*b.width*4,staging,at*4,r.words*4);
+-    }
+-    if(enc)flush(enc,timer,slot);
+     if(!words)return;
++    const enc=device.createCommandEncoder();
++    for(const {r,b,start,at} of active)
++      enc.copyBufferToBuffer(b.pair[b.slot],start*b.width*4,staging,at*4,r.words*4);
++    q.submit([enc.finish()]);
+     return staging.mapAsync(GPUMapMode.READ,0,words*4).then(()=>{
+       try{
+         if(closed)return;
+@@ -294,7 +268,7 @@ fn before(a:u32,b:u32)->bool{
+   }
+   function destroy(){
+     if(closed)return;
+-    closed=true;timing?.destroy();staging?.destroy();stamp?.destroy();
++    closed=true;timing?.destroy();staging?.destroy();stamp.destroy();
+     for(const job of jobs.values())job.params?.destroy();
+     for(const b of buffers.values())for(const part of b.pair)part.destroy();
+     for(const v of sorts.values()){v.params.destroy();v.ids.destroy();}
+@@ -310,10 +284,10 @@ fn before(a:u32,b:u32)->bool{
+     }
+   }
+   upload();
+-  const pending=submit('start',0,null,initial);
+-  if(pending)await pending;
++  submit('start');
++  if(initial.length)await transfer(initial);
+   return {upload,read,write,sort,snapshot,validate,restore,destroy,stats,
+     buffer(name){const b=get(name);return b.pair[b.slot];},/*cellmotion:start*/
+     revision(name){return get(name).revision??0;},/*cellmotion:end*/
+-    run:(name,dt)=>submit('manual',dt,name),tick:dt=>submit('tick',dt,null,repeating),frame:dt=>submit('frame',dt)};
++    run:(name,dt)=>submit('manual',dt,name),tick:dt=>{submit('tick',dt);if(repeating.length)return transfer(repeating);},frame:dt=>submit('frame',dt)};
+ }
+diff --git b/runtime/world.js a/runtime/world.js
+index fa3d96efd6d9f136235f5de0735122860f8e3cea..1e6b42d311fc2fb71c68e9256d9c554dfd1e47a0 100644
+--- b/runtime/world.js
++++ a/runtime/world.js
+@@ -42,7 +42,7 @@ export function worldBudget(target=16.67,limitMB=512){
+ export async function mountWorld(prog,R,canvas,bridge,adaptive) {
+   const m=prog.meta, config=m.universe, step=m.tick, origin=m.cloud?.positions;
+   const lineage=createLineage(config.records),spatial=createSpatial();
+-  const compute=m.compute?await createCompute(R.device,m.compute,prog.i32,!!m.observe/*jobclocks:start*/,m.clockFree/*jobclocks:end*/):null;
++  const compute=m.compute?await createCompute(R.device,m.compute,prog.i32,!!m.observe):null;
+   R.compute=compute;
+   const {field,dims,fieldOrigin,fieldExtent,fieldGain,...cloudConfig}=m.cloud??{};
+   const cloud=m.cloud?createCloud(R.device,cloudConfig):null;
+@@ -77,13 +77,12 @@ export async function mountWorld(prog,R,canvas,bridge,adaptive) {
+     usage.targets=R.targetBytes??0;
+     usage.cinema=R.cinema?.stats?.bytes??0;
+     usage.cloud=cloud?.stats.bytes??0;
+-    usage.storage=compute?.stats.bytes??0;/*stampbytes:start*/
+-    usage.clock=compute?.stats.clockBytes??0;/*stampbytes:end*/
++    usage.storage=compute?.stats.bytes??0;
+     usage.timing=compute?.stats.timingBytes??0;/*fieldstats:start*/
+     // The raster, secondary material and vertex stages share one snapshot.
+     if(R.fieldBytes)usage.fields=R.fieldBytes;/*fieldstats:end*/
+     return usage.geometry+usage.patches+usage.textures+usage.targets+
+-      usage.cinema+usage.cloud+usage.storage+usage.timing/*stampbytes:start*/+usage.clock/*stampbytes:end*//*fieldstats:start*/+(usage.fields??0)/*fieldstats:end*/;
++      usage.cinema+usage.cloud+usage.storage+usage.timing/*fieldstats:start*/+(usage.fields??0)/*fieldstats:end*/;
+   }
+   function metrics(){
+     const gpuKnownBytes=gpuBytes(),bytes={...usage};
+diff --git b/src/compile.mjs a/src/compile.mjs
+index a761a96b556c4847ae7c1ca8ef98633c707b4c04..785099be3c9df5155a37c82b36772a02627429a8 100644
+--- b/src/compile.mjs
++++ a/src/compile.mjs
+@@ -356,8 +356,6 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
+       const symbol=prog.main.syms.get(prog.main.syms.get(b.name).decl.source);
+       return {...b,addr:symbol.addr};
+     }),jobs:wgsl.jobs};
+-    // Scheduling hints are deliberately outside the checkpoint schema.
+-    if(wgsl.clockFree?.length)meta.clockFree=wgsl.clockFree;
+     if(prog.storage.some(b=>b.immutable)){
+       const hash=createHash('sha256');
+       for(const f of d3.files)hash.update(f.text).update('\0');
+diff --git b/src/repair.mjs a/src/repair.mjs
+deleted file mode 100644
+index 9951d237936f721f84286a43306d0060eb678194..0000000000000000000000000000000000000000
+--- b/src/repair.mjs
++++ /dev/null
+@@ -1,38 +0,0 @@
+-// Only the checker can authorize an exact edit. Never apply general
+-// suggestions (e.g. vector broadcast), even when a candidate type-checks.
+-import {readFileSync,writeFileSync} from 'node:fs';
+-import {dirname,resolve} from 'node:path';
+-import {checkOnly,defaultRead} from './compile.mjs';
+-
+-export function repair(file,output){
+-  const entry=resolve(file),out=output&&resolve(output);
+-  if(!entry.endsWith('.wl'))throw Error('Expected a .wl entry file');
+-  if(out&&(!out.endsWith('.wl')||out===entry||dirname(out)!==dirname(entry)))
+-    throw Error('Output must be a new adjacent .wl file to preserve imports');
+-  const bytes=readFileSync(entry),source=bytes.toString('utf8');
+-  if(!Buffer.from(source).equals(bytes))throw Error('Expected UTF-8 source');
+-  const check=(path,text)=>checkOnly(path,{readFile:p=>p===path?text:defaultRead(p)});
+-  const before=check(entry,source);
+-  const result={status:'manual',diagnostics:before.json()};
+-  const edits=before.errors.sort((a,b)=>a.sp[1]-b.sp[1]);
+-  if(!edits.length)return {...result,status:'clean'};
+-  let cursor=0,text='';
+-  for(const {code,sp:[index,start,end],suggestion:edit} of edits){
+-    if(code!=='E0260'||edit?.kind!=='exact-count'||
+-      resolve(before.files[index].path)!==entry||start<cursor||
+-      source.slice(start,end)!==edit.original)return result;
+-    text+=source.slice(cursor,start)+edit.replacement;
+-    cursor=end;
+-  }
+-  text+=source.slice(cursor);
+-  // Recheck the entire candidate in its target location. A corrected
+-  // literal can expose an unmet dependency that requires an author choice.
+-  const after=check(out||entry,text);
+-  result.recheck=after.json();
+-  if(after.errors.length)return result;
+-  if(out){
+-    if(!readFileSync(entry).equals(bytes))throw Error('Source changed during repair');
+-    writeFileSync(out,text,{flag:'wx'});
+-  }
+-  return {...result,status:out?'written':'preview',count:edits.length,...(out&&{output:out})};
+-}
+diff --git b/src/universe.mjs a/src/universe.mjs
+index 122b09d51e3063b42fcf936da27b2ebb932befe7..d2aa3f57e3da514b6c158a5f33b66141917e15bd 100644
+--- b/src/universe.mjs
++++ a/src/universe.mjs
+@@ -16,26 +16,9 @@ export function sceneReflection(d,medium){
+   return Object.fromEntries(fields);
+ }
+
+-// Number("2.0000000000000001") is 2. Prove decimal equality against
+-// the source, without expanding an exponent or silently dropping a unit.
+-function exactCount(d,diags,k,v,min,max){
+-  if(d.intFields.has(k)||d.units.has(k)||!Number.isSafeInteger(v)||v<min||v>max)return;
+-  const [file,start,end]=d.spans.get(k);
+-  const original=diags.files[file].text.slice(start,end);
+-  const match=/^(\d+)(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/.exec(original.replace(/(?<=\d)_(?=\d)/g,''));
+-  if(!match)return;
+-  const [,whole,fraction='',exp='0']=match;
+-  const digits=(whole+fraction).replace(/^0+/,'');
+-  const replacement=String(v);
+-  if(digits.length-fraction.length+Number(exp)!==replacement.length||
+-      digits.replace(/0+$/,'')!==replacement.replace(/0+$/,''))return;
+-  return {kind:'exact-count',original,replacement};
+-}
+-
+ // World feature contracts. These use the same inert literal syntax as presentation.
+ export function worldOptions(d,diags,medium) {
+-  const fail=(s,msg,help,notes,suggestion)=>diags.error('E0260',d.spans.get(s)??d.sp,d.k+(s?'.'+s:'')+' '+msg,help,notes,suggestion);
+-  const note=(k,msg)=>d.spans.has(k)?[{sp:d.spans.get(k),msg}]:undefined;
++  const fail=(s,msg)=>diags.error('E0260',d.spans.get(s)??d.sp,d.k+(s?'.'+s:'')+' '+msg);
+   const scene=sceneReflection(d,medium);
+   const o=scene??d.value;
+   if(!o||typeof o!=='object'||Array.isArray(o)||d.file){ fail('','expects an inline record');return {}; }
+@@ -57,21 +40,15 @@ export function worldOptions(d,diags,medium) {
+     if(!Object.hasOwn(rules,k))fail(k,'is unknown');
+     else if(t.maxCount){
+       const min=t.minCount??1;
+-      if(!d.intFields.has(k)||v<min||v>t.maxCount){
+-        const edit=exactCount(d,diags,k,v,min,t.maxCount);
+-        fail(k,'expects an integer literal in '+min+'..'+t.maxCount,
+-          edit?'write '+edit.replacement+' to keep the exact count':'choose a unitless count in the declared range',undefined,edit);
+-      }else if(k==='raySunPaths'){
++      if(!d.intFields.has(k)||v<min||v>t.maxCount)fail(k,'expects an integer literal in '+min+'..'+t.maxCount);
++      else if(k==='raySunPaths'){
+         // Each connection through a closed solid needs an entry and an
+         // exit. Leave malformed supplied limits to their own diagnostics.
+         const missing=[];
+         if(!Object.hasOwn(o,'rayMediumDepth'))missing.push('rayMediumDepth in 1..8');
+         if(!Object.hasOwn(o,'reflectionLayers')||(d.intFields.has('reflectionLayers')&&o.reflectionLayers===1))
+           missing.push('reflectionLayers in 2..16');
+-        if(missing.length)fail(k,'requires '+missing.join(' and '),
+-          'each closed medium needs an entry and an exit, independent of the number of solar attempts',
+-          o.reflectionLayers===1&&d.intFields.has('reflectionLayers')
+-            ?note('reflectionLayers','reflectionLayers allows only one interface here'):undefined);
++        if(missing.length)fail(k,'requires '+missing.join(' and '));
+       }else if(k==='rayOriginSolids'||k==='rayScatterSteps'){
+         // These counts are independent of the stack size. Let the depth
+         // option validate its own literal and the material prerequisites.
+@@ -86,11 +63,10 @@ export function worldOptions(d,diags,medium) {
+           if(single&&!Object.hasOwn(o,'reflectionLayers'))
+             fail(k,'requires rayMaterials:true and either reflectionBounces in 2..8 or reflectionLayers in 1..16');
+         }else if(k==='rayMediumDepth'){
+-          if(noMedia)fail(k,'requires rayMedia:true',undefined,note('rayMedia','rayMedia is disabled here'));
++          if(noMedia)fail(k,'requires rayMedia:true');
+         }else if(noMedia||single)fail(k,'requires rayMedia:true and reflectionBounces in 2..8');
+       }else if(v>=t.materialsFrom&&o.rayMaterials!==true)
+-        fail(k,'requires rayMaterials:true and positive rayTriangles',undefined,
+-          o.rayMaterials===false?note('rayMaterials','rayMaterials is disabled here'):undefined);
++        fail(k,'requires rayMaterials:true and positive rayTriangles');
+     }else if(t==='records'){try{createLineage(v);}catch(e){fail(k,e.message);}}
+     else if(typeof t==='number'){
+       if(!Array.isArray(v)||!v.every(Number.isFinite)||!(t===9?v.length>0&&v.length%9===0:v.length===t||k==='color'&&v.length===3)) fail(k,'expects a numeric tuple or triangle list of width '+t);
+@@ -107,7 +83,7 @@ export function worldOptions(d,diags,medium) {
+   // Other invalid depths already have a diagnostic on the offending literal.
+   if(d.k==='cinema'&&o.rayOverlap===true&&(!Object.hasOwn(o,'rayMediumDepth')||
+       (d.intFields.has('rayMediumDepth')&&o.rayMediumDepth===1)))
+-    fail('rayOverlap','requires rayMediumDepth in 2..8',undefined,note('rayMediumDepth','rayMediumDepth allows only one medium here'));
++    fail('rayOverlap','requires rayMediumDepth in 2..8');
+   if(d.k==='cinema'&&o.rayEnvironment===true&&(!Object.hasOwn(o,'rayMaterials')||o.rayMaterials===false))
+     fail('rayEnvironment','requires rayMaterials:true and positive rayTriangles');
+   if(d.k==='cinema'&&o.rayHitCache===true){
+diff --git b/src/web.mjs a/src/web.mjs
+index 89d0dbccd25d239259c97d1c40c6acac72a45360..b718a7ba095afbe6f80de5d0aeb5c87f13c07cb1 100644
+--- b/src/web.mjs
++++ a/src/web.mjs
+@@ -110,7 +110,7 @@ programBytes.catch(()=>{});`;
+   const seam=watertightRays&&meta.layout.ray_colors&&!meta.cinema?.reflectionLayers&&!(meta.cinema?.reflectionBounces>1);
+   const moving=deformRefit&&meta.layout.ray_colors&&meta.rayDeform&&(meta.cinema.rayTriangles??8192)>=128;
+   const pageplans=reuseRayPages&&meta.rayResidency&&!meta.rigs&&!meta.rayDeform;
+-  for(const [tag,keep] of Object.entries({area,forkarea,jobclocks:meta.clockFree,stampbytes:meta.compute,leafgroups:meta.rayLeafGroups,moving,pageplans,patchrays:meta.rayPatches,residerays:meta.rayResidency,deeprays:meta.rayDeep,hitcache:meta.cinema?.rayHitCache,rough,reuse:rough,origin:meta.cinema?.rayOriginSolids,seam,
++  for(const [tag,keep] of Object.entries({area,forkarea,leafgroups:meta.rayLeafGroups,moving,pageplans,patchrays:meta.rayPatches,residerays:meta.rayResidency,deeprays:meta.rayDeep,hitcache:meta.cinema?.rayHitCache,rough,reuse:rough,origin:meta.cinema?.rayOriginSolids,seam,
+     projection:slabs,cloudgaps:meta.cinema?.rayCloudGaps,cloudrays:meta.cinema?.rayCloud,cellviews,cellmotion,vertexcells,raylabels:meta.rayImages?.labels,lightwords:meta.rayLightWords,raydust:meta.rayParticle,raycells:meta.rayCells,rayfields:meta.rayFields||meta.rayDeform?.fields,gridmotion,fieldstats:meta.fields&&meta.universe})){
+     code=runtimeSection(code,tag,keep);
+   }
+diff --git b/src/wgsl.mjs a/src/wgsl.mjs
+index 6d165dae67386b206fec0aeea3570d89855a5cf1..9429d7e05fd6784d6572160b534772c17116e165 100644
+--- b/src/wgsl.mjs
++++ a/src/wgsl.mjs
+@@ -425,9 +425,6 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
+   }
+   if(prog.kernels?.length){
+     module.jobs=prog.kernels.map(k=>k.rank?rankJob(k):emitWgsl(prog,diags,light,k));
+-    // Only index, step and dt are passed to the entry point. The merge
+-    // rank primitive uses its own parameter buffer instead of the clock.
+-    module.clockFree=prog.kernels.flatMap((k,i)=>k.rank||k.fn.params.length<2?[i]:[]);
+     const byRate=new Map();
+     for(const [i,j] of module.jobs.entries()){
+       const r=byRate.get(j.target);
+diff --git b/wl.mjs a/wl.mjs
+index 0ca50ec814d57d0051dd568cee158928ccaf26e5..bcccbce93e238183b42319e713ce313f4070956a 100644
+--- b/wl.mjs
++++ a/wl.mjs
+@@ -16,7 +16,6 @@ const USAGE = `UnoriWorldLang (wl)
+   wl matter "轻微氧化的拉丝铜" [--with JSON]               resolve and explain a physical material
+   wl catalog [module or term] [--json]                find standard modules, signatures and source examples
+   wl check   <file.wl> [--json]                       type, effect and shader link checks
+-  wl fix     <file.wl> [-o NEW_FILE.wl] [--json]      preview exact count repairs or write a checked copy
+   wl web     <file.wl> [-o page.html] [--verify] [--gpu-check] [--stream] offline HTML or HTTP detail pages
+   wl build   <file.wl> [-o out.wasm] [-O0] [--verify] one self-contained .wasm (code, shaders, meshes, spatial index)
+   --notice <file>   append author-provided legal text to web/build (repeatable)
+@@ -223,16 +222,6 @@ async function main([cmd, file, ...rest]) {
+     return showCatalog(file ? [file, ...rest] : []);
+   }
+   if (!cmd || !file) { console.log(USAGE); process.exit(cmd && cmd !== 'help' ? 2 : 0); }
+-  if(cmd==='fix'){
+-    const out=flag('-o')?required('-o'):undefined;
+-    if(rest.length!==2*Number(!!out)+Number(flag('--json')))
+-      throw Error('Usage: wl fix <file.wl> [-o NEW_FILE.wl] [--json]');
+-    const {repair}=await import('./src/repair.mjs');
+-    const report=repair(file,out);
+-    console.log(JSON.stringify(report,null,2));
+-    if(report.status==='manual')process.exitCode=1;
+-    return;
+-  }
+   if(['contract','edit','refs'].includes(cmd)){
+     const {author,verifyStory}=await import('./src/contracts.mjs');
+     if(cmd==='contract'){

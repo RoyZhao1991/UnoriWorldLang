@@ -47,13 +47,14 @@ async function validate(inputs){
   tap(GPUComputePassEncoder,'dispatchWorkgroups',(_,a)=>trace.groups.push([a[0],a[1]??1,a[2]??1]));
   tap(GPUCommandEncoder,'copyBufferToBuffer',(_,a)=>trace.copies.push(a[4]));
   tap(GPUBuffer,'mapAsync',(buffer,[mode,offset=0,size])=>trace.maps.push([mode,size??buffer.size-offset]));
+  tap(GPUQueue,'submit',(_,a)=>trace.submits.push(a[0].length));
   tap(GPUQueue,'writeBuffer',(_,a)=>{
     const unit=a[2].BYTES_PER_ELEMENT??1;
     trace.writes.push(a[4]===undefined?a[2].byteLength-(a[3]??0)*unit:a[4]*unit);
   });
   try{
     for(const cursor of inputs){
-      const record=trace={groups:[],copies:[],maps:[],writes:[]};
+      const record=trace={groups:[],copies:[],maps:[],writes:[],submits:[]};
       const hit=Array.from(await query(cursor));
       trace=null;
       // This extra validation read is after the timed operation and after

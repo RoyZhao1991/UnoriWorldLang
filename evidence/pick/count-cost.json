@@ -1,0 +1,54 @@
+{
+  "version": "1.0.21",
+  "encoding": "o200k_base",
+  "rows": [
+    {
+      "id": "examples/focusing/main.wl",
+      "changes": 2,
+      "input": {
+        "sha": "c7c64be3bc67e6fb8f7cd2f8f9a44a4f8303d9d3e38db1e0872d54da0e7fa5bd",
+        "lines": 115,
+        "bytes": 4695,
+        "tokens": 1993
+      },
+      "output": {
+        "sha": "e369c79a95d07074de90ae8814933bc3af3eaf3bbc257e0e1fab6856cc7da1cc",
+        "lines": 115,
+        "bytes": 4691,
+        "tokens": 1989
+      }
+    },
+    {
+      "id": "acceptance/07/mirror-fold.wl",
+      "changes": 3,
+      "input": {
+        "sha": "fbc4e4a59755245c9de727d04889233e5325825d00a0f96c56ae31bebf8e5ab5",
+        "lines": 58,
+        "bytes": 2305,
+        "tokens": 931
+      },
+      "output": {
+        "sha": "ed61718cf49c85c45c4f3bd72c7fa737f70a64e8def8ff7b38862403772c63c4",
+        "lines": 58,
+        "bytes": 2299,
+        "tokens": 925
+      }
+    },
+    {
+      "id": "acceptance/07/mirror-scatter.wl",
+      "changes": 3,
+      "input": {
+        "sha": "129d02fc3cc8258ca486eb3d600e64130b3a99763850997f33c92a404b90c1ec",
+        "lines": 60,
+        "bytes": 2468,
+        "tokens": 998
+      },
+      "output": {
+        "sha": "0e8275cb8d714a813163f8a2d92ec48fff89960d1f999e575397a4da4bfd8dd2",
+        "lines": 60,
+        "bytes": 2462,
+        "tokens": 992
+      }
+    }
+  ]
+}

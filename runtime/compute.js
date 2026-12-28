@@ -1,7 +1,7 @@
 // Each stage sees its inputs as they were on entry, including its own destination.
 // Commands are submitted in program order. Only readback, snapshots and
 // explicitly enabled telemetry transfer data back to the host.
-export async function createCompute(device,plan,cpu,observe=false) {
+export async function createCompute(device,plan,cpu,observe=false,clockFree) {
   const U=GPUBufferUsage, q=device.queue, buffers=new Map(),jobs=new Map();
   const stats={bytes:0,uploaded:0,downloaded:0,dispatches:0,sortPasses:0,
     tickGpuMs:-1,frameGpuMs:-1,timingBytes:0};
@@ -21,13 +21,20 @@ export async function createCompute(device,plan,cpu,observe=false) {
     buffers.set(b.name,{...b,pair,slot:0,Type:b.type==='i32'?Int32Array:Float32Array});
     stats.bytes+=bytes*pair.length;
   }
-  const stamp=buffer('WorldLang step',16,U.UNIFORM|U.COPY_DST);
-  const tile=new ArrayBuffer(16),ints=new Int32Array(tile),floats=new Float32Array(tile);
-  for(const j of plan.jobs??[]){
+  // Keep binding numbers stable. An unused clock is absent from the
+  // entry point's resource interface. Older plans retain the binding.
+  const untimed=new Set(clockFree);
+  const needsClock=(plan.jobs??[]).some((j,id)=>!j.rank&&!untimed.has(id));
+  const stamp=needsClock?buffer('WorldLang step',16,U.UNIFORM|U.COPY_DST):null;
+  stats.clockBytes=stamp?.size??0;
+  const tile=new ArrayBuffer(stats.clockBytes),ints=new Int32Array(tile),floats=new Float32Array(tile);
+  for(const [id,j] of (plan.jobs??[]).entries()){
     const module=device.createShaderModule({label:j.name,code:j.code});
-    const layout=device.createBindGroupLayout({entries:['uniform','storage',...j.reads.map(()=>'read-only-storage')].map((type,binding)=>({binding,visibility:GPUShaderStage.COMPUTE,buffer:{type,hasDynamicOffset:!!j.rank&&binding===0}}))});
+    const usesClock=!j.rank&&!untimed.has(id);
+    const first=j.rank||usesClock?0:1;
+    const layout=device.createBindGroupLayout({entries:['uniform','storage',...j.reads.map(()=>'read-only-storage')].map((type,binding)=>({binding,visibility:GPUShaderStage.COMPUTE,buffer:{type,hasDynamicOffset:!!j.rank&&binding===0}})).slice(first)});
     const pipe=await device.createComputePipelineAsync({label:j.name,layout:device.createPipelineLayout({bindGroupLayouts:[layout]}),compute:{module,entryPoint:'run'}});
-    const job={...j,pipe,bindings:new Map(),dst:get(j.target),inputs:j.reads.map(get)};
+    const job={...j,pipe,usesClock,first,bindings:new Map(),dst:get(j.target),inputs:j.reads.map(get)};
     if(j.rank){
       const stride=device.limits.minUniformBufferOffsetAlignment;
       const params=buffer('merge spans',stride*j.rank.stages.length,U.UNIFORM|U.COPY_DST);
@@ -99,13 +106,20 @@ export async function createCompute(device,plan,cpu,observe=false) {
     return {timers,descriptor,copy,sample,reset,destroy};
   }
   const timing=observe&&device.features.has('timestamp-query')?makeTimers():null;
-  function submit(rate,dt=0,name){
+  // Automatic rates always execute their declared jobs in source order.
+  const stagesByRate={start:[],tick:[],frame:[]};
+  for(const job of jobs.values())if(job.rate!=='manual')stagesByRate[job.rate].push(job);
+  const clockRates=new Set([...jobs.values()].filter(j=>j.usesClock).map(j=>j.rate));
+  function submit(rate,dt=0,name,rows){
     if(!Number.isFinite(dt)||dt<0)throw RangeError('Invalid step duration');
-    const stages=name?[jobs.get(name)]:[...jobs.values()].filter(j=>j.rate===rate);
-    if(name&&stages[0]?.rate!=='manual')throw Error('Expected a manual kernel: '+name);
-    if(!stages.length)return;
-    ints[0]=counters[rate]++;floats[1]=dt;
-    q.writeBuffer(stamp,0,tile);
+    if(rate==='manual'&&jobs.get(name)?.rate!=='manual')throw Error('Expected a manual kernel: '+name);
+    const stages=rate==='manual'?[jobs.get(name)]:stagesByRate[rate];
+    if(!stages.length)return rows?.length?transfer(rows):undefined;
+    const step=counters[rate]++;
+    if(name?stages[0].usesClock:clockRates.has(rate)){
+      ints[0]=step;floats[1]=dt;
+      q.writeBuffer(stamp,0,tile);
+    }
     const timer=timing?.timers[rate],slot=timer?.slots.find(s=>!s.busy);
     const enc=device.createCommandEncoder(),pass=enc.beginComputePass(slot?timing.descriptor:undefined);
     for(const j of stages){
@@ -114,7 +128,7 @@ export async function createCompute(device,plan,cpu,observe=false) {
       if(!j.bindings.has(key)){
         const list=[j.params??stamp,to.pair[1-to.slot],...inputs.map(b=>b.pair[b.slot])];
         j.bindings.set(key,device.createBindGroup({layout:j.pipe.getBindGroupLayout(0),
-          entries:list.map((buffer,binding)=>({binding,resource:j.rank&&binding===0?{buffer,size:8}:{buffer}}))}));
+          entries:list.map((buffer,binding)=>({binding,resource:j.rank&&binding===0?{buffer,size:8}:{buffer}})).slice(j.first)}));
       }
       pass.setPipeline(j.pipe);
       const binding=j.bindings.get(key);
@@ -132,6 +146,10 @@ export async function createCompute(device,plan,cpu,observe=false) {
     }
     pass.end();
     if(slot)timing.copy(enc,slot);
+    if(rows?.length)return transfer(rows,enc,timer,slot);
+    flush(enc,timer,slot);
+  }
+  function flush(enc,timer,slot){
     q.submit([enc.finish()]);
     // Never wait for an observation, even when all staging slots are busy.
     if(slot)void timing.sample(timer,slot);
@@ -170,20 +188,28 @@ export async function createCompute(device,plan,cpu,observe=false) {
   const staging=maxWords?buffer('readback',maxWords*4,U.COPY_DST|U.MAP_READ):null;
   if(staging)stats.bytes+=staging.size;
   let closed=false;
-  function transfer(rows){
+  function transfer(rows,enc,timer,slot){
     let words=0;
     const active=[];
-    for(const r of rows){
-      if(r.flag!==undefined&&!cpu[r.flag>>2])continue;
-      const b=get(r.source),start=r.index===undefined?r.start:cpu[r.index>>2];
-      span(b,start,r.count);
-      active.push({r,b,start,at:words});words+=r.words;
+    try{
+      for(const r of rows){
+        if(r.flag!==undefined&&!cpu[r.flag>>2])continue;
+        const b=get(r.source),start=r.index===undefined?r.start:cpu[r.index>>2];
+        span(b,start,r.count);
+        active.push({r,b,start,at:words});words+=r.words;
+      }
+    }catch(error){
+      // A bad index aborts the transfer, not the already advanced GPU step.
+      if(enc)flush(enc,timer,slot);
+      throw error;
     }
+    if(words){
+      enc??=device.createCommandEncoder();
+      for(const {r,b,start,at} of active)
+        enc.copyBufferToBuffer(b.pair[b.slot],start*b.width*4,staging,at*4,r.words*4);
+    }
+    if(enc)flush(enc,timer,slot);
     if(!words)return;
-    const enc=device.createCommandEncoder();
-    for(const {r,b,start,at} of active)
-      enc.copyBufferToBuffer(b.pair[b.slot],start*b.width*4,staging,at*4,r.words*4);
-    q.submit([enc.finish()]);
     return staging.mapAsync(GPUMapMode.READ,0,words*4).then(()=>{
       try{
         if(closed)return;
@@ -268,7 +294,7 @@ fn before(a:u32,b:u32)->bool{
   }
   function destroy(){
     if(closed)return;
-    closed=true;timing?.destroy();staging?.destroy();stamp.destroy();
+    closed=true;timing?.destroy();staging?.destroy();stamp?.destroy();
     for(const job of jobs.values())job.params?.destroy();
     for(const b of buffers.values())for(const part of b.pair)part.destroy();
     for(const v of sorts.values()){v.params.destroy();v.ids.destroy();}
@@ -284,10 +310,10 @@ fn before(a:u32,b:u32)->bool{
     }
   }
   upload();
-  submit('start');
-  if(initial.length)await transfer(initial);
+  const pending=submit('start',0,null,initial);
+  if(pending)await pending;
   return {upload,read,write,sort,snapshot,validate,restore,destroy,stats,
     buffer(name){const b=get(name);return b.pair[b.slot];},/*cellmotion:start*/
     revision(name){return get(name).revision??0;},/*cellmotion:end*/
-    run:(name,dt)=>submit('manual',dt,name),tick:dt=>{submit('tick',dt);if(repeating.length)return transfer(repeating);},frame:dt=>submit('frame',dt)};
+    run:(name,dt)=>submit('manual',dt,name),tick:dt=>submit('tick',dt,null,repeating),frame:dt=>submit('frame',dt)};
 }

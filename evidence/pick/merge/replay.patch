@@ -1,0 +1,146 @@
+diff --git b/runtime/world.js a/runtime/world.js
+index fa3d96efd6d9f136235f5de0735122860f8e3cea..1e6b42d311fc2fb71c68e9256d9c554dfd1e47a0 100644
+--- b/runtime/world.js
++++ a/runtime/world.js
+@@ -42,7 +42,7 @@ export function worldBudget(target=16.67,limitMB=512){
+ export async function mountWorld(prog,R,canvas,bridge,adaptive) {
+   const m=prog.meta, config=m.universe, step=m.tick, origin=m.cloud?.positions;
+   const lineage=createLineage(config.records),spatial=createSpatial();
+-  const compute=m.compute?await createCompute(R.device,m.compute,prog.i32,!!m.observe/*jobclocks:start*/,m.clockFree/*jobclocks:end*/):null;
++  const compute=m.compute?await createCompute(R.device,m.compute,prog.i32,!!m.observe):null;
+   R.compute=compute;
+   const {field,dims,fieldOrigin,fieldExtent,fieldGain,...cloudConfig}=m.cloud??{};
+   const cloud=m.cloud?createCloud(R.device,cloudConfig):null;
+@@ -77,13 +77,12 @@ export async function mountWorld(prog,R,canvas,bridge,adaptive) {
+     usage.targets=R.targetBytes??0;
+     usage.cinema=R.cinema?.stats?.bytes??0;
+     usage.cloud=cloud?.stats.bytes??0;
+-    usage.storage=compute?.stats.bytes??0;/*stampbytes:start*/
+-    usage.clock=compute?.stats.clockBytes??0;/*stampbytes:end*/
++    usage.storage=compute?.stats.bytes??0;
+     usage.timing=compute?.stats.timingBytes??0;/*fieldstats:start*/
+     // The raster, secondary material and vertex stages share one snapshot.
+     if(R.fieldBytes)usage.fields=R.fieldBytes;/*fieldstats:end*/
+     return usage.geometry+usage.patches+usage.textures+usage.targets+
+-      usage.cinema+usage.cloud+usage.storage+usage.timing/*stampbytes:start*/+usage.clock/*stampbytes:end*//*fieldstats:start*/+(usage.fields??0)/*fieldstats:end*/;
++      usage.cinema+usage.cloud+usage.storage+usage.timing/*fieldstats:start*/+(usage.fields??0)/*fieldstats:end*/;
+   }
+   function metrics(){
+     const gpuKnownBytes=gpuBytes(),bytes={...usage};
+diff --git b/src/compile.mjs a/src/compile.mjs
+index a761a96b556c4847ae7c1ca8ef98633c707b4c04..785099be3c9df5155a37c82b36772a02627429a8 100644
+--- b/src/compile.mjs
++++ a/src/compile.mjs
+@@ -356,8 +356,6 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
+       const symbol=prog.main.syms.get(prog.main.syms.get(b.name).decl.source);
+       return {...b,addr:symbol.addr};
+     }),jobs:wgsl.jobs};
+-    // Scheduling hints are deliberately outside the checkpoint schema.
+-    if(wgsl.clockFree?.length)meta.clockFree=wgsl.clockFree;
+     if(prog.storage.some(b=>b.immutable)){
+       const hash=createHash('sha256');
+       for(const f of d3.files)hash.update(f.text).update('\0');
+diff --git b/src/web.mjs a/src/web.mjs
+index 89d0dbccd25d239259c97d1c40c6acac72a45360..b718a7ba095afbe6f80de5d0aeb5c87f13c07cb1 100644
+--- b/src/web.mjs
++++ a/src/web.mjs
+@@ -110,7 +110,7 @@ programBytes.catch(()=>{});`;
+   const seam=watertightRays&&meta.layout.ray_colors&&!meta.cinema?.reflectionLayers&&!(meta.cinema?.reflectionBounces>1);
+   const moving=deformRefit&&meta.layout.ray_colors&&meta.rayDeform&&(meta.cinema.rayTriangles??8192)>=128;
+   const pageplans=reuseRayPages&&meta.rayResidency&&!meta.rigs&&!meta.rayDeform;
+-  for(const [tag,keep] of Object.entries({area,forkarea,jobclocks:meta.clockFree,stampbytes:meta.compute,leafgroups:meta.rayLeafGroups,moving,pageplans,patchrays:meta.rayPatches,residerays:meta.rayResidency,deeprays:meta.rayDeep,hitcache:meta.cinema?.rayHitCache,rough,reuse:rough,origin:meta.cinema?.rayOriginSolids,seam,
++  for(const [tag,keep] of Object.entries({area,forkarea,leafgroups:meta.rayLeafGroups,moving,pageplans,patchrays:meta.rayPatches,residerays:meta.rayResidency,deeprays:meta.rayDeep,hitcache:meta.cinema?.rayHitCache,rough,reuse:rough,origin:meta.cinema?.rayOriginSolids,seam,
+     projection:slabs,cloudgaps:meta.cinema?.rayCloudGaps,cloudrays:meta.cinema?.rayCloud,cellviews,cellmotion,vertexcells,raylabels:meta.rayImages?.labels,lightwords:meta.rayLightWords,raydust:meta.rayParticle,raycells:meta.rayCells,rayfields:meta.rayFields||meta.rayDeform?.fields,gridmotion,fieldstats:meta.fields&&meta.universe})){
+     code=runtimeSection(code,tag,keep);
+   }
+diff --git b/src/wgsl.mjs a/src/wgsl.mjs
+index 6d165dae67386b206fec0aeea3570d89855a5cf1..9429d7e05fd6784d6572160b534772c17116e165 100644
+--- b/src/wgsl.mjs
++++ a/src/wgsl.mjs
+@@ -425,9 +425,6 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
+   }
+   if(prog.kernels?.length){
+     module.jobs=prog.kernels.map(k=>k.rank?rankJob(k):emitWgsl(prog,diags,light,k));
+-    // Only index, step and dt are passed to the entry point. The merge
+-    // rank primitive uses its own parameter buffer instead of the clock.
+-    module.clockFree=prog.kernels.flatMap((k,i)=>k.rank||k.fn.params.length<2?[i]:[]);
+     const byRate=new Map();
+     for(const [i,j] of module.jobs.entries()){
+       const r=byRate.get(j.target);
+--- a/runtime/compute.js
++++ b/runtime/compute.js
+@@ -1,7 +1,7 @@
+ // Each stage sees its inputs as they were on entry, including its own destination.
+ // Commands are submitted in program order. Only readback, snapshots and
+ // explicitly enabled telemetry transfer data back to the host.
+-export async function createCompute(device,plan,cpu,observe=false,clockFree) {
++export async function createCompute(device,plan,cpu,observe=false) {
+   const U=GPUBufferUsage, q=device.queue, buffers=new Map(),jobs=new Map();
+   const stats={bytes:0,uploaded:0,downloaded:0,dispatches:0,sortPasses:0,
+     tickGpuMs:-1,frameGpuMs:-1,timingBytes:0};
+@@ -21,20 +21,13 @@
+     buffers.set(b.name,{...b,pair,slot:0,Type:b.type==='i32'?Int32Array:Float32Array});
+     stats.bytes+=bytes*pair.length;
+   }
+-  // Keep binding numbers stable. An unused clock is absent from the
+-  // entry point's resource interface. Older plans retain the binding.
+-  const untimed=new Set(clockFree);
+-  const needsClock=(plan.jobs??[]).some((j,id)=>!j.rank&&!untimed.has(id));
+-  const stamp=needsClock?buffer('WorldLang step',16,U.UNIFORM|U.COPY_DST):null;
+-  stats.clockBytes=stamp?.size??0;
+-  const tile=new ArrayBuffer(stats.clockBytes),ints=new Int32Array(tile),floats=new Float32Array(tile);
+-  for(const [id,j] of (plan.jobs??[]).entries()){
++  const stamp=buffer('WorldLang step',16,U.UNIFORM|U.COPY_DST);
++  const tile=new ArrayBuffer(16),ints=new Int32Array(tile),floats=new Float32Array(tile);
++  for(const j of plan.jobs??[]){
+     const module=device.createShaderModule({label:j.name,code:j.code});
+-    const usesClock=!j.rank&&!untimed.has(id);
+-    const first=j.rank||usesClock?0:1;
+-    const layout=device.createBindGroupLayout({entries:['uniform','storage',...j.reads.map(()=>'read-only-storage')].map((type,binding)=>({binding,visibility:GPUShaderStage.COMPUTE,buffer:{type,hasDynamicOffset:!!j.rank&&binding===0}})).slice(first)});
++    const layout=device.createBindGroupLayout({entries:['uniform','storage',...j.reads.map(()=>'read-only-storage')].map((type,binding)=>({binding,visibility:GPUShaderStage.COMPUTE,buffer:{type,hasDynamicOffset:!!j.rank&&binding===0}}))});
+     const pipe=await device.createComputePipelineAsync({label:j.name,layout:device.createPipelineLayout({bindGroupLayouts:[layout]}),compute:{module,entryPoint:'run'}});
+-    const job={...j,pipe,usesClock,first,bindings:new Map(),dst:get(j.target),inputs:j.reads.map(get)};
++    const job={...j,pipe,bindings:new Map(),dst:get(j.target),inputs:j.reads.map(get)};
+     if(j.rank){
+       const stride=device.limits.minUniformBufferOffsetAlignment;
+       const params=buffer('merge spans',stride*j.rank.stages.length,U.UNIFORM|U.COPY_DST);
+@@ -109,17 +102,13 @@
+   // Automatic rates always execute their declared jobs in source order.
+   const stagesByRate={start:[],tick:[],frame:[]};
+   for(const job of jobs.values())if(job.rate!=='manual')stagesByRate[job.rate].push(job);
+-  const clockRates=new Set([...jobs.values()].filter(j=>j.usesClock).map(j=>j.rate));
+   function submit(rate,dt=0,name,rows){
+     if(!Number.isFinite(dt)||dt<0)throw RangeError('Invalid step duration');
+-    if(rate==='manual'&&jobs.get(name)?.rate!=='manual')throw Error('Expected a manual kernel: '+name);
+-    const stages=rate==='manual'?[jobs.get(name)]:stagesByRate[rate];
++    const stages=name?[jobs.get(name)]:stagesByRate[rate];
++    if(name&&stages[0]?.rate!=='manual')throw Error('Expected a manual kernel: '+name);
+     if(!stages.length)return rows?.length?transfer(rows):undefined;
+-    const step=counters[rate]++;
+-    if(name?stages[0].usesClock:clockRates.has(rate)){
+-      ints[0]=step;floats[1]=dt;
+-      q.writeBuffer(stamp,0,tile);
+-    }
++    ints[0]=counters[rate]++;floats[1]=dt;
++    q.writeBuffer(stamp,0,tile);
+     const timer=timing?.timers[rate],slot=timer?.slots.find(s=>!s.busy);
+     const enc=device.createCommandEncoder(),pass=enc.beginComputePass(slot?timing.descriptor:undefined);
+     for(const j of stages){
+@@ -128,7 +117,7 @@
+       if(!j.bindings.has(key)){
+         const list=[j.params??stamp,to.pair[1-to.slot],...inputs.map(b=>b.pair[b.slot])];
+         j.bindings.set(key,device.createBindGroup({layout:j.pipe.getBindGroupLayout(0),
+-          entries:list.map((buffer,binding)=>({binding,resource:j.rank&&binding===0?{buffer,size:8}:{buffer}})).slice(j.first)}));
++          entries:list.map((buffer,binding)=>({binding,resource:j.rank&&binding===0?{buffer,size:8}:{buffer}}))}));
+       }
+       pass.setPipeline(j.pipe);
+       const binding=j.bindings.get(key);
+@@ -294,7 +283,7 @@
+   }
+   function destroy(){
+     if(closed)return;
+-    closed=true;timing?.destroy();staging?.destroy();stamp?.destroy();
++    closed=true;timing?.destroy();staging?.destroy();stamp.destroy();
+     for(const job of jobs.values())job.params?.destroy();
+     for(const b of buffers.values())for(const part of b.pair)part.destroy();
+     for(const v of sorts.values()){v.params.destroy();v.ids.destroy();}

@@ -44,4 +44,6 @@ node --test tests/count-repair.test.mjs
 | [三路汇聚](../acceptance/07/mirror-fold.wl) | 3 | 1 | 是 |
 | [镜中体积光束](../acceptance/07/mirror-scatter.wl) | 3 | 1 | 是 |
 
+[源码量化](../evidence/pick/count-cost.json)使用 js-tiktoken 1.0.21 的 `o200k_base`。三份输入分别为 115、58、60 行，修复前后行数相同。整份源码的 Token 数依次从 1993、931、998 变为 1989、925、992。净减 16 个 Token 全部来自八处多写的 `.0`。主要收益是无需再请模型猜测或修改等价整数，未测量模型会话 Token。用 `node evidence/pick/count-cost.mjs ../qa/node_modules/js-tiktoken` 可复测，分词器只在测量时使用。
+
 这是受控错误注入。三份源文件共八处修改，不能用它估算真实模型的错误频率、首次生成成功率或总推理成本。

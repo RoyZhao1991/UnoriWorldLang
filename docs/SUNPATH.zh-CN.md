@@ -108,6 +108,12 @@ r = u (u² − 0.36) / (u² + 0.36)
 这些倍率只比较 WorldLang 内部两种执行路径。它们不能证明相对 Babylon.js 或 Three.js 达到 1.5 倍。跨引擎结果与现存差距见[同画质对照](PERFORMANCE.zh-CN.md)。
 
 
+## 空间划分的独立筛查
+
+[三路汇聚程序](../acceptance/07/mirror-fold.wl)有 16 个三角面。首次筛查只在编译完成后修改元数据，无法确认运行端切换，撤回该次判断。重新在临时编译器的 `src/ray-plan.mjs` 中把 `forkArea` 条件扩成 `path.solarGroups || 原条件`。加载后核实 Wasm 的实际标记，并另用不计时的树构建记录核对根节点从 8 + 8 改为 4 + 12。没有修改默认策略。
+
+[原始记录](../evidence/sunpath/partition.json)采用 1280 × 720，按 ABBA、BAAB 交错各测四次，每次先预热 8 帧再测 32 帧。每帧执行一个模拟步、强制重绘并等待 GPU 完成。原方案和面积方案的 P50 分别为 44.2、43.5 毫秒，P95 为 48.0、47.5，P99 为 49.5、55.3。末帧的线性 HDR、显示输出和程序状态摘要相同。只比较了一个姿态和末帧，P99 还出现退步，该筛查不足以支持替换现有路径。
+
 ## 语言成本与共享实现
 
 发布版的世界、材质、光源和按键全部由 `.wl` 表达。统计采用 o200k_base，包含注释。[发布核验](../evidence/sunpath/release.json)保留源程序与页面摘要、字节数和真实按键操作后的显示摘要。
@@ -164,7 +170,7 @@ node tests/summary70.mjs
 
 ### 从源码包重做编译对照
 
-以下命令在独立临时目录恢复旧编译器。使用 [基线差异文件](../evidence/sunpath/baseline.patch) 只改动复制出的文件。需要 Git、Node.js 22 或更新版本。未指定旧版路径时，前面的审查命令只重建当前页面并复核既有记录。重新测量需按序执行，保留每组原始值。
+以下命令在独立临时目录恢复旧编译器。先还原[光路版本](../evidence/pick/sunpath.patch)，再使用[基线差异文件](../evidence/sunpath/baseline.patch) 只改动复制出的文件。需要 Git、Node.js 22 或更新版本。未指定旧版路径时，前面的审查命令只重建当前页面并复核既有记录。重新测量需按序执行，保留每组原始值。
 
 ```sh
 set -e
@@ -174,6 +180,7 @@ mkdir -p "$old/acceptance/07" "$old/examples"
 cp -R src runtime lib verify package.json wl.mjs NOTICE TRADEMARKS.md LICENSE LICENSE-EXCEPTION "$old/"
 cp -R examples/filament "$old/examples/"
 cp acceptance/07/lighting-reflection.wl "$old/acceptance/07/"
+(cd "$old" && git apply -) <evidence/pick/sunpath.patch
 (cd "$old" && git apply -) <evidence/sunpath/baseline.patch
 rev=690b0081b7cd917cea80bc6b7483075af6edc0f1
 node tests/emission-isolated.mjs "$old" "$rev" "$dir/isolated.json"

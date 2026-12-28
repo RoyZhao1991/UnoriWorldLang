@@ -40,12 +40,12 @@ function synthetic(){
   const verify={builds,versions,rows:[engines,engines.toReversed()].flatMap((order,r)=>order.map(name=>{
     const overlap=!!r;
     return {...header(name,r,overlap),centers:overlap?'overlap':'grid',
-      samples:checks(overlap).map(p=>({hit:expected(p,overlap),ray:screenRay(p),groups:[1024,16,1,1].map(n=>[n,1,1]),
-        copies:[16],maps:[[1,16]],writes:[16]}))};
+      samples:checks(overlap).map((p,j)=>({hit:expected(p,overlap),ray:screenRay(p),groups:[1024,16,1,1].map(n=>[n,1,1]),
+        copies:[16],maps:[[1,16]],writes:name==='world'?(j?[12]:[]):[16],submits:({world:[1],three:[1,1],babylon:[2]})[name]}))};
   }))};
   const timing={builds,versions,rows:orders.flatMap((order,r)=>order.map(name=>({
     ...header(name,r,false),counters:name==='world'?{jobs:points.length*4,bytes:points.length*16}:null,
-    samples:points.map((p,j)=>({hit:expected(p,false),...(j<warm?{}:{submit:.1,elapsed:1+r})})),
+    samples:points.map((p,j)=>({hit:expected(p,false),...(j<warm?{}:{submit:.1+engines.indexOf(name)*.01,elapsed:1+r})})),
   })))};
   return {builds,verify,timing};
 }
@@ -53,6 +53,8 @@ test('audit rejects skipped reduction, duplicate read, substituted input, softwa
   const {builds,verify}=synthetic();
   auditVerify(verify,builds);
   for(const mutate of [
+    r=>r.samples[0].submits.pop(),
+    r=>r.samples[0].writes.pop(),
     r=>r.samples[0].groups.pop(),
     r=>r.samples[0].copies.push(16),
     r=>r.samples[0].maps[0][1]=32,
@@ -77,6 +79,9 @@ test('timed sequence includes all permutations, rejects mixed builds or omitted 
     r=>r.builds.grid.centers='other',
     r=>r.rows[0].counters.bytes-=16,
     r=>r.rows[0].samples.shift(),
+    r=>r.rows[0].first[2]+=.00001,
+    r=>r.rows[5].samples=structuredClone(r.rows[0].samples),
+    r=>r.rows[0].samples[warm].submit=null,
     r=>r.rows[16].samples.pop(),
     r=>r.rows[13].samples.at(-1).elapsed=-1,
     r=>r.rows[11].samples[60].hit=[1,3,4,5],

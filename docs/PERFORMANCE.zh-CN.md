@@ -1,5 +1,7 @@
 # WorldLang 同画质性能对照
 
+[百万三角形拾取](PICK-ENGINES.zh-CN.md)记录 WorldLang、Three.js 与 Babylon.js 的四级计算、CPU 回读和逐项差分。该负载的新版 WorldLang 中位耗时仍比 Babylon.js 长约 6.3%。本文的整帧结果与这组纯计算数字分列。
+
 [镜中日光的导数与多路汇聚](SUNPATH.zh-CN.md)分别记录物理误差和相同算法下的执行性能。内部特化结果单列，不能代替 Babylon.js 或 Three.js 的同画质对照。
 
 [掠射角精度校正候选](GRAZING.zh-CN.md)已修复等折射率的错误反射。四轮单页测量与双页交替测量均显示两组吞吐存在下降，性能验收保持开放。

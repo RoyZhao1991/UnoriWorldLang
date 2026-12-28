@@ -45,22 +45,30 @@ test('offline patches on WebGPU, cached levels, folds, reflection, input and dev
   const q=await open('雨',compile(resolve(ROOT,'examples/courtyard/main.wl'),{portable:true}));
   const key=async k=>{await q.key(k,true);await q.key(k,false);await q.ev('wl.step(1);wl.frame(0)')};
   await q.ev('wl.step(60)');await key('Space');
-  // Warm both reflection pipelines, then compare the same fully settled
-  // state. On Apple GPUs late shader specialization can change one LSB
-  // on the first encounter. Keep the byte-for-byte assertion below.
+  // Warm the reflection pipelines on a fixed schedule. A readback can
+  // differ even in a paused scene. Report it without a tolerance or retry.
   await q.settle();await key('KeyM');await q.settle();await key('KeyM');
   await q.ev('wl.renderer.device.queue.onSubmittedWorkDone()');
   await b.wait(220);
   await q.settle();
+  const same=async (before,stage)=>{
+    const after=await q.pixels();
+    assert.equal(after.length,before.length);
+    if(before.equals(after))return;
+    const i=before.findIndex((v,i)=>v!==after[i]);
+    assert.fail(stage+' at ('+((i>>2)%1280)+','+Math.floor(i/5120)+') '+
+      'RGBA'[i%4]+' '+before[i]+' -> '+after[i]+', max RGB difference '+diff(before,after).max);
+  };
   const lit=await q.pixels();
+  await same(lit,'paused');
   await key('KeyG');
   assert.equal(await q.ev('wl.state("main.guides")'),1);
-  assert.equal(diff(lit,await q.pixels()).max,0);
+  await same(lit,'guides');
   await key('KeyM');
   assert.equal(await q.ev('wl.stats().views[4].triangles'),0);
   assert.ok(diff(lit,await q.pixels()).pctOver16>2);
   await key('KeyM');await q.settle();
-  assert.equal(diff(lit,await q.pixels()).max,0);
+  await same(lit,'reflection restored');
   await key('KeyL');assert.ok(diff(lit,await q.pixels()).pctOver16>2);
   await key('KeyL');
   await q.mouse('mousePressed',500,300,{button:'left',buttons:1});
@@ -75,7 +83,7 @@ test('offline patches on WebGPU, cached levels, folds, reflection, input and dev
   for(let i=0;i<180 && !(await q.ev('wl.recovered'));i++) await b.wait(100);
   assert.equal(await q.ev('wl.recovered'),1);
   assert.equal(await q.ev('wl.hash()'),h);
-  await q.settle();assert.equal(diff(moved,await q.pixels()).max,0);
+  await q.settle();await same(moved,'device recovered');
   await key('KeyR');
   assert.equal(await q.ev('wl.state("main.slide")'),0);
   assert.equal(await q.ev('wl.state("main.guides")'),0);

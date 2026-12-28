@@ -425,6 +425,9 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
   }
   if(prog.kernels?.length){
     module.jobs=prog.kernels.map(k=>k.rank?rankJob(k):emitWgsl(prog,diags,light,k));
+    // Only index, step and dt are passed to the entry point. The merge
+    // rank primitive uses its own parameter buffer instead of the clock.
+    module.clockFree=prog.kernels.flatMap((k,i)=>k.rank||k.fn.params.length<2?[i]:[]);
     const byRate=new Map();
     for(const [i,j] of module.jobs.entries()){
       const r=byRate.get(j.target);

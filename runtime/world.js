@@ -42,7 +42,7 @@ export function worldBudget(target=16.67,limitMB=512){
 export async function mountWorld(prog,R,canvas,bridge,adaptive) {
   const m=prog.meta, config=m.universe, step=m.tick, origin=m.cloud?.positions;
   const lineage=createLineage(config.records),spatial=createSpatial();
-  const compute=m.compute?await createCompute(R.device,m.compute,prog.i32,!!m.observe):null;
+  const compute=m.compute?await createCompute(R.device,m.compute,prog.i32,!!m.observe/*jobclocks:start*/,m.clockFree/*jobclocks:end*/):null;
   R.compute=compute;
   const {field,dims,fieldOrigin,fieldExtent,fieldGain,...cloudConfig}=m.cloud??{};
   const cloud=m.cloud?createCloud(R.device,cloudConfig):null;
@@ -77,12 +77,13 @@ export async function mountWorld(prog,R,canvas,bridge,adaptive) {
     usage.targets=R.targetBytes??0;
     usage.cinema=R.cinema?.stats?.bytes??0;
     usage.cloud=cloud?.stats.bytes??0;
-    usage.storage=compute?.stats.bytes??0;
+    usage.storage=compute?.stats.bytes??0;/*stampbytes:start*/
+    usage.clock=compute?.stats.clockBytes??0;/*stampbytes:end*/
     usage.timing=compute?.stats.timingBytes??0;/*fieldstats:start*/
     // The raster, secondary material and vertex stages share one snapshot.
     if(R.fieldBytes)usage.fields=R.fieldBytes;/*fieldstats:end*/
     return usage.geometry+usage.patches+usage.textures+usage.targets+
-      usage.cinema+usage.cloud+usage.storage+usage.timing/*fieldstats:start*/+(usage.fields??0)/*fieldstats:end*/;
+      usage.cinema+usage.cloud+usage.storage+usage.timing/*stampbytes:start*/+usage.clock/*stampbytes:end*//*fieldstats:start*/+(usage.fields??0)/*fieldstats:end*/;
   }
   function metrics(){
     const gpuKnownBytes=gpuBytes(),bytes={...usage};

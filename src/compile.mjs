@@ -356,6 +356,8 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
       const symbol=prog.main.syms.get(prog.main.syms.get(b.name).decl.source);
       return {...b,addr:symbol.addr};
     }),jobs:wgsl.jobs};
+    // Scheduling hints are deliberately outside the checkpoint schema.
+    if(wgsl.clockFree?.length)meta.clockFree=wgsl.clockFree;
     if(prog.storage.some(b=>b.immutable)){
       const hash=createHash('sha256');
       for(const f of d3.files)hash.update(f.text).update('\0');
