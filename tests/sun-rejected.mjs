@@ -11,6 +11,7 @@ import {ROOT} from './util.mjs';
 import {pairedTiming} from './paired-timing.mjs';
 import {digest} from './scatter-beam.mjs';
 import {validate} from '../verify/index.mjs';
+import {restoreOpticalInputs} from './optical-previous.mjs';
 
 const dir=join(ROOT,'evidence/sun-rejected'),entry=join(ROOT,'acceptance/07/mirror-fold.wl');
 const width=1920,keys=['KeyD','KeyV','KeyD','KeyH'];
@@ -27,8 +28,9 @@ assert.ok(!rest.length&&(archive?alt===undefined:mode==='--run'&&Object.hasOwn(t
 async function build(name){
   const tmp=mkdtempSync(join(tmpdir(),'wl-fold-'));
   try{
-    for(const path of ['src','lib','runtime','verify','wl.mjs','package.json','LICENSE','LICENSE-EXCEPTION','NOTICE','TRADEMARKS.md'])
+    for(const path of ['src','lib','runtime','verify','tests/focus.mjs','wl.mjs','package.json','LICENSE','LICENSE-EXCEPTION','NOTICE','TRADEMARKS.md'])
       cpSync(join(ROOT,path),join(tmp,path),{recursive:true});
+    restoreOpticalInputs(tmp);
     if(name!=='baseline')
       execFileSync('git',['apply','-'],{cwd:tmp,input:readFileSync(join(dir,name+'.patch'))});
     const {compile,implicitSolarStore}=await import(pathToFileURL(join(tmp,'src/compile.mjs')));

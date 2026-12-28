@@ -128,6 +128,7 @@ programBytes.catch(()=>{});`;
   code=runtimeSection(code,'sunrepeat',meta.raySolarCharts&&!(meta.cinema?.raySunPaths>1));
   code=runtimeSection(code,'sunchart',fixedSolarFrame&&meta.raySolarCharts);
   code=runtimeSection(code,'sundisk',meta.raySolarDisk);
+  code=runtimeSection(code,'profile',meta.emptyDepth&&meta.cinema);
   code=runtimeSection(code,'samplemask',explicitCoverage&&meta.output!=='direct');
   // Omit solid placement keys and optical normals
   // from programs that use the original sheet model.

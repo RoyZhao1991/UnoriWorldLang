@@ -398,7 +398,7 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
     }
     const hw=Math.max(1,w>>1),hh=Math.max(1,h>>1),half=!emptyDepth&&tex(hw,hh,aoFormat),blur=!emptyDepth&&tex(hw,hh,aoFormat);
     const mips=Math.max(1,Math.min(6,1+Math.floor(Math.log2(Math.max(hw,hh))))),bloom=tex(hw,hh,rgb,{mips});
-    const graded=cinema?cinema.resize(w,h,all,depth,hdr,z/*reuse:start*/,
+    const graded=cinema?cinema.resize(w,h,all,depth,hdr,/*profile:start*/emptyDepth?black:/*profile:end*/z/*reuse:start*/,
       // After the last optical interface only resolved colours and MSAA
       // depth remain live. Borrow colour tiles of exactly the required format.
       meta.cinema?.rayRoughSamples?colors.filter((_,i)=>outputs[i].format===HDR).map(a=>a.view):null/*reuse:end*/):hdr;
@@ -944,7 +944,7 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
               formats:[HDR],samples:4,depth:T.z});
           pass.end();
         }/*cloudrays:end*/);
-        for(let i=updateDepth&&!emptyDepth?0:2;i<T.post.length;i++) run(T.post[i],i<2?rect:null);
+        for(let i=updateDepth&&!emptyDepth?0:2;i<T.post.length/*profile:start*/&&(!emptyDepth||f32[at('frame')+49]!==0)/*profile:end*/;i++) run(T.post[i],i<2?rect:null);
         if(fogCount && (fogChanged || updateDepth || shadows || !T.fogKey || pose)){
           const key=T.fogKey??=new Int32Array(L.frame.words);
           if(frameChanged(key) || fogChanged || updateDepth || shadows)run(T.cloud,null,4,fogCount);

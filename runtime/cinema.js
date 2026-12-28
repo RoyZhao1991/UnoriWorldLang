@@ -126,7 +126,12 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
   /*solarround:end*//*uniformnodes:start*/cfg.uniformNodes=uniformRayNodeCount(meta,dev.limits);
   /*uniformnodes:end*//*deeprays:start*/if(meta.rayDeep)cfg.rayDeep=true;
   /*deeprays:end*//*cloudrays:start*/if(cfg.rayCloud)cfg.rayAdditive=meta.cloud.additive!==false;
-  /*cloudrays:end*/const limits={gi:[0,1],reflection:[0,1],contact:[0,1],scatter:[0,1],shutter:[0,2],focus:[.001,62000],
+  /*cloudrays:end*//*profile:start*/cfg.emptyDepth=meta.emptyDepth;
+  // Only a static display transform is needed. Keep the last linear
+  // frame for snapshots and transitions to the general temporal path.
+  const colorOnly=()=>meta.emptyDepth&&!cfg.gi&&!cfg.reflection&&!cfg.contact&&!cfg.scatter&&
+    !cfg.shutter&&!cfg.aperture&&!cfg.flare&&!cfg.taa&&!cfg.exposure&&cfg.contrast===1&&cfg.saturation===1;
+  /*profile:end*/const limits={gi:[0,1],reflection:[0,1],contact:[0,1],scatter:[0,1],shutter:[0,2],focus:[.001,62000],
     aperture:[0,48],flare:[0,2],taa:[0,.98],exposure:[-12,12],contrast:[.25,4],saturation:[0,3]};
   const G=GPUBufferUsage, X=GPUTextureUsage, hdr='rgba16float';
   const storage=(size,extra=0)=>dev.createBuffer({size,usage:G.STORAGE|G.COPY_DST|extra});
@@ -297,7 +302,9 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     // A shutter-only snapshot carries poses but no temporal texture.
     if(stats.restoredHistory&&!stats.history&&!cfg.taa&&patch.taa)reset();
     /*hitcache:start*/if(hits&&Object.keys(patch).some(k=>cfg[k]!==patch[k]))hits.invalidate();
-    /*hitcache:end*/Object.assign(cfg,patch);dirty();
+    /*hitcache:end*/Object.assign(cfg,patch);/*profile:start*/
+    if(screen?.expand&&!colorOnly())screen.expand();
+    /*profile:end*/dirty();
   }
   function commitLights(data){
     stats.extraLights=data.length/8;
@@ -603,7 +610,8 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     const transparent=hasOIT&&aux([hdr,'r16float']);
     const [velocity,normal,base]=geometry?geometry.resolved:[black,black,black];
     const [acc,tau]=transparent?transparent.resolved:[black,black];
-    const scene=make(),diffuse=make(),outgoing=make(),images=[],hist=[make(hdr,1,images),make(hdr,1,images)];
+    /*profile:start*/const single=colorOnly(),keep=[];
+    /*profile:end*/const scene=/*profile:start*/single?make(hdr,1,keep):/*profile:end*/make(),diffuse=/*profile:start*/single?null:/*profile:end*/make(),outgoing=/*profile:start*/single?null:/*profile:end*/make(),images=[],hist=/*profile:start*/single?null:/*profile:end*/[make(hdr,1,images),make(hdr,1,images)];
     const stages=[];/*hitcache:start*/const hitStages=[];/*hitcache:end*//*raycells:start*/
     const cellStages=[];/*raycells:end*/
     const stage=(name,src,extra,dst)=>{
@@ -622,7 +630,25 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
       /*raycells:end*/if(refs)stages.push(item);
       return item;
     };
-    // Ping-pong: scene -> diffuse -> outgoing; re-use diffuse after the
+    /*profile:start*/if(single){
+      // The unsigned packed radiance fits in binary16 exactly up to
+      // the transport clamp. No surfaces, scattering, temporal blend
+      // or lens effects intervene. Preserve the actual distance in A.
+      const pass=stage('transport',hdrView,black,scene);
+      screen={...grid,tiles,images:[keep[0],keep[0]],single:pass,expand(){
+        const pair=[make(hdr,1,images),make(hdr,1,images)];
+        if(age()){
+          const e=dev.createCommandEncoder();
+          e.copyTextureToTexture({texture:keep[0]},{texture:images[next^1]},[w,h]);
+          dev.queue.submit([e.finish()]);
+        }
+        build(make(),make(),pair);
+      }};
+      return scene;
+    }
+    return build(diffuse,outgoing,hist);
+    function build(diffuse,outgoing,hist){
+    /*profile:end*/// Ping-pong: scene -> diffuse -> outgoing; re-use diffuse after the
     // second bounce and scene after temporal, once their inputs are dead.
     const source=stage('sources',hdrView,black,scene);
     const first=stage('bounce',scene,scene,diffuse);
@@ -640,7 +666,8 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     const history=hist.map((dst,i)=>[stage('temporal',diffuse,hist[i^1],dst),stage('lens',dst,black,scene)]);
     screen={...grid,stages,/*cloudrays:start*/overlay,/*cloudrays:end*//*raycells:start*/cellStages,/*raycells:end*/tiles,source,first,second,integrate,direct,history,geometry,transparent,images};
     /*hitcache:start*/if(hits)hits.resize(w,h,all,hitStages);
-    /*hitcache:end*/return scene;
+    /*hitcache:end*/return scene;/*profile:start*/
+    }/*profile:end*/
   }
   const samples=[[.5,1/3],[.25,2/3],[.75,1/9],[.125,4/9],[.625,7/9],[.375,2/9],[.875,5/9],[.0625,8/9]];
   const fixedBytes=meta.nStatic*64,dynamicCapacity=priorObjects.size-fixedBytes;
@@ -678,7 +705,8 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
   }
   function encode(e,begin,run,bind/*cloudrays:start*/,clouds,drawFront/*cloudrays:end*/){
     const {geometry,transparent,source,first,second,integrate,direct,history}=screen;
-    if(geometry)bind(begin(geometry.pass),poses);
+    /*profile:start*/if(screen.single){run(screen.single);}else{
+    /*profile:end*/if(geometry)bind(begin(geometry.pass),poses);
     if(transparent)bind(begin(transparent.pass),null);
     run(source);
     /*cloudrays:start*/if(tree){
@@ -691,7 +719,8 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
       }
       run(cfg.gi>0?integrate:direct);
     }else /*cloudrays:end*/if(cfg.gi>0){run(first);run(second);run(integrate);}else run(direct);
-    for(const pass of history[next])run(pass);
+    for(const pass of history[next])run(pass);/*profile:start*/
+    }/*profile:end*/
     next^=1;
     e.copyBufferToBuffer(B.frame,0,prior,0,64);
     // Baked instance transforms never change. Carry them across once,
@@ -703,7 +732,7 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     warmStatic=true;
     dynamicBytes=Math.max(dynamicBytes,activeBytes);
     stats.history++;stats.frames++;
-    stats.passes=4+2*(cfg.gi>0)+!!geometry+!!transparent/*cloudrays:start*/+!!screen.overlay/*cloudrays:end*/;
+    stats.passes=/*profile:start*/screen.single?1:/*profile:end*/4+2*(cfg.gi>0)+!!geometry+!!transparent/*cloudrays:start*/+!!screen.overlay/*cloudrays:end*/;
   }
   function save(){
     const patch=Object.fromEntries(Object.keys(limits).map(k=>[k,cfg[k]]));
@@ -976,7 +1005,7 @@ fn unit(v:vec3f)->vec3f{return v*inverseSqrt(max(dot(v,v),1e-12));}
 fn energy(c:vec3f)->f32{return dot(c,vec3f(0.2126,0.7152,0.0722));}
 fn radiance(uv:vec2f)->vec3f{return textureSampleLevel(image,smp,uv,0.0).rgb;}
 fn depth(p:vec2i)->f32{
-  let v=textureLoad(zTex,p,0);return select(v.x+v.y,v.x,packedRays);
+  /*profile:start*/${cfg.emptyDepth?'if(true){return 62016.0;}':''}/*profile:end*/let v=textureLoad(zTex,p,0);return select(v.x+v.y,v.x,packedRays);
 }
 fn ray(uv:vec2f)->vec3f {
   let ndc=uv*vec2f(2.0,-2.0)+vec2f(-1.0,1.0);

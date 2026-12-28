@@ -7,6 +7,7 @@ import {tmpdir} from 'node:os';
 import {pathToFileURL} from 'node:url';
 import {ROOT} from './util.mjs';
 import {digest} from './scatter-beam.mjs';
+import {restoreOpticalInputs} from './optical-previous.mjs';
 
 export const evidence=join(ROOT,'evidence/differentials');
 export async function trial(run){
@@ -15,6 +16,7 @@ export async function trial(run){
   try{
     for(const name of ['src','runtime','lib','verify','tests','package.json','wl.mjs','LICENSE','LICENSE-EXCEPTION','NOTICE'])
       cpSync(join(ROOT,name),join(tmp,name),{recursive:true});
+    restoreOpticalInputs(tmp);
     execFileSync('git',['apply','-'],{cwd:tmp,input:patch});
     for(const name of ['examples','acceptance','evidence'])symlinkSync(join(ROOT,name),join(tmp,name),'dir');
     const {buildOpticalProgram}=await import(pathToFileURL(join(tmp,'tests/optical-programs.mjs')));

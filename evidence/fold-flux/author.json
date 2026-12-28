@@ -1,0 +1,161 @@
+{
+  "tokenizer": {
+    "name": "js-tiktoken",
+    "version": "1.0.21",
+    "encoding": "o200k_base"
+  },
+  "method": "Count UTF-8 source bytes and tokens including comments and newlines, physical lines after trimming trailing whitespace, and tokens with full-line // comments removed. Tokenize files separately. Exclude standard libraries, generated code, prompts and tool traffic.",
+  "triptych": {
+    "originalBudget": "implicit 1",
+    "sharedModule": {
+      "path": "acceptance/07/functions/shared/wave.wl",
+      "sha256": "74ddd9761e52f49d5baa76e5c12c8dfa2ad319c06908b9127d27a18ec4faca1a",
+      "bytes": 363,
+      "lines": 6,
+      "tokens": 184,
+      "withoutCommentLines": 168
+    },
+    "projectScope": "Entry plus wave.wl once. Deltas compare the same work against its checked-in entry.",
+    "budgets": [
+      {
+        "raySunPaths": 1,
+        "insert": "",
+        "entry": {
+          "path": "acceptance/07/functions/triptych/main.wl",
+          "sha256": "a43863a5597dff091ae58061135ef4714455ffe11488656710106608b1d48a98",
+          "bytes": 2354,
+          "lines": 65,
+          "tokens": 969,
+          "withoutCommentLines": 955
+        },
+        "project": {
+          "bytes": 2717,
+          "lines": 71,
+          "tokens": 1153,
+          "withoutCommentLines": 1123
+        },
+        "deltaFromOriginal": {
+          "bytes": 0,
+          "lines": 0,
+          "tokens": 0,
+          "withoutCommentLines": 0
+        }
+      },
+      {
+        "raySunPaths": 9,
+        "insert": ",raySunPaths:9",
+        "entry": {
+          "path": "acceptance/07/functions/triptych/main.wl",
+          "sha256": "50544fb9814b2032cffa2a6c6adff9bef4674c5db4df6bd5fe044f16d4e4efdf",
+          "bytes": 2368,
+          "lines": 65,
+          "tokens": 975,
+          "withoutCommentLines": 961
+        },
+        "project": {
+          "bytes": 2731,
+          "lines": 71,
+          "tokens": 1159,
+          "withoutCommentLines": 1129
+        },
+        "deltaFromOriginal": {
+          "bytes": 14,
+          "lines": 0,
+          "tokens": 6,
+          "withoutCommentLines": 6
+        }
+      },
+      {
+        "raySunPaths": 16,
+        "insert": ",raySunPaths:16",
+        "entry": {
+          "path": "acceptance/07/functions/triptych/main.wl",
+          "sha256": "ce035cba731cc007ddf76ac1024ff88f618a88505d01dc74e5ccb5a72abb1d6b",
+          "bytes": 2369,
+          "lines": 65,
+          "tokens": 975,
+          "withoutCommentLines": 961
+        },
+        "project": {
+          "bytes": 2732,
+          "lines": 71,
+          "tokens": 1159,
+          "withoutCommentLines": 1129
+        },
+        "deltaFromOriginal": {
+          "bytes": 15,
+          "lines": 0,
+          "tokens": 6,
+          "withoutCommentLines": 6
+        }
+      }
+    ]
+  },
+  "caustic": {
+    "originalBudget": "explicit 9",
+    "budgets": [
+      {
+        "raySunPaths": 9,
+        "entry": {
+          "path": "acceptance/07/refraction/caustic.wl",
+          "sha256": "ed22f64a4bf69be58e58252affb89e136b4e886b952fc5fa00cd040e228accc5",
+          "bytes": 2635,
+          "lines": 71,
+          "tokens": 1075,
+          "withoutCommentLines": 1017
+        },
+        "deltaFromOriginal": {
+          "bytes": 0,
+          "lines": 0,
+          "tokens": 0,
+          "withoutCommentLines": 0
+        }
+      },
+      {
+        "raySunPaths": 16,
+        "entry": {
+          "path": "acceptance/07/refraction/caustic.wl",
+          "sha256": "577e652b7b1b7794e768cc37e40af7e6f65d711e2cad737fc631b96d8c02a549",
+          "bytes": 2636,
+          "lines": 71,
+          "tokens": 1075,
+          "withoutCommentLines": 1017
+        },
+        "deltaFromOriginal": {
+          "bytes": 1,
+          "lines": 0,
+          "tokens": 0,
+          "withoutCommentLines": 0
+        }
+      }
+    ]
+  },
+  "orbital": {
+    "source": {
+      "path": "examples/orbital/main.wl",
+      "sha256": "2b91e6572be911a3539d5758c8cf244003f5f0c2299c9141f57e1e576852b4a3",
+      "bytes": 3396,
+      "lines": 106,
+      "tokens": 1516,
+      "withoutCommentLines": 1483
+    },
+    "scope": "Complete WorldLang program including controls, time, camera, grade and shading.",
+    "authoring": {
+      "basis": "Recorded by the author during this single AI task",
+      "firstCompilePassed": true,
+      "wlRepairRounds": 0,
+      "scope": "Orbital .wl only. Host integration and Babylon implementation are excluded."
+    }
+  },
+  "gallery": {
+    "source": {
+      "path": "tests/orbit-peer/gallery.wgsl",
+      "sha256": "20f8e204fbec447df524967eec21b3f3f7d3033847b73741a0c244445268b9d1",
+      "bytes": 3048,
+      "lines": 83,
+      "tokens": 1143,
+      "withoutCommentLines": 1117
+    },
+    "scope": "Standalone WGSL shading source only. Excludes HTML, host and Babylon glue, controls and display-pass source."
+  }
+}

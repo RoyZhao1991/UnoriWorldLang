@@ -1,0 +1,262 @@
+diff --git a/src/link.mjs b/src/link.mjs
+index 6aa3ef4..36bf1f9 100644
+--- a/src/link.mjs
++++ b/src/link.mjs
+@@ -274,7 +274,7 @@ fn grid_sample(start:u32,width:u32,height:u32,uv:vec2f)->vec4f {
+   meta.volumes=screen && (usesSetter('reflection_box') || usesSetter('reflection_sphere'));
+   const lighting=`const LIQUID=${meta.optical.has('film_weight')}; const COATED=${meta.optical.has('clearcoat')}; const BRUSHED=${meta.optical.has('anisotropy')}; const FIBRES=${meta.optical.has('sheen')}; const TRANSLUCENT=${meta.optical.has('scatter')}; const LOCAL_LIGHTS=${usesSetter('set_light')}; const HEIGHT_FOG=${usesSetter('set_fog')};\n`;
+   const renderer=renderers[+!!prog.rt.spots];
+-  if(meta.rayShader)meta.rayShader+='\n'+secondaryDirect(lighting,renderer,prog.cinema.reflectionLayers,meta.rayMedia,prog.cinema.rayEnvironment?lightShader(light,'ray'):null,meta.rayPlan?.features.solarCaustics,prog.cinema.raySunPaths,meta.rayBrushed,meta.rayPlan?.features.solarDiskSamples,meta.rayPlan?.features.solarDiskTransition,meta.rayPlan?.features.solarSearch==='guided');
++  if(meta.rayShader)meta.rayShader+='\n'+secondaryDirect(lighting,renderer,prog.cinema.reflectionLayers,meta.rayMedia,prog.cinema.rayEnvironment?lightShader(light,'ray'):null,meta.rayPlan?.features.solarCaustics,prog.cinema.raySunPaths,meta.rayBrushed,meta.rayPlan?.features.solarDiskSamples,meta.rayPlan?.features.solarDiskTransition,meta.rayPlan?.features.solarSearch==='guided',meta.rayPlan?.features.solarProjectedDisk);
+   const optics=interfaces.size?rasterMedium({
+     interfaceWGSL:meta.interfaceWGSL,
+     spots:renderer.spots,emitters:usesSetter('set_light'),planar:prog.reflection,
+diff --git a/src/ray-focus.mjs b/src/ray-focus.mjs
+index e0444b7..d17f6e0 100644
+--- a/src/ray-focus.mjs
++++ b/src/ray-focus.mjs
+@@ -42,10 +42,11 @@ ${tangentFrame('sun','  ')}  let disk=array<vec2f,${disk.length}>(${disk.join(',
+ `;
+ }
+
+-export function solarFocus({cinema,layers,gradients,rough,deep,porous,overlap,focusPair,solarScalar,slopes,sunDisk,sunCharts,guided=false}){
++export function solarFocus({cinema,layers,gradients,rough,deep,porous,overlap,focusPair,solarScalar,slopes,sunDisk,sunCharts,guided=false,projectedDisk=false}){
+   const attempts=cinema?.raySunPaths??1;
+   const multi=attempts>1;
+-  const trial=guided?',trial:u32,search:ptr<function,SolarSearch>':multi?',trial:u32':'';
++  const trial=(guided?',trial:u32,search:ptr<function,SolarSearch>':multi?',trial:u32':'')+
++    (projectedDisk?',sampleDisk:SolarSample':'');
+   const step=512;
+   const noRoot=multi?',false':'';
+   const correction=`    let du=dot(cross(r,g[1]),sun)/area;
+@@ -100,7 +101,7 @@ fn rayProbe(x:vec3f,dir:vec3f,path:ptr<function,SolarPath>)->vec3f{
+   }
+   ${solarScalar?'return vec3f(0.);':'return select(vec3f(0.),d,stack.level==0u);'}
+ }
+-${sunDisk?diskFootprint(sunCharts):''}fn rayConnect(x:vec3f,dir:vec3f,path:ptr<function,SolarPath>)->bool{
++${sunDisk?diskFootprint(sunCharts,projectedDisk):''}fn rayConnect(x:vec3f,dir:vec3f,path:ptr<function,SolarPath>)->bool{
+   var p=x+dir*.0002;
+   var d=dir;
+   ${state}
+@@ -236,7 +237,7 @@ ${multi?`${correction}    // A small output residual need not imply a localized
+         let delta=d-(*search).first;
+         if(dot(delta,delta)>=4e-10){(*search).second=d;(*search).b=area;}
+       }
+-      `:''}return SolarBeam(d,path.power/abs(area)${sunDisk?'*solarCell(x,d,u,v,g,area,&path)':''},path.weight${multi?',true':''});
++      `:''}return SolarBeam(d,path.power/abs(area)${sunDisk?`*solarCell(x,d,u,v,g,area,&path${projectedDisk?',sampleDisk':''})`:''},path.weight${multi?',true':''});
+     }
+ ${multi?'':correction}    ${multi?`// A near-fold Newton step can cross both neighbouring basins.
+     // Constrain the angular correction to a quarter of the inner cone.
+@@ -254,7 +255,7 @@ ${multi?'':correction}    ${multi?`// A near-fold Newton step can cross both nei
+ fn raySunlight(x:vec3f,sun:vec3f${trial})->SolarBeam{
+   if(rayOccupants.level!=0u){return SolarBeam();}
+   ${gradients?'let saved=rayTravel;rayTravel=0.;':''}
+-  let result=raySolveSun(x,sun${guided?',trial,search':multi?',trial':''});
++  let result=raySolveSun(x,sun${guided?',trial,search':multi?',trial':''}${projectedDisk?',sampleDisk':''});
+   ${gradients?'rayTravel=saved;':''}
+   return result;
+ }
+diff --git a/src/ray-plan.mjs b/src/ray-plan.mjs
+index 09e85ec..419115d 100644
+--- a/src/ray-plan.mjs
++++ b/src/ray-plan.mjs
+@@ -199,6 +199,7 @@ export function planRays(prog,module,diags,{uses,reach,sampler,changes,mediaLets
+   if(path.focus&&prog.penumbra){
+     path.sunDisk=solarNodes;
+     if(!solar.legacyDisk)path.sunCharts=solarCharts;
++    if(path.sunCharts&&solar.projectedDisk)path.projectedDisk=true;
+   }
+   // A complete air-to-air path must enter and leave. With only two
+   // interfaces available its smooth probes have statically known length.
+@@ -277,6 +278,7 @@ export function describeRays(prog,{path,materials,particle,deform,forkArea,sampl
+     ...(path.solarFallbacks?{solarFallbacks:path.solarFallbacks}:{}),
+     features:{...(path.guided?{solarSearch:'guided'}:{}),...(path.differentiatedCalls?{solarHelperCalls:path.differentiatedCalls}:{}),
+       ...(path.sunCharts?{solarDiskMaxSamples:path.sunDisk*2,solarDiskTransition:path.sunCharts}:{}),
++      ...(path.projectedDisk?{solarProjectedDisk:true}:{}),
+       ...(path.sunDisk?{solarDiskSamples:path.sunDisk}:{}),...(path.slopes?{solarDifferentials:true}:{}),...(path.focus?{solarCaustics:true,pairedProbes:path.focusPair}:{}),deep:path.deep,media:path.media,cloud:path.cloud,particle,scatter:path.scatter,
+       gradients:path.gradients,displacement:!!deform?.displaced.length},
+     resources:{fieldSources:new Set([...sampled,...(deform?.fields??[])]).size,
+diff --git a/src/ray-shading.mjs b/src/ray-shading.mjs
+index 25d1c0e..23d174c 100644
+--- a/src/ray-shading.mjs
++++ b/src/ray-shading.mjs
+@@ -163,7 +163,7 @@ function indirectLighting(grid){
+ // Refracted light can be antiparallel to the view even for a front-lit
+ // receiver. An anisotropic lobe has an undefined half-vector there.
+ const variableResponse=surfaceModules('ray',{variableSun:true}).response;
+-export function secondaryDirect(lighting,{spots,lamps},sheets,media,grid,focus=false,attempts=1,brushed=false,disk=false,charts,guided=false){
++export function secondaryDirect(lighting,{spots,lamps},sheets,media,grid,focus=false,attempts=1,brushed=false,disk=false,charts,guided=false,projected=false){
+   const indirect=grid?indirectLighting(grid):null;
+   const {distribution,setup}=surface;
+   const response=focus&&brushed?variableResponse:surface.response;
+@@ -183,10 +183,10 @@ export function secondaryDirect(lighting,{spots,lamps},sheets,media,grid,focus=f
+       ${indirect?.body??''}
+       var c=${indirect?'indirect*(saturate(s.ao_)*ambientField.a)':'vec3f(0.0)'};
+       ${focus?`if(any(F[9].rgb>vec3f(0.0))){
+-        ${disk?diskLighting(charts):''}${multi?`var directions:array<vec3f,${attempts}>;
++        ${disk?diskLighting(charts,projected):''}${multi?`var directions:array<vec3f,${attempts}>;
+         var countSun=0u;
+         ${guided?'var search:SolarSearch;\n        ':''}for(var trial=0u;trial<${attempts}u;trial++){
+-        let beam=raySunlight(x,sun,trial${guided?',&search':''});
++        let beam=raySunlight(x,sun,trial${guided?',&search':''}${projected?',sampleDisk':''});
+         if(beam.root&&any(beam.power>vec3f(0.))){
+           // Count a geometric connection once, even when several starting
+           // directions converge to it. Compare chords, not rounded cosines.
+@@ -198,7 +198,7 @@ export function secondaryDirect(lighting,{spots,lamps},sheets,media,grid,focus=f
+           if(seen){continue;}
+           directions[countSun]=beam.dir;
+           countSun++;
+-        }else if(trial>0u){continue;}`:'let beam=raySunlight(x,sun);'}
++        }else if(trial>0u){continue;}`:`let beam=raySunlight(x,sun${projected?',sampleDisk':''});`}
+         let nl=dot(n,sun);
+         var key=vec3f(0.);
+         if(${multi?'trial==0u&&':''}beam.mixIn<1.&&(${facing})){
+diff --git a/src/solar-disk.mjs b/src/solar-disk.mjs
+index 0d0c34b..2e33cf8 100644
+--- a/src/solar-disk.mjs
++++ b/src/solar-disk.mjs
+@@ -20,7 +20,7 @@ export function diskQuadrature(){
+   return table;
+ }
+
+-export function diskLighting(charts){
++export function diskLighting(charts,projected=false){
+   // A convex combination of two complete rules is bounded by their
+   // estimates for any integrand. Each retains its own 16-node footprint.
+   const prepare=charts?`let latitude=abs(axisSun.z);
+@@ -48,13 +48,14 @@ export function diskLighting(charts){
+         let northY=cross(axisSun,eastY);`:''}
+         let diskPattern=array<vec3f,${solarNodes}>(${samples.join(',')});
+         for(var lightIndex=0u;lightIndex<${charts?'count':'lightCount'};lightIndex++){
+-          ${choose}var sun=axisSun;
++          ${choose}var sun=axisSun;${projected?'\n          var sampleDisk:SolarSample;':''}
+           if(tangentSun>0.){
+             let node=diskPattern[${charts?`lightIndex%${solarNodes}u`:'lightIndex'}];
+             let offset=node.z*capHeight;
+             let radius=sqrt(offset*(2.-offset));${charts?`
+             let east=select(eastSun,eastY,second);
+-            let north=select(northSun,northY,second);`:''}
++            let north=select(northSun,northY,second);`:''}${projected?`
++            sampleDisk=SolarSample(east,node.xy*sqrt(node.z));`:''}
+             sun=unit((1.-offset)*axisSun+radius*(${charts?'east':'eastSun'}*node.x+${charts?'north':'northSun'}*node.y));
+           }
+         `;
+@@ -70,11 +71,70 @@ export function diskLighting(charts){
+ // The shader already divides by the Jacobian, so apply P(t)*sqrt(t).
+ // This is a local model. It cannot recover roots that were never found.
+ export const foldDensity=Object.freeze([17.5,-31.5,15]);
+-export function diskFootprint(charts){
++// Subtract the quadrature error for a local straight fold. The independent
++// variable is position on the unit disk in the equal-area cap map.
++// Eight scalar Gauss weights integrate the 1D projected density analytically
++// regularized by changing variables at the square-root endpoints.
++function projectedFold(){
++  const [a,b,c]=foldDensity;
++  const nodes=diskQuadrature().map(([x,y,u])=>[x*Math.sqrt(u),y*Math.sqrt(u)]);
++  const gl=[[.9801449282487681,.05061426814518486],[.8983332387068135,.11119051722668723],
++    [.7627662049581645,.1568533229389437],[.5917173212478248,.181341891689181]];
++  const vec=row=>'vec4f('+row.map(x=>x.toFixed(12)).join(',')+')';
++  const x=gl.map(([p])=>Math.sin(.5*Math.PI*p)**2);
++  const weight=gl.map(([,w],i)=>2*w*(1-x[i]));
++  const other=gl.map(([,w],i)=>2*w*x[i]);
++  const groups=Array.from({length:solarNodes/4},(_,i)=>{
++    const part=nodes.slice(i*4,i*4+4);
++    return `solarMass(vec4f(center)+axis.x*${vec(part.map(p=>p[0]))}+axis.y*${vec(part.map(p=>p[1]))})`;
++  });
++  return `struct SolarSample { east:vec3f, p:vec2f }
++const solarWidth=${3*Math.PI/(2*solarNodes)};
++fn solarFold(center:f32)->f32{
++  let a=vec4f(1.-center);
++  let b=max(0.,1.+center);
++  let p=${vec(x)};
++  let q=vec4f(1.)-p;
++  let w=${vec(weight)};
++  let v=${vec(other)};
++  if(center<1.){
++    return b*(dot(w,sqrt(a+b*p))+dot(v,sqrt(a+b*q)));
++  }
++  return 4.*dot(w*p,inverseSqrt(2.*p-a)+inverseSqrt(2.*q-a));
++}
++fn solarMass(q:vec4f)->vec2f{
++  let u=clamp(q/solarWidth,vec4f(0.),vec4f(1.));
++  let m=u*(vec4f(${a})+u*(${c.toFixed(1)}*u-vec4f(${-b})))*inverseSqrt(max(q,vec4f(solarWidth)));
++  let fade=vec4f(1.)-smoothstep(vec4f(0.),vec4f(2.*solarWidth),q);
++  return vec2f(dot(m,vec4f(1.)),dot(m,fade));
++}
++fn solarProjected(sampleDisk:SolarSample,normal:vec3f,s2:f32,k:f32,rho:f32,edge:f32)->f32{
++  let h=rho*rho/(1.+edge);
++  let offset=h*dot(sampleDisk.p,sampleDisk.p);
++  let pole=F[8].xyz;
++  let frameDot=vec2f(dot(normal,sampleDisk.east),dot(normal,cross(pole,sampleDisk.east)));
++  // Differentiate (1-h|p|²)*pole + sqrt(h*(2-h|p|²))*p.
++  let gradient=sqrt(h*(2.-offset))*frameDot
++    -h*((3.-offset)/(2.-offset))*dot(normal,pole)*sampleDisk.p;
++  let span=length(gradient);
++  if(s2>=2.*k*span*(2.*solarWidth)){return 1.;}
++  let t=s2/(2.*k*span);
++  let axis=gradient/span;
++  let center=t-dot(axis,sampleDisk.p);
++  let totals=${groups.join('\n    +')};
++  let residual=${solarNodes}.*solarFold(center)-totals.x;
++  let gain=clamp(residual/max(totals.y,1./${solarNodes}.),-1.,${Math.sqrt(solarNodes).toFixed(8)});
++  let u=min(1.,t/solarWidth);
++  let base=sqrt(u)*u*(${a}+u*(${c.toFixed(1)}*u-${-b}));
++  return base*(1.+(1.-smoothstep(0.,2.*solarWidth,t))*gain);
++}
++`;
++}
++export function diskFootprint(charts,projected=false){
+   const [a,b,c]=foldDensity;
+   return `override solarDiskActive:bool=true;${charts?'\noverride solarChartActive:bool=true;':''}
+-fn solarCell(x:vec3f,d:vec3f,u:vec3f,v:vec3f,g:array<vec3f,2>,area:f32,
+-    path:ptr<function,SolarPath>)->f32{
++${projected?projectedFold():''}fn solarCell(x:vec3f,d:vec3f,u:vec3f,v:vec3f,g:array<vec3f,2>,area:f32,
++    path:ptr<function,SolarPath>${projected?',sampleDisk:SolarSample':''})->f32{
+   let radius=F[25].x;
+   if(!solarDiskActive||radius<=0.){return 1.;}
+   let flip=dot(g[0],g[0])<dot(g[1],g[1]);
+@@ -89,13 +149,18 @@ fn solarCell(x:vec3f,d:vec3f,u:vec3f,v:vec3f,g:array<vec3f,2>,area:f32,
+   let lo=rayProbe(x,unit(d-h*tangent),path);
+   let hi=rayProbe(x,unit(d+h*tangent),path);
+   if(dot(lo,hi)<.9){return 1.;}
+-  let k=abs(dot(weak,(hi-out)+(lo-out)))/(h*h);
++  ${projected?`let bend=dot(weak,(hi-out)+(lo-out))/(h*h);
++  let edge=inverseSqrt(1.+radius*radius);
++  let rho=radius*edge;
++  // Upper bound on the gradient of the equal-area cap map.
++  if(s*s>=2.*abs(bend)*(2.*rho/(1.+edge))*(2.*solarWidth)){return 1.;}
++  return solarProjected(sampleDisk,sign(bend)*weak,s*s,abs(bend),rho,edge);`:`let k=abs(dot(weak,(hi-out)+(lo-out)))/(h*h);
+   let edge=inverseSqrt(1.+radius*radius);
+   let w=radius*edge*(1.5707963268/${solarNodes}.);
+   let span=2.*k*(6.*w);
+   if(s*s>=span){return 1.;}
+   let t=(s*s)/span;
+-  return sqrt(t)*t*(${a}+t*(${c.toFixed(1)}*t-${-b}));
++  return sqrt(t)*t*(${a}+t*(${c.toFixed(1)}*t-${-b}));`}
+ }
+ `;
+ }
+diff --git a/tests/solar-disk-reference.mjs b/tests/solar-disk-reference.mjs
+index 5702086..26d6692 100644
+--- a/tests/solar-disk-reference.mjs
++++ b/tests/solar-disk-reference.mjs
+@@ -203,3 +203,5 @@ export function disk(x,y,options={}){
+   }
+   return rgb;
+ }
++
++export {receiver, ray, accumulate, cuts, roots};
+diff --git a/tests/solar-disk.mjs b/tests/solar-disk.mjs
+index 0bdd4a7..7040a26 100644
+--- a/tests/solar-disk.mjs
++++ b/tests/solar-disk.mjs
+@@ -47,7 +47,8 @@ const header={source:digest(source),probe:digest([sample,frame,press].join('\n')
+ for(const id of variants){
+   const general=id==='general',point=id==='point';
+   const code=point?source.replace('source_angle:diameter','source_angle:0.0'):source;
+-  const c=focus(code,{entry,legacyStore,general,lowering:general?{analytic:true,legacyDisk:!current}:current?undefined:originalDisk});
++  const lowering={analytic:true,scalar:!general,groups:!general,guided:false,projectedDisk:true};
++  const c=focus(code,{entry,legacyStore,general,lowering});
+   const f=c.report.rayPlan.features;
+   assert.ok(c.proof.ok&&f.solarDifferentials&&f.solarCaustics);
+   assert.equal(f.pairedProbes,!general);

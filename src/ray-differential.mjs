@@ -1,11 +1,15 @@
 // Differentiate the *accepted* optical connection, including the change of
 // intercept at each physical face. No second implementation of Snell's law.
 // Unsupported closures and nonsmooth events keep the full probe path.
-export function solarDifferentials(normals,spacing){
+export function solarDifferentials(normals,spacing,guided=false){
   return `
 struct NormalGradient { n:vec3f, dx:vec3f, dy:vec3f }
 struct BeamGradient { x:vec3f, y:vec3f, u:vec3f, v:vec3f, valid:bool }
-${normals.map(([id,fn])=>fn).join('\n')}
+${guided?`fn solarBend(eta:f32,ci:f32,ct:f32)->f32{
+  if(eta==1.){return 0.;}
+  return (eta-1.)*(eta+1.)/(eta*ci+ct);
+}
+`:''}${normals.map(([id,fn])=>fn).join('\n')}
 fn solarSlope(id:u32,p:vec3f,face:vec3f,tint:vec4f,u:vec3f,v:vec3f)->NormalGradient{
   switch id {
     ${normals.map(([id])=>`case ${id}u:{return solarSlope${id}(p,face,tint,u,v);}`).join('\n    ')}
@@ -50,7 +54,7 @@ fn solarTurn(s:BeamGradient,p:vec3f,d:vec3f,t:f32,m:RayInterface,tag:vec4f,face:
   if(ci<=pad*dc+1e-5||ct<=1e-5||ct*ct<=2.*pad*eta*eta*ci*dc+1e-6){return BeamGradient();}
   // For o = eta*d + beta*n, o.do = 0 determines the normal component
   // of do. Recover beta without subtracting two nearly equal cosines.
-  let beta=(eta-1.)*(eta+1.)/(eta*ci+ct);
+  let beta=${guided?'solarBend(eta,ci,ct)':'(eta-1.)*(eta+1.)/(eta*ci+ct)'};
   let du=eta*s.u+beta*nx;
   let dv=eta*s.v+beta*ny;
   return BeamGradient(x,y,du+n*(dot(o,du)/ct),dv+n*(dot(o,dv)/ct),true);

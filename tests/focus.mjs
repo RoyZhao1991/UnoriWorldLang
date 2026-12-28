@@ -11,8 +11,10 @@ export const source=readFileSync(file,'utf8');
 // Only tests can request this lowering. The WL author has no extra knob.
 export const originalDisk=Object.freeze({analytic:true,scalar:true,groups:true,legacyDisk:true});
 export function focus(text=source,{general=false,release=false,entry=file,legacyStore=false,lowering}={}){
+  const strategy=legacyStore?
+    {...(lowering??{analytic:true,scalar:true,groups:true}),guided:false}:lowering;
   return compile(entry,{portable:true,verify:validate,readFile:overlay({[entry]:text}),
-    [implicitSolarStore]:legacyStore,[generalSolarPath]:general,[solarLowering]:lowering,release});
+    [implicitSolarStore]:legacyStore,[generalSolarPath]:general,[solarLowering]:strategy,release});
 }
 
 export function matchedVolume(text=source){

@@ -1,0 +1,261 @@
+diff --git a/src/link.mjs b/src/link.mjs
+index 6aa3ef400a5019b247f6ef5c66e3edd3fdcf8c50..a20d5e475b622a6126d1517bc5380d6156744d72 100644
+--- a/src/link.mjs
++++ b/src/link.mjs
+@@ -274,7 +274,7 @@ fn grid_sample(start:u32,width:u32,height:u32,uv:vec2f)->vec4f {
+   meta.volumes=screen && (usesSetter('reflection_box') || usesSetter('reflection_sphere'));
+   const lighting=`const LIQUID=${meta.optical.has('film_weight')}; const COATED=${meta.optical.has('clearcoat')}; const BRUSHED=${meta.optical.has('anisotropy')}; const FIBRES=${meta.optical.has('sheen')}; const TRANSLUCENT=${meta.optical.has('scatter')}; const LOCAL_LIGHTS=${usesSetter('set_light')}; const HEIGHT_FOG=${usesSetter('set_fog')};\n`;
+   const renderer=renderers[+!!prog.rt.spots];
+-  if(meta.rayShader)meta.rayShader+='\n'+secondaryDirect(lighting,renderer,prog.cinema.reflectionLayers,meta.rayMedia,prog.cinema.rayEnvironment?lightShader(light,'ray'):null,meta.rayPlan?.features.solarCaustics,prog.cinema.raySunPaths,meta.rayBrushed,meta.rayPlan?.features.solarDiskSamples,meta.rayPlan?.features.solarDiskTransition,meta.rayPlan?.features.solarSearch==='guided');
++  if(meta.rayShader)meta.rayShader+='\n'+secondaryDirect(lighting,renderer,prog.cinema.reflectionLayers,meta.rayMedia,prog.cinema.rayEnvironment?lightShader(light,'ray'):null,meta.rayPlan?.features.solarCaustics,prog.cinema.raySunPaths,meta.rayBrushed,meta.rayPlan?.features.solarDiskSamples,meta.rayPlan?.features.solarDiskTransition);
+   const optics=interfaces.size?rasterMedium({
+     interfaceWGSL:meta.interfaceWGSL,
+     spots:renderer.spots,emitters:usesSetter('set_light'),planar:prog.reflection,
+diff --git a/src/ray-differential.mjs b/src/ray-differential.mjs
+index 3f24090ce33b876d98226e7dcbdc1ffe583e6352..1c1faac8cd74d64706493a8e098a49f8cb2d8a75 100644
+--- a/src/ray-differential.mjs
++++ b/src/ray-differential.mjs
+@@ -1,15 +1,11 @@
+ // Differentiate the *accepted* optical connection, including the change of
+ // intercept at each physical face. No second implementation of Snell's law.
+ // Unsupported closures and nonsmooth events keep the full probe path.
+-export function solarDifferentials(normals,spacing,guided=false){
++export function solarDifferentials(normals,spacing){
+   return `
+ struct NormalGradient { n:vec3f, dx:vec3f, dy:vec3f }
+ struct BeamGradient { x:vec3f, y:vec3f, u:vec3f, v:vec3f, valid:bool }
+-${guided?`fn solarBend(eta:f32,ci:f32,ct:f32)->f32{
+-  if(eta==1.){return 0.;}
+-  return (eta-1.)*(eta+1.)/(eta*ci+ct);
+-}
+-`:''}${normals.map(([id,fn])=>fn).join('\n')}
++${normals.map(([id,fn])=>fn).join('\n')}
+ fn solarSlope(id:u32,p:vec3f,face:vec3f,tint:vec4f,u:vec3f,v:vec3f)->NormalGradient{
+   switch id {
+     ${normals.map(([id])=>`case ${id}u:{return solarSlope${id}(p,face,tint,u,v);}`).join('\n    ')}
+@@ -54,7 +50,7 @@ fn solarTurn(s:BeamGradient,p:vec3f,d:vec3f,t:f32,m:RayInterface,tag:vec4f,face:
+   if(ci<=pad*dc+1e-5||ct<=1e-5||ct*ct<=2.*pad*eta*eta*ci*dc+1e-6){return BeamGradient();}
+   // For o = eta*d + beta*n, o.do = 0 determines the normal component
+   // of do. Recover beta without subtracting two nearly equal cosines.
+-  let beta=${guided?'solarBend(eta,ci,ct)':'(eta-1.)*(eta+1.)/(eta*ci+ct)'};
++  let beta=(eta-1.)*(eta+1.)/(eta*ci+ct);
+   let du=eta*s.u+beta*nx;
+   let dv=eta*s.v+beta*ny;
+   return BeamGradient(x,y,du+n*(dot(o,du)/ct),dv+n*(dot(o,dv)/ct),true);
+diff --git a/src/ray-focus.mjs b/src/ray-focus.mjs
+index e0444b7fc3b9df3db4e03b7776faeaee73e5ab18..f9944f26455020abcef6d493528ad217b4af4f77 100644
+--- a/src/ray-focus.mjs
++++ b/src/ray-focus.mjs
+@@ -4,7 +4,6 @@
+ // receives the new direction, transmission and solid-angle density.
+
+ // Internal differential-test switch. It cannot be set by a WL program.
+-import {guidedSearch} from './solar-search.mjs';
+ import {diskFootprint} from './solar-disk.mjs';
+ import {solarDifferentials} from './ray-differential.mjs';
+ import {solarCrossing} from './ray-volumes.mjs';
+@@ -42,10 +41,10 @@ ${tangentFrame('sun','  ')}  let disk=array<vec2f,${disk.length}>(${disk.join(',
+ `;
+ }
+
+-export function solarFocus({cinema,layers,gradients,rough,deep,porous,overlap,focusPair,solarScalar,slopes,sunDisk,sunCharts,guided=false}){
++export function solarFocus({cinema,layers,gradients,rough,deep,porous,overlap,focusPair,solarScalar,slopes,sunDisk,sunCharts}){
+   const attempts=cinema?.raySunPaths??1;
+   const multi=attempts>1;
+-  const trial=guided?',trial:u32,search:ptr<function,SolarSearch>':multi?',trial:u32':'';
++  const trial=multi?',trial:u32':'';
+   const step=512;
+   const noRoot=multi?',false':'';
+   const correction=`    let du=dot(cross(r,g[1]),sun)/area;
+@@ -68,10 +67,10 @@ export function solarFocus({cinema,layers,gradients,rough,deep,porous,overlap,fo
+       g[j]=(a-b)*${step/2}.;
+     }
+ `;
+-  return `${solarScalar?solarCrossing():''}${slopes?solarDifferentials(slopes,1/step,guided):''}
++  return `${solarScalar?solarCrossing():''}${slopes?solarDifferentials(slopes,1/step):''}
+ struct SolarBeam { dir:vec3f, power:vec3f, mixIn:f32${multi?', root:bool':''} }
+ struct SolarPath {
+-  ${guided?'entryN:vec4f, exitN:vec3f, ':''}leaf:array<u32,${layers}>, count:u32, outDir:vec3f, power:vec3f, weight:f32, ${focusPair?'exitPos:vec3f':'overflow:bool'}${slopes?', slope:BeamGradient':''}
++  leaf:array<u32,${layers}>, count:u32, outDir:vec3f, power:vec3f, weight:f32, ${focusPair?'exitPos:vec3f':'overflow:bool'}${slopes?', slope:BeamGradient':''}
+ }
+ // Only the central path decides visibility. Follow the smooth extension
+ // of each hit face for the four probes. Testing visibility at those offsets
+@@ -149,11 +148,7 @@ ${sunDisk?diskFootprint(sunCharts):''}fn rayConnect(x:vec3f,dir:vec3f,path:ptr<f
+     // area. Correct their projected cosines at each interface.
+     let den=dot(m.ng,d)*dot(m.n,m.inside);
+     if(den<=1e-7||dot(m.ng,m.inside)>=0.){return false;}
+-    ${guided?`if(count==0u){
+-      let beta=solarBend(m.eta,-dot(m.n,d),-dot(m.n,m.inside));
+-      (*path).entryN=vec4f(m.n,beta/m.eta);
+-    }else{(*path).exitN=m.n;}
+-    `:''}let correction=dot(m.n,d)*dot(m.ng,m.inside)/den;
++    let correction=dot(m.n,d)*dot(m.ng,m.inside)/den;
+     power*=exp(-${solarScalar?'medium':'stack.values[stack.level]'}.loss*h.w)*((1.-m.reflectance)*correction);
+     ${commit('u32(abs(tag.z))')}
+     previous=u32(h.x);
+@@ -179,8 +174,8 @@ ${sunDisk?diskFootprint(sunCharts):''}fn rayConnect(x:vec3f,dir:vec3f,path:ptr<f
+   (*path).weight=weight;
+   return true;
+ }
+-${multi?solarSeeds(attempts):''}${guided?guidedSearch(attempts):''}fn raySolveSun(x:vec3f,sun:vec3f${trial})->SolarBeam{
+-  var d=${guided?'solarGuess(sun,trial,*search)':multi?'solarSeed(sun,trial)':'sun'};
++${multi?solarSeeds(attempts):''}fn raySolveSun(x:vec3f,sun:vec3f${trial})->SolarBeam{
++  var d=${multi?'solarSeed(sun,trial)':'sun'};
+   var path:SolarPath;
+   var missing=SolarBeam();
+   for(var i=0u;i<${multi?12:6}u;i++){
+@@ -206,21 +201,12 @@ ${slopes?`    if(path.slope.valid){
+     }else{
+ ${probes}    }
+ `:probes}    let area=dot(cross(g[0],g[1]),sun);
+-    ${guided?`// A locally unchanged map gives no guide (e.g. a flat central
+-    // plate with a second small prism off axis). Keep the angular ring.
+-    if(trial==0u&&i==0u&&path.slope.valid&&
+-      dot(g[0]-u,g[0]-u)+dot(g[1]-v,g[1]-v)>1e-10){
+-      (*search).weak=solarAxis(u,v,g[0],g[1],true);
+-      (*search).axis=solarAxis(u,v,g[0]-u,g[1]-v,false);
+-      (*search).direct=unit(sun-(path.outDir-sun));
+-    }
+-    `:''}if(!(abs(area)>1e-5)){break;}
+-    ${guided?`let rawError=path.outDir-sun;
+-    let r=solarResidual(d,sun,path.outDir,path.entryN,path.exitN);`:'let r=path.outDir-sun;'}
++    if(!(abs(area)>1e-5)){break;}
++    let r=path.outDir-sun;
+ ${multi?`${correction}    // A small output residual need not imply a localized input root.
+     // Bound the full angular correction before counting any solution.
+     let localized=du*du+dv*dv<2.5e-11;
+-    `:'    '}if(${guided?'dot(rawError,rawError)<4e-12&&':''}dot(r,r)<4e-12${multi?'&&localized&&(abs(area)>.5||dot(r,r)<2.25e-14||i==11u)':''}){
++    `:'    '}if(dot(r,r)<4e-12${multi?'&&localized&&(abs(area)>.5||dot(r,r)<2.25e-14||i==11u)':''}){
+       ${focusPair?`// The final segment cannot turn again. Query its actual visibility
+       // only after convergence. An extra boundary exceeds the layer budget.
+       if(path.count==${layers}u){
+@@ -231,30 +217,21 @@ ${multi?`${correction}    // A small output residual need not imply a localized
+           path.power=vec3f(0.);
+         }
+       }`:'if(path.overflow){return SolarBeam();}'}
+-      ${guided?`if((*search).a==0.){(*search).first=d;(*search).a=area;}
+-      else if((*search).b==0.){
+-        let delta=d-(*search).first;
+-        if(dot(delta,delta)>=4e-10){(*search).second=d;(*search).b=area;}
+-      }
+-      `:''}return SolarBeam(d,path.power/abs(area)${sunDisk?'*solarCell(x,d,u,v,g,area,&path)':''},path.weight${multi?',true':''});
++      return SolarBeam(d,path.power/abs(area)${sunDisk?'*solarCell(x,d,u,v,g,area,&path)':''},path.weight${multi?',true':''});
+     }
+ ${multi?'':correction}    ${multi?`// A near-fold Newton step can cross both neighbouring basins.
+     // Constrain the angular correction to a quarter of the inner cone.
+     let change=du*u+dv*v;
+     let scale=min(1.,.03125*inverseSqrt(max(1e-20,dot(change,change))));
+     if(trial==0u){d=unit(d-du*u-dv*v);}
+-    ${guided?`else if(trial==1u&&dot(r,r)>4e-12&&any((*search).direct!=vec3f(0.))){
+-      let oriented=select(-change,change,dot(change,r)>0.);
+-      d=unit(d-min(1.,.0078125*inverseSqrt(max(1e-20,dot(change,change))))*oriented);
+-    }
+-    `:''}else{d=unit(d-scale*change);}`:'d=unit(d-du*u-dv*v);'}
++    else{d=unit(d-scale*change);}`:'d=unit(d-du*u-dv*v);'}
+   }
+   return missing;
+ }
+ fn raySunlight(x:vec3f,sun:vec3f${trial})->SolarBeam{
+   if(rayOccupants.level!=0u){return SolarBeam();}
+   ${gradients?'let saved=rayTravel;rayTravel=0.;':''}
+-  let result=raySolveSun(x,sun${guided?',trial,search':multi?',trial':''});
++  let result=raySolveSun(x,sun${multi?',trial':''});
+   ${gradients?'rayTravel=saved;':''}
+   return result;
+ }
+diff --git a/src/ray-plan.mjs b/src/ray-plan.mjs
+index 09e85ecf5a3cfaad82d43b57926a0f52919a43fc..5c3a7712d8f259883569b5babc37d5354c2647e6 100644
+--- a/src/ray-plan.mjs
++++ b/src/ray-plan.mjs
+@@ -209,7 +209,7 @@ export function planRays(prog,module,diags,{uses,reach,sampler,changes,mediaLets
+   path.solarGroups=path.focus&&!!solar.groups;
+   // Keep the same derivative method in the general and paired walks.
+   if(simple&&solar.analytic&&!path.gradients&&!path.porous&&!path.deep){
+-    let calls=0,spatial=false;
++    let calls=0;
+     const slopes=solids.map(id=>{
+       const stats={};
+       const fn=normalGradient(roots.get(id).mat.fns.surface,{ex,ty,bindLiterals:solar.bindings!==false},'solarSlope'+id,stats);
+@@ -218,17 +218,12 @@ export function planRays(prog,module,diags,{uses,reach,sampler,changes,mediaLets
+         (path.solarFallbacks??=[]).push({material:materials.get(id).name,reason,scope,
+           ...(sp?diags.pos(sp):{})});
+       }
+-      spatial||=stats.spatialConstant===false;
+       calls+=stats.calls??0;
+       return [id,fn];
+     });
+     if(slopes.every(([,fn])=>fn)){
+       path.slopes=slopes;
+       if(calls)path.differentiatedCalls=calls;
+-      // A point source, a varying normal and a complete air-to-air pair.
+-      // Planar normals cannot create a smooth fold. Preserve remote seeds.
+-      if(spatial&&!path.sunDisk&&prog.cinema.raySunPaths>=9&&solar.guided!==false)
+-        path.guided=true;
+     }
+   }
+   // Only proven closures can be expanded. Unproved materials and the
+@@ -246,14 +241,7 @@ export function planRays(prog,module,diags,{uses,reach,sampler,changes,mediaLets
+   // Area partitioning reuses the existing solid BVH builder. Deforming
+   // vertex programs need its original median depth bound. Runtime checks
+   // the actual primitive count, which can change on each draw.
+-  // Repeated local searches revisit the same small part of the scene.
+-  // Separating wide faces from tight clusters pays for the area scan.
+-  // A compact tree already folds inner nodes into leaf groups. Keep
+-  // the median build there. The bound is two 64-byte nodes per face,
+-  // the same 4 KiB read-only working set used by cinema's groupLeaves.
+-  const compact=2*64*prog.cinema.rayTriangles<=4096;
+-  const repeated=path.guided&&path.solarGroups&&(solar.area??!compact);
+-  const forkArea=(path.strategy==='branches'&&path.oneFork||repeated)&&!deform&&forkMode!=='median';
++  const forkArea=path.strategy==='branches'&&path.oneFork&&!deform&&forkMode!=='median';
+   return {path,materials,deps,vertexFns,deform,particle,unlit,forkArea,
+     sampled,rayCells,ids,filters,labels,filtered,offsets,relief};
+ }
+@@ -275,7 +263,7 @@ export function describeRays(prog,{path,materials,particle,deform,forkArea,sampl
+     ...(path.oneFork?{singleFork:true}:{}),...(forkArea?{areaPartition:true}:{}),
+     materials:[...materials.values()].map(m=>m.name),
+     ...(path.solarFallbacks?{solarFallbacks:path.solarFallbacks}:{}),
+-    features:{...(path.guided?{solarSearch:'guided'}:{}),...(path.differentiatedCalls?{solarHelperCalls:path.differentiatedCalls}:{}),
++    features:{...(path.differentiatedCalls?{solarHelperCalls:path.differentiatedCalls}:{}),
+       ...(path.sunCharts?{solarDiskMaxSamples:path.sunDisk*2,solarDiskTransition:path.sunCharts}:{}),
+       ...(path.sunDisk?{solarDiskSamples:path.sunDisk}:{}),...(path.slopes?{solarDifferentials:true}:{}),...(path.focus?{solarCaustics:true,pairedProbes:path.focusPair}:{}),deep:path.deep,media:path.media,cloud:path.cloud,particle,scatter:path.scatter,
+       gradients:path.gradients,displacement:!!deform?.displaced.length},
+diff --git a/src/ray-shading.mjs b/src/ray-shading.mjs
+index 25d1c0efab2fc3607fbdd11a7841eff34d4c34cf..1cda45a631b99b560bebdee2ee08b5cf3cbdae99 100644
+--- a/src/ray-shading.mjs
++++ b/src/ray-shading.mjs
+@@ -163,7 +163,7 @@ function indirectLighting(grid){
+ // Refracted light can be antiparallel to the view even for a front-lit
+ // receiver. An anisotropic lobe has an undefined half-vector there.
+ const variableResponse=surfaceModules('ray',{variableSun:true}).response;
+-export function secondaryDirect(lighting,{spots,lamps},sheets,media,grid,focus=false,attempts=1,brushed=false,disk=false,charts,guided=false){
++export function secondaryDirect(lighting,{spots,lamps},sheets,media,grid,focus=false,attempts=1,brushed=false,disk=false,charts){
+   const indirect=grid?indirectLighting(grid):null;
+   const {distribution,setup}=surface;
+   const response=focus&&brushed?variableResponse:surface.response;
+@@ -185,8 +185,8 @@ export function secondaryDirect(lighting,{spots,lamps},sheets,media,grid,focus=f
+       ${focus?`if(any(F[9].rgb>vec3f(0.0))){
+         ${disk?diskLighting(charts):''}${multi?`var directions:array<vec3f,${attempts}>;
+         var countSun=0u;
+-        ${guided?'var search:SolarSearch;\n        ':''}for(var trial=0u;trial<${attempts}u;trial++){
+-        let beam=raySunlight(x,sun,trial${guided?',&search':''});
++        for(var trial=0u;trial<${attempts}u;trial++){
++        let beam=raySunlight(x,sun,trial);
+         if(beam.root&&any(beam.power>vec3f(0.))){
+           // Count a geometric connection once, even when several starting
+           // directions converge to it. Compare chords, not rounded cosines.
+diff --git a/tests/focus.mjs b/tests/focus.mjs
+index 9de455486e71c7f8f4bfecd271cefcbcc20dbad1..8b4ab54f3ac99815e7762b5aa90641a7f80fa083 100644
+--- a/tests/focus.mjs
++++ b/tests/focus.mjs
+@@ -11,10 +11,8 @@ export const source=readFileSync(file,'utf8');
+ // Only tests can request this lowering. The WL author has no extra knob.
+ export const originalDisk=Object.freeze({analytic:true,scalar:true,groups:true,legacyDisk:true});
+ export function focus(text=source,{general=false,release=false,entry=file,legacyStore=false,lowering}={}){
+-  const strategy=legacyStore?
+-    {...(lowering??{analytic:true,scalar:true,groups:true}),guided:false}:lowering;
+   return compile(entry,{portable:true,verify:validate,readFile:overlay({[entry]:text}),
+-    [implicitSolarStore]:legacyStore,[generalSolarPath]:general,[solarLowering]:strategy,release});
++    [implicitSolarStore]:legacyStore,[generalSolarPath]:general,[solarLowering]:lowering,release});
+ }
+
+ export function matchedVolume(text=source){

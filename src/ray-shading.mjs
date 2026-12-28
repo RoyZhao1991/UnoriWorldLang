@@ -163,7 +163,7 @@ function indirectLighting(grid){
 // Refracted light can be antiparallel to the view even for a front-lit
 // receiver. An anisotropic lobe has an undefined half-vector there.
 const variableResponse=surfaceModules('ray',{variableSun:true}).response;
-export function secondaryDirect(lighting,{spots,lamps},sheets,media,grid,focus=false,attempts=1,brushed=false,disk=false,charts){
+export function secondaryDirect(lighting,{spots,lamps},sheets,media,grid,focus=false,attempts=1,brushed=false,disk=false,charts,guided=false){
   const indirect=grid?indirectLighting(grid):null;
   const {distribution,setup}=surface;
   const response=focus&&brushed?variableResponse:surface.response;
@@ -185,8 +185,8 @@ export function secondaryDirect(lighting,{spots,lamps},sheets,media,grid,focus=f
       ${focus?`if(any(F[9].rgb>vec3f(0.0))){
         ${disk?diskLighting(charts):''}${multi?`var directions:array<vec3f,${attempts}>;
         var countSun=0u;
-        for(var trial=0u;trial<${attempts}u;trial++){
-        let beam=raySunlight(x,sun,trial);
+        ${guided?'var search:SolarSearch;\n        ':''}for(var trial=0u;trial<${attempts}u;trial++){
+        let beam=raySunlight(x,sun,trial${guided?',&search':''});
         if(beam.root&&any(beam.power>vec3f(0.))){
           // Count a geometric connection once, even when several starting
           // directions converge to it. Compare chords, not rounded cosines.

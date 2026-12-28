@@ -209,7 +209,7 @@ export function planRays(prog,module,diags,{uses,reach,sampler,changes,mediaLets
   path.solarGroups=path.focus&&!!solar.groups;
   // Keep the same derivative method in the general and paired walks.
   if(simple&&solar.analytic&&!path.gradients&&!path.porous&&!path.deep){
-    let calls=0;
+    let calls=0,spatial=false;
     const slopes=solids.map(id=>{
       const stats={};
       const fn=normalGradient(roots.get(id).mat.fns.surface,{ex,ty,bindLiterals:solar.bindings!==false},'solarSlope'+id,stats);
@@ -218,12 +218,17 @@ export function planRays(prog,module,diags,{uses,reach,sampler,changes,mediaLets
         (path.solarFallbacks??=[]).push({material:materials.get(id).name,reason,scope,
           ...(sp?diags.pos(sp):{})});
       }
+      spatial||=stats.spatialConstant===false;
       calls+=stats.calls??0;
       return [id,fn];
     });
     if(slopes.every(([,fn])=>fn)){
       path.slopes=slopes;
       if(calls)path.differentiatedCalls=calls;
+      // A point source, a varying normal and a complete air-to-air pair.
+      // Planar normals cannot create a smooth fold. Preserve remote seeds.
+      if(spatial&&!path.sunDisk&&prog.cinema.raySunPaths>=9&&solar.guided!==false)
+        path.guided=true;
     }
   }
   // Only proven closures can be expanded. Unproved materials and the
@@ -241,7 +246,14 @@ export function planRays(prog,module,diags,{uses,reach,sampler,changes,mediaLets
   // Area partitioning reuses the existing solid BVH builder. Deforming
   // vertex programs need its original median depth bound. Runtime checks
   // the actual primitive count, which can change on each draw.
-  const forkArea=path.strategy==='branches'&&path.oneFork&&!deform&&forkMode!=='median';
+  // Repeated local searches revisit the same small part of the scene.
+  // Separating wide faces from tight clusters pays for the area scan.
+  // A compact tree already folds inner nodes into leaf groups. Keep
+  // the median build there. The bound is two 64-byte nodes per face,
+  // the same 4 KiB read-only working set used by cinema's groupLeaves.
+  const compact=2*64*prog.cinema.rayTriangles<=4096;
+  const repeated=path.guided&&path.solarGroups&&(solar.area??!compact);
+  const forkArea=(path.strategy==='branches'&&path.oneFork||repeated)&&!deform&&forkMode!=='median';
   return {path,materials,deps,vertexFns,deform,particle,unlit,forkArea,
     sampled,rayCells,ids,filters,labels,filtered,offsets,relief};
 }
@@ -263,7 +275,7 @@ export function describeRays(prog,{path,materials,particle,deform,forkArea,sampl
     ...(path.oneFork?{singleFork:true}:{}),...(forkArea?{areaPartition:true}:{}),
     materials:[...materials.values()].map(m=>m.name),
     ...(path.solarFallbacks?{solarFallbacks:path.solarFallbacks}:{}),
-    features:{...(path.differentiatedCalls?{solarHelperCalls:path.differentiatedCalls}:{}),
+    features:{...(path.guided?{solarSearch:'guided'}:{}),...(path.differentiatedCalls?{solarHelperCalls:path.differentiatedCalls}:{}),
       ...(path.sunCharts?{solarDiskMaxSamples:path.sunDisk*2,solarDiskTransition:path.sunCharts}:{}),
       ...(path.sunDisk?{solarDiskSamples:path.sunDisk}:{}),...(path.slopes?{solarDifferentials:true}:{}),...(path.focus?{solarCaustics:true,pairedProbes:path.focusPair}:{}),deep:path.deep,media:path.media,cloud:path.cloud,particle,scatter:path.scatter,
       gradients:path.gradients,displacement:!!deform?.displaced.length},

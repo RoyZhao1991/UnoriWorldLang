@@ -429,7 +429,11 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
   if (prog.rain) meta.rain = true;
   // Sky and non-writing particle draws cannot alter view distance or
   // cast shadows. Leave actual depth testing, MSAA, bloom and grading on.
-  if(opt&&emptyDepth&&!meta.batches.length&&!meta.cinema&&!meta.shafts&&!meta.rain&&!meta.reflection&&
+  // Static output transforms consume no scene geometry. A host may
+  // still enable temporal controls, so keep its full control interface.
+  const outputOnly=meta.cinema&&!meta.cloud&&!meta.materials.length&&
+    Object.keys(meta.cinema).length>0&&Object.keys(meta.cinema).every(k=>['curve','gamut','headroom'].includes(k));
+  if(opt&&emptyDepth&&!meta.batches.length&&(!meta.cinema||outputOnly)&&!meta.shafts&&!meta.rain&&!meta.reflection&&
       !meta.dof&&!meta.layout.fog_regions&&!meta.materials.some(m=>m.reflect||m.medium))meta.emptyDepth=true;
   if (portable) for (const site of meta.sites) site.path = basename(site.path);
   // Indices are local to a mesh. The union of the scene may have many

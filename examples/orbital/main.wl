@@ -1,0 +1,106 @@
+// An interactive kinetic sculpture. Space pauses, R reverses. Arrow keys
+// rotate the camera, L switches the key light, T reshapes the mechanism.
+program "弦环 / ORBITAL" {tick_rate:60hz,aspect:1.7777778}
+universe {adaptive:false}
+cinema {curve:"reinhard"}
+state phase:f32=0.0
+state yawAngle:f32=0.0
+state swing:f32=0.48
+state lamp:f32=1.0
+state live:bool=true
+state speed:f32=1.0
+uniform control:vec4=vec4(0.0)
+on tick(dt){if live {phase+=speed*dt}}
+on key "Space" down {live=!live}
+on key "KeyR" down {speed=-speed}
+on key "ArrowLeft" down {yawAngle-=0.25}
+on key "ArrowRight" down {yawAngle+=0.25}
+on key "KeyT" down {swing=1.42-swing}
+on key "KeyL" down {lamp=1.25-lamp}
+
+fn bead(i:i32,c:vec4)->vec4{
+  if i==0 {return vec4(0.0,1.35,0.0,0.81)}
+  let a=f32(i)*0.5235987756+c.x*0.31
+  let r=2.01+0.19*cos(3.0*a-1.4*c.x)
+  let h=1.38+c.z*sin(2.0*a+c.x)
+  return vec4(r*cos(a),h,r*sin(a),0.278+0.077*sin(a*5.0-c.x))
+}
+
+fn nearest(p:vec3,d:vec3,c:vec4)->vec2{
+  var t=70.0
+  var id=-2.0
+  if d.y < -0.0001 {
+    let z=-p.y/d.y
+    if z>0.001 && z<t {t=z;id=-1.0}
+  }
+  for i in 0..13 {
+    let b=bead(i,c)
+    let q=p-b.xyz
+    let u=dot(q,d)
+    let delta=u*u-dot(q,q)+b.w*b.w
+    if delta>0.0 {
+      let v=-u-sqrt(delta)
+      if v>0.001 && v<t {t=v;id=f32(i)}
+    }
+  }
+  return vec2(t,id)
+}
+
+fn studio(d:vec3)->vec3{
+  let top=smoothstep(-0.14,0.92,d.y)
+  let stripe=smoothstep(0.995,0.999,cos(7.0*d.x-3.6*d.z))
+  let ribbon=stripe*smoothstep(0.14,0.5,d.y)
+  return mix(vec3(0.016,0.026,0.059),vec3(0.18,0.37,0.52),top)+ribbon*vec3(3.8,4.0,4.2)
+}
+
+fn gallery(ray:vec3,c:vec4)->vec3{
+  let eye=vec3(sin(c.y),0.0,cos(c.y))
+  let side=vec3(eye.z,0.0,-eye.x)
+  let up=vec3(0.0,1.0,0.0)
+  var origin=eye*6.15+up*2.56
+  var dir=side*ray.x+(up*0.96-eye*0.28)*ray.y+(eye*0.96+up*0.28)*ray.z
+  let key=normalize(vec3(0.66*cos(c.x*0.37)-0.28,1.0,0.5+0.48*sin(c.x*0.37)))
+  var through=vec3(1.0)
+  var color=vec3(0.0)
+  for j in 0..3 {
+    let hit=nearest(origin,dir,c)
+    if hit.y < -1.5 {return color+through*studio(dir)}
+    let p=origin+dir*hit.x
+    var n=up
+    var albedo=vec3(0.035,0.062,0.11)
+    var gloss=0.34
+    var shine=75.0
+    if hit.y<0.0 {
+      let r=length(p.xz)
+      let etch=1.0-smoothstep(0.006,0.023,abs(r-2.56))
+      let fine=1.0-smoothstep(0.004,0.013,abs(r-2.66))
+      albedo+=vec3(2.3,1.02,0.25)*(etch+fine*0.6)
+    }else{
+      n=normalize(p-bead(i32(hit.y),c).xyz)
+      let k=0.5+0.5*sin(hit.y*2.6)
+      albedo=mix(vec3(0.018,0.18,0.25),vec3(0.94,0.31,0.075),k)
+      gloss=0.44
+      if hit.y==0.0 {
+        gloss=0.86
+        shine=190.0
+        albedo=vec3(0.12,0.15,0.22)+vec3(0.81,0.27,0.052)*smoothstep(0.86,0.94,cos(n.y*24.0))
+      }
+    }
+    origin=p+n*0.002
+    let blocker=nearest(origin,key,c)
+    let light=if blocker.y < -1.5 {c.w} else {0.0}
+    let fresnel=gloss+(1.0-gloss)*pow(max(0.0,1.0+dot(n,dir)),5.0)
+    dir=reflect(dir,n)
+    let spec=pow(max(0.0,dot(dir,key)),shine)
+    let lit=albedo*(0.09+1.9*light*max(0.0,dot(n,key)))+vec3(5.0,4.7,3.9)*light*spec
+    color+=through*lit*(1.0-0.65*fresnel)
+    through=through*(vec3(0.84)+albedo*0.14)*fresnel
+  }
+  return color+through*studio(dir)
+}
+sky(d){return gallery(d,control)}
+on view(a){
+  control=vec4(phase+if live {speed*a/60.0} else {0.0},yawAngle,swing,lamp)
+  camera{eye:vec3(0.0,0.0,1.0),look:vec3(0.0),fov:0.927295218}
+  grade{exposure:1.0,vignette:0.0,bloom:0.0,saturation:1.0}
+}

@@ -7,6 +7,7 @@ import {cpSync,mkdtempSync,readFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {restoreOpticalInputs} from './optical-previous.mjs';
 
 const [mode='--audit',...rest]=process.argv.slice(2);
 assert.ok(mode==='--audit'&&!rest.length,'use node tests/normal-trial.mjs --audit');
@@ -54,6 +55,7 @@ try{
   for(const p of ['src','lib','runtime','tests','verify','acceptance/07','wl.mjs','package.json',
     'LICENSE','LICENSE-EXCEPTION','NOTICE','TRADEMARKS.md','evidence/architecture'])
     cpSync(join(root,p),join(tmp,p),{recursive:true});
+  restoreOpticalInputs(tmp);
   execFileSync('git',['apply','-'],{cwd:tmp,input:raw['trial.patch']});
 
   const old=join(chart,'stops.json');

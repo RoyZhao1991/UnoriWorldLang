@@ -173,9 +173,9 @@ export function catalog(search='') {
   }];
   if(['raysunpaths','cinema.raysunpaths','sun paths','solar caustics','refracted sunlight','caustics','焦散','日光焦散','折射焦散','镜中焦散','日光路径','日光路径预算'].includes(query))return [{
     id:'cinema.raySunPaths',stage:'compile time',
-    description:'Limit refracted sunlight connection attempts per direction at each reflected surface point. Requires rayMediumDepth in 1..8 and reflectionLayers in 2..16. 每个日光方向可尝试 1 到 16 次，含中心路径。太阳角直径由 sun.source_angle 独立控制。省略时只尝试中心路径。光滑封闭介质须设置正的 Medium.caustics 才会聚光。有限搜索可能漏掉其他光路。',
+    description:'Limit refracted sunlight connection attempts per direction at each reflected surface point. Requires rayMediumDepth in 1..8 and reflectionLayers in 2..16. 每个日光方向可尝试 1 到 16 次，含中心路径。太阳角直径由 sun.source_angle 独立控制。省略时只尝试中心路径。光滑封闭介质须设置正的 Medium.caustics 才会聚光。对可求导、法线随位置变化的双界面点光源折射，预算达到 9 时，wl inspect 可显示 solarSearch 为 guided。有限搜索可能漏掉其他光路。',
     use:sunPathsUse,example:'acceptance/07/mirror-fold.wl',
-    fields:{raySunPaths:{type:'i32',default:1,minimum:1,maximum:16,help:'Unitless integer literal. The center attempt counts toward the total. The budget alone produces no caustics. Set Medium.caustics above zero on a smooth, fully covered, closed medium two_sided with boundary:true and rough:0.0. Bounded search can miss valid paths.'}}
+    fields:{raySunPaths:{type:'i32',default:1,minimum:1,maximum:16,help:'Unitless integer literal. The center attempt counts toward the total. The budget alone produces no caustics. Set Medium.caustics above zero on a smooth, fully covered, closed medium two_sided with boundary:true and rough:0.0. For a collimated beam and a smooth pair of interfaces with a varying normal, 9 or more attempts can use derivative-guided seeds. Bounded search can miss valid paths.'}}
   }];
   if(['rayoverlap','cinema.rayoverlap','overlapping media','intersecting media','overlapping glass','相交介质','交叠介质','重叠介质','相交玻璃','重叠玻璃'].includes(query))return [{
     id:'cinema.rayOverlap',stage:'compile time',
