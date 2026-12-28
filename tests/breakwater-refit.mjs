@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {compile} from '../src/compile.mjs';
+import {compile} from './archive-optics.mjs';
 import {webPage} from '../src/web.mjs';
 import {validate} from '../verify/index.mjs';
 import {ROOT} from './util.mjs';

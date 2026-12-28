@@ -2,7 +2,7 @@
 // in historical pages while preserving all executable Wasm sections.
 // Volume benchmarks recorded before the equal-index fix used raw division.
 import assert from 'node:assert/strict';
-import {compile} from '../src/compile.mjs';
+import {compile} from './archive-optics.mjs';
 import {customSectionHeader} from '../src/wasm.mjs';
 
 export function replaceShader(c,transform){
