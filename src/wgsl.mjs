@@ -7,7 +7,7 @@ import { T } from './types.mjs';
 const num = v => { const s = String(Math.fround(v)); return Number.isFinite(v) ? (/[.e]/.test(s) ? s + 'f' : s + '.0f') : '0.0f'; };
 const TY = { f32: 'f32', i32: 'i32', bool: 'bool', vec2: 'vec2f', vec3: 'vec3f', vec4: 'vec4f', quat: 'vec4f' };
 
-export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,terminalDeep=true,forkMode='auto',interfaceWGSL}={}) {
+export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,terminalDeep=true,forkMode='auto',interfaceWGSL,generalFocus}={}) {
   const reads=new Map();
   // Filtering and addressing are fixed by the declaration. Share a
   // sampler across pages and images, including non-colour channels.
@@ -244,6 +244,9 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
           const unlit=s.e.k==='struct'&&s.e.fields.some(f=>
             f.name==='unlit'&&f.value.k==='bool'&&f.value.v===true);
           now.onlyGlow=(now.onlyGlow??true)&&unlit;
+          const particle=s.e.k==='struct'&&s.e.fields.some(f=>
+            f.name==='particle'&&f.value.k==='bool'&&f.value.v===true);
+          now.skipsBRDF=(now.skipsBRDF??true)&&(unlit||particle);
           if(unlit&&prog.cinema?.reflection>0){
             const reflection=s.e.fields.find(f=>(f.name==='metal'||f.name==='scene_reflection')&&f.value.v>0);
             if(reflection)(now.unlitMirrors??=[]).push({
@@ -367,7 +370,7 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
     if(inputs.vertex||inputs.sky||inputs.mirror)motion.cells=inputs;
   }
   if(prog.cinema?.rayMaterials)
-    emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,helpers:out,sampler,changes,mediaLets,terminalDeep,forkMode});
+    emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,helpers:out,sampler,changes,mediaLets,terminalDeep,forkMode,generalFocus});
   if(prog.cinema?.rayCloud&&!module.rayShader){
     const d=prog.main.decls.find(d=>d.k==='cinema');
     diags.error('E0266',d.spans.get('rayCloud')??d.sp,'cinema.rayCloud needs a reachable indexed surface with automatic ray materials',

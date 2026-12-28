@@ -25,7 +25,7 @@ fn rayLayerMode(id:u32)->u32{
   }
 }
 ${deep?`fn rayIsDeep(id:u32)->bool{return ${water.map(id=>'id=='+id+'u').join('||')};}
-`:''}${masked?maskWGSL(masks,gradients,media,rough,single,porous):''}${media?rayMediaWGSL(layers,gradients,depth,rough,overlap,scatter,masked,porous,deep,terminal):`// Shadow rays need the authored opacity only. Never call the recursive
+`:''}${masked?maskWGSL(masks,gradients,media,rough,single,porous):''}${media?rayMediaWGSL(layers,gradients,depth,rough,overlap,scatter,masked,porous,deep,terminal,plan.focus):`// Shadow rays need the authored opacity only. Never call the recursive
 // lighting path here. Beyond the sheet budget retain all opaque blockers.
 fn rayTransmission(p:vec3f,d:vec3f,limit:f32)->f32{
   var after=.0001;

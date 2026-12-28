@@ -257,7 +257,7 @@ fn grid_sample(start:u32,width:u32,height:u32,uv:vec2f)->vec4f {
   meta.volumes=screen && (usesSetter('reflection_box') || usesSetter('reflection_sphere'));
   const lighting=`const LIQUID=${meta.optical.has('film_weight')}; const COATED=${meta.optical.has('clearcoat')}; const BRUSHED=${meta.optical.has('anisotropy')}; const FIBRES=${meta.optical.has('sheen')}; const TRANSLUCENT=${meta.optical.has('scatter')}; const LOCAL_LIGHTS=${usesSetter('set_light')}; const HEIGHT_FOG=${usesSetter('set_fog')};\n`;
   const spotSections=/\/\*spot\*\/([\s\S]*?)\/\*end-spot\*\//g;
-  if(meta.rayShader)meta.rayShader+='\n'+secondaryDirect(lighting,spotSections,prog.rt.spots,prog.cinema.reflectionLayers,meta.rayMedia,prog.cinema.rayEnvironment?lightShader(light,'ray'):null);
+  if(meta.rayShader)meta.rayShader+='\n'+secondaryDirect(lighting,spotSections,prog.rt.spots,prog.cinema.reflectionLayers,meta.rayMedia,prog.cinema.rayEnvironment?lightShader(light,'ray'):null,meta.rayPlan?.features.solarCaustics);
   const optics=interfaces.size?rasterMedium({
     interfaceWGSL:meta.interfaceWGSL,
     spots:prog.rt.spots,emitters:usesSetter('set_light'),planar:prog.reflection,

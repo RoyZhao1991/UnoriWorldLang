@@ -73,7 +73,7 @@ export function planPath(cinema,materials,{gradients=false,solids=[],scatter=fal
     lazy:bounces>1&&!gradients&&!media};
 }
 
-export function planRays(prog,module,diags,{uses,reach,fns,sampler,changes,mediaLets,terminalDeep,forkMode}){
+export function planRays(prog,module,diags,{uses,reach,fns,sampler,changes,mediaLets,terminalDeep,forkMode,generalFocus}){
   const roots=new Map(),deps=new Set(),textures=new Set();
   for(const b of prog.batches)if(b.autoRay&&b.reachable)roots.set(b.mat.id,b);
   if(!roots.size)return;
@@ -82,6 +82,7 @@ export function planRays(prog,module,diags,{uses,reach,fns,sampler,changes,media
   const filtered=[],offsets=[],relief=[];
   let particle=false;
   const solids=[],scattering=new Set(),sheets=new Set(),water=new Set();
+  const focus=new Set(),other=new Set();
   for(const [i,b] of roots){
     const m=module.mats[i],sub=[...reach(b.mat.fns.surface)];
     materials.set(i,m);
@@ -97,6 +98,9 @@ export function planRays(prog,module,diags,{uses,reach,fns,sampler,changes,media
     if(medium&&!deep&&prog.cinema.rayMediumDepth){
       const boundary=sub.flatMap(f=>uses.get(f).mediumWrites??[])
         .find(f=>f.name==='boundary'&&!disabledControl(f.name,f.value,mediaLets));
+      const focusing=boundary&&!m.mask&&prog.cinema.reflectionLayers>=2&&sub.some(f=>
+        uses.get(f).mediumWrites?.some(w=>w.name==='caustics'&&!disabledControl(w.name,w.value,mediaLets)));
+      for(const f of sub)(focusing?focus:other).add(f);
       if(prog.cinema.rayScatterSteps){
         const target=boundary?scattering:sheets;
         for(const f of sub)target.add(f);
@@ -148,6 +152,11 @@ export function planRays(prog,module,diags,{uses,reach,fns,sampler,changes,media
     return module.cells.flatMap((b,i)=>active.has(b.id)?[i]:[]);
   }
   const rayCells=cellSlots(deps);
+  // Explicit radiance returns before dispatch. Only actual non-medium
+  // closures count towards the proof that direct lighting can be omitted.
+  const surfaces=[...roots].filter(([i])=>!materials.get(i).medium);
+  const unlit=surfaces.length>0&&surfaces.every(([,b])=>uses.get(b.mat.fns.surface)?.onlyGlow===true);
+  const receiver=surfaces.some(([,b])=>uses.get(b.mat.fns.surface)?.skipsBRDF!==true);
   const volumes=solids.length!==0;
   const scatter=[...scattering].some(f=>uses.get(f).mediumWrites?.some(w=>
     w.name==='scattering'&&!disabledControl(w.name,w.value,mediaLets)));
@@ -158,8 +167,11 @@ export function planRays(prog,module,diags,{uses,reach,fns,sampler,changes,media
   }
   if(mediaFns)for(const fn of mediaFns)for(const {name,sp,value} of uses.get(fn).mediumWrites??[]){
     if((volumes&&name==='boundary')||(prog.cinema.rayRoughSamples&&name==='rough')||rayMediumFields.has(name)||disabledControl(name,value,mediaLets))continue;
+    if(receiver&&name==='caustics'&&focus.has(fn)&&!other.has(fn))continue;
     if(scatter&&(name==='scattering'||name==='phase')&&scattering.has(fn)&&!sheets.has(fn))continue;
-    const effect=scatter&&sheets.has(fn)&&(name==='scattering'||name==='phase')?
+    const effect=receiver&&name==='caustics'&&focus.has(fn)?
+      'uses Medium.caustics only for smooth, closed, fully covered boundaries':
+      scatter&&sheets.has(fn)&&(name==='scattering'||name==='phase')?
       'uses Medium.'+name+' for in-scattering only inside closed solids, not on sheets':
       name==='scattering'?'uses Medium.scattering only for extinction, without in-scattered light':
       'ignores Medium.'+name;
@@ -170,11 +182,13 @@ export function planRays(prog,module,diags,{uses,reach,fns,sampler,changes,media
   // An explicit LOD label read uses the original array layer, even if
   // earlier labels are only reachable from the primary view.
   const labels=[...deps].some(f=>uses.get(f).rayLabels);
-  // Explicit radiance returns before dispatch. Only actual non-medium
-  // closures count towards the proof that direct lighting can be omitted.
-  const surfaces=[...roots].filter(([i])=>!materials.get(i).medium);
-  const unlit=surfaces.length>0&&surfaces.every(([,b])=>uses.get(b.mat.fns.surface)?.onlyGlow===true);
   const path=planPath(prog.cinema,materials,{gradients:filtered.length>0,solids,scatter,terminalDeep,forkMode});
+  // Only lit reflected surfaces consume a bent solar connection. Limits
+  // on the available interfaces are shared with the viewing path.
+  path.focus=focus.size>0&&receiver;
+  // A complete air-to-air path must enter and leave. With only two
+  // interfaces available its smooth probes have statically known length.
+  path.focusPair=path.focus&&path.layers===2&&!generalFocus;
   let deform;
   if(drivers.length){
     const fields=fieldBases(vertexFns),cells=cellSlots(vertexFns);
@@ -207,7 +221,7 @@ export function describeRays(prog,{path,materials,particle,deform,forkArea,sampl
   return {reflection:authored.reflection,derived,budgets,strategy:path.strategy,
     ...(path.oneFork?{singleFork:true}:{}),...(forkArea?{areaPartition:true}:{}),
     materials:[...materials.values()].map(m=>m.name),
-    features:{deep:path.deep,media:path.media,cloud:path.cloud,particle,scatter:path.scatter,
+    features:{...(path.focus?{solarCaustics:true,pairedProbes:path.focusPair}:{}),deep:path.deep,media:path.media,cloud:path.cloud,particle,scatter:path.scatter,
       gradients:path.gradients,displacement:!!deform?.displaced.length},
     resources:{fieldSources:new Set([...sampled,...(deform?.fields??[])]).size,
       storageSlots:new Set([...rayCells,...(deform?.cells??[])]).size,textures:ids.length}};

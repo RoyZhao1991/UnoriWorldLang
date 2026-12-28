@@ -6,6 +6,7 @@ import {cloudRays} from './ray-cloud.mjs';
 import {particleLighting} from './ray-particle.mjs';
 import {scatterWGSL} from './ray-scatter.mjs';
 import {describeRays,planRays} from './ray-plan.mjs';
+import {solarFocus} from './ray-focus.mjs';
 import {reflectionPath} from './reflect-path.mjs';
 import {surfaceModules} from './surface-optics.mjs';
 import {render} from './render-functions.mjs';
@@ -80,6 +81,7 @@ export function emitRayShader(prog,module,diags,context){
   if(path.lazy)module.rayDeferred=true;
   if(path.cloud)module.rayShader+=cloudRays(prog.cloud,{...prog.cinema,rayMedia:path.media});
   module.rayShader+=reflectionPath(path);
+  if(path.focus)module.rayShader+=solarFocus(path);
   if(module.rayDeep){
     if(!prog.cinema.rayEnvironment)module.rayShader+='\n@group(0) @binding(18) var ggxTable:texture_2d<f32>;\n';
     module.rayShader+=deepWGSL(prog.cinema,prog.rt.spots,module.interfaceWGSL);
@@ -161,10 +163,12 @@ function indirectLighting(grid){
   if(/SCREEN_RAYS|rayData|rayWeight|\bo\./.test(body))throw Error('Unexpected raster dependency in environment shading');
   return {helpers,body};
 }
-export function secondaryDirect(lighting,spotSections,spots,sheets,media,grid){
+export function secondaryDirect(lighting,spotSections,spots,sheets,media,grid,focus=false){
   const indirect=grid?indirectLighting(grid):null;
   const lamps=surface.lamps.replace(spotSections,spots?'$1':'');
   const {distribution,response,setup}=surface;
+  const solar=(l,nl)=>`brdf(n,v,${l},viewCos,${nl},lambert,f0,rough,coatWeight,finish,0.0,wrap,fuzz,layers)*F[9].rgb*3.14159265`;
+  const facing='nl > -fringe || (coatWeight>0.0 && dot(top,sun)>0.0) || (wet>0.0 && dot(wn,sun)>0.0)';
   return [
     lighting,lamps,spectra,...(indirect?[indirect.helpers]:[]),
     distribution,response,width,
@@ -176,11 +180,23 @@ export function secondaryDirect(lighting,spotSections,spots,sheets,media,grid){
       ${setup}
       ${indirect?.body??''}
       var c=${indirect?'indirect*(saturate(s.ao_)*ambientField.a)':'vec3f(0.0)'};
-      let nl=dot(n,sun);
-      if((nl > -fringe || (coatWeight>0.0 && dot(top,sun)>0.0) || (wet>0.0 && dot(wn,sun)>0.0))
+      ${focus?`if(any(F[9].rgb>vec3f(0.0))){
+        let beam=raySunlight(x,sun);
+        let nl=dot(n,sun);
+        var key=vec3f(0.);
+        if(beam.mixIn<1.&&(${facing})){
+          key=${solar('sun','nl')}*rayTransmission(x+sun*.0002,sun,1e12);
+        }
+        if(beam.mixIn>0.){
+          let bent=${solar('beam.dir','dot(n,beam.dir)')}*beam.power;
+          key=mix(key,bent,beam.mixIn);
+        }
+        c+=key;
+      }`:`let nl=dot(n,sun);
+      if((${facing})
         && any(F[9].rgb>vec3f(0.0))${sheets?'':' && rayHit(x+sun*.0002,sun,1e12,true).w==0.0'}){
-        c+=brdf(n,v,sun,viewCos,nl,lambert,f0,rough,coatWeight,finish,0.0,wrap,fuzz,layers)*F[9].rgb*3.14159265${sheets?'*rayTransmission(x+sun*.0002,sun,1e12)':''};
-      }
+        c+=${solar('sun','nl')}${sheets?'*rayTransmission(x+sun*.0002,sun,1e12)':''};
+      }`}
       for(var mask=local_lights(x,count);mask!=0u;mask=mask&(mask-1u)){
         let i=firstTrailingBit(mask);
         let lamp=lamps.items[i];

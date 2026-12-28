@@ -48,5 +48,5 @@ export const mediumControls = {
   boundary:{help:'Set true on a two-sided free surface enclosing Camera.immersion. Waterline and extinction are shared by std/basin. With cinema.rayMediumDepth, set true on a closed two-sided mesh to use its real entry and exit faces on mirror paths.'},
   coverage:{min:0,max:1,help:"Fraction of the surface present. Open samples keep their original colour and depth. Use for a tearing sheet, not to control turbidity."},
   foam:{min:0,max:1,help:'Aerated surface coverage. Replaces transmission with diffuse return under local lighting.'},
-  caustics:{min:0,max:1,help:'Approximate focusing on visible submerged surfaces. Start at zero for flat glass.'}
+  caustics:{min:0,max:1,help:'Focus on visible submerged surfaces. In scene reflections, mix direct sunlight with a refracted beam through smooth closed boundaries. Zero keeps straight shadows.'}
 };
