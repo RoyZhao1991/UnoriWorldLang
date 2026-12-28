@@ -37,7 +37,7 @@ export function runtimeSection(code,tag,keep){
     code.replace(new RegExp(mark+'start'+end+'[\\s\\S]*?'+mark+'end'+end,'g'),'');
 }
 
-export function webPage({ wasm, meta, streaming, notices, report, release = false }, store, { minify, specializeRays = true, projectRays = true, watertightRays = true, deformRefit = true, reuseRayPages = true, explicitCoverage = false, uniformRayNodes = true } = {}) {
+export function webPage({ wasm, meta, streaming, notices, report, release = false }, store, { minify, specializeRays = true, projectRays = true, watertightRays = true, deformRefit = true, reuseRayPages = true, explicitCoverage = false, uniformRayNodes = true, fixedSolarFrame = true } = {}) {
   const pages=streaming?.();
   const manifest=[], blocks=[];
   if(pages) {
@@ -123,6 +123,10 @@ programBytes.catch(()=>{});`;
   // coverage verification while measuring the extra cost on tile GPUs.
   code=runtimeSection(code,'uniformnodes',uniformRayNodes&&uniformRayNodeCount(meta));
   code=runtimeSection(code,'solarround',meta.raySolarRound);
+  // Repeated visits come from either root searches or angular integration.
+  // Drop the second condition when the first already proves reuse.
+  code=runtimeSection(code,'sunrepeat',meta.raySolarCharts&&!(meta.cinema?.raySunPaths>1));
+  code=runtimeSection(code,'sunchart',fixedSolarFrame&&meta.raySolarCharts);
   code=runtimeSection(code,'sundisk',meta.raySolarDisk);
   code=runtimeSection(code,'samplemask',explicitCoverage&&meta.output!=='direct');
   // Omit solid placement keys and optical normals

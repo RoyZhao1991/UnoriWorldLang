@@ -16,7 +16,7 @@ test('07.03 source_angle help exposes the native sun field and its independent c
   assert.equal(field.default,'0.0');
   assert.match(field.help,/diameter in radians or deg/);
   assert.match(field.help,/zero uses one direction.*16 directions.*cinema\.raySunPaths/);
-  assert.match(entry.description,/16 × raySunPaths.*精度/);
+  assert.match(entry.description,/16 × raySunPaths.*32 × raySunPaths.*精度/);
   assert.match(catalog('raySunPaths')[0].description,/per direction.*sun\.source_angle/);
   assert.match(entry.use,/source_angle:0\.53deg/);
   assert.deepEqual(diagnose(VIEW.replace(' }\n','\n'+entry.use+' }\n')),[]);

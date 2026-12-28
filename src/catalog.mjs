@@ -83,7 +83,7 @@ const sunPathsUse='cinema {reflection:"scene",reflectionLayers:2,rayMediumDepth:
 const roughSamplesUse='cinema {reflection:1.0,rayMaterials:true,rayMedia:true,reflectionLayers:2,reflectionBounces:2,rayRoughSamples:8}';
 const environmentUse='cinema {reflection:1.0,rayMaterials:true,rayEnvironment:true}';
 const sunFields={source_angle:{
-  help:`Full angular diameter in radians or deg. For reflected solar caustics, zero uses one direction. A positive angle samples ${solarNodes} directions, each with its own cinema.raySunPaths search budget. 太阳角直径可逐帧调整。主视图软阴影和水面高光仍按原有方式使用此角度。`
+  help:`Full angular diameter in radians or deg. For reflected solar caustics, zero uses one direction. A positive angle samples ${solarNodes} directions, up to ${solarNodes*2} during a continuous change of sampling frame, each with its own cinema.raySunPaths search budget. 太阳角直径可逐帧调整。主视图软阴影和水面高光仍按原有方式使用此角度。`
 }};
 const scenes={
   camera:['eye:vec3(0.0,0.0,2.0),look:vec3(0.0)','Camera pose and lens · 相机'],
@@ -106,7 +106,7 @@ export function catalog(search='') {
   }
   if(['source_angle','source angle','sun.source_angle','solar disk','sun disk','angular diameter','太阳角直径','光源视直径','太阳圆盘','日盘','有限日盘'].includes(name))return [{
     id:'view.sun.source_angle',stage:'on view',
-    description:`For refracted sunlight through smooth closed media with Medium.caustics, a finite solar disk can cost up to ${solarNodes} × raySunPaths connection attempts per reflected surface point. 镜中折射聚光对每个方向独立求根。零角度退回单方向。有限采样和浮点精度会影响焦散峰值，仍可能漏解。`,
+    description:`For refracted sunlight through smooth closed media with Medium.caustics, a finite solar disk uses ${solarNodes} × raySunPaths connection attempts per reflected surface point, up to ${2*solarNodes} × raySunPaths during frame transitions. 镜中折射聚光对每个方向独立求根。零角度退回单方向。有限采样和浮点精度会影响焦散峰值，仍可能漏解。`,
     use:'sun{dir:vec3(0.6,0.0,-0.8),color:vec3(0.45),ambient:0.0,source_angle:0.53deg}',
     example:'acceptance/07/mirror-disk.wl',
     fields:{source_angle:surfaceSchema(SCENE.sun,sunFields).source_angle}

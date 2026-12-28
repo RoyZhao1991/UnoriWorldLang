@@ -344,6 +344,8 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
     if(wgsl.rayLeafGroups)meta.rayLeafGroups=true;
     if(wgsl.rayPlan?.features.solarCaustics&&!implicitStore)meta.raySolarRound=true;
     if(wgsl.rayPlan?.features.solarDiskSamples)meta.raySolarDisk=true;
+    const charts=wgsl.rayPlan?.features.solarDiskTransition;
+    if(charts)meta.raySolarCharts=[Math.fround(charts[0]),Math.fround(charts[1])];
     if(wgsl.rayForkArea)meta.rayForkArea=true;
     if(wgsl.rayDeferred)meta.rayDeferred=true;
     if(wgsl.rayDeform){

@@ -8,7 +8,7 @@ import {rayDeformer} from './ray-deform.js';
 export function uniformRayNodeCount(meta,limits){
   const c=meta.cinema,n=c?.rayTriangles;
   if(!meta.rayLeafGroups||!meta.layout?.ray_colors||!meta.rayMedia||
-      !Number.isInteger(n)||n<1||n>32||!(c.raySunPaths>1)||!c.reflectionLayers||!c.rayMediumDepth||
+      !Number.isInteger(n)||n<1||n>32||!(c.raySunPaths>1/*sunrepeat:start*/||meta.raySolarCharts/*sunrepeat:end*/)||!c.reflectionLayers||!c.rayMediumDepth||
       meta.rayDeform||meta.rayResidency||c.rayHitCache||c.rayRoughSamples||
       c.rayOriginSolids||c.rayScatterSteps||c.rayCloud)return 0;
   const count=n*2;
@@ -240,7 +240,14 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
       layout:/*raycells:start*/rayStage(name)?cellPipeline:/*raycells:end*/pipelineLayout,
       vertex:{module:post,entryPoint:'full'},
       fragment:{module:post,entryPoint:name,constants:{solarDiskActive:0},targets:[{format:hdr}]}
-    }).then(p=>{effects[name+'Point']=p;}));
+    }).then(p=>{effects[name+'Point']=p;}));/*sunchart:start*/
+    // The normal variant handles every orientation. Outside the overlap
+    // a constant-folded pipeline removes the blend and extra iterations.
+    if(meta.raySolarCharts)ready.push(dev.createRenderPipelineAsync({
+      layout:/*raycells:start*/rayStage(name)?cellPipeline:/*raycells:end*/pipelineLayout,
+      vertex:{module:post,entryPoint:'full'},
+      fragment:{module:post,entryPoint:name,constants:{solarChartActive:0},targets:[{format:hdr}]}
+    }).then(p=>{effects[name+'Fixed']=p;}));/*sunchart:end*/
   }
   /*sundisk:end*//*hitcache:start*/// Keep the normal pipeline available even on devices that can
   // compile this variant. Its targets may outgrow the binding limit later.
@@ -651,7 +658,8 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     }
     /*sundisk:start*/if(meta.raySolarDisk){
       // F[25].x contains the tangent of the current source half-angle.
-      const suffix=F[100]>0?'':'Point';
+      const suffix=F[100]>0?/*sunchart:start*/meta.raySolarCharts&&
+        (Math.abs(F[34])<=meta.raySolarCharts[0]||Math.abs(F[34])>=meta.raySolarCharts[1])?'Fixed':/*sunchart:end*/'':'Point';
       screen.first[1]=effects['bounce'+suffix];
       screen.second[1]=effects['relay'+suffix];
       screen.direct[1]=screen.integrate[1]=effects['transport'+suffix];

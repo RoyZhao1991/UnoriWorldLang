@@ -53,7 +53,15 @@ test('reachability controls the entire finite-source shader and its fallback',()
     assert.ok(c.proof.ok);
     assert.equal(!!c.meta.raySolarDisk,active);
     assert.equal(c.report.rayPlan.features.solarDiskSamples,active?solarNodes:undefined);
+    assert.equal(c.report.rayPlan.features.solarDiskMaxSamples,active?32:undefined);
+    assert.deepEqual(c.report.rayPlan.features.solarDiskTransition,active?[.875,.925]:undefined);
+    assert.deepEqual(c.meta.raySolarCharts,active?[.875,Math.fround(.925)]:undefined);
     const page=webPage(c);
+    const fallback=webPage(c,undefined,{fixedSolarFrame:false});
+    assert.equal(page.includes('solarChartActive:0'),active);
+    assert.equal(fallback.includes('solarChartActive:0'),false);
+    assert.equal(c.meta.rayShader.includes('override solarChartActive:bool=true;'),active);
+    assert.doesNotMatch(page,/\/\*sunchart:/);
     assert.equal(page.includes('solarDiskActive:0'),active);
     assert.equal(page.includes('cfg.roundSolar=meta.raySolarRound'),!!c.report.rayPlan.features.solarCaustics);
     assert.equal(c.meta.rayShader.includes('fn solarCell('),active);
@@ -75,7 +83,12 @@ test('small repeated read-only walks alone get uniform nodes and honor device li
     assert.equal(count({[k]:1}),0,k);
   for(const change of [{rayDeform:{}},{rayResidency:true},{rayLeafGroups:false},{layout:{}},{rayMedia:false}])
     assert.equal(count({},change),0);
-  for(const change of [{raySunPaths:1},{raySunPaths:undefined},{reflectionLayers:0},{rayMediumDepth:0}])
+  for(const raySunPaths of [1,undefined]){
+    assert.equal(count({raySunPaths}),36);
+    assert.equal(count({raySunPaths},{raySolarCharts:undefined}),0);
+    assert.equal(count({raySunPaths},{},{maxUniformBufferBindingSize:2303}),0);
+  }
+  for(const change of [{reflectionLayers:0},{rayMediumDepth:0}])
     assert.equal(count(change),0);
   const page=webPage(focus(code,{entry})),storage=webPage(focus(code,{entry}),undefined,{uniformRayNodes:false});
   assert.match(page,/var<uniform> rayScene/);

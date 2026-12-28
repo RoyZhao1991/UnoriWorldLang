@@ -41,7 +41,7 @@ ${tangentFrame('sun','  ')}  let disk=array<vec2f,${disk.length}>(${disk.join(',
 `;
 }
 
-export function solarFocus({cinema,layers,gradients,rough,deep,porous,overlap,focusPair,solarScalar,slopes,sunDisk}){
+export function solarFocus({cinema,layers,gradients,rough,deep,porous,overlap,focusPair,solarScalar,slopes,sunDisk,sunCharts}){
   const attempts=cinema?.raySunPaths??1;
   const multi=attempts>1;
   const trial=multi?',trial:u32':'';
@@ -99,7 +99,7 @@ fn rayProbe(x:vec3f,dir:vec3f,path:ptr<function,SolarPath>)->vec3f{
   }
   ${solarScalar?'return vec3f(0.);':'return select(vec3f(0.),d,stack.level==0u);'}
 }
-${sunDisk?diskFootprint():''}fn rayConnect(x:vec3f,dir:vec3f,path:ptr<function,SolarPath>)->bool{
+${sunDisk?diskFootprint(sunCharts):''}fn rayConnect(x:vec3f,dir:vec3f,path:ptr<function,SolarPath>)->bool{
   var p=x+dir*.0002;
   var d=dir;
   ${state}

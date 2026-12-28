@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {ROOT} from './util.mjs';
-import {focus} from './focus.mjs';
+import {focus,originalDisk} from './focus.mjs';
 import {openPages,digest} from './scatter-beam.mjs';
 import {webPage} from '../src/web.mjs';
 import {frame} from './grazing-replay.mjs';
@@ -13,12 +13,14 @@ import {press} from './resident-rays.mjs';
 import {crop,singleCrop,rotations} from './focus-roots-reference.mjs';
 import {disk} from './solar-disk-reference.mjs';
 
-const [action='--audit',output,suite='quality',conversion='explicit']=process.argv.slice(2);
+const [action='--audit',output,suite='quality',conversion='explicit',chart='historical']=process.argv.slice(2);
 assert.ok(['quality','holdout'].includes(suite));
 const file=output||join(ROOT,'evidence/solar-disk',suite+'.json');
 assert.ok(['--run','--audit'].includes(action));
 const entry=join(ROOT,'acceptance/07/mirror-disk.wl'),original=readFileSync(entry,'utf8');
 assert.ok(['implicit','explicit'].includes(conversion));
+assert.ok(['historical','current'].includes(chart));
+const current=chart==='current';
 const legacyStore=conversion==='implicit';
 const holdout=suite==='holdout';
 const poses=holdout?{KeyH:11,KeyD:23,KeyV:78}:rotations;
@@ -45,7 +47,7 @@ const header={source:digest(source),probe:digest([sample,frame,press].join('\n')
 for(const id of variants){
   const general=id==='general',point=id==='point';
   const code=point?source.replace('source_angle:diameter','source_angle:0.0'):source;
-  const c=focus(code,{entry,legacyStore,general,lowering:general?{analytic:true}:undefined});
+  const c=focus(code,{entry,legacyStore,general,lowering:general?{analytic:true,legacyDisk:!current}:current?undefined:originalDisk});
   const f=c.report.rayPlan.features;
   assert.ok(c.proof.ok&&f.solarDifferentials&&f.solarCaustics);
   assert.equal(f.pairedProbes,!general);

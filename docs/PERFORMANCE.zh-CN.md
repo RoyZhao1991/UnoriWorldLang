@@ -2,7 +2,7 @@
 
 [百万三角形拾取](PICK-ENGINES.zh-CN.md)记录 WorldLang、Three.js 与 Babylon.js 的四级计算、CPU 回读和逐项差分。该负载的新版 WorldLang 中位耗时仍比 Babylon.js 长约 6.3%。本文的整帧结果与这组纯计算数字分列。
 
-[有限日光和只读树](SOLAR-DISK.zh-CN.md)分别核对角度积分误差和存储变更的执行代价。
+[有限日光和只读树](SOLAR-DISK.zh-CN.md)分别核对角度积分误差和存储变更的执行代价。[日盘方向切换对照](SOLAR-CHART.zh-CN.md)单列额外光路的代价，并在相同计算量下对比两种缓冲区布局。
 
 [镜中日光的导数与多路汇聚](SUNPATH.zh-CN.md)分别记录物理误差和相同算法下的执行性能。内部特化结果单列，不能代替 Babylon.js 或 Three.js 的同画质对照。
 

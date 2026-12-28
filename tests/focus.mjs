@@ -7,6 +7,9 @@ import {ROOT,overlay} from './util.mjs';
 
 export const file=join(ROOT,'acceptance/07/mirror-focus.wl');
 export const source=readFileSync(file,'utf8');
+// Reconstruct the exact pre-transition shader for archived comparisons.
+// Only tests can request this lowering. The WL author has no extra knob.
+export const originalDisk=Object.freeze({analytic:true,scalar:true,groups:true,legacyDisk:true});
 export function focus(text=source,{general=false,release=false,entry=file,legacyStore=false,lowering}={}){
   return compile(entry,{portable:true,verify:validate,readFile:overlay({[entry]:text}),
     [implicitSolarStore]:legacyStore,[generalSolarPath]:general,[solarLowering]:lowering,release});

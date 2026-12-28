@@ -7,6 +7,8 @@ import {pathToFileURL} from 'node:url';
 import {mkdtempSync,readFileSync,writeFileSync,rmSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {compile} from '../src/compile.mjs';
+import {originalDisk} from './focus.mjs';
+import {solarLowering} from '../src/ray-focus.mjs';
 import {webPage} from '../src/web.mjs';
 import {validate} from '../verify/index.mjs';
 import {png} from '../src/image.mjs';
@@ -14,12 +16,21 @@ import {launch,stats} from './browser.mjs';
 import {ROOT,overlay} from './util.mjs';
 
 const [mode,file,...more]=process.argv.slice(2);
+const current=more[0]==='--current'||more[0]==='--pole';
+const index=more[0]==='--pole'?1:0;
+if(current)more.shift();
 assert.ok(!more.length&&(['--run','--build'].includes(mode)?file:mode==='--audit'),
-  'solar-disk-release.mjs --run NEW.json | --audit [capture.json] | --build NEW.html');
-const record=mode==='--build'||!file?join(ROOT,'evidence/solar-disk/release.json'):file;
+  'solar-disk-release.mjs --run NEW.json | --audit [capture.json] | --build NEW.html [--current | --pole]');
+const record=mode==='--build'||!file?join(ROOT,current?'evidence/solar-chart/release.json':'evidence/solar-disk/release.json'):file;
 const hash=x=>createHash('sha256').update(x).digest('hex');
 const width=320,height=180;
-const jobs=[
+const jobs=current?[
+  {stem:'mirror-edge',paths:1,
+    keys:['default','Digit9','KeyT','KeyG','KeyI','KeyP','KeyS','KeyB','KeyB','KeyR','KeyR'],
+    states:[0,1,2,3,4,5,4,6,4,4,4]},
+  {stem:'mirror-pole',paths:1,keys:['default','KeyG','KeyP','KeyS','KeyB','KeyB','KeyG'],
+    states:[0,1,2,1,3,1,0]}
+]:[
   {stem:'mirror-disk',paths:9,keys:['default','KeyP','KeyS','KeyF','KeyD','Digit1','Digit0','KeyH','KeyS'],
     states:[0,1,0,2,3,4,3,2,0]},
   // An in-memory derivative of the original one-seed program. The only
@@ -29,9 +40,9 @@ const jobs=[
 function build({stem,paths}){
   const entry=join(ROOT,'acceptance/07',stem+'.wl');
   const original=readFileSync(entry,'utf8');
-  const source=paths===1?original.replace('sun{dir:', 'sun{source_angle:0.53deg,dir:'):original;
-  assert.equal(source!==original,paths===1);
-  const c=compile(entry,{readFile:overlay({[entry]:source}),portable:true,release:true,verify:validate});
+  const source=stem==='mirror-focus'?original.replace('sun{dir:', 'sun{source_angle:0.53deg,dir:'):original;
+  assert.equal(source!==original,stem==='mirror-focus');
+  const c=compile(entry,{[solarLowering]:current?undefined:originalDisk,readFile:overlay({[entry]:source}),portable:true,release:true,verify:validate});
   assert.ok(c.proof.ok&&c.release&&!c.meta.universe.adaptive);
   assert.equal(c.meta.cinema.raySunPaths??1,paths);
   const samples=c.report.rayPlan.features.solarDiskSamples;
@@ -104,10 +115,13 @@ for(const [i,{browser,frames}] of data.captures.entries()){
     assert.equal(seen.get(hash),states[j],stem+' transition '+j+' '+key);
     assert.deepEqual(display,frames[states.indexOf(states[j])].display);
     if(!j)assert.equal(delta,null);
+    // Camera, light and all surfaces undergo the same half turn. Only
+    // these two controls should leave the displayed image unchanged.
+    else if(states[j]===states[j-1])assert.deepEqual(delta,{count:0,max:0});
     else assert.ok(Number.isInteger(delta.count)&&delta.count>0&&delta.count<=width*height&&
       Number.isInteger(delta.max)&&delta.max>0&&delta.max<=255);
   }
   console.log(JSON.stringify({stem,page:header.programs[i].page,frames:frames.length,distinct:seen.size,
     changed:frames.slice(1).map(f=>f.delta.count)}));
 }
-if(mode==='--build')writeFileSync(file,builds[0].page,{flag:'wx'});
+if(mode==='--build')writeFileSync(file,builds[index].page,{flag:'wx'});

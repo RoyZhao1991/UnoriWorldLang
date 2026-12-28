@@ -1,0 +1,58 @@
+{
+  "grid": {
+    "orientationsPerChart": 48,
+    "thresholds": 80,
+    "latitudes": 21
+  },
+  "limits": {
+    "complete": 0.14073376322553238,
+    "staggered": 0.14073376322553238
+  },
+  "results": {
+    "switch": {
+      "count": 3870720,
+      "mae": 0.026504495189657824,
+      "rms": 0.03445358933186737,
+      "max": 0.13693197580523897,
+      "worseThanBoth": 0,
+      "worseFraction": 0,
+      "maxExcess": 0
+    },
+    "staggered": {
+      "count": 3870720,
+      "mae": 0.025484715095232136,
+      "rms": 0.0330151425352772,
+      "max": 0.13693197580523897,
+      "worseThanBoth": 94104,
+      "worseFraction": 0.024311755952380953,
+      "maxExcess": 0.0625
+    },
+    "reversed": {
+      "count": 3870720,
+      "mae": 0.025484715095230835,
+      "rms": 0.03301514253527553,
+      "max": 0.13693197580523897,
+      "worseThanBoth": 94104,
+      "worseFraction": 0.024311755952380953,
+      "maxExcess": 0.0625
+    },
+    "full": {
+      "count": 3870720,
+      "mae": 0.025255320823671514,
+      "rms": 0.03289685296076672,
+      "max": 0.13693197580523897,
+      "worseThanBoth": 0,
+      "worseFraction": 0,
+      "maxExcess": 0
+    },
+    "wide": {
+      "count": 3870720,
+      "mae": 0.024004172202625736,
+      "rms": 0.03126261028481353,
+      "max": 0.13693197580523897,
+      "worseThanBoth": 0,
+      "worseFraction": 0,
+      "maxExcess": 0
+    }
+  }
+}

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {join} from 'node:path';
-import {focus} from './focus.mjs';
+import {focus,originalDisk} from './focus.mjs';
 import {webPage} from '../src/web.mjs';
 import {uniformRayNodeCount} from '../runtime/cinema.js';
 import {ROOT} from './util.mjs';
@@ -24,7 +24,7 @@ for(const task of only.length?only:Object.keys(tasks)){
   const pages={},info={},compileMs={};
   for(const key of names){
     const legacyStore=legacy||key==='implicit';
-    const t=performance.now(),c=focus(program,{entry,legacyStore});
+    const t=performance.now(),c=focus(program,{entry,legacyStore,lowering:originalDisk});
     compileMs[key]=performance.now()-t;
     assert.ok(c.proof.ok&&!c.meta.universe.adaptive);
     assert.equal(c.report.rayPlan.features.solarDiskSamples,disk?16:undefined);

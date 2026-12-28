@@ -1,0 +1,22 @@
+{
+  "version": "1.0.21",
+  "encoding": "o200k_base",
+  "rows": [
+    {
+      "path": "acceptance/07/mirror-edge.wl",
+      "source": "d99ac7a49936e902a10acc76e7bcf4055d12da471f08b77269399b61ed8744a5",
+      "lines": 73,
+      "bytes": 2877,
+      "tokens": 1126,
+      "withoutCommentLines": 996
+    },
+    {
+      "path": "acceptance/07/mirror-pole.wl",
+      "source": "19985d11c7ad2bb2892579d04c808dd5588813efd30593ddde1ba9387fc0b8d7",
+      "lines": 57,
+      "bytes": 2285,
+      "tokens": 928,
+      "withoutCommentLines": 832
+    }
+  ]
+}
