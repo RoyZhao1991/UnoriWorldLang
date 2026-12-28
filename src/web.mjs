@@ -9,7 +9,7 @@ import {optimize} from './opt.mjs';
 import {encode} from './wasm.mjs';
 import {liveWorld} from './inverse-web.mjs';
 import {cloudRecord,projectionBody} from '../runtime/cloud-kernels.js';
-import {uniformRayNodeCount} from '../runtime/cinema.js';
+import {uniformRayNodeCount,opaqueCinema} from '../runtime/cinema.js';
 import { gzipSync } from 'node:zlib';
 import { compactRuntime, releaseHost, releaseShader } from './release.mjs';
 
@@ -97,7 +97,7 @@ export function webPage({ wasm, meta, streaming, notices, report, inverseProgram
   const scripts = modules.filter(n => (n!=='ports.js'||meta.ports||meta.presentation) && (!vectorOnly||n!=='render.js')).map(runtime);
   if (!vectorOnly) {
     scripts[scripts.length-1]=scripts.at(-1).replace("import {openDevice} from './device.js';",'');
-    scripts[scripts.length-1]=scripts.at(-1).replace("import {createCinema} from './cinema.js';",()=>meta.cinema?runtime('cinema.js'):'');
+    scripts[scripts.length-1]=scripts.at(-1).replace("import {createCinema,opaqueCinema} from './cinema.js';",()=>meta.cinema?runtime('cinema.js'):'');
     scripts[scripts.length-1]=scripts.at(-1).replace("import {cloudTree,cloudBuilder} from './ray-cloud.js';\n",()=>meta.cinema?.rayCloud?runtime('ray-cloud.js'):'');
     scripts[scripts.length-1]=scripts.at(-1).replace("import {topologyCache} from './ray-geometry.js';",'');
     scripts[scripts.length-1]=scripts.at(-1).replace("import {rayDeformer} from './ray-deform.js';",()=>meta.rayDeform?runtime('ray-deform.js'):'');
@@ -169,11 +169,16 @@ programBytes.catch(()=>{});`;
   code=runtimeSection(code,'sunchart',fixedSolarFrame&&meta.raySolarCharts);
   code=runtimeSection(code,'sundisk',meta.raySolarDisk);
   const fullscreen=deferSky&&meta.emptyDepth&&meta.cinema&&!meta.cloud;
-  code=runtimeSection(code,'latentsky',fullscreen);
+  const opaque=opaqueCinema(meta);
+  code=runtimeSection(code,'latentsky',fullscreen||opaque);
   // A fixed-budget fullscreen program with no observer cannot consume the
   // GPU timer. Keep occasional host samples and full explicit captures.
   code=runtimeSection(code,'skyclock',fullscreen&&sampleSky&&meta.universe?.adaptive===false&&!meta.observe);
-  code=runtimeSection(code,'profile',meta.emptyDepth&&meta.cinema);
+  // The standalone renderer checks its own metadata. Packaged worlds
+  // already proved this same condition, so omit the repeated predicate.
+  code=runtimeSection(code,'moduleopaque',false);
+  code=runtimeSection(code,'opaquehdr',opaque);
+  code=runtimeSection(code,'profile',opaque||(meta.emptyDepth&&meta.cinema));
   code=runtimeSection(code,'samplemask',explicitCoverage&&meta.output!=='direct');
   // Omit solid placement keys and optical normals
   // from programs that use the original sheet model.

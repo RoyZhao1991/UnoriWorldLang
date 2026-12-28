@@ -1,0 +1,1061 @@
+{
+  "sizes": {
+    "encoding": "o200k_base",
+    "scope": "whole UTF-8 file, including whitespace and final newline",
+    "files": [
+      {
+        "path": "tests/retain-circuit/main.wl",
+        "sha256": "d605550b0767d24d0e236681840455a7e24456581876897c2f74439eb4dcc084",
+        "bytes": 1470,
+        "lines": 51,
+        "tokens": 549
+      },
+      {
+        "path": "tests/retain-circuit/packed.wl",
+        "sha256": "94353cdee0da614b2297de726ca612fc841dc208066b47ca78e58eb129f7b347",
+        "bytes": 1444,
+        "lines": 48,
+        "tokens": 536
+      }
+    ]
+  },
+  "heat": {
+    "path": "examples/afterheat-active/main.wl",
+    "sha256": "b058382746fff0534db3c2da35595dcfd4f66ae571d872b13fac8f725113dd78",
+    "hz": 60,
+    "equations": [
+      "network main.transient(heater, sink, room, watts, local)",
+      "  implicit time step, positive storage and finite initial state, positive active gains; zero removes an inferred edge, consistent units supplied by author",
+      "  bodies heater, sink in room via heat",
+      "  advance tick via backward Euler, state = high + carry",
+      "  retain heater, sink per module instance, commit on status == 0, reset via transient_reset()",
+      "  time step from program tick, replace via transient_from(..., heater, sink)",
+      "  reuse solution only on bit-identical inputs including both state words",
+      "  publish hot = heater on success",
+      "  publish cold = sink on success",
+      "  publish flow = seam on success",
+      "  publish conductance = seam_info.gain on success",
+      "  publish automatic = seam_info.automatic on success",
+      "  publish priority = seam_info.source on success",
+      "  heater : previous(heater) + carry(heater) -> heater + heater_carry",
+      "  sink : previous(sink) + carry(sink) -> sink + sink_carry",
+      "  seam : spatial relation [override > inferred > default]",
+      "  q(heater, room) : exposed area after contact [inferred > default]",
+      "  q(sink, room) : exposed area after contact [inferred > default]",
+      "  room = heat.reference(room)",
+      "  seam = resolve(between(properties(heater), properties(sink), jointProperties(room)), inherit(), local).gain * (heater - sink)",
+      "  q(heater, room) = exposed(properties(heater), surfaceProperties(room), covered(heater)).gain * (heater - room)",
+      "  q(sink, room) = exposed(properties(sink), surfaceProperties(room), covered(sink)).gain * (sink - room)",
+      "  [heater] capacity(heater) * (heater - (previous(heater) + carry(heater))) / tick + seam + q(heater, room) = watts",
+      "  [sink] capacity(sink) * (sink - (previous(sink) + carry(sink))) / tick + q(sink, room) - seam = 0",
+      "  solve heater, sink, seam",
+      "  reads heater, sink, room, local, watts, program.tick_rate",
+      "  sparse elimination [heater, sink, seam] via heater -> sink"
+    ],
+    "nodes": [
+      "heater",
+      "sink"
+    ],
+    "retained": "[high, carry] per node",
+    "units": {
+      "state": "degC",
+      "area": "cm²",
+      "gain": "W/K",
+      "flow": "W"
+    },
+    "reference": "binary64 2x2 determinant in temperature rises; 56 x 30 mm patch or 16 mm gap",
+    "absTolerance": 0.000002,
+    "maxError": {
+      "heater": 4.681884391288804e-8,
+      "sink": 1.5996448610167135e-10,
+      "hot": 8.409294203204354e-7,
+      "cold": 2.7231346422240676e-7,
+      "area": 7.629394502828291e-7,
+      "power": 0,
+      "flow": 4.431488148659568e-8,
+      "automatic": 1.3522247654940145e-8,
+      "conductance": 1.3522247654940145e-8,
+      "priority": 0
+    },
+    "cacheOrder": [
+      "heater – sink",
+      "heater – room",
+      "sink – room",
+      "solution"
+    ],
+    "misses": [
+      3,
+      3,
+      3,
+      5
+    ],
+    "rows": [
+      {
+        "action": "face contact",
+        "input": {
+          "aspect": 1.75,
+          "spin": false,
+          "offset": 0,
+          "paused": false,
+          "closed": false,
+          "raised": false,
+          "off": false
+        },
+        "status": 0,
+        "misses": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "retained": [
+          [
+            24.106651306152344,
+            1.1175870895385742e-7
+          ],
+          [
+            24.00014305114746,
+            -2.1653249859809875e-8
+          ]
+        ],
+        "reference": {
+          "state": [
+            24.1066514027719,
+            24.000143029465903
+          ],
+          "outputs": {
+            "hot": 24.1066514027719,
+            "cold": 24.000143029465903,
+            "area": 16.799999999999997,
+            "power": 18,
+            "flow": 0.06867405562416298,
+            "automatic": 0.644776119402985,
+            "conductance": 0.644776119402985,
+            "priority": 1
+          }
+        },
+        "published": {
+          "hot": 24.106651306152344,
+          "cold": 24.00014305114746,
+          "flow": 0.06867406517267227,
+          "conductance": 0.6447761058807373,
+          "automatic": 0.6447761058807373,
+          "priority": 1
+        },
+        "area": 16.799999237060547,
+        "power": 18,
+        "selected": "inferred"
+      },
+      {
+        "action": "disable seam only",
+        "input": {
+          "aspect": 1.75,
+          "spin": false,
+          "offset": 0,
+          "paused": false,
+          "closed": true,
+          "raised": false,
+          "off": false
+        },
+        "status": 0,
+        "misses": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "retained": [
+          [
+            24.2136287689209,
+            -9.694412028693478e-8
+          ],
+          [
+            24.00014305114746,
+            -6.312453848522637e-8
+          ]
+        ],
+        "reference": {
+          "state": [
+            24.213628646849482,
+            24.000142987994618
+          ],
+          "outputs": {
+            "hot": 24.213628646849482,
+            "cold": 24.000142987994618,
+            "area": 16.799999999999997,
+            "power": 18,
+            "flow": 0,
+            "automatic": 0.644776119402985,
+            "conductance": 0,
+            "priority": 3
+          }
+        },
+        "published": {
+          "hot": 24.2136287689209,
+          "cold": 24.00014305114746,
+          "flow": 0,
+          "conductance": 0,
+          "automatic": 0.6447761058807373,
+          "priority": 3
+        },
+        "area": 16.799999237060547,
+        "power": 18,
+        "selected": "override"
+      },
+      {
+        "action": "lift sink with seam disabled",
+        "input": {
+          "aspect": 1.75,
+          "spin": false,
+          "offset": 0,
+          "paused": false,
+          "closed": true,
+          "raised": true,
+          "off": false
+        },
+        "status": 0,
+        "misses": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "retained": [
+          [
+            24.320451736450195,
+            8.71727706908132e-7
+          ],
+          [
+            24.00014305114746,
+            -1.1558664425592724e-7
+          ]
+        ],
+        "reference": {
+          "state": [
+            24.320452577379616,
+            24.000142935532512
+          ],
+          "outputs": {
+            "hot": 24.320452577379616,
+            "cold": 24.000142935532512,
+            "area": 0,
+            "power": 18,
+            "flow": 0,
+            "automatic": 0,
+            "conductance": 0,
+            "priority": 3
+          }
+        },
+        "published": {
+          "hot": 24.320451736450195,
+          "cold": 24.00014305114746,
+          "flow": 0,
+          "conductance": 0,
+          "automatic": 0,
+          "priority": 3
+        },
+        "area": 0,
+        "power": 18,
+        "selected": "override"
+      },
+      {
+        "action": "reseat and release override without power",
+        "input": {
+          "aspect": 1.75,
+          "spin": false,
+          "offset": 0,
+          "paused": false,
+          "closed": false,
+          "raised": false,
+          "off": true
+        },
+        "status": 0,
+        "misses": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "retained": [
+          [
+            24.31898307800293,
+            1.8881985397456447e-7
+          ],
+          [
+            24.00057029724121,
+            1.915297929144799e-7
+          ]
+        ],
+        "reference": {
+          "state": [
+            24.318983236234267,
+            24.000570488687885
+          ],
+          "outputs": {
+            "hot": 24.318983236234267,
+            "cold": 24.000570488687885,
+            "area": 16.799999999999997,
+            "power": 0,
+            "flow": 0.20530493573139955,
+            "automatic": 0.644776119402985,
+            "conductance": 0.644776119402985,
+            "priority": 1
+          }
+        },
+        "published": {
+          "hot": 24.31898307800293,
+          "cold": 24.00057029724121,
+          "flow": 0.20530495047569275,
+          "conductance": 0.6447761058807373,
+          "automatic": 0.6447761058807373,
+          "priority": 1
+        },
+        "area": 16.799999237060547,
+        "power": 0,
+        "selected": "inferred"
+      },
+      {
+        "action": "restore power",
+        "input": {
+          "aspect": 1.75,
+          "spin": false,
+          "offset": 0,
+          "paused": false,
+          "closed": false,
+          "raised": false,
+          "off": false
+        },
+        "status": 0,
+        "misses": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "retained": [
+          [
+            24.42417335510254,
+            3.600476361498295e-7
+          ],
+          [
+            24.00113868713379,
+            -2.721534997363051e-7
+          ]
+        ],
+        "reference": {
+          "state": [
+            24.42417366833133,
+            24.001138414820325
+          ],
+          "outputs": {
+            "hot": 24.42417366833133,
+            "cold": 24.001138414820325,
+            "area": 16.799999999999997,
+            "power": 18,
+            "flow": 0.27276302912948497,
+            "automatic": 0.644776119402985,
+            "conductance": 0.644776119402985,
+            "priority": 1
+          }
+        },
+        "published": {
+          "hot": 24.42417335510254,
+          "cold": 24.00113868713379,
+          "flow": 0.27276307344436646,
+          "conductance": 0.6447761058807373,
+          "automatic": 0.6447761058807373,
+          "priority": 1
+        },
+        "area": 16.799999237060547,
+        "power": 18,
+        "selected": "inferred"
+      }
+    ]
+  },
+  "circuit": {
+    "path": "tests/retain-circuit/contact.wl",
+    "sha256": "529fd4b0be116df88da51a9cba029a7dcd7146b8eb51a05dc8d45865e0e2b034",
+    "hz": 32,
+    "equations": [
+      "network contact.strip(sink, source, bath, local, user)",
+      "  implicit time step, positive storage and finite initial state, positive active gains; zero removes an inferred edge, consistent units supplied by author",
+      "  bodies sink, source in bath via e",
+      "  advance tick via backward Euler, state = high + carry",
+      "  retain sink, source per module instance, commit on status == 0, reset via strip_reset()",
+      "  time step from program tick, replace via strip_from(..., source, sink)",
+      "  reuse solution only on bit-identical inputs including both state words",
+      "  publish amps = seam on success",
+      "  publish gain = seam_info.gain on success",
+      "  publish automatic = seam_info.automatic on success",
+      "  publish normal = seam_info.normal on success",
+      "  publish kind = seam_info.kind on success",
+      "  publish priority = seam_info.source on success",
+      "  publish area = seam_info.area on success",
+      "  sink : previous(sink) + carry(sink) -> sink + sink_carry",
+      "  source : previous(source) + carry(source) -> source + source_carry",
+      "  seam : spatial relation [override > rule > inferred > default]",
+      "  q(sink, bath) : exposed area after contact [inferred > default]",
+      "  q(source, bath) : exposed area after contact [inferred > default]",
+      "  bath = e.reference(bath)",
+      "  seam = resolve(between(properties(sink), properties(source), jointProperties(bath)), local, user).gain * (source - sink)",
+      "  q(sink, bath) = exposed(properties(sink), surfaceProperties(bath), covered(sink)).gain * (sink - bath)",
+      "  q(source, bath) = exposed(properties(source), surfaceProperties(bath), covered(source)).gain * (source - bath)",
+      "  [sink] capacity(sink) * (sink - (previous(sink) + carry(sink))) / tick + q(sink, bath) - seam = 0",
+      "  [source] capacity(source) * (source - (previous(source) + carry(source))) / tick + seam + q(source, bath) = 0",
+      "  solve seam",
+      "  reads sink, source, bath, local, user, program.tick_rate",
+      "  sparse elimination [seam, sink, source] via sink -> source"
+    ],
+    "nodes": [
+      "source",
+      "sink"
+    ],
+    "retained": "[high, carry] per node",
+    "units": {
+      "state": "V",
+      "area": "square world units",
+      "gain": "S",
+      "amps": "A"
+    },
+    "reference": "binary64 charge conservation and difference mode; 1 F each, no leakage, unit faces",
+    "absTolerance": 0.000002,
+    "maxError": {
+      "source": 2.683661914915092e-8,
+      "sink": 1.1074632322305433e-8,
+      "amps": 4.2385525134136515e-7,
+      "gain": 0,
+      "automatic": 0,
+      "normal": 0,
+      "priority": 0,
+      "area": 0,
+      "kind": 0
+    },
+    "cacheOrder": [
+      "sink – source",
+      "sink – bath",
+      "source – bath",
+      "solution"
+    ],
+    "misses": [
+      5,
+      3,
+      3,
+      9
+    ],
+    "rows": [
+      {
+        "action": "face contact",
+        "input": {
+          "offset": [
+            1,
+            0,
+            0
+          ],
+          "density": 2,
+          "localScale": 1,
+          "replace": false,
+          "contact": 0,
+          "resetState": false
+        },
+        "status": 0,
+        "misses": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "retained": [
+          [
+            4.777777671813965,
+            1.1920928955078125e-7
+          ],
+          [
+            1.2222222089767456,
+            1.4901161193847656e-8
+          ]
+        ],
+        "reference": {
+          "state": [
+            4.777777777777778,
+            1.2222222222222223
+          ],
+          "outputs": {
+            "amps": 7.111111111111111,
+            "gain": 2,
+            "automatic": 2,
+            "normal": 1,
+            "priority": 1,
+            "area": 1,
+            "kind": 3
+          }
+        },
+        "published": {
+          "amps": 7.111110687255859,
+          "gain": 2,
+          "automatic": 2,
+          "normal": 1,
+          "kind": 3,
+          "priority": 1,
+          "area": 1
+        },
+        "selected": "inferred"
+      },
+      {
+        "action": "local scale",
+        "input": {
+          "offset": [
+            1,
+            0,
+            0
+          ],
+          "density": 2,
+          "localScale": 0.5,
+          "replace": false,
+          "contact": 0,
+          "resetState": false
+        },
+        "status": 0,
+        "misses": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "retained": [
+          [
+            4.6732025146484375,
+            1.161414076022993e-7
+          ],
+          [
+            1.326797366142273,
+            1.796904847140013e-8
+          ]
+        ],
+        "reference": {
+          "state": [
+            4.673202614379084,
+            1.3267973856209152
+          ],
+          "outputs": {
+            "amps": 3.3464052287581696,
+            "gain": 1,
+            "automatic": 2,
+            "normal": 1,
+            "priority": 2,
+            "area": 1,
+            "kind": 3
+          }
+        },
+        "published": {
+          "amps": 3.346405029296875,
+          "gain": 1,
+          "automatic": 2,
+          "normal": 1,
+          "kind": 3,
+          "priority": 2,
+          "area": 1
+        },
+        "selected": "rule"
+      },
+      {
+        "action": "explicit replacement over scale",
+        "input": {
+          "offset": [
+            1,
+            0,
+            0
+          ],
+          "density": 2,
+          "localScale": 0.5,
+          "replace": true,
+          "contact": 3,
+          "resetState": false
+        },
+        "status": 0,
+        "misses": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "retained": [
+          [
+            4.409012794494629,
+            -4.062066238930129e-8
+          ],
+          [
+            1.590987205505371,
+            5.5521820030435265e-8
+          ]
+        ],
+        "reference": {
+          "state": [
+            4.409012727898176,
+            1.5909872721018234
+          ],
+          "outputs": {
+            "amps": 8.45407636738906,
+            "gain": 3,
+            "automatic": 2,
+            "normal": 1,
+            "priority": 3,
+            "area": 1,
+            "kind": 3
+          }
+        },
+        "published": {
+          "amps": 8.454076766967773,
+          "gain": 3,
+          "automatic": 2,
+          "normal": 1,
+          "kind": 3,
+          "priority": 3,
+          "area": 1
+        },
+        "selected": "override"
+      },
+      {
+        "action": "release to local scale",
+        "input": {
+          "offset": [
+            1,
+            0,
+            0
+          ],
+          "density": 2,
+          "localScale": 0.5,
+          "replace": false,
+          "contact": 0,
+          "resetState": false
+        },
+        "status": 0,
+        "misses": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "retained": [
+          [
+            4.32612943649292,
+            2.0807621581298008e-7
+          ],
+          [
+            1.673870325088501,
+            3.779293678007889e-8
+          ]
+        ],
+        "reference": {
+          "state": [
+            4.326129626257107,
+            1.6738703737428928
+          ],
+          "outputs": {
+            "amps": 2.6522592525142143,
+            "gain": 1,
+            "automatic": 2,
+            "normal": 1,
+            "priority": 2,
+            "area": 1,
+            "kind": 3
+          }
+        },
+        "published": {
+          "amps": 2.652259349822998,
+          "gain": 1,
+          "automatic": 2,
+          "normal": 1,
+          "kind": 3,
+          "priority": 2,
+          "area": 1
+        },
+        "selected": "rule"
+      },
+      {
+        "action": "remove density while in contact",
+        "input": {
+          "offset": [
+            1,
+            0,
+            0
+          ],
+          "density": -1,
+          "localScale": 1,
+          "replace": false,
+          "contact": 0,
+          "resetState": false
+        },
+        "status": 9,
+        "misses": [
+          1,
+          0,
+          0,
+          1
+        ],
+        "retained": [
+          [
+            4.32612943649292,
+            2.0807621581298008e-7
+          ],
+          [
+            1.673870325088501,
+            3.779293678007889e-8
+          ]
+        ],
+        "reference": {
+          "status": 9,
+          "state": [
+            4.326129626257107,
+            1.6738703737428928
+          ]
+        },
+        "published": null,
+        "rejection": "missing interface assumption",
+        "preservedOutputs": {
+          "amps": 2.652259349822998,
+          "gain": 1,
+          "automatic": 2,
+          "normal": 1,
+          "kind": 3,
+          "priority": 2,
+          "area": 1
+        }
+      },
+      {
+        "action": "repeat rejected input",
+        "input": {
+          "offset": [
+            1,
+            0,
+            0
+          ],
+          "density": -1,
+          "localScale": 1,
+          "replace": false,
+          "contact": 0,
+          "resetState": false
+        },
+        "status": 9,
+        "misses": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "retained": [
+          [
+            4.32612943649292,
+            2.0807621581298008e-7
+          ],
+          [
+            1.673870325088501,
+            3.779293678007889e-8
+          ]
+        ],
+        "reference": {
+          "status": 9,
+          "state": [
+            4.326129626257107,
+            1.6738703737428928
+          ]
+        },
+        "published": null,
+        "rejection": "missing interface assumption",
+        "preservedOutputs": {
+          "amps": 2.652259349822998,
+          "gain": 1,
+          "automatic": 2,
+          "normal": 1,
+          "kind": 3,
+          "priority": 2,
+          "area": 1
+        }
+      },
+      {
+        "action": "supply explicit gain",
+        "input": {
+          "offset": [
+            1,
+            0,
+            0
+          ],
+          "density": -1,
+          "localScale": 1,
+          "replace": true,
+          "contact": 1,
+          "resetState": false
+        },
+        "status": 0,
+        "misses": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "retained": [
+          [
+            4.248122215270996,
+            -1.9926346794818528e-7
+          ],
+          [
+            1.751878023147583,
+            -3.170453766188075e-8
+          ]
+        ],
+        "reference": {
+          "state": [
+            4.24812200118316,
+            1.75187799881684
+          ],
+          "outputs": {
+            "amps": 2.49624400236632,
+            "gain": 1,
+            "automatic": 0,
+            "normal": 1,
+            "priority": 3,
+            "area": 1,
+            "kind": 3
+          }
+        },
+        "published": {
+          "amps": 2.496243953704834,
+          "gain": 1,
+          "automatic": 0,
+          "normal": 1,
+          "kind": 3,
+          "priority": 3,
+          "area": 1
+        },
+        "selected": "override"
+      },
+      {
+        "action": "restore automatic density",
+        "input": {
+          "offset": [
+            1,
+            0,
+            0
+          ],
+          "density": 2,
+          "localScale": 1,
+          "replace": false,
+          "contact": 0,
+          "resetState": false
+        },
+        "status": 0,
+        "misses": [
+          1,
+          0,
+          0,
+          1
+        ],
+        "retained": [
+          [
+            4.109441757202148,
+            4.846394574542501e-8
+          ],
+          [
+            1.8905582427978516,
+            -2.6112207507367202e-8
+          ]
+        ],
+        "reference": {
+          "state": [
+            4.109441778829475,
+            1.8905582211705247
+          ],
+          "outputs": {
+            "amps": 4.437767115317901,
+            "gain": 2,
+            "automatic": 2,
+            "normal": 1,
+            "priority": 1,
+            "area": 1,
+            "kind": 3
+          }
+        },
+        "published": {
+          "amps": 4.437767028808594,
+          "gain": 2,
+          "automatic": 2,
+          "normal": 1,
+          "kind": 3,
+          "priority": 1,
+          "area": 1
+        },
+        "selected": "inferred"
+      },
+      {
+        "action": "separate",
+        "input": {
+          "offset": [
+            1.25,
+            0,
+            0
+          ],
+          "density": 2,
+          "localScale": 1,
+          "replace": false,
+          "contact": 0,
+          "resetState": false
+        },
+        "status": 0,
+        "misses": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "retained": [
+          [
+            4.109441757202148,
+            4.846394574542501e-8
+          ],
+          [
+            1.8905582427978516,
+            -2.6112207507367202e-8
+          ]
+        ],
+        "reference": {
+          "state": [
+            4.109441778829475,
+            1.890558221170525
+          ],
+          "outputs": {
+            "amps": 0,
+            "gain": 0,
+            "automatic": 0,
+            "normal": 0,
+            "priority": 1,
+            "area": 0,
+            "kind": 0
+          }
+        },
+        "published": {
+          "amps": 0,
+          "gain": 0,
+          "automatic": 0,
+          "normal": 0,
+          "kind": 0,
+          "priority": 1,
+          "area": 0
+        },
+        "selected": "inferred"
+      },
+      {
+        "action": "unchanged isolated state",
+        "input": {
+          "offset": [
+            1.25,
+            0,
+            0
+          ],
+          "density": 2,
+          "localScale": 1,
+          "replace": false,
+          "contact": 0,
+          "resetState": false
+        },
+        "status": 0,
+        "misses": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "retained": [
+          [
+            4.109441757202148,
+            4.846394574542501e-8
+          ],
+          [
+            1.8905582427978516,
+            -2.6112207507367202e-8
+          ]
+        ],
+        "reference": {
+          "state": [
+            4.109441778829475,
+            1.890558221170525
+          ],
+          "outputs": {
+            "amps": 0,
+            "gain": 0,
+            "automatic": 0,
+            "normal": 0,
+            "priority": 1,
+            "area": 0,
+            "kind": 0
+          }
+        },
+        "published": {
+          "amps": 0,
+          "gain": 0,
+          "automatic": 0,
+          "normal": 0,
+          "kind": 0,
+          "priority": 1,
+          "area": 0
+        },
+        "selected": "inferred"
+      },
+      {
+        "action": "reseat, reset then advance",
+        "input": {
+          "offset": [
+            1,
+            0,
+            0
+          ],
+          "density": 2,
+          "localScale": 1,
+          "replace": false,
+          "contact": 0,
+          "resetState": true
+        },
+        "status": 0,
+        "misses": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "retained": [
+          [
+            4.777777671813965,
+            1.1920928955078125e-7
+          ],
+          [
+            1.2222222089767456,
+            1.4901161193847656e-8
+          ]
+        ],
+        "reference": {
+          "state": [
+            4.777777777777778,
+            1.2222222222222223
+          ],
+          "outputs": {
+            "amps": 7.111111111111111,
+            "gain": 2,
+            "automatic": 2,
+            "normal": 1,
+            "priority": 1,
+            "area": 1,
+            "kind": 3
+          }
+        },
+        "published": {
+          "amps": 7.111110687255859,
+          "gain": 2,
+          "automatic": 2,
+          "normal": 1,
+          "kind": 3,
+          "priority": 1,
+          "area": 1
+        },
+        "selected": "inferred"
+      }
+    ]
+  }
+}

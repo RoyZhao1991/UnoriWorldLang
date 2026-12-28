@@ -7,7 +7,7 @@ import {pathToFileURL} from 'node:url';
 import {read,digest,toolchain} from './architecture-build.mjs';
 
 const [mode='--current',directory]=process.argv.slice(2);
-assert.ok(mode==='--current'?!directory:['--origin','--prior'].includes(mode)&&directory);
+assert.ok(['--current','--record-packaging'].includes(mode)?!directory:['--origin','--prior'].includes(mode)&&directory);
 const {base,records}=read('compiled'),prior=read('prior');
 const hash=x=>digest(JSON.stringify(x));
 assert.equal(base,prior.base);
@@ -33,14 +33,28 @@ if(mode!=='--origin'){
 const open=mode==='--prior'?
   (await import(pathToFileURL(resolve(directory,'tests/architecture-build.mjs')))).toolchain:toolchain;
 const {build}=await open(directory,{historical:mode!=='--origin'});
-const rebuilt={};
+const packaging=mode==='--current'?read('packaging'):null;
+if(packaging)assert.equal(packaging.priorHash,prior.priorHash);
+const rebuilt={},pages={};
 for(const [file,pair] of Object.entries(targets)){
   rebuilt[file]={};
   for(const variant of ['debug','release']){
     const {info}=build(file,variant==='release');
+    // A new presentation runtime may change the offline page envelope.
+    // Never accept any other difference through this recording path.
+    if(mode==='--record-packaging'||packaging){
+      const {page,bytes}=info;
+      const expected=packaging?packaging.pages[file][variant]:{page,bytes};
+      assert.deepEqual(Object.keys(expected).sort(),['bytes','page']);
+      Object.assign(pair[variant],expected);
+      (pages[file]??={})[variant]={page,bytes};
+    }
     assert.deepEqual(info,pair[variant],file+' '+variant);
     rebuilt[file][variant]=info;
   }
 }
 assert.equal(hash(rebuilt),hash(targets));
-console.log({mode,programs:54,pages:108,records:hash(rebuilt)});
+if(packaging)assert.equal(hash(rebuilt),packaging.records);
+if(mode==='--record-packaging')
+  console.log(JSON.stringify({priorHash:prior.priorHash,records:hash(rebuilt),pages},null,2));
+else console.log({mode,programs:54,pages:108,records:hash(rebuilt)});

@@ -475,6 +475,10 @@ fn mist_at(uv:vec2f,z:f32)->vec4f {
                dot(textureGather(2,localAir,smp,uv),weights),dot(textureGather(3,localAir,smp,uv),weights));
 }
 /*end-local-fog*/
+// Packed unsigned HDR has a narrower mantissa than binary16. Only the
+// high-end clamp needs to reproduce rounding through the half-float image.
+@fragment fn stored_limit()->@location(0) vec4f{return vec4f(62000.0);}
+override packed_transport:bool=false;
 @fragment fn grade_fs(i: Full) -> @location(0) vec4f {return encode_output(i,false);}
 @fragment fn preview_fs(i: Full) -> @location(0) vec4f {return encode_output(i,true);}
 fn encode_output(i: Full, preview:bool) -> vec4f {
@@ -483,6 +487,9 @@ fn encode_output(i: Full, preview:bool) -> vec4f {
   var h=vec2f(1.0,0.0);
   if(SHAFTS || z<150.0){h=half_at(i.uv,min(z,6e4));}
   var c=textureLoad(src,vec2i(i.pos.xy),0).rgb;
+  if(packed_transport){
+    c=min(c,textureLoad(bloomTex,vec2i(0),0).rgb);
+  }
   /*dof*/
   // Fixed sampling in the HDR image, before display compositing. Reject
   // nearer occluders on background samples to keep a sharp subject edge.
@@ -527,7 +534,7 @@ fn encode_output(i: Full, preview:bool) -> vec4f {
     let source=F[27].xyz*(ambient+sun*(0.22+0.45*towards*towards));
     c=mix(source,c,exp(-extinction*range));
   }
-  c = mix(c, textureSampleLevel(bloomTex, smp, i.uv, 0.0).rgb / 5.0, F[12].y);
+  if(!packed_transport){c = mix(c, textureSampleLevel(bloomTex, smp, i.uv, 0.0).rgb / 5.0, F[12].y);}
   /*local-fog*/
   if(fogList.count.x>0.0){
     let air=mist_at(i.uv,z);

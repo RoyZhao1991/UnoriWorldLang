@@ -60,11 +60,12 @@ export function lower(prog, { bake = false, inspectParts = false, staticCount = 
   // Compiler-generated pure spatial relations are independent of time
   // and hidden state. Cache each site by the bits of its exact operands.
   // Scratch lies outside semantic state, so rewind cannot change a result.
-  function relation(e,callee,values){
+  function memoize(e,callee,values){
     const args=values.map(tmp),ts=scalars(callee.ret);
     const words=1+args.length+ts.length,base=alloc(words,4);
     out.memBytes=top;
-    (out.relations??=[]).push({...e.relation,owner:fn.name,base,words,inputs:args.length});
+    const table=e.relation?(out.relations??=[]):(out.solutions??=[]);
+    table.push({...(e.relation??e.memo),owner:fn.name,base,words,inputs:args.length});
     const key=i=>base+4*(1+i);
     const slots=ts.map((t,i)=>({o:'ld',t,a:I(0),off:key(args.length+i)}));
     const bit=a=>a.t==='f32'?U('i32.reinterpret_f32','i32',a):a;
@@ -142,7 +143,7 @@ export function lower(prog, { bake = false, inspectParts = false, staticCount = 
       case 'bin': return binary(e);
       case 'ifx': {
         const c = val(e.c)[0]; let va, vb; const sa = into(() => { va = val(e.a); }), sb = into(() => { vb = val(e.b); });
-        if (!sa.length && !sb.length && va.length <= 4) { const k = va.length > 1 ? tmp(c) : c; return va.map((x, i) => ({ o: 'sel', t: x.t, c: k, a: x, b: vb[i] })); }
+        if (!e.equationChoice && !sa.length && !sb.length && va.length <= 4) { const k = va.length > 1 ? tmp(c) : c; return va.map((x, i) => ({ o: 'sel', t: x.t, c: k, a: x, b: vb[i] })); }
         const ids = va.map(x => newLocal(x.t)); va.forEach((x, i) => sa.push({ o: 'set', id: ids[i], e: x })); vb.forEach((x, i) => sb.push({ o: 'set', id: ids[i], e: x }));
         emit({ o: 'if', c, th: sa, el: sb }); return ids.map(L);
       }
@@ -188,7 +189,7 @@ export function lower(prog, { bake = false, inspectParts = false, staticCount = 
     const c = e.call;
     if (c.k === 'fn') {
       const args = multi(e.args).flat();
-      if(e.relation&&!bake&&!inspectParts)return relation(e,c.fn,args);
+      if((e.relation||e.memo)&&!bake&&!inspectParts)return memoize(e,c.fn,args);
       // One dynamic batch and a single LOD in a camera-only program.
       if (compact && c.fn===rtFn('cull')) return callFn(rtFn('compact_visible'),args);
       if (compact && c.fn===rtFn('sphere_of')) return callFn(rtFn('compact_sphere'),args);
@@ -215,13 +216,46 @@ export function lower(prog, { bake = false, inspectParts = false, staticCount = 
       return [];
     }
     if (n === 'restart') { emit({ o: 'st', t: 'i32', a: I(0), off: RESTART, e: I(1) }); return []; }
+    if (n === '$tick_seconds') return [F(DT)];
     if (n === 'now') return [fmul(U('f32.convert_i32_s', 'f32', { o: 'ld', t: 'i32', a: I(0), off: TICKS }), F(DT))];
     if (n === 'key') return [{ o: 'ld', t: 'i32', a: I(0), off: KEYS + e.slot * 4 }];
     if (n === 'len') return [I(e.cv)];
     if (n === 'print' || n === 'text') {
-      const fmt = e.args.at(-1); callFn(rtFn(n === 'print' ? 'cmd_print' : 'cmd_text'), multi(e.args.slice(0, -1)).flat());
-      for (const p of fmt.parts) if (p.e) { const v = val(p.e); p.e.ty === T.f32 ? callFn(rtFn('cmd_f32'), [v[0], I(p.digits)]) : callFn(rtFn('cmd_i32'), v); } else callFn(rtFn('cmd_lit'), [I(p.id)]);
-      callFn(rtFn('cmd_end'), []); return [];
+      const fmt = e.args.at(-1);
+      const conditional = fmt.k === 'ifx' || fmt.parts.some(p => p.ids);
+      const args = multi(e.args.slice(0, -1)).flat();
+      const header = conditional ? args.map(tmp) : args;
+      const start = () => callFn(rtFn(n === 'print' ? 'cmd_print' : 'cmd_text'), header);
+      function write(f) {
+        if (f.k === 'ifx') {
+          emit({o:'if', c:val(f.c)[0], th:into(() => write(f.a)), el:into(() => write(f.b))});
+          return;
+        }
+        // Evaluate only the selected format, in source order. A predicate
+        // may emit a command itself. Stage scalar operands in Wasm locals
+        // before opening the outer command. Keep old straight-line IR intact.
+        const pending = conditional ? [] : null;
+        const send = (op, values) => {
+          if (pending) pending.push([op,values.map(tmp)]);
+          else callFn(rtFn(op),values);
+        };
+        if (!pending) start();
+        for (const p of f.parts) {
+          if (p.ids) send('cmd_lit',[{o:'sel',t:'i32',c:val(p.e)[0],a:I(p.ids[0]),b:I(p.ids[1])}]);
+          else if (p.e) {
+            const v = val(p.e);
+            if (p.e.ty === T.f32) send('cmd_f32',[v[0],I(p.digits)]);
+            else send('cmd_i32',v);
+          } else send('cmd_lit',[I(p.id)]);
+        }
+        if (pending) {
+          start();
+          for (const [op,values] of pending) callFn(rtFn(op),values);
+        }
+        callFn(rtFn('cmd_end'),[]);
+      }
+      write(fmt);
+      return [];
     }
     const A = multi(e.args), a = A[0], f = a[0].t === 'f32';
     const map1 = g => a.map(x => g(x)), zip = g => a.map((x, i) => g(x, A[1][i]));

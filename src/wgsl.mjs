@@ -73,7 +73,7 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
     if(!e||typeof e!=='object')return false;
     if(cases.has(e))return cases.get(e);
     cases.set(e,false);
-    const found=e.k==='ifx'&&e.ty.k==='struct'||
+    const found=e.k==='ifx'&&(e.ty.k==='struct'||e.equationChoice)||
       ['a','b','c','i'].some(k=>hasChoice(e[k]))||
       (e.args??e.vals??[]).some(hasChoice)||
       (e.ref?.k==='const'&&e.ref.ty.k!=='array'&&hasChoice(e.ref.decl.e));

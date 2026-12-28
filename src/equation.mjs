@@ -23,9 +23,9 @@ export function declareEquations(decls,diags){
       diags.error('E0460',d.sp,'@potential needs an f32 energy of an f32 or vec2 difference and f32 material parameters');continue;
     }
     if(d.k!=='fn'||d.part||!n||(!potential&&d.retx?.name!==type)||d.retx?.mod||
-        d.params.some(p=>p.tyx?.mod||!['f32','vec2','vec3','vec4'].includes(p.tyx?.name))){
+        d.params.some(p=>p.tyx?.mod||!['f32','vec2','vec3','vec4','bool'].includes(p.tyx?.name))){
       diags.error('E0460',d.sp,'@equation needs a scalar or paired residual matching its first argument',
-        'use @equation fn balance(q:vec2, load:f32)->vec2 {...} with floating-point parameters');
+        'use @equation fn balance(q:vec2, load:f32)->vec2 {...} with floating-point parameters or independent bool switches');
       continue;
     }
     if(budget!==true&&(!Number.isInteger(budget)||budget<1||budget>64)){
@@ -150,7 +150,7 @@ export function lowerEquation(fn,diags,prepare){
     throw bad;
   }
   const body=jet.body.body;
-  let count=0,visits=0;
+  let count=0,visits=0,branches=0;
   function bind(e){
     const id='_term'+count++;
     body.push(local(id,e));
@@ -179,7 +179,44 @@ export function lowerEquation(fn,diags,prepare){
     const names=eq?.guards?new Map(f.params.map((p,i)=>[p.name,args[i].v])):null;
     function expr(e){
       if(++visits>4096)reject(e,'equation expansion exceeds 4096 expressions');
+      if(e.ty===T.bool){
+        if(e.ref?.k==='local'&&scope.has(e.ref))return scope.get(e.ref);
+        if(e.k==='bool')return fixed({k:'bool',v:e.v,sp:e.sp});
+        if(e.k==='un'&&e.op==='!')return fixed(bind({k:'un',op:'!',a:expr(e.a).v,sp:e.sp}));
+        if(e.k==='bin'&&['&&','||'].includes(e.op))return fixed(bind(bin(e.op,expr(e.a).v,expr(e.b).v)));
+        reject(e,'equation selection requires an independent bool parameter, not a comparison inside the law');
+      }
       if(!isFloaty(e.ty))reject(e,'expected a floating-point expression');
+      if(e.k==='ifx'){
+        // Hold the switch fixed throughout differentiation and solve. The
+        // unselected arm must not evaluate, even when it has a bad domain.
+        // No executable branch escapes into the polynomial projection.
+        if(fn.decl.equation.potential||fn.decl.equation.derivativeOf||fn.decl.equation.traces)
+          reject(e,'switches are not supported in potential or network response derivatives');
+        // Preserve the same branch boundary when the author calls the
+        // original function directly from a CPU view or a GPU kernel.
+        e.equationChoice=true;
+        const c=expr(e.c).v;
+        const arm=node=>{
+          const before=body.length;
+          const out=expr(node);
+          return {out,code:body.splice(before)};
+        };
+        const yes=arm(e.a),no=arm(e.b);
+        const degree=Math.max(yes.out.degree,no.out.degree);
+        function join(get){
+          const id='_term'+count++;
+          body.push(local(id,zero(e.ty),true));
+          for(const {out,code} of [yes,no]){
+            code.push({k:'assign',op:'=',target:name(id),e:get(out)??zero(e.ty),sp:e.sp});
+          }
+          return name(id);
+        }
+        const v=join(t=>t.v),d=degree?columns.map(i=>join(t=>t.d?.[i])):undefined;
+        body.push({k:'if',c,a:block(e.a.sp,yes.code),b:block(e.b.sp,no.code),sp:e.sp});
+        branches++;
+        return {v,d,degree};
+      }
       if(e.ref?.k==='local')return scope.get(e.ref)??reject(e,'unbound equation input');
       if(e.k==='float')return fixed(num(e.v));
       if(e.ref?.k==='const')return expr(e.ref.decl.e);
@@ -315,6 +352,7 @@ export function lowerEquation(fn,diags,prepare){
         return save(bin(op,a,b));
       }
       function expand(e){
+        if(branches)throw unsupported;
         if(e.k==='float')return [e];
         if(e.k==='name'){
           if(vars.has(e.name))return vars.get(e.name);
@@ -435,7 +473,7 @@ export function lowerEquation(fn,diags,prepare){
           body:block(sp,[...probes,local('_candidate',update),{k:'assign',op:'=',target:list,e:next,sp}])},
         ret(list));
     }
-    return {module:fn.mod.name,name:fn.name,dimension:n,strategy:out.degree<2?'affine':'newton',updates:max,
+    return {module:fn.mod.name,name:fn.name,dimension:n,strategy:out.degree<2?'affine':'newton',updates:max,...(branches?{branches}:{}),
       ...(degree!==undefined?{polynomialDegree:degree}:{})};
   }catch(e){if(e!==bad)throw e;}
 }

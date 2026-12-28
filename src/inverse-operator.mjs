@@ -30,6 +30,7 @@ export function checkInverse(d,main,storage,err,stateType){
   if(grid.length!==2||!grid.every(n=>Number.isInteger(n)&&n>=1&&n<=1024)||grid[0]*grid[1]>65536)
     return fail(partition,'inverse grid needs [nx,ny] with 1..1024 per axis and at most 65536 cells');
   const params=fn.params.slice(1);
+  if(params.some(p=>p.ty.name==='bool'))return fail(f,'bounded inverse maps require floating-point parameters');
   if(params.length!==args.length)return fail(f,'inverse expects '+params.length+' fixed parameters after the grid');
   const parameters=[];
   for(const [i,p] of params.entries()){

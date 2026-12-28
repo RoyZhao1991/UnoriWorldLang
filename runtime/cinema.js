@@ -117,9 +117,22 @@ export function fitRaySlabs(rows){
   return fitted;
 }
 
-/*projection:end*/// Optional HDR pipeline, inserted before the stock bloom, atmospheric
+/*projection:end*//*opaquehdr:start*/// With ordinary opaque surfaces, main has already shaded all local
+// lights. Keep separate optical, transmission and overlay paths intact.
+// Use the same predicate for standalone builds and native ES modules.
+export function opaqueCinema(meta){
+  const c=meta.cinema;
+  return !!c&&!meta.emptyDepth&&(!meta.output||meta.output==='scene')&&!meta.transparent&&
+    !c.oit&&!meta.cloud&&!meta.reflection&&!meta.layout?.ray_colors&&!meta.rayShader&&
+    !meta.rayImages&&!meta.rayCells&&!meta.rayDeform&&!meta.rayMedia&&!meta.raySolarDisk&&
+    !meta.raySolarRound&&!c.rayCloud&&!c.rayHitCache&&!c.rayMaterials&&!c.reflectionLayers&&
+    !(c.reflectionBounces>1)&&!!meta.materials?.length&&
+    meta.materials.every(m=>m.entry?.fs&&!m.display&&!m.medium&&!m.blend&&!m.reflect);
+}
+
+/*opaquehdr:end*/// Optional HDR pipeline, inserted before the stock bloom, atmospheric
 // volumes, display surfaces and output transfer function.
-export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,rays,smp,black,tex,environment,dirty}){
+export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,rays,smp,black,tex,environment,dirty,foldGrade=false}){
   const cfg={gi:0,reflection:0,contact:0,scatter:0,shutter:0,focus:5,aperture:0,flare:0,taa:0,
     exposure:0,contrast:1,saturation:1,oit:false,...meta.cinema};
   /*solarround:start*/cfg.roundSolar=meta.raySolarRound;
@@ -129,7 +142,9 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
   /*cloudrays:end*//*profile:start*/cfg.emptyDepth=meta.emptyDepth;
   // Only a static display transform is needed. Keep the last linear
   // frame for snapshots and transitions to the general temporal path.
-  const colorOnly=()=>meta.emptyDepth&&!cfg.gi&&!cfg.reflection&&!cfg.contact&&!cfg.scatter&&
+  /*opaquehdr:start*/cfg.opaque=opaqueCinema(meta)&&!rays;
+  /*opaquehdr:end*/const colorOnly=()=>/*opaquehdr:start*/(/*opaquehdr:end*/meta.emptyDepth/*opaquehdr:start*/||
+    (cfg.opaque&&hasSolid&&!hasOIT&&stats.extraLights===0))/*opaquehdr:end*/&&!cfg.gi&&!cfg.reflection&&!cfg.contact&&!cfg.scatter&&
     !cfg.shutter&&!cfg.aperture&&!cfg.flare&&!cfg.taa&&!cfg.exposure&&cfg.contrast===1&&cfg.saturation===1;
   /*profile:end*/const limits={gi:[0,1],reflection:[0,1],contact:[0,1],scatter:[0,1],shutter:[0,2],focus:[.001,62000],
     aperture:[0,48],flare:[0,2],taa:[0,.98],exposure:[-12,12],contrast:[.25,4],saturation:[0,3]};
@@ -307,7 +322,9 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     /*profile:end*/dirty();
   }
   function commitLights(data){
-    stats.extraLights=data.length/8;
+    stats.extraLights=data.length/8;/*opaquehdr:start*/
+    // Host edits, WL-owned lamps and snapshot restoration all land here.
+    if(screen?.expand&&!colorOnly())screen.expand();/*opaquehdr:end*/
     if(data.length){dev.queue.writeBuffer(lamps,0,data);stats.lightUploads++;}
     if(spaceBins&&data.length>8*32){
       const bytes=lightSpace(spaceBins,data);
@@ -610,16 +627,18 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
         loadOp:'clear',clearValue:[0,0,0,0],storeOp:'discard'}));
       return {resolved,pass:{colorAttachments,depthStencilAttachment:{view:depth.createView(),depthReadOnly:true}}};
     }
-    const geometry=hasSolid&&aux([hdr,hdr,'rgba8unorm']);
+    /*profile:start*/const single=colorOnly(),keep=[];
+    /*profile:end*/const motion=()=>hasSolid&&aux([hdr,hdr,'rgba8unorm']);
+    let geometry=/*opaquehdr:start*/!single&&/*opaquehdr:end*/motion();
     const transparent=hasOIT&&aux([hdr,'r16float']);
-    const [velocity,normal,base]=geometry?geometry.resolved:[black,black,black];
     const [acc,tau]=transparent?transparent.resolved:[black,black];
-    /*latentsky:start*/const lazy=meta.emptyDepth&&!meta.cloud&&!meta.materials.length&&!meta.batches.length;
-    /*latentsky:end*//*profile:start*/const single=colorOnly(),keep=[];
-    /*profile:end*/const scene=/*profile:start*/single?/*latentsky:start*/lazy?null:/*latentsky:end*/make(hdr,1,keep):/*profile:end*/make(),diffuse=/*profile:start*/single?null:/*profile:end*/make(),outgoing=/*profile:start*/single?null:/*profile:end*/make(),images=[],hist=/*profile:start*/single?null:/*profile:end*/[make(hdr,1,images),make(hdr,1,images)];
+    /*latentsky:start*/const lazy=(meta.emptyDepth&&!meta.cloud&&!meta.materials.length&&!meta.batches.length)||
+      (cfg.opaque&&foldGrade);
+    /*latentsky:end*/const scene=/*profile:start*/single?/*latentsky:start*/lazy?null:/*latentsky:end*/make(hdr,1,keep):/*profile:end*/make(),diffuse=/*profile:start*/single?null:/*profile:end*/make(),outgoing=/*profile:start*/single?null:/*profile:end*/make(),images=[],hist=/*profile:start*/single?null:/*profile:end*/[make(hdr,1,images),make(hdr,1,images)];
     const stages=[];/*hitcache:start*/const hitStages=[];/*hitcache:end*//*raycells:start*/
     const cellStages=[];/*raycells:end*/
     const stage=(name,src,extra,dst)=>{
+      const [velocity,normal,base]=geometry?geometry.resolved:[black,black,black];
       const resources=[binding(B.frame),binding(params),smp,z,src,extra,velocity,normal,base,acc,tau,binding(lamps),binding(tiles),binding(B.lights),binding(prior),binding(geometryBuffer)];
       if(attributesBuffer)resources.push(binding(attributesBuffer),binding(B.uniforms));
       if(environment)resources.push(...environment);
@@ -637,7 +656,7 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     };
     /*profile:start*/if(single){
       // The unsigned packed radiance fits in binary16 exactly up to
-      // the transport clamp. No surfaces, scattering, temporal blend
+      // the transport clamp. No additional lighting, temporal blend
       // or lens effects intervene. Preserve the actual distance in A.
       const pass=stage('transport',hdrView,black,scene);
       /*latentsky:start*/let resolved=scene;
@@ -664,7 +683,8 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
           /*latentsky:end*/e.copyTextureToTexture({texture:keep[0]},{texture:images[next^1]},[w,h]);
           dev.queue.submit([e.finish()]);
         }
-        build(make(),make(),pair/*latentsky:start*/,resolved/*latentsky:end*/);
+        /*opaquehdr:start*/geometry=motion();
+        /*opaquehdr:end*/build(make(),make(),pair/*latentsky:start*/,resolved/*latentsky:end*/);
       }};
       return scene/*latentsky:start*/??hdrView/*latentsky:end*/;
     }
@@ -698,7 +718,9 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     activeBytes=Math.min(dynamicCapacity,Math.max(0,count*64));
     if(time<lastTime||time-lastTime>.25)reset();
     lastTime=time;
-    /*latentsky:start*/screen.deferred=!!screen.single&&!!meta.emptyDepth&&!meta.cloud&&!meta.materials.length&&!meta.batches.length&&input[49]===0;
+    /*latentsky:start*/screen.deferred=!!screen.single&&input[49]===0&&(
+      (!!meta.emptyDepth&&!meta.cloud&&!meta.materials.length&&!meta.batches.length)||
+      (cfg.opaque&&foldGrade));
     if(screen.single&&!screen.deferred)screen.materialize();
     /*latentsky:end*/const a=samples[age()%8],{w,h}=screen;
     const j=cfg.taa?[a[0]-.5,a[1]-.5]:[0,0];
@@ -1327,7 +1349,13 @@ fn trace(origin:vec3f,dir:vec3f,z:f32,rough:f32)->vec4f {
 var<private> hitPixel:u32;
 var<private> hitKey:vec4u;
 `:''}/*hitcache:end*/@fragment fn transport(@builtin(position) q:vec4f)->@location(0) vec4f {
-  let p=vec2i(q.xy);let uv=q.xy/extent();let z=depth(p);
+  let p=vec2i(q.xy);let uv=q.xy/extent();let z=depth(p);/*opaquehdr:start*/
+  ${cfg.opaque?`// Preserve the source clamp even on a signed HDR fallback.
+  // A single pass has no per-pixel normal attachment to read.
+  if(all(Q.light==vec4f(0.0))&&Q.flags.z==0.0){
+    return vec4f(clamp(textureLoad(image,p,0).rgb,vec3f(0.0),vec3f(62000.0)),z);
+  }
+  `:''}/*opaquehdr:end*/
   let dir=ray(uv);let view=unit(dir);
   var c=textureLoad(image,p,0).rgb;
   let nr=textureLoad(normals,p,0);let rough=saturate(nr.w);

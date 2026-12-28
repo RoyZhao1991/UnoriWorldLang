@@ -1,0 +1,147 @@
+{
+  "tokenizer": "o200k_base",
+  "draft": {
+    "file": "tests/thermal-history.draft.wl.txt",
+    "bytes": 8896,
+    "sha256": "a6ca4fffcc4ee0165b329b29ba164bacbef08bf9790f0399c3ed516eaca22907",
+    "lines": 237,
+    "tokens": 3387,
+    "networkTokens": 81
+  },
+  "final": {
+    "file": "examples/thermal-history/main.wl",
+    "bytes": 9874,
+    "sha256": "00e9791e1d4b99b15266eccbe0f5530bae8f7f42e1ff58c2163c1aecfc1c78d0",
+    "lines": 259,
+    "tokens": 3703,
+    "networkTokens": 81
+  },
+  "releaseCLI": {
+    "bytes": 280753,
+    "sha256": "598586a19e5d65b923475b731776178d4228244b2ef8921c26544aa424282a64"
+  },
+  "proof": {
+    "functions": 32,
+    "certificates": 50
+  },
+  "physical": [
+    {
+      "opt": true,
+      "step": 21051,
+      "first": [
+        15.886420249938965,
+        24.106672286987305,
+        24.00013542175293
+      ],
+      "off": [
+        44.439971923828125,
+        26.949308395385742
+      ],
+      "answer": [
+        37.44675827026367,
+        28.705707550048828
+      ],
+      "max": {
+        "area": 4.818155428409909e-06,
+        "temperature": 6.218099912302932e-06,
+        "flow": 3.8423744257443104e-06,
+        "gain": 1.865706995562988e-07,
+        "energy": 6.418748586867196e-06,
+        "solver": 6.99909378454322e-06
+      }
+    },
+    {
+      "opt": false,
+      "step": 6051,
+      "first": [
+        15.886420249938965,
+        24.106672286987305,
+        24.00013542175293
+      ],
+      "off": [
+        44.439971923828125,
+        26.949308395385742
+      ],
+      "answer": [
+        37.44675827026367,
+        28.705707550048828
+      ],
+      "max": {
+        "area": 4.818155428409909e-06,
+        "temperature": 6.142927972518919e-06,
+        "flow": 3.8423744257443104e-06,
+        "gain": 1.865706995562988e-07,
+        "energy": 6.418748586867196e-06,
+        "solver": 6.99909378454322e-06
+      }
+    }
+  ],
+  "releaseViews": [
+    {
+      "width": 1280,
+      "height": 720,
+      "warm": 6711,
+      "cool": 19232
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "warm": 1267,
+      "cool": 4226
+    }
+  ],
+  "manualViews": [
+    {
+      "width": 1280,
+      "height": 720,
+      "raised": false,
+      "inside": 243,
+      "highlighted": 239,
+      "outside": 212,
+      "stray": 0,
+      "png": {
+        "bytes": 528940,
+        "sha256": "cbac57f25200b2570be73fa1d680670bd87153f6b98b0c4c9d84de7e51ff6141"
+      }
+    },
+    {
+      "width": 1280,
+      "height": 720,
+      "raised": true,
+      "inside": 240,
+      "highlighted": 0,
+      "outside": 211,
+      "stray": 0,
+      "png": {
+        "bytes": 540619,
+        "sha256": "00041a07122a4667ac901582c021550d2da6a78c8b6fda481a6826468fd5016d"
+      }
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "raised": false,
+      "inside": 243,
+      "highlighted": 236,
+      "outside": 212,
+      "stray": 0,
+      "png": {
+        "bytes": 218163,
+        "sha256": "3bc7cb0b96f591ff76e6886ebb550fd24b58081f4d130135b180b8de2c52293c"
+      }
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "raised": true,
+      "inside": 240,
+      "highlighted": 0,
+      "outside": 211,
+      "stray": 0,
+      "png": {
+        "bytes": 219691,
+        "sha256": "1f8dfbeecb68e6c8ec1556e5e97aca3541803a8919e7ab1b63fb53b4fb8e02ba"
+      }
+    }
+  ]
+}

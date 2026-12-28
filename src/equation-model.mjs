@@ -26,6 +26,8 @@ export function equationModel(entry,name,parameters=[],readFile=p=>readFileSync(
 export function modelFromEquation(fn,parameters=[]){
   const {jet,n}=fn.decl.equation;
   if(n!==2)fail('Isolation requires a vec2 equation');
+  if(jet.body.body.some(s=>s.k==='if')||jet.params.some(p=>p.tyx.name==='bool'))
+    fail('bounded inverse maps do not support conditional equation branches or bool parameters');
   if(!Array.isArray(parameters)||parameters.length!==jet.params.length-1)fail('Expected '+(jet.params.length-1)+' parameters');
   const vars=new Map([['_p0',[0,1]]]),point=[0,0],box=[null,null],steps=[],constants=new Map();
   const slots=[],parametersAt=[];
@@ -83,7 +85,10 @@ export function modelFromEquation(fn,parameters=[]){
     return x.map(v=>issue(op,v));
   }
   const body=jet.body.body;
-  for(const s of body.slice(0,-1))vars.set(s.name,expression(s.e));
+  for(const s of body.slice(0,-1)){
+    if(s.k!=='let'||s.mut||!s.e)fail('expected a straight-line equation for an interval bound');
+    vars.set(s.name,expression(s.e));
+  }
   const {value,dx,dy}=Object.fromEntries(body.at(-1).e.fields.map(f=>[f.name,expression(f.value)]));
   const out=[...value,dx[0],dy[0],dx[1],dy[1]];
   // Include instructions with a domain check even if their scalar

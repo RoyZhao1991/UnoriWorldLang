@@ -1,6 +1,7 @@
 // Spatial inference is parametric over a checked WL law library. The
 // environment type supplies the module. Nothing here names a material,
 // a work, a contact axis or a particular equation for a transfer.
+import {storedArgument} from './network-retain.mjs';
 import {sumTerms} from './network-plan.mjs';
 
 const spatial=new Set(['body','environment','advance','probe','rule','override']);
@@ -73,7 +74,9 @@ export function inferRelations(d,bad,describePolicy){
   if(step)for(const {name,sp:at} of bodies){
     const get=fn=>call(fn,[id(name,at)],at);
     material.set(name,bind(get('properties'),at));
-    history.set(name,{capacity:get('capacity'),previous:get('previous'),carry:get('carry')});
+    history.set(name,{capacity:get('capacity'),
+      previous:d.retaining?storedArgument(name,false,at):get('previous'),
+      carry:d.retaining?storedArgument(name,true,at):get('carry')});
   }
   const bodyArg=a=>id(material.get(a)??a);
   const ref=call('reference',[id(room)],env[0].sp);

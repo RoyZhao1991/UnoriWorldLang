@@ -126,18 +126,47 @@ export function parse(text, file, diags, streams) {
   // "Score {score} time {t:.1}" -> literal and expression parts; expressions keep real source spans
   function interpolate(t) {
     const parts = [], b = t.sp[1] + 1, s = t.v; let lit = '';
+    // In {condition?yes:no} only the condition is WL code. The two
+    // labels are literal data. Keep quotes and braces in other kinds of
+    // strings (e.g. presentation JSON) entirely outside this grammar.
+    function labels(start) {
+      const text = ['', ''];
+      let side = 0;
+      const invalid = (i, msg) => fail(msg, {sp:[file,b+i,b+i+1]},
+        'write {condition?yes:no} and escape literal ? : { } or backslash with a backslash');
+      for (let i = start; i < s.length; i++) {
+        const ch = s[i];
+        if (ch === '}') {
+          if (!side) invalid(i, 'a conditional label needs a colon between its two alternatives');
+          return {text,end:i};
+        }
+        if (ch === ':' && !side) { side = 1; continue; }
+        if (ch === ':' || ch === '?' || ch === '{') invalid(i, 'unexpected separator or opening brace in conditional label');
+        if (ch === '\\') {
+          const esc = s[++i];
+          if (!esc || !'?:{}"\\n'.includes(esc)) invalid(i-1, 'invalid escape in conditional label');
+          text[side] += esc === 'n' ? '\n' : esc;
+        } else text[side] += ch;
+      }
+      invalid(start-1, 'unclosed conditional label');
+    }
     for (let i = 0; i < s.length; i++) {
       if (s[i] === '\\') { const c = s[++i]; lit += c === 'n' ? '\n' : c; continue; }
       if ((s[i] === '{' || s[i] === '}') && s[i + 1] === s[i]) { lit += s[i++]; continue; }
       if (s[i] !== '{') { lit += s[i]; continue; }
       const j = s.indexOf('}', i);
       if (j < 0) { diags.error('E0105', [file, b + i, b + i + 1], 'unclosed `{` in string', 'write `{{` for a literal brace'); break; }
-      const m = /:\.(\d)$/.exec(s.slice(i + 1, j)), end = j - (m ? m[0].length : 0);
+      const field = s.slice(i + 1, j), split = field.indexOf('?');
+      const m = split < 0 && /:\.(\d)$/.exec(field);
+      const end = split < 0 ? j - (m ? m[0].length : 0) : i + 1 + split;
+      const choice = split < 0 ? null : labels(end + 1);
       if (lit) { parts.push({ lit }); lit = ''; }
       const save = [toks, p]; toks = lex(text, file, diags, b + i + 1, b + end); p = 0;
-      const e = expr(); if (peek().k !== 'nl') fail(`unexpected ${show(peek())} in string interpolation`);
-      [toks, p] = save;
-      parts.push({ e, digits: m ? +m[1] : 2 }); i = j;
+      try {
+        const e = expr(); if (peek().k !== 'nl') fail(`unexpected ${show(peek())} in string interpolation`);
+        parts.push(choice ? {e,labels:choice.text} : {e,digits:m ? +m[1] : 2});
+      } finally { [toks, p] = save; }
+      i = choice ? choice.end : j;
     }
     if (lit) parts.push({ lit });
     return parts;
@@ -226,8 +255,8 @@ export function parse(text, file, diags, streams) {
             if(k.v!=='probe'){op('=');row.value=expr();}
             rows.push(row);endStmt();continue;
           }
-          if(!['node','fixed','inject','link','resistance','response','potential','flow','solve','body','environment','advance'].includes(k.v))
-            fail('expected a quantity, body, environment, advance, physical relation, rule, override, probe or solve',k);
+          if(!['node','fixed','inject','link','resistance','response','potential','flow','solve','body','environment','advance','retain','publish'].includes(k.v))
+            fail('expected a quantity, body, environment, advance, retain, publish, physical relation, rule, override, probe or solve',k);
           do{
             const id=ident('a network quantity');
             const row={kind:k.v,name:id.v,sp:id.sp};
@@ -238,7 +267,7 @@ export function parse(text, file, diags, streams) {
             if(!['node','body','environment','advance','solve'].includes(k.v)){op('=');row.value=expr();}
             if((k.v==='link'||k.v==='resistance'||k.v==='response'||k.v==='potential')&&eatId('offset'))row.offset=expr();
             rows.push(row);
-          }while(['node','body','solve'].includes(k.v)&&eatOp(','));
+          }while(['node','body','solve','retain','publish'].includes(k.v)&&eatOp(','));
           endStmt();
         }
         op('}');

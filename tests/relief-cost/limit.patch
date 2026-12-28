@@ -1,0 +1,75 @@
+--- a/runtime/render.js
++++ b/runtime/render.js
+@@ -278,6 +278,10 @@
+     !extended&&!p3&&!meta.cloud&&!refracts&&rgb==='rg11b10ufloat')||/*opaquehdr:end*/false;
+   const foldedJob=foldGrade&&P({layout:lay(pl),vertex:{module:post,entryPoint:'fullscreen'},
+     fragment:{module:post,entryPoint:'grade_fs',constants:{packed_transport:true},targets:[{format:fmt}]}});
++  // Render the endpoint once with the same attachment conversion used
++  // by transport. Neither a clear nor quantizeToF16 guarantees this bit.
++  const endpointJob=foldGrade&&P({layout:'auto',vertex:{module:post,entryPoint:'fullscreen'},
++    fragment:{module:post,entryPoint:'stored_limit',targets:[{format:HDR}]}});
+   const postJob = direct?[]:Promise.all([!emptyDepth&&fx('half_fs', aoFormat), !emptyDepth&&fx('blur_fs', aoFormat), fx('down_fs', rgb), fx('up_fs', rgb, add), meta.reflection && fx('copy_fs', HDR), fx('grade_fs', fmt,undefined,...(rays?[rayLayout]:[])),!emptyDepth&&fx('filter_env', HDR),(extended||p3)&&fx('preview_fs',sdrFormat,undefined,...(rays?[rayLayout]:[])),mist && P({layout:lay(pl),vertex:{module:post,entryPoint:'mist_vs'},primitive:{topology:'triangle-strip'},fragment:{module:post,entryPoint:'mist_fs',targets:[{format:HDR,blend:add}]}})]);
+
+   // Overlap work independent of the new pipelines (fonts, textures and
+@@ -338,8 +342,8 @@
+   const partial=!direct && meta.nStatic>0 && !meta.patches && !skin;
+   const clearJob=partial && P({layout:'auto',vertex:{module:mod,entryPoint:'clear_depth'},
+     depthStencil:{format:'depth32float',depthWriteEnabled:true,depthCompare:'always'}});
+-  const [pipes,skyPipe,envPipe,patches,[halfP,blurP,downP,upP,copyP,gradeP,filterP,previewP,mistP],readyBank,resetDepth,skyCache,foldedGrade] =
+-    await Promise.all([surfaces, skyJob, envJob, patchJob, postJob, images, clearJob, backdrop, foldedJob, validation]).catch(async e=>{
++  const [pipes,skyPipe,envPipe,patches,[halfP,blurP,downP,upP,copyP,gradeP,filterP,previewP,mistP],readyBank,resetDepth,skyCache,foldedGrade,endpointPipe] =
++    await Promise.all([surfaces, skyJob, envJob, patchJob, postJob, images, clearJob, backdrop, foldedJob, endpointJob, validation]).catch(async e=>{
+       // Prefer the source diagnostic over a downstream invalid-module error.
+       alive=false; dev.destroy();
+       await validation;
+@@ -347,6 +351,13 @@
+     });
+
+   bank=readyBank;
++  const endpoint=foldGrade&&tex(1,1,HDR).createView();
++  if(endpoint){
++    const e=dev.createCommandEncoder();
++    const p=e.beginRenderPass(onto(endpoint));
++    p.setPipeline(endpointPipe);p.draw(3);p.end();
++    dev.queue.submit([e.finish()]);
++  }
+   const envPasses = envViews.map((v, i) => i ? [onto(v), filterP, pg(env.createView({baseMipLevel:0,mipLevelCount:i}),black,black,z1,black,envSmp)] : [onto(v), envPipe, data]), shadowPasses = layers.map(view => ({ colorAttachments: [], depthStencilAttachment: { view, depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'store' } })); let T = null, shown = null;
+   const cinema=staging?await createCinema({dev,meta,mod,foldGrade,B,pipes,needed,g0,gMain,vbl,rays,smp,black,tex,environment:meta.rayShader&&meta.cinema.rayEnvironment?[env.createView(),envSmp,response,...indirect]:/*deeprays:start*/meta.rayDeep?[response]:/*deeprays:end*/null,dirty:()=>{shown=null;}}):null;
+   function targets(w, h) {
+@@ -454,7 +465,7 @@
+       T.withBloom=T.grade[2];
+       T.noBloom=pg(graded,blur.createView(),black,z,display,smp,air);
+       /*opaquehdr:start*/if(foldGrade){
+-        T.folded=pg(hdr,blur.createView(),black,z,display,smp,air);
++        T.folded=pg(hdr,blur.createView(),endpoint,z,display,smp,air);
+         cinema.onOutput=view=>{
+           T.withBloom=pg(view,blur.createView(),bv[0],z,display,smp,air);
+           T.noBloom=pg(view,blur.createView(),black,z,display,smp,air);
+--- a/runtime/post.wgsl
++++ b/runtime/post.wgsl
+@@ -477,6 +477,7 @@
+ /*end-local-fog*/
+ // Packed unsigned HDR has a narrower mantissa than binary16. Only the
+ // high-end clamp needs to reproduce rounding through the half-float image.
++@fragment fn stored_limit()->@location(0) vec4f{return vec4f(62000.0);}
+ override packed_transport:bool=false;
+ @fragment fn grade_fs(i: Full) -> @location(0) vec4f {return encode_output(i,false);}
+ @fragment fn preview_fs(i: Full) -> @location(0) vec4f {return encode_output(i,true);}
+@@ -487,7 +488,7 @@
+   if(SHAFTS || z<150.0){h=half_at(i.uv,min(z,6e4));}
+   var c=textureLoad(src,vec2i(i.pos.xy),0).rgb;
+   if(packed_transport){
+-    c=select(c,quantizeToF16(min(c,vec3f(62000.0))),c>vec3f(61984.0));
++    c=min(c,textureLoad(bloomTex,vec2i(0),0).rgb);
+   }
+   /*dof*/
+   // Fixed sampling in the HDR image, before display compositing. Reject
+@@ -533,7 +534,7 @@
+     let source=F[27].xyz*(ambient+sun*(0.22+0.45*towards*towards));
+     c=mix(source,c,exp(-extinction*range));
+   }
+-  c = mix(c, textureSampleLevel(bloomTex, smp, i.uv, 0.0).rgb / 5.0, F[12].y);
++  if(!packed_transport){c = mix(c, textureSampleLevel(bloomTex, smp, i.uv, 0.0).rgb / 5.0, F[12].y);}
+   /*local-fog*/
+   if(fogList.count.x>0.0){
+     let air=mist_at(i.uv,z);

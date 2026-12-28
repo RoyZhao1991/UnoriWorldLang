@@ -35,7 +35,7 @@ const USAGE = `UnoriWorldLang (wl)
   wl inspect <file.wl> [--equations|--ir|--wgsl|--proofs|--meta|--parts] [-O0]   compiler output (default: build report)`;
 
 export function serve(entry, { port = 0, ...options } = {}) {
-  const types = { html: 'text/html', js: 'text/javascript', wgsl: 'text/plain' }, files = { '/ray-deform.js':'ray-deform.js', '/ray-geometry.js':'ray-geometry.js', '/cinema.js':'cinema.js', '/': 'index.html', '/host.js': 'host.js', '/quality.js': 'quality.js', '/vector.js': 'vector.js', '/textures.js':'textures.js', '/ink.js':'ink.js', '/ports.js':'ports.js', '/render.js': 'render.js', '/device.js':'device.js', '/rig.js':'rig.js', '/patches.js':'patches.js', '/post.wgsl': 'post.wgsl' };
+  const types = { html: 'text/html', js: 'text/javascript', wgsl: 'text/plain' }, files = { '/ray-cloud.js':'ray-cloud.js', '/ray-deform.js':'ray-deform.js', '/ray-geometry.js':'ray-geometry.js', '/cinema.js':'cinema.js', '/': 'index.html', '/host.js': 'host.js', '/quality.js': 'quality.js', '/vector.js': 'vector.js', '/textures.js':'textures.js', '/ink.js':'ink.js', '/ports.js':'ports.js', '/render.js': 'render.js', '/device.js':'device.js', '/rig.js':'rig.js', '/patches.js':'patches.js', '/post.wgsl': 'post.wgsl' };
   // Keep one successful build. Compare content, including transitive
   // imports and external meshes, even after a same-size rapid edit.
   let cached;

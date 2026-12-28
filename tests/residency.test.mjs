@@ -2,7 +2,37 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {geometryPages,diffuseBounce} from '../runtime/render.js';
 import {serve} from '../wl.mjs';
-import {mem,src,run,build,VIEW} from './util.mjs';
+import {readFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {ROOT,mem,src,run,build,VIEW} from './util.mjs';
+
+test('development preview serves the complete runtime import graph and no project sources',async t=>{
+  const server=await serve(mem,src('state ok:i32=0'+VIEW));
+  t.after(()=>server.stop());
+  const load=async(name,type)=>{
+    const response=await fetch(new URL(name,server.url));
+    assert.equal(response.status,200,name);
+    assert.equal(response.headers.get('content-type').split(';')[0],type,name);
+    const text=await response.text();
+    assert.equal(text,readFileSync(join(ROOT,'runtime',name||'index.html'),'utf8'),name);
+    return text;
+  };
+  const html=await load('','text/html');
+  const modules=new Set([...html.matchAll(/<script type="module" src="([^"]+)"/g)].map(m=>m[1]));
+  assert.ok(modules.has('host.js'));
+  for(const name of modules){
+    const source=await load(name,'text/javascript');
+    for(const [,specifier] of source.matchAll(/^import\s+[^;]*?['"](\.\/[^'"]+\.js)['"]/gm)){
+      const url=new URL(specifier,new URL(name,server.url));
+      modules.add(url.pathname.slice(1));
+    }
+  }
+  assert.ok(modules.has('render.js')&&modules.has('ray-cloud.js'));
+  await load('post.wgsl','text/plain');
+  for(const path of ['wl.mjs','src/web.mjs','runtime/render.js']){
+    assert.equal((await fetch(server.url+path)).status,404,path);
+  }
+});
 
 test('development preview reuses only identical inputs including nested imports',async t=>{
   let source='pub fn value()->i32{return 1}';

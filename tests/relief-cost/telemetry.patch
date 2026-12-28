@@ -1,0 +1,15 @@
+--- a/runtime/render.js
++++ b/runtime/render.js
+@@ -725,7 +725,11 @@
+       return total;
+     },
+     textures:bank && {update:bank.update,clear:bank.clear,stats:bank.stats},
+-    joints:skin?.joints, geometry:pool.stats, patches: patches?.stats, errors, gpuTimes: [], gpuSampleInterval:direct?(meta.universe?8:64):/*skyclock:start*/skyOnly&&meta.universe?.adaptive===false&&!meta.observe?64:/*skyclock:end*/1, device: dev, info: { vendor: adapter.info.vendor, architecture: adapter.info.architecture, description: adapter.info.description, fallback: !!adapter.info.isFallbackAdapter }, get alive() { return alive; }, redraw() { shown = null; }, destroy() { alive = false; bank?.destroy(); dev.destroy(); },
++    joints:skin?.joints, geometry:pool.stats, patches: patches?.stats, errors, gpuTimes: [], gpuSampleInterval:direct?(meta.universe?8:64):/*opaquehdr:start*/
++      // Fixed-budget worlds with no language observer cannot consume GPU
++      // telemetry. Keep the ring and per-frame queries on explicit targets.
++      !emptyDepth&&meta.universe?.adaptive===false&&!meta.observe?64:
++      /*opaquehdr:end*//*skyclock:start*/skyOnly&&meta.universe?.adaptive===false&&!meta.observe?64:/*skyclock:end*/1, device: dev, info: { vendor: adapter.info.vendor, architecture: adapter.info.architecture, description: adapter.info.description, fallback: !!adapter.info.isFallbackAdapter }, get alive() { return alive; }, redraw() { shown = null; }, destroy() { alive = false; bank?.destroy(); dev.destroy(); },
+     frame(time, target, morph, gradeRect, preview=false) {
+       if (!alive) return; if(meta.universe)r.postCPU=0; const w = canvas.width, h = canvas.height; if (!T || T.w !== w || T.h !== h) targets(w, h);
+       f32[at('frame') + 19] = meta.clock || f32[at('frame')+47] > 0 ? time : 0;

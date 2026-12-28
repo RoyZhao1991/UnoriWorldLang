@@ -1,14 +1,14 @@
 {
-  "compiler": "98de6829fe4150e47fb8bf76f7c6242b5d9f100a798d2bbfbc6f417ab9d6a914",
+  "compiler": "a01228fbb70841e878e997319d094b635ced0cdb855c622a6575fc6d31f369c7",
   "files": {
     "lib/contact.wl": "8368eedd30a2bd1943ffd3b23c185bf101e497a9ca7e31638f3c0b6f8a6beb85",
-    "lib/solid.wl": "dba582687308c54c6230d7bbc7f9d7043655d3ac754aa32e8fd08f5404686322",
+    "lib/solid.wl": "d46d5459260bfd78b4e24c02c812f62097d98b3099221ac84343fdad8dbfb4fd",
     "lib/thermal.wl": "00626a683bc3c7ab762f3c25262179e2ca795a8a75c4dec9f17a36db5b3443fb",
     "lib/rules.wl": "36d9a27b5ab493a048ee837e97e3104a3d86284d88e936dae74b8b554828be40",
     "tests/oriented-contact-cases.mjs": "1413f00bf3fdce8ee7e9a5c52048e66e1bf6a9cf2f706204d2045a3866e3d26e",
     "tests/spatial-library/dc.wl": "c39d266df1df4226244803f4d8833b6fed0888127e9a985d605b9931b5d37c37",
     "tests/thermal-history.browser.test.mjs": "b2a830e6c0ac1a2771bd44dc04f6467c3bca9d4054b220f40d2a0d3a281f16af",
-    "tests/thermal-history.report.json": "f3162ef9a11debb150d0b6660c78cdaa7386a563832566909ff85ba3b856a4c4",
+    "tests/thermal-history.report.json": "19b7fca2ed49c43cf06b5449b48e72490892d7210342b32a8c268a5d9cf77a25",
     "tests/oriented-contact.test.mjs": "55ddc937f2b54ad60f7b94e3b7ecb44aa28de6fe113fd65c4fbd90eb789b2236",
     "tests/transient-charge.test.mjs": "298a83d19a988d1eec3ebea60e0c6f363ba97f0a397e8453bed43a1a5e2ab275",
     "tests/thermal-history.test.mjs": "65ad21aaf8338eb8927962c53d63d94ab97f1f90d054ded15b5a1c849cadb0ef",

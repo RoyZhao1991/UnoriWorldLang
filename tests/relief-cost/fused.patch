@@ -1,0 +1,143 @@
+--- a/runtime/cinema.js
++++ b/runtime/cinema.js
+@@ -132,7 +132,7 @@
+
+ /*opaquehdr:end*/// Optional HDR pipeline, inserted before the stock bloom, atmospheric
+ // volumes, display surfaces and output transfer function.
+-export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,rays,smp,black,tex,environment,dirty}){
++export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,rays,smp,black,tex,environment,dirty,foldGrade=false}){
+   const cfg={gi:0,reflection:0,contact:0,scatter:0,shutter:0,focus:5,aperture:0,flare:0,taa:0,
+     exposure:0,contrast:1,saturation:1,oit:false,...meta.cinema};
+   /*solarround:start*/cfg.roundSolar=meta.raySolarRound;
+@@ -632,7 +632,8 @@
+     let geometry=/*opaquehdr:start*/!single&&/*opaquehdr:end*/motion();
+     const transparent=hasOIT&&aux([hdr,'r16float']);
+     const [acc,tau]=transparent?transparent.resolved:[black,black];
+-    /*latentsky:start*/const lazy=meta.emptyDepth&&!meta.cloud&&!meta.materials.length&&!meta.batches.length;
++    /*latentsky:start*/const lazy=(meta.emptyDepth&&!meta.cloud&&!meta.materials.length&&!meta.batches.length)||
++      (cfg.opaque&&foldGrade);
+     /*latentsky:end*/const scene=/*profile:start*/single?/*latentsky:start*/lazy?null:/*latentsky:end*/make(hdr,1,keep):/*profile:end*/make(),diffuse=/*profile:start*/single?null:/*profile:end*/make(),outgoing=/*profile:start*/single?null:/*profile:end*/make(),images=[],hist=/*profile:start*/single?null:/*profile:end*/[make(hdr,1,images),make(hdr,1,images)];
+     const stages=[];/*hitcache:start*/const hitStages=[];/*hitcache:end*//*raycells:start*/
+     const cellStages=[];/*raycells:end*/
+@@ -717,7 +718,9 @@
+     activeBytes=Math.min(dynamicCapacity,Math.max(0,count*64));
+     if(time<lastTime||time-lastTime>.25)reset();
+     lastTime=time;
+-    /*latentsky:start*/screen.deferred=!!screen.single&&!!meta.emptyDepth&&!meta.cloud&&!meta.materials.length&&!meta.batches.length&&input[49]===0;
++    /*latentsky:start*/screen.deferred=!!screen.single&&input[49]===0&&(
++      (!!meta.emptyDepth&&!meta.cloud&&!meta.materials.length&&!meta.batches.length)||
++      (cfg.opaque&&foldGrade));
+     if(screen.single&&!screen.deferred)screen.materialize();
+     /*latentsky:end*/const a=samples[age()%8],{w,h}=screen;
+     const j=cfg.taa?[a[0]-.5,a[1]-.5]:[0,0];
+--- a/runtime/render.js
++++ b/runtime/render.js
+@@ -272,6 +272,12 @@
+     P({layout:lay(pl),vertex:{module:post,entryPoint:'fullscreen'},fragment:{module:post,entryPoint:'sky_copy',targets:skyTargets},...skyState})
+   ]);
+   const fx = (entryPoint, format, blend, ...more) => P({ layout: lay(pl, ...more), vertex: { module: post, entryPoint: 'fullscreen' }, fragment: { module: post, entryPoint, targets: [{ format, blend }] } }), add = { color: { srcFactor: 'one', dstFactor: 'one' }, alpha: { srcFactor: 'one', dstFactor: 'one' } };
++  // Emit a variant of the same grade shader. Never bypass a consumer of
++  // the intermediate image, e.g. defocus taps, bloom, or a temporal stage.
++  const foldGrade=/*opaquehdr:start*/!!(meta.cinema&&!emptyDepth&&!meta.dof&&!rays&&!mixed&&
++    !extended&&!p3&&!meta.cloud&&!refracts&&rgb==='rg11b10ufloat')||/*opaquehdr:end*/false;
++  const foldedJob=foldGrade&&P({layout:lay(pl),vertex:{module:post,entryPoint:'fullscreen'},
++    fragment:{module:post,entryPoint:'grade_fs',constants:{packed_transport:true},targets:[{format:fmt}]}});
+   const postJob = direct?[]:Promise.all([!emptyDepth&&fx('half_fs', aoFormat), !emptyDepth&&fx('blur_fs', aoFormat), fx('down_fs', rgb), fx('up_fs', rgb, add), meta.reflection && fx('copy_fs', HDR), fx('grade_fs', fmt,undefined,...(rays?[rayLayout]:[])),!emptyDepth&&fx('filter_env', HDR),(extended||p3)&&fx('preview_fs',sdrFormat,undefined,...(rays?[rayLayout]:[])),mist && P({layout:lay(pl),vertex:{module:post,entryPoint:'mist_vs'},primitive:{topology:'triangle-strip'},fragment:{module:post,entryPoint:'mist_fs',targets:[{format:HDR,blend:add}]}})]);
+
+   // Overlap work independent of the new pipelines (fonts, textures and
+@@ -332,8 +338,8 @@
+   const partial=!direct && meta.nStatic>0 && !meta.patches && !skin;
+   const clearJob=partial && P({layout:'auto',vertex:{module:mod,entryPoint:'clear_depth'},
+     depthStencil:{format:'depth32float',depthWriteEnabled:true,depthCompare:'always'}});
+-  const [pipes,skyPipe,envPipe,patches,[halfP,blurP,downP,upP,copyP,gradeP,filterP,previewP,mistP],readyBank,resetDepth,skyCache] =
+-    await Promise.all([surfaces, skyJob, envJob, patchJob, postJob, images, clearJob, backdrop, validation]).catch(async e=>{
++  const [pipes,skyPipe,envPipe,patches,[halfP,blurP,downP,upP,copyP,gradeP,filterP,previewP,mistP],readyBank,resetDepth,skyCache,foldedGrade] =
++    await Promise.all([surfaces, skyJob, envJob, patchJob, postJob, images, clearJob, backdrop, foldedJob, validation]).catch(async e=>{
+       // Prefer the source diagnostic over a downstream invalid-module error.
+       alive=false; dev.destroy();
+       await validation;
+@@ -342,7 +348,7 @@
+
+   bank=readyBank;
+   const envPasses = envViews.map((v, i) => i ? [onto(v), filterP, pg(env.createView({baseMipLevel:0,mipLevelCount:i}),black,black,z1,black,envSmp)] : [onto(v), envPipe, data]), shadowPasses = layers.map(view => ({ colorAttachments: [], depthStencilAttachment: { view, depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'store' } })); let T = null, shown = null;
+-  const cinema=staging?await createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,rays,smp,black,tex,environment:meta.rayShader&&meta.cinema.rayEnvironment?[env.createView(),envSmp,response,...indirect]:/*deeprays:start*/meta.rayDeep?[response]:/*deeprays:end*/null,dirty:()=>{shown=null;}}):null;
++  const cinema=staging?await createCinema({dev,meta,mod,foldGrade,B,pipes,needed,g0,gMain,vbl,rays,smp,black,tex,environment:meta.rayShader&&meta.cinema.rayEnvironment?[env.createView(),envSmp,response,...indirect]:/*deeprays:start*/meta.rayDeep?[response]:/*deeprays:end*/null,dirty:()=>{shown=null;}}):null;
+   function targets(w, h) {
+     if (T) for (const t of T.all) t.destroy();
+     if(direct){
+@@ -447,6 +453,14 @@
+       // Keep the same AO, depth, display and fog bindings on either route.
+       T.withBloom=T.grade[2];
+       T.noBloom=pg(graded,blur.createView(),black,z,display,smp,air);
++      /*opaquehdr:start*/if(foldGrade){
++        T.folded=pg(hdr,blur.createView(),black,z,display,smp,air);
++        cinema.onOutput=view=>{
++          T.withBloom=pg(view,blur.createView(),bv[0],z,display,smp,air);
++          T.noBloom=pg(view,blur.createView(),black,z,display,smp,air);
++          T.post[2][2]=pg(view);
++        };
++      }/*opaquehdr:end*/
+     }
+   }
+
+@@ -922,6 +936,11 @@
+           T.skyValid=reuse=true;
+         }
+       }else T.skyValid=false;
++      /*opaquehdr:start*/if(foldGrade){
++        // Geometric depth has no consumer after the single opaque pass.
++        // Retain both view-distance components and their four samples.
++        T.main.depthStencilAttachment.depthStoreOp=cinema.deferred?'discard':'store';
++      }/*opaquehdr:end*/
+       let p=begin(clip?T.slice:layer?layer.opaque:T.main);
+       if(clip)p.setScissorRect(...clip);
+       p.setBindGroup(0, data);
+@@ -980,6 +999,10 @@
+         }
+         T.grade[0].colorAttachments[0].view = target ?? ctx.getCurrentTexture().createView();
+         T.grade[1]=preview&&previewP?previewP:gradeP;
++        /*opaquehdr:start*/if(foldGrade&&cinema.deferred){
++          T.grade[1]=foldedGrade;
++          T.grade[2]=T.folded;
++        }/*opaquehdr:end*/
+         /*latentsky:start*/if(skyOnly){
+           T.normalGrade??=T.grade[2];
+           T.grade[2]=cinema.deferred?T.ungraded:T.normalGrade;
+--- a/runtime/post.wgsl
++++ b/runtime/post.wgsl
+@@ -475,6 +475,9 @@
+                dot(textureGather(2,localAir,smp,uv),weights),dot(textureGather(3,localAir,smp,uv),weights));
+ }
+ /*end-local-fog*/
++// Packed unsigned HDR has a narrower mantissa than binary16. Only the
++// high-end clamp needs to reproduce rounding through the half-float image.
++override packed_transport:bool=false;
+ @fragment fn grade_fs(i: Full) -> @location(0) vec4f {return encode_output(i,false);}
+ @fragment fn preview_fs(i: Full) -> @location(0) vec4f {return encode_output(i,true);}
+ fn encode_output(i: Full, preview:bool) -> vec4f {
+@@ -483,6 +486,9 @@
+   var h=vec2f(1.0,0.0);
+   if(SHAFTS || z<150.0){h=half_at(i.uv,min(z,6e4));}
+   var c=textureLoad(src,vec2i(i.pos.xy),0).rgb;
++  if(packed_transport){
++    c=select(c,quantizeToF16(min(c,vec3f(62000.0))),c>vec3f(61984.0));
++  }
+   /*dof*/
+   // Fixed sampling in the HDR image, before display compositing. Reject
+   // nearer occluders on background samples to keep a sharp subject edge.
+--- a/src/web.mjs
++++ b/src/web.mjs
+@@ -169,11 +169,11 @@
+   code=runtimeSection(code,'sunchart',fixedSolarFrame&&meta.raySolarCharts);
+   code=runtimeSection(code,'sundisk',meta.raySolarDisk);
+   const fullscreen=deferSky&&meta.emptyDepth&&meta.cinema&&!meta.cloud;
+-  code=runtimeSection(code,'latentsky',fullscreen);
++  const opaque=opaqueCinema(meta);
++  code=runtimeSection(code,'latentsky',fullscreen||opaque);
+   // A fixed-budget fullscreen program with no observer cannot consume the
+   // GPU timer. Keep occasional host samples and full explicit captures.
+   code=runtimeSection(code,'skyclock',fullscreen&&sampleSky&&meta.universe?.adaptive===false&&!meta.observe);
+-  const opaque=opaqueCinema(meta);
+   code=runtimeSection(code,'opaquehdr',opaque);
+   code=runtimeSection(code,'profile',opaque||(meta.emptyDepth&&meta.cinema));
+   code=runtimeSection(code,'samplemask',explicitCoverage&&meta.output!=='direct');

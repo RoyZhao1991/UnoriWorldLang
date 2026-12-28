@@ -1,0 +1,299 @@
+{
+  "encoding": "o200k_base",
+  "method": "sum per file, git diff --no-index --minimal -U0",
+  "world": {
+    "files": 1,
+    "changed": [
+      "main.wl"
+    ],
+    "base": {
+      "bytes": 4373,
+      "lines": 134,
+      "nonblank": 130,
+      "tokens": 1870
+    },
+    "first": {
+      "bytes": 5410,
+      "lines": 159,
+      "nonblank": 154,
+      "tokens": 2327
+    },
+    "final": {
+      "bytes": 5410,
+      "lines": 159,
+      "nonblank": 154,
+      "tokens": 2327
+    },
+    "added": {
+      "bytes": 1387,
+      "lines": 31,
+      "nonblank": 30,
+      "tokens": 596
+    },
+    "removed": {
+      "bytes": 350,
+      "lines": 6,
+      "nonblank": 6,
+      "tokens": 140
+    },
+    "netTokens": 457,
+    "records": {
+      "main.wl": {
+        "base": {
+          "bytes": 4373,
+          "lines": 134,
+          "nonblank": 130,
+          "tokens": 1870,
+          "sha256": "bc003f10f972863db871fcbe82d678d403a5dddfc52463d562bbd242a2f938c6"
+        },
+        "first": {
+          "bytes": 5410,
+          "lines": 159,
+          "nonblank": 154,
+          "tokens": 2327,
+          "sha256": "d3300de48aa72b008fed45d321fa2aaa6fc3997678e10762bc877ff0ed7e942e"
+        },
+        "final": {
+          "bytes": 5410,
+          "lines": 159,
+          "nonblank": 154,
+          "tokens": 2327,
+          "sha256": "d3300de48aa72b008fed45d321fa2aaa6fc3997678e10762bc877ff0ed7e942e"
+        },
+        "added": {
+          "bytes": 1387,
+          "lines": 31,
+          "nonblank": 30,
+          "tokens": 596
+        },
+        "removed": {
+          "bytes": 350,
+          "lines": 6,
+          "nonblank": 6,
+          "tokens": 140
+        }
+      }
+    }
+  },
+  "three": {
+    "files": 5,
+    "changed": [
+      "controls.mjs",
+      "drive.mjs",
+      "index.html"
+    ],
+    "base": {
+      "bytes": 9982,
+      "lines": 258,
+      "nonblank": 255,
+      "tokens": 3182
+    },
+    "first": {
+      "bytes": 11107,
+      "lines": 285,
+      "nonblank": 282,
+      "tokens": 3542
+    },
+    "final": {
+      "bytes": 11107,
+      "lines": 285,
+      "nonblank": 282,
+      "tokens": 3542
+    },
+    "added": {
+      "bytes": 1320,
+      "lines": 32,
+      "nonblank": 32,
+      "tokens": 421
+    },
+    "removed": {
+      "bytes": 195,
+      "lines": 5,
+      "nonblank": 5,
+      "tokens": 61
+    },
+    "netTokens": 360,
+    "records": {
+      "controls.mjs": {
+        "base": {
+          "bytes": 407,
+          "lines": 13,
+          "nonblank": 13,
+          "tokens": 150,
+          "sha256": "bce3061a8ae59ae5200037114e32a02501497e6d8d9d514474085bac9bda7ade"
+        },
+        "first": {
+          "bytes": 678,
+          "lines": 21,
+          "nonblank": 21,
+          "tokens": 239,
+          "sha256": "68aea99eb31301b89ad6239aab492b8f6742eaf23c14ff266bd896bc1726e405"
+        },
+        "final": {
+          "bytes": 678,
+          "lines": 21,
+          "nonblank": 21,
+          "tokens": 239,
+          "sha256": "68aea99eb31301b89ad6239aab492b8f6742eaf23c14ff266bd896bc1726e405"
+        },
+        "added": {
+          "bytes": 301,
+          "lines": 9,
+          "nonblank": 9,
+          "tokens": 100
+        },
+        "removed": {
+          "bytes": 30,
+          "lines": 1,
+          "nonblank": 1,
+          "tokens": 11
+        }
+      },
+      "drive.mjs": {
+        "base": {
+          "bytes": 1225,
+          "lines": 34,
+          "nonblank": 33,
+          "tokens": 353,
+          "sha256": "586cc908ae06ed177ae82d23c5f6f409ed88a6e69fcc04052e1733b48bcbdf2f"
+        },
+        "first": {
+          "bytes": 1431,
+          "lines": 38,
+          "nonblank": 37,
+          "tokens": 413,
+          "sha256": "2a707540c2b0fd6da830b1d13811e970fcd805dc0e773449af615eed7dfa6717"
+        },
+        "final": {
+          "bytes": 1431,
+          "lines": 38,
+          "nonblank": 37,
+          "tokens": 413,
+          "sha256": "2a707540c2b0fd6da830b1d13811e970fcd805dc0e773449af615eed7dfa6717"
+        },
+        "added": {
+          "bytes": 371,
+          "lines": 8,
+          "nonblank": 8,
+          "tokens": 110
+        },
+        "removed": {
+          "bytes": 165,
+          "lines": 4,
+          "nonblank": 4,
+          "tokens": 50
+        }
+      },
+      "gallery.wgsl": {
+        "base": {
+          "bytes": 3368,
+          "lines": 92,
+          "nonblank": 91,
+          "tokens": 1279,
+          "sha256": "d9501b95807989b48a251ab8d29e2e7bd05f2c22a202829ca07f2c7c7c8ee52d"
+        },
+        "first": {
+          "bytes": 3368,
+          "lines": 92,
+          "nonblank": 91,
+          "tokens": 1279,
+          "sha256": "d9501b95807989b48a251ab8d29e2e7bd05f2c22a202829ca07f2c7c7c8ee52d"
+        },
+        "final": {
+          "bytes": 3368,
+          "lines": 92,
+          "nonblank": 91,
+          "tokens": 1279,
+          "sha256": "d9501b95807989b48a251ab8d29e2e7bd05f2c22a202829ca07f2c7c7c8ee52d"
+        },
+        "added": {
+          "bytes": 0,
+          "lines": 0,
+          "nonblank": 0,
+          "tokens": 0
+        },
+        "removed": {
+          "bytes": 0,
+          "lines": 0,
+          "nonblank": 0,
+          "tokens": 0
+        }
+      },
+      "index.html": {
+        "base": {
+          "bytes": 1206,
+          "lines": 46,
+          "nonblank": 45,
+          "tokens": 334,
+          "sha256": "e06289973e60cb055f997b57c5165e7a99694b303e1482bb3c9bc6a827014ddd"
+        },
+        "first": {
+          "bytes": 1854,
+          "lines": 61,
+          "nonblank": 60,
+          "tokens": 545,
+          "sha256": "c9a12a305b2c6c5863d85efc4ef3ff1560a9c8b9178794a16717607188322eb6"
+        },
+        "final": {
+          "bytes": 1854,
+          "lines": 61,
+          "nonblank": 60,
+          "tokens": 545,
+          "sha256": "c9a12a305b2c6c5863d85efc4ef3ff1560a9c8b9178794a16717607188322eb6"
+        },
+        "added": {
+          "bytes": 648,
+          "lines": 15,
+          "nonblank": 15,
+          "tokens": 211
+        },
+        "removed": {
+          "bytes": 0,
+          "lines": 0,
+          "nonblank": 0,
+          "tokens": 0
+        }
+      },
+      "three.mjs": {
+        "base": {
+          "bytes": 3776,
+          "lines": 73,
+          "nonblank": 73,
+          "tokens": 1066,
+          "sha256": "ca02238cb281eb36d732ba9bcc795219cb0d577e83d9626b3174bfc1b8086541"
+        },
+        "first": {
+          "bytes": 3776,
+          "lines": 73,
+          "nonblank": 73,
+          "tokens": 1066,
+          "sha256": "ca02238cb281eb36d732ba9bcc795219cb0d577e83d9626b3174bfc1b8086541"
+        },
+        "final": {
+          "bytes": 3776,
+          "lines": 73,
+          "nonblank": 73,
+          "tokens": 1066,
+          "sha256": "ca02238cb281eb36d732ba9bcc795219cb0d577e83d9626b3174bfc1b8086541"
+        },
+        "added": {
+          "bytes": 0,
+          "lines": 0,
+          "nonblank": 0,
+          "tokens": 0
+        },
+        "removed": {
+          "bytes": 0,
+          "lines": 0,
+          "nonblank": 0,
+          "tokens": 0
+        }
+      }
+    }
+  },
+  "savings": {
+    "added": -0.41567695961995255,
+    "net": -0.2694444444444444,
+    "full": 0.3430265386787126
+  }
+}

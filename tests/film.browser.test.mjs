@@ -43,7 +43,9 @@ test('an even floor shades smoothly at 1080p: occlusion draws no bands on slante
 });
 
 test('only inputs to displacement invalidate the shadow and depth caches', async () => {
-  for (const animated of [false,true]) {
+  // No sun produces three empty cascades. Also exercise three real
+  // casters so skipping empty clears cannot hide stale displacement.
+  for (const sun of [false,true]) for (const animated of [false,true]) {
     const fs=await serve(mem,src(`use form from "std/form"
       uniform pigment: f32 = 0.0
       uniform height: f32 = 0.0
@@ -55,6 +57,7 @@ test('only inputs to displacement invalidate the shadow and depth caches', async
       }
       world { place Q with Paint at translate(vec3(0.0)) }
       on view(a) {
+        ${sun?'sun {dir:vec3(0.4,1.0,-0.4),color:vec3(2.0)}':''}
         pigment = a
         height = max(0.0,a - 0.5)
         camera {eye:vec3(0.0,0.0,5.0),look:vec3(0.0)}
@@ -68,13 +71,26 @@ test('only inputs to displacement invalidate the shadow and depth caches', async
       await measure(0);
       const tint=await measure(.25), shape=await measure(.65);
       assert.ok(tint.passes>0);
-      assert.equal(tint.depthOnly??0,animated?3:0);
-      assert.equal(shape.depthOnly??0,3);
-      if (!animated) assert.equal(shape.passes,tint.passes+3+2, 'three cascades and two occlusion passes');
+      const visible=await q.ev(`(()=>{
+        const {meta,i32}=wl.prog,stride=meta.lodLevels*meta.batches.length;
+        const offset=meta.layout.count.addr>>2;
+        return [0,1,2,3].map(v=>i32.slice(offset+stride*v,offset+stride*(v+1)).reduce((a,b)=>a+b,0));
+      })()`);
+      assert.deepEqual(visible,sun?[1,1,1,1]:[1,0,0,0]);
+      const cascades=sun?3:0;
+      assert.equal(tint.depthOnly??0,animated?cascades:0);
+      assert.equal(shape.depthOnly??0,cascades);
+      assert.equal(shape.draws,1+cascades);
+      if (!animated) assert.equal(shape.passes,tint.passes+cascades+2, 'all occupied cascades and two occlusion passes');
       await q.ev('wl.step(1)');
       const next=await measure(.65);
       assert.ok(next.passes>0);
-      assert.equal(next.depthOnly??0,animated?3:0);
+      assert.equal(next.depthOnly??0,animated?cascades:0);
+      const warm=await q.pixels(.65);
+      await q.ev('wl.restart()');
+      await q.settle();
+      await q.ev('wl.step(1)');
+      assert.equal(diff(warm,await q.pixels(.65)).max,0);
       assert.deepEqual([...await q.ev('wl.renderer.errors'),...q.errors()],[]);
       await q.close();
     } finally { fs.stop(); }

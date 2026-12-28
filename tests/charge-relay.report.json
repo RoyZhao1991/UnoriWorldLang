@@ -1,0 +1,543 @@
+{
+  "encoding": "o200k_base",
+  "sources": [
+    {
+      "file": "tests/transient-charge/main.wl",
+      "sha256": "4e53890b0b401dfd6e467181abd9bacca61e095a67ac7fc3ba221df673c0af1e",
+      "lines": 45,
+      "bytes": 1294,
+      "tokens": 493
+    },
+    {
+      "file": "tests/transient-charge/rc.wl",
+      "sha256": "24688993f45c0a6dd6c913c161fa9f7bfeb83f8ee5eb0840629e52ee4a66bf9e",
+      "lines": 23,
+      "bytes": 1111,
+      "tokens": 339
+    },
+    {
+      "file": "tests/spatial-library/dc.wl",
+      "sha256": "c39d266df1df4226244803f4d8833b6fed0888127e9a985d605b9931b5d37c37",
+      "lines": 43,
+      "bytes": 1917,
+      "tokens": 577
+    },
+    {
+      "file": "tests/retain-circuit/main.wl",
+      "sha256": "d605550b0767d24d0e236681840455a7e24456581876897c2f74439eb4dcc084",
+      "lines": 51,
+      "bytes": 1470,
+      "tokens": 549
+    },
+    {
+      "file": "lib/circuit.wl",
+      "sha256": "c4bb28833f48b4cb4a35da7e3333dce2bc9c1f236f28c7989a84f4378dcf83cc",
+      "lines": 68,
+      "bytes": 2811,
+      "tokens": 908
+    },
+    {
+      "file": "tests/charge-relay.draft.wl.txt",
+      "sha256": "d9e1ccddcad6e98ee2e47d30530fd4b79d798f3979034df944b02f46a858f6d6",
+      "lines": 235,
+      "bytes": 9789,
+      "tokens": 3814
+    },
+    {
+      "file": "examples/charge-relay/main.wl",
+      "sha256": "a29272fb5eb18293b41e6e543f4776cdb8e15a7f32d206776a35bc39a5b91cab",
+      "lines": 228,
+      "bytes": 10000,
+      "tokens": 3893
+    }
+  ],
+  "cpu": [
+    {
+      "opt": true,
+      "metrics": {
+        "area": 4.2915344167226976e-8,
+        "gain": 4.2915344167226976e-8,
+        "voltage": 2.698202612450018e-7,
+        "current": 4.855110136148255e-7,
+        "charge": 4.76837158203125e-7,
+        "balance": 0.00002384185791015625,
+        "energy": 0.0000022508041984115046,
+        "pair": 2.698202798967486e-7
+      },
+      "closed": {
+        "tick": 180,
+        "volts": [
+          3.0074219703674316,
+          2.9443106651306152,
+          0.048267390578985214
+        ],
+        "amps": 2.896043300628662,
+        "area": 1
+      },
+      "cut": {
+        "tick": 211,
+        "volts": [
+          2.782620668411255,
+          2.2277400493621826,
+          0.9896391034126282
+        ],
+        "amps": 0,
+        "area": 0
+      },
+      "rejoined": {
+        "tick": 296,
+        "volts": [
+          2.5220718383789062,
+          2.4760048389434814,
+          1.0019230842590332
+        ],
+        "amps": 0.7370408773422241,
+        "area": 0.5
+      },
+      "final": {
+        "tick": 2398,
+        "volts": [
+          2,
+          2,
+          2
+        ],
+        "amps": 2.3060010789777152e-8,
+        "area": 1
+      }
+    },
+    {
+      "accepted": 2705,
+      "refused": 2706,
+      "code": 4,
+      "volts": [
+        2,
+        2,
+        2
+      ],
+      "lastAcceptedAmps": [
+        9.14512909844234e-11,
+        9.14592845902007e-11
+      ]
+    },
+    {
+      "opt": false,
+      "metrics": {
+        "area": 4.2915344167226976e-8,
+        "gain": 4.2915344167226976e-8,
+        "voltage": 2.698202612450018e-7,
+        "current": 4.855110136148255e-7,
+        "charge": 4.76837158203125e-7,
+        "balance": 0.00002384185791015625,
+        "energy": 0.0000022508041984115046,
+        "pair": 2.698202798967486e-7
+      },
+      "closed": {
+        "tick": 180,
+        "volts": [
+          3.0074219703674316,
+          2.9443106651306152,
+          0.048267390578985214
+        ],
+        "amps": 2.896043300628662,
+        "area": 1
+      },
+      "cut": {
+        "tick": 211,
+        "volts": [
+          2.782620668411255,
+          2.2277400493621826,
+          0.9896391034126282
+        ],
+        "amps": 0,
+        "area": 0
+      },
+      "rejoined": {
+        "tick": 296,
+        "volts": [
+          2.5220718383789062,
+          2.4760048389434814,
+          1.0019230842590332
+        ],
+        "amps": 0.7370408773422241,
+        "area": 0.5
+      },
+      "final": {
+        "tick": 2398,
+        "volts": [
+          2,
+          2,
+          2
+        ],
+        "amps": 2.3060010789777152e-8,
+        "area": 1
+      }
+    },
+    {
+      "accepted": 2705,
+      "refused": 2706,
+      "code": 4,
+      "volts": [
+        2,
+        2,
+        2
+      ],
+      "lastAcceptedAmps": [
+        9.14512909844234e-11,
+        9.14592845902007e-11
+      ]
+    },
+    {
+      "accepted": 1565,
+      "refused": 1566,
+      "code": 4,
+      "volts": [
+        2,
+        2,
+        2
+      ],
+      "lastAcceptedAmps": [
+        1.6895818077955482e-10,
+        1.6894396992483962e-10
+      ]
+    },
+    {
+      "accepted": 2640,
+      "refused": 2641,
+      "code": 4,
+      "volts": [
+        2,
+        2,
+        2
+      ],
+      "lastAcceptedAmps": [
+        5.0599524570316134e-12,
+        6.912997951857847e-12
+      ]
+    },
+    {
+      "accepted": 731,
+      "refused": 732,
+      "code": 4,
+      "volts": [
+        3,
+        3,
+        0
+      ],
+      "lastAcceptedAmps": [
+        2.3352875189175393e-10,
+        0
+      ]
+    },
+    {
+      "opt": true,
+      "steps": 4096,
+      "maxV": 1.7256707174340136e-7,
+      "maxA": 0.0000019220885718596037,
+      "maxBalance": 0.0000046193999878596514,
+      "maxResidual": 0.000005066396170150256
+    },
+    {
+      "opt": false,
+      "steps": 4096,
+      "maxV": 1.7256707174340136e-7,
+      "maxA": 0.0000019220885718596037,
+      "maxBalance": 0.0000046193999878596514,
+      "maxResidual": 0.000005066396170150256
+    },
+    {
+      "calls": 306,
+      "solutions": {
+        "bridge_from": 1,
+        "bridge": 34
+      },
+      "relations": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "opt": true,
+      "accepted": 17,
+      "rejected": 5,
+      "maxA": 4.2385525134136515e-7
+    },
+    {
+      "opt": false,
+      "accepted": 17,
+      "rejected": 5,
+      "maxA": 4.2385525134136515e-7
+    }
+  ],
+  "gpu": [
+    {
+      "device": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "isFallbackAdapter": false,
+        "width": 1280,
+        "height": 720
+      },
+      "tick": 90,
+      "levels": [
+        {
+          "dark": 10,
+          "bright": 11,
+          "misread": 0
+        },
+        {
+          "dark": 11,
+          "bright": 10,
+          "misread": 0
+        },
+        {
+          "dark": 23,
+          "bright": 0,
+          "misread": 0
+        }
+      ],
+      "bytes": 596851,
+      "sha256": "4930c59b1b1883ba5def99ff80b990518589a2a68e5e8d882e97c882531249c4"
+    },
+    {
+      "device": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "isFallbackAdapter": false,
+        "width": 1280,
+        "height": 720
+      },
+      "tick": 259,
+      "levels": [
+        {
+          "dark": 13,
+          "bright": 8,
+          "misread": 0
+        },
+        {
+          "dark": 15,
+          "bright": 7,
+          "misread": 0
+        },
+        {
+          "dark": 16,
+          "bright": 5,
+          "misread": 0
+        }
+      ],
+      "bytes": 599035,
+      "sha256": "1fdc5feb768a3d7a33b61334fbd15aad8e1316cb50a121e9c20d50e16c89cd0e"
+    },
+    {
+      "device": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "isFallbackAdapter": false,
+        "width": 1280,
+        "height": 720
+      },
+      "tick": 322,
+      "levels": [
+        {
+          "dark": 14,
+          "bright": 8,
+          "misread": 0
+        },
+        {
+          "dark": 14,
+          "bright": 7,
+          "misread": 0
+        },
+        {
+          "dark": 16,
+          "bright": 6,
+          "misread": 0
+        }
+      ],
+      "bytes": 599702,
+      "sha256": "f24351a59d3c8ce6659447dcc2d7758eb65b79b86257c0fa554bd386c20456ff"
+    },
+    {
+      "width": 1280,
+      "height": 720,
+      "visited": [
+        [
+          90,
+          0
+        ],
+        [
+          259,
+          4
+        ],
+        [
+          286,
+          1
+        ],
+        [
+          291,
+          3
+        ],
+        [
+          292,
+          2
+        ],
+        [
+          322,
+          4
+        ],
+        [
+          323,
+          4
+        ],
+        [
+          323,
+          4
+        ],
+        [
+          325,
+          4
+        ],
+        [
+          90,
+          0
+        ]
+      ]
+    },
+    {
+      "device": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "isFallbackAdapter": false,
+        "width": 390,
+        "height": 844
+      },
+      "tick": 90,
+      "levels": [
+        {
+          "dark": 10,
+          "bright": 11,
+          "misread": 0
+        },
+        {
+          "dark": 11,
+          "bright": 10,
+          "misread": 0
+        },
+        {
+          "dark": 23,
+          "bright": 0,
+          "misread": 0
+        }
+      ],
+      "bytes": 234261,
+      "sha256": "6b5160c80e021bcff647cbe85538fa199d75a767dea5290093f9861eb2942742"
+    },
+    {
+      "device": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "isFallbackAdapter": false,
+        "width": 390,
+        "height": 844
+      },
+      "tick": 259,
+      "levels": [
+        {
+          "dark": 13,
+          "bright": 8,
+          "misread": 0
+        },
+        {
+          "dark": 15,
+          "bright": 7,
+          "misread": 0
+        },
+        {
+          "dark": 16,
+          "bright": 5,
+          "misread": 0
+        }
+      ],
+      "bytes": 234910,
+      "sha256": "69dbb268d02912d4d82fb1c888d6f4502f94f28afd555c75a37a1c16c6f040b6"
+    },
+    {
+      "device": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "isFallbackAdapter": false,
+        "width": 390,
+        "height": 844
+      },
+      "tick": 322,
+      "levels": [
+        {
+          "dark": 14,
+          "bright": 8,
+          "misread": 0
+        },
+        {
+          "dark": 14,
+          "bright": 7,
+          "misread": 0
+        },
+        {
+          "dark": 16,
+          "bright": 6,
+          "misread": 0
+        }
+      ],
+      "bytes": 235032,
+      "sha256": "1f6d82d6d6705c4dfe3bc72092ee1b45aab0ff36c69a4e0e14dd20ed084fba23"
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "visited": [
+        [
+          90,
+          0
+        ],
+        [
+          259,
+          4
+        ],
+        [
+          286,
+          1
+        ],
+        [
+          291,
+          3
+        ],
+        [
+          292,
+          2
+        ],
+        [
+          322,
+          4
+        ],
+        [
+          323,
+          4
+        ],
+        [
+          323,
+          4
+        ],
+        [
+          325,
+          4
+        ],
+        [
+          90,
+          0
+        ]
+      ]
+    }
+  ]
+}

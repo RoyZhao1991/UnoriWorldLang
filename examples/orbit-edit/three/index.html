@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>弦环 / ELASTIC DRIVE</title>
+<style>
+body{margin:0;background:#0d172c;color:white}
+canvas{width:100%;display:block}
+aside{
+  position:absolute;top:4vh;left:3vw;padding:12px 18px;
+  background:#081221e6;border-left:3px solid #ffaf66;
+  font:16px/1.65 system-ui,sans-serif;color:#c3d9eb;
+}
+output{display:block;font-size:22px;font-weight:600;color:white;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<canvas></canvas>
+<aside>
+  <output></output>
+  M 切换规律　↑↓ 调刚度　空格 暂停或继续　0 重置规律和刚度
+</aside>
+<script type="module">
+import {three} from './three.mjs'
+import {controls} from './controls.mjs'
+import {connect,drive} from './drive.mjs'
+
+const query=new URLSearchParams(location.search)
+const w=Number(query.get('size')?.split('x')[0]) || 1280
+const shader=await (await fetch('./gallery.wgsl')).text()
+const app=connect(await three(w,w*9/16,shader),drive)
+const tick=controls()
+const meter=document.querySelector('output')
+const queue=[]
+addEventListener('keydown',e=>{
+  if(!e.repeat)queue.push(e.code)
+  if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault()
+})
+function step(){
+  app.pose=tick(queue.shift()||'')
+  app.draw(app.pose)
+  const [,,,,live,,k,fifth]=app.pose
+  const law=fifth?'五次':'三次'
+  const motion=live?'运行':'暂停'
+  meter.value=`${law} · ${motion}　k = ${k.toFixed(3)}　θ = ${app.motion[0].toFixed(3)} rad`
+}
+globalThis.start={app,step}
+if(!query.has('manual')){
+  const t0=performance.now()
+  let count=0
+  function frame(now){
+    const ticks=Math.floor((now-t0)*.06)
+    while(count<ticks){step();count++}
+    requestAnimationFrame(frame)
+  }
+  requestAnimationFrame(frame)
+}
+</script>
+</body>
+</html>

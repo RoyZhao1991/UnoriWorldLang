@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-28",
+  "timeZone": "UTC",
+  "start": "15:23:30",
+  "passed": "15:31:28",
+  "unit": "s",
+  "world": {"draft":"15:24:31","ready":"15:25:06","untilDraft":61,"untilReady":96,"untilPassed":478,"wait":382,"repairs":0},
+  "three": {"draft":"15:23:57","ready":"15:24:17","untilDraft":27,"untilReady":47,"untilPassed":478,"wait":431,"repairs":0},
+  "wallTimeSource": "tests/orbit-edit/{world,three}-log.md",
+  "baseline": "90cd57d and tests/orbit-edit/BRIEF.md",
+  "includes": "Shared browser validation, harness corrections and queueing. Three.js baseline inspected before the timed task. Per-agent pre-task knowledge was not randomized.",
+  "excludedFromTask": "Later conditional text, equation branch support and revised source. Developer logs and acceptance code.",
+  "harnessCorrections": ["Round the reference height on each toggle using binary32.", "Force a fresh canvas on the correctness page for an unchanged paused pose."],
+  "conversationTokens": null,
+  "activeTypingSeconds": null
+}

@@ -212,6 +212,7 @@ export function checkPresentation(d,m,readFile,diags,ports){
               error(key+'.maxHeight','chart height must be a fraction of the viewport in (0, 1]');
             else s.cappedCharts=true;
           }
+          if(d.file&&n.history!==undefined)error(key+'.history','declare chart history in an inline WL presentation');
           if(n.kind==='chart'){
             if(n.format?.decimals!==undefined)fixedFormat(n.format,key);
             if(!charts.includes(n.type))error(key+'.type','invalid chart type',charts.join(', '));

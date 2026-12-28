@@ -1,0 +1,63 @@
+{
+  "utc": "2026-12-28T15:49:49.799Z",
+  "source": "1249f61577d457e258b47dc63510bf73a601bfb1463686775d1e2217624f7070",
+  "wgsl": "7e05bc53f258649736a5cf0cefeaf950f567e9175ae6a853e94a501219fecc28",
+  "guarded": {
+    "wasm": 2,
+    "wasmNoOpt": 2,
+    "wgsl": 2
+  },
+  "info": {
+    "vendor": "apple",
+    "architecture": "metal-3",
+    "description": "",
+    "fallback": false,
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+  },
+  "lanes": 257,
+  "steps": 12,
+  "wasm": {
+    "directRoot": 1.2101617152815436e-8,
+    "point": 4.920879670688993e-7,
+    "residual": 4.917383193969727e-7,
+    "equation": 5.664432292107335e-7,
+    "signedResidual": 1.4477552445768538e-7,
+    "tangent": 5.003270526771075e-7,
+    "jetValue": 1.0630174074321985e-7,
+    "direct": 1.0630174074321985e-7,
+    "jetDx": 2.980232238769531e-7,
+    "pairPoint": 4.768371582308806e-8,
+    "pairEquation": 1.1920928955078125e-7,
+    "pairResidual": 1.1920928955078125e-7,
+    "pairSignedResidual": 5.960464477539063e-8,
+    "signedRoot": 0,
+    "signedDx": 4.967053740534411e-9
+  },
+  "gpu": {
+    "directRoot": 1.2101617152815436e-8,
+    "point": 4.771868058750517e-7,
+    "residual": 4.948784066982626e-7,
+    "equation": 5.564176306371849e-7,
+    "signedResidual": 1.1363472429692933e-7,
+    "tangent": 4.442925423120414e-7,
+    "jetValue": 3.1461240723729134e-8,
+    "direct": 3.1461240723729134e-8,
+    "jetDx": 2.980232238769531e-7,
+    "pairPoint": 7.947285973752827e-8,
+    "pairEquation": 2.384185791015625e-7,
+    "pairResidual": 2.384185791015625e-7,
+    "pairSignedResidual": 5.960464477539063e-8,
+    "signedRoot": 0,
+    "signedDx": 4.967053740534411e-9
+  },
+  "maxDelta": 0.0000019073486328125,
+  "maxAt": {
+    "frame": 0,
+    "lane": 49,
+    "slot": 0,
+    "component": 1,
+    "wasm": 3.408431053161621,
+    "gpu": 3.4084291458129883
+  },
+  "cases": 3084
+}

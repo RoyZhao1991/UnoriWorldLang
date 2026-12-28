@@ -1,6 +1,7 @@
 // Declarative passive networks of scalar and paired variables. Model checking, sparse elimination
 // and output selection all precede ordinary WL type/effect checking.
 import {planNetwork,sumTerms} from './network-plan.mjs';
+import {retention,wrapRetained} from './network-retain.mjs';
 import {inferRelations} from './network-space.mjs';
 import {emitResponses} from './network-response.mjs';
 
@@ -358,7 +359,8 @@ function generate(d,model,bad){
     // H + A^-1(P - K H) + A^-1(S L), A = K + S. Folding L into H
     // first would stop small stored charges decaying under a large
     // common load. Low words have homogeneous boundary conditions.
-    const tailTerms=evolving&&new Map(unknown.map(n=>[n,storage.has(n)?[rounded(mul(storage.get(n),low.get(n)))]:[]]));
+    const isolated=new Map();
+    const tailTerms=evolving&&new Map(unknown.map(n=>[n,[]]));
     const tails=evolving&&new Map(group.fixed.map(n=>[n,0]));
     const roundAdd=(a,b)=>rounded(add(a,b)),roundSub=(a,b)=>rounded(sub(a,b));
     function twoSum(a,b){
@@ -378,6 +380,18 @@ function generate(d,model,bad){
       if(shift!==0){
         const transfer=checkedProduct(g,shift);
         inject(a,transfer);inject(b,sub(0,transfer));
+      }
+    }
+    // Isolated rows have no physical path for the correction to enter
+    // another row. Mask before multiplication so S*L cannot overflow or
+    // underflow just to be divided by S, including at very small dt.
+    if(evolving)for(const [n,gain] of storage){
+      const edgesAt=edges.filter(e=>e.a===n||e.b===n).map(e=>physical.get(e.name));
+      const none=edgesAt.map(g=>bin('==',g,0)).reduce((a,b)=>a?{k:'bin',op:'&&',a,b,sp}:b,null);
+      isolated.set(n,none);
+      if(none){
+        const word=save({k:'ifx',c:structuredClone(none),a:lit(0),b:expression(low.get(n)),sp});
+        tailTerms.get(n).push(rounded(mul(gain,word)));
       }
     }
     // Eliminate one free potential. Star-mesh updates use only additions
@@ -442,7 +456,16 @@ function generate(d,model,bad){
           return requireValue(accumulate(terms),3);
         };
         values.set(pivot,back(source,values));
-        tails.set(pivot,back(tail,tails));
+        // A physically isolated row contains only S = capacity/dt.
+        // Its low word is unchanged, exactly. Do not introduce a fictitious
+        // flux by rounding (S * low) / S. Check the actual incident laws,
+        // not whether tiny nonzero conductances disappear when added to S.
+        let word=back(tail,tails);
+        if(storage.has(pivot)){
+          const none=isolated.get(pivot);
+          word=none?save({k:'ifx',c:none,a:expression(low.get(pivot)),b:expression(word),sp}):low.get(pivot);
+        }
+        tails.set(pivot,word);
         continue;
       }
       // Express the weighted average relative to one neighbor to preserve
@@ -628,7 +651,12 @@ export function lowerNetworks(decls,diags){
   }
   return decls.flatMap(d=>{
     if(d.k!=='network')return [d];
-    try{return generate(d,describe(d,constants,bad),bad);}
+    try{
+      const store=retention(d,decls,bad);
+      const source=store?.source??d;
+      const output=generate(source,describe(source,constants,bad),bad);
+      return store?wrapRetained(output,store):output;
+    }
     catch(e){if(e!==fail)throw e;return [];}
   });
 }
@@ -650,12 +678,19 @@ export function explainNetwork(net){
   };
   const hidden=new Map((net.spatial?.candidates??[]).filter(c=>!c.probe).map(c=>[c.name,'q('+c.a+', '+c.b+')']));
   const field=k=>hidden.get(k)??k;
-  const lines=['network '+net.module+'.'+net.name+'('+net.inputs.join(', ')+')',
+  const lines=['network '+net.module+'.'+net.name+'('+(net.retained?.inputs??net.inputs).join(', ')+')',
     '  '+net.semantics.assumptions.join(', ')];
   if(net.spatial){
     lines.push('  bodies '+net.spatial.bodies.join(', ')+' in '+net.spatial.environment+' via '+net.spatial.module);
     if(net.spatial.advance){
       lines.push('  advance '+net.spatial.advance.seconds+' via backward Euler, state = high + carry');
+      if(net.retained){
+        const r=net.retained;
+        lines.push('  retain '+r.bodies.join(', ')+' per module instance, commit on status == 0, reset via '+r.reset+'()',
+          '  time step from '+r.clock+', replace via '+r.from+'(..., '+r.seedOrder.join(', ')+')',
+          '  reuse solution only on bit-identical inputs including both state words');
+        for(const [target,path] of Object.entries(r.publish))lines.push('  publish '+target+' = '+path+' on success');
+      }
       for(const node of net.spatial.bodies)if(net.queries.includes(node))
         lines.push('  '+node+' : previous('+node+') + carry('+node+') -> '+node+' + '+node+'_carry');
     }
@@ -679,7 +714,7 @@ export function explainNetwork(net){
     const time=r.storage?'capacity('+r.node+') * ('+r.node+' - (previous('+r.node+') + carry('+r.node+'))) / '+r.storage.seconds+' + ':'';
     lines.push('  ['+r.node+'] '+time+lhs+' = '+(r.injections.map(term).join(' + ')||'0'));
   }
-  lines.push('  solve '+net.queries.join(', '),'  reads '+(net.dependencies.join(', ')||'no inputs'));
+  lines.push('  solve '+(net.retained?.queries??net.queries).join(', '),'  reads '+(net.dependencies.join(', ')||'no inputs'));
   for(const s of net.systems)lines.push('  '+s.strategy+' ['+s.outputs.join(', ')+']'+
     (s.steps.length?' via '+s.steps.map(x=>x.pivot).join(' -> '):''));
   return lines.join('\n');

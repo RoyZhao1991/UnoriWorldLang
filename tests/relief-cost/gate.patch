@@ -1,0 +1,31 @@
+--- a/tests/relief-schedule/run.mjs
++++ b/tests/relief-schedule/run.mjs
+@@ -14,7 +14,7 @@
+ const [mode='audit',dir=join(ROOT,'evidence/relief-schedule'),count='3']=process.argv.slice(2);
+ const rounds=Number(count);
+ const patches=process.argv[5]?.split(',')??[];
+-assert.ok(patches.every(p=>['shadows','bloom','cinema'].includes(p)));
++assert.ok(patches.every(p=>['shadows','bloom','cinema','fused','telemetry'].includes(p)));
+ assert.equal(patches.length,new Set(patches).size);
+ assert.ok(['record','audit','check'].includes(mode)&&[1,2,3].includes(rounds));
+ const widths=[1920,3840];
+@@ -62,7 +62,7 @@
+       // Only the named diagnostic candidates may omit these archived
+       // passes. Preserve order, targets, sample counts, the full mesh,
+       // both AO passes, the explicit distance resolve and the output.
+-      const remove={shadows:[0,1,2],bloom:[12,13,14,15,16,17,18],cinema:[5,6,8,9]};
++      const remove={shadows:[0,1,2],bloom:[12,13,14,15,16,17,18],cinema:[5,6,8,9],fused:[7],telemetry:[]};
+       const excluded=new Set(patches.flatMap(k=>remove[k]));
+       assert.equal(prior.length,20);
+       assert.deepEqual(work,prior.filter((_,i)=>!excluded.has(i)));
+--- a/tests/mesh-relief/verify.mjs
++++ b/tests/mesh-relief/verify.mjs
+@@ -41,7 +41,7 @@
+   assert.equal(device.isFallbackAdapter,false);
+   assert.equal(device.format,'bgra8unorm');
+   assert.ok(device.packed&&features.enabled.includes('rg11b10ufloat-renderable'));
+-  assert.equal(features.interval,id==='world'?1:null);
++  assert.equal(features.interval,id==='world'?(process.env.WL_PROFILE_CADENCE==='64'?64:1):null);
+   assert.equal(features.revision,id==='three'?'180':null);
+   assert.equal(features.timing,id==='three'?false:null);
+ }

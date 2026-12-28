@@ -60,6 +60,9 @@
 #story .control input[type=range]{width:clamp(120px,20vw,340px);flex:1}
 #story .control output{font-weight:650;color:var(--accent);min-width:3em}
 #story .action{font-size:.96em;align-self:flex-start;border:1px solid color-mix(in srgb,currentColor 32%,transparent);padding:.68em 1.2em}
+/* A pressed action changes ink and fill together. Fading only the
+   background leaves dark text briefly unreadable on a dark page. */
+#story .action[aria-pressed]{transition:none}
 #story .action.primary{background:var(--accent);color:var(--paper);border-color:transparent}
 #story .sheet{pointer-events:auto;position:absolute;inset:auto auto 11vh var(--pad);display:flex;flex-direction:column;max-height:73vh;overflow:auto;gap:.4em;background:var(--paper);padding:1.25em;box-shadow:0 22px 75px #00152d30;border:1px solid color-mix(in srgb,currentColor 20%,transparent);border-radius:14px;min-width:18em;max-width:89vw;z-index:4}
 #story .sheet button{text-align:left}

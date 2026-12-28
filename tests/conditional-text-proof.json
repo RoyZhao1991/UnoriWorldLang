@@ -1,0 +1,189 @@
+{
+  "utc": "2026-12-28T15:42:22.858Z",
+  "keys": [
+    "",
+    "KeyM",
+    "ArrowUp",
+    "ArrowRight",
+    "Space",
+    "KeyM",
+    "KeyR",
+    "KeyT",
+    "Digit0",
+    "Space",
+    "KeyL",
+    "ArrowDown"
+  ],
+  "steps": 44,
+  "width": 1280,
+  "height": 720,
+  "frames": 528,
+  "patch": "2da4a1c2a62a0bfa860a3d529bddc2391b5adddcffa8632e8531ecec4db1113b",
+  "trace": "e3ef9d4be1bba0a99b47052da4108bdb9b44a5e966b8ef57301612d7c8a131b1",
+  "wgsl": "c6364eeb66946446c6c2835dd9371da6f757c325affac0b6ae49e5cc07154fba",
+  "source": [
+    {
+      "sha256": "d3300de48aa72b008fed45d321fa2aaa6fc3997678e10762bc877ff0ed7e942e",
+      "bytes": 5410,
+      "lines": 159
+    },
+    {
+      "sha256": "38802f4bfc01506cf3541e4955a9c412bd369c02f20a2d93203f4c35b78af0c2",
+      "bytes": 5308,
+      "lines": 157
+    }
+  ],
+  "build": [
+    {
+      "wasm": 65689,
+      "code": 16962,
+      "sha256": "36b96b97ea4f8a3c91c338e08a9717e6c589279cdb04dbc2921bce574fbb8b47"
+    },
+    {
+      "wasm": 65217,
+      "code": 16490,
+      "sha256": "bb387ec7ac074186e42213d9b4a909f22ec03b76798c52ad12d5ab639f5de421"
+    }
+  ],
+  "o200k_base": {
+    "section": [
+      104,
+      59
+    ],
+    "whole": [
+      2327,
+      2282
+    ]
+  },
+  "browser": {
+    "info": {
+      "vendor": "apple",
+      "architecture": "metal-3",
+      "description": "",
+      "fallback": false,
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+    },
+    "trace": [
+      {
+        "key": "",
+        "state": "65b3c93",
+        "display": "c5f61290cc1d931297b7920260b457a996c3330d66f197f00b54b0805e01a73f",
+        "labels": [
+          "三次",
+          "运行",
+          "k = 0.500     θ = 1.064 rad"
+        ]
+      },
+      {
+        "key": "KeyM",
+        "state": "23ceb793",
+        "display": "86cb00e1c69f13b250c986c39e317690f2c1aa6d76b6fcdf88d9351af2b75e9a",
+        "labels": [
+          "五次",
+          "运行",
+          "k = 0.500     θ = 2.042 rad"
+        ]
+      },
+      {
+        "key": "ArrowUp",
+        "state": "105a7f4c",
+        "display": "182380377a63d9331c004aa89d8c2991338a0a050e79ef689b7aa91d78943b44",
+        "labels": [
+          "五次",
+          "运行",
+          "k = 0.625     θ = 2.693 rad"
+        ]
+      },
+      {
+        "key": "ArrowRight",
+        "state": "ad3c16a7",
+        "display": "a985700f8af89f950e9d94a3b6cb07deec498fe4e43574e8396bd481989a7d04",
+        "labels": [
+          "五次",
+          "运行",
+          "k = 0.625     θ = 3.063 rad"
+        ]
+      },
+      {
+        "key": "Space",
+        "state": "c0ce3188",
+        "display": "74127a2adda4dfffdc750c094d5288c32db1d3787f5a315c4a3760688a7af8db",
+        "labels": [
+          "五次",
+          "暂停",
+          "k = 0.625     θ = 3.056 rad"
+        ]
+      },
+      {
+        "key": "KeyM",
+        "state": "6568bf7d",
+        "display": "1e113fca98ba011a374ddcbddf96ff4768f335543eae626fce35c96036a0ff78",
+        "labels": [
+          "三次",
+          "暂停",
+          "k = 0.625     θ = 3.021 rad"
+        ]
+      },
+      {
+        "key": "KeyR",
+        "state": "6a312739",
+        "display": "1e113fca98ba011a374ddcbddf96ff4768f335543eae626fce35c96036a0ff78",
+        "labels": [
+          "三次",
+          "暂停",
+          "k = 0.625     θ = 3.021 rad"
+        ]
+      },
+      {
+        "key": "KeyT",
+        "state": "a5408702",
+        "display": "0ed15ac3f00f43949e0f6fdd0dce388cd9d4c4483f21fb26bbed64998dd8767a",
+        "labels": [
+          "三次",
+          "暂停",
+          "k = 0.625     θ = 3.021 rad"
+        ]
+      },
+      {
+        "key": "Digit0",
+        "state": "57417eb4",
+        "display": "16d4c7a6879f2d8a59c6714a775cb2c8c4647becadd665d86ec6243186467edc",
+        "labels": [
+          "三次",
+          "暂停",
+          "k = 0.500     θ = 3.014 rad"
+        ]
+      },
+      {
+        "key": "Space",
+        "state": "76536535",
+        "display": "ad4a68ea33253c0f80cc173991087dbc41231c5c68f9b3f14445b0ab1f318f11",
+        "labels": [
+          "三次",
+          "运行",
+          "k = 0.500     θ = 2.492 rad"
+        ]
+      },
+      {
+        "key": "KeyL",
+        "state": "2a368304",
+        "display": "b0268a7f55d12186751163262e1ec675ef260f24426b2b466ddbb9faf9d2c8dd",
+        "labels": [
+          "三次",
+          "运行",
+          "k = 0.500     θ = 1.853 rad"
+        ]
+      },
+      {
+        "key": "ArrowDown",
+        "state": "7a11a971",
+        "display": "6b923ea8e6e20ee613de44ae5bf58f4b01f21167987cf982aefcbc9c7fb78433",
+        "labels": [
+          "三次",
+          "运行",
+          "k = 0.375     θ = 0.953 rad"
+        ]
+      }
+    ]
+  }
+}

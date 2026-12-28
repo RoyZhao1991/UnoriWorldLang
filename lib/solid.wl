@@ -6,6 +6,10 @@ use thermal from "std/thermal"
 use rules from "std/rules"
 
 pub struct Cell {box:contact.Box,k:f32,capacity:f32,previous:f32,carry:f32=0.0}
+/// Geometry and storage only. In a retained network the compiler owns the initial state.
+pub fn mass(box:contact.Box,k:f32,capacity:f32)->Cell{
+  return Cell{box:box,k:k,capacity:capacity,previous:0.0}
+}
 pub struct Bath {temperature:f32,film:f32,contact:f32= -1.0}
 pub struct Exchange {
   kind:i32,area:f32,axis:i32,otherAxis:i32,normal:vec3,

@@ -195,6 +195,18 @@ export function catalog(search='') {
     use:'network n(x:f32){ fixed a=0.0; fixed b=x; node u; potential first(a,u)=light.path(1.0,1.0); potential next(u,b)=light.path(1.5,2.0); solve u }',
     example:'examples/optical-route/main.wl'
   }];
+  if(['history','chart history','历史曲线'].includes(query))return [{
+    id:'chart history',stage:'presentation',
+    description:'Record output series at each accepted call. 在成功步内调用 record()，按调用次数采样，暂停或拒绝时跳过。每次调用以一个程序时步计。',
+    use:'{kind:"chart",type:"line",series:["hot","cold"],history:{record:"record",every:1s,count:9}}',
+    example:'examples/form-order/main.wl'
+  }];
+  if(['retain','network retain','保留状态','状态推进','advance tick','publish'].includes(query))return [{
+    id:'network retain',stage:'model',
+    description:'One successful simulation call advances all retained potentials and their low words. 每个模块实例独立保存状态，失败不提交。advance tick 采用程序步长。publish 只在成功时同步写入投影字段。使用 relay_reset() 恢复初值。纯计算与 GPU 使用显式状态的 advance。',
+    use:'network relay(a:e.Cell,env:e.Bath,dt:f32,p:f32){ body a; environment env; advance dt; retain a=0.0; inject a=p; solve a }',
+    example:'examples/charge-relay/main.wl'
+  }];
   if(['advance','network advance','瞬态','储能','随时间变化'].includes(query))return [{
     id:'network advance',stage:'model',
     description:'Generate a backward Euler balance from capacity and previous state. 步长为正，求解成功后同时保存 a 和 a_carry，失败时保留原状态。',

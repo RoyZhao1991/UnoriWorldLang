@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
 import {instantiate} from '../wl.mjs';
 import {rasterSurface,surfaceModules} from '../src/surface-optics.mjs';
@@ -6,6 +7,7 @@ import {renderTemplate,render} from '../src/render-functions.mjs';
 import {lightShader} from '../src/light.mjs';
 import {catalog} from '../src/catalog.mjs';
 import {toolchain,read,digest} from './architecture-build.mjs';
+import {withBaseline} from './relief-cost/archive.mjs';
 
 test('the primary material library binds exactly one copy of every surface module',()=>{
   assert.doesNotMatch(rasterSurface(renderTemplate),/@surface/);
@@ -81,12 +83,21 @@ function compareIntent(build,release=false,options={}){
 }
 
 test('historical reflection intent reproduces the frozen debug and release programs',async()=>{
-  const {build}=await toolchain();
   const expected=read('compiled').records[breakwater];
-  for(const release of [false,true]){
-    const historical=compareIntent(build,release);
-    assert.deepEqual(historical.info,release?expected.release:expected.debug);
-  }
+  const packaging=read('packaging').pages[breakwater];
+  const {build}=await toolchain();
+  await withBaseline(async ({src})=>{
+    // The historical optical interface uses a module-local Symbol.
+    const copy=await import(pathToFileURL(src+'/tests/architecture-build.mjs'));
+    const old=await copy.toolchain();
+    for(const release of [false,true]){
+      const key=release?'release':'debug';
+      assert.deepEqual(compareIntent(old.build,release).info,expected[key]);
+      const current=compareIntent(build,release);
+      assert.deepEqual(Object.keys(packaging[key]).sort(),['bytes','page']);
+      assert.deepEqual(current.info,{...expected[key],...packaging[key]});
+    }
+  },['examples/breakwater','examples/breakwater-intent','examples/shared']);
 });
 
 test('inspection separates inferred dependencies from explicit limits without modifying the program',async()=>{

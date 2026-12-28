@@ -1,0 +1,161 @@
+{
+  "utc": "2026-12-28T16:04:40.355Z",
+  "programs": [
+    {
+      "source": {
+        "name": "thermal-history",
+        "lines": 259,
+        "bytes": 9874,
+        "sha256": "00e9791e1d4b99b15266eccbe0f5530bae8f7f42e1ff58c2163c1aecfc1c78d0",
+        "o200k_base": 3703
+      },
+      "build": {
+        "wasm": 112245,
+        "sha256": "e3a6440b848ed96179f9b63ca3ee693092e1c2d6bf6e1d108a29b24af7ed9a09",
+        "code": 42725,
+        "stateBytes": 5088
+      }
+    },
+    {
+      "source": {
+        "name": "afterheat-active",
+        "lines": 217,
+        "bytes": 8421,
+        "sha256": "b058382746fff0534db3c2da35595dcfd4f66ae571d872b13fac8f725113dd78",
+        "o200k_base": 3126
+      },
+      "build": {
+        "wasm": 121962,
+        "sha256": "be70508cc78e7528012df7de3a4c01356329702ee07fd56b357936b1b2bb2d4f",
+        "code": 47566,
+        "stateBytes": 5104
+      },
+      "retained": {
+        "bodies": [
+          "heater",
+          "sink"
+        ],
+        "queries": [
+          "heater",
+          "sink",
+          "seam"
+        ],
+        "reset": "transient_reset",
+        "from": "transient_from",
+        "seedOrder": [
+          "heater",
+          "sink"
+        ],
+        "words": 4,
+        "clock": "program tick",
+        "inputs": [
+          "heater",
+          "sink",
+          "room",
+          "watts",
+          "local"
+        ],
+        "publish": {
+          "hot": "heater",
+          "cold": "sink",
+          "flow": "seam",
+          "conductance": "seam_info.gain",
+          "automatic": "seam_info.automatic",
+          "priority": "seam_info.source"
+        },
+        "scope": "module instance",
+        "commit": "status == 0",
+        "preserves": "potential"
+      }
+    }
+  ],
+  "references": [
+    {
+      "opt": true,
+      "accepted": 17221,
+      "frames": 128,
+      "max": {
+        "hot": 0.000006933622699989428,
+        "cold": 0.000004652295359619529,
+        "area": 0.000004626261073781279,
+        "flow": 0.000005615528706925943,
+        "conductance": 1.7729955226197802e-7,
+        "automatic": 1.7729955226197802e-7
+      },
+      "maxEnergy": 0.000004718153682858883
+    },
+    {
+      "opt": false,
+      "accepted": 2221,
+      "frames": 19,
+      "max": {
+        "hot": 0.000005796340843744474,
+        "cold": 0.000003557964070921571,
+        "area": 0.000004626261073781279,
+        "flow": 0.000005615528706925943,
+        "conductance": 1.7729955226197802e-7,
+        "automatic": 1.7729955226197802e-7
+      },
+      "maxEnergy": 0.000004718153682858883
+    }
+  ],
+  "rejection": {
+    "invalidSteps": 9,
+    "successfulReplay": 600,
+    "code": 14
+  },
+  "browser": {
+    "adapter": {
+      "vendor": "apple",
+      "architecture": "metal-3",
+      "description": "",
+      "fallback": false,
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+    },
+    "frames": 8,
+    "last": 808,
+    "scene": [
+      {
+        "ticks": 300,
+        "rgba": "9f0d3f7f77ef00631477c4b87fa14daa873e8398b7938383218a0fa587f7afed",
+        "selected": null
+      },
+      {
+        "ticks": 420,
+        "rgba": "e110b1d0c37109fc096c183abafb9dee149ede7ab5d191ebb919c52fc7043653",
+        "selected": null
+      },
+      {
+        "ticks": 488,
+        "rgba": "af493feac861d8a223418404e5ef8db7d86d9aeb20730cdf973f7fe4f5a82ea9",
+        "selected": "ago4"
+      },
+      {
+        "ticks": 525,
+        "rgba": "b6a5cb36972ad1102cdeb74eeaaa1c7441e8a2eefda219038827ad3a9a319fff",
+        "selected": "ago4"
+      },
+      {
+        "ticks": 613,
+        "rgba": "ba6a57d6b6e7100c7908f61d7a43d70f3f545d0d5c241edf1d8cbe5b2ecf74c5",
+        "selected": "ago4"
+      },
+      {
+        "ticks": 627,
+        "rgba": "7dc3d22984a7a2ee6c63a602e3c67de3aa8c67bfbb7783db69b48ff6a07b9aeb",
+        "selected": "ago4"
+      },
+      {
+        "ticks": 627,
+        "rgba": "7dc3d22984a7a2ee6c63a602e3c67de3aa8c67bfbb7783db69b48ff6a07b9aeb",
+        "selected": "ago4"
+      },
+      {
+        "ticks": 808,
+        "rgba": "10f48158348c73589239f9a0417f7252055ae5f943ea93f06988498443f6e3d5",
+        "selected": "ago4"
+      }
+    ],
+    "trace": "54bb74c7fd85083fad1e1a045e883f2149e6f192a558ff1c2a12e7dea0078d4c"
+  }
+}

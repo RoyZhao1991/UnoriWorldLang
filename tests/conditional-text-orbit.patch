@@ -1,0 +1,15 @@
+--- a/tests/orbit-edit/first/world/main.wl
++++ b/tests/orbit-edit/first/world/main.wl
+@@ -149,10 +149,8 @@
+   let gold=vec4(#ffcd83,1.0)
+   let panel=vec4(#081827,0.85)
+   rect(vec2(28.0,26.0),vec2(444.0,52.0),panel,8.0)
+-  if fifth {text(vec2(46.0,40.0),20.0,gold,LEFT,"五次")}
+-  else {text(vec2(46.0,40.0),20.0,gold,LEFT,"三次")}
+-  if live {text(vec2(106.0,40.0),20.0,ink,LEFT,"运行")}
+-  else {text(vec2(106.0,40.0),20.0,ink,LEFT,"暂停")}
++  text(vec2(46.0,40.0),20.0,gold,LEFT,"{fifth?五次:三次}")
++  text(vec2(106.0,40.0),20.0,ink,LEFT,"{live?运行:暂停}")
+   text(vec2(174.0,40.0),20.0,ink,LEFT,"k = {k:.3}     θ = {theta:.3} rad")
+   rect(vec2(28.0,646.0),vec2(432.0,46.0),panel,8.0)
+   text(vec2(46.0,659.0),17.0,ink,LEFT,"M  切换规律     ↑↓  刚度     空格  暂停或继续     0  复位")

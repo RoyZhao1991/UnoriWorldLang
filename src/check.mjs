@@ -8,6 +8,7 @@ import {checkInverse} from './inverse-operator.mjs';
 import { rankShape } from './rank.mjs';
 import { sceneReflection, worldOptions } from './universe.mjs';
 import { checkPresentation } from './presentation.mjs';
+import {declareChartHistories} from './chart-history.mjs';
 import {declareEquations,declareResponseSamples,lowerEquation} from './equation.mjs';
 import {lowerNetworks} from './network.mjs';
 import {bindResponses} from './network-response.mjs';
@@ -24,7 +25,7 @@ const GEN1 = new Set(['abs', 'floor', 'ceil', 'round', 'trunc', 'sqrt', 'fract',
 const GEN2 = new Set(['min', 'max', 'step', 'pow', 'atan2']);
 export const LIBM = new Set(['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'exp', 'exp2', 'log', 'log2', 'pow', 'atan2']);
 const INT_OK = new Set(['abs', 'sign', 'min', 'max', 'clamp']);
-const INTRINSICS = [...GEN1, ...GEN2, 'clamp', 'mix', 'smoothstep', 'dot', 'length', 'distance', 'normalize', 'cross', 'reflect', 'len', 'key', 'require', 'sample_field', 'sample_pbr', 'with_solar', 'tangent_normal', 'sample2d', 'label_mask', 'now', 'restart', 'print', 'text', 'bits', 'from_bits'];
+const INTRINSICS = [...GEN1, ...GEN2, 'clamp', 'mix', 'smoothstep', 'dot', 'length', 'distance', 'normalize', 'cross', 'reflect', 'len', 'key', 'require', 'sample_field', 'sample_pbr', 'with_solar', 'tangent_normal', 'sample2d', 'label_mask', '$tick_seconds', 'now', 'restart', 'print', 'text', 'bits', 'from_bits'];
 const KEYS = new Set(['Space', 'Enter', 'Escape', 'Tab', 'Backspace', 'ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight', 'AltLeft', 'AltRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End',
   'Minus', 'Equal', 'Comma', 'Period', 'Slash', 'BracketLeft', 'BracketRight', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(c => 'Key' + c), ...'0123456789'.split('').map(c => 'Digit' + c)]);
 const HANDLERS = { start: [], tick: ['f32'], view: ['f32'], key: [], 'pointer move': ['vec2', 'vec2'], 'pointer down': ['vec2', 'i32'], 'pointer up': ['vec2', 'i32'], 'pointer wheel': ['f32'] };
@@ -417,11 +418,29 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
     if (!(total === t.n || (A.length === 1 && A[0].ty === T.f32 && t !== T.quat))) return err('E0223', e.sp, `\`${nm}\` needs ${t.n} f32 components, found (${A.map(a => a.ty.name).join(', ')})`, A.some(a => a.ty === T.i32) ? 'integer literals are i32; write `1.0`' : null);
     e.call = { k: 'ctor' }; return t;
   }
+  function literalId(value) {
+    const id = strings.indexOf(value);
+    return id < 0 ? strings.push(value) - 1 : id;
+  }
   function format(a) {
+    // A format can branch, but strings never become general WL values.
+    if (a.k === 'ifx') {
+      expect(ex(a.c), T.bool);
+      format(a.a); format(a.b);
+      a.ty = T.str;
+      return;
+    }
     if (a.k !== 'str') { ex(a); err('E0209', a.sp, 'expected a string literal'); return; }
     a.ty = T.str;
-    for (const p of a.parts) if (p.e) { const t = ex(p.e).ty; if (![T.f32, T.i32, T.bool, T.err].includes(t)) err('E0224', p.e.sp, `cannot format ${t.name}`, 'format its components separately'); }
-    else { let id = strings.indexOf(p.lit); if (id < 0) id = strings.push(p.lit) - 1; p.id = id; }
+    for (const p of a.parts) {
+      if (p.labels) {
+        expect(ex(p.e), T.bool);
+        p.ids = p.labels.map(literalId);
+      } else if (p.e) {
+        const t = ex(p.e).ty;
+        if (![T.f32, T.i32, T.bool, T.err].includes(t)) err('E0224', p.e.sp, `cannot format ${t.name}`, 'format its components separately');
+      } else p.id = literalId(p.lit);
+    }
   }
   function intrinsic(e, nm, arity) {
     const A = e.args; e.call = { k: 'intr', name: nm };
@@ -435,6 +454,7 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
       return T.void;
     }
     if (nm === 'restart') { typed(); effect('state.write', e.sp, 'restarts the program'); return T.void; }
+    if (nm === '$tick_seconds') { typed(); return T.f32; }
     if (nm === 'now') { typed(); effect('state.read', e.sp, 'reads the simulation clock'); return T.f32; }
     if (nm === 'bits') { typed(T.f32); return T.i32; }
     if (nm === 'from_bits') { typed(T.i32); return T.f32; }
@@ -490,7 +510,7 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
     if (nm === 'label_mask') {
       effect('label_mask', e.sp, 'samples a label_mask mask');
       if (!arity(4)) return T.f32;
-      if (A[0].k !== 'str' || A[0].v.split('|').some(t => !t.trim() || t.length > 64))
+      if (A[0].k !== 'str' || A[0].parts.some(p => p.labels) || A[0].v.split('|').some(t => !t.trim() || t.length > 64))
         err('E0209', A[0].sp, 'label_mask needs literal labels of 1–64 characters separated by |');
       expect(ex(A[1]), T.i32); expect(ex(A[2]), T.vec2); expect(ex(A[3]), T.f32);
       return T.f32;
@@ -725,6 +745,7 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
     if (s.k === 'uniform') { s.slot = uniforms.push(s) - 1; s.ty = type(d.tyx, m); if (s.ty.words > 4 || !s.ty.words) err('E0232', s.sp, 'uniforms must be a scalar, vector or quat'); }
     if (s.k === 'const') consts.push(s);
   }
+  const historyCalls=declareChartHistories(main,diags,{define,mkFn,states,constant:e=>ceval(expr0(e,main,T.f32))});
   options.imprints=declareImprints(order,main,define,(n,m)=>{expr0(n,m,T.i32);expect(n,T.i32);return ceval(n);},err);
   for(const d of main.decls)if(d.k==='reside'){
     const s=main.syms.get(d.status.v);
@@ -1056,6 +1077,7 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
   if(!diags.errors.length)checkImprints(options.imprints,main,presentation,err);
   if(!diags.errors.length)checkChanges(fns,options,readbacks,diags);
   for (const [f, c] of entries) checkContext(f, c);
+  if(!diags.errors.length)historyCalls?.(handlers,events);
   for(const b of batches.values())if(b.reachable&&b.autoRay){
     if(b.mat.decl.medium)reflectedMedium??=b.mat;
     options.rayGeometry=b.ray=true;
