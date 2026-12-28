@@ -1,9 +1,9 @@
-import {rankedTransmission} from './ray-mask.mjs';
+import {rankedTransmission,deepBlocker} from './ray-mask.mjs';
 
 // Shared by nested solids and sampled glass. Depth zero keeps only the
 // ambient entry for sheets. A continuation owns the transmitted state.
 // The reflected side keeps the incident state, including on internal bounces.
-export function volumeWGSL(depth,layers,gradients,rough,overlap,scatter,masked,porous){
+export function volumeWGSL(depth,layers,gradients,rough,overlap,scatter,masked,porous,deep){
   return `
 struct RayInterior { loss:vec3f, index:f32, owner:u32${scatter?', haze:vec4f':''} }
 struct RayStack { values:array<RayInterior,${depth+1}>, level:u32 }
@@ -153,7 +153,7 @@ ${porous?rankedTransmission:'fn rayTransmission'}(p:vec3f,d:vec3f,limit:f32)->ve
     let mode=rayLayerMode(id);
     if(mode==0u){return vec3f(0.);}
     ${gradients?'let saved=rayTravel; rayTravel=0.;':''}
-    if(mode>=3u){
+    ${deep?deepBlocker(porous):''}if(mode>=3u){
       let surfaceHit=rayInterfaceAt(h,p+d*h.w,d,tag);${porous?`
       if(!rayAdmits(&stack,surfaceHit,d,h)){
         ${gradients?'rayTravel=saved;':''}

@@ -1,0 +1,1604 @@
+{
+  "file": "tests/deform-refit.browser.test.mjs",
+  "digest": "85a754d827ab8cdeb8ea23fb38c885f78d8914f32e2ae8e719e7f99e3d090da3",
+  "rows": [
+    {
+      "name": "breakwater",
+      "width": 320,
+      "height": 180,
+      "source": "4296285c2d4526b82f557795b1b296629946a4a4f73bac65cf15d26bd20559e4",
+      "wasm": "87625933a0c10412c3c8cf9f3c2befcbe89fd4b64735f7ce0a68b9b59c1fbd50",
+      "pages": {
+        "previous": "d4b226c04eaf90df6826ddb7c9a8d1f0edc6038d538f49ff5637d524cf461261",
+        "current": "620c80096b34e2f34e5a1fad078a9b242588dfea0a10ad63c1d9eb696d763813"
+      },
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "description": "",
+        "fallback": false
+      },
+      "previous": {
+        "rayBuilds": 24,
+        "rayReuses": 0,
+        "rayPartitions": 24,
+        "rayRefits": 29,
+        "rayVertexPasses": 29,
+        "rayCacheBytes": 0
+      },
+      "current": {
+        "rayBuilds": 24,
+        "rayReuses": 19,
+        "rayPartitions": 5,
+        "rayRefits": 29,
+        "rayVertexPasses": 29,
+        "rayCacheBytes": 3928708
+      },
+      "frames": [
+        {
+          "frame": 0,
+          "active": false,
+          "light": true,
+          "strikes": 0,
+          "rayTriangles": 12906,
+          "rayBuilds": 1,
+          "rayRefits": 1,
+          "rayVertexPasses": 1,
+          "rgba": "b745c534598015874cffced825d21d66792f2018b9a15803e4ca1cfebd92cf95",
+          "hdr": "620f8775defd21e372e1d32002f2dbf2628c06b048a2fc46e0a1faf3542c0357",
+          "ticks": 1,
+          "keys": [
+            "KeyR",
+            "Space",
+            "KeyH"
+          ],
+          "drop": null,
+          "birds": [
+            -0.7279999256134033,
+            0.7279999256134033,
+            2.18399977684021,
+            3.6399996280670166,
+            5.095999717712402,
+            6.551999092102051
+          ],
+          "previous": {
+            "rayReuses": 0,
+            "rayPartitions": 1,
+            "rayCacheBytes": 0
+          },
+          "current": {
+            "rayReuses": 0,
+            "rayPartitions": 1,
+            "rayCacheBytes": 3928708
+          }
+        },
+        {
+          "frame": 0,
+          "active": false,
+          "light": true,
+          "strikes": 0,
+          "rayTriangles": 12906,
+          "rayBuilds": 1,
+          "rayRefits": 1,
+          "rayVertexPasses": 1,
+          "rgba": "b745c534598015874cffced825d21d66792f2018b9a15803e4ca1cfebd92cf95",
+          "hdr": "620f8775defd21e372e1d32002f2dbf2628c06b048a2fc46e0a1faf3542c0357",
+          "ticks": 9,
+          "keys": [],
+          "drop": null,
+          "birds": [
+            -0.7279999256134033,
+            0.7279999256134033,
+            2.18399977684021,
+            3.6399996280670166,
+            5.095999717712402,
+            6.551999092102051
+          ],
+          "previous": {
+            "rayReuses": 0,
+            "rayPartitions": 1,
+            "rayCacheBytes": 0
+          },
+          "current": {
+            "rayReuses": 0,
+            "rayPartitions": 1,
+            "rayCacheBytes": 3928708
+          }
+        },
+        {
+          "frame": 0,
+          "active": false,
+          "light": false,
+          "strikes": 0,
+          "rayTriangles": 12904,
+          "rayBuilds": 2,
+          "rayRefits": 2,
+          "rayVertexPasses": 2,
+          "rgba": "2119ec8d1764b627a0c6f4acfe3eafe905d9813cc2dd1aea27bd8e41f7134633",
+          "hdr": "494c5a79c1b6068bb20fbc5414ccde92638b6acda57f51a8c620e3d835bc0256",
+          "ticks": 1,
+          "keys": [
+            "KeyB"
+          ],
+          "drop": null,
+          "birds": [
+            -0.7279999256134033,
+            0.7279999256134033,
+            2.18399977684021,
+            3.6399996280670166,
+            5.095999717712402,
+            6.551999092102051
+          ],
+          "previous": {
+            "rayReuses": 0,
+            "rayPartitions": 2,
+            "rayCacheBytes": 0
+          },
+          "current": {
+            "rayReuses": 0,
+            "rayPartitions": 2,
+            "rayCacheBytes": 3928168
+          }
+        },
+        {
+          "frame": 0,
+          "active": false,
+          "light": true,
+          "strikes": 0,
+          "rayTriangles": 12906,
+          "rayBuilds": 3,
+          "rayRefits": 3,
+          "rayVertexPasses": 3,
+          "rgba": "b745c534598015874cffced825d21d66792f2018b9a15803e4ca1cfebd92cf95",
+          "hdr": "620f8775defd21e372e1d32002f2dbf2628c06b048a2fc46e0a1faf3542c0357",
+          "ticks": 1,
+          "keys": [
+            "KeyB"
+          ],
+          "drop": null,
+          "birds": [
+            -0.7279999256134033,
+            0.7279999256134033,
+            2.18399977684021,
+            3.6399996280670166,
+            5.095999717712402,
+            6.551999092102051
+          ],
+          "previous": {
+            "rayReuses": 0,
+            "rayPartitions": 3,
+            "rayCacheBytes": 0
+          },
+          "current": {
+            "rayReuses": 0,
+            "rayPartitions": 3,
+            "rayCacheBytes": 3928708
+          }
+        },
+        {
+          "frame": 0,
+          "active": false,
+          "light": true,
+          "strikes": 1,
+          "rayTriangles": 12906,
+          "rayBuilds": 3,
+          "rayRefits": 4,
+          "rayVertexPasses": 4,
+          "rgba": "c47f3dec055c0d04cedcc75e4f7f6a9db06abdd9c54feff18af9c1a886909dea",
+          "hdr": "7a5c73b0b0924e9aebd59d0d59d2a824571b0ac6db2a6c7520cb835cdd797672",
+          "ticks": 1,
+          "keys": [],
+          "drop": [
+            "mousePressed",
+            160,
+            130
+          ],
+          "birds": [
+            -0.7279999256134033,
+            0.7279999256134033,
+            2.18399977684021,
+            3.6399996280670166,
+            5.095999717712402,
+            6.551999092102051
+          ],
+          "previous": {
+            "rayReuses": 0,
+            "rayPartitions": 3,
+            "rayCacheBytes": 0
+          },
+          "current": {
+            "rayReuses": 0,
+            "rayPartitions": 3,
+            "rayCacheBytes": 3928708
+          }
+        },
+        {
+          "frame": 0,
+          "active": false,
+          "light": true,
+          "strikes": 2,
+          "rayTriangles": 12906,
+          "rayBuilds": 3,
+          "rayRefits": 5,
+          "rayVertexPasses": 5,
+          "rgba": "643ad4edbf97ae8314ac4ee218d041b9fa5a833520562f44a25b6ca5dbb06b8d",
+          "hdr": "1a9bc969dd69a4412bf9bda3fc1ce4fe73bcd78460a48b755a36c3dcf3de8c5a",
+          "ticks": 1,
+          "keys": [],
+          "drop": [
+            "mouseMoved",
+            190,
+            135
+          ],
+          "birds": [
+            -0.7279999256134033,
+            0.7279999256134033,
+            2.18399977684021,
+            3.6399996280670166,
+            5.095999717712402,
+            6.551999092102051
+          ],
+          "previous": {
+            "rayReuses": 0,
+            "rayPartitions": 3,
+            "rayCacheBytes": 0
+          },
+          "current": {
+            "rayReuses": 0,
+            "rayPartitions": 3,
+            "rayCacheBytes": 3928708
+          }
+        },
+        {
+          "frame": 0,
+          "active": false,
+          "light": true,
+          "strikes": 2,
+          "rayTriangles": 12906,
+          "rayBuilds": 3,
+          "rayRefits": 5,
+          "rayVertexPasses": 5,
+          "rgba": "643ad4edbf97ae8314ac4ee218d041b9fa5a833520562f44a25b6ca5dbb06b8d",
+          "hdr": "1a9bc969dd69a4412bf9bda3fc1ce4fe73bcd78460a48b755a36c3dcf3de8c5a",
+          "ticks": 1,
+          "keys": [],
+          "drop": [
+            "mouseReleased",
+            190,
+            135
+          ],
+          "birds": [
+            -0.7279999256134033,
+            0.7279999256134033,
+            2.18399977684021,
+            3.6399996280670166,
+            5.095999717712402,
+            6.551999092102051
+          ],
+          "previous": {
+            "rayReuses": 0,
+            "rayPartitions": 3,
+            "rayCacheBytes": 0
+          },
+          "current": {
+            "rayReuses": 0,
+            "rayPartitions": 3,
+            "rayCacheBytes": 3928708
+          }
+        },
+        {
+          "frame": 0,
+          "active": false,
+          "light": true,
+          "strikes": 0,
+          "rayTriangles": 12906,
+          "rayBuilds": 3,
+          "rayRefits": 6,
+          "rayVertexPasses": 6,
+          "rgba": "b745c534598015874cffced825d21d66792f2018b9a15803e4ca1cfebd92cf95",
+          "hdr": "620f8775defd21e372e1d32002f2dbf2628c06b048a2fc46e0a1faf3542c0357",
+          "ticks": 1,
+          "keys": [
+            "KeyC"
+          ],
+          "drop": null,
+          "birds": [
+            -0.7279999256134033,
+            0.7279999256134033,
+            2.18399977684021,
+            3.6399996280670166,
+            5.095999717712402,
+            6.551999092102051
+          ],
+          "previous": {
+            "rayReuses": 0,
+            "rayPartitions": 3,
+            "rayCacheBytes": 0
+          },
+          "current": {
+            "rayReuses": 0,
+            "rayPartitions": 3,
+            "rayCacheBytes": 3928708
+          }
+        },
+        {
+          "frame": 1,
+          "active": true,
+          "light": true,
+          "strikes": 0,
+          "rayTriangles": 12906,
+          "rayBuilds": 4,
+          "rayRefits": 7,
+          "rayVertexPasses": 7,
+          "rgba": "90748a4dcf3c8ef312259a863d869923485cf0be5598790f8b569721da296d00",
+          "hdr": "64a5cb8f7c2ac3b17885bf0ee6cdd7dfbcf7bedb412e173950caac6c3b78b0df",
+          "ticks": 1,
+          "keys": [
+            "Space"
+          ],
+          "drop": null,
+          "birds": [
+            -0.6967993974685669,
+            0.7592020034790039,
+            2.2152018547058105,
+            3.671201705932617,
+            5.127201557159424,
+            6.5832014083862305
+          ],
+          "previous": {
+            "rayReuses": 0,
+            "rayPartitions": 4,
+            "rayCacheBytes": 0
+          },
+          "current": {
+            "rayReuses": 1,
+            "rayPartitions": 3,
+            "rayCacheBytes": 3928708
+          }
+        },
+        {
+          "frame": 2,
+          "active": true,
+          "light": true,
+          "strikes": 0,
+          "rayTriangles": 12906,
+          "rayBuilds": 5,
+          "rayRefits": 8,
+          "rayVertexPasses": 8,
+          "rgba": "fe9e626b4425b9f3f4b3801f18d03c1cb6b4af1c7b37b92440c8614727c8ae52",
+          "hdr": "dae97cd09f45a1a04c8508d5f67fa1a1dd4b7b1d213809429c168a9750530d7b",
+          "ticks": 1,
+          "keys": [],
+          "drop": null,
+          "birds": [
+            -0.6656004190444946,
+            0.7904009819030762,
+            2.246400833129883,
+            3.7024006843566895,
+            5.158400535583496,
+            6.614400386810303
+          ],
+          "previous": {
+            "rayReuses": 0,
+            "rayPartitions": 5,
+            "rayCacheBytes": 0
+          },
+          "current": {
+            "rayReuses": 2,
+            "rayPartitions": 3,
+            "rayCacheBytes": 3928708
+          }
+        },
+        {
+          "frame": 3,
+          "active": true,
+          "light": true,
+          "strikes": 0,
+          "rayTriangles": 12906,
+          "rayBuilds": 6,
+          "rayRefits": 9,
+          "rayVertexPasses": 9,
+          "rgba": "7af7be1c5d40aa16e442e52236d1f92216e8ce47652b1b33b09e78dc212bb57a",
+          "hdr": "9a3c9b85c734a2ffa31a13af94bccaff0b6c643981a711f5afadd1d4fafa6792",
+          "ticks": 1,
+          "keys": [],
+          "drop": null,
+          "birds": [
+            -0.6343998908996582,
+            0.8215999603271484,
+            2.277599811553955,
+            3.7335996627807617,
+            5.189599514007568,
+            6.645599365234375
+          ],
+          "previous": {
+            "rayReuses": 0,
+            "rayPartitions": 6,
+            "rayCacheBytes": 0
+          },
+          "current": {
+            "rayReuses": 3,
+            "rayPartitions": 3,
+            "rayCacheBytes": 3928708
+          }
+        },
+        {
+          "frame": 4,
+          "active": true,
+          "light": true,
+          "strikes": 0,
+          "rayTriangles": 12906,
+          "rayBuilds": 7,
+          "rayRefits": 10,
+          "rayVertexPasses": 10,
+          "rgba": "17f86bc0b02efc33935da9940488fd17e4d792ed202410945eca92aa79646cce",
+          "hdr": "d3b49b2a8457992d71a52d1ec6a53b21d59fb5d5684e74180413da5a06187696",
+          "ticks": 1,
+          "keys": [],
+          "drop": null,
+          "birds": [
+            -0.6031993627548218,
+            0.852802038192749,
+            2.3088018894195557,
+            3.7648017406463623,
+            5.22080135345459,
+            6.676801681518555
+          ],
+          "previous": {
+            "rayReuses": 0,
+            "rayPartitions": 7,
+            "rayCacheBytes": 0
+          },
+          "current": {
+            "rayReuses": 4,
+            "rayPartitions": 3,
+            "rayCacheBytes": 3928708
+          }
+        },
+        {
+          "frame": 5,
+          "active": true,
+          "light": true,
+          "strikes": 0,
+          "rayTriangles": 12906,
+          "rayBuilds": 8,
+          "rayRefits": 11,
+          "rayVertexPasses": 11,
+          "rgba": "f73f4b06a534f9d9689ac2eb03de04c322bb56b73f1b5f062533e801cf0b25f2",
+          "hdr": "589bac112b9b2e6f29c51378c47f66c1d3456f0954e5228ceb7fc0db86e0ac41",
+          "ticks": 1,
+          "keys": [],
+          "drop": null,
+          "birds": [
+            -0.5720003843307495,
+            0.8840010166168213,
+            2.340000867843628,
+            3.7960007190704346,
+            5.25200080871582,
+            6.708000183105469
+          ],
+          "previous": {
+            "rayReuses": 0,
+            "rayPartitions": 8,
+            "rayCacheBytes": 0
+          },
+          "current": {
+            "rayReuses": 5,
+            "rayPartitions": 3,
+            "rayCacheBytes": 3928708
+          }
+        },
+        {
+          "frame": 6,
+          "active": true,
+          "light": true,
+          "strikes": 0,
+          "rayTriangles": 12906,
+          "rayBuilds": 9,
+          "rayRefits": 12,
+          "rayVertexPasses": 12,
+          "rgba": "6807bde7204ee81dad1d9e93da41b70600d5056af114227eba6a5edfefc51e68",
+          "hdr": "79918204ec7dd33ac19ded72c9b81b4019b62439a9dcc8e6a9d555d2a6c7f1c5",
+          "ticks": 1,
+          "keys": [],
+          "drop": null,
+          "birds": [
+            -0.5407998561859131,
+            0.9151999950408936,
+            2.3711998462677,
+            3.827199697494507,
+            5.283199310302734,
+            6.739199638366699
+          ],
+          "previous": {
+            "rayReuses": 0,
+            "rayPartitions": 9,
+            "rayCacheBytes": 0
+          },
+          "current": {
+            "rayReuses": 6,
+            "rayPartitions": 3,
+            "rayCacheBytes": 3928708
+          }
+        },
+        {
+          "frame": 7,
+          "active": true,
+          "light": true,
+          "strikes": 0,
+          "rayTriangles": 12906,
+          "rayBuilds": 10,
+          "rayRefits": 13,
+          "rayVertexPasses": 13,
+          "rgba": "f726806004506d7e313d7a9531206f3e040e692c80c0bc66775d201ce89ead47",
+          "hdr": "8d59838e20ab5f2fd1de20b3f2ed349ed80becb7290151b7197caffe1bba3230",
+          "ticks": 1,
+          "keys": [],
+          "drop": null,
+          "birds": [
+            -0.5095993280410767,
+            0.9464020729064941,
+            2.402401924133301,
+            3.8584017753601074,
+            5.314401626586914,
+            6.770401477813721
+          ],
+          "previous": {
+            "rayReuses": 0,
+            "rayPartitions": 10,
+            "rayCacheBytes": 0
+          },
+          "current": {
+            "rayReuses": 7,
+            "rayPartitions": 3,
+            "rayCacheBytes": 3928708
+          }
+        },
+        {
+          "frame": 8,
+          "active": true,
+          "light": true,
+          "strikes": 0,
+          "rayTriangles": 12906,
+          "rayBuilds": 11,
+          "rayRefits": 14,
+          "rayVertexPasses": 14,
+          "rgba": "30e3ca71f83e30c6082ca2aadaaab67a07f0aa1703271d28d93ec0a97a8ef183",
+          "hdr": "3994a817e62977905c596ab20bc12e11728af4d7248ea3f2312d0567b054840b",
+          "ticks": 1,
+          "keys": [],
+          "drop": null,
+          "birds": [
+            -0.4784003496170044,
+            0.9776010513305664,
+            2.433600902557373,
+            3.8896007537841797,
+            5.345600605010986,
+            6.801600456237793
+          ],
+          "previous": {
+            "rayReuses": 0,
+            "rayPartitions": 11,
+            "rayCacheBytes": 0
+          },
+          "current": {
+            "rayReuses": 8,
+            "rayPartitions": 3,
+            "rayCacheBytes": 3928708
+          }
+        },
+        {
+          "frame": 9,
+          "active": true,
+          "light": false,
+          "strikes": 0,
+          "rayTriangles": 12904,
+          "rayBuilds": 12,
+          "rayRefits": 15,
+          "rayVertexPasses": 15,
+          "rgba": "c9f88f15091f33575465fa8e7cb1e7404ea1609c8f9f5f0c6fdbf892ac0fd919",
+          "hdr": "da87ef418a110f4701b3ee6bcd638e9c2733af61066f5d890300778f98f28dc7",
+          "ticks": 1,
+          "keys": [
+            "KeyB"
+          ],
+          "drop": null,
+          "birds": [
+            -0.44719982147216797,
+            1.0088000297546387,
+            2.4647998809814453,
+            3.920799732208252,
+            5.376799583435059,
+            6.832799434661865
+          ],
+          "previous": {
+            "rayReuses": 0,
+            "rayPartitions": 12,
+            "rayCacheBytes": 0
+          },
+          "current": {
+            "rayReuses": 8,
+            "rayPartitions": 4,
+            "rayCacheBytes": 3928168
+          }
+        },
+        {
+          "frame": 10,
+          "active": true,
+          "light": false,
+          "strikes": 0,
+          "rayTriangles": 12904,
+          "rayBuilds": 13,
+          "rayRefits": 16,
+          "rayVertexPasses": 16,
+          "rgba": "6f7ebb0aea06dae3241e2be83728eff7a7bd544eee629d8769bfd1205f77e1af",
+          "hdr": "010ab7fffe043110b7582e09330c11e22af2bee5e6419668b3565995f1376b19",
+          "ticks": 1,
+          "keys": [],
+          "drop": null,
+          "birds": [
+            -0.41599929332733154,
+            1.0400021076202393,
+            2.496001958847046,
+            3.9520018100738525,
+            5.408001899719238,
+            6.864001274108887
+          ],
+          "previous": {
+            "rayReuses": 0,
+            "rayPartitions": 13,
+            "rayCacheBytes": 0
+          },
+          "current": {
+            "rayReuses": 9,
+            "rayPartitions": 4,
+            "rayCacheBytes": 3928168
+          }
+        },
+        {
+          "frame": 11,
+          "active": true,
+          "light": false,
+          "strikes": 0,
+          "rayTriangles": 12904,
+          "rayBuilds": 14,
+          "rayRefits": 17,
+          "rayVertexPasses": 17,
+          "rgba": "0c88f84053c260255f50b3bcf5fbf285e8d2999aed3e90f579268ac006c12dfe",
+          "hdr": "0aad37e86d062610b518dc2f44afb824237ad733d14a2e0b510712d5f6c58954",
+          "ticks": 1,
+          "keys": [],
+          "drop": null,
+          "birds": [
+            -0.3848003149032593,
+            1.0712010860443115,
+            2.527200937271118,
+            3.983200788497925,
+            5.439200401306152,
+            6.895200729370117
+          ],
+          "previous": {
+            "rayReuses": 0,
+            "rayPartitions": 14,
+            "rayCacheBytes": 0
+          },
+          "current": {
+            "rayReuses": 10,
+            "rayPartitions": 4,
+            "rayCacheBytes": 3928168
+          }
+        },
+        {
+          "frame": 12,
+          "active": true,
+          "light": false,
+          "strikes": 0,
+          "rayTriangles": 12904,
+          "rayBuilds": 15,
+          "rayRefits": 18,
+          "rayVertexPasses": 18,
+          "rgba": "352b49d2993f8f53066993ef1a3626c08c67376a2cf2eba6ee7ccb8d007d11a9",
+          "hdr": "e94c8924d0fcd634161288451bc8a8bbd097e59c88b05d4308f10ba060a88af0",
+          "ticks": 1,
+          "keys": [],
+          "drop": null,
+          "birds": [
+            -0.35359978675842285,
+            1.1024000644683838,
+            2.5583999156951904,
+            4.014399528503418,
+            5.470399856567383,
+            6.926399230957031
+          ],
+          "previous": {
+            "rayReuses": 0,
+            "rayPartitions": 15,
+            "rayCacheBytes": 0
+          },
+          "current": {
+            "rayReuses": 11,
+            "rayPartitions": 4,
+            "rayCacheBytes": 3928168
+          }
+        },
+        {
+          "frame": 13,
+          "active": true,
+          "light": false,
+          "strikes": 0,
+          "rayTriangles": 12904,
+          "rayBuilds": 16,
+          "rayRefits": 19,
+          "rayVertexPasses": 19,
+          "rgba": "09b351ebafd2ef64f0934b86467b8a14c19e2ab74431a964d9f15a995e85758c",
+          "hdr": "3fddb4892834f007ff946e887c6a02973cee4755aa33b18a330e19131088c553",
+          "ticks": 1,
+          "keys": [],
+          "drop": null,
+          "birds": [
+            -0.3223992586135864,
+            1.1336021423339844,
+            2.589601993560791,
+            4.045601844787598,
+            5.501601696014404,
+            6.957601547241211
+          ],
+          "previous": {
+            "rayReuses": 0,
+            "rayPartitions": 16,
+            "rayCacheBytes": 0
+          },
+          "current": {
+            "rayReuses": 12,
+            "rayPartitions": 4,
+            "rayCacheBytes": 3928168
+          }
+        },
+        {
+          "frame": 14,
+          "active": true,
+          "light": false,
+          "strikes": 0,
+          "rayTriangles": 12904,
+          "rayBuilds": 17,
+          "rayRefits": 20,
+          "rayVertexPasses": 20,
+          "rgba": "9d87e4b96a1caf569f541e65f06ad69c6749c15a5d7e05e61cafc0bc08b2fdb2",
+          "hdr": "42558d00e4a457513e43524d82b8e09c67ee376e4aaef092140045fd3bc6947f",
+          "ticks": 1,
+          "keys": [],
+          "drop": null,
+          "birds": [
+            -0.29120028018951416,
+            1.1648011207580566,
+            2.6208009719848633,
+            4.07680082321167,
+            5.532800674438477,
+            6.988800525665283
+          ],
+          "previous": {
+            "rayReuses": 0,
+            "rayPartitions": 17,
+            "rayCacheBytes": 0
+          },
+          "current": {
+            "rayReuses": 13,
+            "rayPartitions": 4,
+            "rayCacheBytes": 3928168
+          }
+        },
+        {
+          "frame": 15,
+          "active": true,
+          "light": true,
+          "strikes": 0,
+          "rayTriangles": 12906,
+          "rayBuilds": 18,
+          "rayRefits": 21,
+          "rayVertexPasses": 21,
+          "rgba": "a001b50f00d63b406eac5c548769eab37fa674c9c73e446a1558d2248121bda8",
+          "hdr": "a81c67a1a28ea30b2dc79b593f5fc74c9a719a76d7c0d4fc33bc13b041b66b41",
+          "ticks": 1,
+          "keys": [
+            "KeyB"
+          ],
+          "drop": null,
+          "birds": [
+            -0.25999975204467773,
+            1.196000099182129,
+            2.6519999504089355,
+            4.107999801635742,
+            5.563999652862549,
+            7.0199995040893555
+          ],
+          "previous": {
+            "rayReuses": 0,
+            "rayPartitions": 18,
+            "rayCacheBytes": 0
+          },
+          "current": {
+            "rayReuses": 13,
+            "rayPartitions": 5,
+            "rayCacheBytes": 3928708
+          }
+        },
+        {
+          "frame": 16,
+          "active": true,
+          "light": true,
+          "strikes": 0,
+          "rayTriangles": 12906,
+          "rayBuilds": 19,
+          "rayRefits": 22,
+          "rayVertexPasses": 22,
+          "rgba": "bc36f9409591876bc38d898b9f1082f1ca91be22b26532779ebd298f7e2b248b",
+          "hdr": "790160afbb8afe6eda04b66330364df050e9ac6164ad4427cf13386d65853073",
+          "ticks": 1,
+          "keys": [],
+          "drop": null,
+          "birds": [
+            -0.2287992238998413,
+            1.2272021770477295,
+            2.683202028274536,
+            4.139202117919922,
+            5.59520149230957,
+            7.051201820373535
+          ],
+          "previous": {
+            "rayReuses": 0,
+            "rayPartitions": 19,
+            "rayCacheBytes": 0
+          },
+          "current": {
+            "rayReuses": 14,
+            "rayPartitions": 5,
+            "rayCacheBytes": 3928708
+          }
+        },
+        {
+          "frame": 17,
+          "active": true,
+          "light": true,
+          "strikes": 0,
+          "rayTriangles": 12906,
+          "rayBuilds": 20,
+          "rayRefits": 23,
+          "rayVertexPasses": 23,
+          "rgba": "eb9114c93007706aad17bff09341e304aa5d8c3f172601e7dca424d5f8867ced",
+          "hdr": "ea7dfe7fa278a54ad57320aea4d91f4439911789844340f0423eb88724a0e4ca",
+          "ticks": 1,
+          "keys": [],
+          "drop": null,
+          "birds": [
+            -0.19760024547576904,
+            1.2584011554718018,
+            2.7144010066986084,
+            4.170400619506836,
+            5.626400947570801,
+            7.082400321960449
+          ],
+          "previous": {
+            "rayReuses": 0,
+            "rayPartitions": 20,
+            "rayCacheBytes": 0
+          },
+          "current": {
+            "rayReuses": 15,
+            "rayPartitions": 5,
+            "rayCacheBytes": 3928708
+          }
+        },
+        {
+          "frame": 18,
+          "active": true,
+          "light": true,
+          "strikes": 0,
+          "rayTriangles": 12906,
+          "rayBuilds": 21,
+          "rayRefits": 24,
+          "rayVertexPasses": 24,
+          "rgba": "eab4ef60ab6a98d524ed677686b53bbe7d349bb5cb0a6d280e04446a4b4c4207",
+          "hdr": "3f34d22f6e239d376ff26d2417b2b3a73b0d35a6777554a9d24d77adab57f6d3",
+          "ticks": 1,
+          "keys": [],
+          "drop": null,
+          "birds": [
+            -0.16639971733093262,
+            1.289600133895874,
+            2.7455999851226807,
+            4.201600074768066,
+            5.657599449157715,
+            7.11359977722168
+          ],
+          "previous": {
+            "rayReuses": 0,
+            "rayPartitions": 21,
+            "rayCacheBytes": 0
+          },
+          "current": {
+            "rayReuses": 16,
+            "rayPartitions": 5,
+            "rayCacheBytes": 3928708
+          }
+        },
+        {
+          "frame": 18,
+          "active": false,
+          "light": true,
+          "strikes": 0,
+          "rayTriangles": 12906,
+          "rayBuilds": 21,
+          "rayRefits": 24,
+          "rayVertexPasses": 24,
+          "rgba": "eab4ef60ab6a98d524ed677686b53bbe7d349bb5cb0a6d280e04446a4b4c4207",
+          "hdr": "3f34d22f6e239d376ff26d2417b2b3a73b0d35a6777554a9d24d77adab57f6d3",
+          "ticks": 1,
+          "keys": [
+            "Space"
+          ],
+          "drop": null,
+          "birds": [
+            -0.16639971733093262,
+            1.289600133895874,
+            2.7455999851226807,
+            4.201600074768066,
+            5.657599449157715,
+            7.11359977722168
+          ],
+          "previous": {
+            "rayReuses": 0,
+            "rayPartitions": 21,
+            "rayCacheBytes": 0
+          },
+          "current": {
+            "rayReuses": 16,
+            "rayPartitions": 5,
+            "rayCacheBytes": 3928708
+          }
+        },
+        {
+          "frame": 18,
+          "active": false,
+          "light": true,
+          "strikes": 0,
+          "rayTriangles": 12906,
+          "rayBuilds": 21,
+          "rayRefits": 25,
+          "rayVertexPasses": 25,
+          "rgba": "c4623f774ab08987f03eca6d3684d8106f075c19298035a8d2806fb224a17295",
+          "hdr": "45ea00a830ea4f2ec1a488e6f3ca355830efa492803ef520bb5e8267f16521d9",
+          "ticks": 1,
+          "keys": [
+            "KeyW"
+          ],
+          "drop": null,
+          "birds": [
+            -0.16639971733093262,
+            1.289600133895874,
+            2.7455999851226807,
+            4.201600074768066,
+            5.657599449157715,
+            7.11359977722168
+          ],
+          "previous": {
+            "rayReuses": 0,
+            "rayPartitions": 21,
+            "rayCacheBytes": 0
+          },
+          "current": {
+            "rayReuses": 16,
+            "rayPartitions": 5,
+            "rayCacheBytes": 3928708
+          }
+        },
+        {
+          "frame": 18,
+          "active": false,
+          "light": true,
+          "strikes": 0,
+          "rayTriangles": 12906,
+          "rayBuilds": 21,
+          "rayRefits": 26,
+          "rayVertexPasses": 26,
+          "rgba": "eab4ef60ab6a98d524ed677686b53bbe7d349bb5cb0a6d280e04446a4b4c4207",
+          "hdr": "3f34d22f6e239d376ff26d2417b2b3a73b0d35a6777554a9d24d77adab57f6d3",
+          "ticks": 1,
+          "keys": [
+            "KeyW"
+          ],
+          "drop": null,
+          "birds": [
+            -0.16639971733093262,
+            1.289600133895874,
+            2.7455999851226807,
+            4.201600074768066,
+            5.657599449157715,
+            7.11359977722168
+          ],
+          "previous": {
+            "rayReuses": 0,
+            "rayPartitions": 21,
+            "rayCacheBytes": 0
+          },
+          "current": {
+            "rayReuses": 16,
+            "rayPartitions": 5,
+            "rayCacheBytes": 3928708
+          }
+        },
+        {
+          "frame": 19,
+          "active": true,
+          "light": true,
+          "strikes": 0,
+          "rayTriangles": 12906,
+          "rayBuilds": 22,
+          "rayRefits": 27,
+          "rayVertexPasses": 27,
+          "rgba": "7aee087aebca995cdc26d67be55c1db1c2bfa41c58bf7849aab3a857f77eedd7",
+          "hdr": "2e87e771a59da0a9fae55fb87ad086a83d754f9d012beb8aee1ae3380aad63f2",
+          "ticks": 1,
+          "keys": [
+            "Space"
+          ],
+          "drop": null,
+          "birds": [
+            -0.13520073890686035,
+            1.3207991123199463,
+            2.776798963546753,
+            4.2327985763549805,
+            5.688798904418945,
+            7.144798278808594
+          ],
+          "previous": {
+            "rayReuses": 0,
+            "rayPartitions": 22,
+            "rayCacheBytes": 0
+          },
+          "current": {
+            "rayReuses": 17,
+            "rayPartitions": 5,
+            "rayCacheBytes": 3928708
+          }
+        },
+        {
+          "frame": 56,
+          "active": true,
+          "light": true,
+          "strikes": 0,
+          "rayTriangles": 12906,
+          "rayBuilds": 23,
+          "rayRefits": 28,
+          "rayVertexPasses": 28,
+          "rgba": "58c10fd939a5db2faf4acc7e2fd08248541ce2339cd6bb1cefa8ac08307eee2e",
+          "hdr": "aed75e4323d60a9f90d4ea587e9973c1161682f2d0fb759c000414330b7ba360",
+          "ticks": 37,
+          "keys": [],
+          "drop": null,
+          "birds": [
+            1.0191986560821533,
+            2.47519850730896,
+            3.9311983585357666,
+            5.387198448181152,
+            6.843197822570801,
+            8.299198150634766
+          ],
+          "previous": {
+            "rayReuses": 0,
+            "rayPartitions": 23,
+            "rayCacheBytes": 0
+          },
+          "current": {
+            "rayReuses": 18,
+            "rayPartitions": 5,
+            "rayCacheBytes": 3928708
+          }
+        },
+        {
+          "frame": 0,
+          "active": false,
+          "light": true,
+          "strikes": 0,
+          "rayTriangles": 12906,
+          "rayBuilds": 24,
+          "rayRefits": 29,
+          "rayVertexPasses": 29,
+          "rgba": "b745c534598015874cffced825d21d66792f2018b9a15803e4ca1cfebd92cf95",
+          "hdr": "620f8775defd21e372e1d32002f2dbf2628c06b048a2fc46e0a1faf3542c0357",
+          "ticks": 1,
+          "keys": [
+            "KeyR",
+            "Space",
+            "KeyH"
+          ],
+          "drop": null,
+          "birds": [
+            -0.7279999256134033,
+            0.7279999256134033,
+            2.18399977684021,
+            3.6399996280670166,
+            5.095999717712402,
+            6.551999092102051
+          ],
+          "previous": {
+            "rayReuses": 0,
+            "rayPartitions": 24,
+            "rayCacheBytes": 0
+          },
+          "current": {
+            "rayReuses": 19,
+            "rayPartitions": 5,
+            "rayCacheBytes": 3928708
+          }
+        }
+      ]
+    },
+    {
+      "kind": "cards",
+      "i": 0,
+      "swap": false,
+      "translation": 0,
+      "shift": 0,
+      "shade": 0,
+      "hdr": "e56f7d0066a10e0db006146b5bacb24c9e650533fcc92725dd0a150e8e65ec78",
+      "rgba": "d033d4cdb2043174afb5371cf7c2f26ca6c7879305afe176513890cc40ddfbdc",
+      "n": 172800,
+      "max": 0.008167512620634865,
+      "mean": 0.0003265211255264247,
+      "codes": 1,
+      "displayMean": 0.000025012504647977615,
+      "hdrMax": 0.00048828125,
+      "hdrMean": 0.000025128611811884623,
+      "where": {
+        "x": 92,
+        "y": 54,
+        "k": 0,
+        "code": 216,
+        "q": 216,
+        "radiance": 0.68701171875,
+        "ref": 0.6875
+      }
+    },
+    {
+      "kind": "cards",
+      "i": 1,
+      "swap": false,
+      "translation": 0.25,
+      "shift": 0,
+      "shade": 0,
+      "hdr": "6c18e5aa88635c62ad821d382840757d9cd47ef3fcf36f663772b9db47209ca8",
+      "rgba": "bd1f208c36ac267da40ffd69347559642af873f582347d139a999d00712483c5",
+      "n": 172800,
+      "max": 0.008167512620634865,
+      "mean": 0.00032433070543088526,
+      "codes": 1,
+      "displayMean": 0.000025223760073659972,
+      "hdrMax": 0.00048828125,
+      "hdrMean": 0.00002482361263698979,
+      "where": {
+        "x": 92,
+        "y": 52,
+        "k": 0,
+        "code": 216,
+        "q": 216,
+        "radiance": 0.68701171875,
+        "ref": 0.6875
+      }
+    },
+    {
+      "kind": "cards",
+      "i": 2,
+      "swap": false,
+      "translation": 0.25,
+      "shift": 0.25,
+      "shade": 0,
+      "hdr": "c80ded6abd5b73056c913da076b6ea41ebc72b492907c8784617c14c905409cf",
+      "rgba": "dc1ddda78026bb40938f589b1e94c872ad351977bf373be1dc888870d346fa38",
+      "n": 172800,
+      "max": 0.008167512620634865,
+      "mean": 0.00032679577979491533,
+      "codes": 1,
+      "displayMean": 0.000024878121433930878,
+      "hdrMax": 0.00048828125,
+      "hdrMean": 0.000024838094358090773,
+      "where": {
+        "x": 92,
+        "y": 46,
+        "k": 0,
+        "code": 233,
+        "q": 233,
+        "radiance": 0.81201171875,
+        "ref": 0.8125
+      }
+    },
+    {
+      "kind": "cards",
+      "i": 3,
+      "swap": false,
+      "translation": 0.25,
+      "shift": 0.25,
+      "shade": 0.125,
+      "hdr": "21de5af0c4cdc3efa1f49a595bbd6978fbc2e22ec7a76cda705040b9506b7c7a",
+      "rgba": "db420246c20280cc27de107ba114323bd6e1773274b45252b52d29fd51997ccd",
+      "n": 172800,
+      "max": 0.008167512620634865,
+      "mean": 0.0003476840701458886,
+      "codes": 1,
+      "displayMean": 0.000027577211993913594,
+      "hdrMax": 0.00048828125,
+      "hdrMean": 0.00002777964980513954,
+      "where": {
+        "x": 92,
+        "y": 46,
+        "k": 0,
+        "code": 233,
+        "q": 233,
+        "radiance": 0.81201171875,
+        "ref": 0.8125
+      }
+    },
+    {
+      "kind": "cards",
+      "i": 4,
+      "swap": true,
+      "translation": 0.25,
+      "shift": 0.25,
+      "shade": 0.125,
+      "hdr": "3f189953d8d74a14b657df381b17cd080423254acfdff762cbbd2390fd63f3ec",
+      "rgba": "ee152b7bb40131a9b34c4da6696daf68916588e15ecab1e76587474a7d0058e3",
+      "n": 172800,
+      "max": 0.008167512620634754,
+      "mean": 0.0003710253332610643,
+      "codes": 1,
+      "displayMean": 0.000029615560150884732,
+      "hdrMax": 0.00048828125,
+      "hdrMean": 0.000029992704038266634,
+      "where": {
+        "x": 110,
+        "y": 45,
+        "k": 0,
+        "code": 197,
+        "q": 197,
+        "radiance": 0.56201171875,
+        "ref": 0.5625
+      }
+    },
+    {
+      "kind": "cards",
+      "i": 5,
+      "swap": true,
+      "translation": -0.25,
+      "shift": 0.25,
+      "shade": 0.125,
+      "hdr": "d24167c5d704a859579d5fb18b74d421f05019813855ea2725bd4a4f4e99f20d",
+      "rgba": "851bd70429eb47c1c89877b8517a541fdf4b1fa58b04867482fb09287b58e9a5",
+      "n": 172800,
+      "max": 0.008167512620634754,
+      "mean": 0.00036831367270674214,
+      "codes": 1,
+      "displayMean": 0.00002802877940089969,
+      "hdrMax": 0.00048828125,
+      "hdrMean": 0.000029585096571180576,
+      "where": {
+        "x": 209,
+        "y": 45,
+        "k": 0,
+        "code": 216,
+        "q": 216,
+        "radiance": 0.68701171875,
+        "ref": 0.6875
+      }
+    },
+    {
+      "kind": "cards",
+      "i": 6,
+      "swap": true,
+      "translation": -0.25,
+      "shift": -0.25,
+      "shade": 0.125,
+      "hdr": "173d9f18aeb0bb870074e57662c69477df6ca9e24f8182d869964f1b928a6eb2",
+      "rgba": "c0b0ab6557f55be2e2dcb44c4e4a73a4a9e23c7757339f7aba29a6ee440c1589",
+      "n": 172800,
+      "max": 0.008167512620634754,
+      "mean": 0.00036526626304100754,
+      "codes": 1,
+      "displayMean": 0.00002843338587679254,
+      "hdrMax": 0.00048828125,
+      "hdrMean": 0.000029563550595884022,
+      "where": {
+        "x": 173,
+        "y": 45,
+        "k": 0,
+        "code": 247,
+        "q": 248,
+        "radiance": 0.93701171875,
+        "ref": 0.9375
+      }
+    },
+    {
+      "kind": "cards",
+      "i": 7,
+      "swap": false,
+      "translation": -0.25,
+      "shift": -0.25,
+      "shade": 0.125,
+      "hdr": "16f814a5aefcbd4ff1438a2ea24bc7e28b5e5eab590d076038a86b754688ae11",
+      "rgba": "1e265861464a2fdf86f330cde193b8a31d4df8abc16302a55a5473ad33036f4a",
+      "n": 172800,
+      "max": 0.008167512620634865,
+      "mean": 0.0003448401104852451,
+      "codes": 1,
+      "displayMean": 0.000027161117519890354,
+      "hdrMax": 0.00048828125,
+      "hdrMean": 0.000027710066901312632,
+      "where": {
+        "x": 180,
+        "y": 49,
+        "k": 2,
+        "code": 226,
+        "q": 226,
+        "radiance": 0.76513671875,
+        "ref": 0.765625
+      }
+    },
+    {
+      "kind": "cards",
+      "i": 8,
+      "swap": false,
+      "translation": 0,
+      "shift": 0,
+      "shade": 0,
+      "hdr": "e56f7d0066a10e0db006146b5bacb24c9e650533fcc92725dd0a150e8e65ec78",
+      "rgba": "d033d4cdb2043174afb5371cf7c2f26ca6c7879305afe176513890cc40ddfbdc",
+      "n": 172800,
+      "max": 0.008167512620634865,
+      "mean": 0.0003265211255264247,
+      "codes": 1,
+      "displayMean": 0.000025012504647977615,
+      "hdrMax": 0.00048828125,
+      "hdrMean": 0.000025128611811884623,
+      "where": {
+        "x": 92,
+        "y": 54,
+        "k": 0,
+        "code": 216,
+        "q": 216,
+        "radiance": 0.68701171875,
+        "ref": 0.6875
+      }
+    },
+    {
+      "name": "charts",
+      "width": 320,
+      "height": 180,
+      "source": "a79de8e83ee01cb35c9946c759238ba156e522ba6797b2af9d1784e951d3c17b",
+      "wasm": "16ef31b654cb7ae79b4bac3234bbbb6645ae718809bc0b3edc543d9f3794e0d1",
+      "pages": {
+        "previous": "e1e401a53b08fa3ab8de13e01ae9d6403490546254559dee1e81e95c440e255c",
+        "current": "87445f8513f6cb128667304150580a8f8745a855d0e8e2655c8c6facd6fe2eee"
+      },
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "description": "",
+        "fallback": false
+      },
+      "previous": {
+        "rayBuilds": 7,
+        "rayReuses": 0,
+        "rayPartitions": 7,
+        "rayRefits": 9,
+        "rayVertexPasses": 9,
+        "rayCacheBytes": 0
+      },
+      "current": {
+        "rayBuilds": 7,
+        "rayReuses": 4,
+        "rayPartitions": 3,
+        "rayRefits": 9,
+        "rayVertexPasses": 9,
+        "rayCacheBytes": 46916
+      },
+      "frames": [
+        {
+          "swap": false,
+          "translation": 0,
+          "shift": 0,
+          "shade": 0,
+          "hdr": "e56f7d0066a10e0db006146b5bacb24c9e650533fcc92725dd0a150e8e65ec78",
+          "rgba": "d033d4cdb2043174afb5371cf7c2f26ca6c7879305afe176513890cc40ddfbdc",
+          "rayTriangles": 130,
+          "rayBuilds": 1,
+          "rayRefits": 1,
+          "rayVertexPasses": 1,
+          "previous": {
+            "rayReuses": 0,
+            "rayPartitions": 1,
+            "rayCacheBytes": 0
+          },
+          "current": {
+            "rayReuses": 0,
+            "rayPartitions": 1,
+            "rayCacheBytes": 46916
+          }
+        },
+        {
+          "swap": false,
+          "translation": 0.25,
+          "shift": 0,
+          "shade": 0,
+          "hdr": "6c18e5aa88635c62ad821d382840757d9cd47ef3fcf36f663772b9db47209ca8",
+          "rgba": "bd1f208c36ac267da40ffd69347559642af873f582347d139a999d00712483c5",
+          "rayTriangles": 130,
+          "rayBuilds": 2,
+          "rayRefits": 2,
+          "rayVertexPasses": 2,
+          "previous": {
+            "rayReuses": 0,
+            "rayPartitions": 2,
+            "rayCacheBytes": 0
+          },
+          "current": {
+            "rayReuses": 1,
+            "rayPartitions": 1,
+            "rayCacheBytes": 46916
+          }
+        },
+        {
+          "swap": false,
+          "translation": 0.25,
+          "shift": 0.25,
+          "shade": 0,
+          "hdr": "c80ded6abd5b73056c913da076b6ea41ebc72b492907c8784617c14c905409cf",
+          "rgba": "dc1ddda78026bb40938f589b1e94c872ad351977bf373be1dc888870d346fa38",
+          "rayTriangles": 130,
+          "rayBuilds": 2,
+          "rayRefits": 3,
+          "rayVertexPasses": 3,
+          "previous": {
+            "rayReuses": 0,
+            "rayPartitions": 2,
+            "rayCacheBytes": 0
+          },
+          "current": {
+            "rayReuses": 1,
+            "rayPartitions": 1,
+            "rayCacheBytes": 46916
+          }
+        },
+        {
+          "swap": false,
+          "translation": 0.25,
+          "shift": 0.25,
+          "shade": 0.125,
+          "hdr": "21de5af0c4cdc3efa1f49a595bbd6978fbc2e22ec7a76cda705040b9506b7c7a",
+          "rgba": "db420246c20280cc27de107ba114323bd6e1773274b45252b52d29fd51997ccd",
+          "rayTriangles": 130,
+          "rayBuilds": 3,
+          "rayRefits": 4,
+          "rayVertexPasses": 4,
+          "previous": {
+            "rayReuses": 0,
+            "rayPartitions": 3,
+            "rayCacheBytes": 0
+          },
+          "current": {
+            "rayReuses": 2,
+            "rayPartitions": 1,
+            "rayCacheBytes": 46916
+          }
+        },
+        {
+          "swap": true,
+          "translation": 0.25,
+          "shift": 0.25,
+          "shade": 0.125,
+          "hdr": "3f189953d8d74a14b657df381b17cd080423254acfdff762cbbd2390fd63f3ec",
+          "rgba": "ee152b7bb40131a9b34c4da6696daf68916588e15ecab1e76587474a7d0058e3",
+          "rayTriangles": 130,
+          "rayBuilds": 4,
+          "rayRefits": 5,
+          "rayVertexPasses": 5,
+          "previous": {
+            "rayReuses": 0,
+            "rayPartitions": 4,
+            "rayCacheBytes": 0
+          },
+          "current": {
+            "rayReuses": 2,
+            "rayPartitions": 2,
+            "rayCacheBytes": 46916
+          }
+        },
+        {
+          "swap": true,
+          "translation": -0.25,
+          "shift": 0.25,
+          "shade": 0.125,
+          "hdr": "d24167c5d704a859579d5fb18b74d421f05019813855ea2725bd4a4f4e99f20d",
+          "rgba": "851bd70429eb47c1c89877b8517a541fdf4b1fa58b04867482fb09287b58e9a5",
+          "rayTriangles": 130,
+          "rayBuilds": 5,
+          "rayRefits": 6,
+          "rayVertexPasses": 6,
+          "previous": {
+            "rayReuses": 0,
+            "rayPartitions": 5,
+            "rayCacheBytes": 0
+          },
+          "current": {
+            "rayReuses": 3,
+            "rayPartitions": 2,
+            "rayCacheBytes": 46916
+          }
+        },
+        {
+          "swap": true,
+          "translation": -0.25,
+          "shift": -0.25,
+          "shade": 0.125,
+          "hdr": "173d9f18aeb0bb870074e57662c69477df6ca9e24f8182d869964f1b928a6eb2",
+          "rgba": "c0b0ab6557f55be2e2dcb44c4e4a73a4a9e23c7757339f7aba29a6ee440c1589",
+          "rayTriangles": 130,
+          "rayBuilds": 5,
+          "rayRefits": 7,
+          "rayVertexPasses": 7,
+          "previous": {
+            "rayReuses": 0,
+            "rayPartitions": 5,
+            "rayCacheBytes": 0
+          },
+          "current": {
+            "rayReuses": 3,
+            "rayPartitions": 2,
+            "rayCacheBytes": 46916
+          }
+        },
+        {
+          "swap": false,
+          "translation": -0.25,
+          "shift": -0.25,
+          "shade": 0.125,
+          "hdr": "16f814a5aefcbd4ff1438a2ea24bc7e28b5e5eab590d076038a86b754688ae11",
+          "rgba": "1e265861464a2fdf86f330cde193b8a31d4df8abc16302a55a5473ad33036f4a",
+          "rayTriangles": 130,
+          "rayBuilds": 6,
+          "rayRefits": 8,
+          "rayVertexPasses": 8,
+          "previous": {
+            "rayReuses": 0,
+            "rayPartitions": 6,
+            "rayCacheBytes": 0
+          },
+          "current": {
+            "rayReuses": 3,
+            "rayPartitions": 3,
+            "rayCacheBytes": 46916
+          }
+        },
+        {
+          "swap": false,
+          "translation": 0,
+          "shift": 0,
+          "shade": 0,
+          "hdr": "e56f7d0066a10e0db006146b5bacb24c9e650533fcc92725dd0a150e8e65ec78",
+          "rgba": "d033d4cdb2043174afb5371cf7c2f26ca6c7879305afe176513890cc40ddfbdc",
+          "rayTriangles": 130,
+          "rayBuilds": 7,
+          "rayRefits": 9,
+          "rayVertexPasses": 9,
+          "previous": {
+            "rayReuses": 0,
+            "rayPartitions": 7,
+            "rayCacheBytes": 0
+          },
+          "current": {
+            "rayReuses": 4,
+            "rayPartitions": 3,
+            "rayCacheBytes": 46916
+          }
+        }
+      ]
+    }
+  ]
+}

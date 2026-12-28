@@ -55,6 +55,14 @@ fn ${entry}(origin:vec3f,direction:vec3f,original:vec3f)->vec4f{
 `;
 }
 
+// Never evaluate incident light from a shadow query. It needs only
+// the coverage field, otherwise the shader would recurse into itself.
+export function deepBlocker(porous){
+  return `if(rayIsDeep(u32(tag.x))){
+      ${porous?'if(rayAccept(rayDeepAt(h,p+d*h.w,d,tag).s.coverage_)){trans=vec3f(0.);}':'trans=vec3f(0.);'}
+    }else `;
+}
+
 // A shadow cast inside a reflected sample must use its current rank,
 // including any surface cutouts. GI can request lighting with no active
 // reflection. In that case integrate disjoint rank intervals locally.

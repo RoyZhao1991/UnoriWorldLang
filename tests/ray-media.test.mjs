@@ -111,7 +111,7 @@ test('07.03 finite media survive static and dynamic placement, mixed layers and 
   }
 });
 
-test('07.03 secondary glass admits partial or assigned coverage while deep media and unbound attributes stay diagnosed',()=>{
+test('07.03 secondary glass admits deep media and assigned coverage while unbound attributes stay diagnosed',()=>{
   const deep=glass.replace('medium {','medium deep {');
   const masked=glass.replace('thickness:0.25','coverage:0.75');
   const assigned=`fn shade(f:Fragment)->Medium{
@@ -121,7 +121,15 @@ test('07.03 secondary glass admits partial or assigned coverage while deep media
   }
   material Glass medium {surface(f){return shade(f)}}`;
   for(const material of [deep,masked,assigned,glass.replace('1.5','f.attr.w')]){
-    if(material===masked||material===assigned){
+    if(material===deep){
+      for(const release of [false,true]){
+        const {meta,rays}=execute(scene(deep),release);
+        assert.equal(meta.materials[rays[0].material].medium,'deep');
+        assert.ok(meta.rayDeep&&meta.rayMedia&&meta.rayGradients);
+        assert.match(meta.rayShader,/fn rayDeep\(/);
+      }
+      reject(scene(deep,place,options.replace('rayMedia:true,','')),'E0266',place,/rayMedia/);
+    }else if(material===masked||material===assigned){
       for(const release of [false,true]){
         const {meta,rays}=execute(scene(material),release);
         assert.match(meta.rayShader,/rayAccept\(m\.coverage\)/);
@@ -240,7 +248,7 @@ test('07.03 rayMedia checks only eligible implicit surface closures, including m
     material Preview {surface(f){return Surface{normal:f.normal,albedo:vec3(inspect(f).rough)}}}
     material Clear medium {surface(f){return Medium{normal:f.normal,absorption:f.tint.xyz}}}`;
   checkMediaWarnings(scene(unrelated,[forced,place.replace('Glass','Preview'),place.replace('Glass','Clear')].join('\n')),[]);
-  assert.deepEqual(diagnose(scene(tinted.replace('medium {','medium deep {'))).map(d=>d.code),['E0266']);
+  checkMediaWarnings(scene(tinted.replace('medium {','medium deep {')),['abbe']);
   checkMediaWarnings(scene(tinted.replace('abbe:','coverage:0.5,abbe:')),['abbe']);
 });
 

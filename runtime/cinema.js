@@ -47,7 +47,8 @@ export function fitRaySlabs(rows){
 export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,rays,smp,black,tex,environment,dirty}){
   const cfg={gi:0,reflection:0,contact:0,scatter:0,shutter:0,focus:5,aperture:0,flare:0,taa:0,
     exposure:0,contrast:1,saturation:1,oit:false,...meta.cinema};
-  /*cloudrays:start*/if(cfg.rayCloud)cfg.rayAdditive=meta.cloud.additive!==false;
+  /*deeprays:start*/if(meta.rayDeep)cfg.rayDeep=true;
+  /*deeprays:end*//*cloudrays:start*/if(cfg.rayCloud)cfg.rayAdditive=meta.cloud.additive!==false;
   /*cloudrays:end*/const limits={gi:[0,1],reflection:[0,1],contact:[0,1],scatter:[0,1],shutter:[0,2],focus:[.001,62000],
     aperture:[0,48],flare:[0,2],taa:[0,.98],exposure:[-12,12],contrast:[.25,4],saturation:[0,3]};
   const G=GPUBufferUsage, X=GPUTextureUsage, hdr='rgba16float';
@@ -103,7 +104,7 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     {buffer:{}},{buffer:{}},{sampler:{}},...Array.from({length:8},()=>({texture:{}})),
     {buffer:{type:'read-only-storage'}},{buffer:{type:'read-only-storage'}},{buffer:{}},{buffer:{}},{buffer:{type:'read-only-storage'}},
     ...(meta.rayShader?[{buffer:{type:'read-only-storage'}},{buffer:{}}]:[]),
-    ...(environment?[{texture:{}},{sampler:{}},{texture:{}},
+    ...(/*deeprays:start*/environment?.length===1?[{texture:{}}]:/*deeprays:end*/environment?[{texture:{}},{sampler:{}},{texture:{}},
       ...environment.slice(3).map(()=>({texture:{viewDimension:'3d'}}))]:[])
   ].map((r,binding)=>({...r,binding,visibility:frag}))/*rayfields:start*/
     .concat(meta.rayFields?[{binding:23,buffer:{type:'read-only-storage'},visibility:frag}]:[])/*rayfields:end*//*cloudrays:start*/
@@ -322,7 +323,10 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     const corners=faces&&new Float32Array(faces*faceWords);
     const rest=deform&&[],levels=deform&&[];
     const order=reuseTopology&&meta.layout.ray_colors&&!deform&&tris.length>=128&&new Uint32Array(tris.length);
-    let used=1,cursor=0;
+    /*moving:start*/// Keep the depth bound used by rayDeformer. Its parent buffers
+    // require median splits, independent of the static SAH heuristic.
+    const movedOrder=reuseTopology&&meta.layout.ray_colors&&deform&&tris.length>=128&&new Uint32Array(tris.length);
+    /*moving:end*/let used=1,cursor=0;
 /*volume:start*/    // For a refractive surface one primary hit can lead to many traversals.
     // Minimise the total child area weighted by primitive count. Scratch
     // storage is shared across the depth-first build, never across frames.
@@ -356,7 +360,8 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
       const pos=16*used++;
       if(set.length===1){
         const {a,b,c,radiance,detail,rank}=set[0];
-        if(order)order[rank]=pos;
+        if(order)order[rank]=pos;/*moving:start*/
+        if(movedOrder)movedOrder[rank]=pos;/*moving:end*/
         rows.set([...a,rank,...(endpoints?b:b.map((x,i)=>x-a[i])),0,...(endpoints?c:c.map((x,i)=>x-a[i])),0,...radiance,1],pos);
         if(detail){
           const {material,tint,attributes,indices,j}=detail;
@@ -433,7 +438,9 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     // Derived instances are recreated from restored Wasm placements. Do
     // not clone their entire shared index buffer into each checkpoint.
     objects=meta.layout.ray_colors?[]:structuredClone(list);
-    cached=order?topologyCache(list,rows,corners,order,endpoints):null;
+    cached=order?topologyCache(list,rows,corners,order,endpoints):/*moving:start*/
+      movedOrder?topologyCache(list,rows,corners,movedOrder,endpoints,
+        {deform,faceWords,points:new Float32Array(rest.length)}):/*moving:end*/null;
     stats.rayPartitions++;
     deform?.update(rest,levels);
     publishGeometry(list,rows,corners);
@@ -951,7 +958,7 @@ fn rayReflectedHit(p:vec3f,d:vec3f,limit:f32,anyHit:bool,previous:u32)->vec4f{`:
   `:''}/*hitcache:end*/return result;
 }
 
-${materials?rayLighting(materials,gradients,varying,path,layers,media,deferred,cfg.rayEnvironment/*raydust:start*/,particles/*raydust:end*//*seam:start*/,endpoints/*seam:end*/):''}
+${materials?rayLighting(materials,gradients,varying,path,layers,media,deferred,cfg.rayEnvironment/*deeprays:start*/,cfg.rayDeep/*deeprays:end*//*raydust:start*/,particles/*raydust:end*//*seam:start*/,endpoints/*seam:end*/):''}
 fn contact(p:vec3f,toLight:vec3f,z:f32)->f32 {
   if(Q.light.z==0.0){return 0.0;}
   if(rayHit(p,unit(toLight),length(toLight),true).w>0.0){return Q.light.z;}
@@ -1451,7 +1458,7 @@ function rayFaceType(varying){
     ${varying?', va:vec4f, vb:vec4f, vc:vec4f':''}
   }`;
 }
-function rayLighting(materials,gradients,varying,path,layers,media,lazy,environment/*raydust:start*/,particles/*raydust:end*//*seam:start*/,endpoints/*seam:end*/){
+function rayLighting(materials,gradients,varying,path,layers,media,lazy,environment/*deeprays:start*/,deep/*deeprays:end*//*raydust:start*/,particles/*raydust:end*//*seam:start*/,endpoints/*seam:end*/){
   // Separate surface evaluation from lighting when a shadow ray can
   // evaluate opacity. Keep the opaque shader's original inline code.
   const fragment=`let a=rayFaces[u32(tag.y)];
@@ -1467,8 +1474,17 @@ function rayLighting(materials,gradients,varying,path,layers,media,lazy,environm
   return materials+'\n'+rayFaceType(varying)+`
 @group(0) @binding(16) var<storage,read> rayFaces:array<RayFace>;
 struct RaySample { radiance:vec3f, diffuse:vec3f, normal:vec3f${path?', optics:vec4f':''} }
-${gradients?rayDifferentials(varying,path/*seam:start*/||endpoints/*seam:end*/,media):''}
-${media?`fn rayInterfaceAt(hit:vec4f,x:vec3f,d:vec3f,tag:vec4f)->RayInterface{
+${gradients?rayDifferentials(varying,path/*seam:start*/||endpoints/*seam:end*/,media/*deeprays:start*/,deep/*deeprays:end*/):''}
+/*deeprays:start*/${deep?`struct DeepInput { s:S_core_Medium, normal:vec3f, variance:f32 }
+var<private> deepX:vec3f;
+var<private> deepY:vec3f;
+fn rayDeepAt(hit:vec4f,x:vec3f,d:vec3f,tag:vec4f)->DeepInput{
+  ${fragment}let s=rayMedium(u32(tag.x),f);
+  ${gradients?`let face=deepNormal(s,n,d);
+  let dx=deepX-face;let dy=deepY-face;
+  return DeepInput(s,n,min(.018,(dot(dx,dx)+dot(dy,dy))*(1./12.)));`:'return DeepInput(s,n,0.);'}
+}
+`:''}/*deeprays:end*/${media?`fn rayInterfaceAt(hit:vec4f,x:vec3f,d:vec3f,tag:vec4f)->RayInterface{
   ${fragment}return rayInterface(rayMedium(u32(tag.x),f),n,d);
 }`:''}
 /*lightwords:start*/// Retain the original ascending order, including bit 31 and partial words.
@@ -1575,7 +1591,7 @@ fn returnedLight(hit:vec4f,p:vec3f,d:vec3f,again:bool,k:i32)->vec3f {
 // Reflect the two camera ray offsets through the local tangent plane.
 // Extend the hit triangle continuously beyond its edges, exactly as a
 // rasterizer uses helper lanes for derivatives at a primitive boundary.
-function rayDifferentials(varying,path,media){return `
+function rayDifferentials(varying,path,media/*deeprays:start*/,deep/*deeprays:end*/){return `
 var<private> rayTravel:f32;
 var<private> raySpreadX:vec3f;
 var<private> raySpreadY:vec3f;
@@ -1623,8 +1639,13 @@ fn rayOffsets(hit:vec4f,a:RayFace,d:vec3f,f:S_core_Fragment,id:u32)->S_core_Frag
   rayNative=vec4f(gx.uv_-f.uv_,gy.uv_-f.uv_);
   if(rayNeedsOffsets(id)){
     ${media?`if(rayLayerMode(id)>=3u){
-      rayIndex=0u;rayPhase=1u;_=rayMedium(id,footprint(gx));rayLength.x=rayIndex;
-      rayIndex=0u;rayPhase=2u;_=rayMedium(id,footprint(gy));rayLength.y=rayIndex;
+      /*deeprays:start*/${deep?`rayIndex=0u;rayPhase=1u;let mx=rayMedium(id,footprint(gx));rayLength.x=rayIndex;
+      rayIndex=0u;rayPhase=2u;let my=rayMedium(id,footprint(gy));rayLength.y=rayIndex;
+      if(rayIsDeep(id)){
+        deepX=deepNormal(mx,gx.normal_,-gx.view_);
+        deepY=deepNormal(my,gy.normal_,-gy.view_);
+      }`:`/*deeprays:end*/rayIndex=0u;rayPhase=1u;_=rayMedium(id,footprint(gx));rayLength.x=rayIndex;
+      rayIndex=0u;rayPhase=2u;_=rayMedium(id,footprint(gy));rayLength.y=rayIndex;/*deeprays:start*/`}/*deeprays:end*/
       rayIndex=0u;rayPhase=0u;
       return footprint(f);
     }`:''}

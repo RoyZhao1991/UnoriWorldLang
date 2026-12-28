@@ -1,0 +1,77 @@
+{
+  "label": "岬灯",
+  "width": 1280,
+  "height": 720,
+  "htmlSHA256": "d64587048d4110cf99a54b2b126daa282602953306d737f09888c6adec287512",
+  "sourceSHA256": "4296285c2d4526b82f557795b1b296629946a4a4f73bac65cf15d26bd20559e4",
+  "sourceBytes": 11602,
+  "previewSHA256": "abca89d591dd6864d88cb3d38c49d55973550057cf6ddfd94aba18ac252f9cff",
+  "before": "2e34f0074346b6676817ac012c2c2afeba917e3b97cb951ad271725e0bb8e197",
+  "interactions": [
+    {
+      "action": "KeyL",
+      "undo": "KeyL",
+      "changed": 99364,
+      "residual": 0,
+      "after": "c2cf4259748f30b319d6250699b480d8c14f9065ca1727887555c938c9d802bb",
+      "restored": "2e34f0074346b6676817ac012c2c2afeba917e3b97cb951ad271725e0bb8e197"
+    },
+    {
+      "action": "KeyF",
+      "undo": "KeyF",
+      "changed": 35215,
+      "residual": 0,
+      "after": "ea43f1d0a506f23f92db3f249674ff57f49d652c40c4ab988bc10ff64000bedd",
+      "restored": "2e34f0074346b6676817ac012c2c2afeba917e3b97cb951ad271725e0bb8e197"
+    },
+    {
+      "action": "KeyB",
+      "undo": "KeyB",
+      "changed": 14935,
+      "residual": 0,
+      "after": "e9e6bdf2e808bfa316864d1c096540378eb60b028836829383465468d5cd3734",
+      "restored": "2e34f0074346b6676817ac012c2c2afeba917e3b97cb951ad271725e0bb8e197"
+    },
+    {
+      "action": "KeyW",
+      "undo": "KeyW",
+      "changed": 438163,
+      "residual": 0,
+      "after": "e2775a13831445b07335d0e19509a556612fdf865dbdd76b0a02029a2a1e2285",
+      "restored": "2e34f0074346b6676817ac012c2c2afeba917e3b97cb951ad271725e0bb8e197"
+    },
+    {
+      "action": "KeyH",
+      "undo": "KeyH",
+      "changed": 5951,
+      "residual": 0,
+      "after": "74d06cbf1d3ce2faf7a653ea6c00377ff26b44a1ca60b59c6c9b7261b1816841",
+      "restored": "2e34f0074346b6676817ac012c2c2afeba917e3b97cb951ad271725e0bb8e197"
+    },
+    {
+      "action": "drag",
+      "undo": "KeyC",
+      "changed": 5240,
+      "residual": 0,
+      "after": "a4f9c34b6941f6a18a731ca07414e67d810fe50786b63ed895204970b32f03a5",
+      "restored": "2e34f0074346b6676817ac012c2c2afeba917e3b97cb951ad271725e0bb8e197"
+    },
+    {
+      "action": "wheel",
+      "undo": "reset",
+      "changed": 256713,
+      "residual": 0,
+      "after": "8a25a78014e1b84530050ba2d0712df860f08eb39b5b2f788dee55c4cde13290",
+      "restored": "2e34f0074346b6676817ac012c2c2afeba917e3b97cb951ad271725e0bb8e197"
+    }
+  ],
+  "local": true,
+  "offline": true,
+  "release": true,
+  "hidden": true,
+  "dynamic": true,
+  "motion": {
+    "hash": "5b1f60c01baf7c7391872244de9e8fe66c56daf24e358553766ffbba0d9eb714",
+    "changed": 379832
+  }
+}

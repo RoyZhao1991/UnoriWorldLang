@@ -82,7 +82,7 @@ export function checkOnly(entry, { readFile = defaultRead,readImage=readFileSync
 export function trapMessage(sites, id, fallback) { const s = sites[id - 1]; return s ? `${s.msg} at ${s.path}:${s.line}:${s.col}` : fallback; }
 const siteInfo = (ir, diags) => ir.sites.map(s => ({ msg: s.msg, ...diags.pos(s.sp) }));
 
-export function compile(entry, { readFile = defaultRead, readImage=readFileSync, opt = true, packStatic = true, varyingDirect = true, tintColumns = true, identityDirect = false, transientDepth = false, emptyDepth = true, passes, noLod = false, verify, portable = false, inspectParts = false, assetNotices = [], release = false } = {}) {
+export function compile(entry, { readFile = defaultRead, readImage=readFileSync, opt = true, packStatic = true, varyingDirect = true, tintColumns = true, inferVariance = false, terminalDeep = true, identityDirect = false, transientDepth = false, emptyDepth = true, passes, noLod = false, verify, portable = false, inspectParts = false, assetNotices = [], release = false } = {}) {
   const T0 = performance.now(), ms = {}, lap = (k, t) => { ms[k] = +(performance.now() - t).toFixed(1); };
   let t = performance.now(); const diags = new Diags(), first = check(entry, readFile, diags); if (diags.errors.length) throw new CompileError(diags); lap('check', t);
 
@@ -141,7 +141,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
     }
     baked.log = drainCommands(i32, f32, L, p2.strings).prints;
   }
-  const wgsl = emitWgsl(first, diags, baked.light);
+  const wgsl = emitWgsl(first, diags, baked.light, null, {inferVariance,terminalDeep});
   if (diags.errors.length) throw new CompileError(diags);
   lap('bake', t);
 
@@ -326,6 +326,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
     if(prog.cinema)meta.cinema=prog.cinema;
     if(wgsl.rayGradients)meta.rayGradients=true;
     if(wgsl.rayMedia)meta.rayMedia=true;
+    if(wgsl.rayDeep)meta.rayDeep=true;
     if(wgsl.rayDeferred)meta.rayDeferred=true;
     if(wgsl.rayDeform){
       const d=wgsl.rayDeform;

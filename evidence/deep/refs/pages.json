@@ -1,0 +1,118 @@
+{
+  "label": "镜中潮线",
+  "width": 1280,
+  "height": 720,
+  "htmlSHA256": "53841074d388cebfd5d21af6f106890f9575a614838657c27b4f3de3d8acc944",
+  "sourceSHA256": "c6a8f6ccc8ef921ea9d3bf2273ddcd181367cce18cef164eb6e44d65f7711d3c",
+  "sourceBytes": 4197,
+  "wasmFileBytes": 103723,
+  "previewSHA256": "892ae76c3db41cac06c630c86f543a2753ee14d1ba0af293dc781c25626473b7",
+  "before": "63d5055c45b899f4f30924d23363cd2c61e88d351c78fc2a6ed44443ccf54172",
+  "interactions": [
+    {
+      "action": "ArrowRight",
+      "undo": "KeyR",
+      "changed": 491250,
+      "residual": 0,
+      "after": "380fc8e860dee18e9da353f7a90f7d1439028bc35988217b5e9b4ad3f2ea51d5",
+      "pngSHA256": "f4d94ab9221f08c6b747a060f304426de0f43a9eea10cf01f7d98c1b3d8dbeab",
+      "restored": "63d5055c45b899f4f30924d23363cd2c61e88d351c78fc2a6ed44443ccf54172"
+    },
+    {
+      "action": "ArrowLeft",
+      "undo": "KeyR",
+      "changed": 480811,
+      "residual": 0,
+      "after": "45bcb325c3c0e3c99cb509ee75ea50b90ed21bab95c561232772b504ff369de4",
+      "pngSHA256": "059ab9b95dd04b0163f1bbe3e268a482f2e623ca0e3996f766a4e9f1191b6b2a",
+      "restored": "63d5055c45b899f4f30924d23363cd2c61e88d351c78fc2a6ed44443ccf54172"
+    },
+    {
+      "action": "ArrowUp",
+      "undo": "KeyR",
+      "changed": 266046,
+      "residual": 0,
+      "after": "fa828d91f9bdd5269b058e9f5ad7e0223c1098b232cc776231d1b03f6d261a03",
+      "pngSHA256": "acd61c493380dd77d269daafc91fa099f7e6eae64133df163c64729e9d860991",
+      "restored": "63d5055c45b899f4f30924d23363cd2c61e88d351c78fc2a6ed44443ccf54172"
+    },
+    {
+      "action": "ArrowDown",
+      "undo": "KeyR",
+      "changed": 169100,
+      "residual": 0,
+      "after": "1d6475c5eacec5f2e46f41e14eb673ab62442b4c1d514c0e5eb8e5adec286581",
+      "pngSHA256": "c8214f9fd826a5eccdc39ec5b474904528aac0782b92fd43a3ad44f19589426e",
+      "restored": "63d5055c45b899f4f30924d23363cd2c61e88d351c78fc2a6ed44443ccf54172"
+    },
+    {
+      "action": "Space",
+      "undo": "KeyR",
+      "changed": 798949,
+      "residual": 0,
+      "after": "19f2f58f89a4582610a39a1522bef7a1b1a91409c3560abce897b15d9bccf327",
+      "pngSHA256": "a7f25eb750cbc4569a80ce55e7cd4e1423d811a4b03e629195f5de5b9a77c2d4",
+      "restored": "63d5055c45b899f4f30924d23363cd2c61e88d351c78fc2a6ed44443ccf54172"
+    },
+    {
+      "action": "KeyF",
+      "undo": "KeyR",
+      "changed": 724838,
+      "residual": 0,
+      "after": "fa335454104995d8897471d09a41d6b327e0538b06aba2ba3aacd08593fdaae5",
+      "pngSHA256": "c18549b335d7661c221453dc22d94c74fc05cb8abbdd027ac9c10afaaa8b6270",
+      "restored": "63d5055c45b899f4f30924d23363cd2c61e88d351c78fc2a6ed44443ccf54172"
+    },
+    {
+      "action": "KeyD",
+      "undo": "KeyR",
+      "changed": 661989,
+      "residual": 0,
+      "after": "3072b16da38bae718bb8180dc8397c686e79b93198c086a575ebbc1ddfd982f7",
+      "pngSHA256": "8914b828d57cf20d98c9dd2a052c2e4bf48ec9ff86db5e4abf16e23402275a88",
+      "restored": "63d5055c45b899f4f30924d23363cd2c61e88d351c78fc2a6ed44443ccf54172"
+    },
+    {
+      "action": "Digit2",
+      "undo": "Digit1",
+      "changed": 765218,
+      "residual": 0,
+      "after": "3b42373663a39bd319a7d544e1bdba0688b42d3cdc8e93311a1536de7997f227",
+      "pngSHA256": "b8a8cd1ac1ac6c09d19902d8063611e35104b5a4efa95475bb62e6b0c85fe511",
+      "restored": "63d5055c45b899f4f30924d23363cd2c61e88d351c78fc2a6ed44443ccf54172"
+    },
+    {
+      "action": "Digit3",
+      "undo": "Digit1",
+      "changed": 889735,
+      "residual": 0,
+      "after": "a383c8f3392e2fecb662202a49f9109bd71803e8143f4db4a3e7b3742d7ab841",
+      "pngSHA256": "088e4f4e08de5b3761898f8d40cc29c22a7a389856ecc80c07dced0c076c8a0d",
+      "restored": "63d5055c45b899f4f30924d23363cd2c61e88d351c78fc2a6ed44443ccf54172"
+    },
+    {
+      "action": "Digit4",
+      "undo": "Digit1",
+      "changed": 673036,
+      "residual": 0,
+      "after": "6565e41b4a9dbbf3691600cba5dba462275120fdcf2e3ce321410b9ad7cc0f7f",
+      "pngSHA256": "425ecdcb67d5bcd1da5f57a44550c126049fc68293cd2cc6ee66bba4901bec1f",
+      "restored": "63d5055c45b899f4f30924d23363cd2c61e88d351c78fc2a6ed44443ccf54172"
+    }
+  ],
+  "local": true,
+  "offline": true,
+  "hidden": true,
+  "release": true,
+  "adapter": {
+    "vendor": "apple",
+    "architecture": "metal-3",
+    "description": "",
+    "fallback": false
+  },
+  "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "size": [
+    1280,
+    720
+  ]
+}

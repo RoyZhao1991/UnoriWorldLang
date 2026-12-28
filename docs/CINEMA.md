@@ -50,7 +50,7 @@ Set mirror path limits in the main module with unitless integer literals. They s
 | `reflectionBranches` | 1–128 | Only the main path can split | Total extra glass reflections per path sample |
 | `rayRoughSamples` | 2–64 | Single direction | Path samples per eligible pixel for rough reflection and refraction |
 
-With `rayMedia:true`, a full-coverage finite `medium` also uses the layer budget. The option defaults to false and requires an explicit positive layer count.
+With `rayMedia:true`, finite glass and holes in [deep water](DEEP.zh-CN.md) use the layer budget. The option defaults to false and requires an explicit positive layer count.
 
 More than one segment, or any explicit layer limit, requires `rayMaterials:true` and positive `rayTriangles` capacity. Omitting `rayTriangles` uses 8,192. The limit applies to the total number of registered triangles across all instances. A hit reuses the same geometry. The compiler reports `E0260` at an invalid count or configuration value. Use `2` for a two-segment reflection. Floating-point values like `2.0`, physical quantities like `2s` and computed expressions are invalid here.
 
@@ -104,7 +104,7 @@ The default sheet model starts in air. It applies Snell refraction and unpolariz
 
 With one segment, only the transmitted fraction contributes at the glass. With a remaining segment, the main path can also trace a reflected child, weighted by Fresnel and reflection strength. Each child gets a fresh layer counter and the remaining segment budget. With the branch count omitted, this child cannot split again. It can transmit through glass or bounce off a mirror. Its background defaults to black. For B segments and L layers a path takes at most B × (2L + 1) intersection queries including possible exits. With no explicit branch limit the main path can launch up to (B − 1) × L children. Light visibility and texture work are additional.
 
-For [finite glass with holes](PERFORATION.zh-CN.md), set `Medium.coverage`. An entry decides which of four samples stay inside a solid until its matching exit. Deep media still cause E0266. W0307 identifies explicit settings that are inactive on this secondary path, including dispersion, foam and, when `rayRoughSamples` is omitted, rough refraction. Sheets use `Medium.scattering` only for extinction. Closed media do the same unless you enable [single scattering](#single-scattering-in-a-mirror). The primary view retains its settings. See [measurements and limits](PRISM.zh-CN.md).
+For [finite glass with holes](PERFORATION.zh-CN.md), set `Medium.coverage`. An entry decides which of four samples stay inside a solid until its matching exit. For [optically deep water](../acceptance/07/mirror-deep.wl), use `material Water medium deep`. Covered samples terminate transmission even with zero extinction. Foam affects their shading. Enable `rayEnvironment:true` for a sky probe. W0307 identifies explicit settings that are inactive on the finite path, including dispersion, foam and, when `rayRoughSamples` is omitted, rough refraction. Sheets use `Medium.scattering` only for extinction. Closed media do the same unless you enable [single scattering](#single-scattering-in-a-mirror). The primary view retains its settings. See [measurements and limits](PRISM.zh-CN.md).
 
 ### Closed media in a mirror
 
@@ -160,7 +160,7 @@ on view(_a){
 }
 ```
 
-Set `rayScatterSteps` to a unitless integer literal from 1 to 32. Omit it to disable in-scattering. The compiler requires `rayMediumDepth` and its dependencies. Use a full-coverage closed boundary and leave placement `radiance` off the mist. The renderer reads RGB absorption, scattering and phase at entry and treats the interior as homogeneous. Both coefficients contribute to extinction. Only scattering redirects direct light toward the viewer. Phase is clamped to [−0.95, 0.95]. Zero is isotropic, positive favors forward scattering and negative favors backscattering.
+Set `rayScatterSteps` to a unitless integer literal from 1 to 32. Omit it to disable in-scattering. The compiler requires `rayMediumDepth` and its dependencies. Use a closed boundary and leave placement `radiance` off the mist. The renderer reads RGB absorption, scattering and phase at entry and treats the interior as homogeneous. Both coefficients contribute to extinction. Only scattering redirects direct light toward the viewer. Phase is clamped to [−0.95, 0.95]. Zero is isotropic, positive favors forward scattering and negative favors backscattering.
 
 For each finite interior interval, the sun and the `cinema.lights` point-light table share evenly spaced midpoints. Each individual `light` gets its own set within its radius, narrowed to the spot cone when the intersection is stable. Each cell integrates view attenuation and samples lighting at its midpoint. Straight connections to lights account for blockers, RGB extinction and interface transmission. Environment probes, multiple scattering and refracted caustics are excluded. Changing `rayScatterSteps` leaves the primary view and its `cinema.scatter` setting unchanged.
 

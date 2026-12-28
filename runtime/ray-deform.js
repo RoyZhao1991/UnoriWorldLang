@@ -45,7 +45,9 @@ export async function rayDeformer(dev,B,plan,capacity,nodes,faces,faceType,stats
         stats.rayVertexStorageBindings++;
       }
     },/*vertexcells:end*/
-    update(points,levels){
+    /*moving:start*/refresh(points){
+      dev.queue.writeBuffer(rest,0,points);
+    },/*moving:end*/update(points,levels){
       jobs=[];
       if(!points.length)return;
       const table=new Uint32Array((1+levels.length)*stride/4),indices=[];

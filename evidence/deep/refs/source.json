@@ -1,0 +1,20 @@
+{
+  "file": "acceptance/07/mirror-deep.wl",
+  "sha256": "c6a8f6ccc8ef921ea9d3bf2273ddcd181367cce18cef164eb6e44d65f7711d3c",
+  "lines": 112,
+  "bytes": 4197,
+  "o200k_base": 1697,
+  "debugWasm": 124185,
+  "debugSHA256": "8fe0661e6a141a3eefca67393a8ebef3bd2294690fad5666ec67af65244a781f",
+  "releaseWasm": 103723,
+  "releaseSHA256": "cdf635e6e4afb6eea0694158ecff9eae0b33e40d53e9d5dac6171aa26f7f285a",
+  "htmlSHA256": "53841074d388cebfd5d21af6f106890f9575a614838657c27b4f3de3d8acc944",
+  "htmlBytes": 252414,
+  "inputs": {
+    "acceptance/07/mirror-environment.wl": "cdd0b6774ab7df39b5c7ecd306741f2334b5e5813850777b8b1f8678a22d6d50",
+    "acceptance/07/mirror-particle-table.wl": "9a8a99452ea7c2542f0bd35ce71884f82f21280fd4c72367e2f925775420609a",
+    "tests/ray-linear.mjs": "301ff18e12346dbdd76d998447ef640a6936a2a30178e1694485c7d8bd660353",
+    "tests/compute-harness.mjs": "3a6aada3c1d70e7012a8a5b95b60d47c25df3fd8d89408481fd654c0669ab78e",
+    "tests/browser.mjs": "9d1fc3570866800329b17eaa001628f134d2970b754873583f3020f6c4d2f790"
+  }
+}

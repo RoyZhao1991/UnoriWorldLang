@@ -1,6 +1,7 @@
 // Build a second entry for reachable surface closures. Raster and ray
 // stages share the author function, texture views and filtering policy.
 import {readFileSync} from 'node:fs';
+import {deepWGSL} from './ray-deep.mjs';
 import {cloudRays} from './ray-cloud.mjs';
 import {particleLighting} from './ray-particle.mjs';
 import {scatterWGSL} from './ray-scatter.mjs';
@@ -12,6 +13,8 @@ const tangent=renderer.split('/*mapped*/')[1].split('/*end-mapped*/')[0]
 
 // Coverage follows the primary four-sample mask. A closed medium can opt in to a
 // single-scattering source. Thin surfaces keep extinction only.
+const deepFields=new Set(['normal','ior','rough','thickness','absorption','scattering','phase',
+  'crest_path','pixel_variance','slope_variance','foam','coverage']);
 const rayMediumFields=new Set(['normal','ior','thickness','absorption','coverage']);
 function disabledControl(name,e,locals){
   if(!e)return false;
@@ -30,18 +33,20 @@ function disabledControl(name,e,locals){
   return e.v===0||e.cv===0;
 }
 
-export function emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,helpers,sampler,changes,mediaLets}){
+export function emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,helpers,sampler,changes,mediaLets,terminalDeep}){
   const roots=new Map(),deps=new Set(),textures=new Set();
   for(const b of prog.batches)if(b.autoRay&&b.reachable)roots.set(b.mat.id,b);
   if(!roots.size)return;
   const drivers=[],vertexFns=new Set(),mediaFns=mediaLets&&new Set();
-  const solids=[],scattering=new Set(),sheets=new Set();
+  const solids=[],scattering=new Set(),sheets=new Set(),water=new Set();
   for(const [i,b] of roots){
     const m=module.mats[i],sub=reach(b.mat.fns.surface);
     const sheet=(m.blend||(!m.medium&&m.mask))&&prog.cinema.reflectionLayers;
-    const medium=m.medium==='layer'&&prog.cinema.rayMedia;
+    const medium=m.medium&&prog.cinema.rayMedia;
+    const deep=medium&&m.medium==='deep';
     if(medium)module.rayMedia=true;
-    if(medium&&prog.cinema.rayMediumDepth){
+    if(deep)module.rayDeep=true;
+    if(medium&&!deep&&prog.cinema.rayMediumDepth){
       const boundary=[...sub].flatMap(f=>uses.get(f).mediumWrites??[])
         .find(f=>f.name==='boundary'&&!disabledControl(f.name,f.value,mediaLets));
       if(prog.cinema.rayScatterSteps){
@@ -58,13 +63,13 @@ export function emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,h
     if((m.medium&&!medium)||m.display||(m.blend&&!sheet)||[...sub].some(f=>{
       const u=uses.get(f);return (u.cutout&&!sheet)||(u.rayAttribute&&!m.varying);
     }))diags.error('E0266',b.autoRay,m.medium?
-      'cinema.rayMaterials needs rayMedia:true and a finite Medium without unbound attributes':sheet?
+      'cinema.rayMaterials needs rayMedia:true and a Medium without unbound attributes':sheet?
       'cinema.reflectionLayers needs a layered Surface without display or unbound attributes':
       'cinema.rayMaterials needs an opaque procedural Surface without unbound attributes or cutout',
       m.medium&&!prog.cinema.rayMedia?'enable cinema.rayMedia and set reflectionLayers, or provide explicit radiance vec3':
       (m.blend||m.mask)&&!sheet?'enable cinema.reflectionLayers for blend or two-sided cutout surfaces, or provide explicit radiance vec3':
       'use explicit radiance vec3 on this placement or remove the unsupported dependency');
-    else if(medium)for(const f of sub)mediaFns.add(f);
+    else if(medium)for(const f of sub)(deep?water:mediaFns).add(f);
     if(m.displace||m.varying){
       const stage=new Set();
       if(m.displace)reach(b.mat.fns.displace,stage);
@@ -97,6 +102,11 @@ export function emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,h
   const volumes=solids.length!==0;
   const scatter=[...scattering].some(f=>uses.get(f).mediumWrites?.some(w=>
     w.name==='scattering'&&!disabledControl(w.name,w.value,mediaLets)));
+  for(const fn of water)for(const {name,sp,value} of uses.get(fn).mediumWrites??[]){
+    if(!deepFields.has(name)&&!disabledControl(name,value,mediaLets))
+      diags.warn('W0307',sp,'cinema.rayMedia ignores Medium.'+name+' on reflected deep media',
+        'The primary view keeps this setting. Use a finite medium for transmission, or provide radiance vec3 on the placement.');
+  }
   if(mediaFns)for(const fn of mediaFns)for(const {name,sp,value} of uses.get(fn).mediumWrites??[]){
     if((volumes&&name==='boundary')||(prog.cinema.rayRoughSamples&&name==='rough')||rayMediumFields.has(name)||disabledControl(name,value,mediaLets))continue;
     if(scatter&&(name==='scattering'||name==='phase')&&scattering.has(fn)&&!sheets.has(fn))continue;
@@ -124,7 +134,8 @@ export function emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,h
     const sub=[...reach(b.mat.fns.surface)];
     const bump=module.mats[i].bump;
     if(bump)relief.push(i);
-    if(bump||sub.some(f=>/\b(?:textureSample|sample_set_[23]|map_normal)\(/.test(fns.get(f))))offsets.push(i);
+    const variance=module.mats[i].medium==='deep'&&sub.some(f=>uses.get(f).autoVariance);
+    if(variance||bump||sub.some(f=>/\b(?:textureSample|sample_set_[23]|map_normal)\(/.test(fns.get(f))))offsets.push(i);
     if(offsets.includes(i)||sub.some(f=>uses.get(f).rayFootprint))filtered.push(i);
   }
   if(filtered.length)module.rayGradients=true;
@@ -186,7 +197,11 @@ export function emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,h
   // cannot be replayed after a change of direction.
   if(prog.cinema.reflectionBounces>1&&!module.rayGradients&&!module.rayMedia)module.rayDeferred=true;
   if(prog.cinema.rayCloud)module.rayShader+=cloudRays(prog.cloud,prog.cinema);
-  module.rayShader+=reflectionPath(prog.cinema,module.mats,roots,module.rayGradients,module.rayMedia,module.rayDeferred,solids,scatter);
+  module.rayShader+=reflectionPath(prog.cinema,module.mats,roots,module.rayGradients,module.rayMedia,module.rayDeferred,solids,scatter,terminalDeep);
+  if(module.rayDeep){
+    if(!prog.cinema.rayEnvironment)module.rayShader+='\n@group(0) @binding(18) var ggxTable:texture_2d<f32>;\n';
+    module.rayShader+=deepWGSL(prog.cinema,prog.rt.spots);
+  }
   if(scatter)module.rayShader+=scatterWGSL(prog.cinema.rayScatterSteps,
     section('fn phase_k(','/*particle*/'),prog.rt.spots,prog.cinema.lights);
   if(surfaces.some(([,b])=>[...reach(b.mat.fns.surface)].some(f=>uses.get(f).rayParticle))){

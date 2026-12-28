@@ -163,8 +163,12 @@ function copyCorner(src,i,dst,j){
 // Preserve each face's authored ordinal across spatial sorts. Leaf bounds
 // are stored apart from the triangle edges, so cancellation in (b-a)+a
 // cannot shrink the bounds. The cache owns no pointers into Wasm memory.
-export function topologyCache(list,rows,corners,order,endpoints=false){
-  const boxes=new Float32Array(order.length*6);
+export function topologyCache(list,rows,corners,order,endpoints=false/*moving:start*/,motion/*moving:end*/){
+  /*moving:start*/// A different material may change which ancestors need a GPU refit.
+  // Keep the original median topology only while every slot agrees.
+  const materials=motion&&Int32Array.from(list,m=>m.material??-1);
+  const points=motion?.points;
+  /*moving:end*/const boxes=new Float32Array(order.length*6);
   const counts=list.map(m=>m.indices.length*(m.material==null?-1:1));
   function area(k){
     const x=rows[k+4]-rows[k],y=rows[k+5]-rows[k+1],z=rows[k+6]-rows[k+2];
@@ -183,13 +187,15 @@ export function topologyCache(list,rows,corners,order,endpoints=false){
     if(stale||items.length!==counts.length)return false;
     for(let i=0;i<items.length;i++){
       const m=items[i];
-      if(m.offset!=null||m.indices.length*(m.material==null?-1:1)!==counts[i])return false;
+      /*moving:start*/if(materials&&(m.material??-1)!==materials[i])return false;
+      /*moving:end*/if(m.offset!=null||m.indices.length*(m.material==null?-1:1)!==counts[i])return false;
     }
-    let face=0;
+    let face=0/*moving:start*/,pos=0/*moving:end*/;
     for(const {positions:p,indices:index,material,tint,attributes,radiance/*volume:start*/,volume/*volume:end*/} of items){
       if(material==null&&!radiance.every(x=>Number.isFinite(x)&&x>=0&&x<=62000))
         throw RangeError('Invalid ray geometry or capacity exceeded');
-      for(let j=0;j<index.length;j+=3,face++){
+      /*moving:start*/const moved=motion?.deform.movers.has(material);
+      /*moving:end*/for(let j=0;j<index.length;j+=3,face++){
         const k=order[face],s=face*6;
         const ai=index[j],bi=index[j+1],ci=index[j+2];
         // Keep all nine endpoint coordinates in scalars. Min and max
@@ -216,7 +222,15 @@ export function topologyCache(list,rows,corners,order,endpoints=false){
         }else{
           rows[k+12]=material;/*volume:start*/
           rows[k+14]=volume??0;/*volume:end*/
-          const start=rows[k+13]*28;
+          /*moving:start*/if(moved){
+            // Feed moveFaces the original positions, including endpoints
+            // that cannot be recovered exactly from rounded edge vectors.
+            points[pos]=ax;points[pos+1]=ay;points[pos+2]=az;points[pos+3]=k/16;
+            points[pos+4]=bx;points[pos+5]=by;points[pos+6]=bz;points[pos+7]=material;
+            points[pos+8]=cx;points[pos+9]=cy;points[pos+10]=cz;points[pos+11]=rows[k+13];
+            pos+=12;
+          }
+          /*moving:end*/const start=rows[k+13]*/*moving:start*/(motion?motion.faceWords:/*moving:end*/28/*moving:start*/)/*moving:end*/;
           copyCorner(attributes,ai*8,corners,start);
           copyCorner(attributes,bi*8,corners,start+8);
           copyCorner(attributes,ci*8,corners,start+16);
@@ -244,8 +258,9 @@ export function topologyCache(list,rows,corners,order,endpoints=false){
       const x=x1-x0,y=y1-y0,z=z1-z0;
       sum+=x*y+x*z+y*z;
     }
-    stale=sum>limit;
+    stale=sum>limit;/*moving:start*/
+    if(points?.length)motion.deform.refresh(points);/*moving:end*/
     return true;
   }
-  return {update,rows,corners,bytes:boxes.byteLength+order.byteLength+rows.byteLength+(corners?.byteLength??0)};
+  return {update,rows,corners,bytes:boxes.byteLength+order.byteLength+rows.byteLength+(corners?.byteLength??0)/*moving:start*/+(materials?.byteLength??0)+(points?.byteLength??0)/*moving:end*/};
 }

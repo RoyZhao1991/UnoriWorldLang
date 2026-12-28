@@ -1,0 +1,91 @@
+{
+  "file": "tests/breakwater.browser.test.mjs",
+  "digest": "be6e98058c6a973b09b372ecacd3db3577bce4571d666a81351bf60f5e73d419",
+  "rows": [
+    {
+      "initial": "b745c534598015874cffced825d21d66792f2018b9a15803e4ca1cfebd92cf95",
+      "faces": 12906,
+      "solar": {
+        "column": 223.0393838700977,
+        "strong": 486,
+        "near": 484,
+        "mean": 225.29012345679013,
+        "peak": 2331.44482421875
+      },
+      "foam": {
+        "count": 1115,
+        "max": 472.75
+      },
+      "sky": {
+        "count": 0,
+        "max": 0
+      },
+      "wind": {
+        "count": 15883,
+        "max": 5511.5
+      },
+      "lighthouse": {
+        "count": 580,
+        "max": 6.221435546875
+      },
+      "changes": [
+        {
+          "code": "KeyL",
+          "meanAbs": 6.046,
+          "pctOver16": 7.047,
+          "max": 181,
+          "psnr": 23.78
+        },
+        {
+          "code": "KeyF",
+          "meanAbs": 1.783,
+          "pctOver16": 2.283,
+          "max": 135,
+          "psnr": 30.8
+        },
+        {
+          "code": "KeyB",
+          "meanAbs": 0.842,
+          "pctOver16": 0.91,
+          "max": 222,
+          "psnr": 31.09
+        },
+        {
+          "code": "KeyW",
+          "meanAbs": 18.739,
+          "pctOver16": 34.009,
+          "max": 196,
+          "psnr": 19.8
+        }
+      ]
+    },
+    {
+      "local": {
+        "count": 312,
+        "max": 274.50634765625
+      },
+      "noMirror": "ce439c546eb6406fb9b37681be56b913542abc895dcaa2018be6d5fb1a95bcaa",
+      "splash": "643ad4edbf97ae8314ac4ee218d041b9fa5a833520562f44a25b6ca5dbb06b8d",
+      "wheel": "3ceb8372ca19a318ec2ba2d545ac5578b688fd40069dc3bff9364c0d7512b272",
+      "poses": [
+        "eb8a928d168d36cad038e379e18c998e4c5f5f216e0613eaa1810be0cb7798fe",
+        "2ce27d2f18f98063834c3baeac7fb03d01a9883fd98c68a4ed1337b36a6bc058"
+      ]
+    },
+    {
+      "samples": 13520,
+      "wet": "b8d281b70e38b2ce0cba18ca3bea0144056a29f8c1b1a4f99e20c23b10abe7c4",
+      "bottom": "61716379ee3e168bdb24f50309cb6b9d056d2edefc47127384d8fd559319bcb1"
+    },
+    {
+      "hashes": [
+        "b745c534598015874cffced825d21d66792f2018b9a15803e4ca1cfebd92cf95",
+        "fad8e3df391ad12e57504f8ef153c53a57794cf1849ad17c96ad51d3dd51615b",
+        "d1962db42d5d8ac6e07dd9890a281072360a56339a3ff22e54fd173e594b97f4",
+        "2119ec8d1764b627a0c6f4acfe3eafe905d9813cc2dd1aea27bd8e41f7134633",
+        "f4506bd71992cb5ac49e873e9cc1ebeeacfefe9bb3909273a410280fc8825a0d"
+      ],
+      "resumed": "f73f4b06a534f9d9689ac2eb03de04c322bb56b73f1b5f062533e801cf0b25f2"
+    }
+  ]
+}

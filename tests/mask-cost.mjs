@@ -59,7 +59,7 @@ export async function measureMasks(config,{pages,compileMs,info},keys){
   return {config,compileMs,info,runs};
 }
 
-export function summarize(reports){
+export function summarize(reports,triangles=10){
   const {runs:[first],config:c,info}=reports[0];
   assert.equal(new Set(first.shots.map(s=>s.hdr)).size,4);
   assert.equal(new Set(first.shots.map(s=>s.rgba)).size,4);
@@ -74,7 +74,7 @@ export function summarize(reports){
       assert.deepEqual(gs.map(g=>g.n),i%2?[8,1]:[1,8]);
       for(const g of gs){
         for(const field of ['adapter','browser','bytes','triangles'])assert.deepEqual(g[field],first.groups[0][field]);
-        assert.ok(!g.adapter.fallback&&g.frames===c.frames+c.warmup&&g.triangles===10&&g.firstFrameMs>0);
+        assert.ok(!g.adapter.fallback&&g.frames===c.frames+c.warmup&&g.triangles===triangles&&g.firstFrameMs>0);
         assert.equal(g.rows.length*g.n,c.frames);
         for(const [a,b] of g.rows)assert.ok(a>=0&&b>0&&b>=a);
         groups[key].push(g);

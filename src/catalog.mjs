@@ -155,9 +155,9 @@ export function catalog(search='') {
   }];
   if(['raymedia','cinema.raymedia','secondary refraction','镜中介质','镜中折射','有色透射'].includes(query))return [{
     id:'cinema.rayMedia',stage:'compile time',
-    description:'Refract reflected rays through finite Medium interfaces. Enable rayMaterials and set reflectionLayers to 1..16. 镜中折射与透明薄片共用每段层数。',
+    description:'Trace finite and optically deep Medium interfaces in reflections. Enable rayMaterials and set reflectionLayers to 1..16. 镜中折射与透明薄片共用每段层数。',
     use:'cinema {reflection:1.0,rayMaterials:true,reflectionLayers:2,rayMedia:true}',example:'acceptance/07/mirror-medium.wl',
-    fields:{rayMedia:{type:'bool',default:false,help:'Finite Medium.coverage shares four sample ranks with cutout surfaces. Closed glass uses the entry mask until exit. Deep media are unsupported. Keep rayTriangles positive. Explicit radiance overrides transmission. For nested media see rayMediumDepth. For repeated glass reflections see reflectionBranches. For rough refraction see rayRoughSamples.'}}
+    fields:{rayMedia:{type:'bool',default:false,help:'Medium.coverage shares four samples with cutouts. Closed glass keeps the entry mask. Deep media never transmit on covered samples. Keep rayTriangles positive. Explicit radiance overrides transmission. For nested media see rayMediumDepth. For repeated glass reflections see reflectionBranches. For rough refraction see rayRoughSamples.'}}
   }];
   if(['rayenvironment','cinema.rayenvironment','secondary environment','environment probe','镜中环境光','次级环境光','环境探针','镜中天空'].includes(query))return [{
     id:'cinema.rayEnvironment',stage:'compile time',
@@ -171,9 +171,15 @@ export function catalog(search='') {
     use:'label_mask("山|海",0,f.uv,0.0)',example:'acceptance/07/mirror-label.wl',
     exports:[{signature:'label_mask(literal,index:i32,uv:vec2,lod:f32)->f32'}]
   }];
+  if(['medium deep','deep medium','镜中深水','深介质','深水反射'].includes(query))return [{
+    id:'medium deep',stage:'surface',
+    description:'An optically deep surface terminates transmission on covered samples. It returns scattered light, foam, glints and optional environment and reflected radiance. 镜中深水需 rayMaterials、rayMedia 和 reflectionLayers。',
+    use:'material Water medium deep {surface(f){return Medium{normal:f.normal,scattering:vec3(0.1,0.4,0.7),absorption:vec3(0.9,0.6,0.3)}}}',
+    example:'acceptance/07/mirror-deep.wl'
+  }];
   if(['medium.coverage','介质覆盖','镂空玻璃'].includes(query))return [{
     id:'Medium.coverage',stage:'surface',
-    description:'Four nested coverage samples shared by primary and reflected finite glass. The entrance determines membership in a closed medium. Each encountered layer spends one layer slot.',
+    description:'Four nested coverage samples shared by primary and reflected media. The entrance determines membership in a closed medium. Each encountered layer spends one layer slot.',
     use:'return Medium{normal:f.normal,ior:1.4,thickness:0.1,coverage:0.5}',example:'acceptance/07/mirror-perforated.wl',
     fields:{coverage:{type:'f32',default:1,help:'Clamp to 0..1 and round to four coverage samples with ties to even.'}}
   }];

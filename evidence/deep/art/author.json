@@ -1,0 +1,96 @@
+{
+  "source": "examples/breakwater/main.wl",
+  "stages": [
+    {
+      "id": "direct",
+      "bytes": 8397,
+      "lines": 243,
+      "sha256": "3b31e9315d2f07f328bacd11f8446f0bd00e9c23ae83be5e7286aba438d28b20",
+      "o200k_base": 3606
+    },
+    {
+      "id": "first",
+      "bytes": 8605,
+      "lines": 243,
+      "sha256": "e1e75de31490ec4c2b114e66c5c7ea722621fd9a15d6d91458dc47e7ff2111bd",
+      "o200k_base": 3684
+    },
+    {
+      "id": "v2",
+      "bytes": 8536,
+      "lines": 242,
+      "sha256": "55e7f53462462ad42613b101f523f3bec8a2048fc554bedebba43f780ae1d86b",
+      "o200k_base": 3662
+    },
+    {
+      "id": "v3",
+      "bytes": 8606,
+      "lines": 242,
+      "sha256": "de97a3129c089329246896d04141a3da09de257d3c84ab8ad0c660ead6d21e37",
+      "o200k_base": 3694
+    },
+    {
+      "id": "v4",
+      "bytes": 9011,
+      "lines": 248,
+      "sha256": "5a30b9029480c619ee80061949b12d2e5433925c5395b9bc3e015b9866f198f9",
+      "o200k_base": 3834
+    },
+    {
+      "id": "v5",
+      "bytes": 11155,
+      "lines": 300,
+      "sha256": "adde5bfd38db039bee1b772c2bb7c9b57b813e5840cf4fe5b073796097127ecd",
+      "o200k_base": 4802
+    },
+    {
+      "id": "v6",
+      "bytes": 11236,
+      "lines": 301,
+      "sha256": "ea158a730faec15e79622baa2b630dd54b77bf9e5d42cb8e949995221c93e15a",
+      "o200k_base": 4837
+    },
+    {
+      "id": "v7",
+      "bytes": 11447,
+      "lines": 306,
+      "sha256": "6515e605b16e811cc2ca5af6ce77f10b77a889749d72b80e815fc1f2ee57a908",
+      "o200k_base": 4944
+    },
+    {
+      "id": "final",
+      "bytes": 11602,
+      "lines": 308,
+      "sha256": "4296285c2d4526b82f557795b1b296629946a4a4f73bac65cf15d26bd20559e4",
+      "o200k_base": 4978
+    },
+    {
+      "id": "release",
+      "bytes": 11602,
+      "lines": 308,
+      "sha256": "4296285c2d4526b82f557795b1b296629946a4a4f73bac65cf15d26bd20559e4",
+      "o200k_base": 4978
+    }
+  ],
+  "author": {
+    "directFirstCompile": true,
+    "mirrorFirstCompile": true,
+    "mirrorFirstRender": false,
+    "sourceCompileRepairs": 0,
+    "renderRepairs": 1,
+    "visualRevisions": 6,
+    "browserTestRepairs": 0,
+    "exportCheckRepairs": 0,
+    "note": "Direct prototype passed. The first mirror was unlit and showed only sky. Version 2 restored specular transport. Subsequent revisions refined the horizon, surf, lighting and birds."
+  },
+  "publish": {
+    "mode": "release",
+    "sourceSHA256": "4296285c2d4526b82f557795b1b296629946a4a4f73bac65cf15d26bd20559e4",
+    "htmlSHA256": "d64587048d4110cf99a54b2b126daa282602953306d737f09888c6adec287512",
+    "wasmBytes": 599484,
+    "proof": true,
+    "lines": 308,
+    "bytes": 11602,
+    "tokens": 4978
+  }
+}

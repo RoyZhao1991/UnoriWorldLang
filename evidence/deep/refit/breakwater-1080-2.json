@@ -1,0 +1,1056 @@
+{
+  "config": {
+    "name": "breakwater",
+    "width": 1920,
+    "height": 1080,
+    "round": 2,
+    "plan": [
+      {
+        "version": "refit",
+        "batches": [
+          8,
+          1
+        ]
+      },
+      {
+        "version": "partition",
+        "batches": [
+          1,
+          8
+        ]
+      },
+      {
+        "version": "partition",
+        "batches": [
+          8,
+          1
+        ]
+      },
+      {
+        "version": "refit",
+        "batches": [
+          1,
+          8
+        ]
+      }
+    ],
+    "warmup": 8,
+    "frames": 16
+  },
+  "info": {
+    "file": "examples/breakwater/main.wl",
+    "source": "4296285c2d4526b82f557795b1b296629946a4a4f73bac65cf15d26bd20559e4",
+    "wasm": "87625933a0c10412c3c8cf9f3c2befcbe89fd4b64735f7ce0a68b9b59c1fbd50",
+    "wasmBytes": 628606,
+    "builds": {
+      "partition": {
+        "page": "d4b226c04eaf90df6826ddb7c9a8d1f0edc6038d538f49ff5637d524cf461261",
+        "htmlBytes": 444323
+      },
+      "refit": {
+        "page": "620c80096b34e2f34e5a1fad078a9b242588dfea0a10ad63c1d9eb696d763813",
+        "htmlBytes": 445790
+      }
+    }
+  },
+  "compileMs": 380.9555829999954,
+  "startedUTC": "2026-12-28T00:27:19.769Z",
+  "runs": [
+    {
+      "version": "refit",
+      "groups": [
+        {
+          "n": 8,
+          "rows": [
+            [
+              15.599999964237213,
+              251.79999995231628
+            ],
+            [
+              16.30000001192093,
+              267.2000000476837
+            ]
+          ],
+          "frames": 24,
+          "adapter": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "description": "",
+            "fallback": false
+          },
+          "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+          "bytes": 516659200,
+          "firstFrameMs": 266.80000001192093,
+          "triangles": 12906,
+          "before": {
+            "tick": 0,
+            "state": "83601de7",
+            "draws": 4,
+            "builds": 1,
+            "partitions": 1,
+            "reuses": 0,
+            "refits": 1,
+            "vertices": 1,
+            "cache": 3928708,
+            "gpu": 516659200,
+            "bytes": {
+              "geometry": 238944,
+              "patches": 0,
+              "textures": 0,
+              "targets": 508438800,
+              "cinema": 7552256,
+              "cloud": 0,
+              "storage": 0,
+              "timing": 0,
+              "fields": 429200
+            },
+            "wasm": 1376256,
+            "geometryHost": 1034050,
+            "jsHeap": 50400000
+          },
+          "after": {
+            "tick": 24,
+            "state": "61fafd7",
+            "draws": 28,
+            "builds": 25,
+            "partitions": 1,
+            "reuses": 24,
+            "refits": 25,
+            "vertices": 25,
+            "cache": 3928708,
+            "gpu": 516659200,
+            "bytes": {
+              "geometry": 238944,
+              "patches": 0,
+              "textures": 0,
+              "targets": 508438800,
+              "cinema": 7552256,
+              "cloud": 0,
+              "storage": 0,
+              "timing": 0,
+              "fields": 429200
+            },
+            "wasm": 1376256,
+            "geometryHost": 1034050,
+            "jsHeap": 50400000
+          }
+        },
+        {
+          "n": 1,
+          "rows": [
+            [
+              2.099999964237213,
+              32.19999998807907
+            ],
+            [
+              2.300000011920929,
+              32.89999997615814
+            ],
+            [
+              2.199999988079071,
+              38.60000002384186
+            ],
+            [
+              2.099999964237213,
+              34.80000001192093
+            ],
+            [
+              2.099999964237213,
+              33.5
+            ],
+            [
+              2,
+              35.5
+            ],
+            [
+              2.099999964237213,
+              35.09999996423721
+            ],
+            [
+              2.100000023841858,
+              33.5
+            ],
+            [
+              2.199999988079071,
+              38
+            ],
+            [
+              2,
+              34.10000002384186
+            ],
+            [
+              2.099999964237213,
+              35.80000001192093
+            ],
+            [
+              2.199999988079071,
+              34.39999997615814
+            ],
+            [
+              2.199999988079071,
+              37.5
+            ],
+            [
+              2.100000023841858,
+              37.69999998807907
+            ],
+            [
+              2.199999988079071,
+              34.80000001192093
+            ],
+            [
+              2.399999976158142,
+              34.89999997615814
+            ]
+          ],
+          "frames": 24,
+          "adapter": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "description": "",
+            "fallback": false
+          },
+          "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+          "bytes": 516659200,
+          "firstFrameMs": 266.80000001192093,
+          "triangles": 12906,
+          "before": {
+            "tick": 24,
+            "state": "61fafd7",
+            "draws": 29,
+            "builds": 25,
+            "partitions": 1,
+            "reuses": 24,
+            "refits": 25,
+            "vertices": 25,
+            "cache": 3928708,
+            "gpu": 516659200,
+            "bytes": {
+              "geometry": 238944,
+              "patches": 0,
+              "textures": 0,
+              "targets": 508438800,
+              "cinema": 7552256,
+              "cloud": 0,
+              "storage": 0,
+              "timing": 0,
+              "fields": 429200
+            },
+            "wasm": 1376256,
+            "geometryHost": 1034050,
+            "jsHeap": 50400000
+          },
+          "after": {
+            "tick": 48,
+            "state": "6f513ba7",
+            "draws": 53,
+            "builds": 49,
+            "partitions": 1,
+            "reuses": 48,
+            "refits": 49,
+            "vertices": 49,
+            "cache": 3928708,
+            "gpu": 516659200,
+            "bytes": {
+              "geometry": 238944,
+              "patches": 0,
+              "textures": 0,
+              "targets": 508438800,
+              "cinema": 7552256,
+              "cloud": 0,
+              "storage": 0,
+              "timing": 0,
+              "fields": 429200
+            },
+            "wasm": 1376256,
+            "geometryHost": 1034050,
+            "jsHeap": 50400000
+          }
+        }
+      ],
+      "shots": [
+        {
+          "rgba": "200358f0fe74c046bbc5d3ae1fd280bd977334e07cddb9167045512faa1a3dd5",
+          "hdr": "4e4911b85ae1a9532de6bc0ec44de2264a1a7d0c68c18d4a2846509819c1175c"
+        },
+        {
+          "rgba": "be2f8b87f07cfdf56b2e3dabffe7ea3b242dbfba9f0fbe4cff2525d1fbca30c8",
+          "hdr": "cae1e89d819fee011c56757c2494b25d1cb28cdc63dba442e782cb369d1e938f"
+        }
+      ],
+      "end": {
+        "tick": 48,
+        "state": "6f513ba7",
+        "draws": 54,
+        "builds": 49,
+        "partitions": 1,
+        "reuses": 48,
+        "refits": 49,
+        "vertices": 49,
+        "cache": 3928708,
+        "gpu": 516659200,
+        "bytes": {
+          "geometry": 238944,
+          "patches": 0,
+          "textures": 0,
+          "targets": 508438800,
+          "cinema": 7552256,
+          "cloud": 0,
+          "storage": 0,
+          "timing": 0,
+          "fields": 429200
+        },
+        "wasm": 1376256,
+        "geometryHost": 1034050,
+        "jsHeap": 50400000
+      }
+    },
+    {
+      "version": "partition",
+      "groups": [
+        {
+          "n": 1,
+          "rows": [
+            [
+              23,
+              53.19999998807907
+            ],
+            [
+              23,
+              54.39999997615814
+            ],
+            [
+              24.80000001192093,
+              58
+            ],
+            [
+              23.600000023841858,
+              55.30000001192093
+            ],
+            [
+              24.100000023841858,
+              54.80000001192093
+            ],
+            [
+              22.100000023841858,
+              57.60000002384186
+            ],
+            [
+              21.799999952316284,
+              56.19999998807907
+            ],
+            [
+              22.599999964237213,
+              53.59999996423721
+            ],
+            [
+              21.700000047683716,
+              56.5
+            ],
+            [
+              22.30000001192093,
+              54.700000047683716
+            ],
+            [
+              21.69999998807907,
+              54.69999998807907
+            ],
+            [
+              21.69999998807907,
+              53.89999997615814
+            ],
+            [
+              22.100000023841858,
+              53.69999998807907
+            ],
+            [
+              21.5,
+              53.90000003576279
+            ],
+            [
+              22,
+              56.59999996423721
+            ],
+            [
+              21.80000001192093,
+              54
+            ]
+          ],
+          "frames": 24,
+          "adapter": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "description": "",
+            "fallback": false
+          },
+          "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+          "bytes": 516659200,
+          "firstFrameMs": 131.60000002384186,
+          "triangles": 12906,
+          "before": {
+            "tick": 0,
+            "state": "83601de7",
+            "draws": 4,
+            "builds": 1,
+            "partitions": 1,
+            "reuses": 0,
+            "refits": 1,
+            "vertices": 1,
+            "cache": 0,
+            "gpu": 516659200,
+            "bytes": {
+              "geometry": 238944,
+              "patches": 0,
+              "textures": 0,
+              "targets": 508438800,
+              "cinema": 7552256,
+              "cloud": 0,
+              "storage": 0,
+              "timing": 0,
+              "fields": 429200
+            },
+            "wasm": 1376256,
+            "geometryHost": 1034050,
+            "jsHeap": 50400000
+          },
+          "after": {
+            "tick": 24,
+            "state": "61fafd7",
+            "draws": 28,
+            "builds": 25,
+            "partitions": 25,
+            "reuses": 0,
+            "refits": 25,
+            "vertices": 25,
+            "cache": 0,
+            "gpu": 516659200,
+            "bytes": {
+              "geometry": 238944,
+              "patches": 0,
+              "textures": 0,
+              "targets": 508438800,
+              "cinema": 7552256,
+              "cloud": 0,
+              "storage": 0,
+              "timing": 0,
+              "fields": 429200
+            },
+            "wasm": 1376256,
+            "geometryHost": 1034050,
+            "jsHeap": 50400000
+          }
+        },
+        {
+          "n": 8,
+          "rows": [
+            [
+              202.30000001192093,
+              286.5999999642372
+            ],
+            [
+              199.9000000357628,
+              313.80000001192093
+            ]
+          ],
+          "frames": 24,
+          "adapter": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "description": "",
+            "fallback": false
+          },
+          "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+          "bytes": 516659200,
+          "firstFrameMs": 131.60000002384186,
+          "triangles": 12906,
+          "before": {
+            "tick": 24,
+            "state": "61fafd7",
+            "draws": 29,
+            "builds": 25,
+            "partitions": 25,
+            "reuses": 0,
+            "refits": 25,
+            "vertices": 25,
+            "cache": 0,
+            "gpu": 516659200,
+            "bytes": {
+              "geometry": 238944,
+              "patches": 0,
+              "textures": 0,
+              "targets": 508438800,
+              "cinema": 7552256,
+              "cloud": 0,
+              "storage": 0,
+              "timing": 0,
+              "fields": 429200
+            },
+            "wasm": 1376256,
+            "geometryHost": 1034050,
+            "jsHeap": 50400000
+          },
+          "after": {
+            "tick": 48,
+            "state": "6f513ba7",
+            "draws": 53,
+            "builds": 49,
+            "partitions": 49,
+            "reuses": 0,
+            "refits": 49,
+            "vertices": 49,
+            "cache": 0,
+            "gpu": 516659200,
+            "bytes": {
+              "geometry": 238944,
+              "patches": 0,
+              "textures": 0,
+              "targets": 508438800,
+              "cinema": 7552256,
+              "cloud": 0,
+              "storage": 0,
+              "timing": 0,
+              "fields": 429200
+            },
+            "wasm": 1376256,
+            "geometryHost": 1034050,
+            "jsHeap": 50400000
+          }
+        }
+      ],
+      "shots": [
+        {
+          "rgba": "200358f0fe74c046bbc5d3ae1fd280bd977334e07cddb9167045512faa1a3dd5",
+          "hdr": "4e4911b85ae1a9532de6bc0ec44de2264a1a7d0c68c18d4a2846509819c1175c"
+        },
+        {
+          "rgba": "be2f8b87f07cfdf56b2e3dabffe7ea3b242dbfba9f0fbe4cff2525d1fbca30c8",
+          "hdr": "cae1e89d819fee011c56757c2494b25d1cb28cdc63dba442e782cb369d1e938f"
+        }
+      ],
+      "end": {
+        "tick": 48,
+        "state": "6f513ba7",
+        "draws": 54,
+        "builds": 49,
+        "partitions": 49,
+        "reuses": 0,
+        "refits": 49,
+        "vertices": 49,
+        "cache": 0,
+        "gpu": 516659200,
+        "bytes": {
+          "geometry": 238944,
+          "patches": 0,
+          "textures": 0,
+          "targets": 508438800,
+          "cinema": 7552256,
+          "cloud": 0,
+          "storage": 0,
+          "timing": 0,
+          "fields": 429200
+        },
+        "wasm": 1376256,
+        "geometryHost": 1034050,
+        "jsHeap": 50400000
+      }
+    },
+    {
+      "version": "partition",
+      "groups": [
+        {
+          "n": 8,
+          "rows": [
+            [
+              191.4000000357628,
+              272.2000000476837
+            ],
+            [
+              192.69999998807907,
+              274.69999998807907
+            ]
+          ],
+          "frames": 24,
+          "adapter": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "description": "",
+            "fallback": false
+          },
+          "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+          "bytes": 516659200,
+          "firstFrameMs": 130.80000001192093,
+          "triangles": 12906,
+          "before": {
+            "tick": 0,
+            "state": "83601de7",
+            "draws": 4,
+            "builds": 1,
+            "partitions": 1,
+            "reuses": 0,
+            "refits": 1,
+            "vertices": 1,
+            "cache": 0,
+            "gpu": 516659200,
+            "bytes": {
+              "geometry": 238944,
+              "patches": 0,
+              "textures": 0,
+              "targets": 508438800,
+              "cinema": 7552256,
+              "cloud": 0,
+              "storage": 0,
+              "timing": 0,
+              "fields": 429200
+            },
+            "wasm": 1376256,
+            "geometryHost": 1034050,
+            "jsHeap": 47400000
+          },
+          "after": {
+            "tick": 24,
+            "state": "61fafd7",
+            "draws": 28,
+            "builds": 25,
+            "partitions": 25,
+            "reuses": 0,
+            "refits": 25,
+            "vertices": 25,
+            "cache": 0,
+            "gpu": 516659200,
+            "bytes": {
+              "geometry": 238944,
+              "patches": 0,
+              "textures": 0,
+              "targets": 508438800,
+              "cinema": 7552256,
+              "cloud": 0,
+              "storage": 0,
+              "timing": 0,
+              "fields": 429200
+            },
+            "wasm": 1376256,
+            "geometryHost": 1034050,
+            "jsHeap": 47400000
+          }
+        },
+        {
+          "n": 1,
+          "rows": [
+            [
+              21.69999998807907,
+              55.19999998807907
+            ],
+            [
+              21.80000001192093,
+              54.60000002384186
+            ],
+            [
+              22.099999964237213,
+              53.5
+            ],
+            [
+              22.799999952316284,
+              56.89999997615814
+            ],
+            [
+              21.899999976158142,
+              55
+            ],
+            [
+              22.099999964237213,
+              53.799999952316284
+            ],
+            [
+              21.80000001192093,
+              59
+            ],
+            [
+              21.200000047683716,
+              53.5
+            ],
+            [
+              21.600000023841858,
+              56.40000003576279
+            ],
+            [
+              21.69999998807907,
+              57.39999997615814
+            ],
+            [
+              21.69999998807907,
+              55.19999998807907
+            ],
+            [
+              21.700000047683716,
+              54.60000002384186
+            ],
+            [
+              21.899999976158142,
+              53
+            ],
+            [
+              22.100000023841858,
+              55.19999998807907
+            ],
+            [
+              21.30000001192093,
+              52.30000001192093
+            ],
+            [
+              21.30000001192093,
+              54.39999997615814
+            ]
+          ],
+          "frames": 24,
+          "adapter": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "description": "",
+            "fallback": false
+          },
+          "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+          "bytes": 516659200,
+          "firstFrameMs": 130.80000001192093,
+          "triangles": 12906,
+          "before": {
+            "tick": 24,
+            "state": "61fafd7",
+            "draws": 29,
+            "builds": 25,
+            "partitions": 25,
+            "reuses": 0,
+            "refits": 25,
+            "vertices": 25,
+            "cache": 0,
+            "gpu": 516659200,
+            "bytes": {
+              "geometry": 238944,
+              "patches": 0,
+              "textures": 0,
+              "targets": 508438800,
+              "cinema": 7552256,
+              "cloud": 0,
+              "storage": 0,
+              "timing": 0,
+              "fields": 429200
+            },
+            "wasm": 1376256,
+            "geometryHost": 1034050,
+            "jsHeap": 47400000
+          },
+          "after": {
+            "tick": 48,
+            "state": "6f513ba7",
+            "draws": 53,
+            "builds": 49,
+            "partitions": 49,
+            "reuses": 0,
+            "refits": 49,
+            "vertices": 49,
+            "cache": 0,
+            "gpu": 516659200,
+            "bytes": {
+              "geometry": 238944,
+              "patches": 0,
+              "textures": 0,
+              "targets": 508438800,
+              "cinema": 7552256,
+              "cloud": 0,
+              "storage": 0,
+              "timing": 0,
+              "fields": 429200
+            },
+            "wasm": 1376256,
+            "geometryHost": 1034050,
+            "jsHeap": 47400000
+          }
+        }
+      ],
+      "shots": [
+        {
+          "rgba": "200358f0fe74c046bbc5d3ae1fd280bd977334e07cddb9167045512faa1a3dd5",
+          "hdr": "4e4911b85ae1a9532de6bc0ec44de2264a1a7d0c68c18d4a2846509819c1175c"
+        },
+        {
+          "rgba": "be2f8b87f07cfdf56b2e3dabffe7ea3b242dbfba9f0fbe4cff2525d1fbca30c8",
+          "hdr": "cae1e89d819fee011c56757c2494b25d1cb28cdc63dba442e782cb369d1e938f"
+        }
+      ],
+      "end": {
+        "tick": 48,
+        "state": "6f513ba7",
+        "draws": 54,
+        "builds": 49,
+        "partitions": 49,
+        "reuses": 0,
+        "refits": 49,
+        "vertices": 49,
+        "cache": 0,
+        "gpu": 516659200,
+        "bytes": {
+          "geometry": 238944,
+          "patches": 0,
+          "textures": 0,
+          "targets": 508438800,
+          "cinema": 7552256,
+          "cloud": 0,
+          "storage": 0,
+          "timing": 0,
+          "fields": 429200
+        },
+        "wasm": 1376256,
+        "geometryHost": 1034050,
+        "jsHeap": 47400000
+      }
+    },
+    {
+      "version": "refit",
+      "groups": [
+        {
+          "n": 1,
+          "rows": [
+            [
+              2.199999988079071,
+              32.39999997615814
+            ],
+            [
+              2.300000011920929,
+              35.5
+            ],
+            [
+              2.199999988079071,
+              33.19999998807907
+            ],
+            [
+              2.200000047683716,
+              35
+            ],
+            [
+              2.100000023841858,
+              35.200000047683716
+            ],
+            [
+              2.099999964237213,
+              32.09999996423721
+            ],
+            [
+              2.300000011920929,
+              32
+            ],
+            [
+              2.199999988079071,
+              35.10000002384186
+            ],
+            [
+              2.099999964237213,
+              34.09999996423721
+            ],
+            [
+              2.200000047683716,
+              33.700000047683716
+            ],
+            [
+              2.099999964237213,
+              32.59999996423721
+            ],
+            [
+              2.300000011920929,
+              32.30000001192093
+            ],
+            [
+              2.100000023841858,
+              33.10000002384186
+            ],
+            [
+              2.099999964237213,
+              34.39999997615814
+            ],
+            [
+              2.100000023841858,
+              32.5
+            ],
+            [
+              2.300000011920929,
+              32.39999997615814
+            ]
+          ],
+          "frames": 24,
+          "adapter": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "description": "",
+            "fallback": false
+          },
+          "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+          "bytes": 516659200,
+          "firstFrameMs": 129.30000001192093,
+          "triangles": 12906,
+          "before": {
+            "tick": 0,
+            "state": "83601de7",
+            "draws": 4,
+            "builds": 1,
+            "partitions": 1,
+            "reuses": 0,
+            "refits": 1,
+            "vertices": 1,
+            "cache": 3928708,
+            "gpu": 516659200,
+            "bytes": {
+              "geometry": 238944,
+              "patches": 0,
+              "textures": 0,
+              "targets": 508438800,
+              "cinema": 7552256,
+              "cloud": 0,
+              "storage": 0,
+              "timing": 0,
+              "fields": 429200
+            },
+            "wasm": 1376256,
+            "geometryHost": 1034050,
+            "jsHeap": 47400000
+          },
+          "after": {
+            "tick": 24,
+            "state": "61fafd7",
+            "draws": 28,
+            "builds": 25,
+            "partitions": 1,
+            "reuses": 24,
+            "refits": 25,
+            "vertices": 25,
+            "cache": 3928708,
+            "gpu": 516659200,
+            "bytes": {
+              "geometry": 238944,
+              "patches": 0,
+              "textures": 0,
+              "targets": 508438800,
+              "cinema": 7552256,
+              "cloud": 0,
+              "storage": 0,
+              "timing": 0,
+              "fields": 429200
+            },
+            "wasm": 1376256,
+            "geometryHost": 1034050,
+            "jsHeap": 47400000
+          }
+        },
+        {
+          "n": 8,
+          "rows": [
+            [
+              15.5,
+              263.39999997615814
+            ],
+            [
+              15.400000035762787,
+              255.5
+            ]
+          ],
+          "frames": 24,
+          "adapter": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "description": "",
+            "fallback": false
+          },
+          "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+          "bytes": 516659200,
+          "firstFrameMs": 129.30000001192093,
+          "triangles": 12906,
+          "before": {
+            "tick": 24,
+            "state": "61fafd7",
+            "draws": 29,
+            "builds": 25,
+            "partitions": 1,
+            "reuses": 24,
+            "refits": 25,
+            "vertices": 25,
+            "cache": 3928708,
+            "gpu": 516659200,
+            "bytes": {
+              "geometry": 238944,
+              "patches": 0,
+              "textures": 0,
+              "targets": 508438800,
+              "cinema": 7552256,
+              "cloud": 0,
+              "storage": 0,
+              "timing": 0,
+              "fields": 429200
+            },
+            "wasm": 1376256,
+            "geometryHost": 1034050,
+            "jsHeap": 47400000
+          },
+          "after": {
+            "tick": 48,
+            "state": "6f513ba7",
+            "draws": 53,
+            "builds": 49,
+            "partitions": 1,
+            "reuses": 48,
+            "refits": 49,
+            "vertices": 49,
+            "cache": 3928708,
+            "gpu": 516659200,
+            "bytes": {
+              "geometry": 238944,
+              "patches": 0,
+              "textures": 0,
+              "targets": 508438800,
+              "cinema": 7552256,
+              "cloud": 0,
+              "storage": 0,
+              "timing": 0,
+              "fields": 429200
+            },
+            "wasm": 1376256,
+            "geometryHost": 1034050,
+            "jsHeap": 47400000
+          }
+        }
+      ],
+      "shots": [
+        {
+          "rgba": "200358f0fe74c046bbc5d3ae1fd280bd977334e07cddb9167045512faa1a3dd5",
+          "hdr": "4e4911b85ae1a9532de6bc0ec44de2264a1a7d0c68c18d4a2846509819c1175c"
+        },
+        {
+          "rgba": "be2f8b87f07cfdf56b2e3dabffe7ea3b242dbfba9f0fbe4cff2525d1fbca30c8",
+          "hdr": "cae1e89d819fee011c56757c2494b25d1cb28cdc63dba442e782cb369d1e938f"
+        }
+      ],
+      "end": {
+        "tick": 48,
+        "state": "6f513ba7",
+        "draws": 54,
+        "builds": 49,
+        "partitions": 1,
+        "reuses": 48,
+        "refits": 49,
+        "vertices": 49,
+        "cache": 3928708,
+        "gpu": 516659200,
+        "bytes": {
+          "geometry": 238944,
+          "patches": 0,
+          "textures": 0,
+          "targets": 508438800,
+          "cinema": 7552256,
+          "cloud": 0,
+          "storage": 0,
+          "timing": 0,
+          "fields": 429200
+        },
+        "wasm": 1376256,
+        "geometryHost": 1034050,
+        "jsHeap": 47400000
+      }
+    }
+  ]
+}

@@ -7,7 +7,7 @@ import { T } from './types.mjs';
 const num = v => { const s = String(Math.fround(v)); return Number.isFinite(v) ? (/[.e]/.test(s) ? s + 'f' : s + '.0f') : '0.0f'; };
 const TY = { f32: 'f32', i32: 'i32', bool: 'bool', vec2: 'vec2f', vec3: 'vec3f', vec4: 'vec4f', quat: 'vec4f' };
 
-export function emitWgsl(prog, diags, light, kernel=null) {
+export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,terminalDeep=true}={}) {
   const reads=new Map();
   // Filtering and addressing are fixed by the declaration. Share a
   // sampler across pages and images, including non-colour channels.
@@ -83,7 +83,11 @@ export function emitWgsl(prog, diags, light, kernel=null) {
         if(e.ty===surface && e.fields.some(f=>f.name==='particle' && f.value.v!==false))now.rayParticle=true;
         if(e.ty===surface && e.fields.some(f=>f.name==='opacity' && !f.value.fullCoverage))now.cutout=true;
         if(e.ty===medium && e.fields.some(f=>f.name==='coverage' && !f.value.fullCoverage))now.mask=true;
-        if(mediaLets&&e.ty===medium)(now.mediumWrites??=[]).push(...e.fields);
+        if(mediaLets&&e.ty===medium){
+          (now.mediumWrites??=[]).push(...e.fields);
+          // An omitted variance defaults to -1 and needs neighbouring normals.
+          if(!inferVariance||!e.fields.some(f=>f.name==='pixel_variance'&&f.value.explicitVariance))now.autoVariance=true;
+        }
         if(e.ty===surface){
           inspectCopy(e);
           // A declared, optically sharp mirror needs a sample per output pixel.
@@ -219,6 +223,7 @@ export function emitWgsl(prog, diags, light, kernel=null) {
       case 'assign':
         // A single component, e.g. m.scattering.x, also writes the field.
         if(mediaLets)for(let a=s.target;a.k==='member';a=a.a)if(a.a.ty===medium){
+          if(a.name==='pixel_variance'&&(s.op!=='='||!s.e.explicitVariance))now.autoVariance=true;
           (now.mediumWrites??=[]).push({name:a.name,sp:a.nsp,value:s.op==='='?s.e:null});
           break;
         }
@@ -239,6 +244,12 @@ export function emitWgsl(prog, diags, light, kernel=null) {
           const unlit=s.e.k==='struct'&&s.e.fields.some(f=>
             f.name==='unlit'&&f.value.k==='bool'&&f.value.v===true);
           now.onlyGlow=(now.onlyGlow??true)&&unlit;
+          if(unlit&&prog.cinema?.reflection>0){
+            const reflection=s.e.fields.find(f=>(f.name==='metal'||f.name==='scene_reflection')&&f.value.v>0);
+            if(reflection)(now.unlitMirrors??=[]).push({
+              sp:s.e.fields.find(f=>f.name==='unlit').sp,field:reflection.name
+            });
+          }
         }
         return `${I}return${s.e ? ' ' + ex(s.e) : ''};\n`; case 'break': case 'continue': return `${I}${s.k};\n`;
     }
@@ -269,6 +280,15 @@ export function emitWgsl(prog, diags, light, kernel=null) {
   }
   const core = n => ty(prog.core.syms.get(n).ty); core('Fragment'); core('Surface'); core('Vertex');
   const mats = prog.materials.map(m => ({ name: m.name, ...(m.decl.layer?{layer:m.decl.layer}:{}), ...(m.decl.medium ? {medium:m.decl.deep?'deep':'layer'}:{}), ...(m.decl.display ? {display:true}:{}), ...(m.fns.varying?{varying:fname(m.fns.varying)}:{}), ...(m.decl.blend ? {blend:true} : {}), ...(m.decl.twoSided ? {twoSided:true} : {}), surface: fname(m.fns.surface), displace: m.fns.displace ? fname(m.fns.displace) : null }));
+  // Only diagnose a final material return. A helper may be edited by
+  // its caller, and the same material can occur in many draw batches.
+  for(const mat of new Set(prog.batches.filter(b=>b.reachable).map(b=>b.mat))){
+    if(mat.decl.blend||mat.decl.display)continue;
+    for(const {sp,field} of uses.get(mat.fns.surface)?.unlitMirrors??[]){
+      diags.warn('W0310',sp,'Surface.unlit disables reflection in '+mat.name+' despite Surface.'+field,
+        'For a mirror remove unlit:true. For an emissive surface keep unlit and omit '+field+'.');
+    }
+  }
   const patches = prog.meshes.filter(m=>m.patch).map(m=>({id:m.id, fn:fname(m.patch), indexed:!!m.decl.count}));
   const sky = prog.sky ? fname(prog.sky) : null;
   for(const split of sets){
@@ -347,7 +367,7 @@ export function emitWgsl(prog, diags, light, kernel=null) {
     if(inputs.vertex||inputs.sky||inputs.mirror)motion.cells=inputs;
   }
   if(prog.cinema?.rayMaterials)
-    emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,helpers:out,sampler,changes,mediaLets});
+    emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,helpers:out,sampler,changes,mediaLets,terminalDeep});
   if(prog.cinema?.rayCloud&&!module.rayShader){
     const d=prog.main.decls.find(d=>d.k==='cinema');
     diags.error('E0266',d.spans.get('rayCloud')??d.sp,'cinema.rayCloud needs a reachable indexed surface with automatic ray materials',
@@ -407,7 +427,7 @@ export function emitWgsl(prog, diags, light, kernel=null) {
     }
   }
   if(module.rayImages){
-    const envSlots=prog.cinema.rayEnvironment?2+(light?1+Number(!!light.transport):0):0;
+    const envSlots=prog.cinema.rayEnvironment?2+(light?1+Number(!!light.transport):0):Number(!!module.rayDeep);
     const slots=8+envSlots+module.rayImages.ids.length+Number(!!module.rayImages.labels);
     if(slots>16){
       module.requiredLimits={...module.requiredLimits,maxSampledTexturesPerShaderStage:Math.max(slots,module.requiredLimits?.maxSampledTexturesPerShaderStage??0)};

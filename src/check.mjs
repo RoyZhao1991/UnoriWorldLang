@@ -271,6 +271,7 @@ export function check(entry, readFile, diags, overrides = {}) {
     // literals. These writes go through the same f32 evaluator for both
     // constructors and direct assignments. Compound updates are excluded.
     if((name==='coverage'||name==='opacity')&&v===1)value.fullCoverage=true;
+    if(name==='pixel_variance'&&Number.isFinite(v)&&v>=0)value.explicitVariance=true;
     if(v<c.min || v>c.max){
       const range=c.max===undefined?'at least '+c.min:c.min+' to '+c.max;
       diags.warn('W0303',value.sp,`${t.name}.${name} expects ${range}, got ${Number(v.toPrecision(7))}`,c.help);

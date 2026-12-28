@@ -1,11 +1,12 @@
+import {terminalShadow} from './ray-terminal.mjs';
 import {volumeWGSL} from './ray-volumes.mjs';
-import {rankedTransmission} from './ray-mask.mjs';
+import {rankedTransmission,deepBlocker} from './ray-mask.mjs';
 
 // Generate only for reachable WL Medium closures. One entrance interface,
 // an optional parallel exit at the normal thickness, no hidden proxy plane.
 // The finite interval is traversed before advancing to its exit: objects
 // inside a slab must not disappear or acquire a full slab's attenuation.
-export function rayMediaWGSL(layers,gradients,depth,rough,overlap,scatter,masked,porous){
+export function rayMediaWGSL(layers,gradients,depth,rough,overlap,scatter,masked,porous,deep,terminal){
   return `
 struct RayInterface {
   ng:vec3f, n:vec3f, inside:vec3f, eta:f32,
@@ -22,7 +23,7 @@ fn rayInterface(s:S_core_Medium,normal:vec3f,d:vec3f)->RayInterface{
   let loss=max(s.absorption_,vec3f(0.))+max(s.scattering_,vec3f(0.));
   return RayInterface(ng,n,d,0.,loss,s.thickness_,0.,${depth?'select(0,side,s.boundary_)':'0'},max(1.,s.ior_),false${rough?',saturate(s.rough_)*saturate(s.rough_),0.':''}${overlap?',0u':''}${scatter?',vec4f(max(s.scattering_,vec3f(0.)),phase_k(clamp(s.phase_,-.95,.95)))':''}${porous?',saturate(s.coverage_)':''});
 }
-${volumeWGSL(depth,layers,gradients,rough,overlap,scatter,masked,porous)}`:`let eta=1.0/max(1.0,s.ior_);
+${volumeWGSL(depth,layers,gradients,rough,overlap,scatter,masked,porous,deep)}`:`let eta=1.0/max(1.0,s.ior_);
   let cosine=saturate(-dot(n,d));
   let ct=sqrt(max(0.0,1.0-eta*eta*(1.0-cosine*cosine)));
   let a=vec2f(cosine,eta*cosine);let b=vec2f(eta*ct,ct);
@@ -35,22 +36,22 @@ ${volumeWGSL(depth,layers,gradients,rough,overlap,scatter,masked,porous)}`:`let 
 // Visibility follows the straight receiver-to-light connection. Extinction
 // accumulates in RGB, clipped to the finite source and the next boundary.
 // This is direct transmission, not a caustic solver.
-${porous?rankedTransmission:'fn rayTransmission'}(p:vec3f,d:vec3f,limit:f32)->vec3f{
+${porous?rankedTransmission:'fn rayTransmission'}(p:vec3f,d:vec3f,limit:f32)->vec3f{${terminal?terminalShadow(layers,gradients,masked):`
   var after=.0001;
   var trans=vec3f(1.0);${masked?' var covered=0u;':''}
   var loss=vec3f(0.);
   var until=0.;
-  for(var j=0u;j<${layers}u;j++){
+  for(var j=0u;j<${deep?layers+1:layers}u;j++){
     let h=rayHitSegment(p,d,limit,false,after,true,0u);
     let end=select(h.w,limit,h.w==0.);
     trans*=exp(-loss*max(0.,min(until,end)-after));
-    if(h.w==0.){return trans;}
+    if(h.w==0.){return trans;}${deep?`\n    if(j==${layers}u){return vec3f(0.);}`:''}
     let tag=rayScene[u32(h.x)].color;
     if(tag.w<2.0){return vec3f(0.);}
     let mode=rayLayerMode(u32(tag.x));
     if(mode==0u){return vec3f(0.);}
     ${gradients?'let saved=rayTravel; rayTravel=0.;':''}
-    if(mode>=3u){
+    ${deep?deepBlocker(porous):''}if(mode>=3u){
       let m=rayInterfaceAt(h,p+d*h.w,d,tag);
       ${porous?'if(rayAccept(m.coverage)){':''}trans*=1.-m.reflectance;
       loss=m.loss;
@@ -64,7 +65,7 @@ ${porous?rankedTransmission:'fn rayTransmission'}(p:vec3f,d:vec3f,limit:f32)->ve
     if(!any(trans>vec3f(0.))){return vec3f(0.);}
   }
   if(rayHitSegment(p,d,limit,true,after,false,0u).w>0.){return vec3f(0.);}
-  return trans*exp(-loss*max(0.,min(until,limit)-after));
+  return trans*exp(-loss*max(0.,min(until,limit)-after));`}
 }`}
 ${gradients?interfaceOffsets:''}`;
 }
