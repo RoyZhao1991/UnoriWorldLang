@@ -28,9 +28,9 @@ const table=`
     }
   }`;
 
-export function deepWGSL(cinema,spots){
+export function deepWGSL(cinema,spots,interfaceWGSL){
   const env=cinema.rayEnvironment;
-  const {rayType,shading,travel,glint,incident,scatter,lamp}=mediumOptics('ray',{spots,environment:env});
+  const {rayType,shading,travel,glint,incident,scatter,lamp}=mediumOptics('ray',{spots,environment:env,interfaceWGSL});
   const visibility=cinema.reflectionLayers?
     'vec3f(rayTransmission(start,dir,limit))':
     'vec3f(select(1.,0.,rayHit(start,dir,limit,true).w>0.))';

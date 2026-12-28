@@ -1,6 +1,6 @@
 # UnoriWorldLang
 
-[场景反射简写](examples/breakwater-intent/main.wl) · [参数推导](docs/CINEMA-INTENT.zh-CN.md) · [光路选择](docs/RAY-PLAN.zh-CN.md) · [光学公式复用](docs/SHARED-OPTICS.zh-CN.md) · [架构与同画质复核](docs/ARCHITECTURE.zh-CN.md)
+[掠射角精度校正候选](docs/GRAZING.zh-CN.md) · [场景反射简写](examples/breakwater-intent/main.wl) · [参数推导](docs/CINEMA-INTENT.zh-CN.md) · [光路选择](docs/RAY-PLAN.zh-CN.md) · [光学公式复用](docs/SHARED-OPTICS.zh-CN.md) · [架构与同画质复核](docs/ARCHITECTURE.zh-CN.md)
 
 [《岬灯》源码](examples/breakwater/main.wl) · [《潮线》源码](acceptance/07/mirror-deep.wl) · [镜中深水、程序诊断与实测](docs/DEEP.zh-CN.md)
 

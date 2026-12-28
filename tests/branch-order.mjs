@@ -6,6 +6,7 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {resolve,join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {base,digest,read} from './architecture-build.mjs';
+import {archived} from './archive-optics.mjs';
 import {ROOT} from './util.mjs';
 import {openPages} from './scatter-beam.mjs';
 import {checkLinear,displayed} from './ray-linear.mjs';
@@ -26,7 +27,7 @@ async function builds(dir){
   assert.equal(digest(fixture),read('compiled').records[file].debug.source);
   const split=fixture.replace('reflectionBounces:3','reflectionBounces:2').replace('reflectionBranches:2,','');
   function build(source,selector){
-    const c=compile(mem,{portable:true,verify:validate,...src(source)});
+    const c=compile(mem,{portable:true,verify:validate,...archived,...src(source)});
     assert.ok(c.proof.ok);
     assert.deepEqual(c.diags.json(),[]);
     assert.match(c.meta.rayShader,selector);

@@ -14,7 +14,7 @@ const corpus=read('compiled').records;
 const dir0=fileURLToPath(new URL('../evidence/architecture/timing',import.meta.url));
 const variants=['previous','current'],heights=[1080,2160];
 const rounds=[1,2],path=(dir,name,h,r)=>join(dir,name+'-'+h+'-'+r+'.json');
-function schedule(name,height,round){
+export function schedule(name,height,round){
   assert.ok(names.includes(name)&&heights.includes(height)&&rounds.includes(round));
   const [a,b]=round===1?variants:variants.toReversed();
   return {name,width:height*16/9,height,round,order:[a,b,b,a],frames:16,warmup:8};
@@ -27,8 +27,8 @@ function status(){
     points:s.rayCloudPrimitives,dispatches:wl.world.compute?.stats.dispatches};
 }
 export async function measure(engines,name,height,round){
-  const config=schedule(name,height,round),{width,order}=config;
-  const pages={},compileMs={},info={},runs=[];
+  const config=schedule(name,height,round),{order}=config;
+  const pages={},compileMs={},info={};
   for(const key of new Set(order)){
     const built=engines[key].build(file(name));
     assert.ok(!built.c.meta.universe.adaptive);
@@ -36,6 +36,10 @@ export async function measure(engines,name,height,round){
     pages[key]=built.page;info[key]=built.info;compileMs[key]=built.compileMs;
   }
   assert.ok(pages.previous===pages.current,'unexpected page drift');
+  return {base,config,info,compileMs,...await samplePages(config,pages)};
+}
+export async function samplePages(config,pages){
+  const {width,height,order,round}=config,runs=[];
   const utc=new Date().toISOString();
   await openPages(width,pages,async open=>{
     for(const [i,key] of order.entries()){
@@ -53,10 +57,10 @@ export async function measure(engines,name,height,round){
       runs.push(visit);
     }
   });
-  return {base,config,info,compileMs,utc,runs};
+  return {utc,runs};
 }
 
-function aggregate(runs){
+export function aggregate(runs){
   const metrics={};
   for(const key of variants){
     const visits=runs.filter(v=>v.key===key);
@@ -76,8 +80,11 @@ function validate(report,first){
   for(const k of variants){
     assert.deepEqual(report.info[k],info);assert.ok(report.compileMs[k]>0);
   }
+  verifySamples(report,first,()=>first.shots);
+}
+export function verifySamples({config:{round},runs},first,expected){
   for(const [i,v] of runs.entries()){
-    assert.deepEqual(v.shots,first.shots);
+    assert.deepEqual(v.shots,expected(v.key));
     assert.deepEqual(v.groups.map(g=>g.n),(i+round)%2?[1,8]:[8,1]);
     for(const k of ['rgba','hdr']){
       assert.notEqual(v.shots[0][k],v.shots[1][k]);

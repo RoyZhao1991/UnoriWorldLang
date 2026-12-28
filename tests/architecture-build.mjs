@@ -8,17 +8,20 @@ import {pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 
+import {archived} from './archive-optics.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 export const digest=b=>createHash('sha256').update(b).digest('hex');
 export const base='4660205ebbc9157302ef5faabf400ea969e08554';
 export const read=p=>JSON.parse(readFileSync(join(root,'evidence/architecture',p+'.json')));
-export async function toolchain(path=root){
+// The default reproduces this historical experiment. Other measurements
+// can request the live compiler without loading a fixture in either view.
+export async function toolchain(path=root,{historical=true}={}){
   const dir=resolve(path);
   const load=f=>import(pathToFileURL(join(dir,f)));
   const {compile}=await load('src/compile.mjs'),{webPage}=await load('src/web.mjs'),{validate}=await load('verify/index.mjs');
   return {build(file,release=false,options={}){
     const entry=resolve(dir,file),source=digest(readFileSync(entry)),start=performance.now();
-    const c=compile(entry,{verify:validate,portable:true,release,...options});
+    const c=compile(entry,{verify:validate,portable:true,release,...(historical?archived:{}),...options});
     const compileMs=performance.now()-start;
     assert.ok(c.proof.ok,file);
     const page=webPage(c);

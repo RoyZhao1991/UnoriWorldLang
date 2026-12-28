@@ -82,7 +82,7 @@ export function emitRayShader(prog,module,diags,context){
   module.rayShader+=reflectionPath(path);
   if(module.rayDeep){
     if(!prog.cinema.rayEnvironment)module.rayShader+='\n@group(0) @binding(18) var ggxTable:texture_2d<f32>;\n';
-    module.rayShader+=deepWGSL(prog.cinema,prog.rt.spots);
+    module.rayShader+=deepWGSL(prog.cinema,prog.rt.spots,module.interfaceWGSL);
   }
   if(path.scatter)module.rayShader+=scatterWGSL(prog.cinema.rayScatterSteps,
     phase,prog.rt.spots,prog.cinema.lights);

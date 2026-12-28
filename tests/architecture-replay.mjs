@@ -4,7 +4,7 @@ import {openPages} from './scatter-beam.mjs';
 import {replay} from './beam-cost.mjs';
 import {pathToFileURL} from 'node:url';
 
-const controls={breakwater:['KeyF','KeyW','KeyB','KeyL'],lattice:['KeyC','KeyG','KeyP','KeyF'],
+export const controls={breakwater:['KeyF','KeyW','KeyB','KeyL'],lattice:['KeyC','KeyG','KeyP','KeyF'],
   orbits:['KeyP','KeyB','KeyC','KeyD'],veil:['Digit1','Digit2','ArrowRight','ArrowLeft'],
   lantern:['KeyS','KeyB','ArrowLeft','ArrowRight']};
 export const names=Object.keys(controls);

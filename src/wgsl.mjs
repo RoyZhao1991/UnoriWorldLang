@@ -7,7 +7,7 @@ import { T } from './types.mjs';
 const num = v => { const s = String(Math.fround(v)); return Number.isFinite(v) ? (/[.e]/.test(s) ? s + 'f' : s + '.0f') : '0.0f'; };
 const TY = { f32: 'f32', i32: 'i32', bool: 'bool', vec2: 'vec2f', vec3: 'vec3f', vec4: 'vec4f', quat: 'vec4f' };
 
-export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,terminalDeep=true,forkMode='auto'}={}) {
+export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,terminalDeep=true,forkMode='auto',interfaceWGSL}={}) {
   const reads=new Map();
   // Filtering and addressing are fixed by the declaration. Share a
   // sampler across pages and images, including non-colour channels.
@@ -357,7 +357,7 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
   const output=shown.some(Boolean) ? (!prog.cloud&&!prog.cinema&&!prog.sky&&!prog.reflection&&!prog.localFog&&shown.every(Boolean)?'direct':'mixed') : 'scene';
   if(prog.program.transparent && output!=='direct' && (shown.length||prog.sky||prog.localFog))
     diags.error('E0242',[prog.main.file,0,1],'transparent output requires display materials without sky or reflection or local fog');
-  const module = { optical, output, mapped, samplers, code: out.join('\n'), patches, mats, sky, skySlots, motion, clock, labels };
+  const module = { interfaceWGSL, optical, output, mapped, samplers, code: out.join('\n'), patches, mats, sky, skySlots, motion, clock, labels };
   if(reads.size){
     module.cells=[...reads].map(([s,id])=>({id,name:s.name,type:ty(s.ty.el)}));
     const vertex=new Set(movement);

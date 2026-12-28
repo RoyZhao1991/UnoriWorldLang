@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
-import {compile} from '../src/compile.mjs';
+import {compile} from './archive-optics.mjs';
 import {png} from '../src/image.mjs';
 import {webPage} from '../src/web.mjs';
 import {validate} from '../verify/index.mjs';

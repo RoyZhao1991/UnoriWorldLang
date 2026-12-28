@@ -3,7 +3,8 @@ import {createHash} from 'node:crypto';
 import test from 'node:test';
 import {wgslFunctions} from '../src/wgsl-functions.mjs';
 import {render,renderTemplate} from '../src/render-functions.mjs';
-import {mediumOptics,rasterMedium} from '../src/medium-optics.mjs';
+import {interfaceWGSL} from './archive-optics.mjs';
+import {dielectric,mediumOptics,rasterMedium} from '../src/medium-optics.mjs';
 import {deepWGSL} from '../src/ray-deep.mjs';
 import {cloudRays} from '../src/ray-cloud.mjs';
 
@@ -44,11 +45,15 @@ test('shared optical equations feed both camera adapters with separate resources
   assert.throws(()=>mediumOptics('unknown'),/Unknown optical view/);
 });
 
-test('raster and deep emission preserve the 4660205 shader bytes',()=>{
+test('replaying the historical interface reproduces the 4660205 shader bytes',()=>{
   const primary=[],secondary=[];
   for(let i=0;i<32;i++){
     const [spots,emitters,planar,background,display]=flags(i,5);
-    const code=rasterMedium({spots,emitters,planar,background,display});
+    const features={spots,emitters,planar,background,display};
+    const code=rasterMedium({...features,interfaceWGSL});
+    const now=rasterMedium(features);
+    assert.ok(now.includes(dielectric)&&!now.includes(interfaceWGSL));
+    assert.deepEqual(now.split(dielectric),code.split(interfaceWGSL));
     assert.equal(code.includes('cone_gain('),spots&&emitters);
     assert.equal(code.includes('let scatterWeight='),emitters);
     assert.equal(code.includes('textureDimensions(mirrorMap)'),planar);
@@ -59,7 +64,11 @@ test('raster and deep emission preserve the 4660205 shader bytes',()=>{
   }
   for(let i=0;i<16;i++){
     const [spots,rayEnvironment,table,layer]=flags(i,4);
-    const code=deepWGSL({lights:table?'lights':undefined,reflectionLayers:layer?2:0,rayEnvironment},spots);
+    const features={lights:table?'lights':undefined,reflectionLayers:layer?2:0,rayEnvironment};
+    const code=deepWGSL(features,spots,interfaceWGSL);
+    const now=deepWGSL(features,spots);
+    assert.ok(now.includes(dielectric)&&!now.includes(interfaceWGSL));
+    assert.deepEqual(now.split(dielectric),code.split(interfaceWGSL));
     assert.equal(code.includes('textureSampleLevel(ggxTable,smp,'),!rayEnvironment);
     assert.equal(code.includes('irradiance(x,ng)'),rayEnvironment);
     assert.equal(code.includes('rayTransmission('),layer);

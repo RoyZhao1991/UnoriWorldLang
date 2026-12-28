@@ -259,6 +259,7 @@ fn grid_sample(start:u32,width:u32,height:u32,uv:vec2f)->vec4f {
   const spotSections=/\/\*spot\*\/([\s\S]*?)\/\*end-spot\*\//g;
   if(meta.rayShader)meta.rayShader+='\n'+secondaryDirect(lighting,spotSections,prog.rt.spots,prog.cinema.reflectionLayers,meta.rayMedia,prog.cinema.rayEnvironment?lightShader(light,'ray'):null);
   const optics=interfaces.size?rasterMedium({
+    interfaceWGSL:meta.interfaceWGSL,
     spots:prog.rt.spots,emitters:usesSetter('set_light'),planar:prog.reflection,
     background:meta.mats.some(m=>m.entry.fs && m.medium==='layer'),display:mixed
   }):'';

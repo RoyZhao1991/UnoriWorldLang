@@ -1,6 +1,6 @@
 // Both pages are rebuilt by the compiler. The specialization must
 // reproduce the shader-only candidate and its original page digest.
-import {compile} from '../src/compile.mjs';
+import {compile} from './archive-optics.mjs';
 import {webPage} from '../src/web.mjs';
 import {validate} from '../verify/index.mjs';
 import {measureMasks,plan,summarize} from './mask-cost.mjs';

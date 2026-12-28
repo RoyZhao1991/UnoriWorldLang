@@ -51,6 +51,8 @@ cinema {reflection:1.0,rayMaterials:true,rayMedia:true,reflectionLayers:2,rayEnv
 
 ## 复验
 
+下列历史摘要按 `dfa7eae` 的光学库复算。后续校正会改变介质着色器的字节，简写和展开在同一版本内仍等价。
+
 在仓库根目录运行以下命令，生成的 HTML 可离线打开。
 
 ```sh

@@ -13,15 +13,22 @@ const shading=`  // At grazing angles a shading normal can reflect into its own 
   let scale=min(1.0,0.48*nv0/max(0.0001,-dot(v,deflection)));
   let n=safe_normalize3(ng+deflection*scale);
 `;
-const glint=`// Unpolarized reflectance at the microfacet. Both sides have the same
+// Symbol-only binding for historical compiler replays. Program literals
+// and serialised options cannot select a different optical library.
+export const referenceInterface=Symbol('reference optical interface');
+// Older evidence can link its original module through the same slot.
+export const dielectric=`// Unpolarized reflectance at the microfacet. Both sides have the same
 // index at eta=1, including at grazing incidence.
 fn dielectric(c:f32,eta:f32)->f32 {
-  let ct=sqrt(max(0.0,1.0-eta*eta*(1.0-c*c)));
-  let a=vec2f(c,eta*c);let b=vec2f(eta*ct,ct);
+  // Avoid rounding 1-c*c to one near grazing incidence.
+  let t=eta*c;
+  let ct=sqrt(max(0.0,(1.0-eta)*(1.0+eta)+t*t));
+  let a=vec2f(c,t);let b=vec2f(eta*ct,ct);
   let r=(a-b)/max(a+b,vec2f(1e-6));
-  return 0.5*dot(r,r);
+  return select(0.5*dot(r,r),0.0,eta==1.0);
 }
-// Project a finite emitter onto the half-vector distribution. A disk of
+`;
+const emitter=`// Project a finite emitter onto the half-vector distribution. A disk of
 // angular radius R has variance R²/4 per axis, compressed in half-angle
 // space by 1/2 along the incidence plane and 1/(2 V.H) across it.
 fn glint(ray:OpticalRay,v:vec3f,l:vec3f,nv:f32,nl:f32,radius2:f32)->f32 {
@@ -53,8 +60,9 @@ const scatter=`  // Single scattering from local emitters, integrated along a sh
 
 // An inline raster loop skips an emitter with continue. A reflected lamp
 // returns its accumulator and may additionally trace a coloured shadow.
-export function mediumOptics(view,{spots=false,environment=false}={}){
+export function mediumOptics(view,{spots=false,environment=false,interfaceWGSL=dielectric}={}){
   if(view!=='raster'&&view!=='ray')throw Error('Unknown optical view '+view);
+  const glint=interfaceWGSL+emitter;
   const ray=view==='ray';
   const world=ray?'x':'o.world';
   const footprint=ray?'variance':'normal_variance(n)';
@@ -181,8 +189,8 @@ function rasterTemplate(source){
   return chunks;
 }
 const raster=rasterTemplate(readFileSync(new URL('../runtime/medium.wgsl',import.meta.url),'utf8'));
-export function rasterMedium({spots,...enabled}){
-  const model=mediumOptics('raster',{spots});
+export function rasterMedium({spots,interfaceWGSL,...enabled}){
+  const model=mediumOptics('raster',{spots,interfaceWGSL});
   let code='';
   for(const {text,key,when} of raster)if(when.every(flag=>enabled[flag]))code+=text??model[key];
   return code;
