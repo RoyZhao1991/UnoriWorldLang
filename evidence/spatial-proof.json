@@ -1,6 +1,6 @@
 {
   "encoding": "o200k_base",
-  "compiler": "1fa0fce15db99cb75541655a1621698d3409dc85f4058ede483a1df8ce773c79",
+  "compiler": "98de6829fe4150e47fb8bf76f7c6242b5d9f100a798d2bbfbc6f417ab9d6a914",
   "programs": [
     {
       "name": "heat",
@@ -44,7 +44,7 @@
         "bytes": 346,
         "tokens": 102
       },
-      "release": "abcd664841ea464744758baf303097a6d5bb4d63e7f63b242ba2820a46c034ed",
+      "release": "fc2389d2c8be081e25c36d827723aa05a859fc929586ce9cb8ac1d58c7c6b2f3",
       "draft": {
         "sha256": "bb37ccb664b24790bf6edbd128ec10eb787e8eaff865661d50f4cccd5a91d634",
         "lines": 170,
@@ -349,6 +349,194 @@
       "code": 106,
       "bytes": 3875,
       "tokens": 1657
+    },
+    {
+      "name": "afterheat",
+      "file": "examples/thermal-history/main.wl",
+      "sha256": "00e9791e1d4b99b15266eccbe0f5530bae8f7f42e1ff58c2163c1aecfc1c78d0",
+      "lines": 259,
+      "code": 247,
+      "bytes": 9874,
+      "tokens": 3703,
+      "equations": [
+        [
+          "network main.transient(heater, sink, room, dt, watts, local)",
+          "  implicit time step, positive storage and finite initial state, positive active gains; zero removes an inferred edge, consistent units supplied by author",
+          "  bodies heater, sink in room via heat",
+          "  advance dt via backward Euler, state = high + carry",
+          "  heater : previous(heater) + carry(heater) -> heater + heater_carry",
+          "  sink : previous(sink) + carry(sink) -> sink + sink_carry",
+          "  seam : spatial relation [override > inferred > default]",
+          "  q(heater, room) : exposed area after contact [inferred > default]",
+          "  q(sink, room) : exposed area after contact [inferred > default]",
+          "  room = heat.reference(room)",
+          "  seam = resolve(between(properties(heater), properties(sink), jointProperties(room)), inherit(), local).gain * (heater - sink)",
+          "  q(heater, room) = exposed(properties(heater), surfaceProperties(room), covered(heater)).gain * (heater - room)",
+          "  q(sink, room) = exposed(properties(sink), surfaceProperties(room), covered(sink)).gain * (sink - room)",
+          "  [heater] capacity(heater) * (heater - (previous(heater) + carry(heater))) / dt + seam + q(heater, room) = watts",
+          "  [sink] capacity(sink) * (sink - (previous(sink) + carry(sink))) / dt + q(sink, room) - seam = 0",
+          "  solve heater, sink, seam",
+          "  reads heater, sink, room, local, watts, dt",
+          "  sparse elimination [heater, sink, seam] via heater -> sink"
+        ]
+      ],
+      "cacheBytes": 412,
+      "network": {
+        "sha256": "b7b2aab8dc732103fc8b1fd2467d496e0220c16167f97c528efab44ec11592e7",
+        "lines": 9,
+        "code": 9,
+        "bytes": 260,
+        "tokens": 81
+      },
+      "release": "598586a19e5d65b923475b731776178d4228244b2ef8921c26544aa424282a64",
+      "draft": {
+        "sha256": "a6ca4fffcc4ee0165b329b29ba164bacbef08bf9790f0399c3ed516eaca22907",
+        "lines": 237,
+        "code": 228,
+        "bytes": 8896,
+        "tokens": 3387
+      },
+      "firstErrors": [
+        "E0240",
+        "E0240"
+      ]
+    },
+    {
+      "name": "storage",
+      "file": "tests/advance-gpu.wl",
+      "sha256": "568943a9816dbcf58e5c81b6ac03d16cdde0e8da3ca7e03d025e38698ebf3342",
+      "lines": 45,
+      "code": 41,
+      "bytes": 1682,
+      "tokens": 631,
+      "equations": [
+        [
+          "network advance-gpu.pair(a, b, room, h, q, control)",
+          "  implicit time step, positive storage and finite initial state, positive active gains; zero removes an inferred edge, consistent units supplied by author",
+          "  bodies a, b in room via heat",
+          "  advance h via backward Euler, state = high + carry",
+          "  a : previous(a) + carry(a) -> a + a_carry",
+          "  b : previous(b) + carry(b) -> b + b_carry",
+          "  through : spatial relation [override > inferred > default]",
+          "  q(a, room) : exposed area after contact [inferred > default]",
+          "  q(b, room) : exposed area after contact [inferred > default]",
+          "  room = heat.reference(room)",
+          "  through = resolve(between(properties(a), properties(b), jointProperties(room)), inherit(), control).gain * (a - b)",
+          "  q(a, room) = exposed(properties(a), surfaceProperties(room), covered(a)).gain * (a - room)",
+          "  q(b, room) = exposed(properties(b), surfaceProperties(room), covered(b)).gain * (b - room)",
+          "  [a] capacity(a) * (a - (previous(a) + carry(a))) / h + through + q(a, room) = q",
+          "  [b] capacity(b) * (b - (previous(b) + carry(b))) / h + q(b, room) - through = 0",
+          "  solve a, b, through",
+          "  reads a, b, room, control, q, h",
+          "  sparse elimination [a, b, through] via a -> b"
+        ]
+      ],
+      "cacheBytes": 412,
+      "network": {
+        "sha256": "2d930af47e0c6b7672a2896386574619ba052698e207b6033b93726c7dac3363",
+        "lines": 9,
+        "code": 9,
+        "bytes": 210,
+        "tokens": 69
+      }
+    },
+    {
+      "name": "charge",
+      "file": "tests/transient-charge/main.wl",
+      "sha256": "4e53890b0b401dfd6e467181abd9bacca61e095a67ac7fc3ba221df673c0af1e",
+      "lines": 45,
+      "code": 43,
+      "bytes": 1294,
+      "tokens": 493,
+      "equations": [
+        [
+          "network main.bridge(left, middle, right, ground, delta, amps)",
+          "  implicit time step, positive storage and finite initial state, positive active gains; zero removes an inferred edge, consistent units supplied by author",
+          "  bodies middle, right, left in ground via rc",
+          "  advance delta via backward Euler, state = high + carry",
+          "  middle : previous(middle) + carry(middle) -> middle + middle_carry",
+          "  right : previous(right) + carry(right) -> right + right_carry",
+          "  left : previous(left) + carry(left) -> left + left_carry",
+          "  out : spatial relation [inferred > default]",
+          "  supply : spatial relation [inferred > default]",
+          "  q(right, left) : spatial relation [inferred > default]",
+          "  q(middle, ground) : exposed area after contact [inferred > default]",
+          "  q(right, ground) : exposed area after contact [inferred > default]",
+          "  q(left, ground) : exposed area after contact [inferred > default]",
+          "  ground = rc.reference(ground)",
+          "  out = between(properties(middle), properties(right), jointProperties(ground)).gain * (middle - right)",
+          "  supply = between(properties(middle), properties(left), jointProperties(ground)).gain * (left - middle)",
+          "  q(right, left) = between(properties(right), properties(left), jointProperties(ground)).gain * (right - left)",
+          "  q(middle, ground) = exposed(properties(middle), surfaceProperties(ground), covered(middle)).gain * (middle - ground)",
+          "  q(right, ground) = exposed(properties(right), surfaceProperties(ground), covered(right)).gain * (right - ground)",
+          "  q(left, ground) = exposed(properties(left), surfaceProperties(ground), covered(left)).gain * (left - ground)",
+          "  [middle] capacity(middle) * (middle - (previous(middle) + carry(middle))) / delta + out + q(middle, ground) - supply = 0",
+          "  [right] capacity(right) * (right - (previous(right) + carry(right))) / delta + q(right, left) + q(right, ground) - out = 0",
+          "  [left] capacity(left) * (left - (previous(left) + carry(left))) / delta + supply + q(left, ground) - q(right, left) = amps",
+          "  solve left, middle, right, supply, out",
+          "  reads middle, right, ground, left, amps, delta",
+          "  sparse elimination [left, middle, right, supply, out] via middle -> right -> left"
+        ]
+      ],
+      "cacheBytes": 408,
+      "network": {
+        "sha256": "cb7a65c33c07a26ce2207d8d31bbab12ef29692bb5c717fcde35665993f461ce",
+        "lines": 9,
+        "code": 9,
+        "bytes": 269,
+        "tokens": 74
+      }
+    },
+    {
+      "name": "chargeLaw",
+      "file": "tests/transient-charge/rc.wl",
+      "sha256": "24688993f45c0a6dd6c913c161fa9f7bfeb83f8ee5eb0840629e52ee4a66bf9e",
+      "lines": 23,
+      "code": 21,
+      "bytes": 1111,
+      "tokens": 339
+    },
+    {
+      "name": "contact",
+      "file": "tests/oriented-contact.wl",
+      "sha256": "e5b89f0b04f824ee551a33a9ec399a231a3e1574b90126f910b858f4bb9648d8",
+      "lines": 38,
+      "code": 35,
+      "bytes": 1269,
+      "tokens": 471
+    },
+    {
+      "name": "decay",
+      "file": "tests/transient-charge/decay.wl",
+      "sha256": "b05278a654cb3d4b8da98d3075667609569df3ed63b7de1f829d90f90eb5cb2d",
+      "lines": 24,
+      "code": 20,
+      "bytes": 874,
+      "tokens": 325,
+      "equations": [
+        [
+          "network decay.discharge(site, ground, dt, q)",
+          "  implicit time step, positive storage and finite initial state, positive active gains; zero removes an inferred edge, consistent units supplied by author",
+          "  bodies site in ground via rc",
+          "  advance dt via backward Euler, state = high + carry",
+          "  site : previous(site) + carry(site) -> site + site_carry",
+          "  q(site, ground) : exposed area after contact [inferred > default]",
+          "  ground = rc.reference(ground)",
+          "  q(site, ground) = exposed(properties(site), surfaceProperties(ground), covered(site)).gain * (site - ground)",
+          "  [site] capacity(site) * (site - (previous(site) + carry(site))) / dt + q(site, ground) = q",
+          "  solve site",
+          "  reads site, ground, q, dt",
+          "  scalar balance [site] via site"
+        ]
+      ],
+      "cacheBytes": 0,
+      "network": {
+        "sha256": "36ca9209804da30d66229852f806a446300fe3177bac1ea178900f462da8a485",
+        "lines": 7,
+        "code": 7,
+        "bytes": 140,
+        "tokens": 41
+      }
     }
   ]
 }

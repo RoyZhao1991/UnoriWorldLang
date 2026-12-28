@@ -188,7 +188,9 @@ function generate(d,model,bad){
   const id=(name,at=sp)=>({k:'name',name,sp:at});
   const lit=v=>({k:'float',v,sp}),integer=v=>({k:'int',v,sp});
   const struct='Network_'+name;
-  const fields=['status','residual',...queries];
+  const advance=spatial?.meta.advance;
+  const carries=advance?queries.filter(n=>spatial.history.has(n)).map(n=>n+'_carry'):[];
+  const fields=['status','residual',...queries,...carries];
   const result={k:'struct',name:struct,nsp:sp,sp:d.sp,pub,attrs:{},
     fields:fields.map((name,i)=>({name,sp,tyx:type(i===0?'i32':i>1&&vector?'vec2':'f32')}))};
   if(spatial)result.fields.push(...spatial.fields);
@@ -327,6 +329,42 @@ function generate(d,model,bad){
       systems.push({...group,links:edges.map(e=>e.name),...system.plan});
       continue;
     }
+    // Solve for increments, not large absolute values. Storage enters
+    // only the diagonal. All stored nodes already have a structural
+    // edge to the environment, so the sparse pattern is unchanged.
+    const evolving=advance&&conditional;
+    const previous=new Map(),low=new Map(),storage=new Map(),corrections=new Map();
+    const rounded=x=>{
+      if(temporaries.has(x))temporaries.get(x).roundPotential=true;
+      return x;
+    };
+    if(evolving){
+      const dt=requireValue(advance.seconds,14,true);
+      used.add(dt);
+      for(const [n,v] of values){previous.set(n,v);values.set(n,0);}
+      for(const n of unknown){
+        const history=spatial.history.get(n);
+        if(!history){previous.set(n,0);continue;}
+        const prior=requireValue(save(history.previous),15);
+        const carry=requireValue(save(history.carry),15);
+        const coeff=requireValue(save(history.capacity),14,true);
+        const gain=requireValue(div(coeff,dt),3,true);
+        previous.set(n,prior);low.set(n,carry);storage.set(n,gain);
+        join(n,spatial.meta.environment,gain);
+      }
+    }
+    // Solve two right hand sides with the same factorization. With
+    // state H + L and diagonal storage S the next state is
+    // H + A^-1(P - K H) + A^-1(S L), A = K + S. Folding L into H
+    // first would stop small stored charges decaying under a large
+    // common load. Low words have homogeneous boundary conditions.
+    const tailTerms=evolving&&new Map(unknown.map(n=>[n,storage.has(n)?[rounded(mul(storage.get(n),low.get(n)))]:[]]));
+    const tails=evolving&&new Map(group.fixed.map(n=>[n,0]));
+    const roundAdd=(a,b)=>rounded(add(a,b)),roundSub=(a,b)=>rounded(sub(a,b));
+    function twoSum(a,b){
+      const hi=roundAdd(a,b),z=roundSub(hi,a);
+      return [hi,roundAdd(roundSub(a,roundSub(hi,z)),roundSub(b,z))];
+    }
     for(const edge of edges){
       const {name,a,b,kind}=edge;
       const v=requireValue(read(edge),2,!edge.spatial);
@@ -336,8 +374,9 @@ function generate(d,model,bad){
       bias.set(name,offset);physical.set(name,g);
       if(!internal.size)continue;
       join(a,b,g);
-      if(offset!==0){
-        const transfer=checkedProduct(g,offset);
+      const shift=evolving?sub(offset,roundSub(previous.get(a),previous.get(b))):offset;
+      if(shift!==0){
+        const transfer=checkedProduct(g,shift);
         inject(a,transfer);inject(b,sub(0,transfer));
       }
     }
@@ -351,7 +390,8 @@ function generate(d,model,bad){
       const sum=requireValue(incident.reduce(add,0),3,!conditional);
       if(conditional)program.push({k:'if',sp,c:bin('<=',sum,0),a:block([ret(11)]),b:null});
       const source=accumulate(terms.get(pivot));
-      reverse.push({pivot,neighbors,incident,sum,source});
+      const tail=evolving?accumulate(tailTerms.get(pivot)):0;
+      reverse.push({pivot,neighbors,incident,sum,source,tail});
       // Two free neighbors receive complementary shares. Form the smaller
       // directly and take the remainder to avoid creating or losing load.
       const split=source!==0&&neighbors.length===2&&neighbors.every(n=>internal.has(n));
@@ -370,6 +410,7 @@ function generate(d,model,bad){
       for(let i=0;i<neighbors.length;i++){
         const a=neighbors[i];
         if(!split&&internal.has(a)&&source!==0)inject(a,mul(div(incident[i],sum),source));
+        if(evolving&&internal.has(a)&&tail!==0)tailTerms.get(a).push(mul(div(incident[i],sum),tail));
         for(let j=i+1;j<neighbors.length;j++){
           const b=neighbors[j];
           if(!internal.has(a)&&!internal.has(b))continue;
@@ -388,7 +429,22 @@ function generate(d,model,bad){
     const anchor=conditional&&group.fixed.length===1?values.get(group.fixed[0]):0;
     if(anchor!==0)values.set(group.fixed[0],0);
     for(let k=reverse.length-1;k>=0;k--){
-      const {pivot,neighbors,incident,sum,source}=reverse[k];
+      const {pivot,neighbors,incident,sum,source,tail}=reverse[k];
+      if(evolving){
+        // Both fixed increments are zero. Never subtract an unrelated
+        // neighbour across a removed edge as a reference potential.
+        const back=(rhs,solved)=>{
+          const terms=[div(rhs,sum)];
+          for(let j=0;j<neighbors.length;j++){
+            const x=solved.get(neighbors[j]);
+            if(x!==0)terms.push(mul(div(incident[j],sum),x));
+          }
+          return requireValue(accumulate(terms),3);
+        };
+        values.set(pivot,back(source,values));
+        tails.set(pivot,back(tail,tails));
+        continue;
+      }
       // Express the weighted average relative to one neighbor to preserve
       // isothermal/equipotential states exactly, including zero-load leaves.
       const ref=values.get(neighbors[0]);
@@ -400,16 +456,43 @@ function generate(d,model,bad){
     }
     const centered=anchor===0?null:new Map(values);
     for(const [n,v] of values){
-      const potential=anchor===0?v:requireValue(add(anchor,v),3);
-      if(internal.has(n)&&temporaries.has(potential))temporaries.get(potential).roundPotential=true;
+      let potential=anchor===0?v:requireValue(add(anchor,v),3);
+      if(evolving){
+        const [base,lost]=twoSum(previous.get(n),v);
+        const [hi,remainder]=twoSum(base,roundAdd(lost,tails.get(n)));
+        potential=requireValue(hi,3);
+        if(storage.has(n)){
+          const carry=requireValue(remainder,3);
+          corrections.set(n,carry);
+          if(queries.includes(n))outputs.set(n+'_carry',carry);
+        }
+      }
+      if(internal.has(n))rounded(potential);
       values.set(n,potential);outputs.set(n,potential);
     }
     const net=new Map(unknown.map(n=>[n,[]]));
+    // Keep the two contributions separate through cancellation in
+    // the physical balance, including the applied source.
+    const extra=new Map(unknown.map(n=>[n,[]]));
+    for(const [n,g] of storage){
+      net.get(n).push(requireValue(rounded(mul(g,roundSub(values.get(n),previous.get(n)))),3));
+      extra.get(n).push(requireValue(rounded(mul(g,roundSub(corrections.get(n),low.get(n)))),3));
+    }
     for(const {name,a,b} of edges){
       // Use the recovered drop for queried flows, but independently
       // reconstruct the residual from the rounded absolute potentials.
       const gain=physical.get(name),shift=bias.get(name);
-      const current=requireValue(mul(gain,sub(sub(values.get(a),values.get(b)),shift)),3);
+      const delta=sub(values.get(a),values.get(b));
+      const current=requireValue(mul(gain,sub(delta,shift)),3);
+      if(evolving){
+        const tail=requireValue(rounded(mul(gain,roundSub(corrections.get(a)??0,corrections.get(b)??0))),3);
+        if(internal.has(a))extra.get(a).push(tail);
+        if(internal.has(b))extra.get(b).push(sub(0,tail));
+        if(queries.includes(name))outputs.set(name,requireValue(roundAdd(current,tail),3));
+        if(internal.has(a))net.get(a).push(current);
+        if(internal.has(b))net.get(b).push(sub(0,current));
+        continue;
+      }
       const drop=drops.get(directed(a,b));
       if(queries.includes(name)&&drop){
         const d=drop.pivot===a?drop.delta:sub(0,drop.delta);
@@ -422,18 +505,20 @@ function generate(d,model,bad){
       if(internal.has(b))net.get(b).push(sub(0,current));
     }
     for(const n of unknown){
-      const difference=requireValue(sub(accumulate(net.get(n)),loads.get(n)),3);
+      const difference=requireValue(evolving?
+        sumTerms([...net.get(n),sub(0,loads.get(n)),...extra.get(n)],roundAdd,roundSub):
+        sub(accumulate(net.get(n)),loads.get(n)),3);
       const error=abs(difference);
       residual=max(residual,error);
       if(conditional){
         // A rounded absolute temperature may no longer represent the
         // conducted heat. Check the actual row, including unloaded cells.
-        const flux=add(abs(loads.get(n)),accumulate(net.get(n).map(abs)));
+        const flux=add(abs(loads.get(n)),accumulate([...net.get(n),...extra.get(n)].map(abs)));
         unresolved.push(bin('>',error,mul(Math.fround(Math.sqrt(2**-23)),flux)));
       }
       // A finite potential can lose the entire applied load at a large
       // common offset. Preserve the residual and refuse that solution.
-      const load=effective.get(n);
+      const load=evolving?loads.get(n):effective.get(n);
       if(load!==0&&error!==0){
         const magnitude=abs(load);
         if(num(error)&&num(magnitude)){
@@ -454,6 +539,13 @@ function generate(d,model,bad){
   // Validate helper references in unused components too. No discarded
   // relation contributes executable instructions or runtime dependencies.
   const checked=[];
+  if(spatial&&!spatialLive){
+    // Selecting only a boundary may remove the entire spatial solve.
+    // Validate each law's status contract in the same dead context as
+    // its gain, without executing it or adding a relation cache.
+    for(const e of spatial.validations)checked.push({...e,expectedStatus:true});
+    for(const state of spatial.history.values())checked.push(...Object.values(state));
+  }
   function inspect(v){
     if(typeof v!=='object')return;
     if(Array.isArray(v)){inspect(v[1]);inspect(v[2]);return;}
@@ -489,6 +581,16 @@ function generate(d,model,bad){
     status:{0:'finite solution; check absolute node residual',1:'nonfinite input',2:'invalid gain or zero divisor',3:'unsupported numerical range',4:'imbalance reaches or exceeds a nonzero net load'}};
   if(spatial){
     network.spatial=spatial.meta;
+    network.status[13]='spatial relation unresolved at the supplied precision';
+    if(advance){
+      network.semantics.assumptions[0]='implicit time step, positive storage and finite initial state';
+      network.semantics.balance='storage + outgoing - incoming = sum(injections)';
+      network.semantics.storage='capacity * (next - previous) / seconds, including the carry of each state';
+      network.status[14]='time step and storage capacity must both be finite and positive';
+      network.status[15]='nonfinite previous state or correction';
+      for(const row of network.balances)if(spatial.history.has(row.node))
+        row.storage={...advance,property:row.node};
+    }
     network.status[4]='loss of resolution in the physical balance';
     network.semantics.assumptions[1]='positive active gains; zero removes an inferred edge';
     Object.assign(network.status,{7:'invalid or unresolved geometry',8:'overlap or containment has no disjoint interface',
@@ -552,6 +654,11 @@ export function explainNetwork(net){
     '  '+net.semantics.assumptions.join(', ')];
   if(net.spatial){
     lines.push('  bodies '+net.spatial.bodies.join(', ')+' in '+net.spatial.environment+' via '+net.spatial.module);
+    if(net.spatial.advance){
+      lines.push('  advance '+net.spatial.advance.seconds+' via backward Euler, state = high + carry');
+      for(const node of net.spatial.bodies)if(net.queries.includes(node))
+        lines.push('  '+node+' : previous('+node+') + carry('+node+') -> '+node+' + '+node+'_carry');
+    }
     for(const c of net.spatial.candidates)lines.push('  '+field(c.name)+' : '+
       (c.boundary?'exposed area after contact':'spatial relation')+' ['+c.priority.join(' > ')+']');
   }
@@ -569,7 +676,8 @@ export function explainNetwork(net){
   }
   for(const r of net.balances){
     const lhs=(r.outgoing.map(field).join(' + ')||'0')+r.incoming.map(x=>' - '+field(x)).join('');
-    lines.push('  ['+r.node+'] '+lhs+' = '+(r.injections.map(term).join(' + ')||'0'));
+    const time=r.storage?'capacity('+r.node+') * ('+r.node+' - (previous('+r.node+') + carry('+r.node+'))) / '+r.storage.seconds+' + ':'';
+    lines.push('  ['+r.node+'] '+time+lhs+' = '+(r.injections.map(term).join(' + ')||'0'));
   }
   lines.push('  solve '+net.queries.join(', '),'  reads '+(net.dependencies.join(', ')||'no inputs'));
   for(const s of net.systems)lines.push('  '+s.strategy+' ['+s.outputs.join(', ')+']'+

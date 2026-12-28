@@ -26,12 +26,15 @@ for(const [name,file] of [
   ['plate','tests/spatial-author/plate.wl'],['bare','tests/spatial-author/bare.wl'],
   ['wiper','tests/spatial-library/wiper.wl'],['junction','tests/spatial-library/junction.wl'],
   ['electricalLaw','tests/spatial-library/dc.wl'],['gpu','tests/spatial-gpu.wl'],
-  ['relief','tests/mesh-relief/main.wl']
+  ['relief','tests/mesh-relief/main.wl'],
+  ['afterheat','examples/thermal-history/main.wl'],['storage','tests/advance-gpu.wl'],
+  ['charge','tests/transient-charge/main.wl'],['chargeLaw','tests/transient-charge/rc.wl'],
+  ['contact','tests/oriented-contact.wl'],['decay','tests/transient-charge/decay.wl']
 ]){
   const stored=snapshot?.programs.find(x=>x.name===name);
   const path=join(ROOT,file),source=read(file),row={name,file,...measure(source,stored)};
   result.programs.push(row);
-  if(name==='electricalLaw')continue; // library, type-checked by both clients
+  if(name==='electricalLaw'||name==='chargeLaw')continue; // libraries checked through their clients
   const c=compile(path,{portable:true,release:true,verify:validate});
   assert.deepEqual(c.diags.json(),[]);
   assert.ok(c.proof.ok);
@@ -41,9 +44,22 @@ for(const [name,file] of [
     const text=[...source.matchAll(/^network [^}]+}\n/gm)].map(m=>m[0]).join('');
     if(text)row.network=measure(text,stored?.network);
   }
-  if(['heat','letter'].includes(name)){
+  if(['heat','letter','afterheat'].includes(name)){
     row.release=digest(webPage(c));
     if(c.report.dynamicCapacity)row.capacity=c.report.dynamicCapacity;
+  }
+  if(name==='afterheat'){
+    const draft=read('tests/thermal-history.draft.wl.txt');
+    row.draft=measure(draft,stored?.draft);
+    row.firstErrors=checkOnly(path,{readFile:overlay({[path]:draft})}).json().map(d=>d.code);
+    assert.deepEqual(row.firstErrors,['E0240','E0240']);
+    const report=JSON.parse(read('tests/thermal-history.report.json'));
+    assert.equal(row.release,report.releaseCLI.sha256);
+    for(const [measured,record] of [[row,report.final],[row.draft,report.draft]]){
+      for(const k of ['bytes','sha256','lines','tokens'])assert.equal(measured[k],record[k]);
+    }
+    assert.equal(row.network.tokens,report.final.networkTokens);
+    assert.equal(row.network.sha256,digest(draft.match(/^network [^}]+}\n/m)[0]));
   }
   if(name==='heat'){
     const draft=read('tests/heat-contact.draft.wl.txt');

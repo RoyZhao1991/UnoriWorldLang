@@ -1,0 +1,29 @@
+--- a/runtime/render.js
++++ b/runtime/render.js
+@@ -442,6 +442,12 @@
+       T.normalGrade=pg(view,black,bv[0],z,display,smp,air);
+       T.post[2][2]=pg(view);
+     };/*latentsky:end*/
++    if(!emptyDepth&&!rays){
++      // Avoid sampling a stale pyramid after a live positive -> zero edit.
++      // Keep the same AO, depth, display and fog bindings on either route.
++      T.withBloom=T.grade[2];
++      T.noBloom=pg(graded,blur.createView(),black,z,display,smp,air);
++    }
+   }
+
+   // ---- GPU timing (a small ring of readback buffers)
+@@ -951,7 +957,12 @@
+               formats:[HDR],samples:4,depth:T.z});
+           pass.end();
+         }/*cloudrays:end*/);
+-        for(let i=updateDepth&&!emptyDepth?0:2;i<T.post.length/*profile:start*/&&(!emptyDepth||f32[at('frame')+49]!==0)/*profile:end*/;i++) run(T.post[i],i<2?rect:null);
++        // Half resolution AO and its bilateral filter precede the pyramid.
++        // Screen-space reflections read its radiance even at zero bloom.
++        const needMips=rays || f32[at('frame')+49]!==0;
++        const stop=needMips?T.post.length:2;
++        for(let i=updateDepth&&!emptyDepth?0:2;i<stop;i++)run(T.post[i],i<2?rect:null);
++        if(T.noBloom)T.grade[2]=needMips?T.withBloom:T.noBloom;
+         if(fogCount && (fogChanged || updateDepth || shadows || !T.fogKey || pose)){
+           const key=T.fogKey??=new Int32Array(L.frame.words);
+           if(frameChanged(key) || fogChanged || updateDepth || shadows)run(T.cloud,null,4,fogCount);

@@ -30,6 +30,8 @@ const modules = {
   shading: ['shade','Pixel footprint filters, distance functions and curl · 像素覆盖 窗格 抗锯齿 距离场 着色器','pure / surface / compute','docs/SHADERS.md'],
   morph: ['morph','Guided particle transitions · 粒子 造型 速度 弹性 混合 形态转换','simulation / view','examples/launch/main.wl'],
   fermat: ['fermat','Optical path in a homogeneous layer. 自动求导得到横向光动量与切线，均匀正厚度介质的费马光程。','pure / tick / compute','examples/optical-route/main.wl'],
+  contact: ['oriented','Oriented box relations and shared face polygons. 旋转实体、共面接触面积和法向。','pure / tick / compute','examples/thermal-history/main.wl'],
+  solid: ['solid','Thermal capacity with a moving contact surface. 热容量、任意姿态接触、温度及低位补偿。','pure / tick / compute','examples/thermal-history/main.wl'],
   spatial: ['geometry','Exact box contact, separation, overlap and containment. 轴对齐长方体的接触面、边、点和包含关系。','pure / tick / compute','examples/heat-contact/main.wl'],
   thermal: ['thermal','Thermal cell and bath. 按几何、导热率、接触热阻和裸露面积生成稳态传热关系。','pure / tick / compute','examples/heat-contact/main.wl'],
   rules: ['priority','Property-level authority and composition. 局部覆盖、叠加、禁用和恢复自动规律。','pure / tick / compute','examples/letter-laws/main.wl'],
@@ -192,6 +194,12 @@ export function catalog(search='') {
     description:'Connect endpoints by a convex @potential or a strictly increasing @equation response. 对势函数求导两次，自动组装守恒条件与雅可比矩阵。用 wl inspect FILE --equations 核对。',
     use:'network n(x:f32){ fixed a=0.0; fixed b=x; node u; potential first(a,u)=light.path(1.0,1.0); potential next(u,b)=light.path(1.5,2.0); solve u }',
     example:'examples/optical-route/main.wl'
+  }];
+  if(['advance','network advance','瞬态','储能','随时间变化'].includes(query))return [{
+    id:'network advance',stage:'model',
+    description:'Generate a backward Euler balance from capacity and previous state. 步长为正，求解成功后同时保存 a 和 a_carry，失败时保留原状态。',
+    use:'network step(a:solid.Cell,env:solid.Bath,dt:f32,p:f32){ body a; environment env; advance dt; inject a=p; solve a }',
+    example:'examples/thermal-history/main.wl'
   }];
   if(['network','网络守恒','联立方程','自动建模'].includes(query))return [{
     id:'network',stage:'model',

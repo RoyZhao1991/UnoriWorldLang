@@ -1,0 +1,56 @@
+[
+  {
+    "name": "host",
+    "wasm": "a1d8c299f2ef6d60ab6a58249748990d02ce1e8d368d0451307d1dac994f7d22",
+    "patches": [
+      "b8e34e8b6e9495cec94d84448a5546613f9292cef299370079155b180cb4c774",
+      "ba3c071105a1adc2b72a2258c72f3cee0f4185253358702e99c7ee06b7a609e1",
+      "08afe0f9e3336afc2c859e806c71480509ea4d0d1136eced60379516b7f4d252"
+    ]
+  },
+  {
+    "name": "wl",
+    "wasm": "92fbef9622315663c75d2aa22cd1b0510fa47909f382c1d7b1954aacb2f836b3",
+    "patches": [
+      "b8e34e8b6e9495cec94d84448a5546613f9292cef299370079155b180cb4c774",
+      "ba3c071105a1adc2b72a2258c72f3cee0f4185253358702e99c7ee06b7a609e1",
+      "08afe0f9e3336afc2c859e806c71480509ea4d0d1136eced60379516b7f4d252"
+    ]
+  },
+  {
+    "kind": "host",
+    "frames": 17,
+    "passCount": [
+      5,
+      1
+    ],
+    "bytesPerPixel": [
+      140,
+      8
+    ],
+    "age": 3,
+    "depth": [
+      2.19921875,
+      62016
+    ],
+    "trace": "ec629083bfd4dbdac3947d06e69645b931f7c5f944bb8cae2165f59c149feba6"
+  },
+  {
+    "kind": "wl",
+    "frames": 16,
+    "passCount": [
+      5,
+      1
+    ],
+    "bytesPerPixel": [
+      140,
+      8
+    ],
+    "age": 2,
+    "depth": [
+      2.19921875,
+      62016
+    ],
+    "trace": "c79abeefd0f0abda59b9767988bc4a5c5d21a7d8b10d9b1c797d8deeab22bb39"
+  }
+]

@@ -17,7 +17,7 @@ import {babylon as oldBabylon} from '../../evidence/mesh-relief/initial/babylon.
 import {three as oldThree} from '../../evidence/mesh-relief/initial/three.mjs';
 import {babylon} from './babylon.mjs';
 import {three} from './three.mjs';
-export {bind,capture,controls,keys};
+export {bind,capture,controls,keys,observeWork};
 export const folder=join(ROOT,'evidence/mesh-relief');
 export const hash=x=>digest(JSON.stringify(x));
 export const peers=['world','babylon','three'];

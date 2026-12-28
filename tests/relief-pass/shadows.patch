@@ -1,0 +1,60 @@
+--- a/runtime/render.js
++++ b/runtime/render.js
+@@ -470,9 +470,9 @@
+     .map(m=>m.layer??0))].sort((a,b)=>a-b).map(id=>listFor('layer',id));
+   const active=[];
+   const deep = meta.materials.some(m=>m.entry.fs && m.medium==='deep') && listFor('deep');
+-  function mediumVisible(media){
+-    const c=at('count');
+-    for(let j=1;j<media.length;j+=STEP)if(i32[c+media[j]])return true;
++  function visibleIn(drawList,view){
++    const c=at('count')+view*NB*LOD;
++    for(let j=1;j<drawList.length;j+=STEP)if(i32[c+drawList[j]])return true;
+     return false;
+   }
+   function drawView(pass, view, kind, drawList = opaque, clip) {
+@@ -579,6 +579,9 @@
+   // of the previous and current dynamic caster footprints. A change in
+   // any static draw, morph or projection invalidates that cascade.
+   const caches=[];
++  // A set bit certifies the entire persistent cascade is at clear depth.
++  // The other shadow bookkeeping still runs, including swept footprints.
++  let clearedCascades=0;
+   function shadowRegion(k,invalidate) {
+     if(!partial)return null;
+     const key=caches[k]??={ids:new Int32Array(3*meta.nStatic),matrix:new Int32Array(12)};
+@@ -838,9 +841,17 @@
+         if(rect)p.setScissorRect(...rect);
+         p.setPipeline(pipe); p.setBindGroup(0, g); if (more) p.setBindGroup(1, more); /*raycells:start*/if (cells) p.setBindGroup(2,cells); /*raycells:end*/p.draw(vertices,instances); p.end(); };
+       if (sky) for(const args of envPasses)run(args);
++      let clearedAfterSubmit=clearedCascades;
+       if (shadows) for (let k=0;k<3;k++){
+         const box=shadowRegion(k,(casterMoved && !meta.motion.fixedCasters)/*cellmotion:start*/ || (mutations&stages?.casters)/*cellmotion:end*/ || refined);
+         if(box===false)continue;
++        // Only a full clear followed by an empty draw list proves this.
++        // A scissored update or any caster invalidates the certificate.
++        const bit=1<<k;
++        if(!box && !visibleIn(opaque,1+k)){
++          if(clearedCascades&bit)continue;
++          clearedAfterSubmit|=bit;
++        }else clearedAfterSubmit&=~bit;
+         const pass=shadowPasses[k];
+         pass.depthStencilAttachment.depthLoadOp=box?'load':'clear';
+         const p=begin(pass);
+@@ -869,7 +880,7 @@
+       if(direct)T.main.colorAttachments[0].view=target??ctx.getCurrentTexture().createView();
+       if(T.capture){
+         active.length=0;
+-        for(const group of media)if(mediumVisible(group))active.push(group);
++        for(const group of media)if(visibleIn(group,0))active.push(group);
+       }
+       const layer=active.length?T.capture:null;
+       let clip;
+@@ -967,6 +978,7 @@
+       }
+       if (slot) { e.resolveQuerySet(qs, 0, 2, resolve, 0); e.copyBufferToBuffer(resolve, 0, slot.b, 0, 16); }
+       dev.queue.submit([e.finish()]);
++      clearedCascades=clearedAfterSubmit;
+       if (slot) { slot.busy = true; slot.b.mapAsync(GPUMapMode.READ).then(() => { const t = new BigInt64Array(slot.b.getMappedRange()); r.gpuTimes.push(Number(t[1] - t[0]) / 1e6); if (r.gpuTimes.length > 2000) r.gpuTimes.shift(); slot.b.unmap(); slot.busy = false; }, () => {}); }
+       return true;
+     },

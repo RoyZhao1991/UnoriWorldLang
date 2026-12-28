@@ -104,14 +104,14 @@ async function record(w,header,pages){
   },process.env.WL_PEER_MODULES);
   return data;
 }
-export async function samples(w,mode='audit',dir=folder,arithmetic='explicit'){
-  assert.ok(['explicit','source'].includes(arithmetic));
-  const gate=await quality(w,false,dir,arithmetic);
+export async function samples(w,mode='audit',dir=folder,arithmetic='explicit',compose=build){
+  assert.ok(['explicit','source'].includes(arithmetic)||compose!==build);
+  const gate=await quality(w,false,dir,arithmetic,compose);
   const {frame,x,y}=gate.summary.three.hdr;
-  const {pages,info}=build(w,true,arithmetic);
+  const {pages,info}=compose(w,true,arithmetic);
   const header={info,probe:hash(inspect.toString()),archive:hash(gate.data),at:frame-1,x,y};
   for(const id of peers)pages[id]=pages[id].replace('<head>',`<head><script>(${inspect})()</script>`);
-  const stem=arithmetic==='explicit'?'samples-':'samples-source-';
+  const stem=arithmetic==='explicit'?'samples-':'samples-'+arithmetic+'-';
   const path=join(dir,stem+w+'.json');
   if(mode==='record'){
     mkdirSync(dir,{recursive:true});assert.ok(!existsSync(path));

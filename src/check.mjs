@@ -121,6 +121,17 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
   // ---- types and constants
   function type(x, m) {
     if (!x) return T.void;
+    if(x.k==='relationResult'){
+      // Infer the probe record from the public law. A material library
+      // can return another WL module's observation type directly.
+      const owner=m.syms.get(x.mod);
+      const fn=owner?.k==='module'&&owner.target?.syms.get(x.name);
+      if(fn?.k!=='fn'||!fn.pub)return err('E0471',x.sp,'missing public relation '+x.mod+'.'+x.name);
+      const returned=type(fn.decl.retx,fn.mod);
+      if(returned.k!=='struct'||!returned.mod.syms.get(returned.name)?.pub)
+        return err('E0471',x.sp,'a probe requires a public relation record');
+      return returned;
+    }
     if (x.k === 'tarray') {
       const el = type(x.el, m), n = ceval(expr0(x.n, m));
       if (el.k === 'array') return err('E0210', x.sp, 'arrays of arrays are not supported', 'use one array and compute the index, e.g. `grid[y * W + x]`');
@@ -1038,7 +1049,7 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
       // Pruned spatial links still need their private, typed property
       // bindings here, but should never load operands or populate caches.
       for(const s of f.decl.checkedBindings)stmt(s);
-      for(const e of f.decl.checked){const ty=e.expectedPair?T.vec2:T.f32;ex(e,ty);expect(e,ty);}
+      for(const e of f.decl.checked){const ty=e.expectedStatus?T.i32:e.expectedPair?T.vec2:T.f32;ex(e,ty);expect(e,ty);}
       checkContext(cur,'pure');cur=null;scopes=[];
     }
   }

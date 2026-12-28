@@ -65,6 +65,43 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
   let fieldCells=0;
   let mapped=false;
   const V = n => identifier('v_',n);
+  // WGSL select has no record overload. Materialize a typed join in
+  // the enclosing statement and evaluate only the selected arm. Keep
+  // nested record choices inside their original boolean/branch guards.
+  const cases=new WeakMap();
+  function hasChoice(e){
+    if(!e||typeof e!=='object')return false;
+    if(cases.has(e))return cases.get(e);
+    cases.set(e,false);
+    const found=e.k==='ifx'&&e.ty.k==='struct'||
+      ['a','b','c','i'].some(k=>hasChoice(e[k]))||
+      (e.args??e.vals??[]).some(hasChoice)||
+      (e.ref?.k==='const'&&e.ref.ty.k!=='array'&&hasChoice(e.ref.decl.e));
+    cases.set(e,!!found);
+    return !!found;
+  }
+  let prelude,choiceId=0;
+  function collect(d,render){
+    const saved=prelude;
+    prelude={d,lines:[]};
+    try{
+      const result=render();
+      return prelude.lines.join('')+result;
+    }finally{prelude=saved;}
+  }
+  function choose(e,condition,yes,no){
+    if(!prelude||initializingArray)
+      return bad(e.sp,'a conditional record requires a function body','move the choice into a pure function');
+    const name='wl_choice_'+choiceId++,{d,lines}=prelude,I='  '.repeat(d);
+    const render=()=>{
+      const test=ex(condition);
+      const arm=x=>collect(d+1,()=>I+'  '+name+' = '+(typeof x==='string'?x:ex(x))+';\n');
+      lines.push(I+'var '+name+': '+ty(e.ty)+';\n'+I+'if ('+test+') {\n'+
+        arm(yes)+I+'} else {\n'+arm(no)+I+'}\n');
+      return name;
+    };
+    return now?.bindings?now.bindings.guarded(render):render();
+  }
   function ex(e) {
     if(now?.recordNames?.has(e))return now.recordNames.get(e);
     if(now?.recordIndex&&e.ref===now.recordIndex.index)return now.recordIndex.name;
@@ -93,10 +130,12 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
         return `${ex(e.a)}[${ex(e.i)}]`;
       case 'un': return `(${e.op}${ex(e.a)})`;
       case 'bin':
+        if(!e.opfn&&(e.op==='&&'||e.op==='||')&&hasChoice(e.b))
+          return e.op==='&&'?choose(e,e.a,e.b,'false'):choose(e,e.a,'true',e.b);
         if(now?.bindings&&!e.opfn&&(e.op==='&&'||e.op==='||'))
           return '('+ex(e.a)+' '+e.op+' '+now.bindings.guarded(()=>ex(e.b))+')';
         if (e.opfn) return `${fname(e.opfn)}(${ex(e.a)}, ${ex(e.b)})`; return `(${ex(e.a)} ${e.op} ${e.op === '<<' || e.op === '>>' ? `u32(${ex(e.b)})` : ex(e.b)})`;
-      case 'ifx': return e.ty.k === 'struct' ? bad(e.sp, 'GPU `if` expressions cannot produce structs', 'use an `if` statement') : `select(${ex(e.b)}, ${ex(e.a)}, ${ex(e.c)})`;
+      case 'ifx': return hasChoice(e) ? choose(e,e.c,e.a,e.b) : `select(${ex(e.b)}, ${ex(e.a)}, ${ex(e.c)})`;
       case 'struct':
         if(e.ty===surface && e.fields.some(f=>f.name==='particle' && f.value.v!==false))now.rayParticle=true;
         if(e.ty===surface && e.fields.some(f=>f.name==='opacity' && !f.value.fullCoverage))now.cutout=true;
@@ -245,7 +284,7 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
   const block = (b, d) => `{\n${b.body.map(s => stmt(s, d + 1)).join('')}${'  '.repeat(d)}}`;
   const loopIds=new Map();
   function stmt(s,d){
-    return now?.bindings?now.bindings.statement(()=>emitStatement(s,d),'  '.repeat(d)):emitStatement(s,d);
+    return collect(d,()=>now?.bindings?now.bindings.statement(()=>emitStatement(s,d),'  '.repeat(d)):emitStatement(s,d));
   }
   function emitStatement(s, d) {
     const I = '  '.repeat(d);

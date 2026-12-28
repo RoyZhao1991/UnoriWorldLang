@@ -3,7 +3,7 @@
 // a work, a contact axis or a particular equation for a transfer.
 import {sumTerms} from './network-plan.mjs';
 
-const spatial=new Set(['body','environment','probe','rule','override']);
+const spatial=new Set(['body','environment','advance','probe','rule','override']);
 const key=(a,b)=>a<b?a+'|'+b:b+'|'+a;
 export function inferRelations(d,bad,describePolicy){
   if(!d.rows.some(r=>spatial.has(r.kind)))return null;
@@ -18,6 +18,16 @@ export function inferRelations(d,bad,describePolicy){
     if(names.has(r.name))bad(r.sp,'duplicate spatial object '+r.name);
     names.add(r.name);
     if(!params.has(r.name))bad(r.sp,'missing property parameter for '+r.name);
+  }
+  const steps=d.rows.filter(r=>r.kind==='advance'),step=steps[0];
+  if(steps.length>1)bad(steps[1].sp,'duplicate advance statement','one step size applies to the whole connected system');
+  if(step){
+    if(params.get(step.name)?.tyx.name!=='f32')bad(step.sp,'advance requires a named f32 time step in seconds');
+    const queries=rows.filter(r=>r.kind==='solve');
+    for(const {name} of bodies)if(queries.some(q=>q.name===name)){
+      const clash=queries.find(q=>q.name===name+'_carry');
+      if(clash)bad(clash.sp,'reserved compensation field '+clash.name);
+    }
   }
   const room=env[0].name,mod=params.get(room).tyx.mod;
   if(!mod)bad(env[0].sp,'environment requires a type from a law module','use an imported environment type with reference, between and exposed functions');
@@ -57,6 +67,15 @@ export function inferRelations(d,bad,describePolicy){
     const op=k=>(a,b)=>!b?a:!a&&k==='+'?b:id(bind({k:'bin',op:k,a,b,sp:at},at));
     return sumTerms(terms,op('+'),op('-'))||{k:'float',v:0,sp:at};
   };
+  // Per-step material state is separate from the inputs to spatial
+  // relations. The law library defines this projection in ordinary WL.
+  const material=new Map(),history=new Map();
+  if(step)for(const {name,sp:at} of bodies){
+    const get=fn=>call(fn,[id(name,at)],at);
+    material.set(name,bind(get('properties'),at));
+    history.set(name,{capacity:get('capacity'),previous:get('previous'),carry:get('carry')});
+  }
+  const bodyArg=a=>id(material.get(a)??a);
   const ref=call('reference',[id(room)],env[0].sp);
   rows.push({kind:'fixed',sp:env[0].sp,name:room,value:ref});
   for(const body of bodies)rows.push({kind:'node',sp:body.sp,name:body.name});
@@ -67,7 +86,7 @@ export function inferRelations(d,bad,describePolicy){
     // physical kernel or add a link. Candidate order follows body order.
     const x=probe?.a??a,y=probe?.b??b;
     const property=call(boundary?'surfaceProperties':'jointProperties',[id(room)],at);
-    const args=boundary?[id(a),property,total(covered.get(a),at)]:[id(a),id(b),property];
+    const args=boundary?[bodyArg(a),property,total(covered.get(a),at)]:[bodyArg(a),bodyArg(b),property];
     const rel=call(boundary?'exposed':'between',args,at);
     rel.relation={network:d.name,a,b,index:ordinal};
     const initial=bind(rel,at);
@@ -86,7 +105,7 @@ export function inferRelations(d,bad,describePolicy){
       const info=name+'_info';
       if(seen.has(info))bad(probe.sp,'duplicate observation '+info);
       seen.set(info,true);
-      fields.push({name:info,sp:probe.sp,tyx:{k:'tname',name:'Exchange',mod,sp:probe.sp}});
+      fields.push({name:info,sp:probe.sp,tyx:{k:'relationResult',name:boundary?'exposed':'between',mod,sp:probe.sp}});
       observed.push({name:info,sp:probe.sp,value:!boundary&&x!==a?
         call('reverse',[id(final)],probe.sp):id(final)});
     }
@@ -98,8 +117,9 @@ export function inferRelations(d,bad,describePolicy){
       for(const p of v.reads)reads.add(p);
       return v.label;
     }
-    const automatic=boundary?'exposed('+a+', surfaceProperties('+room+'), covered('+a+'))':
-      'between('+a+', '+b+', jointProperties('+room+'))';
+    const props=x=>step?'properties('+x+')':x;
+    const automatic=boundary?'exposed('+props(a)+', surfaceProperties('+room+'), covered('+a+'))':
+      'between('+props(a)+', '+props(b)+', jointProperties('+room+'))';
     const label=(rule||override?'resolve('+automatic+', '+policy(rule)+', '+policy(override)+')':automatic)+'.gain';
     rows.push({kind:'link',name,a:x,b:y,sp:at,asp:at,bsp:at,value:gain,
       spatial:{native:gain,label,reads:[...reads]}});
@@ -110,5 +130,6 @@ export function inferRelations(d,bad,describePolicy){
     connect(bodies[i].name,bodies[j].name,false,bodies[i].sp);
   for(const b of bodies)connect(b.name,room,true,b.sp);
   const meta={environment:room,module:mod,bodies:bodies.map(b=>b.name),candidates};
-  return {rows,fields,observed,prelude,validations,meta};
+  if(step)meta.advance={seconds:step.name,method:'backward Euler',capacity:'capacity',previous:'previous',carry:'carry'};
+  return {rows,fields,observed,prelude,validations,meta,history};
 }

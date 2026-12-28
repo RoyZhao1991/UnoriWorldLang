@@ -45,7 +45,7 @@ export function checkSetup(id,{device,features,boot}){
   assert.equal(features.revision,id==='three'?'180':null);
   assert.equal(features.timing,id==='three'?false:null);
 }
-export function passes(w,id,work){
+export function passes(w,id,work,distancePass=false){
   const h=w*9/16;
   const draw=id==='babylon'?'drawIndexed':'draw';
   const image=fmt=>[[fmt,w,h,4],[fmt,w,h,1]];
@@ -54,6 +54,11 @@ export function passes(w,id,work){
     draws:[['drawIndexed',6144,72],[draw,3,1]]}]);
   for(const [fmt,r,count] of [['rg16float',2,2],['bgra8unorm',1,1]]){
     const rows=work.filter(p=>p.targets[0]?.[0]?.[0]===fmt);
+    if(distancePass&&fmt==='rg16float'){
+      const k=work.indexOf(main[0]);
+      assert.equal(work[k+1],rows[0]);
+      assert.deepEqual(rows.shift(),{depth:null,targets:[[['rg16float',w,h,1],null]],draws:[['draw',3,1]]});
+    }
     assert.equal(rows.length,count);
     for(const p of rows){
       assert.deepEqual(p.targets,[[[fmt,w/r,h/r,1],null]]);
@@ -87,7 +92,7 @@ async function read(w,pages,header){
           const p=tabs[id],r=run[id];
           const frame=await capture(p,w,k);
           const trace=await p.ev('work()');
-          passes(w,id,trace);r.work??=trace;r.traces.push(hash(trace));
+          passes(w,id,trace,header.info.distancePass);r.work??=trace;r.traces.push(hash(trace));
           assert.deepEqual(checkMotion(frame.state),state);
           assert.equal(frame.coverage,w*w*9/16);
           assert.ok(frame.peak>1&&Number.isFinite(frame.peak));
@@ -118,7 +123,7 @@ async function read(w,pages,header){
 
 function validate(data,header){
   assert.deepEqual(data.header,header);
-  const {w}=header.info,q=data.engines,tick=controls();
+  const {w}=header.info.base??header.info,q=data.engines,tick=controls();
   const peerMismatch=[];
   for(const [i,f] of q.babylon.frames.entries()){
     const g=q.three.frames[i];
@@ -129,7 +134,7 @@ function validate(data,header){
     const r=q[id];checkSetup(id,r);assert.deepEqual(r.device,q.world.device);
     assert.equal(r.frames.length,sequence.length);
     assert.ok(r.bytes.complete&&r.bytes.liveBytes>=w*w*9/16*20);
-    assert.deepEqual(r.errors,[]);passes(w,id,r.work);
+    assert.deepEqual(r.errors,[]);passes(w,id,r.work,header.info.distancePass);
     assert.deepEqual(r.traces,sequence.map(()=>hash(r.work)));
     const seen=new Map(),repeat={hdr:[],rgba:[]};
     for(const [i,f] of r.frames.entries()){
@@ -176,10 +181,10 @@ function validate(data,header){
   }
   return {summary,data};
 }
-export async function quality(w,record=false,dir=folder,arithmetic='ordinal'){
+export async function quality(w,record=false,dir=folder,arithmetic='ordinal',compose=build){
   const stem=arithmetic==='explicit'?'quality-':'quality-'+arithmetic+'-';
   const path=join(dir,stem+w+'.json');
-  const {pages,info}=build(w,true,arithmetic),header={info,sequence,compare:hash(compare.toString()),versions:['8.30.0','0.180.0']};
+  const {pages,info}=compose(w,true,arithmetic),header={info,sequence,compare:hash(compare.toString()),versions:['8.30.0','0.180.0']};
   if(!record)return validate(JSON.parse(readFileSync(path)),header);
   mkdirSync(dir,{recursive:true});assert.ok(!existsSync(path));
   const data=await read(w,pages,header);

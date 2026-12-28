@@ -27,16 +27,20 @@ pub fn between(a:Cell,b:Cell,contact:f32)->Exchange{
   let x=box(a)
   let y=box(b)
   let r=geo.relate(x,y)
+  return conduct(r,geo.width(x,r.axis),geo.width(y,r.axis),a.k,b.k,contact)
+}
+/// The same series resistance applies in each local face frame.
+pub fn conduct(r:geo.Relation,widthA:f32,widthB:f32,kA:f32,kB:f32,contact:f32)->Exchange{
   var result=Exchange{kind:r.kind,axis:r.axis,area:r.area,status:r.status}
   if r.status!=0{return result}
   if r.kind>geo.FACE {result.status=8;return result}
   if r.kind!=geo.FACE{return result}
-  if !geo.positive(a.k)||!geo.positive(b.k){result.status=10;return result}
+  if !geo.positive(kA)||!geo.positive(kB){result.status=10;return result}
   if contact== -1.0{result.status=9;return result}
   if !nonnegative(contact){result.status=10;return result}
   // Two half-cell resistances in series, plus an optional joint resistance.
-  let ra=(0.5*geo.width(x,r.axis))/a.k
-  let rb=(0.5*geo.width(y,r.axis))/b.k
+  let ra=(0.5*widthA)/kA
+  let rb=(0.5*widthB)/kB
   let g=r.area/(ra+rb+contact)
   if !geo.positive(ra)||!geo.positive(rb)||!geo.positive(g){result.status=3;return result}
   result.law=if contact==0.0{CONDUCTION}else{INTERFACE}
@@ -47,10 +51,13 @@ pub fn between(a:Cell,b:Cell,contact:f32)->Exchange{
 /// Contact removes the covered area before Newton exchange is applied.
 pub fn exposed(a:Cell,film:f32,covered:f32)->Exchange{
   let x=box(a)
+  return convection(geo.valid(x),geo.surface(x),a.k,film,covered)
+}
+/// Uncovered area contributes the same boundary term for any solid.
+pub fn convection(valid:bool,total:f32,k:f32,film:f32,covered:f32)->Exchange{
   var result=Exchange{kind:AMBIENT}
-  let total=geo.surface(x)
-  if !geo.valid(x)||!geo.positive(total){result.status=7;return result}
-  if !geo.positive(a.k)||!nonnegative(film){result.status=10;return result}
+  if !valid||!geo.positive(total){result.status=7;return result}
+  if !geo.positive(k)||!nonnegative(film){result.status=10;return result}
   if !nonnegative(covered)||covered>total*(1.0+0.000001){result.status=7;return result}
   result.area=max(0.0,total-covered)
   if film==0.0||result.area==0.0{return result}

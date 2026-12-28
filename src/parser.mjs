@@ -226,8 +226,8 @@ export function parse(text, file, diags, streams) {
             if(k.v!=='probe'){op('=');row.value=expr();}
             rows.push(row);endStmt();continue;
           }
-          if(!['node','fixed','inject','link','resistance','response','potential','flow','solve','body','environment'].includes(k.v))
-            fail('expected a quantity, body, environment, physical relation, rule, override, probe or solve',k);
+          if(!['node','fixed','inject','link','resistance','response','potential','flow','solve','body','environment','advance'].includes(k.v))
+            fail('expected a quantity, body, environment, advance, physical relation, rule, override, probe or solve',k);
           do{
             const id=ident('a network quantity');
             const row={kind:k.v,name:id.v,sp:id.sp};
@@ -235,7 +235,7 @@ export function parse(text, file, diags, streams) {
               op('(');const a=ident('the first endpoint');op(',');const b=ident('the second endpoint');op(')');
               Object.assign(row,{a:a.v,asp:a.sp,b:b.v,bsp:b.sp});
             }
-            if(!['node','body','environment','solve'].includes(k.v)){op('=');row.value=expr();}
+            if(!['node','body','environment','advance','solve'].includes(k.v)){op('=');row.value=expr();}
             if((k.v==='link'||k.v==='resistance'||k.v==='response'||k.v==='potential')&&eatId('offset'))row.offset=expr();
             rows.push(row);
           }while(['node','body','solve'].includes(k.v)&&eatOp(','));
