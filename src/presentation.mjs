@@ -2,6 +2,7 @@ import {readFileSync} from 'node:fs';
 import {dirname,resolve,extname} from 'node:path';
 import {createLedger} from '../runtime/ledger.js';
 import {checkValue} from '../runtime/values.js';
+import {decimalLiteral} from '../runtime/decimal-display.js';
 const kinds='text metric image chart group control action source list comparison label'.split(' ');
 const charts='column bar line area pie donut scatter bubble radar heatmap waterfall funnel sankey tree network flow timeline map table kpi'.split(' ');
 const record=v=>v&&typeof v==='object'&&!Array.isArray(v);
@@ -63,6 +64,41 @@ export function checkPresentation(d,m,readFile,diags,ports){
       return 'data:'+mime+';base64,'+bytes.toString('base64');
     };
     for(const item of s.fonts??[])item.src=picture(item.src,'font');
+    let totals;
+    function numericReading(path){
+      if(/^(?:step|index|elapsed|time|simulation|progress|aspect|speed|revision|generation)$/.test(path))return true;
+      const [,domain,field]=path.match(/^(outputs|values|totals|compare\.(?:base|target|delta))\.([\w-]+)$/)??[];
+      if(!domain)return false;
+      if(domain==='outputs')return ports.some(o=>o.mode==='output'&&o.name===field&&['i32','f32'].includes(o.type));
+      if(domain==='values')return ['f32','i32','integer','decimal','percent'].includes(controls[field]?.type);
+      // Comparison fields use the same ledger measures as the current totals.
+      totals??=data?.totals()??{};
+      return Object.hasOwn(totals,field);
+    }
+    function fixedFormat(f,at){
+      const places=f.decimals,p=at+'.format.';
+      if(!Number.isInteger(places)||places<0||places>24||d.units.has(p+'decimals'))
+        error(p+'decimals','expected a constant number of decimal places from 0 to 24');
+      if(f.minDigits!==undefined&&(!Number.isInteger(f.minDigits)||f.minDigits<0||f.minDigits>places||d.units.has(p+'minDigits')))
+        error(p+'minDigits','minimum fraction digits cannot exceed fixed decimals');
+      if(f.group!==undefined&&typeof f.group!=='boolean')error(p+'group','expected bool');
+      for(const field of ['prefix','suffix'])if(f[field]!==undefined&&typeof f[field]!=='string')
+        error(p+field,'expected text');
+      if(f.locale!==undefined){
+        let ok=false;
+        try{ok=typeof f.locale==='string'&&Intl.NumberFormat.supportedLocalesOf([f.locale]).length===1;}catch{}
+        if(!ok)error(p+'locale','expected a supported locale such as zh-CN or de-DE');
+      }
+      s.fixedDecimals=true;
+    }
+    function fixedRun(n,r,at){
+      if(n.kind!=='text')error(at,'fixed precision needs a text run');
+      fixedFormat(r.format,at);
+      const match=typeof r.text==='string'&&r.text.match(/^\{([\w.-]+)\}$/);
+      if(!match&&!decimalLiteral(r.text))error(at+'.text','expected one numeric binding or a decimal literal');
+      if(match&&!numericReading(match[1]))error(at+'.text','unknown or nonnumeric reading '+r.text);
+      if(n.flow?.keepUnits)r.nowrap??=true;
+    }
     const objects={},chapters=new Set();
     function add(o,path,parent){
       if(!valid(o?.id))throw Error(path+' needs a stable identifier');
@@ -93,6 +129,8 @@ export function checkPresentation(d,m,readFile,diags,ports){
           if(n.kind==='label'||n.kind==='text'&&!n.rich&&!n.path&&!n.flow&&!n.motion&&!n.vertical)obj.writable.push('text');
           if(n.kind==='image')n.src=picture(n.src,key);
           if(Array.isArray(n.rich))for(const [index,run] of n.rich.entries()){
+            if(run?.format?.decimals!==undefined)
+              fixedRun(n,run,key+'.rich.'+index);
             const digits=run?.reserveDigits;
             if(digits===undefined)continue;
             if(n.kind!=='text'||n.path||!Number.isInteger(digits)||digits<1||digits>32)
@@ -111,6 +149,7 @@ export function checkPresentation(d,m,readFile,diags,ports){
             if(port?.type!=='vec4'||a.id)error(key+'.flow.avoid','bounds needs a vec4 output and no id');
           }
           if(n.kind==='chart'){
+            if(n.format?.decimals!==undefined)fixedFormat(n.format,key);
             if(!charts.includes(n.type))error(key+'.type','invalid chart type',charts.join(', '));
             const family=[['column','bar','line','area','table','kpi','heatmap'],['pie','donut']].find(group=>group.includes(n.type))??[n.type];
             if(obj.chartTypes&&!obj.chartTypes.includes(n.type))error(key+'.type','object reused with incompatible chart schema');

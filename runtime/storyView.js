@@ -1,4 +1,5 @@
-// Responsive presentation layer. The simulator owns clocks; no independent animation loop.
+/*decimalimport:start*/import {fixedDisplay} from './decimal-display.js';
+/*decimalimport:end*/// Responsive presentation layer. The simulator owns clocks; no independent animation loop.
 export function mountPresentation(stage,story){
   const {spec,api,clock}=story,{chapters}=spec;
   const abort=new AbortController(),on=(el,name,f)=>el.addEventListener(name,f,{signal:abort.signal});
@@ -84,7 +85,9 @@ export function mountPresentation(stage,story){
         if(dimension&&row?.[dimension]!=null)send('filter',{value:{...state.filter,[dimension]:row[dimension]}});
       }
     };
-    const chart=createChart(x,{onSelect:(key,row)=>{
+    const chart=createChart(x,{/*decimalruns:start*/
+      format:n.format?.decimals!==undefined?v=>fixedDisplay(v,n.format):undefined,
+      /*decimalruns:end*/onSelect:(key,row)=>{
       const args={key};
       if(n.select&&row&&row[n.select.field]!=null){
         const k=n.select.control,v=row[n.select.field],f=spec.controls[k];

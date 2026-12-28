@@ -1,0 +1,102 @@
+{
+  "base": "4660205ebbc9157302ef5faabf400ea969e08554",
+  "originHash": "fc31053a8d897bc10a13f35364702117e3d16ba1e51b66795f87672536844818",
+  "prior": "63317c681de216afbf81124c5d7b5a96bd40e687",
+  "priorHash": "81316458304915fd8524d26bfe8b16600fa4c110baf37e07065594277b613edc",
+  "delta": {
+    "acceptance/07/mirror-cloud.wl": {
+      "debug": {
+        "wasm": "6a32fb2d9564f9d327a3adef83fc1472289ef934126da16e15a1557788ea76a1",
+        "page": "75fe935a7ee29780dbf67a66e454916f3a432bfbcffcf5094ae21566dd4c0787",
+        "bytes": 358352
+      },
+      "release": {
+        "wasm": "f063635d599a50ce016c39c111929c8419cccdcf312147151c1788da19068438",
+        "page": "c87b4e594c74a4bebb20dd94b139b8bf1963fc2394fdd372add8b40d15d832bb",
+        "bytes": 303323
+      }
+    },
+    "acceptance/07/mirror-particle-table.wl": {
+      "debug": {
+        "wasm": "1f80f780e9b3e9f641f2a3fca022034f93b24b44a27d2dbb26fc985f36fe2b90",
+        "page": "255a1c89ee75c78f03164a750fdea15e938422f51f185049feb08d3521008cb6",
+        "bytes": 327760
+      },
+      "release": {
+        "wasm": "af4262e8de46f259ff4e8715a6f40bc2995d9b88c95fb5adee6e41f0461b9aa5",
+        "page": "89df63e9186379c7cc230c99158859fc0708ca0eb452bea3f4f61bc963756c0c",
+        "bytes": 269993
+      }
+    },
+    "acceptance/07/mirror-storage-motion.wl": {
+      "debug": {
+        "wasm": "e0a61ed6f6cf0e5fb7a1463a89332224f3df229210003facbe47e9944efd8adb",
+        "page": "d7f5c3f58006b06e399f7ad21f64f7aaaaddf403ff4e8e0b90f7c88dae846185",
+        "bytes": 316081
+      },
+      "release": {
+        "wasm": "4b489a3bc6cbb13fef4a3877a21cd0086c1f472af57d232cb6f899a20fd4db0b",
+        "page": "1da1733abe4903f17453e01d996026ad96d61b3ba00fa0368b42d619f264db27",
+        "bytes": 263520
+      }
+    },
+    "acceptance/07/mirror-storage.wl": {
+      "debug": {
+        "wasm": "a0166342bcca5e1b1179af4a160d879208169832d17b42767fcca7f63ae587be",
+        "page": "910d2f0f308ce117f88a96e87b07a9836a4bb36e3cfb01ed03d51262a91b9d29",
+        "bytes": 320919
+      },
+      "release": {
+        "wasm": "dd2b2020dbe8db82d0f0c47c318ce818ca81b0f65a0a2be9115bc8e5115d0af1",
+        "page": "88ec1c01ec84ad5b8ebad7886839f8954fc4b1221bd861bca5cb12a443505e6a",
+        "bytes": 264919
+      }
+    },
+    "acceptance/07/order.wl": {
+      "debug": {
+        "wasm": "42e43659420c903b2fd8ab3f9ced5f814d770958f8901824253749c8a0ae4f27",
+        "page": "f3443ff48e63e66a5bd77164de34e50fda215e28b7f6fe273058831b0b34c0bf",
+        "bytes": 357779
+      },
+      "release": {
+        "wasm": "c04bb7b9b72407157161745f0f5f79169c76535d964314ce951580b086406f4b",
+        "page": "b803b312c8ffa41e8bac4ecfee8ee9671a058a80f6ad5e3bdde7dbe014d91d74",
+        "bytes": 302483
+      }
+    },
+    "examples/district/main.wl": {
+      "debug": {
+        "page": "63afa9bfd6e6e6aa85aecd30fb42678e714ab4a5d16c3721a2bd20396148742c",
+        "bytes": 546528
+      },
+      "release": {
+        "page": "2c33e8309d57534ec2426af6fce6eeb7b3643728807fab00d9885318f939115b",
+        "bytes": 502872
+      }
+    },
+    "examples/orbits/main.wl": {
+      "debug": {
+        "wasm": "7b57b0ba28eef78ba6b07366e3cce7305ee1554ba5b9f3b05c50e8fbdf75be3f",
+        "page": "f8e305d6500320b46db19dce3e372a1a5c53234220bfee6f46000c1c346eb7d6",
+        "bytes": 392892
+      },
+      "release": {
+        "wasm": "467b622aec64c0226bc5b09ea7feb56c6a6c020a83df1e3c1108ddccb0bd38df",
+        "page": "b30bb6194f2b885baa89187b81469aab3f81f8e04fefde8e071dcc0e299f2426",
+        "bytes": 337459
+      }
+    },
+    "examples/silkfall/main.wl": {
+      "debug": {
+        "wasm": "a42b3ac5868472afafd6c49acc94b3789cbba5899f8a985df3668a99ac636aba",
+        "page": "279e972fac270c3a975db467ce8b0d5102785a96a2f84b1cb9ebc952613c3593",
+        "bytes": 309831
+      },
+      "release": {
+        "wasm": "e48ee7d4c753252a12c6160d74083c7469da9f71f103465d1f7bba3dbb8d7ef8",
+        "page": "e9b6fca2cae723b78f9d8bec57063b266b4bd1d7341a89e9cc0c4496721875ff",
+        "bytes": 258596
+      }
+    }
+  }
+}

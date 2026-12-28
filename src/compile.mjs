@@ -1,4 +1,5 @@
 import {expandRegions,placementBounds,orderPlacements} from './bake-layout.mjs';
+import {dynamicCapacity} from './dynamic-capacity.mjs';
 import {bakeSamples} from './mesh-samples.mjs';
 import {readRig} from './rig.mjs';
 import { releaseMetadata, releaseShader } from './release.mjs';
@@ -79,7 +80,18 @@ function loadRigs(prog,readFile,diags,raw){
 }
 
 export function checkOnly(entry, { readFile = defaultRead,readImage=readFileSync } = {}) {
-  const diags = new Diags(); try { const prog = check(entry, readFile, diags);loadImages(prog,diags,readImage); loadRigs(prog,readFile,diags,new Map()); emitWgsl(prog, diags); } catch (e) { if (!(e instanceof CompileError)) throw e; } return diags;
+  const diags = new Diags();
+  try {
+    const prog = check(entry, readFile, diags);
+    loadImages(prog,diags,readImage);
+    loadRigs(prog,readFile,diags,new Map());
+    emitWgsl(prog, diags);
+    // Before baking we know neither the number of static regions nor
+    // whether the direct output path will be selected. Check the minimum.
+    if(!diags.errors.length&&(prog.batches.some(b=>b.dynamic)||prog.rt.rawInstances))
+      dynamicCapacity(prog,{N_STATIC:0,VIEWS:1},diags);
+  } catch (e) { if (!(e instanceof CompileError)) throw e; }
+  return diags;
 }
 export function trapMessage(sites, id, fallback) { const s = sites[id - 1]; return s ? `${s.msg} at ${s.path}:${s.line}:${s.col}` : fallback; }
 const siteInfo = (ir, diags) => ir.sites.map(s => ({ msg: s.msg, ...diags.pos(s.sp) }));
@@ -237,6 +249,9 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
   const columns=single.positionOnly&&!single.displace&&(!single.varying||tintColumns)?4:0;
   const streamTint=!!(columns&&single.varying);
   const over = { STREAM_COLUMNS:columns, N_CONES:first.rt.spots?32:0, N_FOG:first.localFog?first.program.draws:0, VIEWS: wgsl.output==='direct'?1:first.reflection ? 5 : 4, N_STATIC: order.length, N_NODES: Math.max(1, nodes.length), N_MESH: N, N_BATCH: Math.max(1, batchMesh.length), BUDGET_TRIS: first.program.triangles, LOD_PX: first.program.lod_px };
+  const capacity=dynamic.length||first.rt.rawInstances?dynamicCapacity(first,over,diags):undefined;
+  if(diags.errors.length)throw new CompileError(diags);
+  if(capacity?.upper!=null)over.MAX_DYN=capacity.capacity;
   let d3=new Diags(),prog=checkPass(d3,over);
   const fresh=()=>lower(prog,{compact,columns:over.STREAM_COLUMNS,streamTint,staticCount:order.length});
   let ir=fresh(),proof;
@@ -543,6 +558,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
         ({name,records,groups})=>({name,records,groups}))}:{}),
       ...(prog.imprints?{imprints:prog.imprints.map(({slots,...item})=>({...item,slots:Object.values(slots)}))}:{}),
       ...(prog.dataOnly?{dataOnly:true}:{}),
+      ...(capacity?{dynamicCapacity:capacity}:{}),
       ...(prog.networks?.length?{networks:prog.networks}:{}),
       ...(prog.opticalModels?.length?{opticalModels:prog.opticalModels}:{}),
       ...(prog.onChange?{onChange:prog.onChange}:{}),

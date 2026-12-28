@@ -106,7 +106,9 @@ export function webPage({ wasm, meta, streaming, notices, report, inverseProgram
   if(meta.presentation){
     const s=meta.presentation;
     const moving=meta.imprints?.some(b=>b.morph);
-    scripts.push(runtime('values.js'),runtimeSection(runtime('story.js'),'inkmotion',moving),runtimeSection(runtime('storyView.js'),'imprints',meta.imprints));
+    const display=name=>runtimeSection(runtimeSection(runtime(name),'decimalimport',false),'decimalruns',s.fixedDecimals);
+    if(s.fixedDecimals)scripts.push(runtime('decimal-display.js'));
+    scripts.push(runtime('values.js'),runtimeSection(runtime('story.js'),'inkmotion',moving),runtimeSection(display('storyView.js'),'imprints',meta.imprints));
     if(meta.imprints?.some(b=>b.placement))scripts.push(runtime('fit-ink.js'));
     if(moving)scripts.push(runtime('ink-match.js'),runtime('ink-motion.js'));
     if(meta.imprints)scripts.push(runtime('imprint.js'),runtimeSection(runtime('imprint-view.js'),'inkmotion',moving));
@@ -114,7 +116,7 @@ export function webPage({ wasm, meta, streaming, notices, report, inverseProgram
     if(s.media)scripts.push(runtime('media.js'));
     if(s.extension)scripts.push(runtime('extension.js'));
     if(s.chartTypes)scripts.push(runtime('charts.js'));
-    if(Object.values(s.objects).some(o=>o.kind==='text')||!release)scripts.push(runtime('typography.js'));
+    if(Object.values(s.objects).some(o=>o.kind==='text')||!release)scripts.push(display('typography.js'));
   }else src=src.replace(/\/\*story:start\*\/[\s\S]*?\/\*story:end\*\//g,'');
   const compressed = wasm.length > 65536;
   // Begin inflation before the parser reaches optional mesh pages and host.

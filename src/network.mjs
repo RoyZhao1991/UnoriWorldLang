@@ -1,6 +1,7 @@
 // Declarative passive scalar networks. Model checking, sparse elimination
 // and output selection all precede ordinary WL type/effect checking.
-import {planNetwork} from './network-plan.mjs';
+import {planNetwork,sumTerms} from './network-plan.mjs';
+import {emitResponses} from './network-response.mjs';
 
 const fail=Symbol('invalid network');
 const f=Math.fround;
@@ -95,6 +96,8 @@ function describe(d,constants,bad){
   const isNode=n=>['node','fixed'].includes(byName.get(n)?.kind);
   for(const r of [...nodes,...links,...flows,...injections]){
     if(!r.value)continue;
+    if((r.kind==='potential'||r.kind==='response')&&r.value.k!=='call')
+      bad(r.value.sp,r.kind+' requires a call to a scalar '+(r.kind==='potential'?'@potential':'@equation')+' law');
     const v=r.expr=formula(r.value,params,constants,bad);
     if(r.kind==='inject'&&byName.get(r.name)?.kind!=='node')
       bad(r.sp,'inject needs an unknown node, found '+r.name,'a fixed potential has an implied reaction');
@@ -103,6 +106,11 @@ function describe(d,constants,bad){
     if(!isNode(r.a))bad(r.asp,'unknown endpoint '+r.a);
     if(!isNode(r.b))bad(r.bsp,'unknown endpoint '+r.b);
     if(r.kind==='flow')continue;
+    if(r.kind==='potential'){r.potential=true;r.kind='response';}
+    if(r.kind==='response'){
+      if(!v.native)bad(r.value.sp,'expected a named scalar law');
+      r.args=r.value.args.map(a=>formula(a,params,constants,bad));
+    }
     if(r.offset)r.shift=formula(r.offset,params,constants,bad);
     if(typeof v==='number'&&(!(v>0)||(r.kind==='resistance'&&!Number.isFinite(f(1/v)))))
       bad(r.value.sp,'a link requires a positive finite coefficient and representable gain');
@@ -197,16 +205,7 @@ function generate(d,model,bad){
   }
   // Evaluate independently declared loads with compensated addition.
   // Do not reorder arithmetic inside an author's coefficient expression.
-  function accumulate(terms){
-    if(terms.length<3)return terms.reduce(add,0);
-    let total=terms[0],carry=0;
-    for(const x of terms.slice(1)){
-      const t=add(total,x),part=sub(t,total);
-      carry=add(carry,add(sub(total,sub(t,part)),sub(x,part)));
-      total=t;
-    }
-    return add(total,carry);
-  }
+  const accumulate=terms=>sumTerms(terms,add,sub);
   function checkedProduct(x,y){
     const z=mul(x,y);
     if(x===0||y===0||z===x||z===y)return z;
@@ -243,7 +242,14 @@ function generate(d,model,bad){
     return known.get(r);
   }
   const directed=(a,b)=>a<b?a+'|'+b:b+'|'+a;
-  const systems=[];
+  const systems=[],helpers=[],responses=[];
+  const nonlinear=links.some(l=>l.kind==='response');
+  function lowerLaw(edge,args){
+    const fn=structuredClone(edge.value.f),at=edge.value.sp;
+    const guard={k:'bool',v:true,sp:at};
+    responses.push({fn,guard,args:structuredClone(args),origin:edge});
+    return guard;
+  }
   let residual=0;
   const unresolved=[];
   for(const group of components){
@@ -264,6 +270,13 @@ function generate(d,model,bad){
       inject(src.node,src.via?mul(src.sign,read(flowMap.get(src.via))):read(src));
     }
     const loads=totals();
+    if(edges.some(r=>r.kind==='response')){
+      const system=emitResponses({name,sp,edges,group,loads,values,queries,program,outputs,read,evalValue,requireValue,
+        expression,lowerLaw,helpers,generate,bad,ret,number:systems.length});
+      residual=max(residual,system.residual);
+      systems.push({...group,links:edges.map(e=>e.name),...system.plan});
+      continue;
+    }
     for(const edge of edges){
       const {name,a,b,kind}=edge;
       const v=requireValue(read(edge),2,true);
@@ -372,10 +385,23 @@ function generate(d,model,bad){
     if(liveCalls.has(v))return;
     checked.push(structuredClone(v.native));
   }
-  for(const r of [...nodes,...links,...flows,...injections]){inspect(r.expr);inspect(r.shift);}
+  for(const r of [...nodes,...links,...flows,...injections]){
+    if(r.kind==='response'){
+      if(!responses.some(x=>x.origin===r)){
+        // Enforce the same contract for discarded components.
+        const checkedArg=v=>Array.isArray(v)?{k:'bin',op:v[0],a:checkedArg(v[1]),b:checkedArg(v[2]),sp:r.sp}:
+          typeof v==='object'?structuredClone(v.native):expression(v);
+        const args=r.args.map(checkedArg);
+        const guard=lowerLaw(r,args);
+        checked.push({k:'ifx',c:guard,a:lit(0),b:lit(1),sp:r.sp});
+        checked.push({k:'call',f:structuredClone(r.value.f),args:[lit(0),...args],sp:r.sp});
+      }
+    }else inspect(r.expr);
+    inspect(r.shift);
+  }
   const network={name,result:struct,inputs:d.params.map(p=>p.name),dependencies:[...used],queries,
     fixed:nodes.filter(r=>r.fixed).map(r=>({node:r.name,value:trim(r.expr)})),
-    relations:[...links,...flows].map(r=>({name:r.name,from:r.a,to:r.b,law:r.kind,value:trim(r.expr),offset:trim(r.shift??0)})),
+    relations:[...links,...flows].map(r=>({name:r.name,from:r.a,to:r.b,law:r.potential?'potential':r.kind,value:trim(r.expr),offset:trim(r.shift??0)})),
     balances:nodes.filter(n=>!n.fixed).map(n=>({node:n.name,
       outgoing:[...links,...flows].filter(r=>r.a===n.name).map(r=>r.name),
       incoming:[...links,...flows].filter(r=>r.b===n.name).map(r=>r.name),
@@ -386,10 +412,19 @@ function generate(d,model,bad){
       assumptions:['steady scalar potential','positive finite conductances','consistent units supplied by author'],
       residual:'maximum absolute imbalance at solved unknowns in flow units'},
     status:{0:'finite solution; check absolute node residual',1:'nonfinite input',2:'invalid gain or zero divisor',3:'unsupported numerical range',4:'imbalance reaches or exceeds a nonzero net load'}};
+  if(nonlinear){
+    network.derivations=[];
+    network.semantics.response='scalar @equation evaluated at (from - to - offset) before the declared parameters';
+    if(links.some(r=>r.potential))network.semantics.potential='derivative of potential with respect to the signed difference';
+    network.semantics.assumptions[1]='positive incremental gains, smooth strictly increasing response laws';
+    network.status[2]='invalid parameter, law domain, gain or divisor';
+    network.status[5]='nonlinear equilibrium unresolved';
+    network.status[6]='response has a nonpositive or nonfinite tangent';
+  }
   for(const c of unresolved)program.push({k:'if',sp,c,a:block([ret(4,residual)]),b:null});
   program.push(ret(0,residual));
-  return [result,{k:'fn',name,pub,attrs:{},sp:d.sp,nsp:sp,params:d.params,
-    retx:type(struct),body:block(program),network,checked}];
+  return [...helpers,result,{k:'fn',name,pub,attrs:{},sp:d.sp,nsp:sp,params:d.params,
+    retx:type(struct),body:block(program),network,checked,...(responses.length?{responses}:{})}];
 }
 
 export function lowerNetworks(decls,diags){
@@ -423,11 +458,16 @@ export function explainNetwork(net){
   };
   const lines=['network '+net.module+'.'+net.name+'('+net.inputs.join(', ')+')',
     '  '+net.semantics.assumptions.join(', ')];
+  for(const d of net.derivations??[]){
+    lines.push('  '+d.law+'('+d.parameters.join(', ')+')'+(d.guard?' if '+d.guard:''));
+    for(const line of d.steps??[])lines.push('    '+line);
+  }
   for(const r of net.fixed)lines.push('  '+r.node+' = '+term(r.value));
   for(const r of net.relations){
     const d='('+r.from+' - '+r.to+(r.offset===0?'':' - '+term(r.offset))+')';
     const value=term(r.value);
-    const expr=r.law==='flow'?value:r.law==='link'?value+' * '+d:d+' / '+value;
+    const expr=r.law==='flow'?value:r.law==='link'?value+' * '+d:r.law==='response'||r.law==='potential'?
+      (r.law==='potential'?'∂₁ ':'')+value.replace('(', '('+d+(value.endsWith('()')?'':', ')):d+' / '+value;
     lines.push('  '+r.name+' = '+expr);
   }
   for(const r of net.balances){

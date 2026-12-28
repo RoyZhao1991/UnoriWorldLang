@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {instantiate} from '../wl.mjs';
 import {rasterSurface,surfaceModules} from '../src/surface-optics.mjs';
 import {renderTemplate,render} from '../src/render-functions.mjs';
 import {lightShader} from '../src/light.mjs';
@@ -59,13 +60,12 @@ test('the same irradiance sample and bounce weights use explicit resource bindin
   }
   assert.throws(()=>lightShader(null,'unknown'),/Unknown irradiance/);
 });
-test('inspection separates inferred dependencies from explicit limits without modifying the program',async()=>{
-  const {build}=await toolchain();
+const breakwater='examples/breakwater/main.wl';
+function compareIntent(build,release=false,options={}){
   const [entry]=catalog('场景反射');
   assert.equal(entry.id,'cinema.reflection');
   assert.deepEqual(catalog('reflection:"scene"'),[entry]);
-  const a=build(entry.example),b=build('examples/breakwater/main.wl');
-  assert.deepEqual(b.info,read('compiled').records['examples/breakwater/main.wl'].debug);
+  const a=build(entry.example,release,options),b=build(breakwater,release,options);
   const plan=a.c.report.rayPlan;
   assert.deepEqual(plan.derived,{rayMaterials:true,rayMedia:true});
   assert.deepEqual(plan.budgets,{reflectionLayers:2,rayTriangles:13200});
@@ -76,6 +76,32 @@ test('inspection separates inferred dependencies from explicit limits without mo
   assert.deepEqual(b.c.report.rayPlan,{...plan,reflection:1,derived:{}});
   assert.equal(a.c.meta.rayPlan,undefined);
   assert.equal(a.info.page,b.info.page);
+  assert.equal(a.info.wasm,b.info.wasm);
+  return b;
+}
+
+test('historical reflection intent reproduces the frozen debug and release programs',async()=>{
+  const {build}=await toolchain();
+  const expected=read('compiled').records[breakwater];
+  for(const release of [false,true]){
+    const historical=compareIntent(build,release);
+    assert.deepEqual(historical.info,release?expected.release:expected.debug);
+  }
+});
+
+test('inspection separates inferred dependencies from explicit limits without modifying the program',async()=>{
+  const {build}=await toolchain(undefined,{historical:false});
+  for(const release of [false,true]){
+    const current=compareIntent(build,release);
+    // The artwork changes strength through exp on the CPU. Exercise the
+    // real Wasm control against a separate reference, not an old page hash.
+    const p=instantiate(current.c);
+    p.init();
+    const delta=Math.fround(0.025);
+    p.pointer(3,0,0,0,delta,0);
+    const reference=Math.exp(Math.fround(Math.fround(-0.14)*delta));
+    assert.ok(Math.abs(p.state('main.strength')-reference)<=2**-24);
+  }
   const card='acceptance/07/mirror-deep.wl';
   assert.equal(build(card).c.report.rayPlan.strategy,'terminal');
   assert.equal(build(card,false,{terminalDeep:false}).c.report.rayPlan.strategy,'general');

@@ -51,16 +51,20 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
   // A resolved response travels with this value through branches and helper
   // calls. Omit it from the GPU ABI entirely when no closure can define one.
   const resolved=prog.resolvedSolar&&!kernel;
+  // Compiler-only identifiers may contain '$'. Keep them in a separate
+  // namespace and escape both '$' and '_' so distinct names never alias.
+  const identifier=(prefix,name)=>name.includes('$')?
+    'generated_'+prefix+name.replaceAll('_','_u').replaceAll('$','_d'):prefix+name;
   const structFields=t=>[...t.fields.map(f=>`${f.name}_: ${ty(f.ty)}`),
     ...(resolved&&t===surface?['solarResponse: vec4f']:[])];
-  const ty = t => { if (TY[t.name] && t.k !== 'struct') return TY[t.name]; if (t.k === 'array') return `array<${ty(t.el)}, ${t.n}>`; const n = `S_${t.mod===prog.core?'core':t.mod.id}_${t.name}`; if (!structs.has(n)) { structs.set(n, null); structs.set(n, `struct ${n} { ${structFields(t).join(', ')} }`); } return n; };
+  const ty = t => { if (TY[t.name] && t.k !== 'struct') return TY[t.name]; if (t.k === 'array') return `array<${ty(t.el)}, ${t.n}>`; const n = identifier(`S_${t.mod===prog.core?'core':t.mod.id}_`,t.name); if (!structs.has(n)) { structs.set(n, null); structs.set(n, `struct ${n} { ${structFields(t).join(', ')} }`); } return n; };
   const ids = new Map(prog.fns.map((f,i)=>[f,i]));
   const dependencies = () => ({ slots:new Set(), calls:new Set(), textures:new Set() });
-  const fname = f => { const n = `f_${ids.get(f)}_${f.name}`; now?.calls.add(f); if (!fns.has(f)) { const outer = now; now = dependencies(); uses.set(f, now); fns.set(f, null); fns.set(f, fnText(f, n)); now = outer; } return n; };
+  const fname = f => { const n = identifier(`f_${ids.get(f)}_`,f.name); now?.calls.add(f); if (!fns.has(f)) { const outer = now; now = dependencies(); uses.set(f, now); fns.set(f, null); fns.set(f, fnText(f, n)); now = outer; } return n; };
   const sets=new Set(), fields=new Map();
   let fieldCells=0;
   let mapped=false;
-  const V = n => 'v_' + n;
+  const V = n => identifier('v_',n);
   function ex(e) {
     if(now?.recordNames?.has(e))return now.recordNames.get(e);
     if(now?.recordIndex&&e.ref===now.recordIndex.index)return now.recordIndex.name;

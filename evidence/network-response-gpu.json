@@ -1,0 +1,14 @@
+{
+  "source": "75179d7cd921d532fee8a359cc8ce90868aed6c8559f53af7e7b9900bbc8688d",
+  "info": {
+    "vendor": "apple",
+    "architecture": "metal-3",
+    "description": "",
+    "fallback": false
+  },
+  "optical": 178,
+  "invalid": 23,
+  "elastic": 201,
+  "maxError": 5.367424007474142e-7,
+  "maxResidual": 4.76837158203125e-7
+}

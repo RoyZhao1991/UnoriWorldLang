@@ -127,3 +127,15 @@ function triangulate(g,adj,fixed,names,at){
     active.delete(pivot);
   }
 }
+
+// Knuth TwoSum compensation for independent source or balance terms.
+export function sumTerms(terms,add,sub){
+  if(terms.length<3)return terms.reduce(add,0);
+  let total=terms[0],carry=0;
+  for(const x of terms.slice(1)){
+    const t=add(total,x),part=sub(t,total);
+    carry=add(carry,add(sub(total,sub(t,part)),sub(x,part)));
+    total=t;
+  }
+  return add(total,carry);
+}

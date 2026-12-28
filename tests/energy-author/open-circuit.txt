@@ -1,0 +1,18 @@
+cell.frameNo = 4
+cell.sNear = 0
+cell.sFar = 0
+cell.sLeft = 0
+cell.sPath = 0
+cell.sRight = 0
+cell.sStatus = 5
+cell.sResidual = 0.0000011622905731201172
+cell.bFilm = 0
+cell.bBath = 0
+cell.bFeed = 0
+cell.bDrain = 0
+cell.bWet = 0
+cell.bBack = 0
+cell.bLeak = 0
+cell.bStatus = 0
+cell.bResidual = 0
+state hash 9721e0fa after 4 ticks

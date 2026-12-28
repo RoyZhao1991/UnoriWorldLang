@@ -1,4 +1,5 @@
-// Half-open UTF-16 offsets into the original bound text. Preserve copy,
+/*decimalimport:start*/import {fixedDisplay} from './decimal-display.js';
+/*decimalimport:end*/// Half-open UTF-16 offsets into the original bound text. Preserve copy,
 // selection, accessibility and the author's spacing without control bytes.
 export function paragraphBonds(text,units=[],atoms=[]){
   const standard=('千瓦时 兆瓦时 毫秒 微秒 纳秒 秒钟 秒 分钟 小时 天 年 月 日 千米 厘米 毫米 公里 米 平方米 立方米 平方公里 吨 千克 公斤 克 毫克 升 毫升 摄氏度 度 亿元 万元 元 亿 万 倍 个 人 次 台 帧 像素 点 '+
@@ -86,7 +87,8 @@ export function createTypography(root,spec={}) {
   }
   function format(value,options) {
     const str=String(value??'');
-    if(!options)return str;
+    if(!options)return str;/*decimalruns:start*/
+    if(options.decimals!==undefined)return fixedDisplay(str,options);/*decimalruns:end*/
     const match=str.match(/^([+-]?)(\d+)(\.\d+)?$/);
     if(!match)return str;
     // Decimal input never takes a detour through a binary float.
@@ -241,7 +243,13 @@ export function createTypography(root,spec={}) {
       let changed=false;
       for(const run of runs){
         const source=bind(run.text);
-        const val=format(source,run.format);
+        /*decimalruns:start*/if(run.format?.decimals!==undefined){
+          if(run.value!==null&&run.source===source)continue;
+          // A changed chart reading can keep exactly the same visible ink.
+          run.source=source;
+          if(run.motion?.target)dirty=true;
+        }
+        /*decimalruns:end*/const val=format(source,run.format);
         if(val===run.value)continue;
         if(!changed && run.value!==null && x.isConnected) {
           item.previous=box(x);

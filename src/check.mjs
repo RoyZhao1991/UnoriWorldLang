@@ -8,8 +8,9 @@ import {checkInverse} from './inverse-operator.mjs';
 import { rankShape } from './rank.mjs';
 import { sceneReflection, worldOptions } from './universe.mjs';
 import { checkPresentation } from './presentation.mjs';
-import {declareEquations,lowerEquation} from './equation.mjs';
+import {declareEquations,declareResponseSamples,lowerEquation} from './equation.mjs';
 import {lowerNetworks} from './network.mjs';
+import {bindResponses} from './network-response.mjs';
 import {lowerOpticalModels} from './optical-model.mjs';
 import {declareImprints,checkImprints} from './imprint.mjs';
 import {checkChanges} from './on-change.mjs';
@@ -363,7 +364,11 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
     const f = e.f, A = e.args, n = A.length;
     const arity = (k, sig) => { if (n === k) return true; A.forEach(a => a.ty || a.k === 'str' || ex(a)); err('E0221', e.sp, `\`${sig ?? f.name}\` takes ${k} argument${k === 1 ? '' : 's'}, found ${n}`); return false; };
     let s = null;
-    if (f.k === 'member') { if (!resolveMember(f)) { ex(f); return err('E0222', f.sp, 'only functions can be called', 'UnoriWorldLang has no methods; pass the value as an argument'); } s = f.ref; if (!s) { A.forEach(a => ex(a)); return T.err; } }
+    // A nested material guard retains its original module binding when AD
+    // expands a public law in another module. It still goes through ordinary
+    // arity, type, call graph and effect checking below.
+    if(e.predicate)s=e.predicate;
+    else if (f.k === 'member') { if (!resolveMember(f)) { ex(f); return err('E0222', f.sp, 'only functions can be called', 'UnoriWorldLang has no methods; pass the value as an argument'); } s = f.ref; if (!s) { A.forEach(a => ex(a)); return T.err; } }
     else if (f.k !== 'name') { ex(f); return err('E0222', f.sp, 'only functions can be called'); }
     else {
       const nm = f.name;
@@ -684,6 +689,7 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
   let scene,reflectedMedium;
   let presentation = null, program = null, sky = null; const world = [], entries = [];
   for (const m of order) for (const d of m.decls) if (d.nsp && d.name && !['use', 'on'].includes(d.k)) define(m, { k: d.k, name: d.name, pub: d.pub, decl: d, sp: d.nsp, ty: d.k === 'struct' ? { k: 'struct', name: d.name, mod: m, words: 0 } : null });
+  declareResponseSamples(order,define);
   for (const m of order) for (const s of m.syms.values()) if (s.k === 'struct') struct(s);
   for (const m of order) for (const s of [...m.syms.values()]) {
     const d = s.decl;
@@ -972,14 +978,43 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
   if(kernels.length>128||computeBytes>(options.universe?.budgetMB??512)*1048576)err('E0260',[main.file,0,1],'GPU plan exceeds the storage or kernel budget');
   const parts=fns.filter(f=>f.decl?.part);
   parts.forEach((f,i)=>{f.partId=i+1; entries.push([f,'part']);});
-  for (const f of fns) if (f.body&&!f.decl?.generatedEquation) body(f);
+  for(const f of fns){
+    if(f.decl?.responses)bindResponses(f,err);
+    const accepts=f.decl?.equation?.accepts;
+    if(accepts!==undefined&&!f.decl.generatedGradient){
+      const p=f.mod.syms.get(accepts);
+      if(p?.k!=='fn'||p.ret!==T.bool||f.pub&&!p.pub||p.params.length!==f.params.length-1||
+         p.params.some((x,i)=>x.ty!==f.params[i+1].ty))
+        err('E0460',f.sp,'@parameters requires a visible bool function taking all parameters after the unknown');
+    }
+  }
+  for (const f of fns) if (f.body&&!f.decl?.generatedEquation&&!f.decl?.generatedGradient) body(f);
   // Bind every authored helper first, including forward references. Generated
   // companions have signatures before this pass so callers need no special ABI.
   if(!diags.errors.length){
-    for(const f of fns)if(f.decl?.equation){
-      const plan=lowerEquation(f,diags);
+    // A derivative is callable in another equation, including through an
+    // ordinary helper. Materialize it before expanding the call, independent
+    // of declaration order. Never differentiate an unchecked body.
+    const active=new Set(),done=new Set();
+    function prepare(f){
+      if(done.has(f))return true;
+      if(active.has(f)){
+        err('E0461',f.sp,'cyclic dependence on a generated potential gradient');
+        return false;
+      }
+      active.add(f);
+      if(f.decl.generatedGradient){
+        const original=f.mod.syms.get(f.decl.equation.derivativeOf);
+        if(!prepare(original))return false;
+        body(f);
+        if(diags.errors.length)return false;
+      }
+      const plan=lowerEquation(f,diags,prepare);
       if(plan)(options.equations??=[]).push(plan);
+      active.delete(f);done.add(f);
+      return !diags.errors.length;
     }
+    for(const f of fns)if(f.decl?.equation&&!diags.errors.length)prepare(f);
     if(options.equations&&!diags.errors.length){
       for(const f of fns)if(f.decl?.generatedEquation)body(f);
       for(const f of fns)for(const call of f.calls)if(call.fn?.decl?.unsupportedRoots)

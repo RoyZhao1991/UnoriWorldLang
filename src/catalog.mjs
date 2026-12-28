@@ -29,6 +29,7 @@ const modules = {
   layers: ['layers','Layered physical material and absorption · 分层材质 玻璃 透射','pure / surface','docs/CINEMA.md'],
   shading: ['shade','Pixel footprint filters, distance functions and curl · 像素覆盖 窗格 抗锯齿 距离场 着色器','pure / surface / compute','docs/SHADERS.md'],
   morph: ['morph','Guided particle transitions · 粒子 造型 速度 弹性 混合 形态转换','simulation / view','examples/launch/main.wl'],
+  fermat: ['fermat','Optical path in a homogeneous layer. 自动求导得到横向光动量与切线，均匀正厚度介质的费马光程。','pure / tick / compute','examples/optical-route/main.wl'],
   transport: ['transfer','Scalar coefficients for network links. 均匀层、边界换热与近轴光程权重','pure / tick / compute','examples/heat-paths/main.wl'],
   optics: ['optic','Compute conductor reflectance, dielectric Fresnel and absorption. 折射率、金属、透射、吸收、清漆','pure / surface','examples/atelier/gt.wl'],
   light: ['field','Bake a diffuse light volume from static sources, walls and moving lights. 动态漫反射、间接光、色溢、体素、遮挡','world','examples/nightport/main.wl'],
@@ -183,9 +184,15 @@ export function catalog(search='') {
     use:'{id:"readout",kind:"text",flow:{keepUnits:true},rich:[{text:"{values.angle}",reserveDigits:2},{text:"°"}]}',
     example:'examples/light-lab/main.wl'
   }];
+  if(['potential','network response','@potential','非线性','光程','曲率'].includes(query))return [{
+    id:'network potential',stage:'model',
+    description:'Connect endpoints by a convex @potential or a strictly increasing @equation response. 对势函数求导两次，自动组装守恒条件与雅可比矩阵。用 wl inspect FILE --equations 核对。',
+    use:'network n(x:f32){ fixed a=0.0; fixed b=x; node u; potential first(a,u)=light.path(1.0,1.0); potential next(u,b)=light.path(1.5,2.0); solve u }',
+    example:'examples/optical-route/main.wl'
+  }];
   if(['network','网络守恒','联立方程','自动建模'].includes(query))return [{
     id:'network',stage:'model',
-    description:'Infer scalar balances from positive links, directed transfers and fixed boundaries. 查询返回 status、residual 和所求字段。每个未知节点需要能通过被动连接到达已知边界。用 wl inspect 检查生成的方程。',
+    description:'Infer scalar balances from linear links, convex potentials, increasing responses and fixed boundaries. 查询返回 status、residual 和所求字段。每个未知节点需要能通过被动连接到达已知边界。用 wl inspect 检查生成的方程。',
     use:'network branch(p:f32){ fixed ref=0.0; node x; inject x=p; resistance leg(x,ref)=2.0; solve x,leg }',
     example:'examples/heat-paths/main.wl'
   }];

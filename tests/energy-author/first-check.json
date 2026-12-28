@@ -1,0 +1,13 @@
+[
+  {
+    "severity": "error",
+    "code": "E0202",
+    "message": "`step` is built in and cannot be redefined",
+    "help": "pick another name",
+    "file": "tests/energy-author/cell.wl",
+    "line": 35,
+    "col": 8,
+    "endLine": 35,
+    "endCol": 12
+  }
+]

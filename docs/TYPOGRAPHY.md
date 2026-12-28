@@ -10,7 +10,7 @@
 | --- | --- |
 | rich | 有序的文字片段列表。支持 text、id、lang、dir、font、size、spacing、weight、color、italic、underline、background、nowrap、format 及 motion。size 与 spacing 传数值时使用 em，外层节点的 size 按正文比例指定。保留换行符。 |
 | rich[].reserveDigits | 在段落文字片段上预留 1 至 32 个半角数字的最小宽度。用当前字形的 0 字宽和表格数字，末端对齐。更长的内容自然撑开，原文和复制内容不补零。暂不覆盖路径文字。 |
-| format | 数值字符串可配置 group、minDigits、prefix、suffix。逐字符添加千分位并补齐小数，不会舍弃已有数字。舍入由数据源处理。 |
+| format | 数值字符串可配置 group、minDigits、prefix、suffix。默认仅添加千分位并补齐小数。需要固定显示位数时使用 [decimals](DECIMAL-RUNS.zh-CN.md)，可同时指定 locale。 |
 | flow | leading 是行距比例，indent 是首行缩进，columns 为最多列数，minColumn 为最小列宽，gap 为列距，后三者中长度单位为 em。balance 平衡短标题。transition 用模拟秒控制相邻单行片段重排的平滑过渡。 |
 | flow.avoid | 数组元素含 side、width、height、shape、margin、x、y。shape 使用 CSS 圆、多边形等形状。可直接提供 label 和 background，也可用 id 将同屏图形放入浮动避让区。例如 `{id:"figure",width:150,height:150,shape:"circle(48%)",side:"right"}`。三维投影须由场景提供对应屏幕占位。 |
 | vertical | true 为自右向左的竖排，"lr" 为自左向右。用 flow.height 约束每列高度。 |
