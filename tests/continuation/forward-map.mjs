@@ -21,7 +21,7 @@ export function cobalt(seconds,options={}){
 }
 
 // Sum positive power even when the projected area has negative sign.
-function color(q,x,y){
+export function color(q,x,y){
   const [a,b,c]=q.outgoing,eye=hypot(x,y,13.996);
   const edge=.8*(1+(x*a+y*b+13.996*c)/eye)-.5;
   const diffuse=(1+edge*(1-13.996/eye)**5)*(1+edge*(1-c)**5);

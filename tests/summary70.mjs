@@ -16,7 +16,7 @@ console.log('# WorldLang 原始 70 项复核进度\n');
 console.log('在最初 70 项里，**'+core+' 项已有纯 WorldLang 入口和核心行为证据，'+open.length+' 项仍缺关键能力或验证**。相对历史的 '+cpu.baseline+' 项，净增 '+(core-cpu.baseline)+' 项。十组都保留原编号。\n');
 console.log('70 份独立源程序都通过编译、优化验证、Wasm 初始化与单步检查。在本机 Chrome 中分别加载离线发布版，经过三个动画帧后截屏，均未检测到异常。运行检查只证明能启动和推进。功能判断还要看逐项的计算结果、交互、画面或反例。\n');
 console.log('尚未完成最终验收。各项还需要适用范围内的完整画质与性能对照、复合负载和跨设备证据。纯计算程序可能没有可见图形。\n');
-console.log('当前优先推进 **07.03** 的[光路完备性与整帧实测](PROJECTION.zh-CN.md)，同步复核 Babylon.js 的[弦环](ORBITAL.zh-CN.md)与[潮弦](../tests/kinetic-peer/README.md)。**10.05 跨实体设备实测为发布前待验**。两项均保留未通过状态。\n');
+console.log('当前优先推进[通用方程求解](EQUATION.zh-CN.md)，用 **07.03** 的[多光路反射和折射](FOLD-INVERSE.zh-CN.md)验证。暂停《潮弦》跑分，保留[既有对照](KINETIC-COST.zh-CN.md)。**10.05 跨实体设备实测为发布前待验**。两项均保留未通过状态。\n');
 console.log('| 模块 | 核心行为有证据 | 还缺关键证据的编号 |\n|---|---:|---|');
 modules.forEach((label,i)=>{
  const prefix=String(i+1).padStart(2,'0'),rows=review.filter(x=>x.id.startsWith(prefix));

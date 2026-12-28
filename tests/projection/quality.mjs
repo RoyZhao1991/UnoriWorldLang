@@ -15,7 +15,10 @@ const read=name=>JSON.parse(readFileSync(join(ROOT,'evidence',name+'.json')));
 const points=[...read('continuation/forward').rows,...read('projection/certificate').points.map(r=>({...r,kind:'hidden'}))];
 const bands=frames.filter(r=>r.w===960);
 const prior=read('continuation/quality');
-const {info,pages}=await editions();
+const branch=process.env.WL_BRANCHES==='1';
+const {info,pages}=branch?await (await import('../branches/build.mjs')).pair():await editions();
+const optics=branch?await import('../branches/range.mjs'):null;
+const table=optics?.samples();
 const buffers=new Map();
 for(const [i,{w,seconds,t,range}] of bands.entries()){
   const file=cache&&join(cache,t+'.f32');
@@ -59,6 +62,10 @@ for(const w of [1920,3840,960,1280,640,320]){
         const args=[w,pts.map(r=>[r.x,r.y]),range];
         const {data,rgb,...rest}=await p.ev('('+inspect+')(...'+JSON.stringify(args)+')',90000);
         const row={k,w,t,...f,...rest};
+        if(table&&w===1920){
+          const sites=table.get(t).map(({x,y})=>[x,y]);
+          row.triples=await p.ev('('+optics.gather+')('+JSON.stringify(sites)+')',30000);
+        }
         if(range.length){
           const bytes=Buffer.from(data,'base64');
           assert.equal(digest(bytes),rest.band);
@@ -73,4 +80,5 @@ for(const w of [1920,3840,960,1280,640,320]){
     });
   });
 }
-writeFileSync(join(dir,'quality.json'),JSON.stringify({info,rows})+'\n');
+const comparison=table&&Object.keys(pages).map(k=>optics.analyze(table,rows,k));
+writeFileSync(join(dir,'quality.json'),JSON.stringify({info,rows,comparison})+'\n');

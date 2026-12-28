@@ -29,12 +29,14 @@ async function sample(n,batch){
     grid:[s.projectionSheets,s.projectionX,s.projectionY],extra:s.projectionBytes??0};
 }
 const [dir,...sizes]=process.argv.slice(2);
-const {pages,info}=await editions();
+const compare=process.env.WL_BRANCHES==='1';
+const {pages,info}=compare?await (await import('../branches/build.mjs')).pair():await editions();
 const long=process.env.WL_LONG==='1';
 if(long)assert.ok(info.field);
 for(const w of sizes.map(Number)){
   const n=long?128:w>=3840?6:w>=1920?12:64,batch=n/2,rows=[];
-  for(const order of long?[['projected']]:[['trace','projected'],['projected','trace']]){
+  const schedule=compare?['trace','field','projected']:['trace','projected'];
+  for(const order of long?[['projected']]:[schedule,schedule.toReversed()]){
     await openPages(w,pages,async open=>{
       for(const k of order){
         const start=performance.now();

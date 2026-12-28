@@ -1,0 +1,89 @@
+diff --git master/runtime/cinema.js probe/runtime/cinema.js
+index 9f13ea09227ff5d162084231a04d053bde743734..d5384c719a794f60caf6f09dcbdb4641b35ce774 100644
+--- master/runtime/cinema.js
++++ probe/runtime/cinema.js
+@@ -175,2 +175,22 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
+   const charts=meta.rayProjection;
++  const probeBuffer=charts&&storage(16*(65+64*40),G.COPY_SRC);
++  async function inspectTransport(points){
++    const n=points.length;
++    if(n>64)throw RangeError('inspection count');
++    const layout=new Float32Array(probeBuffer.size/4);
++    layout[0]=n;
++    points.forEach(([x,y],i)=>layout.set([x,y],4*(i+1)));
++    dev.queue.writeBuffer(probeBuffer,0,layout);
++    return async ()=>{
++      const dst=dev.createBuffer({size:probeBuffer.size,usage:G.MAP_READ|G.COPY_DST});
++      try{
++        const enc=dev.createCommandEncoder();
++        enc.copyBufferToBuffer(probeBuffer,0,dst,0,dst.size);
++        dev.queue.submit([enc.finish()]);
++        await dst.mapAsync(GPUMapMode.READ);
++        const result=new Float32Array(dst.getMappedRange());
++        return points.map((_,i)=>Array.from(result.subarray(4*(65+i*40),4*(65+i*40+40))));
++      }finally{dst.destroy();}
++    };
++  }
+   const planeData=charts&&uniform(32+16*48);
+@@ -205,3 +225,3 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
+   ].map((r,binding)=>({...r,binding,visibility:frag}))
+-    .concat(charts?[{binding:26,visibility:frag,buffer:{}},{binding:27,visibility:frag,texture:{sampleType:'unfilterable-float'}},{binding:28,visibility:frag,texture:{}}]:[])/*rayfields:start*/
++    .concat(charts?[{binding:26,visibility:frag,buffer:{}},{binding:27,visibility:frag,texture:{sampleType:'unfilterable-float'}},{binding:28,visibility:frag,texture:{}},{binding:29,visibility:frag,buffer:{type:"storage"}}]:[])/*rayfields:start*/
+     .concat(meta.rayFields?[{binding:23,buffer:{type:'read-only-storage'},visibility:frag}]:[])/*rayfields:end*//*cloudrays:start*/
+@@ -710,3 +730,3 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
+       /*hitcache:end*/const group=dev.createBindGroup(/*hitcache:start*/descriptor=/*hitcache:end*/{layout/*raycells:start*/:readCells?rayLayout:layout/*raycells:end*/,entries:resources.map((resource,binding)=>({resource,binding}))
+-        .concat(charts?[{binding:26,resource:binding(planeData)},{binding:27,resource:atlas},{binding:28,resource:count}]:[])/*raycells:start*/
++        .concat(charts?[{binding:26,resource:binding(planeData)},{binding:27,resource:atlas},{binding:28,resource:count},{binding:29,resource:binding(probeBuffer)}]:[])/*raycells:start*/
+         .filter(e=>!readCells||e.binding!==12)/*raycells:end*//*rayfields:start*/
+@@ -970,3 +990,3 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
+   }
+-  return {api:{stats,set,lights,geometry,reset,save,load,snapshot,validate},resize,prepare,encode,hasOIT,syncLights,syncGeometry,bindImages,/*raycells:start*/bindStorage,/*raycells:end*/activeImages,deform,get geometryReady(){return geometryReady;}};
++  return {api:{stats,inspectTransport,set,lights,geometry,reset,save,load,snapshot,validate},resize,prepare,encode,hasOIT,syncLights,syncGeometry,bindImages,/*raycells:start*/bindStorage,/*raycells:end*/activeImages,deform,get geometryReady(){return geometryReady;}};
+ }
+@@ -1399,2 +1419,3 @@ var<private> hitKey:vec4u;
+ `:''}/*hitcache:end*/@fragment fn transport(@builtin(position) q:vec4f)->@location(0) vec4f {
++  probeAt(vec2u(q.xy));
+   let p=vec2i(q.xy);let uv=q.xy/extent();let z=depth(p);
+diff --git master/src/solar-projection.mjs probe/src/solar-projection.mjs
+index 24d4ae6329208b00583e53bf6686e6ca948e3865..1cf98218bbf743ab0212b3c1f6e7926568480e2d 100644
+--- master/src/solar-projection.mjs
++++ probe/src/solar-projection.mjs
+@@ -4,2 +4,11 @@
+ export const projection=`
++@group(0) @binding(29) var<storage,read_write> probeData:array<vec4f>;
++var<private> siteIndex:u32;
++var<private> trialIndex:u32;
++var<private> latest:vec4f;
++fn probeAt(pos:vec2u){
++  for(var j=0u;j<u32(probeData[0].x);j++){
++    if(all(pos==vec2u(probeData[j+1u].xy))){siteIndex=65u+40u*j;break;}
++  }
++}
+ struct Projector { rect:vec4f, bounds:vec4f, tint:vec4f }
+@@ -107,2 +116,3 @@ fn chartSolve(p:vec3f,sun:vec3f,s:Projector,guess:vec2f)->SolarBeam{
+       let gain=(-sun.z*T)/(f.ray.z*abs(f.jac));
++      latest=vec4f(q,f.jac,f32(i));
+       return SolarBeam(-f.ray,exp(-loss*(eta*shift))*gain,1.,true);
+@@ -154,2 +164,6 @@ fn chartField(p:vec3f,sun:vec3f)->LightField{
+   var light:LightField;
++  if(siteIndex!=0u){
++    probeData[siteIndex]=vec4f(p,1.);
++    probeData[siteIndex+1u]=vec4f(sun,U[0].x);
++  }
+   let straight=chartStraight(p,sun);
+@@ -196,2 +210,8 @@ fn chartField(p:vec3f,sun:vec3f)->LightField{
+       }
++      if(siteIndex!=0u&&trialIndex<18u){
++        let row=siteIndex+4u+2u*trialIndex;
++        probeData[row]=latest;
++        probeData[row+1u]=vec4f(beam.power,select(1.,-1.,duplicate));
++        trialIndex++;
++      }
+       if(!duplicate&&light.count<10u){light.beams[light.count]=beam;light.count++;}
+@@ -200,2 +220,6 @@ fn chartField(p:vec3f,sun:vec3f)->LightField{
+   }
++  if(siteIndex!=0u){
++    probeData[siteIndex+2u]=hint;
++    probeData[siteIndex+3u]=vec4f(layers*255.,f32(light.count),f32(trialIndex),straight.z);
++  }
+   return light;

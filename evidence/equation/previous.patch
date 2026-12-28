@@ -1,0 +1,121 @@
+--- a/lib/solve.wl
++++ b/lib/solve.wl
+@@ -12,3 +12,3 @@
+ pub struct Root1 {point:f32,residual:f32,det:f32,status:i32,iterations:i32}
+-pub struct Root2 {point:vec2,residual:vec2,det:f32,status:i32,iterations:i32,dx:vec2=vec2(0.0),dy:vec2=vec2(0.0)}
++pub struct Root2 {point:vec2,residual:vec2,det:f32,status:i32,iterations:i32}
+
+@@ -56,3 +56,3 @@
+ pub fn step2(point:vec2,j:Jet2,tolerance:f32,iteration:i32)->Root2{
+-  var r=Root2{point:point,residual:j.value,det:0.0,status:INVALID,iterations:iteration,dx:j.dx,dy:j.dy}
++  var r=Root2{point:point,residual:j.value,det:0.0,status:INVALID,iterations:iteration}
+   if !usable2(j.dx) || !usable2(j.dy){return r}
+@@ -97,3 +97,3 @@
+   count:i32=0,attempts:i32=0,failed:i32=0,outside:i32=0,merged:i32=0,
+-  overflow:i32=0,status:i32=PARTIAL,probe:i32=0,axis:vec2=vec2(0.0)
++  overflow:i32=0,status:i32=PARTIAL,probe:i32=0
+ }
+@@ -119,3 +119,3 @@
+ pub fn proposal(r:Candidates2,lo:vec2,hi:vec2)->vec2{
+-  if r.probe==1{
++  if r.probe!=0{
+     let m=max(abs(r.a.z),abs(r.b.z))
+@@ -144,48 +144,2 @@
+ }
+-// On the tangent to the stronger row, the remaining component is
+-// locally quadratic. Estimate its second zero from the change in signed
+-// area along that tangent. Both predictions are still tested by Newton.
+-fn weaker(r:Candidates2)->vec3{
+-  if abs(r.a.z)<abs(r.b.z){return r.a}
+-  return r.b
+-}
+-fn tangent(root:Root2)->vec2{
+-  let u=vec2(-root.dy.x,root.dx.x)
+-  let v=vec2(-root.dy.y,root.dx.y)
+-  let t=if norm(u)>norm(v){u}else{v}
+-  return t/norm(t)
+-}
+-pub fn offsetProbe(r:Candidates2,lo:vec2,hi:vec2)->vec2{
+-  let p=weaker(r).xy
+-  // Bound the offset on each axis, including very thin rectangles.
+-  let delta=r.axis*(0.00034526698/norm(r.axis/(hi-lo)))
+-  if inBox(p+delta,lo,hi){return p+delta}
+-  return clamp(p-delta,lo,hi)
+-}
+-pub fn partner(r:Candidates2,lo:vec2,hi:vec2,x:vec2,j:Jet2,fallback:vec2)->vec2{
+-  let w=weaker(r)
+-  let d=j.dx.x*j.dy.y-j.dx.y*j.dy.x
+-  let slope=d-w.z
+-  if !usable(slope) || slope==0.0{return fallback}
+-  let y=w.xy-(x-w.xy)*(2.0*(w.z/slope))
+-  if !usable2(y) || !inBox(y,lo,hi){return fallback}
+-  return y
+-}
+-// An already discovered, oppositely oriented zero on the intervening
+-// segment forbids a merge, even if the local inverse is poorly conditioned.
+-fn separated(list:Candidates2,q:vec3,p:vec2,tolerance:f32)->bool{
+-  let d=p-q.xy
+-  let scale=norm(d)
+-  if scale==0.0{return false}
+-  let axis=d/scale
+-  for i in 0..list.count{
+-    let r=candidate(list,i)
+-    if (q.z>0.0)!=(r.z>0.0){
+-      let diff=(r.xy-q.xy)/scale
+-      let t=dot(diff,axis)/dot(axis,axis)
+-      if t>0.0 && t<1.0 && norm(diff-t*axis)*scale<=tolerance{return true}
+-    }
+-  }
+-  return false
+-}
+ pub fn admit(list:Candidates2,root:Root2,lo:vec2,hi:vec2,tolerance:f32)->Candidates2{
+@@ -193,3 +147,3 @@
+   r.attempts+=1
+-  r.probe=if list.probe==1{2}else{0}
++  r.probe=0
+   if root.status!=SOLVED{r.failed+=1;return r}
+@@ -198,11 +152,3 @@
+     let q=candidate(list,i)
+-    // Compare in residual units as well as input units. Near a fold the
+-    // weak axis can move by many ULPs without changing the f32 residual.
+-    // Cap the linear approximation at sqrt(f32 epsilon) of the box.
+-    let delta=q.xy-root.point
+-    let effect=root.dx*delta.x+root.dy*delta.y
+-    let extent=abs(hi-lo)
+-    let radius=max(vec2(2.0*tolerance),0.00034526698*extent)
+-    if (q.z>0.0)==(root.det>0.0) && abs(delta.x)<=radius.x && abs(delta.y)<=radius.y &&
+-        norm(effect)<=2.0*tolerance && !separated(list,q,root.point,tolerance){
++    if (q.z>0.0)==(root.det>0.0) && norm(q.xy-root.point)<=2.0*tolerance{
+       r.merged+=1
+@@ -212,9 +158,5 @@
+   let p=vec3(root.point,root.det)
+-  if r.count==0{r.a=p;r.axis=tangent(root)}
+-  else if r.count==1{
+-    r.b=p
+-    if abs(p.z)<=abs(r.a.z){r.axis=tangent(root)}
+-    r.probe=1
+-  }
+-  else if r.count==2{r.c=p;r.probe=0}
++  if r.count==0{r.a=p}
++  else if r.count==1{r.b=p;r.probe=1}
++  else if r.count==2{r.c=p}
+   else if r.count==3{r.d=p}
+--- a/src/equation.mjs
++++ b/src/equation.mjs
+@@ -254,10 +254,3 @@
+       const first=invoke(std('proposal'),list,lo,hi);
+-      const guess=name('_guess'),offset=name('_offset');
+-      const args=()=>jet.params.slice(1).map(p=>name(p.name));
+-      const alternate=invoke(std('partner'),list,lo,hi,offset,invoke(jet.name,offset,...args()),guess);
+-      const probes=out.degree<2?[]:[local('_guess',first,true),{
+-        k:'if',c:bin('==',member(list,'probe'),int(2)),sp,
+-        a:block(sp,[local('_offset',invoke(std('offsetProbe'),list,lo,hi)),
+-          {k:'assign',op:'=',target:guess,e:alternate,sp}])}];
+-      const update=invoke(solver.name,out.degree<2?first:guess,eps,...args());
++      const update=invoke(solver.name,first,eps,...jet.params.slice(1).map(p=>name(p.name)));
+       const next=invoke(std('admit'),list,q,lo,hi,eps);
+@@ -268,3 +261,3 @@
+         {k:'for',name:'_trial',nsp:sp,lo:int(0),hi:out.degree<2?int(1):trials,sp,
+-          body:block(sp,[...probes,local('_candidate',update),{k:'assign',op:'=',target:list,e:next,sp}])},
++          body:block(sp,[local('_candidate',update),{k:'assign',op:'=',target:list,e:next,sp}])},
+         ret(list));

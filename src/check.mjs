@@ -7,6 +7,7 @@ import {SCENE} from './scene.mjs';
 import { rankShape } from './rank.mjs';
 import { sceneReflection, worldOptions } from './universe.mjs';
 import { checkPresentation } from './presentation.mjs';
+import {declareEquations,lowerEquation} from './equation.mjs';
 import { lowerRecipes } from './recipes.mjs';
 import { parse } from './parser.mjs';
 import { CompileError, suggest } from './diag.mjs';
@@ -66,7 +67,7 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
     const m = { path, file, id: modules.size, lib, name: options ? instance : path.split('/').at(-1).replace(/\.wl$/, ''), syms: new Map() };
     m.route = route ?? m.name;
     modules.set(options ?? path, m);
-    m.decls = lowerRecipes(parse(text, file, diags, streams), text, diags);
+    m.decls = declareEquations(lowerRecipes(parse(text, file, diags, streams), text, diags),diags);
     if (options) {
       const params = new Map(m.decls.filter(d => d.k === 'const' && d.pub && d.attrs.option !== undefined).map(d => [d.name, d]));
       if (!params.size) { err('E0211', sp, 'this module exports no configurable constants'); return null; }
@@ -907,7 +908,21 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
   if(kernels.length>128||computeBytes>(options.universe?.budgetMB??512)*1048576)err('E0260',[main.file,0,1],'GPU plan exceeds the storage or kernel budget');
   const parts=fns.filter(f=>f.decl?.part);
   parts.forEach((f,i)=>{f.partId=i+1; entries.push([f,'part']);});
-  for (const f of fns) if (f.body) body(f);
+  for (const f of fns) if (f.body&&!f.decl?.generatedEquation) body(f);
+  // Bind every authored helper first, including forward references. Generated
+  // companions have signatures before this pass so callers need no special ABI.
+  if(!diags.errors.length){
+    for(const f of fns)if(f.decl?.equation){
+      const plan=lowerEquation(f,diags);
+      if(plan)(options.equations??=[]).push(plan);
+    }
+    if(options.equations&&!diags.errors.length){
+      for(const f of fns)if(f.decl?.generatedEquation)body(f);
+      for(const f of fns)for(const call of f.calls)if(call.fn?.decl?.unsupportedRoots)
+        err('E0462',call.sp,'this expression cannot enumerate roots as a scalar polynomial of degree at most three',
+          'use the local _solve function or factor the polynomial explicitly');
+    }
+  }
   for (const [f, c] of entries) checkContext(f, c);
   for(const b of batches.values())if(b.reachable&&b.autoRay){
     if(b.mat.decl.medium)reflectedMedium??=b.mat;

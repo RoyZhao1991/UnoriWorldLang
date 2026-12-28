@@ -1,0 +1,100 @@
+diff --git master/src/solar-projection.mjs branch/src/solar-projection.mjs
+index 24d4ae6329208b00583e53bf6686e6ca948e3865..3c61d26b4e540bd333090126c501682e2f855721 100644
+--- master/src/solar-projection.mjs
++++ branch/src/solar-projection.mjs
+@@ -85,8 +85,8 @@ fn chartLoss(s:Projector,q:vec3f,n:vec3f,d:vec3f)->vec3f{
+ fn chartInside(q:vec2f,s:Projector)->bool{
+   return all(q>=s.rect.xy)&&all(q<=s.rect.zw);
+ }
+-fn chartSolve(p:vec3f,sun:vec3f,s:Projector,guess:vec2f)->SolarBeam{
+-  let offset=(s.bounds.y-p.z)*(sun.xy/sun.z);
++fn chartSolve(p:vec3f,sun:vec3f,s:Projector,guess:vec2f,root:ptr<function,vec3f>)->SolarBeam{
++  let offset=(s.bounds.y-chart.limits.z)*(sun.xy/sun.z);
+   let center=p.xy+offset;
+   let back=center-offset;
+   let lo=(offset-(center-back))+(p.xy-back);
+@@ -102,6 +102,7 @@ fn chartSolve(p:vec3f,sun:vec3f,s:Projector,guess:vec2f)->SolarBeam{
+       let shift=(s.bounds.y-s.bounds.x)/cz;
+       let entry=q+shift*sun.xy;
+       if(!chartInside(q,s)||!chartInside(entry,s)||chartBlocked(vec3f(entry,s.bounds.x),sun)){break;}
++      (*root)=vec3f(q,f.jac);
+       let loss=chartLoss(s,vec3f(q,s.bounds.y),vec3f(0.,0.,1.),f.ray);
+       let T=f.throughput*chartPass(1./eta,-sun.z,cz/eta);
+       let gain=(-sun.z*T)/(f.ray.z*abs(f.jac));
+@@ -169,7 +170,7 @@ fn chartField(p:vec3f,sun:vec3f)->LightField{
+       if(textureLoad(multiplicity,site,0).x>1.5/255.||textureLoad(coords,site,0).w<.14){one=false;}
+     }
+   }
+-  let offset=(chart.sheet[0].bounds.y-p.z)*(sun.xy/sun.z);
++  let offset=(chart.sheet[0].bounds.y-chart.limits.z)*(sun.xy/sun.z);
+   let center=p.xy+offset;
+   let radius=max(.001,length(offset)*.025);
+   for(var i=0u;i<u32(chart.limits.w);i++){
+@@ -179,7 +180,12 @@ fn chartField(p:vec3f,sun:vec3f)->LightField{
+     let edge=min(center-s.rect.xy,s.rect.zw-center);
+     let interior=min(edge.x,edge.y)>radius;
+     let seeded=layers>.5/255.&&primary==i;
+-    let regular=interior&&one&&seeded&&hint.w>.4;
++    let regular=interior&&one&&seeded&&hint.w>.6;
++    var a:vec3f;
++    var b:vec3f;
++    var refine=false;
++    var branch:vec3f;
++    var roots:array<vec3f,9>;
+     let begin=light.count;
+     for(var trial=0u;trial<9u;trial++){
+       var guess=select(clamp(center,s.rect.xy,s.rect.zw),hint.xy,seeded);
+@@ -187,15 +193,50 @@ fn chartField(p:vec3f,sun:vec3f)->LightField{
+         let angle=.7853981634*f32(trial-1u);
+         guess=center+radius*.55*vec2f(cos(angle),sin(angle));
+       }
+-      let beam=chartSolve(p,sun,s,guess);
++      // For a cubic restricted to a line with successive simple zeros,
++      // the two outer slopes are proportional to the distances from
++      // the middle zero. Use that relation only to propose a new seed.
++      // A full 2-D residual and aperture test is still required.
++      if(refine){
++        let weight=a.z/(a.z+b.z);
++        guess=mix(a.xy,b.xy,weight);
++        // For nearly coincident zeros the chord may be a poor predictor.
++        // At a fold, one row of the map defines the transverse constraint.
++        // On its tangent the remaining equation is locally quadratic.
++        let outer=select(a,b,abs(b.z)<abs(a.z));
++        if(abs(outer.z)<.005){
++          let m=projectSun(outer.xy,s,sun);
++          let tx=vec2f(-m.y.x,m.x.x);
++          let ty=vec2f(-m.y.y,m.x.y);
++          let axis=normalize(select(tx,ty,dot(ty,ty)>dot(tx,tx)));
++          let h=.00025;
++          let slope=projectSun(outer.xy+h*axis,s,sun).jac-m.jac;
++          if(abs(slope)>1e-7){
++            let dt=-2.*m.jac*h/slope;
++            if(abs(dt)<distance(a.xy,b.xy)*.45){guess=outer.xy+dt*axis;}
++          }
++        }
++        refine=false;
++      }
++      let beam=chartSolve(p,sun,s,guess,&branch);
+       if(!beam.root){continue;}
+       var duplicate=false;
+       for(var j=begin;j<light.count;j++){
+         let d=beam.dir-light.beams[j].dir;
+-        if(dot(d,d)<4e-10){duplicate=true;break;}
++        let prev=roots[j-begin];
++        let sep=branch.xy-prev.xy;
++        if(branch.z*prev.z>0.&&(dot(d,d)<4e-10||dot(sep,sep)<1.6e-7)){duplicate=true;break;}
+       }
+       if(!duplicate&&light.count<10u){light.beams[light.count]=beam;light.count++;}
+-      if(regular){break;}
++      if(!duplicate&&light.count>begin){
++        roots[light.count-begin-1u]=branch;
++        if(light.count==begin+1u){a=branch;}
++        if(light.count==begin+2u){
++          b=branch;
++          refine=(a.z>0.&&b.z>0.)||min(abs(a.z),abs(b.z))<.1*max(abs(a.z),abs(b.z));
++        }
++      }
++      if(regular&&branch.z>.4){break;}
+     }
+   }
+   return light;

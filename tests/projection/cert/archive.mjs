@@ -52,7 +52,7 @@ export function assemble(frames,points){
   totals.fallbackBoxes=points.reduce((z,p)=>z+p.boxes,0);
   return {w,h,rows:[lo,hi],step:.03,depth:3,control:control(),totals,frames,points};
 }
-function measure(){
+export function measure(visit){
   const frames=[],points=[];
   for(const t of times){
     const seconds=time(t),model=cobalt(seconds),counts=atlas(model),field=mesh(seconds);
@@ -71,7 +71,12 @@ function measure(){
       const {roots,seeds,rejects}=field.query(a,b);
       if(roots.length===3&&roots.filter(p=>p.jacobian<0).length===1&&certify(model,a,b,roots,3)){
         verified++;
-      }else points.push(truth({t,x,y,count:roots.length,seeds,rejects}));
+        visit?.({x,y,t,a,b,roots});
+      }else{
+        const record=truth({t,x,y,count:roots.length,seeds,rejects});
+        points.push(record);
+        visit?.({x,y,t,a,b,rgb:record.rgb});
+      }
     }
     frames.push({t,pre:counts.stats.intervalCalls,refined:stats.refined,changes:stats.changes,
       localCalls:stats.calls,unresolved:stats.uncertain,triples,verified,tested});

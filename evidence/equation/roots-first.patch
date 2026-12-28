@@ -1,0 +1,90 @@
+--- a/lib/polynomial.wl
++++ b/lib/polynomial.wl
+@@ -31,10 +31,2 @@
+
+-// Make the rounding points in error-free transforms observable. The
+-// integer exponent check also makes flushing subnormals explicit on both
+-// targets. An algebraic simplification of (x+y)-x loses the error term.
+-fn rounded(x:f32)->f32{
+-  let b=bits(x)
+-  let e=(b>>23)&255
+-  return from_bits(b&((-e)>>31))
+-}
+ // A 12+12 significand split recovers the low part of a rounded product.
+@@ -44,6 +36,5 @@
+   let b=from_bits(bits(y)&0xfffff000)
+-  let u=rounded(x-a)
+-  let v=rounded(y-b)
+-  let d=rounded(rounded(x*y)-a*b)
+-  return rounded(u*v)-rounded(rounded(d-u*b)-a*v)
++  let u=x-a
++  let v=y-b
++  return u*v-(((x*y-a*b)-u*b)-a*v)
+ }
+@@ -53,5 +44,4 @@
+ fn clean(x:f32,y:f32)->bool{
+-  let d=rounded(x-y)
+-  if abs(x)>=abs(y){return d-x== -y}
+-  return d+y==x
++  if abs(x)>=abs(y){return (x-y)-x== -y}
++  return (x-y)+y==x
+ }
+@@ -87,7 +77,2 @@
+
+-// Normalized coefficients have magnitude <2, and |t|<=1 here. Raise
+-// the scale by an exact binary factor to keep tiny residuals normal
+-// even when cancellations erase the first 24 bits of the smallest term.
+-fn lifted(c:vec4)->vec4{return c*18446744073709551616.0}
+-
+ // Evaluate at |x|<=1. For a large root, solve the reversed polynomial
+@@ -96,5 +81,5 @@
+   if !usable(x) || x==0.0{return false}
+-  var p=lifted(c)
++  var p=c
+   var t=x
+-  if abs(x)>1.0{p=p.wzyx;t=1.0/x}
++  if abs(x)>1.0{p=c.wzyx;t=1.0/x}
+   let weight=value(abs(p),abs(t))
+@@ -105,14 +90,14 @@
+ fn lost(a:f32,b:f32,total:f32)->f32{
+-  let t=rounded(total-a)
+-  return rounded(a-rounded(total-t))+rounded(b-t)
++  let t=total-a
++  return (a-(total-t))+(b-t)
+ }
+ fn compensated(c:vec4,x:f32)->f32{
+-  let a=rounded(c.w*x)
+-  let b=rounded(a+c.z)
++  let a=c.w*x
++  let b=a+c.z
+   let e=tail(c.w,x)+lost(a,c.z,b)
+-  let d=rounded(b*x)
+-  let f=rounded(d+c.y)
++  let d=b*x
++  let f=d+c.y
+   let g=e*x+(tail(b,x)+lost(d,c.y,f))
+-  let h=rounded(f*x)
+-  let k=rounded(h+c.x)
++  let h=f*x
++  let k=h+c.x
+   return k+(g*x+(tail(f,x)+lost(h,c.x,k)))
+@@ -120,5 +105,5 @@
+ fn improve(c:vec4,x:f32)->f32{
+-  var p=lifted(c)
++  var p=c
+   var t=x
+-  if abs(x)>1.0{p=p.wzyx;t=1.0/x}
++  if abs(x)>1.0{p=c.wzyx;t=1.0/x}
+   let d=slope(p,t)
+@@ -140,3 +125,2 @@
+ fn bracket(c:vec4,lower:i32,upper:i32,rising:bool)->f32{
+-  let p=lifted(c)
+   var lo=lower
+@@ -149,5 +133,5 @@
+     if abs(x)>1.0{
+-      f=value(p.wzyx,1.0/x)
++      f=value(c.wzyx,1.0/x)
+       if x<0.0{f= -f}
+-    }else{f=value(p,x)}
++    }else{f=value(c,x)}
+     if f==0.0{return improve(c,x)}
