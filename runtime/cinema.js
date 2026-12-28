@@ -2,7 +2,68 @@ import {cloudTree,cloudBuilder} from './ray-cloud.js';
 import {topologyCache} from './ray-geometry.js';
 import {rayDeformer} from './ray-deform.js';
 
-/*projection:start*/// Internal records use a.xyz and b.xyz for the AABB and a.w for the
+/*pageplans:start*/// Keep only tree connectivity for recurring rigid layouts. No geometry,
+// materials, GPU resources or references into Wasm survive a page eviction.
+// Every leaf and inner bound is repacked by the normal refit algorithm.
+export function residentPartitions(stats,endpoints,byteLimit=2*1024*1024){
+  const plans=[];
+  const stride=13; // placement including batch, source offset, signed index count
+  stats.rayPlanBytes=stats.rayPlanHits=0;
+  function matches({key},list){
+    if(key.length!==stride*list.length)return false;
+    let i=0;
+    for(const m of list){
+      if(key[i++]!==m.indices.byteOffset||key[i++]!==m.indices.length*(m.material==null?-1:1))return false;
+      for(let j=0;j<11;j++)if(key[i++]!==m.pose[j])return false;
+    }
+    return true;
+  }
+  function remember(list,order,cache){
+    const cost=4*(stride*list.length+2*order.length-1);
+    if(cost>byteLimit)return;
+    const key=new Int32Array(stride*list.length);
+    let i=0;
+    for(const m of list){
+      key[i++]=m.indices.byteOffset;
+      key[i++]=m.indices.length*(m.material==null?-1:1);
+      key.set(m.pose,i);i+=11;
+    }
+    const links=new Uint32Array(order.length-1);
+    i=0;
+    for(let k=16;k<cache.rows.length;k+=16)if(!cache.rows[k+15])links[i++]=cache.rows[k+3];
+    while(plans.length>=8||stats.rayPlanBytes+cost>byteLimit)stats.rayPlanBytes-=plans.pop().cost;
+    plans.unshift({key,order,links,cost,limit:cache.limit});
+    stats.rayPlanBytes+=cost;
+  }
+  function recall(list){
+    const index=plans.findIndex(p=>matches(p,list));
+    if(index<0)return;
+    const plan=plans[index],{order,links,limit}=plan;
+    const rows=new Float32Array(order.length*32);
+    rows[0]=order.length*2;rows[1]=1;
+    let face=0;
+    for(const m of list){
+      const kind=m.material==null?1:2;
+      for(let j=0;j<m.indices.length;j+=3,face++){
+        const k=order[face];
+        rows[k+3]=face;rows[k+15]=kind;
+      }
+    }
+    let inner=0,faces=0;
+    for(let k=16;k<rows.length;k+=16){
+      if(rows[k+15]===0)rows[k+3]=links[inner++];
+      else if(rows[k+15]===2)rows[k+13]=faces++;
+    }
+    const corners=faces&&new Float32Array(faces*28);
+    const cache=topologyCache(list,rows,corners,order,endpoints,/*moving:start*/null,/*moving:end*/limit);
+    if(!cache.update(list))return;
+    if(index)plans.unshift(...plans.splice(index,1));
+    stats.rayPlanHits++;
+    return cache;
+  }
+  return {remember,recall,clear(){plans.length=stats.rayPlanBytes=0;}};
+}
+/*pageplans:end*//*projection:start*/// Internal records use a.xyz and b.xyz for the AABB and a.w for the
 // escape index. The remaining b.w and c.xyzw can bound one extra axis.
 // Recompute after each CPU refit using the exact f32 endpoints uploaded.
 export function fitRaySlabs(rows){
@@ -269,7 +330,8 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
   const faceWords=varying?40:28;
   const attributesBuffer=meta.rayShader&&storage(capacity*faceWords*4);
   const deform=meta.rayDeform&&await rayDeformer(dev,B,meta.rayDeform,capacity,geometryBuffer,attributesBuffer,rayFaceType(varying),stats,endpoints);
-  const reuseTopology=true;
+  const reuseTopology=true;/*pageplans:start*/
+  const partitions=reuseTopology&&meta.rayResidency&&!meta.rigs&&!meta.rayDeform?residentPartitions(stats,endpoints):null;/*pageplans:end*/
   let objects=[],cached,geometryReady=false;
   stats.rayReuses=stats.rayCacheBytes=stats.rayBuilds=stats.rayPartitions=0;
   function publishGeometry(list,rows,corners){
@@ -295,7 +357,12 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     if(cached?.update(list)){
       stats.rayReuses++;
       return publishGeometry(list,cached.rows,cached.corners);
-    }
+    }/*pageplans:start*/
+    const recalled=partitions?.recall(list);
+    if(recalled){
+      cached=recalled;
+      return publishGeometry(list,cached.rows,cached.corners);
+    }/*pageplans:end*/
     const tris=[];
     let faces=0;
     for(const {positions,indices,radiance,offset=[0,0,0],material,tint,attributes/*volume:start*/,volume/*volume:end*/} of list){
@@ -443,7 +510,8 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     cached=order?topologyCache(list,rows,corners,order,endpoints):/*moving:start*/
       movedOrder?topologyCache(list,rows,corners,movedOrder,endpoints,
         {deform,faceWords,points:new Float32Array(rest.length)}):/*moving:end*/null;
-    stats.rayPartitions++;
+    stats.rayPartitions++;/*pageplans:start*/
+    if(order&&partitions)partitions.remember(list,order,cached);/*pageplans:end*/
     deform?.update(rest,levels);
     publishGeometry(list,rows,corners);
   }
@@ -684,7 +752,8 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     if(meta.layout.ray_colors){
       geometryReady=false;
       cached=null;
-      stats.rayCacheBytes=0;
+      stats.rayCacheBytes=0;/*pageplans:start*/
+      partitions?.clear();/*pageplans:end*/
     }else syncGeometry(data.objects??[]);
     reset();
     const t=data.temporal;

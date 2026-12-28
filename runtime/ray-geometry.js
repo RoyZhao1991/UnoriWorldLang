@@ -55,7 +55,8 @@ export function instanceRays(meta,sections,f32,i32,count,skin/*residerays:start*
       positions[3*j+1]=ty+y+s*v+d*u-a*w;
       positions[3*j+2]=tz+z+s*w+a*v-b*u;
     }
-    const object={positions,indices:corners,radiance};
+    const object={positions,indices:corners,radiance};/*pageplans:start*/
+    if(pages)object.pose=i32.subarray(k,k+11);/*pageplans:end*/
     if(useMaterial){
       object.material=batch.mat;/*volume:start*/
       if(meta.cinema.rayMediumDepth)object.volume=sx*sy*sz<0?-f32[c]:f32[c];/*volume:end*/
@@ -170,7 +171,7 @@ function copyCorner(src,i,dst,j){
 // Preserve each face's authored ordinal across spatial sorts. Leaf bounds
 // are stored apart from the triangle edges, so cancellation in (b-a)+a
 // cannot shrink the bounds. The cache owns no pointers into Wasm memory.
-export function topologyCache(list,rows,corners,order,endpoints=false/*moving:start*/,motion/*moving:end*/){
+export function topologyCache(list,rows,corners,order,endpoints=false/*moving:start*/,motion/*moving:end*//*pageplans:start*/,savedLimit/*pageplans:end*/){
   /*moving:start*/// A different material may change which ancestors need a GPU refit.
   // Keep the original median topology only while every slot agrees.
   const materials=motion&&Int32Array.from(list,m=>m.material??-1);
@@ -188,7 +189,7 @@ export function topologyCache(list,rows,corners,order,endpoints=false/*moving:st
   }
   // Large relative motion can separate triangles that used to be near
   // neighbours. Repartition on the next edit when traversal cost grows.
-  const limit=cost()*1.7;
+  const limit=/*pageplans:start*/savedLimit??/*pageplans:end*/cost()*1.7;
   let stale=false;
   function update(items){
     if(stale||items.length!==counts.length)return false;
@@ -269,5 +270,5 @@ export function topologyCache(list,rows,corners,order,endpoints=false/*moving:st
     if(points?.length)motion.deform.refresh(points);/*moving:end*/
     return true;
   }
-  return {update,rows,corners,bytes:boxes.byteLength+order.byteLength+rows.byteLength+(corners?.byteLength??0)/*moving:start*/+(materials?.byteLength??0)+(points?.byteLength??0)/*moving:end*/};
+  return {update,rows,corners,/*pageplans:start*/limit,/*pageplans:end*/bytes:boxes.byteLength+order.byteLength+rows.byteLength+(corners?.byteLength??0)/*moving:start*/+(materials?.byteLength??0)+(points?.byteLength??0)/*moving:end*/};
 }

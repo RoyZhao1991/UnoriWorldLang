@@ -18,8 +18,8 @@
       "ok": true,
       "bytes": 211299,
       "display": {
-        "mean": 32.49,
-        "std": 50.97,
+        "mean": 32.25,
+        "std": 50.59,
         "colours": 2
       }
     },
@@ -48,9 +48,9 @@
       "ok": true,
       "bytes": 262991,
       "display": {
-        "mean": 32.08,
-        "std": 57.75,
-        "colours": 382
+        "mean": 32.06,
+        "std": 57.79,
+        "colours": 386
       }
     },
     {
@@ -68,8 +68,8 @@
       "ok": true,
       "bytes": 208259,
       "display": {
-        "mean": 112.88,
-        "std": 92.96,
+        "mean": 111.79,
+        "std": 92.06,
         "colours": 2
       }
     },
@@ -78,8 +78,8 @@
       "ok": true,
       "bytes": 261731,
       "display": {
-        "mean": 47.52,
-        "std": 8.04,
+        "mean": 47.49,
+        "std": 7.83,
         "colours": 18
       }
     },
@@ -88,9 +88,9 @@
       "ok": true,
       "bytes": 241390,
       "display": {
-        "mean": 21.78,
+        "mean": 21.75,
         "std": 60.24,
-        "colours": 68
+        "colours": 63
       }
     },
     {
@@ -98,9 +98,9 @@
       "ok": true,
       "bytes": 241346,
       "display": {
-        "mean": 2.46,
-        "std": 22.78,
-        "colours": 45
+        "mean": 2.33,
+        "std": 22.2,
+        "colours": 43
       }
     },
     {
@@ -120,7 +120,7 @@
       "display": {
         "mean": 4.57,
         "std": 29.79,
-        "colours": 52
+        "colours": 48
       }
     },
     {
@@ -128,9 +128,9 @@
       "ok": true,
       "bytes": 247502,
       "display": {
-        "mean": 2.72,
-        "std": 21.59,
-        "colours": 76
+        "mean": 2.73,
+        "std": 21.62,
+        "colours": 73
       }
     },
     {
@@ -139,7 +139,7 @@
       "bytes": 260335,
       "display": {
         "mean": 0.13,
-        "std": 4.21,
+        "std": 4.17,
         "colours": 11
       }
     },
@@ -168,9 +168,9 @@
       "ok": true,
       "bytes": 169957,
       "display": {
-        "mean": 1.77,
-        "std": 17.98,
-        "colours": 28
+        "mean": 1.74,
+        "std": 17.88,
+        "colours": 27
       }
     },
     {
@@ -179,7 +179,7 @@
       "bytes": 174205,
       "display": {
         "mean": 0.66,
-        "std": 10.94,
+        "std": 10.99,
         "colours": 24
       }
     },
@@ -218,9 +218,9 @@
       "ok": true,
       "bytes": 140505,
       "display": {
-        "mean": 50.97,
-        "std": 24.43,
-        "colours": 21
+        "mean": 47.68,
+        "std": 10.6,
+        "colours": 19
       }
     },
     {
@@ -389,8 +389,8 @@
       "bytes": 178131,
       "display": {
         "mean": 50.59,
-        "std": 9.84,
-        "colours": 91
+        "std": 9.9,
+        "colours": 95
       }
     },
     {
@@ -398,9 +398,9 @@
       "ok": true,
       "bytes": 179287,
       "display": {
-        "mean": 41.24,
-        "std": 8.09,
-        "colours": 41
+        "mean": 41.25,
+        "std": 8.1,
+        "colours": 42
       }
     },
     {
@@ -408,8 +408,8 @@
       "ok": true,
       "bytes": 162489,
       "display": {
-        "mean": 3.71,
-        "std": 22.49,
+        "mean": 3.91,
+        "std": 23.08,
         "colours": 2
       }
     },
@@ -419,7 +419,7 @@
       "bytes": 180299,
       "display": {
         "mean": 42.81,
-        "std": 11.35,
+        "std": 11.37,
         "colours": 47
       }
     },
@@ -429,8 +429,8 @@
       "bytes": 178315,
       "display": {
         "mean": 44.92,
-        "std": 23.34,
-        "colours": 47
+        "std": 23.35,
+        "colours": 46
       }
     },
     {
@@ -438,8 +438,8 @@
       "ok": true,
       "bytes": 179146,
       "display": {
-        "mean": 46.29,
-        "std": 6.37,
+        "mean": 46.3,
+        "std": 6.35,
         "colours": 68
       }
     },
@@ -548,9 +548,9 @@
       "ok": true,
       "bytes": 268978,
       "display": {
-        "mean": 6.74,
+        "mean": 6.73,
         "std": 36.42,
-        "colours": 6
+        "colours": 7
       }
     },
     {
@@ -558,9 +558,9 @@
       "ok": true,
       "bytes": 270242,
       "display": {
-        "mean": 9.58,
-        "std": 43.69,
-        "colours": 4
+        "mean": 9.59,
+        "std": 43.71,
+        "colours": 8
       }
     },
     {
@@ -589,7 +589,7 @@
       "bytes": 273474,
       "display": {
         "mean": 28.95,
-        "std": 61.36,
+        "std": 61.39,
         "colours": 21
       }
     },
@@ -618,9 +618,9 @@
       "ok": true,
       "bytes": 283239,
       "display": {
-        "mean": 0.88,
+        "mean": 0.87,
         "std": 12.26,
-        "colours": 16
+        "colours": 14
       }
     },
     {
@@ -650,7 +650,7 @@
       "display": {
         "mean": 1.69,
         "std": 13.85,
-        "colours": 32
+        "colours": 34
       }
     },
     {
@@ -658,9 +658,9 @@
       "ok": true,
       "bytes": 261231,
       "display": {
-        "mean": 52.63,
-        "std": 29.43,
-        "colours": 63
+        "mean": 52.64,
+        "std": 29.45,
+        "colours": 60
       }
     },
     {
@@ -678,9 +678,9 @@
       "ok": true,
       "bytes": 200954,
       "display": {
-        "mean": 66.82,
-        "std": 75,
-        "colours": 35
+        "mean": 67.13,
+        "std": 75.33,
+        "colours": 38
       }
     },
     {
@@ -688,9 +688,9 @@
       "ok": true,
       "bytes": 260331,
       "display": {
-        "mean": 46.74,
-        "std": 74.07,
-        "colours": 395
+        "mean": 45.43,
+        "std": 72.32,
+        "colours": 416
       }
     },
     {
@@ -698,9 +698,9 @@
       "ok": true,
       "bytes": 221808,
       "display": {
-        "mean": 80,
-        "std": 71.86,
-        "colours": 383
+        "mean": 79.89,
+        "std": 71.67,
+        "colours": 401
       }
     }
   ]

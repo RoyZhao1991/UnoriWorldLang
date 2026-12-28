@@ -893,7 +893,7 @@ export function check(entry, readFile, diags, overrides = {}) {
   for(const b of batches.values())if(b.reachable&&b.autoRay){
     if(b.mat.decl.medium)reflectedMedium??=b.mat;
     if(b.mesh.decl.patch)
-      err('E0266',b.autoRay,'cinema.rayMaterials needs indexed meshes');
+      err('E0266',b.autoRay,'cinema.rayMaterials needs a resident indexed mesh level. Use mesh for reflected geometry');
     options.rayGeometry=b.ray=true;
   }
   if(scene)options.cinema=worldOptions(scene,diags,reflectedMedium);

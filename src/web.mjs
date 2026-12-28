@@ -8,7 +8,14 @@ const runtime = name => readFileSync(new URL('../runtime/' + name, import.meta.u
 const modules = ['vector.js','quality.js','ports.js','render.js'];
 const entry = '<script type="module" src="host.js"></script>';
 
-export function webPage({ wasm, meta, streaming, notices, report, release = false }, store, { minify, specializeRays = true, projectRays = true, watertightRays = true, deformRefit = true } = {}) {
+export function runtimeSection(code,tag,keep){
+  const mark='\\/\\*'+tag+':';
+  const end='\\*\\/';
+  return keep?code.replace(new RegExp(mark+'(?:start|end)'+end,'g'),''):
+    code.replace(new RegExp(mark+'start'+end+'[\\s\\S]*?'+mark+'end'+end,'g'),'');
+}
+
+export function webPage({ wasm, meta, streaming, notices, report, release = false }, store, { minify, specializeRays = true, projectRays = true, watertightRays = true, deformRefit = true, reuseRayPages = true } = {}) {
   const pages=streaming?.();
   const manifest=[], blocks=[];
   if(pages) {
@@ -102,12 +109,10 @@ programBytes.catch(()=>{});`;
   // Multi-segment and layered programs already project shared endpoints.
   const seam=watertightRays&&meta.layout.ray_colors&&!meta.cinema?.reflectionLayers&&!(meta.cinema?.reflectionBounces>1);
   const moving=deformRefit&&meta.layout.ray_colors&&meta.rayDeform&&(meta.cinema.rayTriangles??8192)>=128;
-  for(const [tag,keep] of Object.entries({area,forkarea,moving,residerays:meta.rayResidency,deeprays:meta.rayDeep,hitcache:meta.cinema?.rayHitCache,rough,reuse:rough,origin:meta.cinema?.rayOriginSolids,seam,
+  const pageplans=reuseRayPages&&meta.rayResidency&&!meta.rigs&&!meta.rayDeform;
+  for(const [tag,keep] of Object.entries({area,forkarea,moving,pageplans,residerays:meta.rayResidency,deeprays:meta.rayDeep,hitcache:meta.cinema?.rayHitCache,rough,reuse:rough,origin:meta.cinema?.rayOriginSolids,seam,
     projection:slabs,cloudgaps:meta.cinema?.rayCloudGaps,cloudrays:meta.cinema?.rayCloud,cellviews,cellmotion,vertexcells,raylabels:meta.rayImages?.labels,lightwords:meta.rayLightWords,raydust:meta.rayParticle,raycells:meta.rayCells,rayfields:meta.rayFields||meta.rayDeform?.fields,gridmotion,fieldstats:meta.fields&&meta.universe})){
-    const mark='\\/\\*'+tag+':';
-    const end='\\*\\/';
-    code=keep?code.replace(new RegExp(mark+'(?:start|end)'+end,'g'),''):
-      code.replace(new RegExp(mark+'start'+end+'[\\s\\S]*?'+mark+'end'+end,'g'),'');
+    code=runtimeSection(code,tag,keep);
   }
   // Specialize the embedded renderer only when compile proved every
   // reachable non-medium ray material returns a literal unlit Surface.

@@ -2,12 +2,16 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {registerHooks} from 'node:module';
 import {readFileSync} from 'node:fs';
+import {runtimeSection} from '../src/web.mjs';
 import {deliveryVariant} from './direct-delivery.mjs';
 
 const render=new URL('../runtime/render.js',import.meta.url);
+// Match the direct-output specialization used by webPage before applying
+// the frozen pitch experiment. Its hunk contexts stay exact.
+const direct=runtimeSection(readFileSync(render,'utf8'),'residerays',false);
 const url=render.href+'?delivery=pitch';
 const hook=registerHooks({load(path,ctx,next){
-  return path===url?{format:'module',source:deliveryVariant(readFileSync(render,'utf8'),'pitch'),shortCircuit:true}:next(path,ctx);
+  return path===url?{format:'module',source:deliveryVariant(direct,'pitch'),shortCircuit:true}:next(path,ctx);
 }});
 let geometryPages;
 try{({geometryPages}=await import(url));}finally{hook.deregister();}
