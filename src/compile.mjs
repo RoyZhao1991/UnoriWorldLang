@@ -19,7 +19,7 @@ import {usesWorld} from './link.mjs';
 import {staticFields} from './static-fields.mjs';
 import {specializeDirect,emitDirect,directReport} from './direct.mjs';
 import { emitWgsl } from './wgsl.mjs';
-import {generalSolarPath} from './ray-focus.mjs';
+import {generalSolarPath,solarLowering} from './ray-focus.mjs';
 import {referenceInterface} from './medium-optics.mjs';
 import { bakeLight } from './light.mjs';
 import { planPatch } from './patch.mjs';
@@ -84,9 +84,11 @@ export function checkOnly(entry, { readFile = defaultRead,readImage=readFileSync
 export function trapMessage(sites, id, fallback) { const s = sites[id - 1]; return s ? `${s.msg} at ${s.path}:${s.line}:${s.col}` : fallback; }
 const siteInfo = (ir, diags) => ir.sites.map(s => ({ msg: s.msg, ...diags.pos(s.sp) }));
 
-export function compile(entry, { readFile = defaultRead, readImage=readFileSync, opt = true, packStatic = true, varyingDirect = true, tintColumns = true, inferVariance = false, terminalDeep = true, forkMode = 'auto', [referenceInterface]:interfaceWGSL, [generalSolarPath]:generalFocus, identityDirect = false, transientDepth = false, emptyDepth = true, passes, noLod = false, verify, portable = false, inspectParts = false, assetNotices = [], release = false } = {}) {
+export function compile(entry, { readFile = defaultRead, readImage=readFileSync, opt = true, packStatic = true, varyingDirect = true, tintColumns = true, inferVariance = false, terminalDeep = true, forkMode = 'auto', [referenceInterface]:interfaceWGSL, [generalSolarPath]:generalFocus, [solarLowering]:solar, identityDirect = false, transientDepth = false, emptyDepth = true, passes, noLod = false, verify, portable = false, inspectParts = false, assetNotices = [], release = false } = {}) {
   const T0 = performance.now(), ms = {}, lap = (k, t) => { ms[k] = +(performance.now() - t).toFixed(1); };
-  let t = performance.now(); const diags = new Diags(), first = check(entry, readFile, diags); if (diags.errors.length) throw new CompileError(diags); lap('check', t);
+  const streams = [];
+  const checkPass = (diags, overrides) => check(entry, readFile, diags, overrides, streams);
+  let t = performance.now(); const diags = new Diags(), first = checkPass(diags); if (diags.errors.length) throw new CompileError(diags); lap('check', t);
 
   const images=loadImages(first,diags,readImage);
   // ---- stage 1: run `mesh` and `world` blocks at compile time
@@ -95,7 +97,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
   const pack=loadRigs(first,readFile,diags,raw);
   for (const m of first.meshes) if (m.file && !raw.has(m.id)) { let txt; try { txt = readFile(m.file); } catch { diags.error('E0250', m.decl.psp, `cannot read mesh file \`${relative(process.cwd(), m.file)}\``, 'the path is relative to this source file'); throw new CompileError(diags); } try { raw.set(m.id, { ...parseObj(txt), crease: 0.6981317, seal: 0, pad: 0, loss: 0 }); } catch (e) { diags.error('E0251', m.decl.psp, `cannot import mesh: ${e.message}`); throw new CompileError(diags); } }
   if (needBake) {
-    const d2 = new Diags(), p2 = check(entry, readFile, d2, { ...BAKE, TRACE_SIZE:inspectParts ? BAKE.BAKE_P : 1, N_MESH: Math.max(1, first.meshCount), N_BATCH: 1 }), ir = lower(p2, { bake: true, inspectParts }); optimize(ir);
+    const d2 = new Diags(), p2 = checkPass(d2, { ...BAKE, TRACE_SIZE:inspectParts ? BAKE.BAKE_P : 1, N_MESH: Math.max(1, first.meshCount), N_BATCH: 1 }), ir = lower(p2, { bake: true, inspectParts }); optimize(ir);
     const { exports: X } = new WebAssembly.Instance(new WebAssembly.Module(encode(ir, { memBytes: ir.memBytes }))), L = ir.layout, sites = siteInfo(ir, d2);
     const i32 = new Int32Array(X.memory.buffer), f32 = new Float32Array(X.memory.buffer), at = n => L[n].addr >> 2;
     const guard = (sp, what, f) => { try { f(); } catch (e) { const s = ir.sites[i32[0] - 1]; diags.error('E0252', s && diags.files[s.sp[0]] && !diags.files[s.sp[0]].path.includes('lib/') ? s.sp : sp, `${what} failed at compile time: ${s ? trapMessage(sites, i32[0]) : e.message}`); throw new CompileError(diags); } };
@@ -143,7 +145,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
     }
     baked.log = drainCommands(i32, f32, L, p2.strings).prints;
   }
-  const wgsl = emitWgsl(first, diags, baked.light, null, {inferVariance,terminalDeep,forkMode,interfaceWGSL,generalFocus});
+  const wgsl = emitWgsl(first, diags, baked.light, null, {inferVariance,terminalDeep,forkMode,interfaceWGSL,generalFocus,solar});
   if (diags.errors.length) throw new CompileError(diags);
   lap('bake', t);
 
@@ -230,7 +232,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
   const columns=single.positionOnly&&!single.displace&&(!single.varying||tintColumns)?4:0;
   const streamTint=!!(columns&&single.varying);
   const over = { STREAM_COLUMNS:columns, N_CONES:first.rt.spots?32:0, N_FOG:first.localFog?first.program.draws:0, VIEWS: wgsl.output==='direct'?1:first.reflection ? 5 : 4, N_STATIC: order.length, N_NODES: Math.max(1, nodes.length), N_MESH: N, N_BATCH: Math.max(1, batchMesh.length), BUDGET_TRIS: first.program.triangles, LOD_PX: first.program.lod_px };
-  let d3=new Diags(),prog=check(entry,readFile,d3,over);
+  let d3=new Diags(),prog=checkPass(d3,over);
   const fresh=()=>lower(prog,{compact,columns:over.STREAM_COLUMNS,streamTint,staticCount:order.length});
   let ir=fresh(),proof;
   // A stream is optional. Drop the speculative columns from the checked
@@ -238,7 +240,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
   if(streamTint&&!ir.stream){
     over.STREAM_COLUMNS=0;
     d3=new Diags();
-    prog=check(entry,readFile,d3,over);
+    prog=checkPass(d3,over);
     ir=fresh();
   }
   lap('lower', t); t = performance.now(); if (opt) optimize(ir, passes); else { ir.stats = { irAfter: irSize(ir) }; classify(ir); } lap('optimize', t); t = performance.now();
@@ -335,6 +337,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
     if(wgsl.rayGradients)meta.rayGradients=true;
     if(wgsl.rayMedia)meta.rayMedia=true;
     if(wgsl.rayDeep)meta.rayDeep=true;
+    if(wgsl.rayLeafGroups)meta.rayLeafGroups=true;
     if(wgsl.rayForkArea)meta.rayForkArea=true;
     if(wgsl.rayDeferred)meta.rayDeferred=true;
     if(wgsl.rayDeform){

@@ -108,7 +108,17 @@ For [finite glass with holes](PERFORATION.zh-CN.md), set `Medium.coverage`. An e
 
 ### Closed media in a mirror
 
-Set `caustics:1.0` on a smooth `Medium` with `boundary:true` to solve a solar connection to a lit reflected surface. Use `medium two_sided`, `rough:0.0`, `reflectionLayers` of at least 2 and `rayMediumDepth` of at least 1. [Try this program](../acceptance/07/mirror-focus.wl). The value blends straight and refracted direct sunlight. The default is zero. A single regular path starts and ends in air. Finite lights, volume scattering, partially covered glass and rough interfaces retain straight visibility. This method cannot sum multiple paths or recover a beam that misses the initial search direction. See [measurements and limits](FOCUS.zh-CN.md).
+Set `caustics:1.0` on a smooth `Medium` with `boundary:true` to solve a solar connection to a lit reflected surface. Use `medium two_sided`, `rough:0.0`, `reflectionLayers` of at least 2 and `rayMediumDepth` of at least 1. [Try this program](../acceptance/07/mirror-focus.wl). The value blends straight and refracted direct sunlight. The default is zero. Regular paths start and end in air. Finite lights, volume scattering, partially covered glass and rough interfaces retain straight visibility.
+
+The compiler differentiates supported smooth material expressions directly. Inspect `rayPlan.features.solarDifferentials` to check eligibility. Unsupported materials and nonsmooth crossings retain finite angular probes. No source edits are needed for this optimization.
+
+For [multiple refracted paths](../acceptance/07/mirror-fold.wl), `cinema.raySunPaths` bounds connection attempts per lit reflected point, including the central attempt. The default is one. An explicit value must be an integer literal from 1 to 16 with `reflectionLayers` of at least 2 and `rayMediumDepth` of at least 1. `reflection:"scene"` infers medium and material access. The budget does not enable focusing by itself.
+
+```wl
+cinema {reflection:"scene",rayTriangles:18,reflectionLayers:2,rayMediumDepth:1,raySunPaths:9}
+```
+
+The central attempt blends straight and refracted sunlight once. Each additional, distinct converged connection uses its own direction, BRDF, visibility, attenuation and caustics weight. The budget counts attempts, including misses and repeated roots. Increasing it can change the search directions. An angular search with finite precision can miss roots, merge nearby ones or become ill-conditioned near a fold. It offers no completeness guarantee. See [physics checks and limits](SUNPATH.zh-CN.md).
 
 ```wl
 cinema {reflection:1.0,rayMaterials:true,rayMedia:true,reflectionLayers:4,reflectionBounces:2,rayMediumDepth:2}

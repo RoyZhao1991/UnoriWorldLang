@@ -2,6 +2,9 @@
 // after an operator or comma, and before a line that starts with an operator or `.`.
 const OPS = ['<<=', '>>=', '...', '=>', '->', '..', '==', '!=', '<=', '>=', '&&', '||', '+=', '-=', '*=', '/=', '<<', '>>',
   '+', '-', '*', '/', '%', '=', '<', '>', '!', '&', '|', '^', '(', ')', '[', ']', '{', '}', ',', ':', ';', '.', '@'];
+// Preserve longest-match order without scanning unrelated punctuation.
+const BY_FIRST = Object.create(null);
+for (const op of OPS) (BY_FIRST[op[0]] ??= []).push(op);
 const UNITS = { s: 1, ms: 1e-3, deg: Math.PI / 180, hz: 1, m: 1 };
 const CONT_AFTER = new Set(['=>', '->', '..', '==', '!=', '<=', '>=', '&&', '||', '+=', '-=', '*=', '/=', '<<', '>>', '+', '-', '*', '/', '%', '=', '<', '>', '!', '&', '|', '^', ',', ':', '.', '(', '[']);
 const CONT_BEFORE = new Set(['==', '!=', '<=', '>=', '&&', '||', '<<', '>>', '+', '-', '*', '/', '%', '<', '>', '&', '|', '^', '.', ')', ']']);
@@ -46,7 +49,9 @@ export function lex(text, file, diags, base = 0, end = text.length) {
       push('str', text.slice(s + 1, i - 1), s);
       continue;
     }
-    const op = OPS.find(o => text.startsWith(o, i));
+    const candidates = BY_FIRST[c];
+    const op = candidates?.length === 1 && candidates[0].length === 1
+      ? candidates[0] : candidates?.find(o => text.startsWith(o, i));
     if (!op) { i++; diags.error('E0100', [file, s, i], `unexpected character \`${c}\``); continue; }
     i += op.length;
     if (op === '(' || op === '[' || op === '{') stack.push(op);

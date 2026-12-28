@@ -6,6 +6,7 @@
     {
       "id": "01.01",
       "ok": true,
+      "sha256": "c8784191e3275775b68bebdc2f6a0323d8e687c0fb6f2005e765a99876dfc185",
       "bytes": 208139,
       "display": {
         "mean": 36.11,
@@ -16,6 +17,7 @@
     {
       "id": "01.02",
       "ok": true,
+      "sha256": "cf7ad87e316f27cda4d357d89fd49c7d6e4269742b4c19f7f3f26b8fa695cb3a",
       "bytes": 211299,
       "display": {
         "mean": 32.49,
@@ -26,6 +28,7 @@
     {
       "id": "01.03",
       "ok": true,
+      "sha256": "8e713625befcdad296cb7b540716296be06b9d9138d0fd025febd13e31ab0f42",
       "bytes": 209247,
       "display": {
         "mean": 45.77,
@@ -36,6 +39,7 @@
     {
       "id": "01.04",
       "ok": true,
+      "sha256": "3e10d50dc583e6e3040c8cebf3ecd94f1718e8a0e16e51bb652031e28570919c",
       "bytes": 216257,
       "display": {
         "mean": 47.37,
@@ -46,16 +50,18 @@
     {
       "id": "01.05",
       "ok": true,
+      "sha256": "a17a8db8e2c7fb418639a2283fe7ec5724f72e6eafae8a2a60cc3ab82d5b962d",
       "bytes": 262991,
       "display": {
-        "mean": 32.01,
-        "std": 57.74,
-        "colours": 381
+        "mean": 32.04,
+        "std": 57.72,
+        "colours": 377
       }
     },
     {
       "id": "01.06",
       "ok": true,
+      "sha256": "187daeb90ca3d1a9cf623c1152d451729c9d2222b3ddb635d5c512f4d41cc3ac",
       "bytes": 219931,
       "display": {
         "mean": 110.23,
@@ -66,46 +72,51 @@
     {
       "id": "01.07",
       "ok": true,
+      "sha256": "71bbb5d5a7bc05a1c425d968790ae9e9738e1b7e99bc3e8b9601ca9b993b9bd6",
       "bytes": 208259,
       "display": {
-        "mean": 112.88,
-        "std": 92.96,
+        "mean": 113.25,
+        "std": 93.27,
         "colours": 2
       }
     },
     {
       "id": "01.08",
       "ok": true,
+      "sha256": "6e91f86926609757456502d647932f0fd45f4063915fe22d7c0dc6df340945c1",
       "bytes": 261731,
       "display": {
-        "mean": 47.5,
-        "std": 7.94,
-        "colours": 17
+        "mean": 47.66,
+        "std": 9.4,
+        "colours": 22
       }
     },
     {
       "id": "02.01",
       "ok": true,
+      "sha256": "bda7c18acd94fb49ed6d0d87c81f1fbd79fec145df0508d1aadc9f9c7ed26e9e",
       "bytes": 241390,
       "display": {
-        "mean": 21.77,
+        "mean": 21.75,
         "std": 60.24,
-        "colours": 67
+        "colours": 63
       }
     },
     {
       "id": "02.02",
       "ok": true,
+      "sha256": "62f00c8340511a694dc7297d682b584103d17c38c3e678841648b266e2729c92",
       "bytes": 241346,
       "display": {
-        "mean": 2.33,
-        "std": 22.2,
-        "colours": 43
+        "mean": 2.2,
+        "std": 21.61,
+        "colours": 44
       }
     },
     {
       "id": "02.03",
       "ok": true,
+      "sha256": "e3a94d5a2ecf183f35cdc36b4214bbf2d4651ee8e975545af6709adb04d16cee",
       "bytes": 241366,
       "display": {
         "mean": 3.92,
@@ -116,26 +127,29 @@
     {
       "id": "02.04",
       "ok": true,
+      "sha256": "ea0fc0dcdb1787ee1cd4e6d2596fa9e626c2027a1b69c4bcb8c19e502d333cfb",
       "bytes": 254443,
       "display": {
         "mean": 4.57,
         "std": 29.79,
-        "colours": 48
+        "colours": 49
       }
     },
     {
       "id": "02.05",
       "ok": true,
+      "sha256": "5b792e886bd9a62633d5eb2c3c0f3591b180ed211dba671f1549ecbb3f62d3a8",
       "bytes": 247502,
       "display": {
-        "mean": 2.72,
-        "std": 21.59,
-        "colours": 76
+        "mean": 2.73,
+        "std": 21.61,
+        "colours": 71
       }
     },
     {
       "id": "02.06",
       "ok": true,
+      "sha256": "87958bfe26c11caa3fdb3dffb3e0f0b18d66bc9346b3dd40baf770997216a5b0",
       "bytes": 260335,
       "display": {
         "mean": 0.12,
@@ -146,6 +160,7 @@
     {
       "id": "02.07",
       "ok": true,
+      "sha256": "d73b23c34f18bb428e24689f8ad854fa362701c7c5e260c653903d397d25d3ca",
       "bytes": 255623,
       "display": {
         "mean": 1.55,
@@ -156,6 +171,7 @@
     {
       "id": "02.08",
       "ok": true,
+      "sha256": "33153f141c2267dcca06bf61e017c91e0c0f02f4d54f5ff1cf76ccbc8ce4c81c",
       "bytes": 254331,
       "display": {
         "mean": 1.9,
@@ -166,36 +182,40 @@
     {
       "id": "03.01",
       "ok": true,
+      "sha256": "187e0cb85ae726f6cd8de84e4c2d2d7a967f10b1506a71f1073616d705577a0b",
       "bytes": 169957,
       "display": {
-        "mean": 1.73,
-        "std": 17.83,
-        "colours": 25
+        "mean": 1.77,
+        "std": 18.04,
+        "colours": 31
       }
     },
     {
       "id": "03.02",
       "ok": true,
+      "sha256": "e4b5f4d2e01eaa09f6e4a9b29d2744d074fd12b8def7caf0445d0a4609d4b1c4",
       "bytes": 174205,
       "display": {
-        "mean": 0.65,
-        "std": 10.88,
+        "mean": 0.64,
+        "std": 10.79,
         "colours": 23
       }
     },
     {
       "id": "03.03",
       "ok": true,
+      "sha256": "80c9145c8aee12ecf6d8af2d8efd0595b969b7d372dbc19cde92f0cdde9b4637",
       "bytes": 161609,
       "display": {
-        "mean": 1.9,
-        "std": 16.17,
+        "mean": 1.87,
+        "std": 16.05,
         "colours": 6
       }
     },
     {
       "id": "03.04",
       "ok": true,
+      "sha256": "2680e5fed8cd39ea9773df97b90962843d9a4fdeff74150aa3b5e619f652dba6",
       "bytes": 139677,
       "display": {
         "mean": 45.97,
@@ -206,36 +226,40 @@
     {
       "id": "03.05",
       "ok": true,
+      "sha256": "149c70ef963a6b89cb7f8390df29a33ce7fd35d9ab6803952c8a2dfd159dc98b",
       "bytes": 139709,
       "display": {
         "mean": 47.52,
         "std": 9.37,
-        "colours": 18
+        "colours": 17
       }
     },
     {
       "id": "03.06",
       "ok": true,
+      "sha256": "73bc97b87f55ae563ac2339ca5dbcbde787b724b40138ab3f09e199e67d44fdb",
       "bytes": 140505,
       "display": {
-        "mean": 47.68,
-        "std": 10.6,
-        "colours": 19
+        "mean": 50.97,
+        "std": 24.43,
+        "colours": 21
       }
     },
     {
       "id": "03.07",
       "ok": true,
+      "sha256": "fa3a541bc5f78124d7cae65ad2028f79b3df67309729669661eac34b70e8b66d",
       "bytes": 186775,
       "display": {
-        "mean": 113.73,
-        "std": 65.44,
+        "mean": 112.99,
+        "std": 65.42,
         "colours": 59
       }
     },
     {
       "id": "03.08",
       "ok": true,
+      "sha256": "e5991cd03da53fd52b0e1632a7181fa5cf7043df0d656dddf6848b422b92b0ea",
       "bytes": 78531,
       "display": {
         "mean": 9.14,
@@ -246,6 +270,7 @@
     {
       "id": "04.01",
       "ok": true,
+      "sha256": "a2147795358315de51415ba12d90149b2c766386ed2624d4176ee2fb17f0214f",
       "bytes": 1777965,
       "display": {
         "mean": 46.29,
@@ -256,6 +281,7 @@
     {
       "id": "04.02",
       "ok": true,
+      "sha256": "63ecb61b18a661b3a4d1908c7ce2542f3827c4cad91d66f71c1456cc17500936",
       "bytes": 417593,
       "display": {
         "mean": 16.82,
@@ -266,6 +292,7 @@
     {
       "id": "04.03",
       "ok": true,
+      "sha256": "fa51991c1bce1043ce49cd065fd5f0c538a2af779d43a2670070e0512af13cd8",
       "bytes": 408841,
       "display": {
         "mean": 0,
@@ -276,6 +303,7 @@
     {
       "id": "04.04",
       "ok": true,
+      "sha256": "dc21ae2478be766adf57639555ac7fcd189c94133d7417c88f30f76e3e9b57ce",
       "bytes": 713437,
       "display": {
         "mean": 11,
@@ -286,6 +314,7 @@
     {
       "id": "04.05",
       "ok": true,
+      "sha256": "cbb05cf0794731fe5a0d19d1f350ecf84effb7887aea63e3cc289861289ba633",
       "bytes": 1904985,
       "display": {
         "mean": 43.71,
@@ -296,6 +325,7 @@
     {
       "id": "04.06",
       "ok": true,
+      "sha256": "77694d1ecc03876c14ea939c752b0f179d6274873ac3b6869e620f1b2c218734",
       "bytes": 186239,
       "display": {
         "mean": 42.26,
@@ -306,6 +336,7 @@
     {
       "id": "04.07",
       "ok": true,
+      "sha256": "ed40609a325bda56ba2ca29e107cbea4d01231bd05ee082a869bc3ecc0cb0b18",
       "bytes": 187619,
       "display": {
         "mean": 43.12,
@@ -316,6 +347,7 @@
     {
       "id": "05.01",
       "ok": true,
+      "sha256": "bd831b25bddaca353182bdc33cfaa034281a2d639810f1864dc75e2464b99c6b",
       "bytes": 76275,
       "display": {
         "mean": 6.4,
@@ -326,6 +358,7 @@
     {
       "id": "05.02",
       "ok": true,
+      "sha256": "bb0b15f3c8378443aaca9b8a8ddec6e2f29bd85e6238eeec5f091dd473f59918",
       "bytes": 77947,
       "display": {
         "mean": 10.96,
@@ -336,6 +369,7 @@
     {
       "id": "05.03",
       "ok": true,
+      "sha256": "a8c10a1771a9c1eb583b72591f2417a178dbfded6eb68260d283fd08908aa1ed",
       "bytes": 173869,
       "display": {
         "mean": 8.68,
@@ -346,6 +380,7 @@
     {
       "id": "05.04",
       "ok": true,
+      "sha256": "4d4a856a5474556a82862d75a35689f3da40c575f951dbf4fe19d658d3374e62",
       "bytes": 80155,
       "display": {
         "mean": 6.41,
@@ -356,6 +391,7 @@
     {
       "id": "05.05",
       "ok": true,
+      "sha256": "72c5436e7cd5f5f9909080d1e1d3efeebfd8ddea1ba97debacc283e38230138a",
       "bytes": 79415,
       "display": {
         "mean": 8.41,
@@ -366,6 +402,7 @@
     {
       "id": "05.06",
       "ok": true,
+      "sha256": "e0d2e459a034e329ec3e5076306ad66b97f27ab83bf635ec7606a3cde171b4c3",
       "bytes": 79599,
       "display": {
         "mean": 12.38,
@@ -376,6 +413,7 @@
     {
       "id": "05.07",
       "ok": true,
+      "sha256": "745d99dd1673c8d80d71893d58303fc08aa33326bb4842b65efe23ea6800571f",
       "bytes": 82023,
       "display": {
         "mean": 7.91,
@@ -386,26 +424,29 @@
     {
       "id": "06.01",
       "ok": true,
+      "sha256": "93f1323184b69772fe037b4836970436465e554146936d673c8a78579ccb041b",
       "bytes": 178131,
       "display": {
-        "mean": 50.59,
-        "std": 9.9,
-        "colours": 95
+        "mean": 50.58,
+        "std": 9.8,
+        "colours": 88
       }
     },
     {
       "id": "06.02",
       "ok": true,
+      "sha256": "19d2df9a8eade6879e23b6ae0e5b5c56b31fbcfbc104274380198958fbeaf385",
       "bytes": 179287,
       "display": {
-        "mean": 41.25,
+        "mean": 41.21,
         "std": 8.1,
-        "colours": 45
+        "colours": 35
       }
     },
     {
       "id": "06.03",
       "ok": true,
+      "sha256": "9e6f009db0c1358efdfae5c1cbef1e8dc0225a7b0a44b7be581de501e99ce5e8",
       "bytes": 162489,
       "display": {
         "mean": 3.81,
@@ -416,26 +457,29 @@
     {
       "id": "06.04",
       "ok": true,
+      "sha256": "641b6dd11aa5cf77169d76021017650212f3c9949a4040cee0d442312fd599dd",
       "bytes": 180299,
       "display": {
         "mean": 42.81,
-        "std": 11.35,
+        "std": 11.37,
         "colours": 47
       }
     },
     {
       "id": "06.05",
       "ok": true,
+      "sha256": "bb893569ee10488de50e6723b0060369d286e71d8fa3adea0141e61e0c57a1c5",
       "bytes": 178315,
       "display": {
-        "mean": 44.94,
-        "std": 23.33,
+        "mean": 44.89,
+        "std": 23.4,
         "colours": 47
       }
     },
     {
       "id": "06.06",
       "ok": true,
+      "sha256": "f1e03996a6e7e24735eb65eddaf150e81332768f1d63ef431dfdcfa34c87aa05",
       "bytes": 179146,
       "display": {
         "mean": 46.29,
@@ -446,26 +490,29 @@
     {
       "id": "06.07",
       "ok": true,
+      "sha256": "c6042a7a16643e9361839791916c651edb58b86ad3208f583910622deb72340f",
       "bytes": 177287,
       "display": {
-        "mean": 48.25,
+        "mean": 48.26,
         "std": 12.95,
-        "colours": 26
+        "colours": 27
       }
     },
     {
       "id": "06.08",
       "ok": true,
+      "sha256": "ba2f406b8ef3d505771f09f339a8e3900d07a0145322d329100b8c36aaefd532",
       "bytes": 164653,
       "display": {
         "mean": 0.41,
-        "std": 8.11,
-        "colours": 4
+        "std": 8.19,
+        "colours": 5
       }
     },
     {
       "id": "07.01",
       "ok": true,
+      "sha256": "619340c9a7ac22899bf6a8c2bd58b0c1146423d33b8a8b8ab26ac9575a7a86e8",
       "bytes": 190769,
       "display": {
         "mean": 121.49,
@@ -476,6 +523,7 @@
     {
       "id": "07.02",
       "ok": true,
+      "sha256": "dba95b416929d0dc17e1bfdabd5d32d94becba99c444c2c2045462bec92408e0",
       "bytes": 282666,
       "display": {
         "mean": 17.46,
@@ -486,6 +534,7 @@
     {
       "id": "07.03",
       "ok": true,
+      "sha256": "705836de126105258e722c6a635671692c180bd958bb58eef1ce337d45227d3f",
       "bytes": 283099,
       "display": {
         "mean": 10.08,
@@ -496,6 +545,7 @@
     {
       "id": "07.04",
       "ok": true,
+      "sha256": "ce95a002060207bb00f2f1fafc8fdbf555f598fa8d2390581ec8bf6e5a7fc888",
       "bytes": 278446,
       "display": {
         "mean": 46.92,
@@ -506,6 +556,7 @@
     {
       "id": "07.05",
       "ok": true,
+      "sha256": "2cd151491135b0e831ed893434ffddfd279dff4e1d68c297feb93a1b9f9949b8",
       "bytes": 146157,
       "display": {
         "mean": 108.78,
@@ -516,6 +567,7 @@
     {
       "id": "07.06",
       "ok": true,
+      "sha256": "a4fa7abdf43eca367c48f658bdca4153e7300d006df95101f4b4b244697d25f8",
       "bytes": 281154,
       "display": {
         "mean": 48.89,
@@ -526,6 +578,7 @@
     {
       "id": "07.07",
       "ok": true,
+      "sha256": "b68c774f704e43d456f13cb70aedae74e76124427e5f279d1c23fc88114877b6",
       "bytes": 238133,
       "display": {
         "mean": 120.62,
@@ -536,6 +589,7 @@
     {
       "id": "07.08",
       "ok": true,
+      "sha256": "e0552d19490914618c37cd750190ab8dfe85737039a266678693370b43ab21f6",
       "bytes": 169573,
       "display": {
         "mean": 97.85,
@@ -546,6 +600,7 @@
     {
       "id": "08.01",
       "ok": true,
+      "sha256": "56e7322698b61d46910bdb2c931d015510390cb5dd9abdea7d5b169ecae17319",
       "bytes": 268978,
       "display": {
         "mean": 6.73,
@@ -556,16 +611,18 @@
     {
       "id": "08.02",
       "ok": true,
+      "sha256": "22fd1c519246aa2c423215e0c3dcbb0836f72df18a513ed2c7fe2ca6f0d36782",
       "bytes": 270242,
       "display": {
-        "mean": 9.59,
+        "mean": 9.61,
         "std": 43.71,
-        "colours": 8
+        "colours": 7
       }
     },
     {
       "id": "08.03",
       "ok": true,
+      "sha256": "8f2f292730f0e34f68983be9ebe840c6e9c86500608ddbd031f253f26d63a1c5",
       "bytes": 272666,
       "display": {
         "mean": 20.97,
@@ -576,6 +633,7 @@
     {
       "id": "08.04",
       "ok": true,
+      "sha256": "97498108df8c057af9a87d375442c7a4ac2c83a5adee1871e7bae92610269182",
       "bytes": 268910,
       "display": {
         "mean": 2.48,
@@ -586,16 +644,18 @@
     {
       "id": "08.05",
       "ok": true,
+      "sha256": "c58fbc442fe216f4924a33edfbe12d9a04cb7c14f4207c0532071e20c468869d",
       "bytes": 273474,
       "display": {
-        "mean": 28.95,
-        "std": 61.39,
-        "colours": 21
+        "mean": 28.85,
+        "std": 61.35,
+        "colours": 14
       }
     },
     {
       "id": "08.06",
       "ok": true,
+      "sha256": "71d9044671db5d2197b0d77d8ec6fc6836787181406e564c93236a79f4773548",
       "bytes": 271750,
       "display": {
         "mean": 44.57,
@@ -606,6 +666,7 @@
     {
       "id": "09.01",
       "ok": true,
+      "sha256": "e3e203b2900fae3c27736a56e778d66a09577d24e638115a07f2ed4a9dfd82fc",
       "bytes": 273663,
       "display": {
         "mean": 48.45,
@@ -616,16 +677,18 @@
     {
       "id": "09.02",
       "ok": true,
+      "sha256": "a9cbb0499605fb94767116e6eb0f5bc247734a364d5685e9650f681761b4946d",
       "bytes": 283239,
       "display": {
-        "mean": 0.87,
+        "mean": 0.88,
         "std": 12.26,
-        "colours": 14
+        "colours": 16
       }
     },
     {
       "id": "09.03",
       "ok": true,
+      "sha256": "15b7b4123df665dbc7efaf3cf6a32c8428e30bbdf6cbf2a6dfdc3352a6a0d10b",
       "bytes": 271807,
       "display": {
         "mean": 37.69,
@@ -636,6 +699,7 @@
     {
       "id": "09.04",
       "ok": true,
+      "sha256": "c665024fc7c2de4227859c91abe677f4f9385fb3ca0e54503892c58d00d0c931",
       "bytes": 239445,
       "display": {
         "mean": 45.16,
@@ -646,29 +710,32 @@
     {
       "id": "09.05",
       "ok": true,
+      "sha256": "7356897b6178e3b15384f3dc31445c5795433fe26a40066c22a948ea01166b63",
       "bytes": 272147,
       "display": {
         "mean": 1.69,
         "std": 13.85,
-        "colours": 34
+        "colours": 32
       }
     },
     {
       "id": "10.01",
       "ok": true,
+      "sha256": "bfbc6eacad945fbe1e2dd19c19903acef8e9eb8a7ae7a7433df5555edccf7746",
       "bytes": 261231,
       "display": {
         "mean": 52.64,
-        "std": 29.45,
-        "colours": 58
+        "std": 29.44,
+        "colours": 57
       }
     },
     {
       "id": "10.02",
       "ok": true,
+      "sha256": "74be1d1f9562aa1b21ad004b3aba163098c727a55f77086b5b6d6bc937483207",
       "bytes": 227324,
       "display": {
-        "mean": 38.92,
+        "mean": 38.91,
         "std": 23.26,
         "colours": 112
       }
@@ -676,16 +743,18 @@
     {
       "id": "10.03",
       "ok": true,
+      "sha256": "7e57603bfc8cb335de9c095111de43a81b578695675dd4bdeba82403509ae657",
       "bytes": 200954,
       "display": {
-        "mean": 67.24,
-        "std": 75.45,
+        "mean": 66.91,
+        "std": 75.12,
         "colours": 36
       }
     },
     {
       "id": "10.04",
       "ok": true,
+      "sha256": "ed0a6cb9f03ccb8ba0ace6171ae207fafda0ab3da8c08950f0b18ea77e76d28b",
       "bytes": 260331,
       "display": {
         "mean": 45.43,
@@ -696,6 +765,7 @@
     {
       "id": "10.05",
       "ok": true,
+      "sha256": "d25150832f4ecf392c0f8a05415628a4a894dbf0866492b6185d2f6f30a36239",
       "bytes": 221808,
       "display": {
         "mean": 79.95,

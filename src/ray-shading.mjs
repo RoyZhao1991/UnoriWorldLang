@@ -22,22 +22,18 @@ export function emitRayShader(prog,module,diags,context){
   const plan=planRays(prog,module,diags,context);
   if(!plan)return;
   module.rayPlan=describeRays(prog,plan);
-  const {structs,consts,fns,helpers}=context;
+  const {structs,consts,fns,rayFunctions}=context;
   const {path,materials,deps,vertexFns,deform,particle,unlit,
     sampled,rayCells,ids,filters,labels,filtered,offsets,relief}=plan;
   if(path.media)module.rayMedia=true;
+  if(path.focus&&[...deps].some(f=>context.uses.get(f).rayBrushed))module.rayBrushed=true;
+  if(path.solarGroups)module.rayLeafGroups=true;
   if(path.deep)module.rayDeep=true;
   if(plan.forkArea)module.rayForkArea=true;
   if(sampled.length)module.rayFields=sampled;
   if(rayCells.length)module.rayCells=rayCells;
   if(ids.length||labels)module.rayImages={ids,filters,...(labels?{labels:true}:{})};
-  const bodies=[...deps].map(f=>fns.get(f)).join('\n');
-  // Only texture sets used by this stage need the PBR sampling helpers.
-  const sets=helpers.filter(s=>s.startsWith('fn sample_set_')&&new RegExp('\\b'+s.split('(')[0].slice(3)+'\\(').test(bodies));
-  const code=[...sets,bodies].join('\n');
-  let sites=0;
-  const stage=code.replace(/\btextureSample\(/g,()=> 'rayFiltered('+(++sites)+'u,');
-  const normal=/\bmap_normal\(/.test(stage);
+  const {stage,normal}=rayFunctions(deps);
   if(path.gradients)module.rayGradients=true;
   const shared=[
     ...[2,3,4].map(i=>'fn safe_normalize'+i+'(v:vec'+i+'f)->vec'+i+'f{'+(i===3?'return v*inverseSqrt(max(dot(v,v),1e-37));':'let l=length(v);return select(vec'+i+'f(0.0),v/l,l>0.0);')+'}'),
@@ -163,12 +159,17 @@ function indirectLighting(grid){
   if(/SCREEN_RAYS|rayData|rayWeight|\bo\./.test(body))throw Error('Unexpected raster dependency in environment shading');
   return {helpers,body};
 }
-export function secondaryDirect(lighting,spotSections,spots,sheets,media,grid,focus=false){
+// Refracted light can be antiparallel to the view even for a front-lit
+// receiver. An anisotropic lobe has an undefined half-vector there.
+const variableResponse=surfaceModules('ray',{variableSun:true}).response;
+export function secondaryDirect(lighting,{spots,lamps},sheets,media,grid,focus=false,attempts=1,brushed=false){
   const indirect=grid?indirectLighting(grid):null;
-  const lamps=surface.lamps.replace(spotSections,spots?'$1':'');
-  const {distribution,response,setup}=surface;
+  const {distribution,setup}=surface;
+  const response=focus&&brushed?variableResponse:surface.response;
   const solar=(l,nl)=>`brdf(n,v,${l},viewCos,${nl},lambert,f0,rough,coatWeight,finish,0.0,wrap,fuzz,layers)*F[9].rgb*3.14159265`;
-  const facing='nl > -fringe || (coatWeight>0.0 && dot(top,sun)>0.0) || (wet>0.0 && dot(wn,sun)>0.0)';
+  const multi=focus&&attempts>1;
+  const faces=(l,nl)=>`${nl} > -fringe || (coatWeight>0.0 && dot(top,${l})>0.0) || (wet>0.0 && dot(wn,${l})>0.0)`;
+  const facing=faces('sun','nl');
   return [
     lighting,lamps,spectra,...(indirect?[indirect.helpers]:[]),
     distribution,response,width,
@@ -181,17 +182,36 @@ export function secondaryDirect(lighting,spotSections,spots,sheets,media,grid,fo
       ${indirect?.body??''}
       var c=${indirect?'indirect*(saturate(s.ao_)*ambientField.a)':'vec3f(0.0)'};
       ${focus?`if(any(F[9].rgb>vec3f(0.0))){
-        let beam=raySunlight(x,sun);
+        ${multi?`var directions:array<vec3f,${attempts}>;
+        var countSun=0u;
+        for(var trial=0u;trial<${attempts}u;trial++){
+        let beam=raySunlight(x,sun,trial);
+        if(beam.root&&any(beam.power>vec3f(0.))){
+          // Count a geometric connection once, even when several starting
+          // directions converge to it. Compare chords, not rounded cosines.
+          var seen=false;
+          for(var j=0u;j<countSun;j++){
+            let delta=beam.dir-directions[j];
+            if(dot(delta,delta)<4e-10){seen=true;break;}
+          }
+          if(seen){continue;}
+          directions[countSun]=beam.dir;
+          countSun++;
+        }else if(trial>0u){continue;}`:'let beam=raySunlight(x,sun);'}
         let nl=dot(n,sun);
         var key=vec3f(0.);
-        if(beam.mixIn<1.&&(${facing})){
+        if(${multi?'trial==0u&&':''}beam.mixIn<1.&&(${facing})){
           key=${solar('sun','nl')}*rayTransmission(x+sun*.0002,sun,1e12);
         }
         if(beam.mixIn>0.){
-          let bent=${solar('beam.dir','dot(n,beam.dir)')}*beam.power;
+          ${brushed?`var bent=vec3f(0.);
+          let cosine=dot(n,beam.dir);
+          if(any(beam.power>vec3f(0.))&&(${faces('beam.dir','cosine')})){
+            bent=${solar('beam.dir','cosine')}*beam.power;
+          }`:`let bent=${solar('beam.dir','dot(n,beam.dir)')}*beam.power;`}
           key=mix(key,bent,beam.mixIn);
         }
-        c+=key;
+        c+=key;${multi?'\n        }':''}
       }`:`let nl=dot(n,sun);
       if((${facing})
         && any(F[9].rgb>vec3f(0.0))${sheets?'':' && rayHit(x+sun*.0002,sun,1e12,true).w==0.0'}){

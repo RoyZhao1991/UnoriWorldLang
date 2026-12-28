@@ -1,0 +1,467 @@
+{
+  "work": "examples/focusing/main.wl",
+  "source": "e369c79a95d07074de90ae8814933bc3af3eaf3bbc257e0e1fab6856cc7da1cc",
+  "builds": {
+    "general": {
+      "wasm": "94d3cd59dbd37cac147a2db3e9297f5c357361a40192a4f65f3544effe473076",
+      "page": "0f53d2406e342730b29b9a2541b9dd3a3d6c1f8e7cb4c511c1c8a8a392e282d5"
+    },
+    "paired": {
+      "wasm": "051acb8ac526008e62bfe78022342966a12e9e8a409e4f1587830b895706c7f1",
+      "page": "f3baf121b8e6d8a6753ff33fa5b212f494060ab78ff8d3246198a87807188189"
+    }
+  },
+  "width": 1920,
+  "frames": [
+    {
+      "n": 0,
+      "general": {
+        "hdr": "b67297cb360e91fca9ed7e4f87cec646391ffa830dbfb519ca71f3d247b7e11f",
+        "rgba": "5ce2467131e7556cf8133ef94b7f39a91b8b6c93bfcafa0a2ec892d767c4637e",
+        "ticks": 0,
+        "state": "6fd7ceef",
+        "faces": 16,
+        "bytes": 537019872,
+        "wasm": 655360,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        }
+      },
+      "paired": {
+        "hdr": "b67297cb360e91fca9ed7e4f87cec646391ffa830dbfb519ca71f3d247b7e11f",
+        "rgba": "5ce2467131e7556cf8133ef94b7f39a91b8b6c93bfcafa0a2ec892d767c4637e",
+        "ticks": 0,
+        "state": "6fd7ceef",
+        "faces": 16,
+        "bytes": 537019872,
+        "wasm": 655360,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        }
+      },
+      "extent": {
+        "black": 0,
+        "max": 11.4296875
+      }
+    },
+    {
+      "n": 7,
+      "general": {
+        "hdr": "ca420d7adcc1619f71566e754552802f2b8a48aca5cc4e65e8be45f62f6b9c55",
+        "rgba": "d3122e31122eacbab7f087d880cae0fdeebc237ee80a0bca3194283ade97802d",
+        "ticks": 7,
+        "state": "d7db42ff",
+        "faces": 16,
+        "bytes": 537019872,
+        "wasm": 655360,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        }
+      },
+      "paired": {
+        "hdr": "ca420d7adcc1619f71566e754552802f2b8a48aca5cc4e65e8be45f62f6b9c55",
+        "rgba": "d3122e31122eacbab7f087d880cae0fdeebc237ee80a0bca3194283ade97802d",
+        "ticks": 7,
+        "state": "d7db42ff",
+        "faces": 16,
+        "bytes": 537019872,
+        "wasm": 655360,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        }
+      },
+      "extent": {
+        "black": 0,
+        "max": 11.6796875
+      }
+    },
+    {
+      "n": 13,
+      "general": {
+        "hdr": "5a56623199428e301990c7d1437ffb48a2d44683c795dad0045f20240fdc96ee",
+        "rgba": "2ba66b48fa8c81ea3710e80dd30b7f21923881e2050c56cd3b21936cb38fa7d9",
+        "ticks": 20,
+        "state": "deb83964",
+        "faces": 16,
+        "bytes": 537019872,
+        "wasm": 655360,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        }
+      },
+      "paired": {
+        "hdr": "5a56623199428e301990c7d1437ffb48a2d44683c795dad0045f20240fdc96ee",
+        "rgba": "2ba66b48fa8c81ea3710e80dd30b7f21923881e2050c56cd3b21936cb38fa7d9",
+        "ticks": 20,
+        "state": "deb83964",
+        "faces": 16,
+        "bytes": 537019872,
+        "wasm": 655360,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        }
+      },
+      "extent": {
+        "black": 0,
+        "max": 11.875
+      }
+    },
+    {
+      "n": 17,
+      "general": {
+        "hdr": "5abd32693651056f96010556362b6cd8fe51464b1fd2e6a29f3fd429d87bacae",
+        "rgba": "c71d6fbbb8f1f5ed1bf9d013dbf82fa042621cefca7632e67918545fd31c55b4",
+        "ticks": 37,
+        "state": "39fdb8c5",
+        "faces": 16,
+        "bytes": 537019872,
+        "wasm": 655360,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        }
+      },
+      "paired": {
+        "hdr": "5abd32693651056f96010556362b6cd8fe51464b1fd2e6a29f3fd429d87bacae",
+        "rgba": "c71d6fbbb8f1f5ed1bf9d013dbf82fa042621cefca7632e67918545fd31c55b4",
+        "ticks": 37,
+        "state": "39fdb8c5",
+        "faces": 16,
+        "bytes": 537019872,
+        "wasm": 655360,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        }
+      },
+      "extent": {
+        "black": 0,
+        "max": 12.1171875
+      }
+    },
+    {
+      "n": 1,
+      "key": "Space",
+      "general": {
+        "hdr": "5abd32693651056f96010556362b6cd8fe51464b1fd2e6a29f3fd429d87bacae",
+        "rgba": "c71d6fbbb8f1f5ed1bf9d013dbf82fa042621cefca7632e67918545fd31c55b4",
+        "ticks": 38,
+        "state": "51672395",
+        "faces": 16,
+        "bytes": 537019872,
+        "wasm": 655360,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        }
+      },
+      "paired": {
+        "hdr": "5abd32693651056f96010556362b6cd8fe51464b1fd2e6a29f3fd429d87bacae",
+        "rgba": "c71d6fbbb8f1f5ed1bf9d013dbf82fa042621cefca7632e67918545fd31c55b4",
+        "ticks": 38,
+        "state": "51672395",
+        "faces": 16,
+        "bytes": 537019872,
+        "wasm": 655360,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        }
+      },
+      "extent": {
+        "black": 0,
+        "max": 12.1171875
+      }
+    },
+    {
+      "n": 5,
+      "general": {
+        "hdr": "5abd32693651056f96010556362b6cd8fe51464b1fd2e6a29f3fd429d87bacae",
+        "rgba": "c71d6fbbb8f1f5ed1bf9d013dbf82fa042621cefca7632e67918545fd31c55b4",
+        "ticks": 43,
+        "state": "31263c6a",
+        "faces": 16,
+        "bytes": 537019872,
+        "wasm": 655360,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        }
+      },
+      "paired": {
+        "hdr": "5abd32693651056f96010556362b6cd8fe51464b1fd2e6a29f3fd429d87bacae",
+        "rgba": "c71d6fbbb8f1f5ed1bf9d013dbf82fa042621cefca7632e67918545fd31c55b4",
+        "ticks": 43,
+        "state": "31263c6a",
+        "faces": 16,
+        "bytes": 537019872,
+        "wasm": 655360,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        }
+      },
+      "extent": {
+        "black": 0,
+        "max": 12.1171875
+      }
+    },
+    {
+      "n": 1,
+      "key": "KeyC",
+      "general": {
+        "hdr": "995cf76d4433217fffeedae5f522337e8bebb14294e78963393055c575c36e72",
+        "rgba": "9d5a42bfb19118ad1cc38662f3744b629b08935e334ad6c6a733b20e7853a799",
+        "ticks": 44,
+        "state": "55e7b72a",
+        "faces": 16,
+        "bytes": 537019872,
+        "wasm": 655360,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        }
+      },
+      "paired": {
+        "hdr": "995cf76d4433217fffeedae5f522337e8bebb14294e78963393055c575c36e72",
+        "rgba": "9d5a42bfb19118ad1cc38662f3744b629b08935e334ad6c6a733b20e7853a799",
+        "ticks": 44,
+        "state": "55e7b72a",
+        "faces": 16,
+        "bytes": 537019872,
+        "wasm": 655360,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        }
+      },
+      "extent": {
+        "black": 0,
+        "max": 4.5078125
+      }
+    },
+    {
+      "n": 1,
+      "key": "KeyC",
+      "general": {
+        "hdr": "5abd32693651056f96010556362b6cd8fe51464b1fd2e6a29f3fd429d87bacae",
+        "rgba": "c71d6fbbb8f1f5ed1bf9d013dbf82fa042621cefca7632e67918545fd31c55b4",
+        "ticks": 45,
+        "state": "7ff8ba6c",
+        "faces": 16,
+        "bytes": 537019872,
+        "wasm": 655360,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        }
+      },
+      "paired": {
+        "hdr": "5abd32693651056f96010556362b6cd8fe51464b1fd2e6a29f3fd429d87bacae",
+        "rgba": "c71d6fbbb8f1f5ed1bf9d013dbf82fa042621cefca7632e67918545fd31c55b4",
+        "ticks": 45,
+        "state": "7ff8ba6c",
+        "faces": 16,
+        "bytes": 537019872,
+        "wasm": 655360,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        }
+      },
+      "extent": {
+        "black": 0,
+        "max": 12.1171875
+      }
+    },
+    {
+      "n": 1,
+      "key": "KeyW",
+      "general": {
+        "hdr": "af94d97b05eeba299af20ae402cbc370405f0d66340fd60cbf218e75738e0ace",
+        "rgba": "4a04968b00b79d6f21367fb249412e93b5dc19a35ae3676a31fcbb58ded2060a",
+        "ticks": 46,
+        "state": "c680f4b6",
+        "faces": 16,
+        "bytes": 537019872,
+        "wasm": 655360,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        }
+      },
+      "paired": {
+        "hdr": "af94d97b05eeba299af20ae402cbc370405f0d66340fd60cbf218e75738e0ace",
+        "rgba": "4a04968b00b79d6f21367fb249412e93b5dc19a35ae3676a31fcbb58ded2060a",
+        "ticks": 46,
+        "state": "c680f4b6",
+        "faces": 16,
+        "bytes": 537019872,
+        "wasm": 655360,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        }
+      },
+      "extent": {
+        "black": 0,
+        "max": 7.12890625
+      }
+    },
+    {
+      "n": 1,
+      "key": "KeyW",
+      "general": {
+        "hdr": "5abd32693651056f96010556362b6cd8fe51464b1fd2e6a29f3fd429d87bacae",
+        "rgba": "c71d6fbbb8f1f5ed1bf9d013dbf82fa042621cefca7632e67918545fd31c55b4",
+        "ticks": 47,
+        "state": "93395a56",
+        "faces": 16,
+        "bytes": 537019872,
+        "wasm": 655360,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        }
+      },
+      "paired": {
+        "hdr": "5abd32693651056f96010556362b6cd8fe51464b1fd2e6a29f3fd429d87bacae",
+        "rgba": "c71d6fbbb8f1f5ed1bf9d013dbf82fa042621cefca7632e67918545fd31c55b4",
+        "ticks": 47,
+        "state": "93395a56",
+        "faces": 16,
+        "bytes": 537019872,
+        "wasm": 655360,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        }
+      },
+      "extent": {
+        "black": 0,
+        "max": 12.1171875
+      }
+    },
+    {
+      "n": 1,
+      "key": "Space",
+      "general": {
+        "hdr": "83b05c7af81bbaf33c6cafcb9ff1e4d38614aa54b359b370f73b5e7d02b3e0c0",
+        "rgba": "6c925eae5a0b40fc7e3df7d37fc82cbe1fa74bcedae924606e76d4e9018815cc",
+        "ticks": 48,
+        "state": "ba6eb432",
+        "faces": 16,
+        "bytes": 537019872,
+        "wasm": 655360,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        }
+      },
+      "paired": {
+        "hdr": "83b05c7af81bbaf33c6cafcb9ff1e4d38614aa54b359b370f73b5e7d02b3e0c0",
+        "rgba": "6c925eae5a0b40fc7e3df7d37fc82cbe1fa74bcedae924606e76d4e9018815cc",
+        "ticks": 48,
+        "state": "ba6eb432",
+        "faces": 16,
+        "bytes": 537019872,
+        "wasm": 655360,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        }
+      },
+      "extent": {
+        "black": 0,
+        "max": 12.6875
+      }
+    },
+    {
+      "n": 9,
+      "general": {
+        "hdr": "0ed4c45915c0b7796d692113e5669939c00a8964c395a97eb237a7d990a7b745",
+        "rgba": "522cae2c0a87974eac519dab634ba4bca35ba0a19076b1c3fb51378501fcfbea",
+        "ticks": 57,
+        "state": "ac6ca4e9",
+        "faces": 16,
+        "bytes": 537019872,
+        "wasm": 655360,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        }
+      },
+      "paired": {
+        "hdr": "0ed4c45915c0b7796d692113e5669939c00a8964c395a97eb237a7d990a7b745",
+        "rgba": "522cae2c0a87974eac519dab634ba4bca35ba0a19076b1c3fb51378501fcfbea",
+        "ticks": 57,
+        "state": "ac6ca4e9",
+        "faces": 16,
+        "bytes": 537019872,
+        "wasm": 655360,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        }
+      },
+      "extent": {
+        "black": 0,
+        "max": 19.390625
+      }
+    }
+  ]
+}

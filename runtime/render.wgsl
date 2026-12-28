@@ -208,7 +208,7 @@ fn suspended(o:VOut,s:S_core_Surface,v:vec3f)->vec3f {
     if(d2>=r2){continue;}
     let falloff=1.0-(d2/r2)*(d2/r2);
     let mu=dot(-v,delta)*inverseSqrt(max(d2,1e-7));
-    light+=lamp.c.xyz/*spot*/*cone_gain(firstTrailingBit(mask),delta*inverseSqrt(max(d2,1e-7)))/*end-spot*/*(0.125*phase_gain(k,mu)*falloff*falloff/(d2+0.35));
+    /*@surface particleLight*/
   }
   return s.glow_+s.albedo_*light;
 }
@@ -263,7 +263,7 @@ fn shade(o: VOut, s: S_core_Surface, v: vec3f, distanceToEye: f32, variance:f32)
     let size = max(0.0, lamps.items[i].c.w);
     let spread = 0.5 * size * inverseSqrt(d2 + size * size + 1e-6);
     let inv = inverseSqrt(d2 + 1e-6); let q = d2 / (r * r); let w = (1.0 - q * q);
-    c += brdf(n, v, d * inv, viewCos, cosine * inv, lambert, f0, min(1.0,rough+spread), coatWeight, finish, spread, wrap, fuzz, layers) * lamps.items[i].c.xyz /*spot*/* cone_gain(i,d*inv) /*end-spot*/* (w * w * 3.14159265 / (d2 + 0.35));
+    /*@surface surfaceLight*/
   }
   return vec4f(fog(c, -v, distanceToEye), 1.0);
 }

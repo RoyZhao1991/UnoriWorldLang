@@ -3,6 +3,7 @@
 // permission to evaluate a feature. It is not proof that the feature exists.
 // Coverage follows the primary four-sample mask. A closed medium can opt in to a
 // single-scattering source. Thin surfaces keep extinction only.
+import {normalGradient} from './normal-gradient.mjs';
 const deepFields=new Set(['normal','ior','rough','thickness','absorption','scattering','phase',
   'crest_path','pixel_variance','slope_variance','foam','coverage']);
 const rayMediumFields=new Set(['normal','ior','thickness','absorption','coverage']);
@@ -73,7 +74,10 @@ export function planPath(cinema,materials,{gradients=false,solids=[],scatter=fal
     lazy:bounces>1&&!gradients&&!media};
 }
 
-export function planRays(prog,module,diags,{uses,reach,fns,sampler,changes,mediaLets,terminalDeep,forkMode,generalFocus}){
+// Compiler choices only. The reference harness can suppress each lowering.
+// The author controls optical intent and explicit work bounds in WL.
+const automaticSun=Object.freeze({analytic:true,scalar:true,groups:true});
+export function planRays(prog,module,diags,{uses,reach,sampler,changes,mediaLets,terminalDeep,forkMode,generalFocus,solar=automaticSun,ex,ty}){
   const roots=new Map(),deps=new Set(),textures=new Set();
   for(const b of prog.batches)if(b.autoRay&&b.reachable)roots.set(b.mat.id,b);
   if(!roots.size)return;
@@ -92,7 +96,10 @@ export function planRays(prog,module,diags,{uses,reach,fns,sampler,changes,media
     if(!m.medium&&sub.some(f=>uses.get(f).rayParticle))particle=true;
     if(m.bump)relief.push(i);
     const variance=deep&&sub.some(f=>uses.get(f).autoVariance);
-    const offset=variance||m.bump||sub.some(f=>/\b(?:textureSample|sample_set_[23]|map_normal)\(/.test(fns.get(f)));
+    const offset=variance||m.bump||sub.some(f=>{
+      const read=uses.get(f);
+      return read.mipRead||read.tangentNormal||read.pbrSets?.size;
+    });
     if(offset)offsets.push(i);
     if(offset||sub.some(f=>uses.get(f).rayFootprint))filtered.push(i);
     if(medium&&!deep&&prog.cinema.rayMediumDepth){
@@ -188,7 +195,16 @@ export function planRays(prog,module,diags,{uses,reach,fns,sampler,changes,media
   path.focus=focus.size>0&&receiver;
   // A complete air-to-air path must enter and leave. With only two
   // interfaces available its smooth probes have statically known length.
-  path.focusPair=path.focus&&path.layers===2&&!generalFocus;
+  const pair=path.focus&&path.layers===2;
+  const simple=pair&&path.depth===1&&!path.overlap&&!path.rough&&!path.scatter;
+  path.focusPair=pair&&!generalFocus;
+  path.solarScalar=simple&&path.focusPair&&!!solar.scalar;
+  path.solarGroups=path.focus&&!!solar.groups;
+  // Keep the same derivative method in the general and paired walks.
+  if(simple&&solar.analytic&&!path.gradients&&!path.porous&&!path.deep){
+    const slopes=solids.map(id=>[id,normalGradient(roots.get(id).mat.fns.surface,{ex,ty},'solarSlope'+id)]);
+    if(slopes.every(([,fn])=>fn))path.slopes=slopes;
+  }
   let deform;
   if(drivers.length){
     const fields=fieldBases(vertexFns),cells=cellSlots(vertexFns);
@@ -215,13 +231,13 @@ export function describeRays(prog,{path,materials,particle,deform,forkArea,sampl
   }
   const budgets={};
   for(const name of ['rayTriangles','reflectionLayers','reflectionBounces','reflectionBranches',
-    'rayMediumDepth','rayOriginSolids','rayRoughSamples','rayScatterSteps']){
+    'rayMediumDepth','rayOriginSolids','rayRoughSamples','rayScatterSteps','raySunPaths']){
     if(Object.hasOwn(authored,name))budgets[name]=authored[name];
   }
   return {reflection:authored.reflection,derived,budgets,strategy:path.strategy,
     ...(path.oneFork?{singleFork:true}:{}),...(forkArea?{areaPartition:true}:{}),
     materials:[...materials.values()].map(m=>m.name),
-    features:{...(path.focus?{solarCaustics:true,pairedProbes:path.focusPair}:{}),deep:path.deep,media:path.media,cloud:path.cloud,particle,scatter:path.scatter,
+    features:{...(path.slopes?{solarDifferentials:true}:{}),...(path.focus?{solarCaustics:true,pairedProbes:path.focusPair}:{}),deep:path.deep,media:path.media,cloud:path.cloud,particle,scatter:path.scatter,
       gradients:path.gradients,displacement:!!deform?.displaced.length},
     resources:{fieldSources:new Set([...sampled,...(deform?.fields??[])]).size,
       storageSlots:new Set([...rayCells,...(deform?.cells??[])]).size,textures:ids.length}};

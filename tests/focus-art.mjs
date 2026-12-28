@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {compile} from '../src/compile.mjs';
-import {generalSolarPath} from '../src/ray-focus.mjs';
+import {generalSolarPath,solarLowering} from '../src/ray-focus.mjs';
 import {validate} from '../verify/index.mjs';
 import {ROOT} from './util.mjs';
 import {webPage} from '../src/web.mjs';
@@ -12,13 +12,16 @@ import {digest,openPages} from './scatter-beam.mjs';
 import {frame} from './grazing-replay.mjs';
 import {press} from './resident-rays.mjs';
 
+const current=process.argv[4]==='analytic';
 const work='examples/focusing/main.wl';
 const text=readFileSync(join(ROOT,work),'utf8'),pages={},builds={};
 for(const key of ['general','paired']){
-  const c=compile(join(ROOT,work),{portable:true,verify:validate,[generalSolarPath]:key==='general'});
+  const c=compile(join(ROOT,work),{portable:true,verify:validate,[generalSolarPath]:key==='general',
+    [solarLowering]:current?(key==='general'?{analytic:true}:undefined):{}});
   assert.deepEqual(c.diags.json(),[]);
   assert.equal(c.proof.ok,true);
   assert.equal(c.report.rayPlan.features.pairedProbes,key==='paired');
+  assert.equal(!!c.report.rayPlan.features.solarDifferentials,current);
   const page=pages[key]=webPage(c);
   builds[key]={wasm:digest(c.wasm),page:digest(page)};
 }
@@ -52,7 +55,7 @@ if(process.argv[2]==='run'){
     }
   })));
 }else{
-  const old=JSON.parse(readFileSync(join(ROOT,'evidence/caustics/nacre.json')));
+  const old=JSON.parse(readFileSync(process.argv[3]??join(ROOT,'evidence/caustics/nacre.json')));
   frames.push(...old.frames);assert.deepEqual(record,old);
 }
 assert.equal(frames.length,actions.length);

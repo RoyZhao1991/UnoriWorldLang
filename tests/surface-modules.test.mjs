@@ -7,8 +7,7 @@ import {catalog} from '../src/catalog.mjs';
 import {toolchain,read,digest} from './architecture-build.mjs';
 
 test('the primary material library binds exactly one copy of every surface module',()=>{
-  const module=rasterSurface(renderTemplate);
-  assert.equal(digest(module),'f66161cf095f583fa292023c79ba410e0ce7914fe306621d612004b457bc50d9');
+  assert.doesNotMatch(rasterSurface(renderTemplate),/@surface/);
   for(const key of Object.keys(surfaceModules('raster'))){
     const slot='/*@surface '+key+'*/';
     assert.throws(()=>rasterSurface(renderTemplate.replace(slot,'')),/Missing surface/);
@@ -17,6 +16,23 @@ test('the primary material library binds exactly one copy of every surface modul
   assert.throws(()=>rasterSurface(renderTemplate+'\n/*@surface missing*/\n'),/Unexpected surface/);
   assert.throws(()=>surfaceModules('film'),/Unknown surface/);
   assert.throws(()=>render('unregistered'),/Unknown render/);
+});
+test('point and spot variants preserve both camera libraries byte for byte',()=>{
+  // Digests of the old linker's outputs after resolving the spot sections.
+  // Exercise the two real variants, including the particle lighting site.
+  for(const [spots,primary,secondary] of [
+    [false,'d42e22da174701113072a5a424c58a1953656430f0d20c3ae6f1952e2c99a6d5',
+      '817c63dcd479384c07b04601e023bfa14e6791201fe9ef225f519f879bc18f98'],
+    [true,'3d75a067f1e6dd7572ebb65d5c231491ed0425dae2766d20f3701a91af143b22',
+      '8c4f2d81f4ee8fb1eee3d3a77ce159a5cae2faaf4544054ab6b989a18ae85534']
+  ]){
+    const raster=rasterSurface(renderTemplate,{spots}),ray=surfaceModules('ray',{spots});
+    assert.equal(digest(raster),primary);
+    assert.equal(digest(ray.lamps),secondary);
+    assert.equal(raster.split('cone_gain(').length-1,spots?3:0);
+    assert.equal(ray.lamps.includes('fn cone_gain('),spots);
+    assert.ok(raster.includes(surfaceModules('raster',{spots}).lamps));
+  }
 });
 test('only the camera stage publishes screen-space weights or uses quad derivatives',()=>{
   const direct=surfaceModules('raster'),hit=surfaceModules('ray');

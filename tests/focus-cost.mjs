@@ -9,18 +9,23 @@ import {ROOT} from './util.mjs';
 import {digest} from './scatter-beam.mjs';
 import {pairedTiming} from './paired-timing.mjs';
 
-const [action,dir=join(ROOT,'evidence/caustics'),kind='focus']=process.argv.slice(2);
-assert.ok(['focus','nacre'].includes(kind));
-const animated=kind==='nacre';
-const entry=animated?join(ROOT,'examples/focusing/main.wl'):undefined;
-const program=animated?readFileSync(entry,'utf8'):source;
-const names=['general','paired'],keys=animated?[]:['Digit2','Space','Digit3','Space'];
+const [action,dir=join(ROOT,'evidence/caustics'),kind='focus',method='probes']=process.argv.slice(2);
+assert.ok(['focus','nacre','fold'].includes(kind));
+assert.ok(['probes','analytic'].includes(method));
+const current=method==='analytic';
+const animated=kind==='nacre',fold=kind==='fold';
+if(fold)assert.ok(current,'fold needs multiple connections');
+const entry=animated?join(ROOT,'examples/focusing/main.wl'):fold?join(ROOT,'acceptance/07/mirror-fold.wl'):undefined;
+const program=entry?readFileSync(entry,'utf8'):source;
+const names=['general','paired'],keys=animated?[]:fold?['KeyD','KeyV','KeyD','KeyH']:['Digit2','Space','Digit3','Space'];
 const pages={},info={},compileMs={};
 for(const key of names){
-  const general=key==='general',t=performance.now(),c=focus(program,{general,entry});
+  const general=key==='general',t=performance.now(),c=focus(program,{general,entry,lowering:current?(general?{analytic:true}:undefined):{}});
   compileMs[key]=performance.now()-t;
   assert.ok(c.proof.ok&&!c.meta.universe.adaptive);
   assert.equal(c.report.rayPlan.features.pairedProbes,!general);
+  assert.equal(!!c.report.rayPlan.features.solarDifferentials,current);
+  assert.equal(!!c.meta.rayLeafGroups,current&&!general);
   const page=pages[key]=webPage(c);
   info[key]={source:digest(program),wasm:digest(c.wasm),page:digest(page),
     bytes:c.wasm.length,pageBytes:Buffer.byteLength(page)};
@@ -39,7 +44,7 @@ for(const w of [1920,3840]){
   const data=action==='run'?await measure(w):JSON.parse(readFileSync(path));
   if(action==='run')writeFileSync(path,JSON.stringify(data)+'\n',{flag:'wx'});
   const result=check(data,w);
-  assert.equal(new Set(data.shots.map(x=>x.paired.hdr)).size,animated?5:4);
-  assert.equal(new Set(data.shots.map(x=>x.paired.rgba)).size,animated?5:4);
+  assert.equal(new Set(data.shots.map(x=>x.paired.hdr)).size,animated?5:fold?3:4);
+  assert.equal(new Set(data.shots.map(x=>x.paired.rgba)).size,animated?5:fold?3:4);
   console.log(JSON.stringify(result));
 }

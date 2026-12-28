@@ -1,0 +1,453 @@
+{
+  "lens": {
+    "source": "75b05157f644ebbdd8f58f8e4171dc3d088e0a40ca9374fd373fb40306a2aeb1",
+    "html": "80fbdaf40e9e9c21055db59c180b5c9e3e4025866ff89c4eee4deefda9556c0f",
+    "verified": true,
+    "cost": {
+      "bytes": 2494,
+      "tokens": 1020,
+      "lines": 66
+    },
+    "expanded": {
+      "bytes": 2522,
+      "tokens": 1030,
+      "lines": 66
+    },
+    "bytes": 251731,
+    "rows": [
+      {
+        "code": null,
+        "faces": 16,
+        "ok": true,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        },
+        "rgba": "7c6e53162ff506f6c360d718ff87a1ec19079444f2063646e8de3fbf6e04a9b6"
+      },
+      {
+        "code": "Digit2",
+        "faces": 16,
+        "ok": true,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        },
+        "rgba": "0077140232553302af1ac27e4f4636f7ec2a0175609b800c8eab6f12d62fb4a1"
+      },
+      {
+        "code": "Digit1",
+        "faces": 16,
+        "ok": true,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        },
+        "rgba": "fd06f3743dc362826807e14b3042907ce9db9de6754151b04d92fd1a641c20f9"
+      },
+      {
+        "code": "Digit8",
+        "faces": 18,
+        "ok": true,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        },
+        "rgba": "55d4b2097e257940b0d8949ccab994a8116c9bf0b91fdea87b13be1647f50f1c"
+      },
+      {
+        "code": "Digit9",
+        "faces": 18,
+        "ok": true,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        },
+        "rgba": "6dec932633f5157b73846b39077b6662d4e383062bacdf46dd6ef87249aeb502"
+      },
+      {
+        "code": "KeyG",
+        "faces": 6,
+        "ok": true,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        },
+        "rgba": "d09e330a330ffe6212b286289f7dd45ed2ebacad4f4279209a759b979cb37afd"
+      },
+      {
+        "code": "KeyR",
+        "faces": 16,
+        "ok": true,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        },
+        "rgba": "7c6e53162ff506f6c360d718ff87a1ec19079444f2063646e8de3fbf6e04a9b6"
+      }
+    ]
+  },
+  "fold": {
+    "source": "ed61718cf49c85c45c4f3bd72c7fa737f70a64e8def8ff7b38862403772c63c4",
+    "html": "b6de4223d7f1f621817225e0fde3a995f8f7d13a37add34eea28a98958cfb7f0",
+    "verified": true,
+    "cost": {
+      "bytes": 2299,
+      "tokens": 925,
+      "lines": 58
+    },
+    "expanded": {
+      "bytes": 2327,
+      "tokens": 935,
+      "lines": 58
+    },
+    "bytes": 252991,
+    "rows": [
+      {
+        "code": null,
+        "faces": 16,
+        "ok": true,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        },
+        "rgba": "87f755ef3ad2e2ff9f17f519d4cdb4dc4601b0376789609da635c9055e22ccc6"
+      },
+      {
+        "code": "KeyH",
+        "faces": 16,
+        "ok": true,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        },
+        "rgba": "87f755ef3ad2e2ff9f17f519d4cdb4dc4601b0376789609da635c9055e22ccc6"
+      },
+      {
+        "code": "Digit0",
+        "faces": 16,
+        "ok": true,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        },
+        "rgba": "87f755ef3ad2e2ff9f17f519d4cdb4dc4601b0376789609da635c9055e22ccc6"
+      },
+      {
+        "code": "Digit1",
+        "faces": 18,
+        "ok": true,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        },
+        "rgba": "08cb1e71fd85256487c1667527e7e17d43e89c78a93a0d02ca1b5b7c5af12914"
+      },
+      {
+        "code": "Digit2",
+        "faces": 18,
+        "ok": true,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        },
+        "rgba": "1bbaf2f8505bbbaaa3344ad0f07dcde0cd079c7e511407bd910dc9026e0866d6"
+      },
+      {
+        "code": "Digit3",
+        "faces": 18,
+        "ok": true,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        },
+        "rgba": "94c745afac6d81bd95e085c0720e7c2edc741ecf56431d46a9ca7b4243880fb2"
+      },
+      {
+        "code": "KeyD",
+        "faces": 18,
+        "ok": true,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        },
+        "rgba": "7cbcdf7b427e0c811f83dc230854f6dea0d37d48aecb594189967cc4bcb34583"
+      },
+      {
+        "code": "Digit0",
+        "faces": 16,
+        "ok": true,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        },
+        "rgba": "400da4e9ca9f778cac5bf282488ec687c52538c04c267735a4fd3190477f4af1"
+      },
+      {
+        "code": "Digit1",
+        "faces": 18,
+        "ok": true,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        },
+        "rgba": "80ff4a3550a3aca1e7eef187c13d84aa4233eb91aa88ca5920b08aacdf2bf587"
+      },
+      {
+        "code": "Digit2",
+        "faces": 18,
+        "ok": true,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        },
+        "rgba": "9aade13d761152a8d0225df17824ec56460b363b57e4bb7f4ec13dc438d73423"
+      },
+      {
+        "code": "Digit3",
+        "faces": 18,
+        "ok": true,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        },
+        "rgba": "7cbcdf7b427e0c811f83dc230854f6dea0d37d48aecb594189967cc4bcb34583"
+      },
+      {
+        "code": "KeyV",
+        "faces": 18,
+        "ok": true,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        },
+        "rgba": "a0adddbaad37a3c5015e301ba9bae3f967db9569a5098a1da98bf93b2b772099"
+      },
+      {
+        "code": "Digit0",
+        "faces": 16,
+        "ok": true,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        },
+        "rgba": "23c71ef2039081ca1d5cde26690d2f3ee9f8f8075e39b97afb7c7cbf18da1a91"
+      },
+      {
+        "code": "Digit1",
+        "faces": 18,
+        "ok": true,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        },
+        "rgba": "9f7c42eef3f55df3e74542e084e196bb65d2055ad5e9ad9fd1146384bab88933"
+      },
+      {
+        "code": "Digit2",
+        "faces": 18,
+        "ok": true,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        },
+        "rgba": "cb46865d192ba91bd0e6bf863c9c921e676258ffc6a4376880c3f4bf48740284"
+      },
+      {
+        "code": "Digit3",
+        "faces": 18,
+        "ok": true,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        },
+        "rgba": "a0adddbaad37a3c5015e301ba9bae3f967db9569a5098a1da98bf93b2b772099"
+      },
+      {
+        "code": "Digit0",
+        "faces": 16,
+        "ok": true,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        },
+        "rgba": "23c71ef2039081ca1d5cde26690d2f3ee9f8f8075e39b97afb7c7cbf18da1a91"
+      },
+      {
+        "code": "KeyH",
+        "faces": 16,
+        "ok": true,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        },
+        "rgba": "87f755ef3ad2e2ff9f17f519d4cdb4dc4601b0376789609da635c9055e22ccc6"
+      }
+    ]
+  },
+  "nacre": {
+    "source": "e369c79a95d07074de90ae8814933bc3af3eaf3bbc257e0e1fab6856cc7da1cc",
+    "html": "c0fcf4c1427d1d8a35b3db709cf4c04b68a183c4b0b8b55264747f59deadffaa",
+    "verified": true,
+    "cost": {
+      "bytes": 4691,
+      "tokens": 1989,
+      "lines": 115
+    },
+    "expanded": {
+      "bytes": 4719,
+      "tokens": 1999,
+      "lines": 115
+    },
+    "bytes": 256699,
+    "rows": [
+      {
+        "code": "Space",
+        "faces": 16,
+        "ok": true,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        },
+        "rgba": "c0950ef701e7f85c3c069b5c94d19681a026607b6dad974af9b9a92a8ff5a049"
+      },
+      {
+        "code": null,
+        "faces": 16,
+        "ok": true,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        },
+        "rgba": "c0950ef701e7f85c3c069b5c94d19681a026607b6dad974af9b9a92a8ff5a049"
+      },
+      {
+        "code": "KeyC",
+        "faces": 16,
+        "ok": true,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        },
+        "rgba": "8d501de776ff5b22d9f8facfb205544f798cf3ea74df4baea78e1a02a34dd4ca"
+      },
+      {
+        "code": "KeyC",
+        "faces": 16,
+        "ok": true,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        },
+        "rgba": "c0950ef701e7f85c3c069b5c94d19681a026607b6dad974af9b9a92a8ff5a049"
+      },
+      {
+        "code": "KeyW",
+        "faces": 16,
+        "ok": true,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        },
+        "rgba": "4df3f1ba512bbd70375d26795422979df3cfc3c2a3d6f15095bb96beae9c9205"
+      },
+      {
+        "code": "KeyW",
+        "faces": 16,
+        "ok": true,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        },
+        "rgba": "c0950ef701e7f85c3c069b5c94d19681a026607b6dad974af9b9a92a8ff5a049"
+      },
+      {
+        "code": "Space",
+        "faces": 16,
+        "ok": true,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        },
+        "rgba": "5ab85d290e71733860b243555ed953714ace410c30d46ae93fd620fbbbaefee9"
+      },
+      {
+        "code": null,
+        "faces": 16,
+        "ok": true,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "description": "",
+          "fallback": false
+        },
+        "rgba": "672c915feec359b156959953728bfe55e8850153fadfefd09651e393c15ee5b7"
+      }
+    ],
+    "preview": "6775fed81630bb49ddb85a38a676117ff7544b2925f956b9ef629898734429f5"
+  }
+}

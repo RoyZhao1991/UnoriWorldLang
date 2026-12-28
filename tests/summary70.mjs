@@ -34,4 +34,4 @@ for(const [i,row] of review.entries()){
 }
 console.log('\n## 复验\n');
 console.log('版本内保留 [历史复核](LANGUAGE70.zh-CN.md)、[本次人工判定](../acceptance/review.json)、[编译与优化验证](../evidence/review70.json)、[发布版启动检查](../evidence/portable70.json)、[同画质测速](PERFORMANCE.zh-CN.md) 及 [AI 开发试用](AI-TRIALS.zh-CN.md)。\n');
-console.log('运行 `node tests/review70.mjs` 和 `node tests/portable70.mjs` 可以复查编译与浏览器启动。运行 `npm test` 执行回归。完整的本机数据和重跑方法见各模块说明。');
+console.log('运行 `node tests/review70.mjs` 和 `node tests/portable70.mjs` 可以复查编译与浏览器启动。运行 `node tests/portable70.mjs --check` 可离线重编 70 份网页并比对浏览器采集时的 SHA-256。运行 `npm test` 执行回归。完整的本机数据和重跑方法见各模块说明。');

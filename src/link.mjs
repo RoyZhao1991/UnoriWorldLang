@@ -3,13 +3,19 @@
 import { readFileSync } from 'node:fs';
 import {coverage} from './ray-mask.mjs';
 import {renderTemplate} from './render-functions.mjs';
-import {rasterSurface} from './surface-optics.mjs';
+import {rasterSurface,surfaceModules} from './surface-optics.mjs';
 import {rasterMedium} from './medium-optics.mjs';
 import {secondaryDirect} from './ray-shading.mjs';
 import {cinemaStages} from './cinema.mjs';
 import {lightShader} from './light.mjs';
 const skinShader=readFileSync(new URL('../runtime/rig.wgsl',import.meta.url),'utf8');
-const renderer = readFileSync(new URL('../runtime/spectral.wgsl',import.meta.url),'utf8')+'\n'+rasterSurface(renderTemplate);
+const spectra=readFileSync(new URL('../runtime/spectral.wgsl',import.meta.url),'utf8')+'\n';
+// Choose the light layout and both camera libraries together. Link each
+// variant once, outside the per-program path.
+const renderers=[false,true].map(spots=>({
+  spots,lamps:surfaceModules('ray',{spots}).lamps,
+  raster:spectra+rasterSurface(renderTemplate,{spots})
+}));
 
 // Patch functions are ordinary checked WL functions, lowered to WGSL. A grid
 // cache entry belongs to one device, surface, variant and resolution.
@@ -256,11 +262,11 @@ fn grid_sample(start:u32,width:u32,height:u32,uv:vec2f)->vec4f {
   };
   meta.volumes=screen && (usesSetter('reflection_box') || usesSetter('reflection_sphere'));
   const lighting=`const LIQUID=${meta.optical.has('film_weight')}; const COATED=${meta.optical.has('clearcoat')}; const BRUSHED=${meta.optical.has('anisotropy')}; const FIBRES=${meta.optical.has('sheen')}; const TRANSLUCENT=${meta.optical.has('scatter')}; const LOCAL_LIGHTS=${usesSetter('set_light')}; const HEIGHT_FOG=${usesSetter('set_fog')};\n`;
-  const spotSections=/\/\*spot\*\/([\s\S]*?)\/\*end-spot\*\//g;
-  if(meta.rayShader)meta.rayShader+='\n'+secondaryDirect(lighting,spotSections,prog.rt.spots,prog.cinema.reflectionLayers,meta.rayMedia,prog.cinema.rayEnvironment?lightShader(light,'ray'):null,meta.rayPlan?.features.solarCaustics);
+  const renderer=renderers[+!!prog.rt.spots];
+  if(meta.rayShader)meta.rayShader+='\n'+secondaryDirect(lighting,renderer,prog.cinema.reflectionLayers,meta.rayMedia,prog.cinema.rayEnvironment?lightShader(light,'ray'):null,meta.rayPlan?.features.solarCaustics,prog.cinema.raySunPaths,meta.rayBrushed);
   const optics=interfaces.size?rasterMedium({
     interfaceWGSL:meta.interfaceWGSL,
-    spots:prog.rt.spots,emitters:usesSetter('set_light'),planar:prog.reflection,
+    spots:renderer.spots,emitters:usesSetter('set_light'),planar:prog.reflection,
     background:meta.mats.some(m=>m.entry.fs && m.medium==='layer'),display:mixed
   }):'';
   const cinema=prog.cinema && meta.output!=='direct';
@@ -274,8 +280,7 @@ fn grid_sample(start:u32,width:u32,height:u32,uv:vec2f)->vec4f {
   }).join('');
   if(meta.rayCells)meta.rayShader=inputs(meta.rayCells,meta.rayImages?2:1)+meta.rayShader;
   if(meta.rayDeform?.cells)meta.rayDeform.code=inputs(meta.rayDeform.cells,1)+meta.rayDeform.code;
-  const code = cells + field + optics + lighting + rays + skin + images + pair + labels + lightShader(light) + '\n' + renderer
-    .replace(spotSections,prog.rt.spots?'$1':'')
+  const code = cells + field + optics + lighting + rays + skin + images + pair + labels + lightShader(light) + '\n' + renderer.raster
     .replace(/\/\*particle\*\/([\s\S]*?)\/\*end-particle\*\//g,meta.optical.has('particle')?'$1':'')
     .replace(/\/\*penumbra\*\/([\s\S]*?)\/\*end-penumbra\*\//g,prog.penumbra?'$1':'').replace(/\/\*mapped\*\/([\s\S]*?)\/\*end-mapped\*\//,meta.mapped?'$1':'').replace('/*deform*/',applySkin).replace('/*attr*/',(attrs?', @location(5) attr: vec4f':'')+(plane?', @location(6) plane: f32':'')+(cinema?', @location(7) previous: vec4f':'')).replace('U_COUNT', String(Math.max(1,prog.uniforms.length))) + '\n' + meta.code + patchKernel(meta.patches) + `\nfn user_sky(d: vec3f, lighting: bool) -> vec3f { return ${meta.sky ? meta.sky + (prog.sky.params.length === 2 ? '(d,lighting)' : '(d)') : 'mix(vec3f(0.02), vec3f(0.08, 0.1, 0.14), clamp(d.y * 0.5 + 0.5, 0.0, 1.0))'}; }\n` + vertexCode + meta.mats.filter(m=>m.entry.fs).map(m => `
 @fragment fn ${m.entry.fs}(o: VOut) -> ${meta.output==='direct'?'@location(0) vec4f':m.mask?'Porous':'Layers'} { ${footprint} let ray = F[4].xyz - o.world; let d = length(ray); let v = ray / d; let s = ${surface(m)};

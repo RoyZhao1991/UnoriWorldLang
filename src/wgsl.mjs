@@ -7,7 +7,7 @@ import { T } from './types.mjs';
 const num = v => { const s = String(Math.fround(v)); return Number.isFinite(v) ? (/[.e]/.test(s) ? s + 'f' : s + '.0f') : '0.0f'; };
 const TY = { f32: 'f32', i32: 'i32', bool: 'bool', vec2: 'vec2f', vec3: 'vec3f', vec4: 'vec4f', quat: 'vec4f' };
 
-export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,terminalDeep=true,forkMode='auto',interfaceWGSL,generalFocus}={}) {
+export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,terminalDeep=true,forkMode='auto',interfaceWGSL,generalFocus,solar}={}) {
   const reads=new Map();
   // Filtering and addressing are fixed by the declaration. Share a
   // sampler across pages and images, including non-colour channels.
@@ -89,7 +89,8 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
           if(!inferVariance||!e.fields.some(f=>f.name==='pixel_variance'&&f.value.explicitVariance))now.autoVariance=true;
         }
         if(e.ty===surface){
-          inspectCopy(e);
+          if(e.fields.some(f=>f.name==='anisotropy'&&f.value.v!==0))now.rayBrushed=true;
+          if(!now?.raySample)inspectCopy(e);
           // A declared, optically sharp mirror needs a sample per output pixel.
           if(e.fields.some(f=>f.name==='mirror' && f.value.v===1) &&
              e.fields.some(f=>f.name==='rough' && f.value.v===0))now.sharpMirror=true;
@@ -119,12 +120,17 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
             const split=k!==undefined;
             if(split)now.textures.add(k);
             sets.add(split);
+            (now.pbrSets??=new Set()).add(split);
             const [,f,uv,strength]=e.args;
             const args=[ex(f),ex(uv),ex(strength),...Array.from(split?[i,j,k]:[i,j],id=>'image_'+id+', filter_'+sampler[id])];
             return `sample_set_${split?3:2}(${args.join(', ')})`;
           }
           // Derivatives must be evaluated in uniform control flow for mipmapping.
-          if(e.image.decl.filter==='mipmap')return `textureSample(image_${i}, filter_${sampler[i]}, ${ex(e.args[1])})`;
+          if(e.image.decl.filter==='mipmap'){
+            now.mipRead=true;
+            const sample=now.raySample?.()??'textureSample(';
+            return `${sample}image_${i}, filter_${sampler[i]}, ${ex(e.args[1])})`;
+          }
           return `textureSampleLevel(image_${i}, filter_${sampler[i]}, ${ex(e.args[1])}, 0.0)`;
         }
         const c = e.call, A = e.args.map(a => a.k === 'str' ? '' : ex(a)); if (c.k === 'fn') {
@@ -139,6 +145,7 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
         } if (c.k === 'conv' || c.k === 'ctor') return `${ty(e.ty)}(${A.join(', ')})`;
         if(c.name==='tangent_normal'){
           mapped=true;
+          now.tangentNormal=true;
           return `map_normal(${A.join(', ')})`;
         }
         if (c.name === 'label_mask') {
@@ -206,7 +213,7 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
     }
   }
   const block = (b, d) => `{\n${b.body.map(s => stmt(s, d + 1)).join('')}${'  '.repeat(d)}}`;
-  let loopId = 0;
+  const loopIds=new Map();
   function stmt(s, d) {
     const I = '  '.repeat(d);
     switch (s.k) {
@@ -230,13 +237,17 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
         if(s.target.k==='member' && s.target.name==='particle' && s.target.a.ty===surface)now.rayParticle=true;
         if(s.target.k==='member' && s.target.name==='opacity' && s.target.a.ty===surface && (s.op!=='='||!s.e.fullCoverage))now.cutout=true;
         if(s.target.k==='member' && s.target.name==='coverage' && s.target.a.ty===medium && (s.op!=='='||!s.e.fullCoverage))now.mask=true;
-        if(s.target.k==='member' && s.target.a.ty===surface)optical.add(s.target.name);
+        if(s.target.k==='member' && s.target.a.ty===surface){
+          optical.add(s.target.name);
+          if(s.target.name==='anisotropy')now.rayBrushed=true;
+        }
         if(s.target.k==='member' && s.target.name==='scene_reflection' && s.target.a.ty===surface)now.reflect=true;
         if(s.target.k==='member' && gradients.has(s.target.name) && s.target.a.ty===surface)now.bump=true;
         return `${I}${ex(s.target)} ${s.op} ${ex(s.e)};\n`;
       case 'expr': return `${I}_ = ${ex(s.e)};\n`;
       case 'if': return `${I}if (${ex(s.c)}) ${block(s.a, d)}${s.b ? ' else ' + block(s.b, d) : ''}\n`;
-      case 'for': { const h = `h_${loopId++}`; return `${I}let ${h} = ${ex(s.hi)};\n${I}for (var ${V(s.name)}: i32 = ${ex(s.lo)}; ${V(s.name)} < ${h}; ${V(s.name)}++) ${block(s.body, d)}\n`; }
+      case 'for': { if(!loopIds.has(s))loopIds.set(s,loopIds.size);
+        const h = `h_${loopIds.get(s)}`; return `${I}let ${h} = ${ex(s.hi)};\n${I}for (var ${V(s.name)}: i32 = ${ex(s.lo)}; ${V(s.name)} < ${h}; ${V(s.name)}++) ${block(s.body, d)}\n`; }
       case 'return':
         // Record every return, including early exits inside ifs and loops.
         // Indirect, conditional or mutable results stay on the general path.
@@ -294,19 +305,41 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
   }
   const patches = prog.meshes.filter(m=>m.patch).map(m=>({id:m.id, fn:fname(m.patch), indexed:!!m.decl.count}));
   const sky = prog.sky ? fname(prog.sky) : null;
+  const pbrModules=new Map();
   for(const split of sets){
     // Follow the canonical Surface defaults, including future optional fields.
     const values={albedo:'base.rgb',normal:'n',ao:'base.a',rough:'micro.b',metal:'micro.a'};
     if(split)Object.assign(values,{ao:'mask.r',rough:'mask.g',metal:'mask.b',opacity:'base.a'});
     const args=surface.fields.map(f=>values[f.name]??ex(f.def));
-    out.push(`fn sample_set_${split?3:2}(f:S_core_Fragment, uv:vec2f, strength:f32,
+    const helper=sample=>`fn sample_set_${split?3:2}(f:S_core_Fragment, uv:vec2f, strength:f32,
         colorMap:texture_2d<f32>, colorSmp:sampler, dataMap:texture_2d<f32>, dataSmp:sampler${split?', maskMap:texture_2d<f32>, maskSmp:sampler':''}) -> S_core_Surface {
-      let base=textureSample(colorMap,colorSmp,uv);
-      let micro=textureSample(dataMap,dataSmp,uv);
-      ${split?'let mask=textureSample(maskMap,maskSmp,uv);':''}
+      let base=${sample()}colorMap,colorSmp,uv);
+      let micro=${sample()}dataMap,dataSmp,uv);
+      ${split?`let mask=${sample()}maskMap,maskSmp,uv);`:''}
       let n=map_normal(f,uv,micro.rg,strength);
       return S_core_Surface(${args.join(', ')});
-    }`);
+    }`;
+    pbrModules.set(split,helper);
+    out.push(helper(()=>'textureSample('));
+  }
+  // Emit sampling operations directly from checked calls. Reuse the
+  // raster body whenever the function has no implicit mipmap reads.
+  // The original typed dependency map and loop IDs stay immutable.
+  function rayFunctions(deps){
+    const ordered=[...deps];
+    const imports=new Set(ordered.flatMap(f=>[...(uses.get(f).pbrSets??[])]));
+    let sites=0;
+    const sample=()=>`rayFiltered(${++sites}u,`;
+    const parts=[];
+    for(const [split,emit] of pbrModules)if(imports.has(split))parts.push(emit(sample));
+    for(const f of ordered){
+      if(!uses.get(f).mipRead||diags.errors.length){parts.push(fns.get(f));continue;}
+      const outer=now;
+      now={...dependencies(),raySample:sample};
+      try{parts.push(fnText(f,fname(f)));}
+      finally{now=outer;}
+    }
+    return {stage:parts.join('\n'),normal:imports.size>0||ordered.some(f=>uses.get(f).tangentNormal)};
   }
   out.push(...structs.values(), ...consts.values(), ...fns.values());
   const reach = (f, seen = new Set()) => { if (!seen.has(f)) { seen.add(f); uses.get(f).calls.forEach(g => reach(g, seen)); } return seen; };
@@ -370,7 +403,7 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
     if(inputs.vertex||inputs.sky||inputs.mirror)motion.cells=inputs;
   }
   if(prog.cinema?.rayMaterials)
-    emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,helpers:out,sampler,changes,mediaLets,terminalDeep,forkMode,generalFocus});
+    emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,rayFunctions,sampler,changes,mediaLets,terminalDeep,forkMode,generalFocus,solar,ex,ty});
   if(prog.cinema?.rayCloud&&!module.rayShader){
     const d=prog.main.decls.find(d=>d.k==='cinema');
     diags.error('E0266',d.spans.get('rayCloud')??d.sp,'cinema.rayCloud needs a reachable indexed surface with automatic ray materials',

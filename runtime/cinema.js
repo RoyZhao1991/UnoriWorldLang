@@ -339,7 +339,13 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     if(cfg.rayRoughSamples&&cfg.rayMediumDepth&&cfg.reflectionLayers&&endpoints&&!deform)
       stats.raySlabs=fitRaySlabs(rows);/*projection:end*/
     stats.rayTriangles=rows.length>>5;
-    stats.rayCacheBytes=cached?.bytes??0;
+    /*leafgroups:start*/if(meta.rayLeafGroups){
+      // Capacity and triangle accounting use the complete two-record
+      // reservation. Only upload the populated prefix to the same buffer.
+      stats.rayPrunedNodes=(rows.length>>4)-rows[0];
+      if(stats.rayPrunedNodes)rows=rows.subarray(0,rows[0]*16);
+    }
+    /*leafgroups:end*/stats.rayCacheBytes=cached?.bytes??0;
     if(refs){
       activeImages.clear();
       for(const obj of list)if(obj.material!=null)
@@ -390,7 +396,14 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     const corners=faces&&new Float32Array(faces*faceWords);
     const rest=deform&&[],levels=deform&&[];
     const order=reuseTopology&&meta.layout.ray_colors&&!deform&&tris.length>=128&&new Uint32Array(tris.length);
-    /*moving:start*/// Keep the depth bound used by rayDeformer. Its parent buffers
+    /*leafgroups:start*/// A flat scan is bounded by the original tree's 4 KiB footprint.
+    // Keep binary topology for every consumer that retains node indices,
+    // refits bounds, projects slabs or enumerates potential beam blockers.
+    const groupLeaves=meta.rayLeafGroups&&rows.byteLength<=4096&&meta.layout.ray_colors&&
+      cfg.reflectionLayers&&cfg.rayMediumDepth&&meta.rayMedia&&!order&&!deform&&
+      !meta.rayResidency&&!cfg.rayHitCache&&!cfg.rayRoughSamples&&!cfg.rayOriginSolids&&
+      !cfg.rayScatterSteps&&!cfg.rayCloud;
+    /*leafgroups:end*//*moving:start*/// Keep the depth bound used by rayDeformer. Its parent buffers
     // require median splits, independent of the static SAH heuristic.
     const movedOrder=reuseTopology&&meta.layout.ray_colors&&deform&&tris.length>=128&&new Uint32Array(tris.length);
     /*moving:end*/let used=1,cursor=0;
@@ -493,9 +506,17 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
         mid=set.length>>1;
         set.sort((a,b)=>a.lo[axis]+a.hi[axis]-b.lo[axis]-b.hi[axis]);
       }
-      const left=flatten(set.slice(0,mid),depth+1);
+      /*leafgroups:start*/// Both children retain their own bounds or recurse under the
+      // same rule. A parent contains every descendant box. With the same
+      // ray and a nonincreasing distance limit, rejecting that parent
+      // implies rejection at each retained box, including parallel axes.
+      // Keep DFS order, authored ranks and every leaf's last bound.
+      const fold=groupLeaves&&mid>1&&set.length-mid>1;
+      if(fold)used--;
+      /*leafgroups:end*/const left=flatten(set.slice(0,mid),depth+1);
       const right=flatten(set.slice(mid),depth+1);
-      rows.set([...lo,used,...hi,0],pos);
+      /*leafgroups:start*/if(fold)return;
+      /*leafgroups:end*/rows.set([...lo,used,...hi,0],pos);
       if(left||right){
         (levels[depth]??=[]).push(pos/16);
         return true;

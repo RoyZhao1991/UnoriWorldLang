@@ -2,6 +2,7 @@
 // startup, shader compilation and playback only. No visual verdict is inferred.
 import {mkdtempSync,writeFileSync,rmSync,readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
+import {createHash} from 'node:crypto';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
@@ -13,6 +14,27 @@ import {png} from '../src/image.mjs';
 
 const width=640,height=360;
 const rows=JSON.parse(readFileSync(join(ROOT,'acceptance/review.json'),'utf8'));
+// Bind each browser result to the exact offline artifact. Rebuild without
+// starting a browser to detect drift between a capture and its source bundle.
+const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
+function release(id){
+  const entry=join(ROOT,'acceptance',id.slice(0,2),id+'.wl');
+  return webPage(compile(entry,{portable:true,release:true}));
+}
+if(process.argv[2]==='--check'){
+  const saved=JSON.parse(readFileSync(join(ROOT,'evidence/portable70.json'),'utf8'));
+  assert.deepEqual([saved.width,saved.height],[width,height]);
+  assert.equal(rows.length,70);
+  assert.deepEqual(saved.results.map(x=>x.id),rows.map(x=>x.id));
+  for(const {id,ok,bytes,sha256} of saved.results){
+    assert.equal(ok,true,id);
+    const page=release(id);
+    assert.equal(Buffer.byteLength(page),bytes,id);
+    assert.equal(digest(page),sha256,id);
+  }
+  console.log(JSON.stringify({rebuilt:rows.length}));
+  process.exit(0);
+}
 const dir=mkdtempSync(join(tmpdir(),'wl-portables-'));
 const results=[];
 let b;
@@ -25,8 +47,8 @@ try{
       if(!b||results.length%10===1){
         await b?.close();b=await launch({width,height,developer:false});
       }
-      const c=compile(join(ROOT,'acceptance',id.slice(0,2),id+'.wl'),{portable:true,release:true});
-      const file=join(dir,id+'.html'),html=webPage(c);
+      const file=join(dir,id+'.html'),html=release(id);
+      result.sha256=digest(html);
       writeFileSync(file,html);result.bytes=Buffer.byteLength(html);
       page=await b.page(pathToFileURL(file).href+'?size='+width+'x'+height);
       await page.ready(45000);

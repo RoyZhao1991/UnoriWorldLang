@@ -28,7 +28,7 @@ export function worldOptions(d,diags,medium) {
     cinema:{lights:'string',lightCount:'string',gamut:'string',curve:'string',headroom:[1,16],rayTriangles:[0,131072],rayMaterials:'boolean',rayCloud:'boolean',rayCloudGaps:'boolean',rayHitCache:'boolean',rayMedia:'boolean',rayEnvironment:'boolean',
       reflectionBounces:{maxCount:8,materialsFrom:2},reflectionLayers:{maxCount:16,materialsFrom:1},
       reflectionBranches:{maxCount:128},rayMediumDepth:{maxCount:8},rayOverlap:'boolean',rayOriginSolids:{maxCount:32},
-      rayScatterSteps:{maxCount:32},rayRoughSamples:{minCount:2,maxCount:64},
+      rayScatterSteps:{maxCount:32},raySunPaths:{maxCount:16},rayRoughSamples:{minCount:2,maxCount:64},
       gi:[0,1],reflection:[0,1],contact:[0,1],scatter:[0,1],shutter:[0,2],focus:[.001,62000],aperture:[0,48],flare:[0,2],taa:[0,.98],exposure:[-12,12],contrast:[.25,4],saturation:[0,3],oit:'boolean'},
     universe:{geometryBytes:[48,2147483647],geometryHostBytes:[1,2147483647],pointSource:'string',records:'records',adaptive:'boolean',budgetMB:[1,8192],pauseKey:'string',inspect:'boolean'},
     cloud:{segments:[1,4],count:[1,1048576],seed:[0,4294967295],baseId:[1,4294967295],positions:'string',colors:'string',rotations:'string',scales:'string',radii:'string',data:'string',flags:'string',field:'string',dims:3,fieldOrigin:3,fieldExtent:3,fieldGain:[-1e6,1e6],emitter:'string',origin:3,extent:3,velocity:3,gravity:3,flow:3,color:4,
@@ -41,7 +41,15 @@ export function worldOptions(d,diags,medium) {
     else if(t.maxCount){
       const min=t.minCount??1;
       if(!d.intFields.has(k)||v<min||v>t.maxCount)fail(k,'expects an integer literal in '+min+'..'+t.maxCount);
-      else if(k==='rayOriginSolids'||k==='rayScatterSteps'){
+      else if(k==='raySunPaths'){
+        // Each connection through a closed solid needs an entry and an
+        // exit. Leave malformed supplied limits to their own diagnostics.
+        const missing=[];
+        if(!Object.hasOwn(o,'rayMediumDepth'))missing.push('rayMediumDepth in 1..8');
+        if(!Object.hasOwn(o,'reflectionLayers')||(d.intFields.has('reflectionLayers')&&o.reflectionLayers===1))
+          missing.push('reflectionLayers in 2..16');
+        if(missing.length)fail(k,'requires '+missing.join(' and '));
+      }else if(k==='rayOriginSolids'||k==='rayScatterSteps'){
         // These counts are independent of the stack size. Let the depth
         // option validate its own literal and the material prerequisites.
         if(!Object.hasOwn(o,'rayMediumDepth'))fail(k,'requires rayMediumDepth in 1..8');
@@ -66,8 +74,8 @@ export function worldOptions(d,diags,medium) {
       if(typeof v!==t||v==='')fail(k,'expects '+t);
     }else if(!Number.isFinite(v)||v<t[0]||v>t[1]||(['geometryBytes','geometryHostBytes','count','baseId','seed','segments','contactLimit','rayTriangles'].includes(k)&&!Number.isInteger(v)))fail(k,'must be in '+t.join('..'));
   }
-  // A supplied layer budget already checks the literal and rayMaterials.
-  if(d.k==='cinema'&&o.rayMedia===true&&!Object.hasOwn(o,'reflectionLayers')){
+  // raySunPaths already reports its stricter two-interface minimum.
+  if(d.k==='cinema'&&o.rayMedia===true&&!Object.hasOwn(o,'reflectionLayers')&&!Object.hasOwn(o,'raySunPaths')){
     if(scene&&!Object.hasOwn(d.value,'rayMedia'))
       fail('reflection','requires explicit reflectionLayers in 1..16 for '+(medium?'reflected medium '+medium.name:'media budgets'));
     else fail('rayMedia','requires rayMaterials:true, reflectionLayers in 1..16 and positive rayTriangles');

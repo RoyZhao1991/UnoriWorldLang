@@ -47,7 +47,7 @@ const WHY = {
   geom: 'mesh-building calls belong in a `mesh` block', cpu: 'surface, displace and sky code runs on the GPU', print: 'move the `print` to CPU code',
 };
 
-export function check(entry, readFile, diags, overrides = {}) {
+export function check(entry, readFile, diags, overrides = {}, streams) {
   const modules = new Map(), order = [], fns = [], meshes = [], materials = [], textures=[], states = [], consts = [], uniforms = [], events = [], handlers = [], batches = new Map(), keys = new Map(), strings = [];
   const err = (code, sp, msg, help, notes) => { diags.error(code, sp, msg, help, notes); return T.err; };
   let core = null, rt = null, reflection = false, penumbra = false, shafts = false, rain = false, localFog = false;
@@ -66,7 +66,7 @@ export function check(entry, readFile, diags, overrides = {}) {
     const m = { path, file, id: modules.size, lib, name: options ? instance : path.split('/').at(-1).replace(/\.wl$/, ''), syms: new Map() };
     m.route = route ?? m.name;
     modules.set(options ?? path, m);
-    m.decls = lowerRecipes(parse(text, file, diags), text, diags);
+    m.decls = lowerRecipes(parse(text, file, diags, streams), text, diags);
     if (options) {
       const params = new Map(m.decls.filter(d => d.k === 'const' && d.pub && d.attrs.option !== undefined).map(d => [d.name, d]));
       if (!params.size) { err('E0211', sp, 'this module exports no configurable constants'); return null; }

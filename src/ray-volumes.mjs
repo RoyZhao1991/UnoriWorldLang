@@ -1,33 +1,14 @@
 import {rankedTransmission,deepBlocker} from './ray-mask.mjs';
 
-// Shared by nested solids and sampled glass. Depth zero keeps only the
-// ambient entry for sheets. A continuation owns the transmitted state.
-// The reflected side keeps the incident state, including on internal bounces.
-export function volumeWGSL(depth,layers,gradients,rough,overlap,scatter,masked,porous,deep){
+// The same crossing law serves both the dynamically nested glass stack
+// and a single live interior. Only the index and owner lookup differ.
+export function solarCrossing(){
   return `
-struct RayInterior { loss:vec3f, index:f32, owner:u32${scatter?', haze:vec4f':''} }
-struct RayStack { values:array<RayInterior,${depth+1}>, level:u32 }
-// Direct rays leaving a shaded point start in its incident medium.
-var<private> rayOccupants:RayStack;${porous?`
-// Admission belongs to the entrance. An exit closes this owner only
-// for ranks that entered it, even if the exit uses different UVs.
-fn rayAdmits(stack:ptr<function,RayStack>,m:RayInterface,d:vec3f,h:vec4f)->bool{
-  let node=rayScene[u32(h.x)];
-  if(!rayCutout(u32(node.color.x))){return true;}
-  if(m.change!=0){
-    let normal=cross(node.b.xyz-node.a.xyz,node.c.xyz-node.a.xyz);
-    if(dot(normal,d)*sign(node.color.z)>=0.){
-      let id=u32(abs(node.color.z));
-      for(var i=(*stack).level;i>0u;i--){
-        if((*stack).values[i].owner==id){return true;}
-      }
-      return false;
-    }
-  }
-  return rayAccept(m.coverage);
-}`:''}
-fn rayCross(stack:ptr<function,RayStack>,m:RayInterface,d:vec3f,h:vec4f${rough?',event:u32':''})->RayInterface{
-  var v=m;
+fn rayCrossSun(medium:RayInterior,level:u32,m:RayInterface,d:vec3f,h:vec4f)->RayInterface{
+${crossingBody(1,false,false,false,false,true)}`;
+}
+function crossingBody(depth,gradients,rough,overlap,scatter,scalar){
+  return `  var v=m;
   let node=rayScene[u32(h.x)];
   let id=u32(abs(node.color.z));
   if(m.change!=0){
@@ -40,7 +21,13 @@ fn rayCross(stack:ptr<function,RayStack>,m:RayInterface,d:vec3f,h:vec4f${rough?'
     v.ng=select(-face,face,entering);
     if(dot(v.ng,reflect(d,v.n))<=0.||m.change!=v.change){v.n=v.ng;}
   }
-  let level=(*stack).level;
+${scalar?`  let current=max(1.,medium.index);
+  var nextIndex=m.index;
+  if(v.change<0){
+    if(level==0u||medium.owner!=id){return v;}
+    nextIndex=1.;
+  }
+`:`  let level=(*stack).level;
   let current=max(1.,(*stack).values[level].index);
   var nextIndex=m.index;
   if(v.change<0){
@@ -61,7 +48,7 @@ fn rayCross(stack:ptr<function,RayStack>,m:RayInterface,d:vec3f,h:vec4f${rough?'
     }`:'if(level==0u||(*stack).values[level].owner!=id){return v;}'}
     nextIndex=max(1.,(*stack).values[level-1u].index);
   }
-  // Reciprocal lowering need not round a/a to one. At equal indices a
+`}  // Reciprocal lowering need not round a/a to one. At equal indices a
   // spurious nonzero Fresnel term could spend the only available fork.
   v.eta=select(current/nextIndex,1.,current==nextIndex);
   ${scatter&&!rough&&!gradients?`// Equal-index solid crossings leave the direction and throughput
@@ -117,7 +104,37 @@ fn rayCross(stack:ptr<function,RayStack>,m:RayInterface,d:vec3f,h:vec4f${rough?'
   }
   return v;
 }
-fn rayCommit(stack:ptr<function,RayStack>,m:RayInterface,id:u32){
+`;
+}
+
+// Shared by nested solids and sampled glass. Depth zero keeps only the
+// ambient entry for sheets. A continuation owns the transmitted state.
+// The reflected side keeps the incident state, including on internal bounces.
+export function volumeWGSL(depth,layers,gradients,rough,overlap,scatter,masked,porous,deep){
+  return `
+struct RayInterior { loss:vec3f, index:f32, owner:u32${scatter?', haze:vec4f':''} }
+struct RayStack { values:array<RayInterior,${depth+1}>, level:u32 }
+// Direct rays leaving a shaded point start in its incident medium.
+var<private> rayOccupants:RayStack;${porous?`
+// Admission belongs to the entrance. An exit closes this owner only
+// for ranks that entered it, even if the exit uses different UVs.
+fn rayAdmits(stack:ptr<function,RayStack>,m:RayInterface,d:vec3f,h:vec4f)->bool{
+  let node=rayScene[u32(h.x)];
+  if(!rayCutout(u32(node.color.x))){return true;}
+  if(m.change!=0){
+    let normal=cross(node.b.xyz-node.a.xyz,node.c.xyz-node.a.xyz);
+    if(dot(normal,d)*sign(node.color.z)>=0.){
+      let id=u32(abs(node.color.z));
+      for(var i=(*stack).level;i>0u;i--){
+        if((*stack).values[i].owner==id){return true;}
+      }
+      return false;
+    }
+  }
+  return rayAccept(m.coverage);
+}`:''}
+fn rayCross(stack:ptr<function,RayStack>,m:RayInterface,d:vec3f,h:vec4f${rough?',event:u32':''})->RayInterface{
+${crossingBody(depth,gradients,rough,overlap,scatter,false)}fn rayCommit(stack:ptr<function,RayStack>,m:RayInterface,id:u32){
   if(m.change>0){
     (*stack).level++;
     (*stack).values[(*stack).level]=RayInterior(m.loss,m.index,id${scatter?',m.haze':''});

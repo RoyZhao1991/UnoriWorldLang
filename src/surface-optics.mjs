@@ -27,7 +27,7 @@ const outputs={
   }`,
 };
 
-export function surfaceModules(view){
+export function surfaceModules(view,{spots=false,variableSun=false}={}){
   if(view!=='raster'&&view!=='ray')throw TypeError('Unknown surface stage '+view);
   const ray=view==='ray';
   const X=ray?'rayWorldX':'dpdx(p)',Y=ray?'rayWorldY':'dpdy(p)';
@@ -35,9 +35,9 @@ export function surfaceModules(view){
   const lamps=`@group(0) @binding(${ray?13:1}) var<uniform> lamps: LightBlock;
 struct LightBlock {
   items: array<Light,32>, origin: vec4f, scale: vec4f, slabs: array<vec4u,64>, bounce: array<vec4f,4>
-  /*spot*/,cones: array<vec4f,32>/*end-spot*/
+  ${spots?',cones: array<vec4f,32>':''}
 }
-/*spot*/
+${spots?`
 // Unit axis points from light to target. A negative cutoff marks ordinary
 // lamps. Feather the outer quarter of the cosine range inside the cone.
 fn cone_gain(i:u32,toLamp:vec3f)->f32 {
@@ -45,7 +45,7 @@ fn cone_gain(i:u32,toLamp:vec3f)->f32 {
   if(cone.w < -0.5){return 1.0;}
   return smoothstep(cone.w,max(cone.w+1e-6,mix(cone.w,1.0,0.25)),dot(cone.xyz,-toLamp));
 }
-/*end-spot*/
+`:''}
 fn local_lights(pos:vec3f, count:u32)->u32 {
   if (!LOCAL_LIGHTS){return 0u;}
   if (count<=4u) { return (1u<<count)-1u; }
@@ -77,7 +77,7 @@ fn measured(index:f32,mu:f32)->vec3f{
   return mix(materialSpectra[i],materialSpectra[min(i+1u,101u)],fract(a));
 }
 struct LayersBRDF { response:vec2f, water:Liquid, top:vec3f, tv:f32, u:vec3f, b:vec3f, view:vec2f, scale:vec2f, v2:f32, extinction:vec3f, grazing:vec3f, view5:f32 }
-fn brushed_lobe(a:f32,l:vec3f,invH:f32,nv:f32,nl:f32,nh:f32,m:LayersBRDF)->f32 {
+fn brushed_lobe(a:f32,l:vec3f,invH:f32,nv:f32,nl:f32,nh:f32,m:LayersBRDF)->f32 {${variableSun?'\n  if(nl<=0.){return 0.;}':''}
   let a2=a*a;
   let xy=vec2f(dot(m.u,l),dot(m.b,l));
   let sum=m.view+xy;
@@ -269,13 +269,20 @@ ${screen.film}
 ${screen.weight}
 ${ray?'  ':''}`;
 
-  return {lamps,environment,distribution,response,tangent,heightGradient,setup,indirect};
+  const modules={lamps,environment,distribution,response,tangent,heightGradient,setup,indirect};
+  if(!ray){
+    modules.particleLight=`    light+=lamp.c.xyz${spots?'*cone_gain(firstTrailingBit(mask),delta*inverseSqrt(max(d2,1e-7)))':''}*(0.125*phase_gain(k,mu)*falloff*falloff/(d2+0.35));
+`;
+    modules.surfaceLight=`    c += brdf(n, v, d * inv, viewCos, cosine * inv, lambert, f0, min(1.0,rough+spread), coatWeight, finish, spread, wrap, fuzz, layers) * lamps.items[i].c.xyz ${spots?'* cone_gain(i,d*inv) ':''}* (w * w * 3.14159265 / (d2 + 0.35));
+`;
+  }
+  return modules;
 }
 
 // Resolve named imports exactly once. An unintended deletion or repetition
 // is a build error even when the missing lobe would have been optimized out.
-export function rasterSurface(source){
-  const modules=surfaceModules('raster'),pending=new Set(Object.keys(modules));
+export function rasterSurface(source,options){
+  const modules=surfaceModules('raster',options),pending=new Set(Object.keys(modules));
   modules.tangent='/*mapped*/'+modules.tangent+'/*end-mapped*/\n';
   modules.setup='  '+modules.setup;
   modules.indirect='  '+modules.indirect;

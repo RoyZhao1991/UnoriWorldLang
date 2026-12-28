@@ -7,8 +7,20 @@ const PREC = { '||': 1, '&&': 2, '==': 3, '!=': 3, '<': 4, '<=': 4, '>': 4, '>='
 const join = (a, b) => [a[0], a[1], b[2]];
 class Bail extends Error {}
 
-export function parse(text, file, diags) {
-  let toks = lex(text, file, diags), p = 0, noStruct = false;
+// Check, bake and final layout have distinct annotated ASTs. Only complete
+// lexical streams can be shared. Interpolation has its own bounds and cursor.
+function tokensFor(text, file, diags, streams) {
+  if (!streams) return lex(text, file, diags);
+  const prior = streams[file];
+  if (prior?.text === text) return prior.tokens;
+  const count = diags.list.length;
+  const tokens = lex(text, file, diags);
+  if (diags.list.length === count) streams[file] = {text, tokens};
+  return tokens;
+}
+
+export function parse(text, file, diags, streams) {
+  let toks = tokensFor(text, file, diags, streams), p = 0, noStruct = false;
   const peek = (o = 0) => toks[Math.min(p + o, toks.length - 1)];
   const next = () => toks[Math.min(p++, toks.length - 1)];
   const show = t => t.k === 'nl' ? 'end of line' : t.k === 'eof' ? 'end of file' : `\`${text.slice(t.sp[1], t.sp[2])}\``;

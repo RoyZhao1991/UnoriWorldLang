@@ -194,3 +194,86 @@ test('07.03 an independent light and emission survive the solar solve and device
       mountedTicks:after.ticks,restoredTicks:restored.ticks}));
   }));
 });
+
+test('07.03 a displaced triangle with opposed normals keeps the geometric crossing',async t=>{
+  // Rotate the slab by a half turn without rotating its vertex normals.
+  // At pixel x=160 the tilted normal happens to agree with the flat one.
+  // The derivative there still has to follow the geometric override.
+  const reverse=source.replace('Cell {crease','Cell {displaced(5.0,0.0);crease')
+    .replace('Lens medium two_sided {','Lens medium two_sided {\n  displace(v){return vec3(0.0,-2.0*v.world.y,-2.0*(v.world.z-7.0))}')
+    .replace('if n.z>0.5','if n.z < -0.5')
+    .replace('vec2(f.world.x-3.0-f.tint.y,f.world.y)','vec2(f.world.x-3.0-0.01555111,0.0)')
+    .replace('vec3(slope,1.0)','vec3(slope,-1.0)');
+  assert.ok(focus(reverse).report.rayPlan.features.solarDifferentials);
+  await openPages(320,{live:page(reverse),probes:page(reverse,{lowering:{}})},
+    open=>open('live',a=>open('probes',async b=>{
+      assert.deepEqual(await shot(a),await shot(b));
+      const image=await linearFrame(a,crop);
+      checkLinear(t,image,(x,y)=>reference(x,y),{displaced:true},image.hdr.length);
+    })));
+});
+
+test('07.03 extra starts do not count an ill-conditioned single connection twice',async t=>{
+  const f=await import('./focus-degenerate.mjs');
+  const pages={one:page(f.single),many:page(f.source),general:page(f.source,{general:true,lowering:{analytic:true}})};
+  let base;
+  await openPages(320,pages,async open=>{
+    for(const id of Object.keys(pages))await open(id,async p=>{
+      const image=await linearFrame(p,f.crop);
+      checkLinear(t,image,f.reference,{id},image.hdr.length);
+      if(!base)base=image.hdr;
+      else assert.deepEqual(image.hdr,base);
+      if(id!=='one'){
+        const neighbours=await linearFrame(p,[161,20,164,26]);
+        checkLinear(t,neighbours,f.reference,{id,neighbours:true},neighbours.hdr.length);
+      }
+    });
+  });
+});
+
+test('07.03 only one straight term mixes with all three refracted branches',async()=>{
+  const {entry,crop}=await import('./focus-roots-reference.mjs');
+  const {readFileSync}=await import('node:fs');
+  const code=readFileSync(entry,'utf8');
+  const pages={},shots=[];
+  for(const strength of [0,.5,1]){
+    const text=code.replace('caustics:1.0','caustics:'+strength.toFixed(1));
+    pages[strength]=page(text,{entry});
+  }
+  await openPages(320,pages,async open=>{
+    for(const k of [0,.5,1])await open(String(k),async p=>{
+      const series=[];
+      for(const code of ['Digit0','Digit1','Digit2','Digit3']){
+        await press(p,code);
+        series.push(...(await linearFrame(p,crop)).hdr);
+      }
+      shots.push(series);
+    });
+  });
+  const [straight,half,full]=shots;
+  assert.ok(full[0]>2*straight[0]);
+  assert.ok(half.every((v,i)=>Math.abs(v-(full[i]+straight[i])*.5)<.001));
+});
+
+test('07.03 a direct miss through empty air respects the stop and brushed receiver',async()=>{
+  const text=source.replace('rayMediumDepth:1','rayMediumDepth:1,raySunPaths:9')
+    .replace('albedo:vec3(0.5','anisotropy:0.5,tangent:vec3(1.0,0.0,0.0),albedo:vec3(0.5');
+  const a=focus(text);
+  assert.ok(a.meta.rayShader.includes('if(nl<=0.){return 0.;}'));
+  const pages={pair:webPage(a),loop:page(text,{general:true,lowering:{analytic:true}}),
+    single:page(text.replace('raySunPaths:9','raySunPaths:1'))};
+  const region=[156,86,164,94];
+  let direct;
+  await openPages(320,pages,async open=>{
+    for(const k of Object.keys(pages))await open(k,async p=>{
+      await press(p,'KeyG');
+      const clear=await linearFrame(p,region);
+      assert.ok(clear.hdr.every(v=>Number.isFinite(v)&&v>0));
+      if(!direct)direct=clear.hdr;
+      else assert.deepEqual(clear.hdr,direct);
+      await press(p,'Digit9');
+      const stopped=await linearFrame(p,region);
+      assert.ok(stopped.hdr.every(v=>v===0));
+    });
+  });
+});

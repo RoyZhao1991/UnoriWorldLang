@@ -1,27 +1,81 @@
-// One smooth solar connection through closed boundaries. The camera,
+// Solve each smooth solar connection through closed boundaries. The camera,
 // shadow and differential paths use the same WL closure and rayCross.
 // Never multiply a completed pixel by this gain. Only the solar lobe
 // receives the new direction, transmission and solid-angle density.
 
 // Internal differential-test switch. It cannot be set by a WL program.
+import {solarDifferentials} from './ray-differential.mjs';
+import {solarCrossing} from './ray-volumes.mjs';
+export const solarLowering=Symbol('solar compiler options');
 export const generalSolarPath=Symbol('general solar path');
 
-export function solarFocus({layers,gradients,rough,deep,porous,overlap,focusPair}){
+function tangentFrame(d,pad){
+  return `${pad}let axis=select(vec3f(0.,0.,1.),vec3f(0.,1.,0.),abs(${d}.z)>.9);
+${pad}let u=unit(cross(axis,${d}));
+${pad}let v=cross(${d},u);
+`;
+}
+
+// Each seed starts the same physical connection solve. Only the centre
+// may contribute straight light. Outer rings search for additional roots.
+function solarSeeds(count){
+  // Preserve the unrestricted central solve. With room for a pair of
+  // off-axis directions, also try a local solve at the centre. A fold may
+  // have reversed its orientation without changing its starting direction.
+  const first=count>=4?2:1;
+  const disk=[];
+  for(let i=first;i<count;i++){
+    const j=i-first,ring=Math.floor(j/8),n=Math.min(8,count-first-ring*8);
+    const angle=2*Math.PI*(j%8+.5*ring)/n;
+    const r=ring?1/3:1/8;
+    const x=(r*Math.cos(angle)).toFixed(10),y=(r*Math.sin(angle)).toFixed(10);
+    disk.push(`vec2f(${x},${y})`);
+  }
+  return `fn solarSeed(sun:vec3f,trial:u32)->vec3f{
+  if(trial<${first}u){return sun;}
+${tangentFrame('sun','  ')}  let disk=array<vec2f,${disk.length}>(${disk.join(',')});
+  let offset=disk[trial-${first}u];
+  return unit(sun+offset.x*u+offset.y*v);
+}
+`;
+}
+
+export function solarFocus({cinema,layers,gradients,rough,deep,porous,overlap,focusPair,solarScalar,slopes}){
+  const attempts=cinema?.raySunPaths??1;
+  const multi=attempts>1;
+  const trial=multi?',trial:u32':'';
+  const step=512;
+  const noRoot=multi?',false':'';
+  const correction=`    let du=dot(cross(r,g[1]),sun)/area;
+    let dv=dot(cross(g[0],r),sun)/area;
+`;
   const event=rough?',0u':'';
+  const state=solarScalar?'var medium:RayInterior;':'var stack:RayStack;';
+  const cross=i=>solarScalar?`rayCrossSun(medium,${i}`:'rayCross(&stack';
+  const commit=id=>solarScalar?`medium=RayInterior(m.loss,m.index,${id});`:`rayCommit(&stack,m,${id});`;
   // The general walk classifies the next hit on every iteration. A
   // bounded pair can defer this last query until the direction is final.
   // Overflow is a property of the final light path, not a Newton guess.
   const extra='tag.w>=2.&&rayLayerMode(u32(tag.x))!=0u';
-  return `
-struct SolarBeam { dir:vec3f, power:vec3f, mixIn:f32 }
+  const basis=tangentFrame('d','    ');
+  const probes=`    for(var j=0u;j<2u;j++){
+      let off=step*select(u,v,j!=0u);
+      let a=rayProbe(x,unit(d+off),&path);
+      let b=rayProbe(x,unit(d-off),&path);
+      if(dot(a,b)<.9){return missing;}
+      g[j]=(a-b)*${step/2}.;
+    }
+`;
+  return `${solarScalar?solarCrossing():''}${slopes?solarDifferentials(slopes,1/step):''}
+struct SolarBeam { dir:vec3f, power:vec3f, mixIn:f32${multi?', root:bool':''} }
 struct SolarPath {
-  leaf:array<u32,${layers}>, count:u32, outDir:vec3f, power:vec3f, weight:f32, ${focusPair?'exitPos:vec3f':'overflow:bool'}
+  leaf:array<u32,${layers}>, count:u32, outDir:vec3f, power:vec3f, weight:f32, ${focusPair?'exitPos:vec3f':'overflow:bool'}${slopes?', slope:BeamGradient':''}
 }
 // Only the central path decides visibility. Follow the smooth extension
 // of each hit face for the four probes. Testing visibility at those offsets
 // would turn an occluder edge into a false change of optical density.
 fn rayProbe(x:vec3f,dir:vec3f,path:ptr<function,SolarPath>)->vec3f{
-  var stack:RayStack;
+  ${state}
   var p=x;
   var d=dir;
   for(var i=0u;i<${focusPair?'2u':'(*path).count'};i++){
@@ -37,17 +91,17 @@ fn rayProbe(x:vec3f,dir:vec3f,path:ptr<function,SolarPath>)->vec3f{
     let h=vec4f(f32(id),vec3f(dot(delta,side),dot(d,c),dot(b,c))/den);
     if(h.w<=.0001){return vec3f(0.);}
     p+=h.w*d;
-    let m=rayCross(&stack,rayInterfaceAt(h,p,d,node.color),d,h${event});
+    let m=${cross('i')},rayInterfaceAt(h,p,d,node.color),d,h${event});
     if(m.change==0||m.eta==0.||m.internal${rough?'||m.alpha>0.':''}${overlap?'||m.hidden!=0u':''}){return vec3f(0.);}
-    ${focusPair?'if(i==1u){return select(vec3f(0.),m.inside,m.change<0);}\n    ':''}rayCommit(&stack,m,u32(abs(node.color.z)));
+    ${focusPair?'if(i==1u){return select(vec3f(0.),m.inside,m.change<0);}\n    ':''}${commit('u32(abs(node.color.z))')}
     d=m.inside;
   }
-  return select(vec3f(0.),d,stack.level==0u);
+  ${solarScalar?'return vec3f(0.);':'return select(vec3f(0.),d,stack.level==0u);'}
 }
 fn rayConnect(x:vec3f,dir:vec3f,path:ptr<function,SolarPath>)->bool{
   var p=x+dir*.0002;
   var d=dir;
-  var stack:RayStack;
+  ${state}
   var previous=0u;
   var after=.0001;
   var power=vec3f(1.);
@@ -79,7 +133,7 @@ fn rayConnect(x:vec3f,dir:vec3f,path:ptr<function,SolarPath>)->bool{
     }
     if(rayLayerMode(u32(tag.x))<3u${deep?'||rayIsDeep(u32(tag.x))':''}${porous?'||rayCutout(u32(tag.x))':''}){return false;}
     p+=h.w*d;
-    let m=rayCross(&stack,rayInterfaceAt(h,p,d,tag),d,h${event});
+    ${slopes?'let surface=rayInterfaceAt(h,p,d,tag);\n    ':''}let m=${cross('count')},${slopes?'surface':'rayInterfaceAt(h,p,d,tag)'},d,h${event});
     if(m.change==0||m.eta==0.${rough?'||m.alpha>0.':''}${overlap?'||m.hidden!=0u':''}){return false;}
     weight=max(weight,m.focus);
     if(m.internal){
@@ -94,15 +148,24 @@ fn rayConnect(x:vec3f,dir:vec3f,path:ptr<function,SolarPath>)->bool{
     let den=dot(m.ng,d)*dot(m.n,m.inside);
     if(den<=1e-7||dot(m.ng,m.inside)>=0.){return false;}
     let correction=dot(m.n,d)*dot(m.ng,m.inside)/den;
-    power*=exp(-stack.values[stack.level].loss*h.w)*((1.-m.reflectance)*correction);
-    rayCommit(&stack,m,u32(abs(tag.z)));
+    power*=exp(-${solarScalar?'medium':'stack.values[stack.level]'}.loss*h.w)*((1.-m.reflectance)*correction);
+    ${commit('u32(abs(tag.z))')}
     previous=u32(h.x);
     (*path).leaf[count]=previous;
-    count++;
+    count++;${slopes?`
+    if((*path).slope.valid){
+      // A geometric override can agree with the material normal at one
+      // point and yet have a different derivative in its neighbourhood.
+      if(surface.change!=m.change||any(surface.n!=m.n)){
+        (*path).slope.valid=false;
+      }else{
+        (*path).slope=solarTurn((*path).slope,p,d,h.w,m,tag,surface.ng*f32(surface.change));
+      }
+    }`:''}
     d=m.inside;${focusPair?`\n    if(count==${layers}u){break;}`:''}
     after=.0001;
   }
-  if(stack.level!=0u||weight<=0.){return false;}
+  if(${solarScalar?'count!=2u':'stack.level!=0u'}||weight<=0.){return false;}
   (*path).count=count;
   ${focusPair?'(*path).exitPos=p;':''}
   (*path).outDir=d;
@@ -110,40 +173,39 @@ fn rayConnect(x:vec3f,dir:vec3f,path:ptr<function,SolarPath>)->bool{
   (*path).weight=weight;
   return true;
 }
-fn raySolveSun(x:vec3f,sun:vec3f)->SolarBeam{
-  var d=sun;
+${multi?solarSeeds(attempts):''}fn raySolveSun(x:vec3f,sun:vec3f${trial})->SolarBeam{
+  var d=${multi?'solarSeed(sun,trial)':'sun'};
   var path:SolarPath;
   var missing=SolarBeam();
-  for(var i=0u;i<6u;i++){
-    if(!rayConnect(x,d,&path)){
-      if(i==0u&&path.weight>0.){return SolarBeam(sun,vec3f(0.),path.weight);}
+  for(var i=0u;i<${multi?12:6}u;i++){
+${slopes?`${basis}    path.slope=BeamGradient(.0002*u,.0002*v,u,v,true);
+`:''}    if(!rayConnect(x,d,&path)){
+      if(i==0u&&path.weight>0.){return SolarBeam(sun,vec3f(0.),path.weight${noRoot});}
       break;
     }${focusPair?`
     if(path.count==0u){
-      if(i==0u){return SolarBeam(sun,path.power,1.);}
+      if(i==0u${multi?'&&trial==0u':''}){return SolarBeam(sun,path.power,1.${noRoot});}
       break;
     }`:''}
     // A regular closed branch has replaced straight transmission. If
     // the solve leaves its aperture, no collimated beam was found there.
     // Reinstating straight light would count the focused energy twice.
-    if(i==0u){missing=SolarBeam(sun,vec3f(0.),path.weight);}
+    if(i==0u){missing=SolarBeam(sun,vec3f(0.),path.weight${noRoot});}
     if(dot(sun,path.outDir)<=0.){break;}
-    let axis=select(vec3f(0.,0.,1.),vec3f(0.,1.,0.),abs(d.z)>.9);
-    let u=unit(cross(axis,d));
-    let v=cross(d,u);
-    let step=.001953125;
+${slopes?'':basis}    let step=${String(1/step).slice(1)};
     var g:array<vec3f,2>;
-    for(var j=0u;j<2u;j++){
-      let off=step*select(u,v,j!=0u);
-      let a=rayProbe(x,unit(d+off),&path);
-      let b=rayProbe(x,unit(d-off),&path);
-      if(dot(a,b)<.9){return missing;}
-      g[j]=(a-b)*256.;
-    }
-    let area=dot(cross(g[0],g[1]),sun);
+${slopes?`    if(path.slope.valid){
+      g[0]=path.slope.u;
+      g[1]=path.slope.v;
+    }else{
+${probes}    }
+`:probes}    let area=dot(cross(g[0],g[1]),sun);
     if(!(abs(area)>1e-5)){break;}
     let r=path.outDir-sun;
-    if(dot(r,r)<4e-12){
+${multi?`${correction}    // A small output residual need not imply a localized input root.
+    // Bound the full angular correction before counting any solution.
+    let localized=du*du+dv*dv<2.5e-11;
+    `:'    '}if(dot(r,r)<4e-12${multi?'&&localized&&(abs(area)>.5||dot(r,r)<2.25e-14||i==11u)':''}){
       ${focusPair?`// The final segment cannot turn again. Query its actual visibility
       // only after convergence. An extra boundary exceeds the layer budget.
       if(path.count==${layers}u){
@@ -154,18 +216,21 @@ fn raySolveSun(x:vec3f,sun:vec3f)->SolarBeam{
           path.power=vec3f(0.);
         }
       }`:'if(path.overflow){return SolarBeam();}'}
-      return SolarBeam(d,path.power/abs(area),path.weight);
+      return SolarBeam(d,path.power/abs(area),path.weight${multi?',true':''});
     }
-    let du=dot(cross(r,g[1]),sun)/area;
-    let dv=dot(cross(g[0],r),sun)/area;
-    d=unit(d-du*u-dv*v);
+${multi?'':correction}    ${multi?`// A near-fold Newton step can cross both neighbouring basins.
+    // Constrain the angular correction to a quarter of the inner cone.
+    let change=du*u+dv*v;
+    let scale=min(1.,.03125*inverseSqrt(max(1e-20,dot(change,change))));
+    if(trial==0u){d=unit(d-du*u-dv*v);}
+    else{d=unit(d-scale*change);}`:'d=unit(d-du*u-dv*v);'}
   }
   return missing;
 }
-fn raySunlight(x:vec3f,sun:vec3f)->SolarBeam{
+fn raySunlight(x:vec3f,sun:vec3f${trial})->SolarBeam{
   if(rayOccupants.level!=0u){return SolarBeam();}
   ${gradients?'let saved=rayTravel;rayTravel=0.;':''}
-  let result=raySolveSun(x,sun);
+  let result=raySolveSun(x,sun${multi?',trial':''});
   ${gradients?'rayTravel=saved;':''}
   return result;
 }

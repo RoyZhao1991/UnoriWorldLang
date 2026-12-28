@@ -1,0 +1,1322 @@
+diff --git b/runtime/cinema.js a/runtime/cinema.js
+index cc99d82964511a09eef32d2d708ac3c2c9ec0609..697e1a116f3d21ae3dd33d961a4f50ef9e485921 100644
+--- b/runtime/cinema.js
++++ a/runtime/cinema.js
+@@ -339,13 +339,7 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
+     if(cfg.rayRoughSamples&&cfg.rayMediumDepth&&cfg.reflectionLayers&&endpoints&&!deform)
+       stats.raySlabs=fitRaySlabs(rows);/*projection:end*/
+     stats.rayTriangles=rows.length>>5;
+-    /*leafgroups:start*/if(meta.rayLeafGroups){
+-      // Capacity and triangle accounting use the complete two-record
+-      // reservation. Only upload the populated prefix to the same buffer.
+-      stats.rayPrunedNodes=(rows.length>>4)-rows[0];
+-      if(stats.rayPrunedNodes)rows=rows.subarray(0,rows[0]*16);
+-    }
+-    /*leafgroups:end*/stats.rayCacheBytes=cached?.bytes??0;
++    stats.rayCacheBytes=cached?.bytes??0;
+     if(refs){
+       activeImages.clear();
+       for(const obj of list)if(obj.material!=null)
+@@ -396,14 +390,7 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
+     const corners=faces&&new Float32Array(faces*faceWords);
+     const rest=deform&&[],levels=deform&&[];
+     const order=reuseTopology&&meta.layout.ray_colors&&!deform&&tris.length>=128&&new Uint32Array(tris.length);
+-    /*leafgroups:start*/// A flat scan is bounded by the original tree's 4 KiB footprint.
+-    // Keep binary topology for every consumer that retains node indices,
+-    // refits bounds, projects slabs or enumerates potential beam blockers.
+-    const groupLeaves=meta.rayLeafGroups&&rows.byteLength<=4096&&meta.layout.ray_colors&&
+-      cfg.reflectionLayers&&cfg.rayMediumDepth&&meta.rayMedia&&!order&&!deform&&
+-      !meta.rayResidency&&!cfg.rayHitCache&&!cfg.rayRoughSamples&&!cfg.rayOriginSolids&&
+-      !cfg.rayScatterSteps&&!cfg.rayCloud;
+-    /*leafgroups:end*//*moving:start*/// Keep the depth bound used by rayDeformer. Its parent buffers
++    /*moving:start*/// Keep the depth bound used by rayDeformer. Its parent buffers
+     // require median splits, independent of the static SAH heuristic.
+     const movedOrder=reuseTopology&&meta.layout.ray_colors&&deform&&tris.length>=128&&new Uint32Array(tris.length);
+     /*moving:end*/let used=1,cursor=0;
+@@ -506,17 +493,9 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
+         mid=set.length>>1;
+         set.sort((a,b)=>a.lo[axis]+a.hi[axis]-b.lo[axis]-b.hi[axis]);
+       }
+-      /*leafgroups:start*/// Both children retain their own bounds or recurse under the
+-      // same rule. A parent contains every descendant box. With the same
+-      // ray and a nonincreasing distance limit, rejecting that parent
+-      // implies rejection at each retained box, including parallel axes.
+-      // Keep DFS order, authored ranks and every leaf's last bound.
+-      const fold=groupLeaves&&mid>1&&set.length-mid>1;
+-      if(fold)used--;
+-      /*leafgroups:end*/const left=flatten(set.slice(0,mid),depth+1);
++      const left=flatten(set.slice(0,mid),depth+1);
+       const right=flatten(set.slice(mid),depth+1);
+-      /*leafgroups:start*/if(fold)return;
+-      /*leafgroups:end*/rows.set([...lo,used,...hi,0],pos);
++      rows.set([...lo,used,...hi,0],pos);
+       if(left||right){
+         (levels[depth]??=[]).push(pos/16);
+         return true;
+diff --git b/runtime/render.wgsl a/runtime/render.wgsl
+index 48ecac87f0c78ea3a4588bcdf8c0be2871b0d6c8..0811e599dcb96608d354ce90655988f03e65a8f1 100644
+--- b/runtime/render.wgsl
++++ a/runtime/render.wgsl
+@@ -208,7 +208,7 @@ fn suspended(o:VOut,s:S_core_Surface,v:vec3f)->vec3f {
+     if(d2>=r2){continue;}
+     let falloff=1.0-(d2/r2)*(d2/r2);
+     let mu=dot(-v,delta)*inverseSqrt(max(d2,1e-7));
+-    /*@surface particleLight*/
++    light+=lamp.c.xyz/*spot*/*cone_gain(firstTrailingBit(mask),delta*inverseSqrt(max(d2,1e-7)))/*end-spot*/*(0.125*phase_gain(k,mu)*falloff*falloff/(d2+0.35));
+   }
+   return s.glow_+s.albedo_*light;
+ }
+@@ -263,7 +263,7 @@ fn shade(o: VOut, s: S_core_Surface, v: vec3f, distanceToEye: f32, variance:f32)
+     let size = max(0.0, lamps.items[i].c.w);
+     let spread = 0.5 * size * inverseSqrt(d2 + size * size + 1e-6);
+     let inv = inverseSqrt(d2 + 1e-6); let q = d2 / (r * r); let w = (1.0 - q * q);
+-    /*@surface surfaceLight*/
++    c += brdf(n, v, d * inv, viewCos, cosine * inv, lambert, f0, min(1.0,rough+spread), coatWeight, finish, spread, wrap, fuzz, layers) * lamps.items[i].c.xyz /*spot*/* cone_gain(i,d*inv) /*end-spot*/* (w * w * 3.14159265 / (d2 + 0.35));
+   }
+   return vec4f(fog(c, -v, distanceToEye), 1.0);
+ }
+diff --git b/src/catalog.mjs a/src/catalog.mjs
+index c116d609109e4522a69980a28a411181a30c54d2..61b189dc3e87a7cf36c375c51e72b42a579e5742 100644
+--- b/src/catalog.mjs
++++ a/src/catalog.mjs
+@@ -78,7 +78,6 @@ const mediumDepthUse='cinema {reflection:1.0,rayMaterials:true,rayMedia:true,ref
+ const overlapUse='cinema {reflection:1.0,rayMaterials:true,rayMedia:true,reflectionLayers:4,rayMediumDepth:2,rayOverlap:true}';
+ const originUse='cinema {reflection:1.0,rayMaterials:true,rayMedia:true,reflectionLayers:4,rayMediumDepth:2,rayOriginSolids:4}';
+ const scatterUse='cinema {reflection:1.0,rayMaterials:true,rayMedia:true,reflectionLayers:4,rayMediumDepth:2,rayScatterSteps:8}';
+-const sunPathsUse='cinema {reflection:"scene",reflectionLayers:2,rayMediumDepth:1,raySunPaths:9}';
+ const roughSamplesUse='cinema {reflection:1.0,rayMaterials:true,rayMedia:true,reflectionLayers:2,reflectionBounces:2,rayRoughSamples:8}';
+ const environmentUse='cinema {reflection:1.0,rayMaterials:true,rayEnvironment:true}';
+ const scenes={
+@@ -140,7 +139,7 @@ export function catalog(search='') {
+     id:'cinema.rayMediumDepth',stage:'compile time',
+     description:'Limit the number of nested closed media on a reflected path. Requires rayMedia:true. Use medium two_sided with boundary:true, outward winding and outward normals. 镜中实体玻璃按三角面绕序区分入口和出口，深度限制同时嵌套的介质数。',
+     use:mediumDepthUse,example:'acceptance/07/mirror-volumes.wl',
+-    fields:{rayMediumDepth:{type:'i32',default:'omitted',minimum:1,maximum:8,help:'Unitless integer literal from 1 to 8. Each entry and exit uses one reflectionLayers slot shared with blend sheets. Total internal reflection uses a reflection segment and no reflectionBranches slot. Omit to keep the sheet model. For intersecting solids see rayOverlap. For a mirror inside a solid see rayOriginSolids. For single scattering see rayScatterSteps. For refracted sunlight see raySunPaths.'}}
++    fields:{rayMediumDepth:{type:'i32',default:'omitted',minimum:1,maximum:8,help:'Unitless integer literal from 1 to 8. Each entry and exit uses one reflectionLayers slot shared with blend sheets. Total internal reflection uses a reflection segment and no reflectionBranches slot. Omit to keep the sheet model. For intersecting solids see rayOverlap. For a mirror inside a solid see rayOriginSolids. For single scattering see rayScatterSteps.'}}
+   }];
+   if(['rayoriginsolids','cinema.rayoriginsolids','origin solids','ray origin','origin media','origin probe','mirror inside glass','起点介质','反射起点','起点实体','起点探针','介质起点','玻璃内镜面'].includes(query))return [{
+     id:'cinema.rayOriginSolids',stage:'compile time',
+@@ -154,12 +153,6 @@ export function catalog(search='') {
+     use:scatterUse,example:'acceptance/07/mirror-scatter.wl',
+     fields:{rayScatterSteps:{type:'i32',default:'omitted',minimum:1,maximum:32,help:'Unitless integer literal from 1 to 32. Sample this many midpoints per interior interval. For individual lamps, concentrate them on the illuminated part of the interval. Medium.scattering and Medium.phase control the response to sunlight and local lights, including transmission and occlusion. Use rayOriginSolids when the mirror starts inside a solid and rayOverlap for intersecting solids. Omit for extinction only. Sheets retain extinction only. Multiple scattering is excluded.'}}
+   }];
+-  if(['raysunpaths','cinema.raysunpaths','sun paths','solar caustics','refracted sunlight','caustics','焦散','日光焦散','折射焦散','镜中焦散','日光路径','日光路径预算'].includes(query))return [{
+-    id:'cinema.raySunPaths',stage:'compile time',
+-    description:'Limit refracted sunlight connection attempts per lit surface point in a reflection. Requires rayMediumDepth in 1..8 and reflectionLayers in 2..16. 每个镜中受光点可尝试 1 到 16 次，含中心路径。省略时只尝试中心路径。光滑封闭介质须设置正的 Medium.caustics 才会聚光。有限搜索可能漏掉其他光路。',
+-    use:sunPathsUse,example:'acceptance/07/mirror-fold.wl',
+-    fields:{raySunPaths:{type:'i32',default:1,minimum:1,maximum:16,help:'Unitless integer literal. The center attempt counts toward the total. The budget alone produces no caustics. Set Medium.caustics above zero on a smooth, fully covered, closed medium two_sided with boundary:true and rough:0.0. Bounded search can miss valid paths.'}}
+-  }];
+   if(['rayoverlap','cinema.rayoverlap','overlapping media','intersecting media','overlapping glass','相交介质','交叠介质','重叠介质','相交玻璃','重叠玻璃'].includes(query))return [{
+     id:'cinema.rayOverlap',stage:'compile time',
+     description:'Allow intersecting closed media on reflected paths. Requires rayMediumDepth in 2..8 with rayMedia:true. Use a separate placement for each closed, outward-facing solid with a medium two_sided material and boundary:true. 镜中相交实体按放置身份退出。最后进入且尚未离开的介质决定折射率和消光。',
+@@ -196,12 +189,6 @@ export function catalog(search='') {
+     use:'material Water medium deep {surface(f){return Medium{normal:f.normal,scattering:vec3(0.1,0.4,0.7),absorption:vec3(0.9,0.6,0.3)}}}',
+     example:'acceptance/07/mirror-deep.wl'
+   }];
+-  if(['medium.caustics','焦散强度'].includes(query))return [{
+-    id:'Medium.caustics',stage:'surface',
+-    description:'Mix straight and refracted sunlight in reflections. Use a smooth, fully covered, closed medium two_sided with boundary:true. See cinema.raySunPaths for the search budget. 焦散强度为零时保留直线日光。',
+-    use:'return Medium{normal:f.normal,ior:1.5,boundary:true,rough:0.0,caustics:1.0}',example:'acceptance/07/mirror-fold.wl',
+-    fields:{caustics:surfaceSchema('Medium',mediumControls).caustics}
+-  }];
+   if(['medium.coverage','介质覆盖','镂空玻璃'].includes(query))return [{
+     id:'Medium.coverage',stage:'surface',
+     description:'Four nested coverage samples shared by primary and reflected media. The entrance determines membership in a closed medium. Each encountered layer spends one layer slot.',
+@@ -275,7 +262,7 @@ export function catalog(search='') {
+       {signature:'cinema {taa:0.6,reflection:0.3}'},
+       {signature:'cinema {reflection:1.0,rayMaterials:true,reflectionBounces:2,reflectionLayers:4}'},
+       {signature:'cinema {reflection:1.0,rayMaterials:true,reflectionLayers:2,rayMedia:true}'},
+-      {signature:branchUse},{signature:mediumDepthUse},{signature:environmentUse},{signature:roughSamplesUse},{signature:overlapUse},{signature:originUse},{signature:scatterUse},{signature:sunPathsUse}]
++      {signature:branchUse},{signature:mediumDepthUse},{signature:environmentUse},{signature:roughSamplesUse},{signature:overlapUse},{signature:originUse},{signature:scatterUse}]
+   }];
+   if(query&&['presentation','story','演示','图表','叙事','章节','ledger','账本','汇报'].includes(query))return [{
+     id:'presentation',version:1,stage:'build / fixed tick / view',description:'离线章节、图表、精确数据与可控叙事',
+@@ -313,7 +300,7 @@ export function catalog(search='') {
+     example:'docs/FLOW.md',exports:[{name:'sample_field',kind:'intrinsic',signature:'sample_field(data,12,uv:vec2) -> vec4'}]
+   }];
+   if(['medium','refraction','介质','折射'].includes(query))return [{
+-    id:'Medium',stage:'surface',description:'Layered optical interfaces, far to near · linear coefficients per metre · 多层透光. For a finite interface seen in a mirror see cinema.rayMedia. For nested solids see cinema.rayMediumDepth. For intersecting solids see cinema.rayOverlap. For a reflected ray starting inside a solid see cinema.rayOriginSolids. For rough refraction see cinema.rayRoughSamples. For single scattering in closed media see cinema.rayScatterSteps. For refracted sunlight see cinema.raySunPaths.',
++    id:'Medium',stage:'surface',description:'Layered optical interfaces, far to near · linear coefficients per metre · 多层透光. For a finite interface seen in a mirror see cinema.rayMedia. For nested solids see cinema.rayMediumDepth. For intersecting solids see cinema.rayOverlap. For a reflected ray starting inside a solid see cinema.rayOriginSolids. For rough refraction see cinema.rayRoughSamples. For single scattering in closed media see cinema.rayScatterSteps.',
+     use:'material Pane medium layer 1 { surface(f) { return Medium{normal:f.normal,ior:1.52,thickness:0.01} } }',
+     example:'examples/optics/main.wl',fields:surfaceSchema('Medium',mediumControls)
+   }];
+diff --git b/src/check.mjs a/src/check.mjs
+index b304648a7a466d6d661361e79714b4fbf3ae76fd..684219e61839a203ea300a11920a544869a85e56 100644
+--- b/src/check.mjs
++++ a/src/check.mjs
+@@ -47,7 +47,7 @@ const WHY = {
+   geom: 'mesh-building calls belong in a `mesh` block', cpu: 'surface, displace and sky code runs on the GPU', print: 'move the `print` to CPU code',
+ };
+
+-export function check(entry, readFile, diags, overrides = {}, streams) {
++export function check(entry, readFile, diags, overrides = {}) {
+   const modules = new Map(), order = [], fns = [], meshes = [], materials = [], textures=[], states = [], consts = [], uniforms = [], events = [], handlers = [], batches = new Map(), keys = new Map(), strings = [];
+   const err = (code, sp, msg, help, notes) => { diags.error(code, sp, msg, help, notes); return T.err; };
+   let core = null, rt = null, reflection = false, penumbra = false, shafts = false, rain = false, localFog = false;
+@@ -66,7 +66,7 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
+     const m = { path, file, id: modules.size, lib, name: options ? instance : path.split('/').at(-1).replace(/\.wl$/, ''), syms: new Map() };
+     m.route = route ?? m.name;
+     modules.set(options ?? path, m);
+-    m.decls = lowerRecipes(parse(text, file, diags, streams), text, diags);
++    m.decls = lowerRecipes(parse(text, file, diags), text, diags);
+     if (options) {
+       const params = new Map(m.decls.filter(d => d.k === 'const' && d.pub && d.attrs.option !== undefined).map(d => [d.name, d]));
+       if (!params.size) { err('E0211', sp, 'this module exports no configurable constants'); return null; }
+diff --git b/src/compile.mjs a/src/compile.mjs
+index 785099be3c9df5155a37c82b36772a02627429a8..73be43a3d0c21b2841b6f21e74cc5ede905f3350 100644
+--- b/src/compile.mjs
++++ a/src/compile.mjs
+@@ -19,7 +19,7 @@ import {usesWorld} from './link.mjs';
+ import {staticFields} from './static-fields.mjs';
+ import {specializeDirect,emitDirect,directReport} from './direct.mjs';
+ import { emitWgsl } from './wgsl.mjs';
+-import {generalSolarPath,solarLowering} from './ray-focus.mjs';
++import {generalSolarPath} from './ray-focus.mjs';
+ import {referenceInterface} from './medium-optics.mjs';
+ import { bakeLight } from './light.mjs';
+ import { planPatch } from './patch.mjs';
+@@ -84,11 +84,9 @@ export function checkOnly(entry, { readFile = defaultRead,readImage=readFileSync
+ export function trapMessage(sites, id, fallback) { const s = sites[id - 1]; return s ? `${s.msg} at ${s.path}:${s.line}:${s.col}` : fallback; }
+ const siteInfo = (ir, diags) => ir.sites.map(s => ({ msg: s.msg, ...diags.pos(s.sp) }));
+
+-export function compile(entry, { readFile = defaultRead, readImage=readFileSync, opt = true, packStatic = true, varyingDirect = true, tintColumns = true, inferVariance = false, terminalDeep = true, forkMode = 'auto', [referenceInterface]:interfaceWGSL, [generalSolarPath]:generalFocus, [solarLowering]:solar, identityDirect = false, transientDepth = false, emptyDepth = true, passes, noLod = false, verify, portable = false, inspectParts = false, assetNotices = [], release = false } = {}) {
++export function compile(entry, { readFile = defaultRead, readImage=readFileSync, opt = true, packStatic = true, varyingDirect = true, tintColumns = true, inferVariance = false, terminalDeep = true, forkMode = 'auto', [referenceInterface]:interfaceWGSL, [generalSolarPath]:generalFocus, identityDirect = false, transientDepth = false, emptyDepth = true, passes, noLod = false, verify, portable = false, inspectParts = false, assetNotices = [], release = false } = {}) {
+   const T0 = performance.now(), ms = {}, lap = (k, t) => { ms[k] = +(performance.now() - t).toFixed(1); };
+-  const streams = [];
+-  const checkPass = (diags, overrides) => check(entry, readFile, diags, overrides, streams);
+-  let t = performance.now(); const diags = new Diags(), first = checkPass(diags); if (diags.errors.length) throw new CompileError(diags); lap('check', t);
++  let t = performance.now(); const diags = new Diags(), first = check(entry, readFile, diags); if (diags.errors.length) throw new CompileError(diags); lap('check', t);
+
+   const images=loadImages(first,diags,readImage);
+   // ---- stage 1: run `mesh` and `world` blocks at compile time
+@@ -97,7 +95,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
+   const pack=loadRigs(first,readFile,diags,raw);
+   for (const m of first.meshes) if (m.file && !raw.has(m.id)) { let txt; try { txt = readFile(m.file); } catch { diags.error('E0250', m.decl.psp, `cannot read mesh file \`${relative(process.cwd(), m.file)}\``, 'the path is relative to this source file'); throw new CompileError(diags); } try { raw.set(m.id, { ...parseObj(txt), crease: 0.6981317, seal: 0, pad: 0, loss: 0 }); } catch (e) { diags.error('E0251', m.decl.psp, `cannot import mesh: ${e.message}`); throw new CompileError(diags); } }
+   if (needBake) {
+-    const d2 = new Diags(), p2 = checkPass(d2, { ...BAKE, TRACE_SIZE:inspectParts ? BAKE.BAKE_P : 1, N_MESH: Math.max(1, first.meshCount), N_BATCH: 1 }), ir = lower(p2, { bake: true, inspectParts }); optimize(ir);
++    const d2 = new Diags(), p2 = check(entry, readFile, d2, { ...BAKE, TRACE_SIZE:inspectParts ? BAKE.BAKE_P : 1, N_MESH: Math.max(1, first.meshCount), N_BATCH: 1 }), ir = lower(p2, { bake: true, inspectParts }); optimize(ir);
+     const { exports: X } = new WebAssembly.Instance(new WebAssembly.Module(encode(ir, { memBytes: ir.memBytes }))), L = ir.layout, sites = siteInfo(ir, d2);
+     const i32 = new Int32Array(X.memory.buffer), f32 = new Float32Array(X.memory.buffer), at = n => L[n].addr >> 2;
+     const guard = (sp, what, f) => { try { f(); } catch (e) { const s = ir.sites[i32[0] - 1]; diags.error('E0252', s && diags.files[s.sp[0]] && !diags.files[s.sp[0]].path.includes('lib/') ? s.sp : sp, `${what} failed at compile time: ${s ? trapMessage(sites, i32[0]) : e.message}`); throw new CompileError(diags); } };
+@@ -145,7 +143,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
+     }
+     baked.log = drainCommands(i32, f32, L, p2.strings).prints;
+   }
+-  const wgsl = emitWgsl(first, diags, baked.light, null, {inferVariance,terminalDeep,forkMode,interfaceWGSL,generalFocus,solar});
++  const wgsl = emitWgsl(first, diags, baked.light, null, {inferVariance,terminalDeep,forkMode,interfaceWGSL,generalFocus});
+   if (diags.errors.length) throw new CompileError(diags);
+   lap('bake', t);
+
+@@ -232,7 +230,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
+   const columns=single.positionOnly&&!single.displace&&(!single.varying||tintColumns)?4:0;
+   const streamTint=!!(columns&&single.varying);
+   const over = { STREAM_COLUMNS:columns, N_CONES:first.rt.spots?32:0, N_FOG:first.localFog?first.program.draws:0, VIEWS: wgsl.output==='direct'?1:first.reflection ? 5 : 4, N_STATIC: order.length, N_NODES: Math.max(1, nodes.length), N_MESH: N, N_BATCH: Math.max(1, batchMesh.length), BUDGET_TRIS: first.program.triangles, LOD_PX: first.program.lod_px };
+-  let d3=new Diags(),prog=checkPass(d3,over);
++  let d3=new Diags(),prog=check(entry,readFile,d3,over);
+   const fresh=()=>lower(prog,{compact,columns:over.STREAM_COLUMNS,streamTint,staticCount:order.length});
+   let ir=fresh(),proof;
+   // A stream is optional. Drop the speculative columns from the checked
+@@ -240,7 +238,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
+   if(streamTint&&!ir.stream){
+     over.STREAM_COLUMNS=0;
+     d3=new Diags();
+-    prog=checkPass(d3,over);
++    prog=check(entry,readFile,d3,over);
+     ir=fresh();
+   }
+   lap('lower', t); t = performance.now(); if (opt) optimize(ir, passes); else { ir.stats = { irAfter: irSize(ir) }; classify(ir); } lap('optimize', t); t = performance.now();
+@@ -337,7 +335,6 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
+     if(wgsl.rayGradients)meta.rayGradients=true;
+     if(wgsl.rayMedia)meta.rayMedia=true;
+     if(wgsl.rayDeep)meta.rayDeep=true;
+-    if(wgsl.rayLeafGroups)meta.rayLeafGroups=true;
+     if(wgsl.rayForkArea)meta.rayForkArea=true;
+     if(wgsl.rayDeferred)meta.rayDeferred=true;
+     if(wgsl.rayDeform){
+diff --git b/src/lexer.mjs a/src/lexer.mjs
+index 2ddcccadce6d01f1a76c057bf801d575655d6119..357ad48bee9dd37f98d33349b6ffb7d9cf18d36a 100644
+--- b/src/lexer.mjs
++++ a/src/lexer.mjs
+@@ -2,9 +2,6 @@
+ // after an operator or comma, and before a line that starts with an operator or `.`.
+ const OPS = ['<<=', '>>=', '...', '=>', '->', '..', '==', '!=', '<=', '>=', '&&', '||', '+=', '-=', '*=', '/=', '<<', '>>',
+   '+', '-', '*', '/', '%', '=', '<', '>', '!', '&', '|', '^', '(', ')', '[', ']', '{', '}', ',', ':', ';', '.', '@'];
+-// Preserve longest-match order without scanning unrelated punctuation.
+-const BY_FIRST = Object.create(null);
+-for (const op of OPS) (BY_FIRST[op[0]] ??= []).push(op);
+ const UNITS = { s: 1, ms: 1e-3, deg: Math.PI / 180, hz: 1, m: 1 };
+ const CONT_AFTER = new Set(['=>', '->', '..', '==', '!=', '<=', '>=', '&&', '||', '+=', '-=', '*=', '/=', '<<', '>>', '+', '-', '*', '/', '%', '=', '<', '>', '!', '&', '|', '^', ',', ':', '.', '(', '[']);
+ const CONT_BEFORE = new Set(['==', '!=', '<=', '>=', '&&', '||', '<<', '>>', '+', '-', '*', '/', '%', '<', '>', '&', '|', '^', '.', ')', ']']);
+@@ -49,9 +46,7 @@ export function lex(text, file, diags, base = 0, end = text.length) {
+       push('str', text.slice(s + 1, i - 1), s);
+       continue;
+     }
+-    const candidates = BY_FIRST[c];
+-    const op = candidates?.length === 1 && candidates[0].length === 1
+-      ? candidates[0] : candidates?.find(o => text.startsWith(o, i));
++    const op = OPS.find(o => text.startsWith(o, i));
+     if (!op) { i++; diags.error('E0100', [file, s, i], `unexpected character \`${c}\``); continue; }
+     i += op.length;
+     if (op === '(' || op === '[' || op === '{') stack.push(op);
+diff --git b/src/link.mjs a/src/link.mjs
+index d57cbf4cf4be780f4c15820b6542ef20eceff2d8..fd4023c0118984a51410ea4c3c7aa37932ae95e7 100644
+--- b/src/link.mjs
++++ a/src/link.mjs
+@@ -3,19 +3,13 @@
+ import { readFileSync } from 'node:fs';
+ import {coverage} from './ray-mask.mjs';
+ import {renderTemplate} from './render-functions.mjs';
+-import {rasterSurface,surfaceModules} from './surface-optics.mjs';
++import {rasterSurface} from './surface-optics.mjs';
+ import {rasterMedium} from './medium-optics.mjs';
+ import {secondaryDirect} from './ray-shading.mjs';
+ import {cinemaStages} from './cinema.mjs';
+ import {lightShader} from './light.mjs';
+ const skinShader=readFileSync(new URL('../runtime/rig.wgsl',import.meta.url),'utf8');
+-const spectra=readFileSync(new URL('../runtime/spectral.wgsl',import.meta.url),'utf8')+'\n';
+-// Choose the light layout and both camera libraries together. Link each
+-// variant once, outside the per-program path.
+-const renderers=[false,true].map(spots=>({
+-  spots,lamps:surfaceModules('ray',{spots}).lamps,
+-  raster:spectra+rasterSurface(renderTemplate,{spots})
+-}));
++const renderer = readFileSync(new URL('../runtime/spectral.wgsl',import.meta.url),'utf8')+'\n'+rasterSurface(renderTemplate);
+
+ // Patch functions are ordinary checked WL functions, lowered to WGSL. A grid
+ // cache entry belongs to one device, surface, variant and resolution.
+@@ -262,11 +256,11 @@ fn grid_sample(start:u32,width:u32,height:u32,uv:vec2f)->vec4f {
+   };
+   meta.volumes=screen && (usesSetter('reflection_box') || usesSetter('reflection_sphere'));
+   const lighting=`const LIQUID=${meta.optical.has('film_weight')}; const COATED=${meta.optical.has('clearcoat')}; const BRUSHED=${meta.optical.has('anisotropy')}; const FIBRES=${meta.optical.has('sheen')}; const TRANSLUCENT=${meta.optical.has('scatter')}; const LOCAL_LIGHTS=${usesSetter('set_light')}; const HEIGHT_FOG=${usesSetter('set_fog')};\n`;
+-  const renderer=renderers[+!!prog.rt.spots];
+-  if(meta.rayShader)meta.rayShader+='\n'+secondaryDirect(lighting,renderer,prog.cinema.reflectionLayers,meta.rayMedia,prog.cinema.rayEnvironment?lightShader(light,'ray'):null,meta.rayPlan?.features.solarCaustics,prog.cinema.raySunPaths,meta.rayBrushed);
++  const spotSections=/\/\*spot\*\/([\s\S]*?)\/\*end-spot\*\//g;
++  if(meta.rayShader)meta.rayShader+='\n'+secondaryDirect(lighting,spotSections,prog.rt.spots,prog.cinema.reflectionLayers,meta.rayMedia,prog.cinema.rayEnvironment?lightShader(light,'ray'):null,meta.rayPlan?.features.solarCaustics);
+   const optics=interfaces.size?rasterMedium({
+     interfaceWGSL:meta.interfaceWGSL,
+-    spots:renderer.spots,emitters:usesSetter('set_light'),planar:prog.reflection,
++    spots:prog.rt.spots,emitters:usesSetter('set_light'),planar:prog.reflection,
+     background:meta.mats.some(m=>m.entry.fs && m.medium==='layer'),display:mixed
+   }):'';
+   const cinema=prog.cinema && meta.output!=='direct';
+@@ -280,7 +274,8 @@ fn grid_sample(start:u32,width:u32,height:u32,uv:vec2f)->vec4f {
+   }).join('');
+   if(meta.rayCells)meta.rayShader=inputs(meta.rayCells,meta.rayImages?2:1)+meta.rayShader;
+   if(meta.rayDeform?.cells)meta.rayDeform.code=inputs(meta.rayDeform.cells,1)+meta.rayDeform.code;
+-  const code = cells + field + optics + lighting + rays + skin + images + pair + labels + lightShader(light) + '\n' + renderer.raster
++  const code = cells + field + optics + lighting + rays + skin + images + pair + labels + lightShader(light) + '\n' + renderer
++    .replace(spotSections,prog.rt.spots?'$1':'')
+     .replace(/\/\*particle\*\/([\s\S]*?)\/\*end-particle\*\//g,meta.optical.has('particle')?'$1':'')
+     .replace(/\/\*penumbra\*\/([\s\S]*?)\/\*end-penumbra\*\//g,prog.penumbra?'$1':'').replace(/\/\*mapped\*\/([\s\S]*?)\/\*end-mapped\*\//,meta.mapped?'$1':'').replace('/*deform*/',applySkin).replace('/*attr*/',(attrs?', @location(5) attr: vec4f':'')+(plane?', @location(6) plane: f32':'')+(cinema?', @location(7) previous: vec4f':'')).replace('U_COUNT', String(Math.max(1,prog.uniforms.length))) + '\n' + meta.code + patchKernel(meta.patches) + `\nfn user_sky(d: vec3f, lighting: bool) -> vec3f { return ${meta.sky ? meta.sky + (prog.sky.params.length === 2 ? '(d,lighting)' : '(d)') : 'mix(vec3f(0.02), vec3f(0.08, 0.1, 0.14), clamp(d.y * 0.5 + 0.5, 0.0, 1.0))'}; }\n` + vertexCode + meta.mats.filter(m=>m.entry.fs).map(m => `
+ @fragment fn ${m.entry.fs}(o: VOut) -> ${meta.output==='direct'?'@location(0) vec4f':m.mask?'Porous':'Layers'} { ${footprint} let ray = F[4].xyz - o.world; let d = length(ray); let v = ray / d; let s = ${surface(m)};
+diff --git b/src/normal-gradient.mjs a/src/normal-gradient.mjs
+deleted file mode 100644
+index 01280e3809ffac0c644faa7cef0f021cacb698f4..0000000000000000000000000000000000000000
+--- b/src/normal-gradient.mjs
++++ /dev/null
+@@ -1,144 +0,0 @@
+-// Forward-mode differentiation of a checked Medium closure. Keep both
+-// directional columns in lockstep with the primal. A missing column pair
+-// means no world-position dependence, even if the value varies per draw.
+-export function normalGradient(fn,{ex,ty},name){
+-  const param=fn?.params?.[0];
+-  if(fn?.params?.length!==1||param.ty.name!=='Fragment'||fn.ret.name!=='Medium'||fn.ret.mod!==param.ty.mod)return null;
+-  const env=new Map(),code=[],unsupported=Symbol();
+-  const reject=()=>{throw unsupported;};
+-  let serial=0;
+-  const emit=s=>code.push('  '+s);
+-  function bind(value,mut=false){
+-    const id='ng'+serial++;
+-    emit((mut?'var ':'let ')+id+' = '+value+';');
+-    return id;
+-  }
+-  const pair=f=>[f(0),f(1)];
+-  const zero=t=>ty(t)+'(0.)';
+-  function operation(value,args,derivative){
+-    const v=bind(value);
+-    const d=args.some(a=>a.d)?pair(j=>bind(derivative(j,v))):null;
+-    return {v,d,face:args.some(a=>a.face),bound:true};
+-  }
+-  function expr(e){
+-    if(!['vec','f32','bool','i32'].includes(e?.ty?.k))reject();
+-    if(e.k==='member'&&e.a.ref===param.v){
+-      if(e.name==='world')return {v:'point',d:['dx','dy']};
+-      if(e.name==='normal')return {v:'face',face:true};
+-      if(e.name==='tint')return {v:'tint'};
+-      reject();
+-    }
+-    if(e.ref?.k==='local')return env.get(e.ref)??reject();
+-    if((e.cv!==undefined&&e.k!=='call')||e.ref?.k==='uniform'||['float','int','bool','color'].includes(e.k))
+-      return {v:ex(e),always:e.k==='bool'&&e.v};
+-    if(e.ref?.k==='const')return expr(e.ref.decl.e);
+-    if(e.k==='member'&&e.swz){
+-      const a=expr(e.a);
+-      return {v:a.v+'.'+e.name,d:a.d?.map(s=>s+'.'+e.name),face:a.face};
+-    }
+-    if(e.k==='un'&&(e.op==='-'||e.op==='!')){
+-      const a=expr(e.a);
+-      return operation(e.op+a.v,[a],j=>'-'+a.d[j]);
+-    }
+-    if(e.k==='bin'&&!e.opfn){
+-      const a=expr(e.a),b=expr(e.b),op=e.op;
+-      if(!['+','-','*','/','>','>=','<','<=','==','!=','&&','||'].includes(op))reject();
+-      if(op==='/'&&!(e.b.k==='float'&&Math.abs(e.b.v)>=1.17549435e-38))reject();
+-      return operation(a.v+' '+op+' '+b.v,[a,b],j=>{
+-        const x=a.d?.[j],y=b.d?.[j];
+-        if(op==='*')return x&&y?x+' * '+b.v+' + '+a.v+' * '+y:x?x+' * '+b.v:a.v+' * '+y;
+-        if(op==='/')return x+' / '+b.v;
+-        if(op!=='+'&&op!=='-')reject();
+-        return x&&y?x+' '+op+' '+y:x??(op==='-'?'-':'')+y;
+-      });
+-    }
+-    if(e.k==='ifx'){
+-      const c=expr(e.c);
+-      if(c.d)reject();
+-      const a=expr(e.a),b=expr(e.b);
+-      const select=(x,y)=>'select('+y+', '+x+', '+c.v+')';
+-      return operation(select(a.v,b.v),[a,b,c],j=>select(a.d?.[j]??zero(e.ty),b.d?.[j]??zero(e.ty)));
+-    }
+-    if(e.k!=='call'||e.image||e.field||!['intr','ctor'].includes(e.call?.k))reject();
+-    const args=e.args.map(expr),[a,b]=args;
+-    if(e.call.k==='ctor'){
+-      const ctor=fields=>ty(e.ty)+'('+fields.join(', ')+')';
+-      return operation(ctor(args.map(x=>x.v)),args,j=>ctor(args.map((x,i)=>x.d?.[j]??zero(e.args[i].ty))));
+-    }
+-    const op=e.call.name;
+-    if(op==='sin'||op==='cos'){
+-      const scale=a.d&&bind((op==='sin'?'cos(':'-sin(')+a.v+')');
+-      return operation(op+'('+a.v+')',[a],j=>scale+' * '+a.d[j]);
+-    }
+-    if(op==='dot'||op==='cross'){
+-      const f=(x,y)=>op+'('+x+', '+y+')';
+-      return operation(f(a.v,b.v),args,j=>[a.d&&f(a.d[j],b.v),b.d&&f(a.v,b.d[j])].filter(Boolean).join(' + '));
+-    }
+-    if(op==='normalize'){
+-      let inv;
+-      if(a.d){
+-        const len2=bind('dot('+a.v+', '+a.v+')');
+-        // A zero normal requests the general path at this crossing.
+-        emit('if(!('+len2+' > 1e-30)){return NormalGradient();}');
+-        inv=bind('inverseSqrt('+len2+')');
+-      }
+-      return operation('safe_normalize'+e.ty.n+'('+a.v+')',[a],(j,n)=>
+-        '('+a.d[j]+' - '+n+' * dot('+n+', '+a.d[j]+')) * '+inv);
+-    }
+-    reject();
+-  }
+-
+-  // Typed local identity preserves shadowing. A mutable local reserves
+-  // both columns before a branch can assign a spatially varying value.
+-  function statement(s,byFace=false){
+-    if(s.k==='let'){
+-      const a=expr(s.e),t=s.v.ty;
+-      if(t!==s.e.ty)reject();
+-      if(!s.mut&&a.bound){env.set(s.v,a);return;}
+-      const v=bind(a.v,s.mut),float=t.k==='f32'||t.k==='vec';
+-      const slots=(a.d||s.mut&&float)?pair(j=>bind(a.d?.[j]??zero(t),s.mut)):null;
+-      env.set(s.v,{v,slots,d:a.d&&slots,face:a.face,always:!s.mut&&a.always});
+-    }else if(s.k==='assign'&&s.op==='='&&s.target.k==='name'){
+-      const dst=env.get(s.target.ref),a=expr(s.e);
+-      if(!dst||s.target.ty!==s.e.ty)reject();
+-      if(dst.slots){
+-        for(const j of [0,1])emit(dst.slots[j]+' = '+(a.d?.[j]??zero(s.e.ty))+';');
+-        if(a.d)dst.d=dst.slots;
+-      }
+-      emit(dst.v+' = '+a.v+';');
+-      dst.face||=byFace||a.face;
+-    }else if(s.k==='if'){
+-      const c=expr(s.c);
+-      if(c.d)reject();
+-      emit('if('+c.v+'){');
+-      for(const child of s.a.body)statement(child,byFace||c.face);
+-      if(s.b){
+-        emit('}else{');
+-        for(const child of s.b.body)statement(child,byFace||c.face);
+-      }
+-      emit('}');
+-    }else reject();
+-  }
+-  try{
+-    const body=fn.body.body,last=body.at(-1);
+-    if(last?.k!=='return'||last.e.k!=='struct'||last.e.ty!==fn.ret)return null;
+-    for(const s of body.slice(0,-1))statement(s);
+-    const fields=new Map(last.e.fields.map(f=>[f.name,f.value]));
+-    if(!fields.has('normal')||!fields.has('boundary'))return null;
+-    // Validate the rest of the closure, but do not emit extinction,
+-    // reflectance or other primal values already evaluated by rayCross.
+-    const mark=code.length;
+-    for(const [field,e] of fields)if(field!=='normal'){
+-      const a=expr(e);
+-      if(field==='boundary'&&!a.always)return null;
+-      if(field==='ior'&&(a.d||a.face))return null;
+-    }
+-    code.length=mark;
+-    const n=expr(fields.get('normal'));
+-    emit('return NormalGradient('+[n.v,...(n.d??['vec3f(0.)','vec3f(0.)'])].join(', ')+');');
+-    return 'fn '+name+'(point:vec3f,face:vec3f,tint:vec4f,dx:vec3f,dy:vec3f)->NormalGradient{\n'+code.join('\n')+'\n}';
+-  }catch(e){
+-    if(e===unsupported)return null;
+-    throw e;
+-  }
+-}
+diff --git b/src/parser.mjs a/src/parser.mjs
+index 136a1706c068fbbe59be8675b0b193dea932cc31..434fe56d1fb486e8f9db108efe0b8e2f4ffcc8bd 100644
+--- b/src/parser.mjs
++++ a/src/parser.mjs
+@@ -7,20 +7,8 @@ const PREC = { '||': 1, '&&': 2, '==': 3, '!=': 3, '<': 4, '<=': 4, '>': 4, '>='
+ const join = (a, b) => [a[0], a[1], b[2]];
+ class Bail extends Error {}
+
+-// Check, bake and final layout have distinct annotated ASTs. Only complete
+-// lexical streams can be shared. Interpolation has its own bounds and cursor.
+-function tokensFor(text, file, diags, streams) {
+-  if (!streams) return lex(text, file, diags);
+-  const prior = streams[file];
+-  if (prior?.text === text) return prior.tokens;
+-  const count = diags.list.length;
+-  const tokens = lex(text, file, diags);
+-  if (diags.list.length === count) streams[file] = {text, tokens};
+-  return tokens;
+-}
+-
+-export function parse(text, file, diags, streams) {
+-  let toks = tokensFor(text, file, diags, streams), p = 0, noStruct = false;
++export function parse(text, file, diags) {
++  let toks = lex(text, file, diags), p = 0, noStruct = false;
+   const peek = (o = 0) => toks[Math.min(p + o, toks.length - 1)];
+   const next = () => toks[Math.min(p++, toks.length - 1)];
+   const show = t => t.k === 'nl' ? 'end of line' : t.k === 'eof' ? 'end of file' : `\`${text.slice(t.sp[1], t.sp[2])}\``;
+diff --git b/src/ray-differential.mjs a/src/ray-differential.mjs
+deleted file mode 100644
+index 1c1faac8cd74d64706493a8e098a49f8cb2d8a75..0000000000000000000000000000000000000000
+--- b/src/ray-differential.mjs
++++ /dev/null
+@@ -1,59 +0,0 @@
+-// Differentiate the *accepted* optical connection, including the change of
+-// intercept at each physical face. No second implementation of Snell's law.
+-// Unsupported closures and nonsmooth events keep the full probe path.
+-export function solarDifferentials(normals,spacing){
+-  return `
+-struct NormalGradient { n:vec3f, dx:vec3f, dy:vec3f }
+-struct BeamGradient { x:vec3f, y:vec3f, u:vec3f, v:vec3f, valid:bool }
+-${normals.map(([id,fn])=>fn).join('\n')}
+-fn solarSlope(id:u32,p:vec3f,face:vec3f,tint:vec4f,u:vec3f,v:vec3f)->NormalGradient{
+-  switch id {
+-    ${normals.map(([id])=>`case ${id}u:{return solarSlope${id}(p,face,tint,u,v);}`).join('\n    ')}
+-    default:{return NormalGradient();}
+-  }
+-}
+-// A differential normal discards changes of length. The sign follows the
+-// *actual* side selected at the crossing, including transmission back to air.
+-fn solarNormalDelta(n:vec3f,dn:vec3f,inv:f32)->vec3f{
+-  return (dn-n*dot(dn,n))*inv;
+-}
+-fn solarTurn(s:BeamGradient,p:vec3f,d:vec3f,t:f32,m:RayInterface,tag:vec4f,face:vec3f)->BeamGradient{
+-  let g=m.ng;
+-  let incidence=-dot(d,g);
+-  let pad=${spacing};
+-  if(incidence<=pad*max(abs(dot(g,s.u)),abs(dot(g,s.v)))+1e-5){return BeamGradient();}
+-  let a=s.x+t*s.u;
+-  let b=s.y+t*s.v;
+-  let x=a+d*(dot(g,a)/incidence);
+-  let y=b+d*(dot(g,b)/incidence);
+-  if(m.eta==1.){return BeamGradient(x,y,s.u,s.v,true);}
+-  let corners=rayFaces[u32(tag.y)];
+-  if(any(corners.na.xyz!=corners.nb.xyz)||any(corners.na.xyz!=corners.nc.xyz)){
+-    return BeamGradient();
+-  }
+-  let raw=solarSlope(u32(tag.x),p,face,corners.tint,x,y);
+-  let n=m.n;
+-  let len2=dot(raw.n,raw.n);
+-  if(!(len2>1e-9)){return BeamGradient();}
+-  let inv=sign(dot(raw.n,n))*inverseSqrt(len2);
+-  let mismatch=raw.n*inv-n;
+-  // The grazing limiter or a face fallback has intervened. Do not
+-  // extrapolate a smooth material derivative through that decision.
+-  if(dot(mismatch,mismatch)>1e-10){return BeamGradient();}
+-  let nx=solarNormalDelta(n,raw.dx,inv);
+-  let ny=solarNormalDelta(n,raw.dy,inv);
+-  let ci=-dot(n,d);
+-  let o=m.inside;
+-  let ct=-dot(n,o);
+-  let dc=max(abs(dot(nx,d)+dot(s.u,n)),abs(dot(ny,d)+dot(s.v,n)));
+-  let eta=m.eta;
+-  if(ci<=pad*dc+1e-5||ct<=1e-5||ct*ct<=2.*pad*eta*eta*ci*dc+1e-6){return BeamGradient();}
+-  // For o = eta*d + beta*n, o.do = 0 determines the normal component
+-  // of do. Recover beta without subtracting two nearly equal cosines.
+-  let beta=(eta-1.)*(eta+1.)/(eta*ci+ct);
+-  let du=eta*s.u+beta*nx;
+-  let dv=eta*s.v+beta*ny;
+-  return BeamGradient(x,y,du+n*(dot(o,du)/ct),dv+n*(dot(o,dv)/ct),true);
+-}
+-`;
+-}
+diff --git b/src/ray-focus.mjs a/src/ray-focus.mjs
+index cf8fb5914a84004b2130eabc9fe272be6effb090..7bb9788a48ea2b77ad279a74ae918b22c999ff47 100644
+--- b/src/ray-focus.mjs
++++ a/src/ray-focus.mjs
+@@ -1,81 +1,27 @@
+-// Solve each smooth solar connection through closed boundaries. The camera,
++// One smooth solar connection through closed boundaries. The camera,
+ // shadow and differential paths use the same WL closure and rayCross.
+ // Never multiply a completed pixel by this gain. Only the solar lobe
+ // receives the new direction, transmission and solid-angle density.
+
+ // Internal differential-test switch. It cannot be set by a WL program.
+-import {solarDifferentials} from './ray-differential.mjs';
+-import {solarCrossing} from './ray-volumes.mjs';
+-export const solarLowering=Symbol('solar compiler options');
+ export const generalSolarPath=Symbol('general solar path');
+
+-function tangentFrame(d,pad){
+-  return `${pad}let axis=select(vec3f(0.,0.,1.),vec3f(0.,1.,0.),abs(${d}.z)>.9);
+-${pad}let u=unit(cross(axis,${d}));
+-${pad}let v=cross(${d},u);
+-`;
+-}
+-
+-// Each seed starts the same physical connection solve. Only the centre
+-// may contribute straight light. Outer rings search for additional roots.
+-function solarSeeds(count){
+-  // Preserve the unrestricted central solve. With room for a pair of
+-  // off-axis directions, also try a local solve at the centre. A fold may
+-  // have reversed its orientation without changing its starting direction.
+-  const first=count>=4?2:1;
+-  const disk=[];
+-  for(let i=first;i<count;i++){
+-    const j=i-first,ring=Math.floor(j/8),n=Math.min(8,count-first-ring*8);
+-    const angle=2*Math.PI*(j%8+.5*ring)/n;
+-    const r=ring?1/3:1/8;
+-    const x=(r*Math.cos(angle)).toFixed(10),y=(r*Math.sin(angle)).toFixed(10);
+-    disk.push(`vec2f(${x},${y})`);
+-  }
+-  return `fn solarSeed(sun:vec3f,trial:u32)->vec3f{
+-  if(trial<${first}u){return sun;}
+-${tangentFrame('sun','  ')}  let disk=array<vec2f,${disk.length}>(${disk.join(',')});
+-  let offset=disk[trial-${first}u];
+-  return unit(sun+offset.x*u+offset.y*v);
+-}
+-`;
+-}
+-
+-export function solarFocus({cinema,layers,gradients,rough,deep,porous,overlap,focusPair,solarScalar,slopes}){
+-  const attempts=cinema?.raySunPaths??1;
+-  const multi=attempts>1;
+-  const trial=multi?',trial:u32':'';
+-  const step=512;
+-  const noRoot=multi?',false':'';
+-  const correction=`    let du=dot(cross(r,g[1]),sun)/area;
+-    let dv=dot(cross(g[0],r),sun)/area;
+-`;
++export function solarFocus({layers,gradients,rough,deep,porous,overlap,focusPair}){
+   const event=rough?',0u':'';
+-  const state=solarScalar?'var medium:RayInterior;':'var stack:RayStack;';
+-  const cross=i=>solarScalar?`rayCrossSun(medium,${i}`:'rayCross(&stack';
+-  const commit=id=>solarScalar?`medium=RayInterior(m.loss,m.index,${id});`:`rayCommit(&stack,m,${id});`;
+   // The general walk classifies the next hit on every iteration. A
+   // bounded pair can defer this last query until the direction is final.
+   // Overflow is a property of the final light path, not a Newton guess.
+   const extra='tag.w>=2.&&rayLayerMode(u32(tag.x))!=0u';
+-  const basis=tangentFrame('d','    ');
+-  const probes=`    for(var j=0u;j<2u;j++){
+-      let off=step*select(u,v,j!=0u);
+-      let a=rayProbe(x,unit(d+off),&path);
+-      let b=rayProbe(x,unit(d-off),&path);
+-      if(dot(a,b)<.9){return missing;}
+-      g[j]=(a-b)*${step/2}.;
+-    }
+-`;
+-  return `${solarScalar?solarCrossing():''}${slopes?solarDifferentials(slopes,1/step):''}
+-struct SolarBeam { dir:vec3f, power:vec3f, mixIn:f32${multi?', root:bool':''} }
++  return `
++struct SolarBeam { dir:vec3f, power:vec3f, mixIn:f32 }
+ struct SolarPath {
+-  leaf:array<u32,${layers}>, count:u32, outDir:vec3f, power:vec3f, weight:f32, ${focusPair?'exitPos:vec3f':'overflow:bool'}${slopes?', slope:BeamGradient':''}
++  leaf:array<u32,${layers}>, count:u32, outDir:vec3f, power:vec3f, weight:f32, ${focusPair?'exitPos:vec3f':'overflow:bool'}
+ }
+ // Only the central path decides visibility. Follow the smooth extension
+ // of each hit face for the four probes. Testing visibility at those offsets
+ // would turn an occluder edge into a false change of optical density.
+ fn rayProbe(x:vec3f,dir:vec3f,path:ptr<function,SolarPath>)->vec3f{
+-  ${state}
++  var stack:RayStack;
+   var p=x;
+   var d=dir;
+   for(var i=0u;i<${focusPair?'2u':'(*path).count'};i++){
+@@ -91,17 +37,17 @@ fn rayProbe(x:vec3f,dir:vec3f,path:ptr<function,SolarPath>)->vec3f{
+     let h=vec4f(f32(id),vec3f(dot(delta,side),dot(d,c),dot(b,c))/den);
+     if(h.w<=.0001){return vec3f(0.);}
+     p+=h.w*d;
+-    let m=${cross('i')},rayInterfaceAt(h,p,d,node.color),d,h${event});
++    let m=rayCross(&stack,rayInterfaceAt(h,p,d,node.color),d,h${event});
+     if(m.change==0||m.eta==0.||m.internal${rough?'||m.alpha>0.':''}${overlap?'||m.hidden!=0u':''}){return vec3f(0.);}
+-    ${focusPair?'if(i==1u){return select(vec3f(0.),m.inside,m.change<0);}\n    ':''}${commit('u32(abs(node.color.z))')}
++    ${focusPair?'if(i==1u){return select(vec3f(0.),m.inside,m.change<0);}\n    ':''}rayCommit(&stack,m,u32(abs(node.color.z)));
+     d=m.inside;
+   }
+-  ${solarScalar?'return vec3f(0.);':'return select(vec3f(0.),d,stack.level==0u);'}
++  return select(vec3f(0.),d,stack.level==0u);
+ }
+ fn rayConnect(x:vec3f,dir:vec3f,path:ptr<function,SolarPath>)->bool{
+   var p=x+dir*.0002;
+   var d=dir;
+-  ${state}
++  var stack:RayStack;
+   var previous=0u;
+   var after=.0001;
+   var power=vec3f(1.);
+@@ -133,7 +79,7 @@ fn rayConnect(x:vec3f,dir:vec3f,path:ptr<function,SolarPath>)->bool{
+     }
+     if(rayLayerMode(u32(tag.x))<3u${deep?'||rayIsDeep(u32(tag.x))':''}${porous?'||rayCutout(u32(tag.x))':''}){return false;}
+     p+=h.w*d;
+-    ${slopes?'let surface=rayInterfaceAt(h,p,d,tag);\n    ':''}let m=${cross('count')},${slopes?'surface':'rayInterfaceAt(h,p,d,tag)'},d,h${event});
++    let m=rayCross(&stack,rayInterfaceAt(h,p,d,tag),d,h${event});
+     if(m.change==0||m.eta==0.${rough?'||m.alpha>0.':''}${overlap?'||m.hidden!=0u':''}){return false;}
+     weight=max(weight,m.focus);
+     if(m.internal){
+@@ -148,24 +94,15 @@ fn rayConnect(x:vec3f,dir:vec3f,path:ptr<function,SolarPath>)->bool{
+     let den=dot(m.ng,d)*dot(m.n,m.inside);
+     if(den<=1e-7||dot(m.ng,m.inside)>=0.){return false;}
+     let correction=dot(m.n,d)*dot(m.ng,m.inside)/den;
+-    power*=exp(-${solarScalar?'medium':'stack.values[stack.level]'}.loss*h.w)*((1.-m.reflectance)*correction);
+-    ${commit('u32(abs(tag.z))')}
++    power*=exp(-stack.values[stack.level].loss*h.w)*((1.-m.reflectance)*correction);
++    rayCommit(&stack,m,u32(abs(tag.z)));
+     previous=u32(h.x);
+     (*path).leaf[count]=previous;
+-    count++;${slopes?`
+-    if((*path).slope.valid){
+-      // A geometric override can agree with the material normal at one
+-      // point and yet have a different derivative in its neighbourhood.
+-      if(surface.change!=m.change||any(surface.n!=m.n)){
+-        (*path).slope.valid=false;
+-      }else{
+-        (*path).slope=solarTurn((*path).slope,p,d,h.w,m,tag,surface.ng*f32(surface.change));
+-      }
+-    }`:''}
++    count++;
+     d=m.inside;${focusPair?`\n    if(count==${layers}u){break;}`:''}
+     after=.0001;
+   }
+-  if(${solarScalar?'count!=2u':'stack.level!=0u'}||weight<=0.){return false;}
++  if(stack.level!=0u||weight<=0.){return false;}
+   (*path).count=count;
+   ${focusPair?'(*path).exitPos=p;':''}
+   (*path).outDir=d;
+@@ -173,39 +110,40 @@ fn rayConnect(x:vec3f,dir:vec3f,path:ptr<function,SolarPath>)->bool{
+   (*path).weight=weight;
+   return true;
+ }
+-${multi?solarSeeds(attempts):''}fn raySolveSun(x:vec3f,sun:vec3f${trial})->SolarBeam{
+-  var d=${multi?'solarSeed(sun,trial)':'sun'};
++fn raySolveSun(x:vec3f,sun:vec3f)->SolarBeam{
++  var d=sun;
+   var path:SolarPath;
+   var missing=SolarBeam();
+-  for(var i=0u;i<${multi?12:6}u;i++){
+-${slopes?`${basis}    path.slope=BeamGradient(.0002*u,.0002*v,u,v,true);
+-`:''}    if(!rayConnect(x,d,&path)){
+-      if(i==0u&&path.weight>0.){return SolarBeam(sun,vec3f(0.),path.weight${noRoot});}
++  for(var i=0u;i<6u;i++){
++    if(!rayConnect(x,d,&path)){
++      if(i==0u&&path.weight>0.){return SolarBeam(sun,vec3f(0.),path.weight);}
+       break;
+     }${focusPair?`
+     if(path.count==0u){
+-      if(i==0u${multi?'&&trial==0u':''}){return SolarBeam(sun,path.power,1.${noRoot});}
++      if(i==0u){return SolarBeam(sun,path.power,1.);}
+       break;
+     }`:''}
+     // A regular closed branch has replaced straight transmission. If
+     // the solve leaves its aperture, no collimated beam was found there.
+     // Reinstating straight light would count the focused energy twice.
+-    if(i==0u){missing=SolarBeam(sun,vec3f(0.),path.weight${noRoot});}
++    if(i==0u){missing=SolarBeam(sun,vec3f(0.),path.weight);}
+     if(dot(sun,path.outDir)<=0.){break;}
+-${slopes?'':basis}    let step=${String(1/step).slice(1)};
++    let axis=select(vec3f(0.,0.,1.),vec3f(0.,1.,0.),abs(d.z)>.9);
++    let u=unit(cross(axis,d));
++    let v=cross(d,u);
++    let step=.001953125;
+     var g:array<vec3f,2>;
+-${slopes?`    if(path.slope.valid){
+-      g[0]=path.slope.u;
+-      g[1]=path.slope.v;
+-    }else{
+-${probes}    }
+-`:probes}    let area=dot(cross(g[0],g[1]),sun);
++    for(var j=0u;j<2u;j++){
++      let off=step*select(u,v,j!=0u);
++      let a=rayProbe(x,unit(d+off),&path);
++      let b=rayProbe(x,unit(d-off),&path);
++      if(dot(a,b)<.9){return missing;}
++      g[j]=(a-b)*256.;
++    }
++    let area=dot(cross(g[0],g[1]),sun);
+     if(!(abs(area)>1e-5)){break;}
+     let r=path.outDir-sun;
+-${multi?`${correction}    // A small output residual need not imply a localized input root.
+-    // Bound the full angular correction before counting any solution.
+-    let localized=du*du+dv*dv<2.5e-11;
+-    `:'    '}if(dot(r,r)<4e-12${multi?'&&localized&&(abs(area)>.5||dot(r,r)<2.25e-14||i==11u)':''}){
++    if(dot(r,r)<4e-12){
+       ${focusPair?`// The final segment cannot turn again. Query its actual visibility
+       // only after convergence. An extra boundary exceeds the layer budget.
+       if(path.count==${layers}u){
+@@ -216,21 +154,18 @@ ${multi?`${correction}    // A small output residual need not imply a localized
+           path.power=vec3f(0.);
+         }
+       }`:'if(path.overflow){return SolarBeam();}'}
+-      return SolarBeam(d,path.power/abs(area),path.weight${multi?',true':''});
++      return SolarBeam(d,path.power/abs(area),path.weight);
+     }
+-${multi?'':correction}    ${multi?`// A near-fold Newton step can cross both neighbouring basins.
+-    // Constrain the angular correction to a quarter of the inner cone.
+-    let change=du*u+dv*v;
+-    let scale=min(1.,.03125*inverseSqrt(max(1e-20,dot(change,change))));
+-    if(trial==0u){d=unit(d-du*u-dv*v);}
+-    else{d=unit(d-scale*change);}`:'d=unit(d-du*u-dv*v);'}
++    let du=dot(cross(r,g[1]),sun)/area;
++    let dv=dot(cross(g[0],r),sun)/area;
++    d=unit(d-du*u-dv*v);
+   }
+   return missing;
+ }
+-fn raySunlight(x:vec3f,sun:vec3f${trial})->SolarBeam{
++fn raySunlight(x:vec3f,sun:vec3f)->SolarBeam{
+   if(rayOccupants.level!=0u){return SolarBeam();}
+   ${gradients?'let saved=rayTravel;rayTravel=0.;':''}
+-  let result=raySolveSun(x,sun${multi?',trial':''});
++  let result=raySolveSun(x,sun);
+   ${gradients?'rayTravel=saved;':''}
+   return result;
+ }
+diff --git b/src/ray-plan.mjs a/src/ray-plan.mjs
+index 75181ec558e3b58839ebfde3b86d5b5ed98c089d..9c50405e13a5058673d11c743dbad8e80e70ffa5 100644
+--- b/src/ray-plan.mjs
++++ a/src/ray-plan.mjs
+@@ -3,7 +3,6 @@
+ // permission to evaluate a feature. It is not proof that the feature exists.
+ // Coverage follows the primary four-sample mask. A closed medium can opt in to a
+ // single-scattering source. Thin surfaces keep extinction only.
+-import {normalGradient} from './normal-gradient.mjs';
+ const deepFields=new Set(['normal','ior','rough','thickness','absorption','scattering','phase',
+   'crest_path','pixel_variance','slope_variance','foam','coverage']);
+ const rayMediumFields=new Set(['normal','ior','thickness','absorption','coverage']);
+@@ -74,10 +73,7 @@ export function planPath(cinema,materials,{gradients=false,solids=[],scatter=fal
+     lazy:bounces>1&&!gradients&&!media};
+ }
+
+-// Compiler choices only. The reference harness can suppress each lowering.
+-// The author controls optical intent and explicit work bounds in WL.
+-const automaticSun=Object.freeze({analytic:true,scalar:true,groups:true});
+-export function planRays(prog,module,diags,{uses,reach,sampler,changes,mediaLets,terminalDeep,forkMode,generalFocus,solar=automaticSun,ex,ty}){
++export function planRays(prog,module,diags,{uses,reach,fns,sampler,changes,mediaLets,terminalDeep,forkMode,generalFocus}){
+   const roots=new Map(),deps=new Set(),textures=new Set();
+   for(const b of prog.batches)if(b.autoRay&&b.reachable)roots.set(b.mat.id,b);
+   if(!roots.size)return;
+@@ -96,10 +92,7 @@ export function planRays(prog,module,diags,{uses,reach,sampler,changes,mediaLets
+     if(!m.medium&&sub.some(f=>uses.get(f).rayParticle))particle=true;
+     if(m.bump)relief.push(i);
+     const variance=deep&&sub.some(f=>uses.get(f).autoVariance);
+-    const offset=variance||m.bump||sub.some(f=>{
+-      const read=uses.get(f);
+-      return read.mipRead||read.tangentNormal||read.pbrSets?.size;
+-    });
++    const offset=variance||m.bump||sub.some(f=>/\b(?:textureSample|sample_set_[23]|map_normal)\(/.test(fns.get(f)));
+     if(offset)offsets.push(i);
+     if(offset||sub.some(f=>uses.get(f).rayFootprint))filtered.push(i);
+     if(medium&&!deep&&prog.cinema.rayMediumDepth){
+@@ -195,16 +188,7 @@ export function planRays(prog,module,diags,{uses,reach,sampler,changes,mediaLets
+   path.focus=focus.size>0&&receiver;
+   // A complete air-to-air path must enter and leave. With only two
+   // interfaces available its smooth probes have statically known length.
+-  const pair=path.focus&&path.layers===2;
+-  const simple=pair&&path.depth===1&&!path.overlap&&!path.rough&&!path.scatter;
+-  path.focusPair=pair&&!generalFocus;
+-  path.solarScalar=simple&&path.focusPair&&!!solar.scalar;
+-  path.solarGroups=path.focus&&!!solar.groups;
+-  // Keep the same derivative method in the general and paired walks.
+-  if(simple&&solar.analytic&&!path.gradients&&!path.porous&&!path.deep){
+-    const slopes=solids.map(id=>[id,normalGradient(roots.get(id).mat.fns.surface,{ex,ty},'solarSlope'+id)]);
+-    if(slopes.every(([,fn])=>fn))path.slopes=slopes;
+-  }
++  path.focusPair=path.focus&&path.layers===2&&!generalFocus;
+   let deform;
+   if(drivers.length){
+     const fields=fieldBases(vertexFns),cells=cellSlots(vertexFns);
+@@ -231,13 +215,13 @@ export function describeRays(prog,{path,materials,particle,deform,forkArea,sampl
+   }
+   const budgets={};
+   for(const name of ['rayTriangles','reflectionLayers','reflectionBounces','reflectionBranches',
+-    'rayMediumDepth','rayOriginSolids','rayRoughSamples','rayScatterSteps','raySunPaths']){
++    'rayMediumDepth','rayOriginSolids','rayRoughSamples','rayScatterSteps']){
+     if(Object.hasOwn(authored,name))budgets[name]=authored[name];
+   }
+   return {reflection:authored.reflection,derived,budgets,strategy:path.strategy,
+     ...(path.oneFork?{singleFork:true}:{}),...(forkArea?{areaPartition:true}:{}),
+     materials:[...materials.values()].map(m=>m.name),
+-    features:{...(path.slopes?{solarDifferentials:true}:{}),...(path.focus?{solarCaustics:true,pairedProbes:path.focusPair}:{}),deep:path.deep,media:path.media,cloud:path.cloud,particle,scatter:path.scatter,
++    features:{...(path.focus?{solarCaustics:true,pairedProbes:path.focusPair}:{}),deep:path.deep,media:path.media,cloud:path.cloud,particle,scatter:path.scatter,
+       gradients:path.gradients,displacement:!!deform?.displaced.length},
+     resources:{fieldSources:new Set([...sampled,...(deform?.fields??[])]).size,
+       storageSlots:new Set([...rayCells,...(deform?.cells??[])]).size,textures:ids.length}};
+diff --git b/src/ray-shading.mjs a/src/ray-shading.mjs
+index a7a2e6e6db1e942e984104521620068457a3f1bc..7963494eb2a29cb52d57eac80e18b8294544f5d4 100644
+--- b/src/ray-shading.mjs
++++ a/src/ray-shading.mjs
+@@ -22,18 +22,22 @@ export function emitRayShader(prog,module,diags,context){
+   const plan=planRays(prog,module,diags,context);
+   if(!plan)return;
+   module.rayPlan=describeRays(prog,plan);
+-  const {structs,consts,fns,rayFunctions}=context;
++  const {structs,consts,fns,helpers}=context;
+   const {path,materials,deps,vertexFns,deform,particle,unlit,
+     sampled,rayCells,ids,filters,labels,filtered,offsets,relief}=plan;
+   if(path.media)module.rayMedia=true;
+-  if(path.focus&&[...deps].some(f=>context.uses.get(f).rayBrushed))module.rayBrushed=true;
+-  if(path.solarGroups)module.rayLeafGroups=true;
+   if(path.deep)module.rayDeep=true;
+   if(plan.forkArea)module.rayForkArea=true;
+   if(sampled.length)module.rayFields=sampled;
+   if(rayCells.length)module.rayCells=rayCells;
+   if(ids.length||labels)module.rayImages={ids,filters,...(labels?{labels:true}:{})};
+-  const {stage,normal}=rayFunctions(deps);
++  const bodies=[...deps].map(f=>fns.get(f)).join('\n');
++  // Only texture sets used by this stage need the PBR sampling helpers.
++  const sets=helpers.filter(s=>s.startsWith('fn sample_set_')&&new RegExp('\\b'+s.split('(')[0].slice(3)+'\\(').test(bodies));
++  const code=[...sets,bodies].join('\n');
++  let sites=0;
++  const stage=code.replace(/\btextureSample\(/g,()=> 'rayFiltered('+(++sites)+'u,');
++  const normal=/\bmap_normal\(/.test(stage);
+   if(path.gradients)module.rayGradients=true;
+   const shared=[
+     ...[2,3,4].map(i=>'fn safe_normalize'+i+'(v:vec'+i+'f)->vec'+i+'f{'+(i===3?'return v*inverseSqrt(max(dot(v,v),1e-37));':'let l=length(v);return select(vec'+i+'f(0.0),v/l,l>0.0);')+'}'),
+@@ -159,17 +163,12 @@ function indirectLighting(grid){
+   if(/SCREEN_RAYS|rayData|rayWeight|\bo\./.test(body))throw Error('Unexpected raster dependency in environment shading');
+   return {helpers,body};
+ }
+-// Refracted light can be antiparallel to the view even for a front-lit
+-// receiver. An anisotropic lobe has an undefined half-vector there.
+-const variableResponse=surfaceModules('ray',{variableSun:true}).response;
+-export function secondaryDirect(lighting,{spots,lamps},sheets,media,grid,focus=false,attempts=1,brushed=false){
++export function secondaryDirect(lighting,spotSections,spots,sheets,media,grid,focus=false){
+   const indirect=grid?indirectLighting(grid):null;
+-  const {distribution,setup}=surface;
+-  const response=focus&&brushed?variableResponse:surface.response;
++  const lamps=surface.lamps.replace(spotSections,spots?'$1':'');
++  const {distribution,response,setup}=surface;
+   const solar=(l,nl)=>`brdf(n,v,${l},viewCos,${nl},lambert,f0,rough,coatWeight,finish,0.0,wrap,fuzz,layers)*F[9].rgb*3.14159265`;
+-  const multi=focus&&attempts>1;
+-  const faces=(l,nl)=>`${nl} > -fringe || (coatWeight>0.0 && dot(top,${l})>0.0) || (wet>0.0 && dot(wn,${l})>0.0)`;
+-  const facing=faces('sun','nl');
++  const facing='nl > -fringe || (coatWeight>0.0 && dot(top,sun)>0.0) || (wet>0.0 && dot(wn,sun)>0.0)';
+   return [
+     lighting,lamps,spectra,...(indirect?[indirect.helpers]:[]),
+     distribution,response,width,
+@@ -182,36 +181,17 @@ export function secondaryDirect(lighting,{spots,lamps},sheets,media,grid,focus=f
+       ${indirect?.body??''}
+       var c=${indirect?'indirect*(saturate(s.ao_)*ambientField.a)':'vec3f(0.0)'};
+       ${focus?`if(any(F[9].rgb>vec3f(0.0))){
+-        ${multi?`var directions:array<vec3f,${attempts}>;
+-        var countSun=0u;
+-        for(var trial=0u;trial<${attempts}u;trial++){
+-        let beam=raySunlight(x,sun,trial);
+-        if(beam.root&&any(beam.power>vec3f(0.))){
+-          // Count a geometric connection once, even when several starting
+-          // directions converge to it. Compare chords, not rounded cosines.
+-          var seen=false;
+-          for(var j=0u;j<countSun;j++){
+-            let delta=beam.dir-directions[j];
+-            if(dot(delta,delta)<4e-10){seen=true;break;}
+-          }
+-          if(seen){continue;}
+-          directions[countSun]=beam.dir;
+-          countSun++;
+-        }else if(trial>0u){continue;}`:'let beam=raySunlight(x,sun);'}
++        let beam=raySunlight(x,sun);
+         let nl=dot(n,sun);
+         var key=vec3f(0.);
+-        if(${multi?'trial==0u&&':''}beam.mixIn<1.&&(${facing})){
++        if(beam.mixIn<1.&&(${facing})){
+           key=${solar('sun','nl')}*rayTransmission(x+sun*.0002,sun,1e12);
+         }
+         if(beam.mixIn>0.){
+-          ${brushed?`var bent=vec3f(0.);
+-          let cosine=dot(n,beam.dir);
+-          if(any(beam.power>vec3f(0.))&&(${faces('beam.dir','cosine')})){
+-            bent=${solar('beam.dir','cosine')}*beam.power;
+-          }`:`let bent=${solar('beam.dir','dot(n,beam.dir)')}*beam.power;`}
++          let bent=${solar('beam.dir','dot(n,beam.dir)')}*beam.power;
+           key=mix(key,bent,beam.mixIn);
+         }
+-        c+=key;${multi?'\n        }':''}
++        c+=key;
+       }`:`let nl=dot(n,sun);
+       if((${facing})
+         && any(F[9].rgb>vec3f(0.0))${sheets?'':' && rayHit(x+sun*.0002,sun,1e12,true).w==0.0'}){
+diff --git b/src/ray-volumes.mjs a/src/ray-volumes.mjs
+index 5f2b4bde2959b993331d727df30848227079fc00..ef89d57b6a3cb78296690d6642f9c01be0ec5df7 100644
+--- b/src/ray-volumes.mjs
++++ a/src/ray-volumes.mjs
+@@ -1,14 +1,33 @@
+ import {rankedTransmission,deepBlocker} from './ray-mask.mjs';
+
+-// The same crossing law serves both the dynamically nested glass stack
+-// and a single live interior. Only the index and owner lookup differ.
+-export function solarCrossing(){
++// Shared by nested solids and sampled glass. Depth zero keeps only the
++// ambient entry for sheets. A continuation owns the transmitted state.
++// The reflected side keeps the incident state, including on internal bounces.
++export function volumeWGSL(depth,layers,gradients,rough,overlap,scatter,masked,porous,deep){
+   return `
+-fn rayCrossSun(medium:RayInterior,level:u32,m:RayInterface,d:vec3f,h:vec4f)->RayInterface{
+-${crossingBody(1,false,false,false,false,true)}`;
+-}
+-function crossingBody(depth,gradients,rough,overlap,scatter,scalar){
+-  return `  var v=m;
++struct RayInterior { loss:vec3f, index:f32, owner:u32${scatter?', haze:vec4f':''} }
++struct RayStack { values:array<RayInterior,${depth+1}>, level:u32 }
++// Direct rays leaving a shaded point start in its incident medium.
++var<private> rayOccupants:RayStack;${porous?`
++// Admission belongs to the entrance. An exit closes this owner only
++// for ranks that entered it, even if the exit uses different UVs.
++fn rayAdmits(stack:ptr<function,RayStack>,m:RayInterface,d:vec3f,h:vec4f)->bool{
++  let node=rayScene[u32(h.x)];
++  if(!rayCutout(u32(node.color.x))){return true;}
++  if(m.change!=0){
++    let normal=cross(node.b.xyz-node.a.xyz,node.c.xyz-node.a.xyz);
++    if(dot(normal,d)*sign(node.color.z)>=0.){
++      let id=u32(abs(node.color.z));
++      for(var i=(*stack).level;i>0u;i--){
++        if((*stack).values[i].owner==id){return true;}
++      }
++      return false;
++    }
++  }
++  return rayAccept(m.coverage);
++}`:''}
++fn rayCross(stack:ptr<function,RayStack>,m:RayInterface,d:vec3f,h:vec4f${rough?',event:u32':''})->RayInterface{
++  var v=m;
+   let node=rayScene[u32(h.x)];
+   let id=u32(abs(node.color.z));
+   if(m.change!=0){
+@@ -21,13 +40,7 @@ function crossingBody(depth,gradients,rough,overlap,scatter,scalar){
+     v.ng=select(-face,face,entering);
+     if(dot(v.ng,reflect(d,v.n))<=0.||m.change!=v.change){v.n=v.ng;}
+   }
+-${scalar?`  let current=max(1.,medium.index);
+-  var nextIndex=m.index;
+-  if(v.change<0){
+-    if(level==0u||medium.owner!=id){return v;}
+-    nextIndex=1.;
+-  }
+-`:`  let level=(*stack).level;
++  let level=(*stack).level;
+   let current=max(1.,(*stack).values[level].index);
+   var nextIndex=m.index;
+   if(v.change<0){
+@@ -48,7 +61,7 @@ ${scalar?`  let current=max(1.,medium.index);
+     }`:'if(level==0u||(*stack).values[level].owner!=id){return v;}'}
+     nextIndex=max(1.,(*stack).values[level-1u].index);
+   }
+-`}  // Reciprocal lowering need not round a/a to one. At equal indices a
++  // Reciprocal lowering need not round a/a to one. At equal indices a
+   // spurious nonzero Fresnel term could spend the only available fork.
+   v.eta=select(current/nextIndex,1.,current==nextIndex);
+   ${scatter&&!rough&&!gradients?`// Equal-index solid crossings leave the direction and throughput
+@@ -104,37 +117,7 @@ ${scalar?`  let current=max(1.,medium.index);
+   }
+   return v;
+ }
+-`;
+-}
+-
+-// Shared by nested solids and sampled glass. Depth zero keeps only the
+-// ambient entry for sheets. A continuation owns the transmitted state.
+-// The reflected side keeps the incident state, including on internal bounces.
+-export function volumeWGSL(depth,layers,gradients,rough,overlap,scatter,masked,porous,deep){
+-  return `
+-struct RayInterior { loss:vec3f, index:f32, owner:u32${scatter?', haze:vec4f':''} }
+-struct RayStack { values:array<RayInterior,${depth+1}>, level:u32 }
+-// Direct rays leaving a shaded point start in its incident medium.
+-var<private> rayOccupants:RayStack;${porous?`
+-// Admission belongs to the entrance. An exit closes this owner only
+-// for ranks that entered it, even if the exit uses different UVs.
+-fn rayAdmits(stack:ptr<function,RayStack>,m:RayInterface,d:vec3f,h:vec4f)->bool{
+-  let node=rayScene[u32(h.x)];
+-  if(!rayCutout(u32(node.color.x))){return true;}
+-  if(m.change!=0){
+-    let normal=cross(node.b.xyz-node.a.xyz,node.c.xyz-node.a.xyz);
+-    if(dot(normal,d)*sign(node.color.z)>=0.){
+-      let id=u32(abs(node.color.z));
+-      for(var i=(*stack).level;i>0u;i--){
+-        if((*stack).values[i].owner==id){return true;}
+-      }
+-      return false;
+-    }
+-  }
+-  return rayAccept(m.coverage);
+-}`:''}
+-fn rayCross(stack:ptr<function,RayStack>,m:RayInterface,d:vec3f,h:vec4f${rough?',event:u32':''})->RayInterface{
+-${crossingBody(depth,gradients,rough,overlap,scatter,false)}fn rayCommit(stack:ptr<function,RayStack>,m:RayInterface,id:u32){
++fn rayCommit(stack:ptr<function,RayStack>,m:RayInterface,id:u32){
+   if(m.change>0){
+     (*stack).level++;
+     (*stack).values[(*stack).level]=RayInterior(m.loss,m.index,id${scatter?',m.haze':''});
+diff --git b/src/surface-optics.mjs a/src/surface-optics.mjs
+index 8c93a4c18c15c728a97dcbbd8eac54d943b9f152..5825cc7a72c359f4e94927d4810f8d5881541d6e 100644
+--- b/src/surface-optics.mjs
++++ a/src/surface-optics.mjs
+@@ -27,7 +27,7 @@ const outputs={
+   }`,
+ };
+
+-export function surfaceModules(view,{spots=false,variableSun=false}={}){
++export function surfaceModules(view){
+   if(view!=='raster'&&view!=='ray')throw TypeError('Unknown surface stage '+view);
+   const ray=view==='ray';
+   const X=ray?'rayWorldX':'dpdx(p)',Y=ray?'rayWorldY':'dpdy(p)';
+@@ -35,9 +35,9 @@ export function surfaceModules(view,{spots=false,variableSun=false}={}){
+   const lamps=`@group(0) @binding(${ray?13:1}) var<uniform> lamps: LightBlock;
+ struct LightBlock {
+   items: array<Light,32>, origin: vec4f, scale: vec4f, slabs: array<vec4u,64>, bounce: array<vec4f,4>
+-  ${spots?',cones: array<vec4f,32>':''}
++  /*spot*/,cones: array<vec4f,32>/*end-spot*/
+ }
+-${spots?`
++/*spot*/
+ // Unit axis points from light to target. A negative cutoff marks ordinary
+ // lamps. Feather the outer quarter of the cosine range inside the cone.
+ fn cone_gain(i:u32,toLamp:vec3f)->f32 {
+@@ -45,7 +45,7 @@ fn cone_gain(i:u32,toLamp:vec3f)->f32 {
+   if(cone.w < -0.5){return 1.0;}
+   return smoothstep(cone.w,max(cone.w+1e-6,mix(cone.w,1.0,0.25)),dot(cone.xyz,-toLamp));
+ }
+-`:''}
++/*end-spot*/
+ fn local_lights(pos:vec3f, count:u32)->u32 {
+   if (!LOCAL_LIGHTS){return 0u;}
+   if (count<=4u) { return (1u<<count)-1u; }
+@@ -77,7 +77,7 @@ fn measured(index:f32,mu:f32)->vec3f{
+   return mix(materialSpectra[i],materialSpectra[min(i+1u,101u)],fract(a));
+ }
+ struct LayersBRDF { response:vec2f, water:Liquid, top:vec3f, tv:f32, u:vec3f, b:vec3f, view:vec2f, scale:vec2f, v2:f32, extinction:vec3f, grazing:vec3f, view5:f32 }
+-fn brushed_lobe(a:f32,l:vec3f,invH:f32,nv:f32,nl:f32,nh:f32,m:LayersBRDF)->f32 {${variableSun?'\n  if(nl<=0.){return 0.;}':''}
++fn brushed_lobe(a:f32,l:vec3f,invH:f32,nv:f32,nl:f32,nh:f32,m:LayersBRDF)->f32 {
+   let a2=a*a;
+   let xy=vec2f(dot(m.u,l),dot(m.b,l));
+   let sum=m.view+xy;
+@@ -269,20 +269,13 @@ ${screen.film}
+ ${screen.weight}
+ ${ray?'  ':''}`;
+
+-  const modules={lamps,environment,distribution,response,tangent,heightGradient,setup,indirect};
+-  if(!ray){
+-    modules.particleLight=`    light+=lamp.c.xyz${spots?'*cone_gain(firstTrailingBit(mask),delta*inverseSqrt(max(d2,1e-7)))':''}*(0.125*phase_gain(k,mu)*falloff*falloff/(d2+0.35));
+-`;
+-    modules.surfaceLight=`    c += brdf(n, v, d * inv, viewCos, cosine * inv, lambert, f0, min(1.0,rough+spread), coatWeight, finish, spread, wrap, fuzz, layers) * lamps.items[i].c.xyz ${spots?'* cone_gain(i,d*inv) ':''}* (w * w * 3.14159265 / (d2 + 0.35));
+-`;
+-  }
+-  return modules;
++  return {lamps,environment,distribution,response,tangent,heightGradient,setup,indirect};
+ }
+
+ // Resolve named imports exactly once. An unintended deletion or repetition
+ // is a build error even when the missing lobe would have been optimized out.
+-export function rasterSurface(source,options){
+-  const modules=surfaceModules('raster',options),pending=new Set(Object.keys(modules));
++export function rasterSurface(source){
++  const modules=surfaceModules('raster'),pending=new Set(Object.keys(modules));
+   modules.tangent='/*mapped*/'+modules.tangent+'/*end-mapped*/\n';
+   modules.setup='  '+modules.setup;
+   modules.indirect='  '+modules.indirect;
+diff --git b/src/universe.mjs a/src/universe.mjs
+index d2aa3f57e3da514b6c158a5f33b66141917e15bd..dead63cc9f6c827a832c3fee8ceed2d936bd9d56 100644
+--- b/src/universe.mjs
++++ a/src/universe.mjs
+@@ -28,7 +28,7 @@ export function worldOptions(d,diags,medium) {
+     cinema:{lights:'string',lightCount:'string',gamut:'string',curve:'string',headroom:[1,16],rayTriangles:[0,131072],rayMaterials:'boolean',rayCloud:'boolean',rayCloudGaps:'boolean',rayHitCache:'boolean',rayMedia:'boolean',rayEnvironment:'boolean',
+       reflectionBounces:{maxCount:8,materialsFrom:2},reflectionLayers:{maxCount:16,materialsFrom:1},
+       reflectionBranches:{maxCount:128},rayMediumDepth:{maxCount:8},rayOverlap:'boolean',rayOriginSolids:{maxCount:32},
+-      rayScatterSteps:{maxCount:32},raySunPaths:{maxCount:16},rayRoughSamples:{minCount:2,maxCount:64},
++      rayScatterSteps:{maxCount:32},rayRoughSamples:{minCount:2,maxCount:64},
+       gi:[0,1],reflection:[0,1],contact:[0,1],scatter:[0,1],shutter:[0,2],focus:[.001,62000],aperture:[0,48],flare:[0,2],taa:[0,.98],exposure:[-12,12],contrast:[.25,4],saturation:[0,3],oit:'boolean'},
+     universe:{geometryBytes:[48,2147483647],geometryHostBytes:[1,2147483647],pointSource:'string',records:'records',adaptive:'boolean',budgetMB:[1,8192],pauseKey:'string',inspect:'boolean'},
+     cloud:{segments:[1,4],count:[1,1048576],seed:[0,4294967295],baseId:[1,4294967295],positions:'string',colors:'string',rotations:'string',scales:'string',radii:'string',data:'string',flags:'string',field:'string',dims:3,fieldOrigin:3,fieldExtent:3,fieldGain:[-1e6,1e6],emitter:'string',origin:3,extent:3,velocity:3,gravity:3,flow:3,color:4,
+@@ -41,15 +41,7 @@ export function worldOptions(d,diags,medium) {
+     else if(t.maxCount){
+       const min=t.minCount??1;
+       if(!d.intFields.has(k)||v<min||v>t.maxCount)fail(k,'expects an integer literal in '+min+'..'+t.maxCount);
+-      else if(k==='raySunPaths'){
+-        // Each connection through a closed solid needs an entry and an
+-        // exit. Leave malformed supplied limits to their own diagnostics.
+-        const missing=[];
+-        if(!Object.hasOwn(o,'rayMediumDepth'))missing.push('rayMediumDepth in 1..8');
+-        if(!Object.hasOwn(o,'reflectionLayers')||(d.intFields.has('reflectionLayers')&&o.reflectionLayers===1))
+-          missing.push('reflectionLayers in 2..16');
+-        if(missing.length)fail(k,'requires '+missing.join(' and '));
+-      }else if(k==='rayOriginSolids'||k==='rayScatterSteps'){
++      else if(k==='rayOriginSolids'||k==='rayScatterSteps'){
+         // These counts are independent of the stack size. Let the depth
+         // option validate its own literal and the material prerequisites.
+         if(!Object.hasOwn(o,'rayMediumDepth'))fail(k,'requires rayMediumDepth in 1..8');
+@@ -74,8 +66,8 @@ export function worldOptions(d,diags,medium) {
+       if(typeof v!==t||v==='')fail(k,'expects '+t);
+     }else if(!Number.isFinite(v)||v<t[0]||v>t[1]||(['geometryBytes','geometryHostBytes','count','baseId','seed','segments','contactLimit','rayTriangles'].includes(k)&&!Number.isInteger(v)))fail(k,'must be in '+t.join('..'));
+   }
+-  // raySunPaths already reports its stricter two-interface minimum.
+-  if(d.k==='cinema'&&o.rayMedia===true&&!Object.hasOwn(o,'reflectionLayers')&&!Object.hasOwn(o,'raySunPaths')){
++  // A supplied layer budget already checks the literal and rayMaterials.
++  if(d.k==='cinema'&&o.rayMedia===true&&!Object.hasOwn(o,'reflectionLayers')){
+     if(scene&&!Object.hasOwn(d.value,'rayMedia'))
+       fail('reflection','requires explicit reflectionLayers in 1..16 for '+(medium?'reflected medium '+medium.name:'media budgets'));
+     else fail('rayMedia','requires rayMaterials:true, reflectionLayers in 1..16 and positive rayTriangles');
+diff --git b/src/web.mjs a/src/web.mjs
+index b718a7ba095afbe6f80de5d0aeb5c87f13c07cb1..7f158c8be88caf758fee663b563da8610a7416f8 100644
+--- b/src/web.mjs
++++ a/src/web.mjs
+@@ -110,7 +110,7 @@ programBytes.catch(()=>{});`;
+   const seam=watertightRays&&meta.layout.ray_colors&&!meta.cinema?.reflectionLayers&&!(meta.cinema?.reflectionBounces>1);
+   const moving=deformRefit&&meta.layout.ray_colors&&meta.rayDeform&&(meta.cinema.rayTriangles??8192)>=128;
+   const pageplans=reuseRayPages&&meta.rayResidency&&!meta.rigs&&!meta.rayDeform;
+-  for(const [tag,keep] of Object.entries({area,forkarea,leafgroups:meta.rayLeafGroups,moving,pageplans,patchrays:meta.rayPatches,residerays:meta.rayResidency,deeprays:meta.rayDeep,hitcache:meta.cinema?.rayHitCache,rough,reuse:rough,origin:meta.cinema?.rayOriginSolids,seam,
++  for(const [tag,keep] of Object.entries({area,forkarea,moving,pageplans,patchrays:meta.rayPatches,residerays:meta.rayResidency,deeprays:meta.rayDeep,hitcache:meta.cinema?.rayHitCache,rough,reuse:rough,origin:meta.cinema?.rayOriginSolids,seam,
+     projection:slabs,cloudgaps:meta.cinema?.rayCloudGaps,cloudrays:meta.cinema?.rayCloud,cellviews,cellmotion,vertexcells,raylabels:meta.rayImages?.labels,lightwords:meta.rayLightWords,raydust:meta.rayParticle,raycells:meta.rayCells,rayfields:meta.rayFields||meta.rayDeform?.fields,gridmotion,fieldstats:meta.fields&&meta.universe})){
+     code=runtimeSection(code,tag,keep);
+   }
+diff --git b/src/wgsl.mjs a/src/wgsl.mjs
+index 9429d7e05fd6784d6572160b534772c17116e165..f9691c458b24badc076e9efe7db768a1f24c9415 100644
+--- b/src/wgsl.mjs
++++ a/src/wgsl.mjs
+@@ -7,7 +7,7 @@ import { T } from './types.mjs';
+ const num = v => { const s = String(Math.fround(v)); return Number.isFinite(v) ? (/[.e]/.test(s) ? s + 'f' : s + '.0f') : '0.0f'; };
+ const TY = { f32: 'f32', i32: 'i32', bool: 'bool', vec2: 'vec2f', vec3: 'vec3f', vec4: 'vec4f', quat: 'vec4f' };
+
+-export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,terminalDeep=true,forkMode='auto',interfaceWGSL,generalFocus,solar}={}) {
++export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,terminalDeep=true,forkMode='auto',interfaceWGSL,generalFocus}={}) {
+   const reads=new Map();
+   // Filtering and addressing are fixed by the declaration. Share a
+   // sampler across pages and images, including non-colour channels.
+@@ -89,8 +89,7 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
+           if(!inferVariance||!e.fields.some(f=>f.name==='pixel_variance'&&f.value.explicitVariance))now.autoVariance=true;
+         }
+         if(e.ty===surface){
+-          if(e.fields.some(f=>f.name==='anisotropy'&&f.value.v!==0))now.rayBrushed=true;
+-          if(!now?.raySample)inspectCopy(e);
++          inspectCopy(e);
+           // A declared, optically sharp mirror needs a sample per output pixel.
+           if(e.fields.some(f=>f.name==='mirror' && f.value.v===1) &&
+              e.fields.some(f=>f.name==='rough' && f.value.v===0))now.sharpMirror=true;
+@@ -120,17 +119,12 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
+             const split=k!==undefined;
+             if(split)now.textures.add(k);
+             sets.add(split);
+-            (now.pbrSets??=new Set()).add(split);
+             const [,f,uv,strength]=e.args;
+             const args=[ex(f),ex(uv),ex(strength),...Array.from(split?[i,j,k]:[i,j],id=>'image_'+id+', filter_'+sampler[id])];
+             return `sample_set_${split?3:2}(${args.join(', ')})`;
+           }
+           // Derivatives must be evaluated in uniform control flow for mipmapping.
+-          if(e.image.decl.filter==='mipmap'){
+-            now.mipRead=true;
+-            const sample=now.raySample?.()??'textureSample(';
+-            return `${sample}image_${i}, filter_${sampler[i]}, ${ex(e.args[1])})`;
+-          }
++          if(e.image.decl.filter==='mipmap')return `textureSample(image_${i}, filter_${sampler[i]}, ${ex(e.args[1])})`;
+           return `textureSampleLevel(image_${i}, filter_${sampler[i]}, ${ex(e.args[1])}, 0.0)`;
+         }
+         const c = e.call, A = e.args.map(a => a.k === 'str' ? '' : ex(a)); if (c.k === 'fn') {
+@@ -145,7 +139,6 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
+         } if (c.k === 'conv' || c.k === 'ctor') return `${ty(e.ty)}(${A.join(', ')})`;
+         if(c.name==='tangent_normal'){
+           mapped=true;
+-          now.tangentNormal=true;
+           return `map_normal(${A.join(', ')})`;
+         }
+         if (c.name === 'label_mask') {
+@@ -213,7 +206,7 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
+     }
+   }
+   const block = (b, d) => `{\n${b.body.map(s => stmt(s, d + 1)).join('')}${'  '.repeat(d)}}`;
+-  const loopIds=new Map();
++  let loopId = 0;
+   function stmt(s, d) {
+     const I = '  '.repeat(d);
+     switch (s.k) {
+@@ -237,17 +230,13 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
+         if(s.target.k==='member' && s.target.name==='particle' && s.target.a.ty===surface)now.rayParticle=true;
+         if(s.target.k==='member' && s.target.name==='opacity' && s.target.a.ty===surface && (s.op!=='='||!s.e.fullCoverage))now.cutout=true;
+         if(s.target.k==='member' && s.target.name==='coverage' && s.target.a.ty===medium && (s.op!=='='||!s.e.fullCoverage))now.mask=true;
+-        if(s.target.k==='member' && s.target.a.ty===surface){
+-          optical.add(s.target.name);
+-          if(s.target.name==='anisotropy')now.rayBrushed=true;
+-        }
++        if(s.target.k==='member' && s.target.a.ty===surface)optical.add(s.target.name);
+         if(s.target.k==='member' && s.target.name==='scene_reflection' && s.target.a.ty===surface)now.reflect=true;
+         if(s.target.k==='member' && gradients.has(s.target.name) && s.target.a.ty===surface)now.bump=true;
+         return `${I}${ex(s.target)} ${s.op} ${ex(s.e)};\n`;
+       case 'expr': return `${I}_ = ${ex(s.e)};\n`;
+       case 'if': return `${I}if (${ex(s.c)}) ${block(s.a, d)}${s.b ? ' else ' + block(s.b, d) : ''}\n`;
+-      case 'for': { if(!loopIds.has(s))loopIds.set(s,loopIds.size);
+-        const h = `h_${loopIds.get(s)}`; return `${I}let ${h} = ${ex(s.hi)};\n${I}for (var ${V(s.name)}: i32 = ${ex(s.lo)}; ${V(s.name)} < ${h}; ${V(s.name)}++) ${block(s.body, d)}\n`; }
++      case 'for': { const h = `h_${loopId++}`; return `${I}let ${h} = ${ex(s.hi)};\n${I}for (var ${V(s.name)}: i32 = ${ex(s.lo)}; ${V(s.name)} < ${h}; ${V(s.name)}++) ${block(s.body, d)}\n`; }
+       case 'return':
+         // Record every return, including early exits inside ifs and loops.
+         // Indirect, conditional or mutable results stay on the general path.
+@@ -305,41 +294,19 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
+   }
+   const patches = prog.meshes.filter(m=>m.patch).map(m=>({id:m.id, fn:fname(m.patch), indexed:!!m.decl.count}));
+   const sky = prog.sky ? fname(prog.sky) : null;
+-  const pbrModules=new Map();
+   for(const split of sets){
+     // Follow the canonical Surface defaults, including future optional fields.
+     const values={albedo:'base.rgb',normal:'n',ao:'base.a',rough:'micro.b',metal:'micro.a'};
+     if(split)Object.assign(values,{ao:'mask.r',rough:'mask.g',metal:'mask.b',opacity:'base.a'});
+     const args=surface.fields.map(f=>values[f.name]??ex(f.def));
+-    const helper=sample=>`fn sample_set_${split?3:2}(f:S_core_Fragment, uv:vec2f, strength:f32,
++    out.push(`fn sample_set_${split?3:2}(f:S_core_Fragment, uv:vec2f, strength:f32,
+         colorMap:texture_2d<f32>, colorSmp:sampler, dataMap:texture_2d<f32>, dataSmp:sampler${split?', maskMap:texture_2d<f32>, maskSmp:sampler':''}) -> S_core_Surface {
+-      let base=${sample()}colorMap,colorSmp,uv);
+-      let micro=${sample()}dataMap,dataSmp,uv);
+-      ${split?`let mask=${sample()}maskMap,maskSmp,uv);`:''}
++      let base=textureSample(colorMap,colorSmp,uv);
++      let micro=textureSample(dataMap,dataSmp,uv);
++      ${split?'let mask=textureSample(maskMap,maskSmp,uv);':''}
+       let n=map_normal(f,uv,micro.rg,strength);
+       return S_core_Surface(${args.join(', ')});
+-    }`;
+-    pbrModules.set(split,helper);
+-    out.push(helper(()=>'textureSample('));
+-  }
+-  // Emit sampling operations directly from checked calls. Reuse the
+-  // raster body whenever the function has no implicit mipmap reads.
+-  // The original typed dependency map and loop IDs stay immutable.
+-  function rayFunctions(deps){
+-    const ordered=[...deps];
+-    const imports=new Set(ordered.flatMap(f=>[...(uses.get(f).pbrSets??[])]));
+-    let sites=0;
+-    const sample=()=>`rayFiltered(${++sites}u,`;
+-    const parts=[];
+-    for(const [split,emit] of pbrModules)if(imports.has(split))parts.push(emit(sample));
+-    for(const f of ordered){
+-      if(!uses.get(f).mipRead||diags.errors.length){parts.push(fns.get(f));continue;}
+-      const outer=now;
+-      now={...dependencies(),raySample:sample};
+-      try{parts.push(fnText(f,fname(f)));}
+-      finally{now=outer;}
+-    }
+-    return {stage:parts.join('\n'),normal:imports.size>0||ordered.some(f=>uses.get(f).tangentNormal)};
++    }`);
+   }
+   out.push(...structs.values(), ...consts.values(), ...fns.values());
+   const reach = (f, seen = new Set()) => { if (!seen.has(f)) { seen.add(f); uses.get(f).calls.forEach(g => reach(g, seen)); } return seen; };
+@@ -403,7 +370,7 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
+     if(inputs.vertex||inputs.sky||inputs.mirror)motion.cells=inputs;
+   }
+   if(prog.cinema?.rayMaterials)
+-    emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,rayFunctions,sampler,changes,mediaLets,terminalDeep,forkMode,generalFocus,solar,ex,ty});
++    emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,helpers:out,sampler,changes,mediaLets,terminalDeep,forkMode,generalFocus});
+   if(prog.cinema?.rayCloud&&!module.rayShader){
+     const d=prog.main.decls.find(d=>d.k==='cinema');
+     diags.error('E0266',d.spans.get('rayCloud')??d.sp,'cinema.rayCloud needs a reachable indexed surface with automatic ray materials',
