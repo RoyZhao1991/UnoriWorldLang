@@ -9,7 +9,9 @@ const read=path=>readFileSync(new URL('../'+path,import.meta.url));
 const evidence=name=>JSON.parse(read('evidence/'+name+'.json'));
 const pair=name=>[1,2].map(i=>evidence('multiray/'+name+'-'+i));
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
-const hashes=['evidence/multiray/geometry-5267332.mjs','runtime/ray-geometry.js'].map(p=>sha(read(p)));
+// Commit 334966d recorded both the 5267332 baseline and its own
+// runtime/ray-geometry.js. Hash those exact bytes without importing them.
+const hashes=['5267332','334966d'].map(rev=>sha(read('evidence/multiray/geometry-'+rev+'.mjs')));
 assert.notEqual(hashes[0],hashes[1]);
 const core=pair('core'),initial=pair('hardware'),final=pair('updated');
 const sources=['acceptance/07/moving-mesh.wl','examples/filament/main.wl'];

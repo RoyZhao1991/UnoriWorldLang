@@ -1,0 +1,69 @@
+{
+  "label": "蝶影",
+  "width": 1280,
+  "height": 720,
+  "htmlSHA256": "db79e69f1855969d6ac49e025e8b2a6143b6e29ec80692c50ee901b01e98e363",
+  "sourceSHA256": "2317475bf7e838fb54b89084f516bf053315ed2387e7f6b391ff045a49493b7f",
+  "sourceBytes": 9690,
+  "previewSHA256": "52d91af239e33b53b7a60f72be66ccf17f434f877b0200ba28c6faf54847620a",
+  "before": "521d1d5669d66fbe24b214939ca023e94a85d81b7cc59057f28eed2a63b41818",
+  "interactions": [
+    {
+      "action": "KeyC",
+      "undo": "KeyC",
+      "changed": 98238,
+      "residual": 0,
+      "after": "624b84541ce549375e6a4b9a60950f5c5b77f0707c9b0d3f429e9336d74aec09",
+      "restored": "521d1d5669d66fbe24b214939ca023e94a85d81b7cc59057f28eed2a63b41818"
+    },
+    {
+      "action": "KeyG",
+      "undo": "KeyG",
+      "changed": 167620,
+      "residual": 0,
+      "after": "1755d1dc286a4b48630d2d8d4753050a821640aed7364468784a86fe897ff66c",
+      "restored": "521d1d5669d66fbe24b214939ca023e94a85d81b7cc59057f28eed2a63b41818"
+    },
+    {
+      "action": "KeyL",
+      "undo": "KeyL",
+      "changed": 919069,
+      "residual": 0,
+      "after": "f6124b94ed96daefed237cdef01e80f866522fd1d38dd94ecf3b5e52ff85ed68",
+      "restored": "521d1d5669d66fbe24b214939ca023e94a85d81b7cc59057f28eed2a63b41818"
+    },
+    {
+      "action": "KeyP",
+      "undo": "KeyP",
+      "changed": 90388,
+      "residual": 0,
+      "after": "2b53f0abaa9dd59835cf016a35c78d8940e859fa4be4aa176b6c57e65aa54c6a",
+      "restored": "521d1d5669d66fbe24b214939ca023e94a85d81b7cc59057f28eed2a63b41818"
+    },
+    {
+      "action": "KeyF",
+      "undo": "KeyF",
+      "changed": 2552,
+      "residual": 0,
+      "after": "9846a2a861b6b4fba7208718211e6b9043ff0b44c9a445032f3fc9a4ddf3fca1",
+      "restored": "521d1d5669d66fbe24b214939ca023e94a85d81b7cc59057f28eed2a63b41818"
+    },
+    {
+      "action": "KeyH",
+      "undo": "KeyH",
+      "changed": 6311,
+      "residual": 0,
+      "after": "9a2fc972e112f1c05401f783d73c66564a343c71b7d7aaa8dbbf5a2e9860c79c",
+      "restored": "521d1d5669d66fbe24b214939ca023e94a85d81b7cc59057f28eed2a63b41818"
+    }
+  ],
+  "local": true,
+  "offline": true,
+  "release": true,
+  "hidden": true,
+  "dynamic": true,
+  "motion": {
+    "hash": "501533871bd78b9635bbf9f397ad19d579f287eb25b8a1c475b826f63bf617ba",
+    "changed": 179356
+  }
+}

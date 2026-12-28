@@ -1,12 +1,31 @@
+import {rankedTransmission} from './ray-mask.mjs';
+
 // Shared by nested solids and sampled glass. Depth zero keeps only the
 // ambient entry for sheets. A continuation owns the transmitted state.
 // The reflected side keeps the incident state, including on internal bounces.
-export function volumeWGSL(depth,layers,gradients,rough,overlap,scatter,masked){
+export function volumeWGSL(depth,layers,gradients,rough,overlap,scatter,masked,porous){
   return `
 struct RayInterior { loss:vec3f, index:f32, owner:u32${scatter?', haze:vec4f':''} }
 struct RayStack { values:array<RayInterior,${depth+1}>, level:u32 }
 // Direct rays leaving a shaded point start in its incident medium.
-var<private> rayOccupants:RayStack;
+var<private> rayOccupants:RayStack;${porous?`
+// Admission belongs to the entrance. An exit closes this owner only
+// for ranks that entered it, even if the exit uses different UVs.
+fn rayAdmits(stack:ptr<function,RayStack>,m:RayInterface,d:vec3f,h:vec4f)->bool{
+  let node=rayScene[u32(h.x)];
+  if(!rayCutout(u32(node.color.x))){return true;}
+  if(m.change!=0){
+    let normal=cross(node.b.xyz-node.a.xyz,node.c.xyz-node.a.xyz);
+    if(dot(normal,d)*sign(node.color.z)>=0.){
+      let id=u32(abs(node.color.z));
+      for(var i=(*stack).level;i>0u;i--){
+        if((*stack).values[i].owner==id){return true;}
+      }
+      return false;
+    }
+  }
+  return rayAccept(m.coverage);
+}`:''}
 fn rayCross(stack:ptr<function,RayStack>,m:RayInterface,d:vec3f,h:vec4f${rough?',event:u32':''})->RayInterface{
   var v=m;
   let node=rayScene[u32(h.x)];
@@ -113,7 +132,7 @@ fn rayCommit(stack:ptr<function,RayStack>,m:RayInterface,id:u32){
 }
 // Light visibility retains straight connections. Account for both sides
 // of solids, the actual chord through each one, and finite source distance.
-fn rayTransmission(p:vec3f,d:vec3f,limit:f32)->vec3f{
+${porous?rankedTransmission:'fn rayTransmission'}(p:vec3f,d:vec3f,limit:f32)->vec3f{
   var stack=rayOccupants;
   var trans=vec3f(1.);${masked?' var covered=0u;':''}
   var after=.0001;
@@ -135,7 +154,11 @@ fn rayTransmission(p:vec3f,d:vec3f,limit:f32)->vec3f{
     if(mode==0u){return vec3f(0.);}
     ${gradients?'let saved=rayTravel; rayTravel=0.;':''}
     if(mode>=3u){
-      let surfaceHit=rayInterfaceAt(h,p+d*h.w,d,tag);
+      let surfaceHit=rayInterfaceAt(h,p+d*h.w,d,tag);${porous?`
+      if(!rayAdmits(&stack,surfaceHit,d,h)){
+        ${gradients?'rayTravel=saved;':''}
+        lastHit=h.w;after=h.w;continue;
+      }`:''}
       let m=rayCross(&stack,surfaceHit,d,h${rough?',0u':''});
       if(m.eta==0.||m.internal){trans=vec3f(0.);}
       else{
@@ -159,7 +182,7 @@ fn rayTransmission(p:vec3f,d:vec3f,limit:f32)->vec3f{
 
 // Pending glass transmissions carry the post-crossing stack. The bounded
 // work list uses the legacy single-split rule if no branch count was set.
-export function volumeSteps(cinema,gradients,overlap,seeded,scatter,contact){
+export function volumeSteps(cinema,gradients,overlap,seeded,scatter,contact,porous,junction){
   const cloud=cinema.rayCloud;
   const {reflectionBounces:B=1,reflectionLayers:L,reflectionBranches:K,rayEnvironment:sky}=cinema;
   const rough=cinema.rayRoughSamples;
@@ -177,7 +200,7 @@ struct RayVolumeResume {
 }
 `:'';
   const setup=`
-  ${seeded&&!rough?'if(!rayOriginSeed(origin)){return vec4f(0.,0.,0.,1.);}'+'\n  ':''}var stack:RayStack${seeded?'=raySeeded':''};
+  ${seeded&&(!rough||porous)?'if(!rayOriginSeed(origin)){return vec4f(0.,0.,0.,1.);}'+'\n  ':''}var stack:RayStack${seeded?'=raySeeded':''};
   var exitAt=0.;
   var outside=d;
   var loss=${seeded?'stack.values[stack.level].loss':'vec3f(0.)'};
@@ -201,18 +224,22 @@ struct RayVolumeResume {
     }`:''}
     scale*=exp(-loss*max(0.,reach-travelled));
     travelled=reach;
-    if(exiting){
+    if(exiting${junction?'||joining':''}){
       ${gradients?'rayResume(d,exitNormal,exitAt,oldX,oldY);':''}
       ${cloud?'lens=cloudTurn(lens,d,outside,exitAt);':''}p+=exitAt*d;d=outside;
       loss=stack.values[stack.level].loss;
       ${contact?'after=select(0.,eps,abs(after-exitAt)<=eps);':''}exitAt=0.;travelled=0.;${contact?'':'after=0.;'}${scatter?' film=false;':''}
-      continue;
+      ${junction?'if(!joining){continue;}h.w=0.;':'continue;'}
     }
-    if(h.w<=0.&&stack.level>0u){scale=vec3f(0.);break;}`;
+    if(h.w<=0.&&stack.level>0u${junction?'&&!joining':''}){scale=vec3f(0.);break;}`;
   const enter=`
     let tag=rayScene[u32(h.x)].color;
     if(tag.w>=2.&&rayLayerMode(u32(tag.x))>=3u){
-      let surfaceHit=rayInterfaceAt(h,x,d,tag);
+      let surfaceHit=rayInterfaceAt(h,x,d,tag);${porous?`
+      if(!rayAdmits(&stack,surfaceHit,d,h)){
+        if(sheets==${L}u){scale=vec3f(0.);break;}
+        after=${junction?'select(h.w,eps,joining)':'h.w'};sheets++;continue;
+      }`:''}
       let m=rayCross(&stack,surfaceHit,d,h${rough?',1u+(segment-1u)*17u+sheets':''});
       // Zero eta marks overflow, underflow or a non-LIFO owner exit.
       // A critical encounter remains inside the last admitted layer.

@@ -1,0 +1,81 @@
+{
+  "label": "镜中光阑",
+  "width": 1280,
+  "height": 720,
+  "htmlSHA256": "813df359f2b0f5cb7b1d23324c8ad8b512fc5e7bf774c713e651e0694cd15987",
+  "sourceSHA256": "96e9ce9b6cb54b7b763e021e2542acc7a82c24c3bc17370535882cfb5269abf2",
+  "sourceBytes": 3380,
+  "wasmFileBytes": 104663,
+  "previewSHA256": "83c90a3db42b0e0a4312751bff9366654ce4effaad5c61218ed93ad9cf215b92",
+  "before": "6683dc236d9c94a480676ff34143b6cb146bd672dc7cf731227800682549d967",
+  "interactions": [
+    {
+      "action": "ArrowRight",
+      "undo": "ArrowLeft",
+      "changed": 763277,
+      "residual": 0,
+      "after": "bcbb3ed200a94324541e0cbd2fd98fbda74f0004468cd00514ccd806b18f0e6e",
+      "restored": "6683dc236d9c94a480676ff34143b6cb146bd672dc7cf731227800682549d967"
+    },
+    {
+      "action": "ArrowLeft",
+      "undo": "ArrowRight",
+      "changed": 746902,
+      "residual": 0,
+      "after": "35b80b84f6dd37e8fbd91be6c30ce6c0f4a8e7cb1f60c38f19dcd1ee75348321",
+      "restored": "6683dc236d9c94a480676ff34143b6cb146bd672dc7cf731227800682549d967"
+    },
+    {
+      "action": "Space",
+      "undo": "Space",
+      "changed": 848356,
+      "residual": 0,
+      "after": "9fb53a04145687f864912e8f970b482a1cd8a1cc6a9c3ef70fbb56ee7372ec95",
+      "restored": "6683dc236d9c94a480676ff34143b6cb146bd672dc7cf731227800682549d967"
+    },
+    {
+      "action": "KeyA",
+      "undo": "KeyA",
+      "changed": 783787,
+      "residual": 0,
+      "after": "bf48e0ed50ab288517b9c7244b1d8aa5ff01c14c6149c3fac1a6c7087964b3dd",
+      "restored": "6683dc236d9c94a480676ff34143b6cb146bd672dc7cf731227800682549d967"
+    },
+    {
+      "action": "KeyB",
+      "undo": "KeyB",
+      "changed": 725098,
+      "residual": 0,
+      "after": "6b6cbdaa95d37dcb663460a02f0f075ebd9ceb5c80cddf9b1cafaf7002503a12",
+      "restored": "6683dc236d9c94a480676ff34143b6cb146bd672dc7cf731227800682549d967"
+    },
+    {
+      "action": "KeyF",
+      "undo": "KeyF",
+      "changed": 921600,
+      "residual": 0,
+      "after": "92290ba4bc0333a415241fffbf8d82f029ec3e4dfb39d2e43de4350f5c684ff8",
+      "restored": "6683dc236d9c94a480676ff34143b6cb146bd672dc7cf731227800682549d967"
+    },
+    {
+      "action": "KeyS",
+      "undo": "KeyS",
+      "changed": 919597,
+      "residual": 0,
+      "after": "92947897b90e67eb5cda2cc6fc40ea5a8e8041ff7af21d200dfd725ea39e8901",
+      "restored": "6683dc236d9c94a480676ff34143b6cb146bd672dc7cf731227800682549d967"
+    },
+    {
+      "action": "KeyC",
+      "undo": "KeyC",
+      "changed": 896083,
+      "residual": 0,
+      "after": "fc92bd97bbc53d69399ed1cf19a7074f621660c52e17f69cfd41c418f8a65aec",
+      "restored": "6683dc236d9c94a480676ff34143b6cb146bd672dc7cf731227800682549d967"
+    }
+  ],
+  "local": true,
+  "offline": true,
+  "hidden": true,
+  "release": true
+}

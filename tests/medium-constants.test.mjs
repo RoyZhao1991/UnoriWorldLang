@@ -47,9 +47,12 @@ test('07.03 cached Medium declarations keep coverage checks and diagnostics on t
   const [sided]=issue(program.replace(shell,shell.replace('two_sided','')));
   assert.equal(sided[0],'E0266');
   assert.match(sided[1],/two_sided/);
-  const [masked]=issue(program.replace('boundary:true','boundary:true,coverage:0.35'));
-  assert.equal(masked[0],'E0266');
-  assert.match(masked[1],/coverage masks/);
+  const partial=program.replace('boundary:true','boundary:true,coverage:0.35');
+  assert.deepEqual(issue(partial),[]);
+  const {meta}=build(partial);
+  assert.match(meta.rayShader,/fn rayAdmits\(/);
+  assert.match(meta.rayShader,/fn rayTransmissionRank\(/);
+  assert.doesNotMatch(build(program).meta.rayShader,/fn rayAdmits|fn rayTransmissionRank/);
   const warnings=diagnose(program.replace('rayScatterSteps:4,','')+VIEW);
   assert.equal(warnings.length,1);
   assert.equal(warnings[0].code,'W0307');

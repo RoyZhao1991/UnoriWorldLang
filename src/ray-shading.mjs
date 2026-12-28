@@ -10,7 +10,7 @@ const tangent=renderer.split('/*mapped*/')[1].split('/*end-mapped*/')[0]
   .replace('let dx=dpdx(p); let dy=dpdy(p);','let dx=rayWorldX; let dy=rayWorldY;')
   .replace('let u=dpdx(uv); let v=dpdy(uv);','let gradient=rayGradient(0u,uv); let u=gradient.xy; let v=gradient.zw;');
 
-// Coverage is checked separately. A closed medium can opt in to a
+// Coverage follows the primary four-sample mask. A closed medium can opt in to a
 // single-scattering source. Thin surfaces keep extinction only.
 const rayMediumFields=new Set(['normal','ior','thickness','absorption','coverage']);
 function disabledControl(name,e,locals){
@@ -39,7 +39,7 @@ export function emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,h
   for(const [i,b] of roots){
     const m=module.mats[i],sub=reach(b.mat.fns.surface);
     const sheet=(m.blend||(!m.medium&&m.mask))&&prog.cinema.reflectionLayers;
-    const medium=m.medium==='layer'&&prog.cinema.rayMedia&&!m.mask;
+    const medium=m.medium==='layer'&&prog.cinema.rayMedia;
     if(medium)module.rayMedia=true;
     if(medium&&prog.cinema.rayMediumDepth){
       const boundary=[...sub].flatMap(f=>uses.get(f).mediumWrites??[])
@@ -58,7 +58,7 @@ export function emitRayShader(prog,module,diags,{uses,reach,fns,structs,consts,h
     if((m.medium&&!medium)||m.display||(m.blend&&!sheet)||[...sub].some(f=>{
       const u=uses.get(f);return (u.cutout&&!sheet)||(u.rayAttribute&&!m.varying);
     }))diags.error('E0266',b.autoRay,m.medium?
-      'cinema.rayMaterials needs rayMedia:true and a finite Medium without coverage masks or unbound attributes':sheet?
+      'cinema.rayMaterials needs rayMedia:true and a finite Medium without unbound attributes':sheet?
       'cinema.reflectionLayers needs a layered Surface without display or unbound attributes':
       'cinema.rayMaterials needs an opaque procedural Surface without unbound attributes or cutout',
       m.medium&&!prog.cinema.rayMedia?'enable cinema.rayMedia and set reflectionLayers, or provide explicit radiance vec3':

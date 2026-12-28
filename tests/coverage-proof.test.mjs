@@ -25,8 +25,10 @@ world {place s.Panel with Film at Transform{}}`;
       if(medium)assert.ok(result.meta.rayMedia);
     }
     for(const body of [init('0.99999'),init('QUARTER+0.5'),init('f.tint.w'),set('f.tint.w'),set('1.0','+='),set('0.0','*='),set('1.0-QUARTER')]){
-      if(!medium)assert.match(build(scene(body)).meta.rayShader,/fn rayCutout/,body);
-      const negative=medium?scene(body):scene(body).replace(',reflectionLayers:2,rayMedia:true','');
+      const shader=build(scene(body)).meta.rayShader;
+      assert.match(shader,/fn rayCutout/,body);
+      if(medium)assert.match(shader,/if\(!rayAccept\(m.coverage\)\)/,body);
+      const negative=scene(body).replace(',reflectionLayers:2,rayMedia:true','');
       const errors=diagnose(negative+VIEW).filter(d=>d.severity==='error');
       assert.deepEqual(errors.map(e=>e.code),['E0266'],body);
     }

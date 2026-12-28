@@ -99,7 +99,7 @@ programBytes.catch(()=>{});`;
   const rough=meta.cinema?.rayRoughSamples,gridmotion=meta.rayDeform?.fields||vertexcells;
   // Multi-segment and layered programs already project shared endpoints.
   const seam=watertightRays&&meta.layout.ray_colors&&!meta.cinema?.reflectionLayers&&!(meta.cinema?.reflectionBounces>1);
-  for(const [tag,keep] of Object.entries({rough,reuse:rough,origin:meta.cinema?.rayOriginSolids,seam,
+  for(const [tag,keep] of Object.entries({hitcache:meta.cinema?.rayHitCache,rough,reuse:rough,origin:meta.cinema?.rayOriginSolids,seam,
     projection:slabs,cloudgaps:meta.cinema?.rayCloudGaps,cloudrays:meta.cinema?.rayCloud,cellviews,cellmotion,vertexcells,raylabels:meta.rayImages?.labels,lightwords:meta.rayLightWords,raydust:meta.rayParticle,raycells:meta.rayCells,rayfields:meta.rayFields||meta.rayDeform?.fields,gridmotion,fieldstats:meta.fields&&meta.universe})){
     const mark='\\/\\*'+tag+':';
     const end='\\*\\/';

@@ -54,7 +54,7 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
   const storage=(size,extra=0)=>dev.createBuffer({size,usage:G.STORAGE|G.COPY_DST|extra});
   const uniform=(size,extra=0)=>dev.createBuffer({size,usage:G.UNIFORM|G.COPY_DST|extra});
   const binding=buffer=>({buffer});
-  const prior=uniform(64,G.COPY_SRC), priorObjects=storage(B.insts.size,G.COPY_SRC), params=uniform(96);
+  const prior=uniform(64,G.COPY_SRC), priorObjects=storage(B.insts.size,G.COPY_SRC), params=uniform(/*hitcache:start*/cfg.rayHitCache?112:/*hitcache:end*/96);
   const motionLayout=dev.createBindGroupLayout({entries:[
     {binding:5,visibility:GPUShaderStage.VERTEX,buffer:{}},
     {binding:6,visibility:GPUShaderStage.VERTEX,buffer:{type:'read-only-storage'}}
@@ -98,7 +98,8 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
   /*raycells:end*//*cloudrays:start*/const tree=cfg.rayCloud&&cloudTree(meta.cloud);
   /*cloudgaps:start*/if(tree)tree.gaps=!!cfg.rayCloudGaps;
   /*cloudgaps:end*/const cloudBuffer=tree&&storage(tree.bytes);
-  /*cloudrays:end*/const layout=dev.createBindGroupLayout({entries:/*raycells:start*/baseEntries=/*raycells:end*/[
+  /*cloudrays:end*//*hitcache:start*/let hitEntries;
+  /*hitcache:end*/const layout=dev.createBindGroupLayout({entries:/*hitcache:start*/hitEntries=/*hitcache:end*//*raycells:start*/baseEntries=/*raycells:end*/[
     {buffer:{}},{buffer:{}},{sampler:{}},...Array.from({length:8},()=>({texture:{}})),
     {buffer:{type:'read-only-storage'}},{buffer:{type:'read-only-storage'}},{buffer:{}},{buffer:{}},{buffer:{type:'read-only-storage'}},
     ...(meta.rayShader?[{buffer:{type:'read-only-storage'}},{buffer:{}}]:[]),
@@ -153,7 +154,30 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
   for(const name of schedule)ready.push(dev.createRenderPipelineAsync({
     layout:/*raycells:start*/rayStage(name)?cellPipeline:/*raycells:end*/pipelineLayout,vertex:{module:post,entryPoint:'full'},fragment:{module:post,entryPoint:name,targets:[{format:hdr}]}
   }).then(p=>{effects[name]=p;}));
-  await Promise.all(ready);
+  /*hitcache:start*/// Keep the normal pipeline available even on devices that can
+  // compile this variant. Its targets may outgrow the binding limit later.
+  let hitLayout,hitPipeline,hitReason;
+  if(cfg.rayHitCache){
+    const entries=hitEntries.filter(e=>!meta.rayCells||e.binding!==12);
+    const slots=entries.filter(e=>e.buffer?.type==='read-only-storage').length+(meta.rayCells?.length??0)+2;
+    if(!meta.rayShader||!cfg.rayMaterials||cfg.reflectionBounces>1||cfg.reflectionLayers||
+       cfg.rayRoughSamples||cfg.rayMediumDepth||meta.rayMedia||meta.rayDeform)hitReason='ineligible';
+    else if(slots>dev.limits.maxStorageBuffersPerShaderStage||dev.limits.maxBindingsPerBindGroup<27)hitReason='binding-limit';
+    else{
+      hitLayout=dev.createBindGroupLayout({entries:entries.concat([25,26].map(binding=>({
+        binding,buffer:{type:'storage'},visibility:frag
+      })))});
+      const groups=[hitLayout];
+      if(refs)groups.push(imageLayout);
+      /*raycells:start*/if(cells)groups.push(cellLayout);
+      /*raycells:end*/const module=dev.createShaderModule({code:'const packedRays='+rays+';\n'+cinemaShader(meta.rayShader,
+        meta.rayGradients,varying,{...cfg,cacheVariant:true},meta.rayMedia,meta.rayDeferred/*raydust:start*/,meta.rayParticle/*raydust:end*//*seam:start*/,endpoints/*seam:end*/)});
+      ready.push(dev.createRenderPipelineAsync({layout:dev.createPipelineLayout({bindGroupLayouts:groups}),
+        vertex:{module,entryPoint:'full'},fragment:{module,entryPoint:'transport',targets:[{format:hdr}]}
+      }).then(p=>{hitPipeline=p;}));
+    }
+  }
+  /*hitcache:end*/await Promise.all(ready);
   const stats={history:0,restoredHistory:0,historyDownloads:0,historyBytes:0,historyDrops:0,frames:0,extraLights:0,droppedEntries:0,peakTile:0,bytes:0,passes:0,oit:hasOIT};
   /*raycells:start*/if(cells)stats.rayStorageBindings=stats.rayStorageSwitches=0;
   /*raycells:end*/const maxLights=4096,planes=8;
@@ -166,7 +190,8 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
   const spaceBins=meta.rayShader&&new Float32Array(8+3*32*(maxLights/32)/*lightwords:start*/+96*4/*lightwords:end*/);
   const lamps=storage(maxLights*32+(spaceBins?.byteLength??0));
   let lightData=new Float32Array(),next=0,lastTime=-Infinity,jitter=[0,0],screen;
-  const reset=()=>{stats.history=stats.restoredHistory=0;next=0;lastTime=-Infinity;jitter=[0,0];dirty();};
+  /*hitcache:start*/const hits=cfg.rayHitCache&&hitStore(dev,stats,hitPipeline,hitLayout,hitReason,storage);
+  /*hitcache:end*/const reset=()=>{/*hitcache:start*/if(hits)hits.invalidate();/*hitcache:end*/stats.history=stats.restoredHistory=0;next=0;lastTime=-Infinity;jitter=[0,0];dirty();};
   function checkPatch(patch){
     for(const [k,v] of Object.entries(patch)){
       if(!Object.hasOwn(limits,k)||!Number.isFinite(v)||v<limits[k][0]||v>limits[k][1])throw RangeError('cinema.'+k);
@@ -176,7 +201,8 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     checkPatch(patch);
     // A shutter-only snapshot carries poses but no temporal texture.
     if(stats.restoredHistory&&!stats.history&&!cfg.taa&&patch.taa)reset();
-    Object.assign(cfg,patch);dirty();
+    /*hitcache:start*/if(hits&&Object.keys(patch).some(k=>cfg[k]!==patch[k]))hits.invalidate();
+    /*hitcache:end*/Object.assign(cfg,patch);dirty();
   }
   function commitLights(data){
     stats.extraLights=data.length/8;
@@ -246,7 +272,7 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
   let objects=[],cached,geometryReady=false;
   stats.rayReuses=stats.rayCacheBytes=stats.rayBuilds=stats.rayPartitions=0;
   function publishGeometry(list,rows,corners){
-    stats.rayBuilds++;/*projection:start*/
+    stats.rayBuilds++;/*hitcache:start*/if(hits)hits.invalidate();/*hitcache:end*//*projection:start*/
     if(cfg.rayRoughSamples&&cfg.rayMediumDepth&&cfg.reflectionLayers&&endpoints&&!deform)
       stats.raySlabs=fitRaySlabs(rows);/*projection:end*/
     stats.rayTriangles=rows.length>>5;
@@ -447,19 +473,21 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     const [velocity,normal,base]=geometry?geometry.resolved:[black,black,black];
     const [acc,tau]=transparent?transparent.resolved:[black,black];
     const scene=make(),diffuse=make(),outgoing=make(),images=[],hist=[make(hdr,1,images),make(hdr,1,images)];
-    const stages=[];/*raycells:start*/
+    const stages=[];/*hitcache:start*/const hitStages=[];/*hitcache:end*//*raycells:start*/
     const cellStages=[];/*raycells:end*/
     const stage=(name,src,extra,dst)=>{
       const resources=[binding(B.frame),binding(params),smp,z,src,extra,velocity,normal,base,acc,tau,binding(lamps),binding(tiles),binding(B.lights),binding(prior),binding(geometryBuffer)];
       if(attributesBuffer)resources.push(binding(attributesBuffer),binding(B.uniforms));
       if(environment)resources.push(...environment);
       /*raycells:start*/const readCells=rayStage(name);
-      /*raycells:end*/const group=dev.createBindGroup({layout/*raycells:start*/:readCells?rayLayout:layout/*raycells:end*/,entries:resources.map((resource,binding)=>({resource,binding}))/*raycells:start*/
+      /*raycells:end*//*hitcache:start*/let descriptor;
+      /*hitcache:end*/const group=dev.createBindGroup(/*hitcache:start*/descriptor=/*hitcache:end*/{layout/*raycells:start*/:readCells?rayLayout:layout/*raycells:end*/,entries:resources.map((resource,binding)=>({resource,binding}))/*raycells:start*/
         .filter(e=>!readCells||e.binding!==12)/*raycells:end*//*rayfields:start*/
         .concat(meta.rayFields?[{binding:23,resource:binding(B.fields)}]:[])/*rayfields:end*//*cloudrays:start*/
         .concat(tree?[{binding:24,resource:binding(cloudBuffer)}]:[])/*cloudrays:end*/});
       const item=[{colorAttachments:[{view:dst,loadOp:'clear',storeOp:'store',clearValue:[0,0,0,0]}]},effects[name],group,imageGroup];
-      /*raycells:start*/if(readCells){item[cellSlot]=cellGroup;cellStages.push(item);}
+      /*hitcache:start*/if(hits&&name==='transport')hitStages.push({item,entries:descriptor.entries});
+      /*hitcache:end*//*raycells:start*/if(readCells){item[cellSlot]=cellGroup;cellStages.push(item);}
       /*raycells:end*/if(refs)stages.push(item);
       return item;
     };
@@ -480,7 +508,8 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     const direct=stage('transport',scene,/*cloudrays:start*/front?outgoing:/*cloudrays:end*/black,diffuse);
     const history=hist.map((dst,i)=>[stage('temporal',diffuse,hist[i^1],dst),stage('lens',dst,black,scene)]);
     screen={...grid,stages,/*cloudrays:start*/overlay,/*cloudrays:end*//*raycells:start*/cellStages,/*raycells:end*/tiles,source,first,second,integrate,direct,history,geometry,transparent,images};
-    return scene;
+    /*hitcache:start*/if(hits)hits.resize(w,h,all,hitStages);
+    /*hitcache:end*/return scene;
   }
   const samples=[[.5,1/3],[.25,2/3],[.75,1/9],[.125,4/9],[.625,7/9],[.375,2/9],[.875,5/9],[.0625,8/9]];
   const fixedBytes=meta.nStatic*64,dynamicCapacity=priorObjects.size-fixedBytes;
@@ -504,7 +533,7 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
       cfg.taa,cfg.exposure,cfg.contrast,cfg.saturation,
       +!!age(),screen.nx,stats.extraLights,+hasOIT,
       j[0]-jitter[0],j[1]-jitter[1],w,h,
-      screen.start??0,screen.dz??0,screen.ny,planes
+      screen.start??0,screen.dz??0,screen.ny,planes/*hitcache:start*/,...(hits?[hits.prepare(F),0,0,0]:[])/*hitcache:end*/
     ]));
     jitter=j;
   }
@@ -678,7 +707,75 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
   return {api:{stats,set,lights,geometry,reset,save,load,snapshot,validate},resize,prepare,encode,hasOIT,syncLights,syncGeometry,bindImages,/*raycells:start*/bindStorage,/*raycells:end*/activeImages,deform,get geometryReady(){return geometryReady;}};
 }
 
-// Project a triangle along the ray's dominant axis. Both triangles on a
+/*hitcache:start*/// Only the closest geometry record survives the frame. Per-pixel depth
+// and normal bits are checked in WGSL. The other inputs to startRay and r
+// are the pixel coordinate, target extent and twelve camera components.
+export function hitStore(dev,stats,pipeline,layout,reason,storage){
+  let eye,keys,current,epoch=0;
+  const invalidate=()=>{eye=null;};
+  const disable=why=>{
+    keys=null;
+    invalidate();
+    stats.rayHitCacheBytes=0;
+    stats.rayHitCacheReason=why;
+  };
+  disable(reason??'pending');
+  function resize(w,h,all,stages){
+    const job=current={},size=16*w*h;
+    if(!pipeline)return disable(reason);
+    if(size>Math.min(dev.limits.maxStorageBufferBindingSize,dev.limits.maxBufferSize))
+      return disable('buffer-limit');
+    disable('pending');
+    // resize is synchronous. Keep the uncached bindings until both
+    // allocations succeed. A newer resize owns a different stages array.
+    const buffers=[];
+    dev.pushErrorScope('out-of-memory');
+    dev.pushErrorScope('validation');
+    let failed=false;
+    try{
+      for(let i=0;i<2;i++)buffers.push(storage(size));
+      all.push(...buffers);
+    }catch{failed=true;}
+    function discard(){
+      for(const b of buffers)b.destroy();
+      if(job===current)disable('allocation');
+    }
+    Promise.all([dev.popErrorScope(),dev.popErrorScope()]).then(errors=>{
+      if(failed||job!==current||errors.some(Boolean))return discard();
+      const extra=buffers.map((buffer,i)=>({binding:25+i,resource:{buffer}}));
+      const groups=stages.map(s=>dev.createBindGroup({layout,entries:s.entries.concat(extra)}));
+      for(const [i,{item}] of stages.entries()){
+        item[1]=pipeline;
+        item[2]=groups[i];
+      }
+      keys=buffers[1];
+      stats.rayHitCacheReason=null;
+      stats.rayHitCacheBytes=size*2;
+      stats.bytes+=size*2;
+    },discard);
+  }
+  function prepare(F){
+    if(!keys)return 0;
+    // Compare complete f32 bit patterns, including the jittered basis.
+    // Each w channel (e.g. animation time) is independent of the ray.
+    const words=new Uint32Array(F.buffer,F.byteOffset+64,16);
+    if(!eye||words.some((v,i)=>i%4!==3&&v!==eye[i])){
+      eye=words.slice();
+      // The uniform is f32. Never round or reuse an epoch with live keys.
+      if(epoch===16777215){
+        const cmd=dev.createCommandEncoder();
+        cmd.clearBuffer(keys);
+        dev.queue.submit([cmd.finish()]);
+        epoch=0;
+      }
+      stats.rayHitCacheEpoch=++epoch;
+    }
+    return epoch;
+  }
+  return {resize,invalidate,prepare};
+}
+
+/*hitcache:end*/// Project a triangle along the ray's dominant axis. Both triangles on a
 // shared edge must subtract the very same endpoint values, even after
 // deformation. Canonical endpoint order keeps the sign antisymmetric on
 // targets that contract multiply-add. No epsilon widens silhouettes.
@@ -708,7 +805,7 @@ function cinemaShader(materials,gradients,varying,cfg,media,deferred/*raydust:st
         raySpreadY=reflect(F[6].xyz,n)*(-2.0/(extent().y*length(dir)));`:'';
   return `
 @group(0) @binding(0) var<uniform> F:array<vec4f,28>;
-struct Controls { light:vec4f, lens:vec4f, tone:vec4f, flags:vec4f, jitterSize:vec4f, cluster:vec4f }
+struct Controls { light:vec4f, lens:vec4f, tone:vec4f, flags:vec4f, jitterSize:vec4f, cluster:vec4f/*hitcache:start*/${cfg.cacheVariant?', stamp:vec4f':''}/*hitcache:end*/ }
 @group(0) @binding(1) var<uniform> Q:Controls;
 @group(0) @binding(2) var smp:sampler;
 @group(0) @binding(3) var zTex:texture_2d<f32>;
@@ -763,7 +860,16 @@ fn rayMeshQuery(p:vec3f,d:vec3f,limit:f32,anyHit:bool,after:f32,specularPath:boo
   return rayReflectedHit(p,d,limit,anyHit,0u);
 }
 fn rayReflectedHit(p:vec3f,d:vec3f,limit:f32,anyHit:bool,previous:u32)->vec4f{`:''}
-  let end=u32(rayScene[0].a.x);
+  /*hitcache:start*/${cfg.cacheVariant?`
+  // Only transport sets the key, and only its first closest-hit query
+  // consumes it. Never reuse a shadow, GI or later material query.
+  let savedKey=hitKey;
+  let remember=!anyHit&&savedKey.w!=0u;
+  if(remember){
+    hitKey.w=0u;
+    if(all(hitKeys[hitPixel]==savedKey)){return hitValues[hitPixel];}
+  }
+  `:''}/*hitcache:end*/let end=u32(rayScene[0].a.x);
   var k=1u;
   var result=vec4f(0.0);
   var best=limit;
@@ -841,7 +947,8 @@ fn rayReflectedHit(p:vec3f,d:vec3f,limit:f32,anyHit:bool,previous:u32)->vec4f{`:
       if(anyHit){return result;}
     }
   }
-  return result;
+  /*hitcache:start*/${cfg.cacheVariant?`if(remember){hitValues[hitPixel]=result;hitKeys[hitPixel]=savedKey;}
+  `:''}/*hitcache:end*/return result;
 }
 
 ${materials?rayLighting(materials,gradients,varying,path,layers,media,deferred,cfg.rayEnvironment/*raydust:start*/,particles/*raydust:end*//*seam:start*/,endpoints/*seam:end*/):''}
@@ -1021,14 +1128,25 @@ fn trace(origin:vec3f,dir:vec3f,z:f32,rough:f32)->vec4f {
   }
   return vec4f(0.0);
 }
-@fragment fn transport(@builtin(position) q:vec4f)->@location(0) vec4f {
+/*hitcache:start*/${cfg.cacheVariant?`@group(0) @binding(25) var<storage,read_write> hitValues:array<vec4f>;
+@group(0) @binding(26) var<storage,read_write> hitKeys:array<vec4u>;
+var<private> hitPixel:u32;
+var<private> hitKey:vec4u;
+`:''}/*hitcache:end*/@fragment fn transport(@builtin(position) q:vec4f)->@location(0) vec4f {
   let p=vec2i(q.xy);let uv=q.xy/extent();let z=depth(p);
   let dir=ray(uv);let view=unit(dir);
   var c=textureLoad(image,p,0).rgb;
   let nr=textureLoad(normals,p,0);let rough=saturate(nr.w);
   if(Q.light.y>0.0&&z<61000.0&&rough<.85&&dot(nr.xyz,nr.xyz)>.5){
     let n=unit(nr.xyz);let r=reflect(view,n);
-    let startRay=F[4].xyz+z*(dir+.002*n);
+    let startRay=F[4].xyz+z*(dir+.002*n);/*hitcache:start*/${cfg.cacheVariant?`
+    // Normals come from rgba16float. Refuse to cache an inexact
+    // round trip (e.g. denormal flushing) rather than alias two rays.
+    let packed=pack2x16float(nr.xy);
+    if(all(bitcast<vec2u>(unpack2x16float(packed))==bitcast<vec2u>(nr.xy))){
+      hitPixel=u32(q.y)*u32(extent().x)+u32(q.x);
+      hitKey=vec4u(bitcast<u32>(z),packed,bitcast<u32>(nr.z),u32(Q.stamp.x));
+    }`:''}/*hitcache:end*/
     ${geometryFirst&&!materials?`// Explicit WL radiance terminates even when its surface is on screen.
     let h=rayHit(startRay,r,1e12,false);
     var hit=vec4f(h.rgb,1.0);

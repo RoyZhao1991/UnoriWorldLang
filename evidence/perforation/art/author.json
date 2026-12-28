@@ -1,0 +1,80 @@
+{
+  "source": "examples/lattice/main.wl",
+  "stages": [
+    {
+      "id": "unmasked",
+      "bytes": 7157,
+      "lines": 176,
+      "sha256": "33bb2c5b2c2ffee9d21287116bc58f0c75a5017e9c12253653c81d9bb456f766",
+      "o200k_base": 3039
+    },
+    {
+      "id": "first",
+      "bytes": 7172,
+      "lines": 176,
+      "sha256": "563e608db1e79f1020d7e0cae1ef668ce90492afe592e158cd5a667b9adf048e",
+      "o200k_base": 3043
+    },
+    {
+      "id": "v2",
+      "bytes": 8147,
+      "lines": 196,
+      "sha256": "351d436c6bbcf50756c3c1cd299c6d55e2985ee84a7060ebdcc7451a59d0bb54",
+      "o200k_base": 3476
+    },
+    {
+      "id": "v3",
+      "bytes": 8620,
+      "lines": 203,
+      "sha256": "6f2e68eb22ca302eaf4d5a39d70581134252abe1cc62f793af0bc259cf83cdcf",
+      "o200k_base": 3717
+    },
+    {
+      "id": "v4",
+      "bytes": 9392,
+      "lines": 226,
+      "sha256": "819eac126fb3826042f7a4a1d552f159252d584cccbe0e868a81ac06922fbc72",
+      "o200k_base": 4039
+    },
+    {
+      "id": "v5",
+      "bytes": 9490,
+      "lines": 229,
+      "sha256": "8c71e5ea3297096ce6d6c3839ce7b4139082a467945fa5fe526718950020196e",
+      "o200k_base": 4073
+    },
+    {
+      "id": "final",
+      "bytes": 9690,
+      "lines": 232,
+      "sha256": "2317475bf7e838fb54b89084f516bf053315ed2387e7f6b391ff045a49493b7f",
+      "o200k_base": 4131
+    },
+    {
+      "id": "release",
+      "bytes": 9690,
+      "lines": 232,
+      "sha256": "2317475bf7e838fb54b89084f516bf053315ed2387e7f6b391ff045a49493b7f",
+      "o200k_base": 4131
+    }
+  ],
+  "author": {
+    "unmaskedFirstCompile": true,
+    "mirrorFirstCompile": true,
+    "visualRevisions": 5,
+    "sourceCompileRepairs": 0,
+    "browserTestRepairs": 0,
+    "exportCheckRepairs": 0,
+    "concurrentBuildRetries": 1
+  },
+  "publish": {
+    "mode": "release",
+    "sourceSHA256": "2317475bf7e838fb54b89084f516bf053315ed2387e7f6b391ff045a49493b7f",
+    "htmlSHA256": "db79e69f1855969d6ac49e025e8b2a6143b6e29ec80692c50ee901b01e98e363",
+    "wasmBytes": 213968,
+    "proof": true,
+    "lines": 232,
+    "bytes": 9690,
+    "tokens": 4131
+  }
+}

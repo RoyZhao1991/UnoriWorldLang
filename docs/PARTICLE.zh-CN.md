@@ -22,7 +22,7 @@ material Dust blend two_sided {
 - 《镜中散射》按空格反转日光，L 移除后层，P 切换点光和聚光，B 插入遮挡，D 切换直接观察和镜中观察。
 - 《镜中灯表》用 `compute properties` 在每个物理步写入 `storage`。材质函数直接读取当前相位和粒子开关，按左右方向键改变相位，P 切换普通表面，空格在光路中插入吸收滤片。验收在输入后推进一次物理步，确认材质所用数组没有回传 CPU。
 - 只在可达的镜中材质可能启用 `particle` 时生成对应散射代码。普通不透明网格也能使用，不依赖混合层。`blend` 需要 `reflectionLayers`，有限介质还需 `rayMedia`。声明 `radiance` 会覆盖自动着色。
-- 目前适用于反射几何表中的索引网格。`cloud` 点集使用独立的 [`rayCloud`](CLOUD-RAYS.zh-CN.md) 开关。介质覆盖掩码及深介质组合仍有限制。[分组灯表](MOTE-PATH.zh-CN.md)列出了新版遍历的收益与回退。`label_mask` 的反射验证见[镜中题签](LABEL.zh-CN.md)。主视图的混合粒子与镜中粒子在扩展灯表和遮挡查询上有差异。不能用单一环境光实验推断二者在任意组合下等价。
+- 目前适用于反射几何表中的索引网格。`cloud` 点集使用独立的 [`rayCloud`](CLOUD-RAYS.zh-CN.md) 开关。[有限介质覆盖](PERFORATION.zh-CN.md)已提供，深介质组合仍有限制。[分组灯表](MOTE-PATH.zh-CN.md)列出了新版遍历的收益与回退。`label_mask` 的反射验证见[镜中题签](LABEL.zh-CN.md)。主视图的混合粒子与镜中粒子在扩展灯表和遮挡查询上有差异。不能用单一环境光实验推断二者在任意组合下等价。
 
 ## 画面如何核实
 

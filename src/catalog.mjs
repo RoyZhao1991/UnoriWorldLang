@@ -157,7 +157,7 @@ export function catalog(search='') {
     id:'cinema.rayMedia',stage:'compile time',
     description:'Refract reflected rays through finite Medium interfaces. Enable rayMaterials and set reflectionLayers to 1..16. 镜中折射与透明薄片共用每段层数。',
     use:'cinema {reflection:1.0,rayMaterials:true,reflectionLayers:2,rayMedia:true}',example:'acceptance/07/mirror-medium.wl',
-    fields:{rayMedia:{type:'bool',default:false,help:'Use a medium material with full coverage. Deep media and coverage masks are unsupported. Keep rayTriangles positive. Explicit radiance overrides transmission. For nested media see rayMediumDepth. For repeated glass reflections see reflectionBranches. For rough refraction see rayRoughSamples.'}}
+    fields:{rayMedia:{type:'bool',default:false,help:'Finite Medium.coverage shares four sample ranks with cutout surfaces. Closed glass uses the entry mask until exit. Deep media are unsupported. Keep rayTriangles positive. Explicit radiance overrides transmission. For nested media see rayMediumDepth. For repeated glass reflections see reflectionBranches. For rough refraction see rayRoughSamples.'}}
   }];
   if(['rayenvironment','cinema.rayenvironment','secondary environment','environment probe','镜中环境光','次级环境光','环境探针','镜中天空'].includes(query))return [{
     id:'cinema.rayEnvironment',stage:'compile time',
@@ -170,6 +170,18 @@ export function catalog(search='') {
     description:'Sample a literal list of label masks by clamped zero-based index and explicit mip level (0..7). Reflected surfaces with rayMaterials reuse the primary array. System fonts can vary across devices.',
     use:'label_mask("山|海",0,f.uv,0.0)',example:'acceptance/07/mirror-label.wl',
     exports:[{signature:'label_mask(literal,index:i32,uv:vec2,lod:f32)->f32'}]
+  }];
+  if(['medium.coverage','介质覆盖','镂空玻璃'].includes(query))return [{
+    id:'Medium.coverage',stage:'surface',
+    description:'Four nested coverage samples shared by primary and reflected finite glass. The entrance determines membership in a closed medium. Each encountered layer spends one layer slot.',
+    use:'return Medium{normal:f.normal,ior:1.4,thickness:0.1,coverage:0.5}',example:'acceptance/07/mirror-perforated.wl',
+    fields:{coverage:{type:'f32',default:1,help:'Clamp to 0..1 and round to four coverage samples with ties to even.'}}
+  }];
+  if(['rayhitcache','cinema.rayhitcache','首交点缓存','首命中缓存'].includes(query))return [{
+    id:'cinema.rayHitCache',stage:'world / view',
+    description:'Reuse the first mesh intersection only when the ray and geometry are unchanged. Supports one reflection segment without layering or secondary vertex programs. Material and cloud evaluation stay live.',
+    use:'cinema {reflection:1.0,rayMaterials:true,rayHitCache:true}',example:'acceptance/07/mirror-cache.wl',
+    fields:{rayHitCache:{type:'bool',default:false,help:'Requires two extra storage buffers and 32 bytes per pixel. Falls back to tracing when unavailable.'}}
   }];
   if(['raycloudgaps','cinema.raycloudgaps','空区剔除'].includes(query))return [{
     id:'cinema.rayCloudGaps',stage:'world / view / cloud',

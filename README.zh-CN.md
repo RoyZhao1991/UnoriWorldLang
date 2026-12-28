@@ -1,5 +1,7 @@
 # UnoriWorldLang
 
+[《蝶影》源码](examples/lattice/main.wl) · [《镜中光阑》源码](acceptance/07/mirror-perforated.wl) · [介质覆盖与折射接缝](docs/PERFORATION.zh-CN.md) · [《昼针》源码](acceptance/07/mirror-cache.wl) · [首交点缓存与使用代价](docs/HIT-CACHE.zh-CN.md)
+
 [《潮汐》源码](examples/orbits/main.wl) · [镜中点云验收](acceptance/07/mirror-cloud.wl) · [GPU 点云反射与逐阶段实测](docs/CLOUD-RAYS.zh-CN.md) · [镜中粒子分组灯表](docs/MOTE-PATH.zh-CN.md) · [稀疏点云与空区剔除](docs/CLOUD-GAPS.zh-CN.md)
 
 [《山海》源码](acceptance/07/mirror-label.wl) · [镜中题签及字形复用](docs/LABEL.zh-CN.md)

@@ -3,7 +3,7 @@
 // concave: counting *all* exits as containing solids would misclassify it.
 // The same BVH, watertight edge test, tie rule and placement parity as
 // normal transport apply, but frontmost opaque hits never end the probe.
-export function originWGSL(capacity,ids,depth,gradients,scatter){
+export function originWGSL(capacity,ids,depth,gradients,scatter,porous){
   if(!capacity)return '';
   // A scene with only thin media has no candidate owners.
   if(!ids.length)return `
@@ -62,7 +62,7 @@ fn rayOriginSeed(p:vec3f)->bool{
     ${gradients?'let savedTravel=rayTravel;rayTravel=0.;':''}
     let state=rayInterfaceAt(h,p+h.w*d,-d,node.color);
     ${gradients?'rayTravel=savedTravel;':''}
-    if(state.change==0){continue;}
+    if(state.change==0${porous?'||!rayAccept(state.coverage)':''}){continue;}
     if(raySeeded.level>=${depth}u){return false;}
     // Far to near corresponds to the entering order along the view.
     raySeeded.level++;

@@ -10,7 +10,7 @@ import {validate} from '../verify/index.mjs';
 import {ROOT,overlay} from './util.mjs';
 import {digest as sha} from './scatter-beam.mjs';
 import {auditSoak,offsets} from './budget-wl-soak-audit.mjs';
-import {priorParticle,wordBuild,wordSummary} from './light-words-cost.mjs';
+import {beforeContact,priorParticle,wordBuild,wordSummary} from './light-words-cost.mjs';
 
 const read=name=>readFileSync(join(ROOT,name));
 const load=name=>JSON.parse(read('evidence/particle/'+name+'.json'));
@@ -21,7 +21,7 @@ assert.equal(Object.keys(files).length,6);
 for(const page of pages){
   const prefix='WorldLang_'+page.label,source=files[prefix+'.wl'].source;
   const current=compile(join(ROOT,source),{release:true,portable:true,verify:validate});
-  const c=current.meta.rayLightWords?priorParticle(current):current;
+  const c=current.meta.rayLightWords?priorParticle(beforeContact(current)):current;
   assert.ok(c.proof.ok&&c.meta.rayParticle&&page.local&&page.hidden&&page.offline&&page.release);
   assert.deepEqual([page.width,page.height],[1280,720]);
   for(const [ext,b] of [['wl',read(source)],['html',Buffer.from(webPage(c))]]){

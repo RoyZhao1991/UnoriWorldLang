@@ -1,0 +1,118 @@
+{
+  "file": "tests/lattice.browser.test.mjs",
+  "digest": "2d9e1e3d22ecfaa82333190c6fe2a6672b01946830f1f877cae40b1db4b4b0a3",
+  "rows": [
+    {
+      "initial": "9fd8ed540fd88a3a3b30d0d36232e3e6fe1d01b18ede040bba5a88d462afe047",
+      "wing": {
+        "rect": [
+          39,
+          15,
+          205,
+          162
+        ],
+        "bins": [
+          7130,
+          124,
+          93,
+          119,
+          1059
+        ],
+        "count": 8525,
+        "mean": 0.000004738638011824234,
+        "max": 0.000732421875
+      },
+      "wall": {
+        "rect": [
+          209,
+          65,
+          303,
+          151
+        ],
+        "bins": [
+          2076,
+          38,
+          24,
+          32,
+          301
+        ],
+        "count": 2471,
+        "mean": 0.000002794768764280234,
+        "max": 0.000732421875
+      },
+      "unlitWall": {
+        "changed": 0,
+        "max": 0
+      },
+      "unlitWing": {
+        "changed": 1348,
+        "max": 0.2166900634765625
+      },
+      "glint": {
+        "changed": 148,
+        "max": 0.24163341522216797
+      },
+      "changes": [
+        {
+          "code": "KeyC",
+          "meanAbs": 5.05,
+          "pctOver16": 3.585,
+          "max": 192,
+          "psnr": 22.26
+        },
+        {
+          "code": "KeyG",
+          "meanAbs": 23.847,
+          "pctOver16": 16.993,
+          "max": 206,
+          "psnr": 14.27
+        },
+        {
+          "code": "KeyL",
+          "meanAbs": 100.221,
+          "pctOver16": 97.474,
+          "max": 237,
+          "psnr": 7.84
+        },
+        {
+          "code": "KeyP",
+          "meanAbs": 7.928,
+          "pctOver16": 7.623,
+          "max": 184,
+          "psnr": 20.27
+        },
+        {
+          "code": "KeyF",
+          "meanAbs": 0.116,
+          "pctOver16": 0.179,
+          "max": 94,
+          "psnr": 42.07
+        }
+      ]
+    },
+    {
+      "black": {
+        "mean": 0,
+        "std": 0,
+        "colours": 1
+      },
+      "wheel": "a50eeb86c840e00f91bdb735e15e5c9ce0effba1c929b49ecb9a8949534ef4f0",
+      "turn": "83d963d7793ed1c30356efe48f6b371b0636810b2ca4f502df063748f2d845cc",
+      "poses": [
+        "079321d8c4e3cc9105c154c9af0c364a93ec40f6d3e95f3f5bd1d107ee3132ed",
+        "1b42f41378146eec06702f42a6ad5c79fbfe750de548281edb3a32fbb526c5c0"
+      ]
+    },
+    {
+      "hashes": [
+        "9fd8ed540fd88a3a3b30d0d36232e3e6fe1d01b18ede040bba5a88d462afe047",
+        "ba159b32d9ba3e6003fd3516826df4c051bd7d4fe0190ea85f4523b13def0b99",
+        "4a4a0aee7427042fe50791f41bb0f325e9a317dbe8c529e527d5cff709f8aba6",
+        "c276d3060e7f2618d550c7f3c9f060b5bfd9ae351187e1aba099eb4d2d9a48bc",
+        "0a0b30b055715a20d37313b35d1323814d5d1975a7f4d632672913d431b7b57d",
+        "6337259903d413f5ef31785eb44342cf811f830039fb40b822feece5b76339cb"
+      ],
+      "resumed": "98392d0c779ea0896c4ef2850c1da6b086a5c381ae8f4dc01f912edf7c06f797"
+    }
+  ]
+}

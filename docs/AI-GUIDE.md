@@ -1,5 +1,9 @@
 # UnoriWorldLang 使用手册 · 从任务找到零件
 
+**半透与镂空**　玻璃图案用 `Medium.coverage` 控制四个样本中哪些穿过介质。染色用 `absorption` 配合 `thickness`，均匀混合用 `blend`。镜中玻璃打开 `rayMedia:true` 和 `rayMaterials:true`，`reflectionLayers` 计入穿孔，封闭体出入各一层。见[镜中光阑](../acceptance/07/mirror-perforated.wl)和[蝶影](../examples/lattice/main.wl)。
+
+**静态镜面与动态着色**　只有一段镜面反射，机位和网格较稳定时可试用 [`rayHitCache:true`](HIT-CACHE.zh-CN.md)。4K 额外占约 253 MiB。层、粗糙多采样或次级顶点程序不能同时启用。
+
 **反射 GPU 点云**　在主文件声明 `cloud`，设置 `cinema {reflection:1.0,rayMaterials:true,rayCloud:true}`，用有索引网格的镜面接收反射。把空间邻近的点放在连续槽位可减少次级光线检测，普通透明混合需要保留绘制顺序。运行 `node wl.mjs catalog 点云反射` 或查看[镜中点云](../acceptance/07/mirror-cloud.wl)和[《潮汐》](../examples/orbits/main.wl)。
 
 **稀疏点云**　如果大量点的槽位交错、包围盒覆盖中央空区，又不能改变透明顺序，可在已开启点云反射时试用 `rayCloudGaps:true`。仅适用于纯点，默认关闭。按空间有序的轨道可能更慢，参见[两组对照](CLOUD-GAPS.zh-CN.md)。

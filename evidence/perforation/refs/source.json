@@ -1,0 +1,11 @@
+{
+  "lines": 96,
+  "bytes": 3380,
+  "o200k_base": 1311,
+  "debugWasm": 127088,
+  "releaseWasm": 104663,
+  "file": "acceptance/07/mirror-perforated.wl",
+  "sha256": "96e9ce9b6cb54b7b763e021e2542acc7a82c24c3bc17370535882cfb5269abf2",
+  "htmlSHA256": "813df359f2b0f5cb7b1d23324c8ad8b512fc5e7bf774c713e651e0694cd15987",
+  "htmlBytes": 253775
+}

@@ -111,7 +111,7 @@ test('07.03 finite media survive static and dynamic placement, mixed layers and 
   }
 });
 
-test('07.03 deep media, partial or dynamic coverage and unbound varyings are diagnosed only for reachable automatic placements',()=>{
+test('07.03 secondary glass admits partial or assigned coverage while deep media and unbound attributes stay diagnosed',()=>{
   const deep=glass.replace('medium {','medium deep {');
   const masked=glass.replace('thickness:0.25','coverage:0.75');
   const assigned=`fn shade(f:Fragment)->Medium{
@@ -121,7 +121,16 @@ test('07.03 deep media, partial or dynamic coverage and unbound varyings are dia
   }
   material Glass medium {surface(f){return shade(f)}}`;
   for(const material of [deep,masked,assigned,glass.replace('1.5','f.attr.w')]){
-    reject(scene(material),'E0266',place);
+    if(material===masked||material===assigned){
+      for(const release of [false,true]){
+        const {meta,rays}=execute(scene(material),release);
+        assert.match(meta.rayShader,/rayAccept\(m\.coverage\)/);
+        assert.match(meta.rayShader,/fn rayTransmissionRank/);
+        assert.match(meta.rayShader,/fn reflectedRank/);
+        assert.equal(meta.materials[rays[0].material].mask,true);
+      }
+      reject(scene(material,place,options.replace('rayMedia:true,','')),'E0266',place,/rayMedia/);
+    }else reject(scene(material),'E0266',place);
     const code=scene(material+'\nfn dormant(){draw s.Panel with Glass at Transform{}}',place+' radiance vec3(0.0)');
     const {meta,rays}=execute(code,true);
     assert.equal(meta.rayShader,undefined);
@@ -231,9 +240,8 @@ test('07.03 rayMedia checks only eligible implicit surface closures, including m
     material Preview {surface(f){return Surface{normal:f.normal,albedo:vec3(inspect(f).rough)}}}
     material Clear medium {surface(f){return Medium{normal:f.normal,absorption:f.tint.xyz}}}`;
   checkMediaWarnings(scene(unrelated,[forced,place.replace('Glass','Preview'),place.replace('Glass','Clear')].join('\n')),[]);
-  for(const bad of [tinted.replace('medium {','medium deep {'),tinted.replace('abbe:','coverage:0.5,abbe:')]){
-    assert.deepEqual(diagnose(scene(bad)).map(d=>d.code),['E0266']);
-  }
+  assert.deepEqual(diagnose(scene(tinted.replace('medium {','medium deep {'))).map(d=>d.code),['E0266']);
+  checkMediaWarnings(scene(tinted.replace('abbe:','coverage:0.5,abbe:')),['abbe']);
 });
 
 test('07.03 only active two-sided boundaries opt in to the volume shader and its diagnostic contract',()=>{

@@ -35,8 +35,8 @@ export function plan(height,round){
   return {width:height*16/9,height,warmup:8,frames:height===180?8:48,order:[a,b,b,a],round};
 }
 
-async function measure(config,single){
-  const {width,height}=config,{pages,compileMs,info}=maskBuild(single),runs=[];
+export async function measureMasks(config,{pages,compileMs,info},keys){
+  const {width,height}=config,runs=[];
   await openPages(width,pages,async open=>{
     for(const [i,key] of config.order.entries()){
       const r=await open(key,async p=>{
@@ -45,7 +45,7 @@ async function measure(config,single){
           // Static camera: explicitly request a redraw every iteration.
           groups.push(await p.ev('('+runBatch+')('+JSON.stringify({name:'beam',...config})+','+n+')',150000));
         }
-        for(const code of ['','Space','KeyB','KeyM']){
+        for(const code of keys){
           if(code){await p.key(code,true);await p.key(code,false);}
           const shot=await p.ev('('+replay+')(1,'+width+','+height+')',60000);
           shots.push(shot);
@@ -94,7 +94,8 @@ export function summarize(reports){
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
-  const data=await measure(plan(+process.argv[2],+process.argv[3]),process.argv[4]==='--single');
+  const data=await measureMasks(plan(+process.argv[2],+process.argv[3]),
+    maskBuild(process.argv[4]==='--single'),['','Space','KeyB','KeyM']);
   console.log(JSON.stringify(data,null,2));
   summarize([data]);
 }

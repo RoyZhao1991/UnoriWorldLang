@@ -353,6 +353,16 @@ export function emitWgsl(prog, diags, light, kernel=null) {
     diags.error('E0266',d.spans.get('rayCloud')??d.sp,'cinema.rayCloud needs a reachable indexed surface with automatic ray materials',
       'place or draw a reflective mesh without a radiance override');
   }
+  if(prog.cinema?.rayHitCache===true){
+    const d=prog.main.decls.find(d=>d.k==='cinema');
+    const at=d.spans.get('rayHitCache')??d.sp;
+    if(!module.rayShader&&!prog.cinema.rayCloud)
+      diags.error('E0266',at,'cinema.rayHitCache needs a reachable indexed surface with automatic ray materials',
+        'place or draw an indexed mesh without a radiance override');
+    if(module.rayDeform)
+      diags.error('E0266',at,'cinema.rayHitCache cannot reuse hits with secondary vertex programs',
+        'omit rayHitCache for reflected displace or varying programs');
+  }
   if(fields.size){
     module.fields=[...fields.values()];
     if(prog.sky && readsField(reach(prog.sky)))module.fieldSky=true;
@@ -381,6 +391,13 @@ export function emitWgsl(prog, diags, light, kernel=null) {
     const fragment=3+(module.rayCells?.length??0)+Number(!!module.rayFields)+Number(!!prog.cinema?.rayCloud);
     const deform=4+(module.rayDeform?.cells?.length??0)+Number(!!module.rayDeform?.fields);
     const count=Math.max(vertex,fragment,deform);
+    // The optional pair must not raise the minimum adapter limit.
+    if(prog.cinema?.rayHitCache===true&&fragment+2>Math.max(8,count)){
+      const d=prog.main.decls.find(d=>d.k==='cinema');
+      diags.warn('W0309',d.spans.get('rayHitCache')??d.sp,
+        'the optional first-hit cache needs '+(fragment+2)+' fragment storage buffers',
+        'if the device limit is lower the renderer traces the same rays without caching');
+    }
     if(count>8){
       module.requiredLimits={...module.requiredLimits,maxStorageBuffersPerShaderStage:count};
       const at=prog.main.decls.find(d=>d.k==='cinema'||d.k==='storage');

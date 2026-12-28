@@ -14,6 +14,18 @@ import {replaceShader} from './mirror-archive.mjs';
 
 import {releaseShader} from '../src/release.mjs';
 
+// This one-slab fixture predates the contact handler for adjoining panes.
+// Rebuild that exact historical shader for both versions of the light loop.
+export function beforeContact(c){
+  assert.ok(c.meta.rayLightWords&&c.meta.rayMedia);
+  return replaceShader(c,s=>s
+    .replace('var h=rayHitSegment(p,d,1e12','let h=rayHitSegment(p,d,1e12')
+    .replace(/var joining=false;\n\s*if\(atExit\)\{[\s\S]*?\n *\}\n */,'')
+    .replace('if(exiting||joining)','if(exiting)')
+    .replace('if(!joining){continue;}h.w=0.;','continue;')
+    .replace('if(h.w<=0.0&&!joining)','if(h.w<=0.0)'));
+}
+
 // Reconstruct only the previously shipped loop in the archived WGSL.
 // Keep the current source, other shader functions and all executable
 // Wasm sections. The historical page digests must still match.
@@ -62,7 +74,7 @@ export function wordBuild(mode,split=false){
   }
   if(mode==='near')source=source.replace('count:i32=4096','count:i32=64');
   const start=performance.now();
-  const proposed=compile(mem,{...src(source),portable:true,verify:validate});
+  const proposed=beforeContact(compile(mem,{...src(source),portable:true,verify:validate}));
   const compileMs=performance.now()-start;
   assert.ok(proposed.proof.ok&&proposed.meta.rayLightWords);
   const indexed=priorParticle(proposed);

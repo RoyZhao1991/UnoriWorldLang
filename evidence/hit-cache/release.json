@@ -1,0 +1,383 @@
+{
+  "width": 1280,
+  "height": 720,
+  "release": true,
+  "local": true,
+  "offline": true,
+  "sourceSHA256": "e76b4fc6246bc36638a423e49b72c01d5e03653183c9d695e32984a73e5655af",
+  "htmlSHA256": "1ee5fde1b8edcffca2d155bf94e468f8fed6fb7ef28b732c9cab4d8856bfa83e",
+  "steps": [
+    {
+      "action": "Space",
+      "changed": 0,
+      "max": 0,
+      "hash": "85800f6d42466032deba6be95db2d6385353cfe6765e5c3454896fb277910a93",
+      "png": "636fd26723a2f0350e75f407b736bc14d5cec1a71bd58c95e7acf3e95287638b",
+      "rayHitCacheBytes": 29491200,
+      "rayHitCacheEpoch": 1,
+      "rayTriangles": 3972,
+      "rayBuilds": 1,
+      "frames": 6,
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "description": "",
+        "fallback": false
+      },
+      "wasmBytes": 655360,
+      "gpuKnownBytes": 267797592,
+      "downloaded": 0,
+      "cloud": {
+        "count": 4096,
+        "bytes": 393760,
+        "steps": 4,
+        "density": 1,
+        "drawn": 4096,
+        "selected": null,
+        "queries": 0,
+        "contactOverflow": -1
+      }
+    },
+    {
+      "action": "KeyD",
+      "changed": 492761,
+      "max": 255,
+      "hash": "dc356d57ca97a31b9ca7090e131563f262effa2c720f8cd0f8aa1255c843e9af",
+      "png": "da68ef1c53671393cde0065272b1c9fb765e811549e0596d4cd42c6826afb205",
+      "rayHitCacheBytes": 29491200,
+      "rayHitCacheEpoch": 2,
+      "rayTriangles": 3970,
+      "rayBuilds": 2,
+      "frames": 30,
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "description": "",
+        "fallback": false
+      },
+      "wasmBytes": 655360,
+      "gpuKnownBytes": 267916632,
+      "downloaded": 0,
+      "cloud": {
+        "count": 4096,
+        "bytes": 393760,
+        "steps": 28,
+        "density": 1,
+        "drawn": 4096,
+        "selected": null,
+        "queries": 0,
+        "contactOverflow": -1
+      }
+    },
+    {
+      "action": "KeyD",
+      "changed": 0,
+      "max": 0,
+      "hash": "85800f6d42466032deba6be95db2d6385353cfe6765e5c3454896fb277910a93",
+      "png": "636fd26723a2f0350e75f407b736bc14d5cec1a71bd58c95e7acf3e95287638b",
+      "rayHitCacheBytes": 29491200,
+      "rayHitCacheEpoch": 3,
+      "rayTriangles": 3972,
+      "rayBuilds": 3,
+      "frames": 53,
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "description": "",
+        "fallback": false
+      },
+      "wasmBytes": 655360,
+      "gpuKnownBytes": 267916632,
+      "downloaded": 0,
+      "cloud": {
+        "count": 4096,
+        "bytes": 393760,
+        "steps": 50,
+        "density": 1,
+        "drawn": 4096,
+        "selected": null,
+        "queries": 0,
+        "contactOverflow": -1
+      }
+    },
+    {
+      "action": "KeyC",
+      "changed": 68290,
+      "max": 251,
+      "hash": "988775aade791fb9d19cdbe9adb875d48ad73385d020bf644702f6f5fc327c8c",
+      "png": "4ab98dc06742a265f3a8055113f6bf9375c27d66c22ccbf2ef4c26c54e3ed2c9",
+      "rayHitCacheBytes": 29491200,
+      "rayHitCacheEpoch": 3,
+      "rayTriangles": 3972,
+      "rayBuilds": 3,
+      "frames": 77,
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "description": "",
+        "fallback": false
+      },
+      "wasmBytes": 655360,
+      "gpuKnownBytes": 267916632,
+      "downloaded": 0,
+      "cloud": {
+        "count": 4096,
+        "bytes": 393760,
+        "steps": 74,
+        "density": 1,
+        "drawn": 4096,
+        "selected": null,
+        "queries": 0,
+        "contactOverflow": -1
+      }
+    },
+    {
+      "action": "KeyC",
+      "changed": 0,
+      "max": 0,
+      "hash": "85800f6d42466032deba6be95db2d6385353cfe6765e5c3454896fb277910a93",
+      "png": "636fd26723a2f0350e75f407b736bc14d5cec1a71bd58c95e7acf3e95287638b",
+      "rayHitCacheBytes": 29491200,
+      "rayHitCacheEpoch": 3,
+      "rayTriangles": 3972,
+      "rayBuilds": 3,
+      "frames": 102,
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "description": "",
+        "fallback": false
+      },
+      "wasmBytes": 655360,
+      "gpuKnownBytes": 267916632,
+      "downloaded": 0,
+      "cloud": {
+        "count": 4096,
+        "bytes": 393760,
+        "steps": 99,
+        "density": 1,
+        "drawn": 4096,
+        "selected": null,
+        "queries": 0,
+        "contactOverflow": -1
+      }
+    },
+    {
+      "action": "KeyP",
+      "changed": 421289,
+      "max": 201,
+      "hash": "3d6a3d19a3515cd3d7adc24a2302b5a46b987a1f4439cb380042bba298c69f20",
+      "png": "759efdd0c36bd31ee40d1060814ae22c55ca007cb5af32d985edffbff73db4e4",
+      "rayHitCacheBytes": 29491200,
+      "rayHitCacheEpoch": 3,
+      "rayTriangles": 3972,
+      "rayBuilds": 3,
+      "frames": 126,
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "description": "",
+        "fallback": false
+      },
+      "wasmBytes": 655360,
+      "gpuKnownBytes": 267916632,
+      "downloaded": 0,
+      "cloud": {
+        "count": 4096,
+        "bytes": 393760,
+        "steps": 124,
+        "density": 1,
+        "drawn": 4096,
+        "selected": null,
+        "queries": 0,
+        "contactOverflow": -1
+      }
+    },
+    {
+      "action": "KeyP",
+      "changed": 0,
+      "max": 0,
+      "hash": "85800f6d42466032deba6be95db2d6385353cfe6765e5c3454896fb277910a93",
+      "png": "636fd26723a2f0350e75f407b736bc14d5cec1a71bd58c95e7acf3e95287638b",
+      "rayHitCacheBytes": 29491200,
+      "rayHitCacheEpoch": 3,
+      "rayTriangles": 3972,
+      "rayBuilds": 3,
+      "frames": 149,
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "description": "",
+        "fallback": false
+      },
+      "wasmBytes": 655360,
+      "gpuKnownBytes": 267916632,
+      "downloaded": 0,
+      "cloud": {
+        "count": 4096,
+        "bytes": 393760,
+        "steps": 146,
+        "density": 1,
+        "drawn": 4096,
+        "selected": null,
+        "queries": 0,
+        "contactOverflow": -1
+      }
+    },
+    {
+      "action": "KeyB",
+      "changed": 237291,
+      "max": 255,
+      "hash": "7ac163d348e5a67b76bf85e58bb016880741503cacfa7a8fcf098a4f270937c3",
+      "png": "df3b4ac9ed35ac2947f355c35379a80d9fe0c2dd3a1968b9f6c00dce06ba09a1",
+      "rayHitCacheBytes": 29491200,
+      "rayHitCacheEpoch": 4,
+      "rayTriangles": 4,
+      "rayBuilds": 4,
+      "frames": 172,
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "description": "",
+        "fallback": false
+      },
+      "wasmBytes": 655360,
+      "gpuKnownBytes": 267916632,
+      "downloaded": 0,
+      "cloud": {
+        "count": 4096,
+        "bytes": 393760,
+        "steps": 169,
+        "density": 1,
+        "drawn": 4096,
+        "selected": null,
+        "queries": 0,
+        "contactOverflow": -1
+      }
+    },
+    {
+      "action": "KeyB",
+      "changed": 0,
+      "max": 0,
+      "hash": "85800f6d42466032deba6be95db2d6385353cfe6765e5c3454896fb277910a93",
+      "png": "636fd26723a2f0350e75f407b736bc14d5cec1a71bd58c95e7acf3e95287638b",
+      "rayHitCacheBytes": 29491200,
+      "rayHitCacheEpoch": 5,
+      "rayTriangles": 3972,
+      "rayBuilds": 5,
+      "frames": 193,
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "description": "",
+        "fallback": false
+      },
+      "wasmBytes": 655360,
+      "gpuKnownBytes": 267916632,
+      "downloaded": 0,
+      "cloud": {
+        "count": 4096,
+        "bytes": 393760,
+        "steps": 190,
+        "density": 1,
+        "drawn": 4096,
+        "selected": null,
+        "queries": 0,
+        "contactOverflow": -1
+      }
+    },
+    {
+      "action": "KeyH",
+      "changed": 6160,
+      "max": 255,
+      "hash": "a41018ef6fb187db1d26359370ab2bd8dff3807c7ca216648c27c348d0a350cc",
+      "png": "2f2843b99b5243b1105d29a6cab18248cdb2fde6a62e4894ebfcf7eb31fa7852",
+      "rayHitCacheBytes": 29491200,
+      "rayHitCacheEpoch": 5,
+      "rayTriangles": 3972,
+      "rayBuilds": 5,
+      "frames": 215,
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "description": "",
+        "fallback": false
+      },
+      "wasmBytes": 655360,
+      "gpuKnownBytes": 267916632,
+      "downloaded": 0,
+      "cloud": {
+        "count": 4096,
+        "bytes": 393760,
+        "steps": 212,
+        "density": 1,
+        "drawn": 4096,
+        "selected": null,
+        "queries": 0,
+        "contactOverflow": -1
+      }
+    },
+    {
+      "action": "KeyH",
+      "changed": 0,
+      "max": 0,
+      "hash": "85800f6d42466032deba6be95db2d6385353cfe6765e5c3454896fb277910a93",
+      "png": "636fd26723a2f0350e75f407b736bc14d5cec1a71bd58c95e7acf3e95287638b",
+      "rayHitCacheBytes": 29491200,
+      "rayHitCacheEpoch": 5,
+      "rayTriangles": 3972,
+      "rayBuilds": 5,
+      "frames": 237,
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "description": "",
+        "fallback": false
+      },
+      "wasmBytes": 655360,
+      "gpuKnownBytes": 267916632,
+      "downloaded": 0,
+      "cloud": {
+        "count": 4096,
+        "bytes": 393760,
+        "steps": 234,
+        "density": 1,
+        "drawn": 4096,
+        "selected": null,
+        "queries": 0,
+        "contactOverflow": -1
+      }
+    },
+    {
+      "action": "Space",
+      "changed": 41786,
+      "max": 245,
+      "hash": "abd6f97596f6ad3e72d266eb9f7522bddbbc107448bda7519f02883a370d1bc5",
+      "png": "3bd787987e8d0302519da08e0893970a68296ed943c1d8f63f0576d1f676e106",
+      "rayHitCacheBytes": 29491200,
+      "rayHitCacheEpoch": 5,
+      "rayTriangles": 3972,
+      "rayBuilds": 5,
+      "frames": 258,
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "description": "",
+        "fallback": false
+      },
+      "wasmBytes": 655360,
+      "gpuKnownBytes": 267916632,
+      "downloaded": 0,
+      "cloud": {
+        "count": 4096,
+        "bytes": 393760,
+        "steps": 255,
+        "density": 1,
+        "drawn": 4096,
+        "selected": null,
+        "queries": 0,
+        "contactOverflow": -1
+      }
+    }
+  ]
+}

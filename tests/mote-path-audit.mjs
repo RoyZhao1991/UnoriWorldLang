@@ -7,7 +7,7 @@ import {webPage} from '../src/web.mjs';
 import {validate} from '../verify/index.mjs';
 import {ROOT} from './util.mjs';
 import {digest} from './scatter-beam.mjs';
-import {wordBuild,wordSummary} from './light-words-cost.mjs';
+import {beforeContact,wordBuild,wordSummary} from './light-words-cost.mjs';
 const load=name=>JSON.parse(readFileSync(join(ROOT,'evidence',name+'.json')));
 const results={};
 for(const mode of ['near-1080','busy-180','sparse-1080','sparse-2160']){
@@ -40,6 +40,6 @@ for(const [i,state] of [[0,'lit'],[9,'dark']]){
 assert.notEqual(transition.dark.hdr,transition.lit.hdr);
 const product=compile(join(ROOT,'acceptance/07/mirror-particle-table.wl'),{portable:true,release:true,verify:validate});
 assert.ok(product.proof.ok&&product.meta.rayShader.includes('if(words<=8u)'));
-const html=webPage(product);
+const html=webPage(beforeContact(product));
 assert.equal(digest(html),load('particle-path/release').sha256);
 console.log(JSON.stringify({results,release:digest(html)},null,2));
