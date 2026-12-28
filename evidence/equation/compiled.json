@@ -1,0 +1,220 @@
+{
+  "config": {
+    "nx": 330,
+    "ny": 73,
+    "bins": 256
+  },
+  "source": "867f63ca7a90404891eae9e31b13293d90f144b2ca2b4aa084ab4aaab711e5f3",
+  "frames": [
+    {
+      "t": 0,
+      "ops": 281,
+      "pre": {
+        "boxes": 24090,
+        "points": 24090,
+        "regular": 22287,
+        "links": 250972,
+        "nx": 330,
+        "ny": 73
+      },
+      "queries": 364,
+      "paths": 1092,
+      "verified": 364,
+      "within1": 364,
+      "worst": 2.2105602903721433e-9,
+      "intervals": 23078,
+      "steps": 3174,
+      "failed": [],
+      "digest": "3510e650e798fa0031e5d4c2e8bb3cd13387e2b27c27a179f80b8893637a97da"
+    },
+    {
+      "t": 20,
+      "ops": 281,
+      "pre": {
+        "boxes": 24090,
+        "points": 24090,
+        "regular": 22137,
+        "links": 252149,
+        "nx": 330,
+        "ny": 73
+      },
+      "queries": 509,
+      "paths": 1527,
+      "verified": 509,
+      "within1": 509,
+      "worst": 1.3021316247474601e-9,
+      "intervals": 30954,
+      "steps": 4398,
+      "failed": [],
+      "digest": "5ef531456a84310f806dde14a96a720222c3444a519b8365a0601c374f1f822d"
+    },
+    {
+      "t": 37,
+      "ops": 281,
+      "pre": {
+        "boxes": 24090,
+        "points": 24090,
+        "regular": 22168,
+        "links": 254172,
+        "nx": 330,
+        "ny": 73
+      },
+      "queries": 926,
+      "paths": 2778,
+      "verified": 926,
+      "within1": 926,
+      "worst": 4.391548791282673e-9,
+      "intervals": 42958,
+      "steps": 8087,
+      "failed": [],
+      "digest": "50e24f448089addb0320eb9d7fc1e2ea1ca475e829a4d2d09147a937db7f59df"
+    },
+    {
+      "t": 63,
+      "ops": 281,
+      "pre": {
+        "boxes": 24090,
+        "points": 24090,
+        "regular": 22057,
+        "links": 256655,
+        "nx": 330,
+        "ny": 73
+      },
+      "queries": 1665,
+      "paths": 4995,
+      "verified": 1665,
+      "within1": 1665,
+      "worst": 2.28646646061037e-9,
+      "intervals": 56360,
+      "steps": 14674,
+      "failed": [],
+      "digest": "405de39dd270d242ce58b333219f6f66b5499db4ce713d7894aa882da5ccf170"
+    },
+    {
+      "t": 87,
+      "ops": 281,
+      "pre": {
+        "boxes": 24090,
+        "points": 24090,
+        "regular": 22001,
+        "links": 258607,
+        "nx": 330,
+        "ny": 73
+      },
+      "queries": 1578,
+      "paths": 4734,
+      "verified": 1578,
+      "within1": 1578,
+      "worst": 3.883889876377111e-9,
+      "intervals": 59598,
+      "steps": 13870,
+      "failed": [],
+      "digest": "30dbbf13c5dd68432d697fec17c52ba602e00c2a0cefc9ccccaaaaa746afa33a"
+    },
+    {
+      "t": 111,
+      "ops": 281,
+      "pre": {
+        "boxes": 24090,
+        "points": 24090,
+        "regular": 21996,
+        "links": 259202,
+        "nx": 330,
+        "ny": 73
+      },
+      "queries": 1572,
+      "paths": 4716,
+      "verified": 1572,
+      "within1": 1572,
+      "worst": 6.0104543564420965e-9,
+      "intervals": 69206,
+      "steps": 13718,
+      "failed": [],
+      "digest": "434276d6b8dbc2e3f180d70336134235c8fa8f14d3ab10720fa3550e401d49b1"
+    },
+    {
+      "t": 135,
+      "ops": 281,
+      "pre": {
+        "boxes": 24090,
+        "points": 24090,
+        "regular": 21932,
+        "links": 260442,
+        "nx": 330,
+        "ny": 73
+      },
+      "queries": 1821,
+      "paths": 5463,
+      "verified": 1821,
+      "within1": 1821,
+      "worst": 5.487654552993604e-9,
+      "intervals": 69602,
+      "steps": 15998,
+      "failed": [],
+      "digest": "6e7e100737b91e625fd31fb845378fbb3663d48d32ffa37d52a9cdccef686434"
+    },
+    {
+      "t": 29,
+      "ops": 281,
+      "pre": {
+        "boxes": 24090,
+        "points": 24090,
+        "regular": 22188,
+        "links": 253233,
+        "nx": 330,
+        "ny": 73
+      },
+      "queries": 706,
+      "paths": 2118,
+      "verified": 706,
+      "within1": 706,
+      "worst": 2.182191538580014e-9,
+      "intervals": 37214,
+      "steps": 6162,
+      "failed": [],
+      "digest": "e2f5a3f1340bb05bdaad93f7a38f52aa41355c1ec03ef282f30cd23f98b704ab"
+    },
+    {
+      "t": 30,
+      "ops": 281,
+      "pre": {
+        "boxes": 24090,
+        "points": 24090,
+        "regular": 22165,
+        "links": 253656,
+        "nx": 330,
+        "ny": 73
+      },
+      "queries": 733,
+      "paths": 2199,
+      "verified": 733,
+      "within1": 733,
+      "worst": 1.5686914656143358e-8,
+      "intervals": 38570,
+      "steps": 6381,
+      "failed": [],
+      "digest": "1bd0ae1ef368c76d17ca3f66f329c434f02e7f833fce4184747e5aa1ecc4a688"
+    },
+    {
+      "t": 60,
+      "ops": 281,
+      "pre": {
+        "boxes": 24090,
+        "points": 24090,
+        "regular": 22055,
+        "links": 256389,
+        "nx": 330,
+        "ny": 73
+      },
+      "queries": 1642,
+      "paths": 4926,
+      "verified": 1642,
+      "within1": 1642,
+      "worst": 6.496885696094523e-9,
+      "intervals": 56296,
+      "steps": 14473,
+      "failed": [],
+      "digest": "e6af0e67eb4d132ebc1917eddd36a9bd4870717b89a8cb282b8e4b4f05b7f7c5"
+    }
+  ]
+}

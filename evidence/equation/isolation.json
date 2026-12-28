@@ -1,0 +1,967 @@
+{
+  "config": {
+    "nx": 330,
+    "ny": 73,
+    "bins": 256
+  },
+  "audit": {
+    "cases": [
+      {
+        "name": "lostPair",
+        "state": "missing",
+        "count": 3,
+        "missing": 2,
+        "signs": [
+          1,
+          -1,
+          1
+        ],
+        "rejected": 0,
+        "duplicates": 0,
+        "calls": 3
+      },
+      {
+        "name": "all",
+        "state": "complete",
+        "count": 3,
+        "missing": 0,
+        "signs": [
+          1,
+          -1,
+          1
+        ],
+        "rejected": 0,
+        "duplicates": 0,
+        "calls": 3
+      },
+      {
+        "name": "duplicated",
+        "state": "missing",
+        "count": 3,
+        "missing": 1,
+        "signs": [
+          1,
+          1,
+          -1
+        ],
+        "rejected": 0,
+        "duplicates": 2,
+        "calls": 4
+      },
+      {
+        "name": "invalidProposal",
+        "state": "missing",
+        "count": 3,
+        "missing": 3,
+        "signs": [
+          1,
+          -1,
+          1
+        ],
+        "rejected": 2,
+        "duplicates": 0,
+        "calls": 3
+      },
+      {
+        "name": "empty",
+        "state": "complete",
+        "count": 0,
+        "missing": 0,
+        "signs": [],
+        "rejected": 0,
+        "duplicates": 0,
+        "calls": 0
+      },
+      {
+        "name": "four",
+        "state": "missing",
+        "count": 4,
+        "missing": 2,
+        "signs": [
+          1,
+          -1,
+          1,
+          -1
+        ],
+        "rejected": 0,
+        "duplicates": 0,
+        "calls": 2
+      },
+      {
+        "name": "near",
+        "state": "missing",
+        "count": 4,
+        "missing": 3,
+        "signs": [
+          1,
+          1,
+          -1,
+          -1
+        ],
+        "rejected": 0,
+        "duplicates": 0,
+        "calls": 234
+      },
+      {
+        "name": "foldInside",
+        "state": "missing",
+        "count": 3,
+        "missing": 3,
+        "signs": [
+          1,
+          -1,
+          1
+        ],
+        "rejected": 0,
+        "duplicates": 0,
+        "calls": 154
+      },
+      {
+        "name": "foldOutside",
+        "state": "missing",
+        "count": 1,
+        "missing": 1,
+        "signs": [
+          1
+        ],
+        "rejected": 0,
+        "duplicates": 0,
+        "calls": 152
+      },
+      {
+        "name": "budget",
+        "state": "unresolved",
+        "count": null,
+        "missing": null,
+        "signs": [],
+        "rejected": 0,
+        "duplicates": 0,
+        "calls": 4
+      },
+      {
+        "name": "double",
+        "state": "unresolved",
+        "count": null,
+        "missing": null,
+        "signs": [],
+        "rejected": 0,
+        "duplicates": 0,
+        "calls": 256
+      },
+      {
+        "name": "boundary",
+        "state": "unresolved",
+        "count": null,
+        "missing": null,
+        "signs": [],
+        "rejected": 0,
+        "duplicates": 0,
+        "calls": 6
+      },
+      {
+        "name": "critical",
+        "state": "unresolved",
+        "count": null,
+        "missing": null,
+        "signs": [],
+        "rejected": 0,
+        "duplicates": 0,
+        "calls": 256
+      }
+    ],
+    "cubic": {
+      "n": 1183,
+      "count": 2717,
+      "config": {
+        "nx": 32,
+        "ny": 32
+      },
+      "pre": {
+        "maps": 1,
+        "intervalCalls": 2048
+      },
+      "cold": {
+        "calls": {
+          "mean": 70.03381234150464,
+          "p50": 70,
+          "p95": 84,
+          "p99": 88,
+          "max": 92
+        },
+        "zero": 0,
+        "complete": 0,
+        "missing": 1183,
+        "unresolved": 0,
+        "points": 35.01690617075232,
+        "boxes": 35.01690617075232,
+        "lookups": 0,
+        "active": 0,
+        "cheap": 0,
+        "duplicates": 0,
+        "rejected": 0
+      },
+      "cached": {
+        "calls": {
+          "mean": 1.7480980557903636,
+          "p50": 0,
+          "p95": 10,
+          "p99": 18,
+          "max": 24
+        },
+        "zero": 806,
+        "complete": 0,
+        "missing": 1183,
+        "unresolved": 0,
+        "points": 0.8740490278951818,
+        "boxes": 0.8740490278951818,
+        "lookups": 8.066779374471682,
+        "active": 4.738799661876585,
+        "cheap": 0,
+        "duplicates": 0,
+        "rejected": 0
+      },
+      "proposals": {
+        "calls": {
+          "mean": 4.530853761622993,
+          "p50": 3,
+          "p95": 15,
+          "p99": 25,
+          "max": 27
+        },
+        "zero": 0,
+        "complete": 1183,
+        "missing": 0,
+        "unresolved": 0,
+        "points": 3.68385460693153,
+        "boxes": 0.8469991546914624,
+        "lookups": 8.066779374471682,
+        "active": 4.738799661876585,
+        "cheap": 2.8368554522400675,
+        "duplicates": 0.8512256973795436,
+        "rejected": 0.16229923922231615
+      },
+      "proposalEvals": {
+        "mean": 12.23330515638208,
+        "p50": 11,
+        "p95": 24,
+        "p99": 30,
+        "max": 32
+      },
+      "withAtMostOne": {
+        "n": 767,
+        "calls": {
+          "mean": 2.4954367666232073,
+          "p50": 1,
+          "p95": 9,
+          "p99": 15,
+          "max": 25
+        },
+        "zero": 0,
+        "complete": 0,
+        "missing": 767,
+        "unresolved": 0,
+        "points": 1.7053455019556714,
+        "boxes": 0.7900912646675359,
+        "lookups": 10.199478487614082,
+        "active": 6.14341590612777,
+        "cheap": 0.9152542372881356,
+        "duplicates": 0,
+        "rejected": 0
+      },
+      "fromBoxes": {
+        "cpuEvals": {
+          "mean": 6.43956043956044,
+          "p50": 8,
+          "p95": 9,
+          "p99": 10,
+          "max": 10
+        },
+        "failed": 0
+      }
+    },
+    "four": {
+      "n": 1225,
+      "count": 3844,
+      "config": {
+        "nx": 32,
+        "ny": 32
+      },
+      "pre": {
+        "maps": 1,
+        "intervalCalls": 2048
+      },
+      "cold": {
+        "calls": {
+          "mean": 98.50775510204082,
+          "p50": 98,
+          "p95": 158,
+          "p99": 182,
+          "max": 210
+        },
+        "zero": 0,
+        "complete": 264,
+        "missing": 961,
+        "unresolved": 0,
+        "points": 49.25387755102041,
+        "boxes": 49.25387755102041,
+        "lookups": 0,
+        "active": 0,
+        "cheap": 0,
+        "duplicates": 0,
+        "rejected": 0
+      },
+      "cached": {
+        "calls": {
+          "mean": 1.536326530612245,
+          "p50": 0,
+          "p95": 8,
+          "p99": 32,
+          "max": 68
+        },
+        "zero": 1134,
+        "complete": 264,
+        "missing": 961,
+        "unresolved": 0,
+        "points": 0.7681632653061224,
+        "boxes": 0.7681632653061224,
+        "lookups": 8.039183673469388,
+        "active": 6.184489795918368,
+        "cheap": 0,
+        "duplicates": 0,
+        "rejected": 0
+      },
+      "proposals": {
+        "calls": {
+          "mean": 6.109387755102041,
+          "p50": 4,
+          "p95": 16,
+          "p99": 40,
+          "max": 80
+        },
+        "zero": 264,
+        "complete": 1225,
+        "missing": 0,
+        "unresolved": 0,
+        "points": 5.044897959183674,
+        "boxes": 1.0644897959183675,
+        "lookups": 8.039183673469388,
+        "active": 6.184489795918368,
+        "cheap": 3.9804081632653063,
+        "duplicates": 1.3093877551020408,
+        "rejected": 0
+      },
+      "proposalEvals": {
+        "mean": 16.35265306122449,
+        "p50": 12,
+        "p95": 32,
+        "p99": 64,
+        "max": 64
+      },
+      "withAtMostOne": {
+        "n": 961,
+        "calls": {
+          "mean": 2.8657648283038504,
+          "p50": 1,
+          "p95": 24,
+          "p99": 40,
+          "max": 66
+        },
+        "zero": 0,
+        "complete": 0,
+        "missing": 961,
+        "unresolved": 0,
+        "points": 1.9011446409989594,
+        "boxes": 0.9646201873048907,
+        "lookups": 9.82726326742976,
+        "active": 7.796045785639959,
+        "cheap": 0.9365244536940687,
+        "duplicates": 0,
+        "rejected": 0
+      },
+      "fromBoxes": {
+        "cpuEvals": {
+          "mean": 9.157551020408164,
+          "p50": 12,
+          "p95": 12,
+          "p99": 12,
+          "max": 12
+        },
+        "failed": 0
+      }
+    },
+    "light": {
+      "n": 164,
+      "count": 264,
+      "config": {
+        "nx": 176,
+        "ny": 40,
+        "bins": 192
+      },
+      "maxColorError": 0.000013186860525871147,
+      "pre": {
+        "maps": 10,
+        "intervalCalls": 140800
+      },
+      "cold": {
+        "calls": {
+          "mean": 203.40243902439025,
+          "p50": 144,
+          "p95": 468,
+          "p99": 612,
+          "max": 682
+        },
+        "zero": 0,
+        "complete": 0,
+        "missing": 164,
+        "unresolved": 0,
+        "points": 101.70121951219512,
+        "boxes": 101.70121951219512,
+        "lookups": 0,
+        "active": 0,
+        "cheap": 0,
+        "duplicates": 0,
+        "rejected": 0
+      },
+      "cached": {
+        "calls": {
+          "mean": 52.707317073170735,
+          "p50": 4,
+          "p95": 236,
+          "p99": 368,
+          "max": 418
+        },
+        "zero": 68,
+        "complete": 0,
+        "missing": 164,
+        "unresolved": 0,
+        "points": 26.353658536585368,
+        "boxes": 26.353658536585368,
+        "lookups": 9.347560975609756,
+        "active": 5.402439024390244,
+        "cheap": 0,
+        "duplicates": 0,
+        "rejected": 0
+      },
+      "proposals": {
+        "calls": {
+          "mean": 57.43292682926829,
+          "p50": 4,
+          "p95": 242,
+          "p99": 394,
+          "max": 444
+        },
+        "zero": 0,
+        "complete": 145,
+        "missing": 19,
+        "unresolved": 0,
+        "points": 29.097560975609756,
+        "boxes": 28.335365853658537,
+        "lookups": 9.347560975609756,
+        "active": 5.402439024390244,
+        "cheap": 0.7439024390243902,
+        "duplicates": 2.3109756097560976,
+        "rejected": 1.0975609756097562
+      },
+      "proposalEvals": {
+        "mean": 18.902439024390244,
+        "p50": 8,
+        "p95": 55,
+        "p99": 63,
+        "max": 68
+      },
+      "withAtMostOne": {
+        "n": 50,
+        "calls": {
+          "mean": 149.36,
+          "p50": 116,
+          "p95": 338,
+          "p99": 420,
+          "max": 420
+        },
+        "zero": 0,
+        "complete": 0,
+        "missing": 50,
+        "unresolved": 0,
+        "points": 74.68,
+        "boxes": 74.68,
+        "lookups": 19.42,
+        "active": 11.84,
+        "cheap": 0,
+        "duplicates": 0,
+        "rejected": 0.22
+      },
+      "fromBoxes": {
+        "cpuEvals": {
+          "mean": 3.7804878048780486,
+          "p50": 3,
+          "p95": 7,
+          "p99": 8,
+          "max": 8
+        },
+        "failed": 0
+      }
+    }
+  },
+  "frames": [
+    {
+      "t": 0,
+      "n": 385920,
+      "roots": 386648,
+      "solve": {
+        "evals": 918733,
+        "checks": 386648,
+        "maxErr": 9.999988392905834e-9,
+        "maxCorrection": 9.999976562442995e-9,
+        "maxSteps": 3
+      },
+      "energy": {
+        "checked": 1865,
+        "max": 0.000007845266392858541,
+        "worst": [
+          1557,
+          84
+        ],
+        "aboveOnePercent": 0
+      },
+      "zero": 329080,
+      "max": 390,
+      "total": 265811,
+      "avg": 0.6887722844112769,
+      "active": 1.84306592039801,
+      "links": 4.439953876451078,
+      "p95": 4,
+      "p99": 10,
+      "pre": {
+        "boxes": 24090,
+        "points": 24090,
+        "regular": 22293,
+        "links": 250757,
+        "nx": 330,
+        "ny": 73
+      },
+      "amortized": 0.813616811774461,
+      "reference": {
+        "pre": 14609,
+        "refinement": 6296,
+        "counts": {
+          "1": 385556,
+          "3": 364
+        }
+      }
+    },
+    {
+      "t": 20,
+      "n": 509,
+      "roots": 1527,
+      "solve": {
+        "evals": 3493,
+        "checks": 1527,
+        "maxErr": 7.2175142529218306e-9,
+        "maxCorrection": 9.99749882317058e-9,
+        "maxSteps": 3
+      },
+      "energy": {
+        "checked": 509,
+        "max": 0.000006264296997793295,
+        "worst": [
+          1505,
+          105
+        ],
+        "aboveOnePercent": 0
+      },
+      "zero": 0,
+      "max": 380,
+      "total": 30658,
+      "avg": 60.23182711198428,
+      "active": 13.87426326129666,
+      "links": 28.671905697445972,
+      "p95": 128,
+      "p99": 208,
+      "pre": {
+        "boxes": 24090,
+        "points": 24090,
+        "regular": 22152,
+        "links": 251812,
+        "nx": 330,
+        "ny": 73
+      },
+      "amortized": 154.88801571709234,
+      "reference": {
+        "pre": 15520,
+        "refinement": 7447,
+        "counts": {
+          "1": 385411,
+          "3": 509
+        }
+      }
+    },
+    {
+      "t": 37,
+      "n": 926,
+      "roots": 2778,
+      "solve": {
+        "evals": 6388,
+        "checks": 2778,
+        "maxErr": 9.795579791749276e-9,
+        "maxCorrection": 9.972368138483797e-9,
+        "maxSteps": 3
+      },
+      "energy": {
+        "checked": 926,
+        "max": 0.0000017009619441843427,
+        "worst": [
+          533,
+          134
+        ],
+        "aboveOnePercent": 0
+      },
+      "zero": 6,
+      "max": 538,
+      "total": 42360,
+      "avg": 45.745140388768895,
+      "active": 12.88012958963283,
+      "links": 29.535637149028076,
+      "p95": 124,
+      "p99": 194,
+      "pre": {
+        "boxes": 24090,
+        "points": 24090,
+        "regular": 22189,
+        "links": 253675,
+        "nx": 330,
+        "ny": 73
+      },
+      "amortized": 97.77537796976242,
+      "reference": {
+        "pre": 15505,
+        "refinement": 9391,
+        "counts": {
+          "1": 384994,
+          "3": 926
+        }
+      }
+    },
+    {
+      "t": 63,
+      "n": 1665,
+      "roots": 4995,
+      "solve": {
+        "evals": 11666,
+        "checks": 4995,
+        "maxErr": 8.438805987331932e-9,
+        "maxCorrection": 9.982965416023079e-9,
+        "maxSteps": 3
+      },
+      "energy": {
+        "checked": 1665,
+        "max": 0.000005035095017147384,
+        "worst": [
+          1325,
+          76
+        ],
+        "aboveOnePercent": 0
+      },
+      "zero": 31,
+      "max": 502,
+      "total": 55444,
+      "avg": 33.2996996996997,
+      "active": 11.714114114114114,
+      "links": 28.37237237237237,
+      "p95": 100,
+      "p99": 168,
+      "pre": {
+        "boxes": 24090,
+        "points": 24090,
+        "regular": 22102,
+        "links": 256342,
+        "nx": 330,
+        "ny": 73
+      },
+      "amortized": 62.23663663663664,
+      "reference": {
+        "pre": 15655,
+        "refinement": 10657,
+        "counts": {
+          "1": 384255,
+          "3": 1665
+        }
+      }
+    },
+    {
+      "t": 87,
+      "n": 1578,
+      "roots": 4734,
+      "solve": {
+        "evals": 10978,
+        "checks": 4734,
+        "maxErr": 9.71915115055566e-9,
+        "maxCorrection": 9.970029913787528e-9,
+        "maxSteps": 3
+      },
+      "energy": {
+        "checked": 1578,
+        "max": 0.0000024686836456178085,
+        "worst": [
+          487,
+          69
+        ],
+        "aboveOnePercent": 0
+      },
+      "zero": 30,
+      "max": 308,
+      "total": 58662,
+      "avg": 37.17490494296578,
+      "active": 12.20405576679341,
+      "links": 29.548162230671736,
+      "p95": 116,
+      "p99": 174,
+      "pre": {
+        "boxes": 24090,
+        "points": 24090,
+        "regular": 22022,
+        "links": 258080,
+        "nx": 330,
+        "ny": 73
+      },
+      "amortized": 67.70722433460077,
+      "reference": {
+        "pre": 16413,
+        "refinement": 12766,
+        "counts": {
+          "1": 384342,
+          "3": 1578
+        }
+      }
+    },
+    {
+      "t": 111,
+      "n": 1572,
+      "roots": 4716,
+      "solve": {
+        "evals": 10872,
+        "checks": 4716,
+        "maxErr": 7.929165990461229e-9,
+        "maxCorrection": 9.996897974786508e-9,
+        "maxSteps": 3
+      },
+      "energy": {
+        "checked": 1572,
+        "max": 0.000004071316210496612,
+        "worst": [
+          1085,
+          70
+        ],
+        "aboveOnePercent": 0
+      },
+      "zero": 8,
+      "max": 632,
+      "total": 68326,
+      "avg": 43.46437659033079,
+      "active": 12.770992366412214,
+      "links": 30.03435114503817,
+      "p95": 116,
+      "p99": 192,
+      "pre": {
+        "boxes": 24090,
+        "points": 24090,
+        "regular": 22019,
+        "links": 258691,
+        "nx": 330,
+        "ny": 73
+      },
+      "amortized": 74.11323155216284,
+      "reference": {
+        "pre": 16664,
+        "refinement": 15052,
+        "counts": {
+          "1": 384348,
+          "3": 1572
+        }
+      }
+    },
+    {
+      "t": 135,
+      "n": 1821,
+      "roots": 5463,
+      "solve": {
+        "evals": 12795,
+        "checks": 5463,
+        "maxErr": 8.03803573701245e-9,
+        "maxCorrection": 9.999104330911843e-9,
+        "maxSteps": 3
+      },
+      "energy": {
+        "checked": 1821,
+        "max": 0.0000055438512327476985,
+        "worst": [
+          670,
+          118
+        ],
+        "aboveOnePercent": 0
+      },
+      "zero": 39,
+      "max": 528,
+      "total": 68658,
+      "avg": 37.70345963756178,
+      "active": 11.819879187259748,
+      "links": 28.314662273476113,
+      "p95": 114,
+      "p99": 188,
+      "pre": {
+        "boxes": 24090,
+        "points": 24090,
+        "regular": 21955,
+        "links": 259838,
+        "nx": 330,
+        "ny": 73
+      },
+      "amortized": 64.16144975288303,
+      "reference": {
+        "pre": 17251,
+        "refinement": 13790,
+        "counts": {
+          "1": 384099,
+          "3": 1821
+        }
+      }
+    },
+    {
+      "t": 29,
+      "n": 706,
+      "roots": 2118,
+      "solve": {
+        "evals": 4846,
+        "checks": 2118,
+        "maxErr": 8.391054739931292e-9,
+        "maxCorrection": 9.976403438243014e-9,
+        "maxSteps": 3
+      },
+      "energy": {
+        "checked": 706,
+        "max": 0.0000015668712096683635,
+        "worst": [
+          1395,
+          107
+        ],
+        "aboveOnePercent": 0
+      },
+      "zero": 1,
+      "max": 372,
+      "total": 36790,
+      "avg": 52.110481586402265,
+      "active": 13.422096317280452,
+      "links": 29.76487252124646,
+      "p95": 118,
+      "p99": 244,
+      "pre": {
+        "boxes": 24090,
+        "points": 24090,
+        "regular": 22204,
+        "links": 252768,
+        "nx": 330,
+        "ny": 73
+      },
+      "amortized": 120.35410764872522,
+      "reference": {
+        "pre": 15224,
+        "refinement": 8537,
+        "counts": {
+          "1": 385214,
+          "3": 706
+        }
+      }
+    },
+    {
+      "t": 30,
+      "n": 733,
+      "roots": 2199,
+      "solve": {
+        "evals": 5020,
+        "checks": 2199,
+        "maxErr": 7.315490879733488e-9,
+        "maxCorrection": 9.832570001085601e-9,
+        "maxSteps": 3
+      },
+      "energy": {
+        "checked": 733,
+        "max": 0.000017304291994646448,
+        "worst": [
+          1372,
+          96
+        ],
+        "aboveOnePercent": 0
+      },
+      "zero": 0,
+      "max": 420,
+      "total": 38060,
+      "avg": 51.92360163710778,
+      "active": 13.536152796725785,
+      "links": 29.748976807639835,
+      "p95": 128,
+      "p99": 216,
+      "pre": {
+        "boxes": 24090,
+        "points": 24090,
+        "regular": 22184,
+        "links": 253330,
+        "nx": 330,
+        "ny": 73
+      },
+      "amortized": 117.65347885402456,
+      "reference": {
+        "pre": 15318,
+        "refinement": 8842,
+        "counts": {
+          "1": 385187,
+          "3": 733
+        }
+      }
+    },
+    {
+      "t": 60,
+      "n": 1642,
+      "roots": 4926,
+      "solve": {
+        "evals": 11458,
+        "checks": 4926,
+        "maxErr": 8.902781623021383e-9,
+        "maxCorrection": 9.995421696306562e-9,
+        "maxSteps": 3
+      },
+      "energy": {
+        "checked": 1642,
+        "max": 0.000002023575965348634,
+        "worst": [
+          1363,
+          116
+        ],
+        "aboveOnePercent": 0
+      },
+      "zero": 44,
+      "max": 368,
+      "total": 55437,
+      "avg": 33.76187576126675,
+      "active": 11.686967113276491,
+      "links": 28.767356881851402,
+      "p95": 98,
+      "p99": 170,
+      "pre": {
+        "boxes": 24090,
+        "points": 24090,
+        "regular": 22090,
+        "links": 255975,
+        "nx": 330,
+        "ny": 73
+      },
+      "amortized": 63.104141291108405,
+      "reference": {
+        "pre": 15451,
+        "refinement": 10651,
+        "counts": {
+          "1": 384278,
+          "3": 1642
+        }
+      }
+    }
+  ]
+}

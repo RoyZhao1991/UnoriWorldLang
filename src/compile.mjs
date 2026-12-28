@@ -86,9 +86,10 @@ const siteInfo = (ir, diags) => ir.sites.map(s => ({ msg: s.msg, ...diags.pos(s.
 
 // Internal differential build target. It is not part of the WL author API.
 export const flatEye=Symbol('flatEye');
+export const separateRecords=Symbol('one output per invocation');
 // Internal comparison with archives from before explicit HDR conversion.
 export const implicitSolarStore=Symbol('implicit HDR store');
-export function compile(entry, { readFile = defaultRead, readImage=readFileSync, opt = true, packStatic = true, varyingDirect = true, tintColumns = true, inferVariance = false, terminalDeep = true, forkMode = 'auto', [referenceInterface]:interfaceWGSL, [generalSolarPath]:generalFocus, [solarLowering]:solar, [implicitSolarStore]:implicitStore, [flatEye]:carryEye = false, identityDirect = false, transientDepth = false, emptyDepth = true, passes, noLod = false, verify, portable = false, inspectParts = false, assetNotices = [], release = false } = {}) {
+export function compile(entry, { readFile = defaultRead, readImage=readFileSync, opt = true, [separateRecords]:scalarDispatch, packStatic = true, varyingDirect = true, tintColumns = true, inferVariance = false, terminalDeep = true, forkMode = 'auto', [referenceInterface]:interfaceWGSL, [generalSolarPath]:generalFocus, [solarLowering]:solar, [implicitSolarStore]:implicitStore, [flatEye]:carryEye = false, identityDirect = false, transientDepth = false, emptyDepth = true, passes, noLod = false, verify, portable = false, inspectParts = false, assetNotices = [], release = false } = {}) {
   const T0 = performance.now(), ms = {}, lap = (k, t) => { ms[k] = +(performance.now() - t).toFixed(1); };
   const streams = [];
   const checkPass = (diags, overrides) => check(entry, readFile, diags, overrides, streams);
@@ -149,7 +150,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
     }
     baked.log = drainCommands(i32, f32, L, p2.strings).prints;
   }
-  const wgsl = emitWgsl(first, diags, baked.light, null, {inferVariance,terminalDeep,forkMode,interfaceWGSL,generalFocus,solar,carryEye});
+  const wgsl = emitWgsl(first, diags, baked.light, null, {inferVariance,terminalDeep,forkMode,interfaceWGSL,generalFocus,solar,carryEye,groupRecords:opt&&!scalarDispatch&&(scalarDispatch===false?'force':'auto')});
   if (diags.errors.length) throw new CompileError(diags);
   lap('bake', t);
 
@@ -509,6 +510,8 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
   return { wasm, streaming, notices, release, meta, ir, proof, prog, parts:baked.parts ?? [], wgsl: wgsl.code, diags, bakeLog: baked.log ?? [], obligations: user, ms,
     report: { ...(prog.presentation?{presentation:{chapters:prog.presentation.chapters.map(c=>c.id),controls:prog.presentation.controls,objects:prog.presentation.objects}}:{}),source: diags.files.filter(f => !/(^|\/)lib\//.test(f.path)).map(f => f.path), ms, wasmBytes: wasm.length, codeBytes: codeSize(wasm), ir: ir.stats, sites: Object.fromEntries(['retained', 'proved', 'eliminated', 'unreachable'].map(k => [k, user.filter(o => o.status === k).length])), meshes: first.meshCount, vertices: nv, trianglesLod0: table.reduce((s, r) => s + r.lods[0][1] / 3, 0), lodTriangles: Array.from({ length: LODS }, (_, k) => table.reduce((s, r) => s + (r.lods[k]?.[1] ?? 0) / 3, 0)), staticInstances: sourceInstances, regionalInstances: order.length, bvhNodes: nodes.length, memoryBytes: ir.memBytes,
       ...(opt&&wgsl.rayUnlit?{rayUnlit:true}:{}),
+      ...(wgsl.jobs?.some(j=>j.records)?{sharedRecords:wgsl.jobs.filter(j=>j.records).map(
+        ({name,records,groups})=>({name,records,groups}))}:{}),
       ...(prog.equations?{equations:prog.equations}:{}),
       ...(wgsl.rayPlan?{rayPlan:wgsl.rayPlan}:{}),
       ...(wgsl.output==='direct'?{direct:directReport(wgsl,ir.stream,compact,packed)}:{}),

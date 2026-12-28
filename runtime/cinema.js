@@ -614,8 +614,9 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     const transparent=hasOIT&&aux([hdr,'r16float']);
     const [velocity,normal,base]=geometry?geometry.resolved:[black,black,black];
     const [acc,tau]=transparent?transparent.resolved:[black,black];
-    /*profile:start*/const single=colorOnly(),keep=[];
-    /*profile:end*/const scene=/*profile:start*/single?make(hdr,1,keep):/*profile:end*/make(),diffuse=/*profile:start*/single?null:/*profile:end*/make(),outgoing=/*profile:start*/single?null:/*profile:end*/make(),images=[],hist=/*profile:start*/single?null:/*profile:end*/[make(hdr,1,images),make(hdr,1,images)];
+    /*latentsky:start*/const lazy=meta.emptyDepth&&!meta.cloud&&!meta.materials.length&&!meta.batches.length;
+    /*latentsky:end*//*profile:start*/const single=colorOnly(),keep=[];
+    /*profile:end*/const scene=/*profile:start*/single?/*latentsky:start*/lazy?null:/*latentsky:end*/make(hdr,1,keep):/*profile:end*/make(),diffuse=/*profile:start*/single?null:/*profile:end*/make(),outgoing=/*profile:start*/single?null:/*profile:end*/make(),images=[],hist=/*profile:start*/single?null:/*profile:end*/[make(hdr,1,images),make(hdr,1,images)];
     const stages=[];/*hitcache:start*/const hitStages=[];/*hitcache:end*//*raycells:start*/
     const cellStages=[];/*raycells:end*/
     const stage=(name,src,extra,dst)=>{
@@ -639,19 +640,36 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
       // the transport clamp. No surfaces, scattering, temporal blend
       // or lens effects intervene. Preserve the actual distance in A.
       const pass=stage('transport',hdrView,black,scene);
-      screen={...grid,tiles,images:[keep[0],keep[0]],single:pass,expand(){
+      /*latentsky:start*/let resolved=scene;
+      function materialize(){
+        if(resolved)return;
+        resolved=make(hdr,1,keep);
+        pass[0].colorAttachments[0].view=resolved;
+        screen.images.fill(keep[0]);
+        onOutput(resolved);
+      }
+      /*latentsky:end*/screen={...grid,tiles,images:[keep[0],keep[0]],single:pass,/*latentsky:start*/materialize,/*latentsky:end*/expand(){/*latentsky:start*/
+        materialize();/*latentsky:end*/
         const pair=[make(hdr,1,images),make(hdr,1,images)];
         if(age()){
           const e=dev.createCommandEncoder();
-          e.copyTextureToTexture({texture:keep[0]},{texture:images[next^1]},[w,h]);
+          /*latentsky:start*/if(screen.deferred){
+            // Preserve the most recent radiance and distance before the
+            // next draw overwrites the resolve or changes the camera.
+            const p=e.beginRenderPass(pass[0]);
+            p.setPipeline(pass[1]);p.setBindGroup(0,pass[2]);
+            if(pass[3])p.setBindGroup(1,pass[3]);
+            p.draw(3);p.end();
+          }
+          /*latentsky:end*/e.copyTextureToTexture({texture:keep[0]},{texture:images[next^1]},[w,h]);
           dev.queue.submit([e.finish()]);
         }
-        build(make(),make(),pair);
+        build(make(),make(),pair/*latentsky:start*/,resolved/*latentsky:end*/);
       }};
-      return scene;
+      return scene/*latentsky:start*/??hdrView/*latentsky:end*/;
     }
-    return build(diffuse,outgoing,hist);
-    function build(diffuse,outgoing,hist){
+    return build(diffuse,outgoing,hist/*latentsky:start*/,scene/*latentsky:end*/);
+    function build(diffuse,outgoing,hist/*latentsky:start*/,scene/*latentsky:end*/){
     /*profile:end*/// Ping-pong: scene -> diffuse -> outgoing; re-use diffuse after the
     // second bounce and scene after temporal, once their inputs are dead.
     const source=stage('sources',hdrView,black,scene);
@@ -680,7 +698,9 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     activeBytes=Math.min(dynamicCapacity,Math.max(0,count*64));
     if(time<lastTime||time-lastTime>.25)reset();
     lastTime=time;
-    const a=samples[age()%8],{w,h}=screen;
+    /*latentsky:start*/screen.deferred=!!screen.single&&!!meta.emptyDepth&&!meta.cloud&&!meta.materials.length&&!meta.batches.length&&input[49]===0;
+    if(screen.single&&!screen.deferred)screen.materialize();
+    /*latentsky:end*/const a=samples[age()%8],{w,h}=screen;
     const j=cfg.taa?[a[0]-.5,a[1]-.5]:[0,0];
     const F=input.slice(),dx=j[0]*2/w,dy=-j[1]*2/h;
     for(let i=0;i<4;i++){
@@ -709,7 +729,7 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
   }
   function encode(e,begin,run,bind/*cloudrays:start*/,clouds,drawFront/*cloudrays:end*/){
     const {geometry,transparent,source,first,second,integrate,direct,history}=screen;
-    /*profile:start*/if(screen.single){run(screen.single);}else{
+    /*profile:start*/if(screen.single){/*latentsky:start*/if(!screen.deferred)/*latentsky:end*/run(screen.single);}else{
     /*profile:end*/if(geometry)bind(begin(geometry.pass),poses);
     if(transparent)bind(begin(transparent.pass),null);
     run(source);
@@ -736,7 +756,7 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     warmStatic=true;
     dynamicBytes=Math.max(dynamicBytes,activeBytes);
     stats.history++;stats.frames++;
-    stats.passes=/*profile:start*/screen.single?1:/*profile:end*/4+2*(cfg.gi>0)+!!geometry+!!transparent/*cloudrays:start*/+!!screen.overlay/*cloudrays:end*/;
+    stats.passes=/*profile:start*//*latentsky:start*/screen.deferred?0:/*latentsky:end*/screen.single?1:/*profile:end*/4+2*(cfg.gi>0)+!!geometry+!!transparent/*cloudrays:start*/+!!screen.overlay/*cloudrays:end*/;
   }
   function save(){
     const patch=Object.fromEntries(Object.keys(limits).map(k=>[k,cfg[k]]));
@@ -877,7 +897,8 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     next=t.next;lastTime=t.time;jitter=[...t.jitter];
     stats.restoredHistory=t.age;
   }
-  return {api:{stats,set,lights,geometry,reset,save,load,snapshot,validate},resize,prepare,encode,hasOIT,syncLights,syncGeometry,bindImages,/*raycells:start*/bindStorage,/*raycells:end*/activeImages,deform,get geometryReady(){return geometryReady;}};
+  /*latentsky:start*/let onOutput=()=>{};
+  /*latentsky:end*/return {/*latentsky:start*/get deferred(){return screen?.deferred;},set onOutput(fn){onOutput=fn;},/*latentsky:end*/api:{stats,set,lights,geometry,reset,save,load,snapshot,validate},resize,prepare,encode,hasOIT,syncLights,syncGeometry,bindImages,/*raycells:start*/bindStorage,/*raycells:end*/activeImages,deform,get geometryReady(){return geometryReady;}};
 }
 
 /*hitcache:start*/// Only the closest geometry record survives the frame. Per-pixel depth

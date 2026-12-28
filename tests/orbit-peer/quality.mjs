@@ -9,18 +9,18 @@ import {session} from './host.mjs';
 import {makePages,ready,keys,controls,capture} from './build.mjs';
 
 export const folder=join(ROOT,'evidence/orbital');
-export function validate(data,w,info){
+export function validate(data,w,info,sequence=keys){
   assert.equal(data.width,w);
   assert.deepEqual(data.info,info);
-  assert.deepEqual(data.keys,keys);
+  assert.deepEqual(data.keys,sequence);
   assert.equal(data.version,'8.30.0');
   const {world,babylon}=data;
   assert.deepEqual(world.device,babylon.device);
   assert.equal(world.device.width,w);
   assert.equal(world.device.height,w*9/16);
   assert.ok(world.device.packed&&!world.device.isFallbackAdapter);
-  assert.equal(world.frames.length,keys.length);
-  assert.equal(babylon.frames.length,keys.length);
+  assert.equal(world.frames.length,sequence.length);
+  assert.equal(babylon.frames.length,sequence.length);
   for(const engine of [world,babylon]){
     assert.ok(engine.bytes.complete&&engine.bytes.liveBytes>=w*w*9/16*20);
     assert.ok(engine.bytes.formats.rg11b10ufloat>=2);
@@ -30,7 +30,7 @@ export function validate(data,w,info){
   }
   const tick=controls();
   for(const [i,f] of world.frames.entries()){
-    assert.deepEqual(f.state,tick(keys[i]));
+    assert.deepEqual(f.state,tick(sequence[i]));
     for(const k of ['hdr','rgba'])assert.match(f[k],/^[a-f0-9]{64}$/);
     assert.equal(f.hdrFormat,'rg11b10ufloat');
     assert.equal(f.canvasFormat,world.device.format);
@@ -40,7 +40,7 @@ export function validate(data,w,info){
   }
   const unique=new Set(world.frames.map(f=>f.hdr)).size;
   assert.ok(unique>=12);
-  return {w,frames:keys.length,unique,peak:Math.max(...world.frames.map(f=>f.peak)),
+  return {w,frames:sequence.length,unique,peak:Math.max(...world.frames.map(f=>f.peak)),
     world:world.bytes.liveBytes,babylon:babylon.bytes.liveBytes,framesDigest:digest(JSON.stringify(world.frames))};
 }
 export function quality(w,dir=folder,options={}){

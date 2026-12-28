@@ -8,59 +8,12 @@ import {readFileSync,writeFileSync,existsSync} from 'node:fs';
 import {createServer} from 'node:http';
 import {cpus,loadavg} from 'node:os';
 import {join} from 'node:path';
+import {pathToFileURL} from 'node:url';
 import {edition} from './edition.mjs';
 import {collect,ticks} from '../branches/fold-lines.mjs';
 import {launch} from '../browser.mjs';
 import {ROOT} from '../util.mjs';
 import {digest} from '../scatter-beam.mjs';
-
-const dir=join(ROOT,'evidence/equation');
-const [mode='--audit',path=join(dir,'cost.json')]=process.argv.slice(2);
-assert.ok(['--audit','--measure','--check'].includes(mode));
-if(mode==='--measure')assert.ok(!existsSync(path),'use a fresh result path');
-const starts=[9,25],order=['previous','search','search','previous','search','previous','previous','search'];
-const plan={single:32,groups:8,batch:4,slots:16384,records:4};
-const stages=i=>i%2?[...starts].reverse():starts;
-const reverse=i=>Boolean((i+(i>>2))%2);
-const input=[],times=[];
-for(const tick of ticks){
- const {s,pixels}=collect(tick);
- const angle=.033*Math.sin(.52*s),x=Math.cos(angle),y=Math.sin(angle);
- for(const {p} of pixels){
-  input.push(p[0]+3*x-3.6,p[1]+3*y-.6,-.6*x,-.6*y);
-  times.push(s);
- }
-}
-const n=times.length,queries=Float32Array.from(input);
-assert.equal(n,11516);
-const options=Object.fromEntries(starts.map(k=>[k,new Float32Array(times.flatMap(s=>[s,1e-7,k,.065]))]));
-const choices=starts.map(k=>[k,digest(options[k])]);
-const pages={},versions={},compileMs={};
-for(const id of new Set(order)){
- const {c,page,hash,compileMs:elapsed}=await edition(id==='previous');
- const bytes=readFileSync(join(dir,id+'.json')),evidence=JSON.parse(bytes);
- const key={wasm:digest(c.wasm),page:hash,inputs:digest(queries),choices,n};
- assert.deepEqual(evidence.key,key,id+' search evidence does not match the executable or inputs');
- const {buffers,jobs}=c.meta.compute;
- assert.deepEqual(buffers.map(b=>[b.name,b.width,b.count]),[['queries',4,16384],['options',4,16384],['results',4,65536]]);
- assert.deepEqual(jobs.map(j=>[j.name,j.rate,j.target,j.reads]),[['capture','tick','results',['queries','options']]]);
- const {adapter,reports:{gpu}}=evidence;
- assert.ok(adapter&&!adapter.fallback);
- assert.deepEqual(gpu.map(r=>r.trials),starts);
- const reference={};
- for(const {trials,queries:count,digest:hash,exactSet,branches,within1} of gpu){
-  assert.equal(count,n);
-  assert.match(hash,/^[0-9a-f]{64}$/);
-  assert.ok(within1>0&&within1<=exactSet&&exactSet<=n&&branches<=3*n);
-  reference[trials]={hash,exactSet,branches,within1};
- }
- pages['/'+id]=page;
- compileMs[id]=elapsed;
- versions[id]={key,evidence:digest(bytes),adapter,reference,wasmBytes:c.wasm.length,
-  kernel:digest(jobs[0].code),wgslBytes:Buffer.byteLength(jobs[0].code),pageBytes:Buffer.byteLength(page)};
-}
-assert.deepEqual(versions.previous.adapter,versions.search.adapter);
-assert.notEqual(versions.previous.kernel,versions.search.kernel);
 
 // One initial dispatch, then two blocks of measured dispatches. Compare
 // the actual output to the version's own certified probe before and after.
@@ -104,7 +57,66 @@ async function bench({a,b,n,k,plan,expected,reverse}){
  return {k,first,before,after,blocks,dispatches:dispatches-start.dispatches,
   uploaded:uploaded-start.uploaded,downloaded:downloaded-start.downloaded};
 }
-const header={plan,order,versions,probe:digest(bench.toString()),n,validSearches:n*4,invalidLanes:(plan.slots-n)*4};
+
+// A second comparison can supply its own pair of editions and stricter
+// output gates without changing the timing function or archived probe hash.
+export async function runCost(comparison){
+const ids=comparison?.ids??['previous','search'];
+const [oldId,newId]=ids;
+const dir=join(ROOT,'evidence/equation');
+const [mode='--audit',path=join(dir,comparison?.filename??'cost.json')]=process.argv.slice(2);
+assert.ok(['--audit','--measure','--check'].includes(mode));
+if(mode==='--measure')assert.ok(!existsSync(path),'use a fresh result path');
+const starts=[9,25],order=[oldId,newId,newId,oldId,newId,oldId,oldId,newId];
+const plan={single:32,groups:8,batch:4,slots:16384,records:4};
+const stages=i=>i%2?[...starts].reverse():starts;
+const reverse=i=>Boolean((i+(i>>2))%2);
+const input=[],times=[];
+for(const tick of ticks){
+ const {s,pixels}=collect(tick);
+ const angle=.033*Math.sin(.52*s),x=Math.cos(angle),y=Math.sin(angle);
+ for(const {p} of pixels){
+  input.push(p[0]+3*x-3.6,p[1]+3*y-.6,-.6*x,-.6*y);
+  times.push(s);
+ }
+}
+const n=times.length,queries=Float32Array.from(input);
+assert.equal(n,11516);
+const options=Object.fromEntries(starts.map(k=>[k,new Float32Array(times.flatMap(s=>[s,1e-7,k,.065]))]));
+const choices=starts.map(k=>[k,digest(options[k])]);
+const pages={},versions={},compileMs={};
+for(const id of ids){
+ const {c,page,hash,compileMs:elapsed}=await (comparison?comparison.build(id):edition(id===oldId));
+ const bytes=readFileSync(join(dir,(comparison?.reference??id)+'.json')),evidence=JSON.parse(bytes);
+ const key={wasm:digest(c.wasm),page:hash,inputs:digest(queries),choices,n};
+ if(!comparison)assert.deepEqual(evidence.key,key,id+' search evidence does not match the executable or inputs');
+ const {buffers,jobs}=c.meta.compute;
+ assert.deepEqual(buffers.map(b=>[b.name,b.width,b.count]),[['queries',4,16384],['options',4,16384],['results',4,65536]]);
+ assert.deepEqual(jobs.map(j=>[j.name,j.rate,j.target,j.reads]),[['capture','tick','results',['queries','options']]]);
+ const {adapter,reports:{gpu}}=evidence;
+ assert.ok(adapter&&!adapter.fallback);
+ assert.deepEqual(gpu.map(r=>r.trials),starts);
+ const reference={};
+ for(const {trials,queries:count,digest:hash,exactSet,branches,within1} of gpu){
+  assert.equal(count,n);
+  assert.match(hash,/^[0-9a-f]{64}$/);
+  assert.ok(within1>0&&within1<=exactSet&&exactSet<=n&&branches<=3*n);
+  reference[trials]={hash,exactSet,branches,within1};
+ }
+ pages['/'+id]=page;
+ compileMs[id]=elapsed;
+ versions[id]={key,evidence:digest(bytes),adapter,reference,wasmBytes:c.wasm.length,
+  kernel:digest(jobs[0].code),wgslBytes:Buffer.byteLength(jobs[0].code),pageBytes:Buffer.byteLength(page)};
+ if(comparison)versions[id].dispatch=comparison.describe({id,c,key,evidence});
+}
+assert.deepEqual(versions[oldId].adapter,versions[newId].adapter);
+assert.notEqual(versions[oldId].kernel,versions[newId].kernel);
+
+const header={plan,order,versions,probe:digest(bench.toString()),n,
+ ...(comparison?{gate:digest(comparison.gate.toString())}:{validSearches:n*4,invalidLanes:(plan.slots-n)*4})};
+const inputs=(id,k,i)=>({a:Buffer.from(queries.buffer).toString('base64'),b:Buffer.from(options[k].buffer).toString('base64'),
+ n,k,plan,expected:versions[id].reference[k].hash,reverse:reverse(i)});
+
 async function measure(){
  const browser=await launch({width:320,height:180,developer:false});
  const server=createServer((req,res)=>{
@@ -117,9 +129,11 @@ async function measure(){
  const record={header,compileMs,cpu:cpus()[0]?.model,utc:new Date().toISOString(),runs:[]};
  try{
   await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
+  const open=id=>browser.page('http://127.0.0.1:'+server.address().port+'/'+id+'?manual=1&quality=native&size=320x180');
+  if(comparison)record.checks=await comparison.verify({open,header,inputs,starts,path});
   for(const [i,id] of order.entries()){
    const load=loadavg(),start=performance.now();
-   const p=await browser.page('http://127.0.0.1:'+server.address().port+'/'+id+'?manual=1&quality=native&size=320x180');
+   const p=await open(id);
    try{
     await p.ready(45000);
     const setup=await p.ev(`(async()=>{
@@ -134,9 +148,12 @@ async function measure(){
     assert.ok(setup.isolated);
     const tests=[];
     for(const k of stages(i)){
-     const args={a:Buffer.from(queries.buffer).toString('base64'),b:Buffer.from(options[k].buffer).toString('base64'),
-      n,k,plan,expected:versions[id].reference[k].hash,reverse:reverse(i)};
-     tests.push(await p.ev('('+bench+')('+JSON.stringify(args)+')',120000));
+     const args=inputs(id,k,i);
+     try{tests.push(await p.ev('('+bench+')('+JSON.stringify(args)+')',120000));}
+     catch(error){
+      if(comparison)await comparison.failure({p,id,args,path,error});
+      throw error;
+     }
     }
     assert.deepEqual(p.errors(),[]);
     record.runs.push({id,load,boot,setup,tests});
@@ -151,7 +168,8 @@ function stats(values){
  const p=x=>a[Math.ceil(n*x)-1];
  return {n,median:(a[n/2-1]+a[n/2])/2,p95:p(.95),p99:p(.99)};
 }
-function audit({header:saved,compileMs,runs}){
+function audit({header:saved,compileMs,runs,checks}){
+ if(comparison)comparison.audit({header,starts,checks});
  assert.deepEqual(saved,header);
  assert.deepEqual(runs.map(r=>r.id),order);
  for(const [i,{id,boot,setup,tests}] of runs.entries()){
@@ -178,7 +196,7 @@ function audit({header:saved,compileMs,runs}){
  }
  return starts.map(k=>{
   const results={};
-  for(const id of new Set(order)){
+  for(const id of ids){
    const group=runs.filter(r=>r.id===id);
    const tests=group.map(r=>r.tests.find(t=>t.k===k));
    const rows=(set,count)=>set.flatMap(r=>r.blocks.find(b=>b.count===count).samples);
@@ -192,7 +210,7 @@ function audit({header:saved,compileMs,runs}){
     firstMs:stats(tests.map(t=>t.first)),bootMs:stats(group.map(r=>r.boot)),
     storageBytes:group[0].setup.bytes,clockBytes:group[0].setup.clockBytes};
   }
-  return {starts:k,...results,ratio:results.search.queriesPerSecond/results.previous.queriesPerSecond};
+  return {starts:k,...results,ratio:results[newId].queriesPerSecond/results[oldId].queriesPerSecond};
  });
 }
 if(mode==='--check')console.log(JSON.stringify(header));
@@ -203,3 +221,5 @@ else{
  else assert.deepEqual(record.summary,summary);
  console.log(JSON.stringify(summary,null,2));
 }
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)await runCost();

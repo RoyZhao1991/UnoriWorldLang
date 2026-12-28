@@ -25,7 +25,8 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
   const preciseLayers=!!(prog.meta.rayShader&&prog.meta.cinema?.reflectionLayers);
   const rgb=!preciseLayers&&dev.features.has('rg11b10ufloat-renderable')?'rg11b10ufloat':HDR;
   const { meta, mem, sections } = prog, L = meta.layout, sdrFormat = navigator.gpu.getPreferredCanvasFormat(), ctx = canvas.getContext('webgpu'); let alive = true;
-  const direct=meta.output==='direct', mixed=meta.output==='mixed', emptyDepth=!!meta.emptyDepth;
+  /*latentsky:start*/const skyOnly=meta.emptyDepth&&meta.cinema&&!meta.cloud&&!meta.batches.length&&!meta.materials.length;
+  /*latentsky:end*/const direct=meta.output==='direct', mixed=meta.output==='mixed', emptyDepth=!!meta.emptyDepth;
   // Direct solid output clears and writes alpha=1 everywhere. It is
   // already premultiplied, so the compositor need not force it opaque.
   const solidCanvas=direct && !meta.materials.some(m=>m.blend);
@@ -60,7 +61,7 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
     .replace(/\/\*volume\*\/([\s\S]*?)\/\*end-volume\*\//g,volumes?'$1':'')
     .replace(/\/\*dof\*\/([\s\S]*?)\/\*end-dof\*\//g,meta.dof?'$1':'')
     .replace(/\/\*local-fog\*\/([\s\S]*?)\/\*end-local-fog\*\//g,mist?'$1':'')
-    .replace('/*rays*/',rays?'c+=bounce_light(i.uv,z);':'')
+    .replace('/*rays*/',rays?'c+=bounce_light(i.uv,z);':/*latentsky:start*/skyOnly?'c=select(c,quantizeToF16(min(c,vec3f(62000.0))),c>vec3f(61984.0));':/*latentsky:end*/'')
     .replace('/*coverage*/',mixed?'let display=textureSampleLevel(displayTex,smp,i.uv,0.0);':'let display=vec4f(0.0);');
   const mod = dev.createShaderModule({ code }), post = postCode && dev.createShaderModule({ code:postCode });
   // Validation and pipeline compilation may overlap. Await both before
@@ -256,7 +257,7 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
     m.entry.identity && mainSurface(m,m.entry.identity)
   ]).then(([mirror,main,shadow,identity])=>({mirror,main,shadow,identity}))));
 
-  const skyState = { depthStencil: { format: 'depth32float', depthWriteEnabled: false, depthCompare: 'greater-equal' }, multisample: ms };
+  const skyState = { depthStencil: /*latentsky:start*/skyOnly?undefined:/*latentsky:end*/{ format: 'depth32float', depthWriteEnabled: false, depthCompare: 'greater-equal' }, multisample: ms };
   const skyTargets = [{ format: rgb },...(emptyDepth?[]:[{format:depthFormat,writeMask:0}]),...(rays?[{format:HDR,writeMask:0}]:[]),...(mixed?[{format:'rgba8unorm-srgb',writeMask:0}]:[])];
   const skyJob = !direct && P({ layout: mainLayout, vertex: full, fragment: { module: mod, entryPoint: 'sky_fs', targets: skyTargets }, ...skyState });
   const envJob = !direct && !emptyDepth && P({ layout: lay(g0), vertex: full, fragment: { module: mod, entryPoint: 'env_fs', targets: [{ format: HDR }] } });
@@ -356,9 +357,9 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
     }
     // the multisampled colour is resolved inside the pass, so it needs no memory outside the tiles where the browser can say so
     const msUsage=refracts||cinema?0:(X.TRANSIENT_ATTACHMENT??0);
-    const depth = tex(w, h, 'depth32float', { ms:4, usage:msUsage });
+    const depth = /*latentsky:start*/!skyOnly&&/*latentsky:end*/tex(w, h, 'depth32float', { ms:4, usage:msUsage });
     const local=localChanged && !patches;
-    const all=[depth], colors=[], outputs=[];
+    const all=/*latentsky:start*/skyOnly?[]:/*latentsky:end*/[depth], colors=[], outputs=[];
     function layer(format,clearValue=[0,0,0,0]){
       const tile=tex(w,h,format,{ms:4,usage:msUsage}),resolved=tex(w,h,format,local?{usage:X.TEXTURE_BINDING|X.COPY_DST}:{});
       outputs.push(resolved);
@@ -432,9 +433,15 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
     const post=[!emptyDepth&&[onto(half.createView()),halfP,pg(black,black,black,z)],!emptyDepth&&[onto(blur.createView()),blurP,pg(half.createView())],
       ...bv.map((x,i)=>[onto(x),downP,down[i]])];
     if(mips>1)post.push([onto(bv[0],{loadOp:'load'}),upP,pg(bloom.createView({baseMipLevel:1}))]);
-    T={w,h,all,primary,reflected,z,capture,local,outputs,main:{colorAttachments:colors,depthStencilAttachment:{
+    T={w,h,all,primary,reflected,z,capture,local,outputs,main:{colorAttachments:colors,depthStencilAttachment:/*latentsky:start*/skyOnly?undefined:/*latentsky:end*/{
       view:depth.createView(),depthClearValue:0,depthLoadOp:'clear',depthStoreOp:cinema?'store':'discard'}},
-      post,cloud,grade:[onto(null),gradeP,pg(graded,emptyDepth?black:blur.createView(),bv[0],z,display,smp,air),radiance]};
+      /*latentsky:start*/ungraded:skyOnly&&pg(hdr,black,black,z),/*latentsky:end*/post,cloud,grade:[onto(null),gradeP,pg(graded,emptyDepth?black:blur.createView(),bv[0],z,display,smp,air),radiance]};/*latentsky:start*/
+    if(skyOnly)cinema.onOutput=view=>{
+      // The initial bindings read the resolve. Update both consumers
+      // before the first bloom or temporal draw that needs a half image.
+      T.normalGrade=pg(view,black,bv[0],z,display,smp,air);
+      T.post[2][2]=pg(view);
+    };/*latentsky:end*/
   }
 
   // ---- GPU timing (a small ring of readback buffers)
@@ -709,7 +716,7 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
       return total;
     },
     textures:bank && {update:bank.update,clear:bank.clear,stats:bank.stats},
-    joints:skin?.joints, geometry:pool.stats, patches: patches?.stats, errors, gpuTimes: [], gpuSampleInterval:direct?(meta.universe?8:64):1, device: dev, info: { vendor: adapter.info.vendor, architecture: adapter.info.architecture, description: adapter.info.description, fallback: !!adapter.info.isFallbackAdapter }, get alive() { return alive; }, redraw() { shown = null; }, destroy() { alive = false; bank?.destroy(); dev.destroy(); },
+    joints:skin?.joints, geometry:pool.stats, patches: patches?.stats, errors, gpuTimes: [], gpuSampleInterval:direct?(meta.universe?8:64):/*skyclock:start*/skyOnly&&meta.universe?.adaptive===false&&!meta.observe?64:/*skyclock:end*/1, device: dev, info: { vendor: adapter.info.vendor, architecture: adapter.info.architecture, description: adapter.info.description, fallback: !!adapter.info.isFallbackAdapter }, get alive() { return alive; }, redraw() { shown = null; }, destroy() { alive = false; bank?.destroy(); dev.destroy(); },
     frame(time, target, morph, gradeRect, preview=false) {
       if (!alive) return; if(meta.universe)r.postCPU=0; const w = canvas.width, h = canvas.height; if (!T || T.w !== w || T.h !== h) targets(w, h);
       f32[at('frame') + 19] = meta.clock || f32[at('frame')+47] > 0 ? time : 0;
@@ -951,7 +958,11 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
         }
         T.grade[0].colorAttachments[0].view = target ?? ctx.getCurrentTexture().createView();
         T.grade[1]=preview&&previewP?previewP:gradeP;
-        run(T.grade,gradeRect);
+        /*latentsky:start*/if(skyOnly){
+          T.normalGrade??=T.grade[2];
+          T.grade[2]=cinema.deferred?T.ungraded:T.normalGrade;
+        }
+        /*latentsky:end*/run(T.grade,gradeRect);
         if(meta.universe)r.postCPU=performance.now()-postStart;
       }
       if (slot) { e.resolveQuerySet(qs, 0, 2, resolve, 0); e.copyBufferToBuffer(resolve, 0, slot.b, 0, 16); }

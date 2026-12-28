@@ -1,0 +1,825 @@
+{
+  "archive": "0816f591b305518cbe65c0e5b5ad35edd2983d478b91dca18b8bfaaee9323228",
+  "law": "867f63ca7a90404891eae9e31b13293d90f144b2ca2b4aa084ab4aaab711e5f3",
+  "trials": 25,
+  "scope": "All cases outside the complete-set and 1% RGB gate. RGB on uncertified triplets is diagnostic only.",
+  "counterexample": {
+    "warning": "Three distinct same-orientation roots can collapse to one. PARTIAL does not certify uniqueness.",
+    "x": [
+      -0.00006103515625,
+      0.00006103515625,
+      0
+    ],
+    "unseenX": [
+      -0.000030517578125,
+      0.000030517578125
+    ],
+    "tolerance": 5.960464477539063e-8,
+    "sizes": [
+      1,
+      2,
+      1
+    ],
+    "slopes": [
+      0.005859375,
+      0.005859375,
+      0.0009765625
+    ],
+    "status": [
+      0,
+      0,
+      0,
+      6
+    ]
+  },
+  "cases": [
+    {
+      "backend": "cpu",
+      "t": 37,
+      "x": 533,
+      "y": 134,
+      "certifiedBranchBySlot": [
+        1,
+        0,
+        2
+      ],
+      "observedRgbError": 0.016811376447857462,
+      "binary64": {
+        "unrounded": {
+          "rgbError": 5.057476659686699e-9,
+          "maxOffset": 4.7952224553605674e-14,
+          "certified": true
+        },
+        "base": {
+          "rgbError": 0.00995261230458444,
+          "maxOffset": 0.000009620876142093162,
+          "certified": true
+        },
+        "light": {
+          "rgbError": 0.000016927125062515813,
+          "maxOffset": 1.698035164941794e-8,
+          "certified": true
+        },
+        "baseLight": {
+          "rgbError": 0.009936182465741683,
+          "maxOffset": 0.000009606685418201665,
+          "certified": true
+        },
+        "literals": {
+          "rgbError": 0.0006169448836865765,
+          "maxOffset": 6.236539968940732e-7,
+          "certified": true
+        },
+        "baseLiterals": {
+          "rgbError": 0.009354174734573673,
+          "maxOffset": 0.000009003270836544111,
+          "certified": true
+        },
+        "lightLiterals": {
+          "rgbError": 0.0006339005784412599,
+          "maxOffset": 6.3801445547751e-7,
+          "certified": true
+        },
+        "baseLightLiterals": {
+          "rgbError": 0.009337733752911803,
+          "maxOffset": 0.000008989071006058804,
+          "certified": true
+        }
+      },
+      "localComparison": [
+        {
+          "near": 1,
+          "observedOffset": 0.000016613946201653618,
+          "roundedOffset": 0.000008989071006058804,
+          "relativeDetError": 0.01741993075363024
+        },
+        {
+          "near": 0,
+          "observedOffset": 7.636838456138157e-7,
+          "roundedOffset": 3.371474473937631e-7,
+          "relativeDetError": 0.00008622292083926286
+        },
+        {
+          "near": 2,
+          "observedOffset": 0.00001525307377663821,
+          "roundedOffset": 0.000008547315374558965,
+          "relativeDetError": 0.017213571726464094
+        }
+      ]
+    },
+    {
+      "backend": "cpu",
+      "t": 37,
+      "x": 525,
+      "y": 139,
+      "certifiedBranchBySlot": [
+        1,
+        2,
+        0
+      ],
+      "observedRgbError": 0.016659189278849684,
+      "binary64": {
+        "unrounded": {
+          "rgbError": 1.6896484211770257e-9,
+          "maxOffset": 2.277532869826366e-13,
+          "certified": true
+        },
+        "base": {
+          "rgbError": 0.006811327273189893,
+          "maxOffset": 0.000003400346507188454,
+          "certified": true
+        },
+        "light": {
+          "rgbError": 0.00009451036665786283,
+          "maxOffset": 4.714972668184628e-8,
+          "certified": true
+        },
+        "baseLight": {
+          "rgbError": 0.006718730007477358,
+          "maxOffset": 0.000003355052559540023,
+          "certified": true
+        },
+        "literals": {
+          "rgbError": 0.0007665250646802235,
+          "maxOffset": 3.904928495206019e-7,
+          "certified": true
+        },
+        "baseLiterals": {
+          "rgbError": 0.006060434647406243,
+          "maxOffset": 0.000003013053277534124,
+          "certified": true
+        },
+        "lightLiterals": {
+          "rgbError": 0.0008612749432743705,
+          "maxOffset": 4.360830950244286e-7,
+          "certified": true
+        },
+        "baseLightLiterals": {
+          "rgbError": 0.005967631195789469,
+          "maxOffset": 0.0000029677257011113547,
+          "certified": true
+        }
+      },
+      "localComparison": [
+        {
+          "near": 1,
+          "observedOffset": 0.0000013936395506093604,
+          "roundedOffset": 0.0000029677257011113547,
+          "relativeDetError": 0.0027948774081161254
+        },
+        {
+          "near": 2,
+          "observedOffset": 0.00001535747616529515,
+          "roundedOffset": 0.0000029262138595773233,
+          "relativeDetError": 0.03178372176271904
+        },
+        {
+          "near": 0,
+          "observedOffset": 1.2725401046611929e-8,
+          "roundedOffset": 1.827437542197376e-8,
+          "relativeDetError": 0.000002607335474080763
+        }
+      ]
+    },
+    {
+      "backend": "cpu",
+      "t": 111,
+      "x": 957,
+      "y": 65,
+      "certifiedBranchBySlot": [
+        1,
+        0,
+        2
+      ],
+      "observedRgbError": 0.03177761051084371,
+      "binary64": {
+        "unrounded": {
+          "rgbError": 3.3831475398926614e-9,
+          "maxOffset": 8.539760191154776e-13,
+          "certified": true
+        },
+        "base": {
+          "rgbError": 0.04013811357543484,
+          "maxOffset": 0.000012275903745609456,
+          "certified": true
+        },
+        "light": {
+          "rgbError": 0.0015775451851898215,
+          "maxOffset": 4.644364018828207e-7,
+          "certified": true
+        },
+        "baseLight": {
+          "rgbError": 0.03874414418799543,
+          "maxOffset": 0.000011840848626934058,
+          "certified": true
+        },
+        "literals": {
+          "rgbError": 0.002752117521481079,
+          "maxOffset": 8.017746408350064e-7,
+          "certified": true
+        },
+        "baseLiterals": {
+          "rgbError": 0.03770659226266504,
+          "maxOffset": 0.000011506489595356632,
+          "certified": true
+        },
+        "lightLiterals": {
+          "rgbError": 0.004342811447571648,
+          "maxOffset": 0.0000012639446531689754,
+          "certified": true
+        },
+        "baseLightLiterals": {
+          "rgbError": 0.03630196897510396,
+          "maxOffset": 0.0000110703111048719,
+          "certified": true
+        }
+      },
+      "localComparison": [
+        {
+          "near": 1,
+          "observedOffset": 0.000020403787291711144,
+          "roundedOffset": 0.0000110703111048719,
+          "relativeDetError": 0.06962533623814293
+        },
+        {
+          "near": 0,
+          "observedOffset": 3.357232697884914e-8,
+          "roundedOffset": 1.0586883370339164e-7,
+          "relativeDetError": 0.0000020785200588457897
+        },
+        {
+          "near": 2,
+          "observedOffset": 4.173037702825742e-7,
+          "roundedOffset": 0.000010896433368523166,
+          "relativeDetError": 0.0015064290103719014
+        }
+      ]
+    },
+    {
+      "backend": "cpu",
+      "t": 30,
+      "x": 1372,
+      "y": 96,
+      "certifiedBranchBySlot": [
+        1,
+        0,
+        2
+      ],
+      "observedRgbError": 0.029290589485594154,
+      "binary64": {
+        "unrounded": {
+          "rgbError": 3.6166409866922322e-9,
+          "maxOffset": 5.896298825617444e-13,
+          "certified": true
+        },
+        "base": {
+          "rgbError": 0.0004922557845817854,
+          "maxOffset": 9.264285244640247e-8,
+          "certified": true
+        },
+        "light": {
+          "rgbError": 0.006575777998073518,
+          "maxOffset": 0.0000012217839891834626,
+          "certified": true
+        },
+        "baseLight": {
+          "rgbError": 0.006073722853075392,
+          "maxOffset": 0.0000011291108266918163,
+          "certified": true
+        },
+        "literals": {
+          "rgbError": 0.0028384863929933335,
+          "maxOffset": 5.344501174677289e-7,
+          "certified": true
+        },
+        "baseLiterals": {
+          "rgbError": 0.002342009592829042,
+          "maxOffset": 4.415448508038926e-7,
+          "certified": true
+        },
+        "lightLiterals": {
+          "rgbError": 0.009470932105974939,
+          "maxOffset": 0.0000017597324570510108,
+          "certified": true
+        },
+        "baseLightLiterals": {
+          "rgbError": 0.008964525562651593,
+          "maxOffset": 0.0000016662152919755616,
+          "certified": true
+        }
+      },
+      "localComparison": [
+        {
+          "near": 1,
+          "observedOffset": 0.000004723758481332867,
+          "roundedOffset": 0.0000016662152919755616,
+          "relativeDetError": 0.02521754736027426
+        },
+        {
+          "near": 0,
+          "observedOffset": 5.007542211083298e-9,
+          "roundedOffset": 1.5317863199616242e-8,
+          "relativeDetError": 9.83178047864186e-8
+        },
+        {
+          "near": 2,
+          "observedOffset": 0.000005908691242092056,
+          "roundedOffset": 0.0000016565094967737312,
+          "relativeDetError": 0.03184226090367026
+        }
+      ]
+    },
+    {
+      "backend": "cpu",
+      "t": 30,
+      "x": 509,
+      "y": 158,
+      "certifiedBranchBySlot": [
+        1,
+        0,
+        2
+      ],
+      "observedRgbError": 0.05308011724081285,
+      "binary64": {
+        "unrounded": {
+          "rgbError": 8.841794185698859e-9,
+          "maxOffset": 7.272842924151473e-13,
+          "certified": true
+        },
+        "base": {
+          "rgbError": 0.04904396934500799,
+          "maxOffset": 0.000011614471140062023,
+          "certified": true
+        },
+        "light": {
+          "rgbError": 0.0050745232558009334,
+          "maxOffset": 0.000001130102828329957,
+          "certified": true
+        },
+        "baseLight": {
+          "rgbError": 0.044685614556777886,
+          "maxOffset": 0.000010541613620613864,
+          "certified": true
+        },
+        "literals": {
+          "rgbError": 0.013406171082782192,
+          "maxOffset": 0.0000030632173880978706,
+          "certified": true
+        },
+        "baseLiterals": {
+          "rgbError": 0.06058880956628032,
+          "maxOffset": 0.000014529947462227551,
+          "certified": true
+        },
+        "lightLiterals": {
+          "rgbError": 0.00853468875998642,
+          "maxOffset": 0.0000019497801560009093,
+          "certified": true
+        },
+        "baseLightLiterals": {
+          "rgbError": 0.056388549082605044,
+          "maxOffset": 0.000013470229079721465,
+          "certified": true
+        }
+      },
+      "localComparison": [
+        {
+          "near": 1,
+          "observedOffset": 0.000009098918268030377,
+          "roundedOffset": 0.000013470229079721465,
+          "relativeDetError": 0.040423901370746806
+        },
+        {
+          "near": 0,
+          "observedOffset": 1.9592381629830525e-7,
+          "roundedOffset": 1.6902111921945025e-7,
+          "relativeDetError": 0.000009868653133460192
+        },
+        {
+          "near": 2,
+          "observedOffset": 0.000016004905916922493,
+          "roundedOffset": 0.000013273878639962528,
+          "relativeDetError": 0.07277099038031398
+        }
+      ]
+    },
+    {
+      "backend": "gpu",
+      "t": 37,
+      "x": 533,
+      "y": 134,
+      "certifiedBranchBySlot": [
+        1,
+        0,
+        2
+      ],
+      "observedRgbError": 0.015403961493759888,
+      "binary64": {
+        "unrounded": {
+          "rgbError": 5.057476659686699e-9,
+          "maxOffset": 4.7952224553605674e-14,
+          "certified": true
+        },
+        "base": {
+          "rgbError": 0.00995261230458444,
+          "maxOffset": 0.000009620876142093162,
+          "certified": true
+        },
+        "light": {
+          "rgbError": 0.000016927125062515813,
+          "maxOffset": 1.698035164941794e-8,
+          "certified": true
+        },
+        "baseLight": {
+          "rgbError": 0.009936182465741683,
+          "maxOffset": 0.000009606685418201665,
+          "certified": true
+        },
+        "literals": {
+          "rgbError": 0.0006169448836865765,
+          "maxOffset": 6.236539968940732e-7,
+          "certified": true
+        },
+        "baseLiterals": {
+          "rgbError": 0.009354174734573673,
+          "maxOffset": 0.000009003270836544111,
+          "certified": true
+        },
+        "lightLiterals": {
+          "rgbError": 0.0006339005784412599,
+          "maxOffset": 6.3801445547751e-7,
+          "certified": true
+        },
+        "baseLightLiterals": {
+          "rgbError": 0.009337733752911803,
+          "maxOffset": 0.000008989071006058804,
+          "certified": true
+        }
+      },
+      "localComparison": [
+        {
+          "near": 1,
+          "observedOffset": 0.000020717993014261116,
+          "roundedOffset": 0.000008989071006058804,
+          "relativeDetError": 0.021741573734967323
+        },
+        {
+          "near": 0,
+          "observedOffset": 9.273877841919895e-7,
+          "roundedOffset": 3.371474473937631e-7,
+          "relativeDetError": 0.00010217508139132025
+        },
+        {
+          "near": 2,
+          "observedOffset": 0.000008777797901976484,
+          "roundedOffset": 0.000008547315374558965,
+          "relativeDetError": 0.009886752017650435
+        }
+      ]
+    },
+    {
+      "backend": "gpu",
+      "t": 37,
+      "x": 525,
+      "y": 139,
+      "certifiedBranchBySlot": [
+        1,
+        0,
+        2
+      ],
+      "observedRgbError": 0.017928270260609613,
+      "binary64": {
+        "unrounded": {
+          "rgbError": 1.6896484211770257e-9,
+          "maxOffset": 2.277532869826366e-13,
+          "certified": true
+        },
+        "base": {
+          "rgbError": 0.006811327273189893,
+          "maxOffset": 0.000003400346507188454,
+          "certified": true
+        },
+        "light": {
+          "rgbError": 0.00009451036665786283,
+          "maxOffset": 4.714972668184628e-8,
+          "certified": true
+        },
+        "baseLight": {
+          "rgbError": 0.006718730007477358,
+          "maxOffset": 0.000003355052559540023,
+          "certified": true
+        },
+        "literals": {
+          "rgbError": 0.0007665250646802235,
+          "maxOffset": 3.904928495206019e-7,
+          "certified": true
+        },
+        "baseLiterals": {
+          "rgbError": 0.006060434647406243,
+          "maxOffset": 0.000003013053277534124,
+          "certified": true
+        },
+        "lightLiterals": {
+          "rgbError": 0.0008612749432743705,
+          "maxOffset": 4.360830950244286e-7,
+          "certified": true
+        },
+        "baseLightLiterals": {
+          "rgbError": 0.005967631195789469,
+          "maxOffset": 0.0000029677257011113547,
+          "certified": true
+        }
+      },
+      "localComparison": [
+        {
+          "near": 1,
+          "observedOffset": 0.000012115886366507558,
+          "roundedOffset": 0.0000029677257011113547,
+          "relativeDetError": 0.024488305204169336
+        },
+        {
+          "near": 0,
+          "observedOffset": 7.791936504047719e-8,
+          "roundedOffset": 1.827437542197376e-8,
+          "relativeDetError": 0.00000385280709491731
+        },
+        {
+          "near": 2,
+          "observedOffset": 0.0000058668922821684616,
+          "roundedOffset": 0.0000029262138595773233,
+          "relativeDetError": 0.012160246090750837
+        }
+      ]
+    },
+    {
+      "backend": "gpu",
+      "t": 63,
+      "x": 502,
+      "y": 143,
+      "certifiedBranchBySlot": [
+        1,
+        0,
+        2,
+        1
+      ]
+    },
+    {
+      "backend": "gpu",
+      "t": 63,
+      "x": 497,
+      "y": 149,
+      "certifiedBranchBySlot": [
+        1,
+        2,
+        0,
+        1
+      ]
+    },
+    {
+      "backend": "gpu",
+      "t": 87,
+      "x": 486,
+      "y": 35,
+      "certifiedBranchBySlot": [
+        1,
+        2,
+        0,
+        1
+      ]
+    },
+    {
+      "backend": "gpu",
+      "t": 87,
+      "x": 479,
+      "y": 149,
+      "certifiedBranchBySlot": [
+        1,
+        0,
+        2,
+        1
+      ]
+    },
+    {
+      "backend": "gpu",
+      "t": 111,
+      "x": 957,
+      "y": 65,
+      "certifiedBranchBySlot": [
+        1,
+        null,
+        0
+      ],
+      "observedRgbError": 0.06668192482349433,
+      "binary64": {
+        "unrounded": {
+          "rgbError": 3.3831475398926614e-9,
+          "maxOffset": 8.539760191154776e-13,
+          "certified": true
+        },
+        "base": {
+          "rgbError": 0.04013811357543484,
+          "maxOffset": 0.000012275903745609456,
+          "certified": true
+        },
+        "light": {
+          "rgbError": 0.0015775451851898215,
+          "maxOffset": 4.644364018828207e-7,
+          "certified": true
+        },
+        "baseLight": {
+          "rgbError": 0.03874414418799543,
+          "maxOffset": 0.000011840848626934058,
+          "certified": true
+        },
+        "literals": {
+          "rgbError": 0.002752117521481079,
+          "maxOffset": 8.017746408350064e-7,
+          "certified": true
+        },
+        "baseLiterals": {
+          "rgbError": 0.03770659226266504,
+          "maxOffset": 0.000011506489595356632,
+          "certified": true
+        },
+        "lightLiterals": {
+          "rgbError": 0.004342811447571648,
+          "maxOffset": 0.0000012639446531689754,
+          "certified": true
+        },
+        "baseLightLiterals": {
+          "rgbError": 0.03630196897510396,
+          "maxOffset": 0.0000110703111048719,
+          "certified": true
+        }
+      },
+      "localComparison": [
+        {
+          "near": 1,
+          "observedOffset": 0.000008856243031563888,
+          "roundedOffset": 0.0000110703111048719,
+          "relativeDetError": 0.030140806644518126
+        },
+        {
+          "near": 2,
+          "observedOffset": 0.00003366710811212393,
+          "roundedOffset": 0.000010896433368523166,
+          "relativeDetError": 0.117437627316618
+        },
+        {
+          "near": 0,
+          "observedOffset": 1.4515015747710733e-8,
+          "roundedOffset": 1.0586883370339164e-7,
+          "relativeDetError": 1.2359180434629025e-7
+        }
+      ]
+    },
+    {
+      "backend": "gpu",
+      "t": 111,
+      "x": 456,
+      "y": 118,
+      "certifiedBranchBySlot": [
+        2,
+        0,
+        1
+      ],
+      "observedRgbError": 0.018165389097548723,
+      "binary64": {
+        "unrounded": {
+          "rgbError": 1.6044427897377034e-8,
+          "maxOffset": 2.0539438792394125e-13,
+          "certified": true
+        },
+        "base": {
+          "rgbError": 0.008274558040808566,
+          "maxOffset": 0.000006779833743003176,
+          "certified": true
+        },
+        "light": {
+          "rgbError": 0.00030359852711114854,
+          "maxOffset": 2.462395375322946e-7,
+          "certified": true
+        },
+        "baseLight": {
+          "rgbError": 0.007978527561485094,
+          "maxOffset": 0.000006546973099780423,
+          "certified": true
+        },
+        "literals": {
+          "rgbError": 0.0014344104065240337,
+          "maxOffset": 0.0000011652720160007126,
+          "certified": true
+        },
+        "baseLiterals": {
+          "rgbError": 0.006876058371020899,
+          "maxOffset": 0.0000056241216308990475,
+          "certified": true
+        },
+        "lightLiterals": {
+          "rgbError": 0.0017393598797301735,
+          "maxOffset": 0.000001400507742014558,
+          "certified": true
+        },
+        "baseLightLiterals": {
+          "rgbError": 0.006578743991207281,
+          "maxOffset": 0.0000053909189170289095,
+          "certified": true
+        }
+      },
+      "localComparison": [
+        {
+          "near": 2,
+          "observedOffset": 2.687242503659084e-7,
+          "roundedOffset": 1.9230221655180376e-7,
+          "relativeDetError": 0.000025865361130028575
+        },
+        {
+          "near": 0,
+          "observedOffset": 0.00001625172668719008,
+          "roundedOffset": 0.000005131982953797004,
+          "relativeDetError": 0.021483632989031998
+        },
+        {
+          "near": 1,
+          "observedOffset": 0.000013060057288004293,
+          "roundedOffset": 0.0000053909189170289095,
+          "relativeDetError": 0.016130103596297074
+        }
+      ]
+    },
+    {
+      "backend": "gpu",
+      "t": 30,
+      "x": 509,
+      "y": 158,
+      "certifiedBranchBySlot": [
+        null,
+        2,
+        0
+      ],
+      "observedRgbError": 0.10779280516825451,
+      "binary64": {
+        "unrounded": {
+          "rgbError": 8.841794185698859e-9,
+          "maxOffset": 7.272842924151473e-13,
+          "certified": true
+        },
+        "base": {
+          "rgbError": 0.04904396934500799,
+          "maxOffset": 0.000011614471140062023,
+          "certified": true
+        },
+        "light": {
+          "rgbError": 0.0050745232558009334,
+          "maxOffset": 0.000001130102828329957,
+          "certified": true
+        },
+        "baseLight": {
+          "rgbError": 0.044685614556777886,
+          "maxOffset": 0.000010541613620613864,
+          "certified": true
+        },
+        "literals": {
+          "rgbError": 0.013406171082782192,
+          "maxOffset": 0.0000030632173880978706,
+          "certified": true
+        },
+        "baseLiterals": {
+          "rgbError": 0.06058880956628032,
+          "maxOffset": 0.000014529947462227551,
+          "certified": true
+        },
+        "lightLiterals": {
+          "rgbError": 0.00853468875998642,
+          "maxOffset": 0.0000019497801560009093,
+          "certified": true
+        },
+        "baseLightLiterals": {
+          "rgbError": 0.056388549082605044,
+          "maxOffset": 0.000013470229079721465,
+          "certified": true
+        }
+      },
+      "localComparison": [
+        {
+          "near": 1,
+          "observedOffset": 0.00003463081071694564,
+          "roundedOffset": 0.000013470229079721465,
+          "relativeDetError": 0.1531577016850154
+        },
+        {
+          "near": 2,
+          "observedOffset": 0.000019983396761387293,
+          "roundedOffset": 0.000013273878639962528,
+          "relativeDetError": 0.09077062162807703
+        },
+        {
+          "near": 0,
+          "observedOffset": 9.007896488885313e-8,
+          "roundedOffset": 1.6902111921945025e-7,
+          "relativeDetError": 0.000006315918361421424
+        }
+      ]
+    }
+  ]
+}

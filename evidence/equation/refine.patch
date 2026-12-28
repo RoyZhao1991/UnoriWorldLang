@@ -1,0 +1,117 @@
+--- a/lib/solve.wl
++++ b/lib/solve.wl
+@@ -88,6 +88,16 @@
+   r.point=next
+   return r
+ }
++// Near the f32 residual floor an inverse Jacobian can amplify the
++// remaining error. Alternate a bounded residual displacement with Newton.
++// This affects proposals only. A fresh step2 must still pass both tests.
++pub fn trialPoint(point:vec2,step:Root2,tolerance:f32)->vec2{
++  if step.iterations>=4 && (step.iterations&1)==0 && norm(step.residual)<=tolerance{
++    let proposal=point-step.residual
++    if usable2(proposal) && (proposal.x!=point.x || proposal.y!=point.y){return proposal}
++  }
++  return step.point
++}
+ // Domain search is a list of numerical candidates, never a root count
+ // certificate. Store the signed determinant to preserve orientation.
+ pub const PARTIAL:i32=6
+@@ -95,7 +105,7 @@
+ pub struct Candidates2 {
+   a:vec3=vec3(0.0),b:vec3=vec3(0.0),c:vec3=vec3(0.0),d:vec3=vec3(0.0),
+   count:i32=0,attempts:i32=0,failed:i32=0,outside:i32=0,merged:i32=0,
+-  overflow:i32=0,status:i32=PARTIAL,probe:i32=0,axis:vec2=vec2(0.0)
++  overflow:i32=0,status:i32=PARTIAL,probe:i32=0,axis:vec2=vec2(0.0),restart:vec3=vec3(0.0)
+ }
+ pub fn beginSearch(lo:vec2,hi:vec2,tolerance:f32,trials:i32)->Candidates2{
+   if !usable2(lo) || !usable2(hi) || lo.x>=hi.x || lo.y>=hi.y ||
+@@ -127,6 +137,7 @@
+       if usable2(p) && inBox(p,lo,hi){return p}
+     }
+   }
++  if r.restart.z!=0.0{return r.restart.xy}
+   // Centre, corners, edge centres, then a low-discrepancy sequence.
+   let i=r.attempts
+   let mid=0.5*lo+0.5*hi
+@@ -192,8 +203,20 @@
+   var r=list
+   r.attempts+=1
+   r.probe=if list.probe==1{2}else{0}
+-  if root.status!=SOLVED{r.failed+=1;return r}
++  r.restart=vec3(0.0)
++  if root.status!=SOLVED{
++    r.failed+=1
++    if root.status!=LIMIT || !inBox(root.point,lo,hi) || norm(root.residual)>16.0*tolerance || root.det==0.0{return r}
++    for i in 0..list.count{
++      let q=candidate(list,i)
++      if (q.z>0.0)==(root.det>0.0) && norm((q.xy-root.point)/(hi-lo))<0.00034526698{return r}
++    }
++    let uv=fract(vec2(0.754877666,0.569840291)*f32(r.attempts))-vec2(0.5)
++    r.restart=vec3(clamp(root.point+uv*tolerance,lo,hi),root.det)
++    return r
++  }
+   if !inBox(root.point,lo,hi){r.outside+=1;return r}
++  var match= -1
+   for i in 0..list.count{
+     let q=candidate(list,i)
+     // Compare in residual units as well as input units. Near a fold the
+@@ -205,10 +228,26 @@
+     let radius=max(vec2(2.0*tolerance),0.00034526698*extent)
+     if (q.z>0.0)==(root.det>0.0) && abs(delta.x)<=radius.x && abs(delta.y)<=radius.y &&
+         norm(effect)<=2.0*tolerance && !separated(list,q,root.point,tolerance){
+-      r.merged+=1
+-      return r
++      if match<0{match=i}
++      else{
++        // This solved point is a common witness satisfying the original
++        // tests for both candidates. Keep that actual evaluation.
++        let anchor=vec3(root.point,root.det)
++        if match==0{r.a=anchor}
++        else if match==1{r.b=anchor}
++        else{r.c=anchor}
++        if i==1{r.b=r.c}
++        if i<=2{r.c=r.d}
++        r.d=vec3(0.0)
++        r.count-=1
++        r.merged+=2
++        return r
++      }
++    }else if (q.z>0.0)==(root.det>0.0) && abs(delta.x)<=radius.x && abs(delta.y)<=radius.y{
++      r.restart=vec3(0.5*q.xy+0.5*root.point,q.z)
+     }
+   }
++  if match>=0{r.merged+=1;return r}
+   let p=vec3(root.point,root.det)
+   if r.count==0{r.a=p;r.axis=tangent(root)}
+   else if r.count==1{
+--- a/src/equation.mjs
++++ b/src/equation.mjs
+@@ -302,14 +302,25 @@
+         k:'if',c:bin('==',member(list,'probe'),int(2)),sp,
+         a:block(sp,[local('_offset',invoke(std('offsetProbe'),list,lo,hi)),
+           {k:'assign',op:'=',target:guess,e:alternate,sp}])}];
+-      const update=invoke(solver.name,out.degree<2?first:guess,eps,...args());
++      // Trial updates belong to the domain search only. Keep _solve and
++      // the public step2 operation exact Newton steps. Reuse every jet,
++      // including the initial and final tests, within the same max+1 bound.
++      const set=(target,e)=>({k:'assign',op:'=',target,e,sp});
++      const trial=out.degree<2?[local('_candidate',invoke(solver.name,first,eps,...args()))]:[
++        local('_point',guess,true),local('_candidate',at(point,int(0)),true),
++        {k:'for',name:'_iteration',nsp:sp,lo:int(1),hi:int(max+1),sp,body:block(sp,[
++          {k:'if',c:bin('!=',member(q,'status'),std('CONTINUE')),sp,a:block(sp,[{k:'break',sp}])},
++          set(point,invoke(std('trialPoint'),point,q,eps)),
++          set(q,at(point,name('_iteration')))])},
++        {k:'if',c:bin('==',member(q,'status'),std('CONTINUE')),sp,a:block(sp,[
++          set(member(q,'status'),std('LIMIT')),set(member(q,'point'),point)])}];
+       const next=invoke(std('admit'),list,q,lo,hi,eps);
+       // An affine map needs one proposal. A nonlinear map retains the
+       // caller's explicit trial budget, including all branch proposals.
+       search.body.body.push(local('_list',invoke(std('beginSearch'),lo,hi,eps,trials),true),
+         {k:'if',c:bin('==',member(list,'status'),std('INVALID')),a:block(sp,[ret(list)]),sp},
+         {k:'for',name:'_trial',nsp:sp,lo:int(0),hi:out.degree<2?int(1):trials,sp,
+-          body:block(sp,[...probes,local('_candidate',update),{k:'assign',op:'=',target:list,e:next,sp}])},
++          body:block(sp,[...probes,...trial,{k:'assign',op:'=',target:list,e:next,sp}])},
+         ret(list));
+     }
+     return {module:fn.mod.name,name:fn.name,dimension:n,strategy:out.degree<2?'affine':'newton',updates:max,

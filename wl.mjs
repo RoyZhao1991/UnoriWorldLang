@@ -15,6 +15,7 @@ const USAGE = `UnoriWorldLang (wl)
   node toolkits/assets/import.mjs model.glb -o NEW_DIRECTORY    after npm ci --prefix toolkits/assets --ignore-scripts
   wl matter "轻微氧化的拉丝铜" [--with JSON]               resolve and explain a physical material
   wl catalog [module or term] [--json]                find standard modules, signatures and source examples
+  wl isolate <file.wl> --equation NAME --domain '[xmin,xmax,ymin,ymax]' [--parameters '[]'] [--target '[0,0]'] [--limit N]
   wl check   <file.wl> [--json]                       type, effect and shader link checks
   wl fix     <file.wl> [-o NEW_FILE.wl] [--json]      preview exact count repairs or write a checked copy
   wl web     <file.wl> [-o page.html] [--verify] [--gpu-check] [--stream] offline HTML or HTTP detail pages
@@ -223,6 +224,30 @@ async function main([cmd, file, ...rest]) {
     return showCatalog(file ? [file, ...rest] : []);
   }
   if (!cmd || !file) { console.log(USAGE); process.exit(cmd && cmd !== 'help' ? 2 : 0); }
+  if(cmd==='isolate'){
+    for(let i=0;i<rest.length;i+=2){
+      if(!['--equation','--parameters','--target','--domain','--limit'].includes(rest[i]))
+        throw Error('Unknown isolate option '+rest[i]);
+      required(rest[i]);
+    }
+    const name=required('--equation'),domain=JSON.parse(required('--domain'));
+    const parameters=JSON.parse(arg('--parameters','[]')),target=JSON.parse(arg('--target','[0,0]'));
+    const limit=Number(arg('--limit','4000'));
+    const {equationModel,isolateModel}=await import('./src/equation-model.mjs');
+    const model=equationModel(file,name,parameters);
+    const analysis={equation:name,model:'binary64',operations:model.operations,domain,target,parameters,limit};
+    let result;
+    try{
+      const map=isolateModel(model,domain);
+      result={...map.solve(target,{limit}),precompute:map.stats};
+    }catch(error){
+      if(!(error instanceof RangeError)||error.message.startsWith('Invalid '))throw error;
+      result={status:'unresolved',roots:[],unresolved:[error.message]};
+    }
+    console.log(JSON.stringify({...analysis,...result},null,2));
+    if(result.status!=='isolated')process.exitCode=1;
+    return;
+  }
   if(cmd==='fix'){
     const out=flag('-o')?required('-o'):undefined;
     if(rest.length!==2*Number(!!out)+Number(flag('--json')))

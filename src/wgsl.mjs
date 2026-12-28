@@ -1,3 +1,4 @@
+import {recordPlan,emitRecords} from './compute-records.mjs';
 import {primalBindings} from './primal-bindings.mjs';
 import {emitRayShader} from './ray-shading.mjs';
 // Checked AST -> WGSL for the functions reachable from material stages and the sky.
@@ -8,8 +9,9 @@ import { T } from './types.mjs';
 const num = v => { const s = String(Math.fround(v)); return Number.isFinite(v) ? (/[.e]/.test(s) ? s + 'f' : s + '.0f') : '0.0f'; };
 const TY = { f32: 'f32', i32: 'i32', bool: 'bool', vec2: 'vec2f', vec3: 'vec3f', vec4: 'vec4f', quat: 'vec4f' };
 
-export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,terminalDeep=true,forkMode='auto',interfaceWGSL,generalFocus,solar,carryEye}={}) {
+export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,terminalDeep=true,forkMode='auto',interfaceWGSL,generalFocus,solar,carryEye,groupRecords=false}={}) {
   const reads=new Map();
+  const records=kernel&&groupRecords&&recordPlan(kernel.fn,prog.storage.find(s=>s.name===kernel.target).count,groupRecords);
   // Filtering and addressing are fixed by the declaration. Share a
   // sampler across pages and images, including non-colour channels.
   const samplers=[];
@@ -54,6 +56,8 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
   let mapped=false;
   const V = n => 'v_' + n;
   function ex(e) {
+    if(now?.recordNames?.has(e))return now.recordNames.get(e);
+    if(now?.recordIndex&&e.ref===now.recordIndex.index)return now.recordIndex.name;
     if(e.fullCoverage)return num(1);
     switch (e.k) {
       case 'int': return e.v > 2147483647 ? `bitcast<i32>(${e.v >>> 0}u)` : `${e.v}i`; case 'float': return num(e.v); case 'bool': return String(e.v); case 'color': return `vec3f(${e.v.map(num).join(', ')})`;
@@ -282,7 +286,12 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
   }
   const fnText = (f, n) => {
     const args=f.params.map(p=>V(p.name)+': '+ty(p.ty));
-    const result=ty(f.ret),body=block(f.body,0);
+    const grouped=records&&f===kernel.fn;
+    const result=ty(f.ret),body=grouped?emitRecords(records,now,{ex,ty,local:V}):block(f.body,0);
+    if(grouped){
+      if(now.arrays)inheritArrayUses(now);
+      return 'fn '+n+'('+args.join(', ')+') '+body;
+    }
     if (now.arrays) inheritArrayUses(now);
     for(const id of now.textures)args.push('image_'+id+': texture_2d<f32>');
     return `fn ${n}(${args.join(', ')}) -> ${result} ${body}`;
@@ -299,9 +308,12 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
       ...[...reads].map(([s,id],i)=>'@group(0) @binding('+(2+i)+') var<storage,read> '+id+':array<'+ty(s.ty.el)+'>;'),
       ...structs.values(), ...consts.values(), ...fns.values(),
       '@compute @workgroup_size(64) fn run(@builtin(global_invocation_id) id:vec3u){',
+      records?
+      ' if(id.x<'+records.invocations+'u){'+call+'('+['i32(id.x)*'+records.records+'i','stamp.step','stamp.dt'].slice(0,fn.params.length).join(',')+');}}':
       ' if(id.x<'+dst.count+'u){dst[id.x]='+call+'('+['i32(id.x)','stamp.step','stamp.dt'].slice(0,fn.params.length).join(',')+');}}'
     ].join('\n');
-    return {name,target,rate,reads:[...reads.keys()].map(s=>s.name),code};
+    return {name,target,rate,reads:[...reads.keys()].map(s=>s.name),code,
+      ...(records?{records:records.records,groups:records.groups}:{})};
   }
   const core = n => ty(prog.core.syms.get(n).ty); core('Fragment'); core('Surface'); core('Vertex');
   const mats = prog.materials.map(m => ({ name: m.name, ...(m.decl.layer?{layer:m.decl.layer}:{}), ...(m.decl.medium ? {medium:m.decl.deep?'deep':'layer'}:{}), ...(m.decl.display ? {display:true}:{}), ...(m.fns.varying?{varying:fname(m.fns.varying)}:{}), ...(m.decl.blend ? {blend:true} : {}), ...(m.decl.twoSided ? {twoSided:true} : {}), surface: fname(m.fns.surface), displace: m.fns.displace ? fname(m.fns.displace) : null }));
@@ -442,7 +454,7 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
     if(prog.sky && readsField(reach(prog.sky)))module.fieldSky=true;
   }
   if(prog.kernels?.length){
-    module.jobs=prog.kernels.map(k=>k.rank?rankJob(k):emitWgsl(prog,diags,light,k));
+    module.jobs=prog.kernels.map(k=>k.rank?rankJob(k):emitWgsl(prog,diags,light,k,{groupRecords}));
     // Only index, step and dt are passed to the entry point. The merge
     // rank primitive uses its own parameter buffer instead of the clock.
     module.clockFree=prog.kernels.flatMap((k,i)=>k.rank||k.fn.params.length<2?[i]:[]);

@@ -18,7 +18,7 @@ export function makePages(w,check=false,options={}){
   const c=compile(entry,{portable:true,verify:validate,...options});
   assert.deepEqual(c.diags.json(),[]);
   assert.ok(c.proof.ok&&!c.meta.universe.adaptive);
-  const page=webPage(c);
+  const page=webPage(c,undefined,{deferSky:false});
   const compileMs=performance.now()-start;
   const trace=check?`<script>(${resources})(); (${observe})();</script>`:'';
   const pages={

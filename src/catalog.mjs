@@ -8,6 +8,7 @@ import {solarNodes} from './solar-disk.mjs';
 import {Diags} from './diag.mjs';
 
 const modules = {
+  bounds: ['bounds','Cull ray segments outside an enclosing ball · 运动包围球 线段求交 粗筛','pure / sky / compute','examples/equation-orbit/main.wl'],
   sphere: ['sphere','Indexed latitude-longitude sphere with shared seam and poles · 球面 网格 球体','mesh','trials/telemetry/stdlib.wl'],
   window3: ['window3','Circular 3D sample window and nearest-point queries · 环形窗口 三维采样 最近点','tick / view','trials/telemetry/stdlib.wl'],
   contacts: ['contacts','Particle pair response and bounded contact forces · 外接数组 碰撞 接触力','pure / compute','tests/collision-wl-external.wl'],

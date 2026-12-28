@@ -64,7 +64,8 @@ async function checkpoint(save){
     time:t.time,jitter:t.jitter,patch:s.cinema.patch,peak};
 }
 
-async function run(p,single,frames){
+async function run(p,single,frames,bloom){
+  assert.equal(await p.ev('wl.renderer.gpuSampleInterval'),single?64:1);
   await p.ev('wl.world.cinema.reset();true');
   async function render(key,compact,age){
     if(key)await press(p,key);
@@ -78,7 +79,7 @@ async function run(p,single,frames){
         fallback:m.adapter.fallback,ticks:m.ticks,state:wl.hash(),
         controls:['phase','yawAngle','swing','lamp','live','speed'].map(k=>wl.state('main.'+k))};
     })()`);
-    assert.deepEqual([r.age,r.passes,r.bytes,r.drops],[age,compact?1:4,bytes*(compact?1:5),0]);
+    assert.deepEqual([r.age,r.passes,r.bytes,r.drops],[age,compact?Number(bloom):4,bytes*(compact?Number(bloom):5),0]);
     assert.deepEqual([r.scale,r.lost,r.trap,r.fallback],[1,0,null,false]);
     return {rgba,ticks:r.ticks,state:r.state,controls:r.controls};
   }
@@ -140,7 +141,7 @@ test('output-only cinema agrees with the full graph before and after temporal ex
   await openPages(width,pages,async open=>{
     for(const name of Object.keys(programs)){
       const frames=name==='plain'?3:4;
-      const read=v=>open(name+'-'+v,p=>run(p,v==='single',frames));
+      const read=v=>open(name+'-'+v,p=>run(p,v==='single',frames,name==='bloom'));
       const full=await read('full'),single=await read('single');
       for(const part of ['plain','active'])for(const [i,f] of full[part].entries())
         assert.ok(f.rgba.equals(single[part][i].rgba),name+' '+part+' frame '+i);
@@ -150,4 +151,42 @@ test('output-only cinema agrees with the full graph before and after temporal ex
     }
   });
   assert.ok(!first[0].equals(first[1]),'bloom must change the displayed image');
+});
+
+test('bright backgrounds, changing bloom and live expansion retain the last resolved image',async()=>{
+  const source=`
+  universe {adaptive:false}
+  cinema {curve:"reinhard"}
+  state flash:bool=false
+  on key "KeyL" down{flash=!flash}
+  sky(d){
+    let t=0.5+0.5*d.x
+    return vec3(65000.0,61000.0+3300.0*t,45000.0*t)
+  }
+  on view(_a){
+    camera{eye:vec3(0.0,0.0,1.0),look:vec3(0.0)}
+    grade{exposure:0.000012,bloom:if flash {0.15} else {0.0},vignette:0.0,saturation:1.0}
+  }`;
+  const c=build(source,true);
+  const pages={ordinary:webPage(c,undefined,{deferSky:false}),deferred:webPage(c)};
+  assert.ok(pages.ordinary!==pages.deferred);
+  await openPages(width,pages,async open=>{
+    const run=id=>open(id,async p=>{
+      const frames=[];
+      for(const key of ['', 'KeyL','KeyL']){
+        if(key)await press(p,key);
+        frames.push(await p.pixels());
+        const count=await p.ev('wl.world.cinema.stats.passes');
+        assert.equal(count,id==='ordinary'||frames.length===2?1:0);
+      }
+      await p.ev('wl.world.cinema.set({taa:0.5,shutter:0.2});true');
+      const history=await p.ev('('+checkpoint+')(false)');
+      frames.push(await p.pixels());
+      return {frames,history};
+    });
+    const a=await run('ordinary'),b=await run('deferred');
+    assert.ok(!a.frames[0].equals(a.frames[1]));
+    for(const [i,f] of a.frames.entries())assert.ok(f.equals(b.frames[i]),'bright frame '+i);
+    assert.deepEqual(a.history,b.history);
+  });
 });

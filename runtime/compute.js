@@ -140,7 +140,7 @@ export async function createCompute(device,plan,cpu,observe=false,clockFree) {
         stats.sortPasses+=j.offsets.length;
         stats.dispatches+=j.offsets.length;
       }else{
-        pass.setBindGroup(0,binding);pass.dispatchWorkgroups(Math.ceil(to.count/64));stats.dispatches++;
+        pass.setBindGroup(0,binding);pass.dispatchWorkgroups(/*sharedrecords:start*/j.groups??/*sharedrecords:end*/Math.ceil(to.count/64));stats.dispatches++;
       }
       to.slot^=1;/*cellmotion:start*/to.revision=(to.revision??0)+1;/*cellmotion:end*/
     }
