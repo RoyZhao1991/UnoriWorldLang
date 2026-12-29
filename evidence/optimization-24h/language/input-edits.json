@@ -1,0 +1,428 @@
+{
+  "path": "examples/signal-gain/main.wl",
+  "base": "49e2d12dd58f2a5606138c0f94a3bc5f717f6255",
+  "encoding": "o200k_base",
+  "modelTokens": null,
+  "independentTrials": false,
+  "migration": {
+    "before": 591,
+    "full": 587,
+    "added": 27,
+    "deleted": 31,
+    "hunks": 2,
+    "ranges": [
+      {
+        "a": 5,
+        "b": 5,
+        "del": 1,
+        "add": 1
+      },
+      {
+        "a": 19,
+        "b": 18,
+        "del": 1,
+        "add": 0
+      }
+    ],
+    "from": "b6c01dde9f42f24006943f264baf4aa6636458de54271145b67c053609ebfc93",
+    "to": "ee8baec3bf775dd9b7b0b6ab59a0b527a437424a8cc82ec54b2243b2365aa559"
+  },
+  "details": [
+    {
+      "id": "new-clock",
+      "separate": {
+        "before": 591,
+        "full": 631,
+        "added": 64,
+        "deleted": 24,
+        "hunks": 3,
+        "ranges": [
+          {
+            "a": 5,
+            "b": 6,
+            "del": 0,
+            "add": 1
+          },
+          {
+            "a": 19,
+            "b": 20,
+            "del": 1,
+            "add": 2
+          },
+          {
+            "a": 23,
+            "b": 26,
+            "del": 0,
+            "add": 1
+          }
+        ],
+        "from": "b6c01dde9f42f24006943f264baf4aa6636458de54271145b67c053609ebfc93",
+        "to": "22063dee2f043f8c4515d237d84bf39230b1b5d1ac821514e24d96b075655220"
+      },
+      "merged": {
+        "before": 587,
+        "full": 625,
+        "added": 38,
+        "deleted": 0,
+        "hunks": 2,
+        "ranges": [
+          {
+            "a": 5,
+            "b": 6,
+            "del": 0,
+            "add": 1
+          },
+          {
+            "a": 22,
+            "b": 24,
+            "del": 0,
+            "add": 1
+          }
+        ],
+        "from": "ee8baec3bf775dd9b7b0b6ab59a0b527a437424a8cc82ec54b2243b2365aa559",
+        "to": "c5014b3f72bf25095012aa723316264d42d51c2a6629fe615fc64372d0cc79ee"
+      },
+      "steps": 32,
+      "keySteps": 32
+    },
+    {
+      "id": "new-live-input",
+      "separate": {
+        "before": 591,
+        "full": 671,
+        "added": 104,
+        "deleted": 24,
+        "hunks": 5,
+        "ranges": [
+          {
+            "a": 5,
+            "b": 6,
+            "del": 0,
+            "add": 1
+          },
+          {
+            "a": 6,
+            "b": 8,
+            "del": 0,
+            "add": 1
+          },
+          {
+            "a": 11,
+            "b": 14,
+            "del": 0,
+            "add": 1
+          },
+          {
+            "a": 19,
+            "b": 22,
+            "del": 1,
+            "add": 2
+          },
+          {
+            "a": 23,
+            "b": 28,
+            "del": 0,
+            "add": 2
+          }
+        ],
+        "from": "b6c01dde9f42f24006943f264baf4aa6636458de54271145b67c053609ebfc93",
+        "to": "824ab929f3facf4225f71d2cabc8e08abcc66fe8114b5a8b421f8eeb8363fdcc"
+      },
+      "merged": {
+        "before": 587,
+        "full": 665,
+        "added": 78,
+        "deleted": 0,
+        "hunks": 4,
+        "ranges": [
+          {
+            "a": 5,
+            "b": 6,
+            "del": 0,
+            "add": 1
+          },
+          {
+            "a": 6,
+            "b": 8,
+            "del": 0,
+            "add": 1
+          },
+          {
+            "a": 11,
+            "b": 14,
+            "del": 0,
+            "add": 1
+          },
+          {
+            "a": 22,
+            "b": 26,
+            "del": 0,
+            "add": 2
+          }
+        ],
+        "from": "ee8baec3bf775dd9b7b0b6ab59a0b527a437424a8cc82ec54b2243b2365aa559",
+        "to": "b1a4e0eaeff4c9d2b977610e09d483b87df9a978ec61ed0896cd3a8e26bce3fa"
+      },
+      "steps": 32,
+      "keySteps": 32
+    },
+    {
+      "id": "label-range",
+      "separate": {
+        "before": 591,
+        "full": 590,
+        "added": 23,
+        "deleted": 24,
+        "hunks": 1,
+        "ranges": [
+          {
+            "a": 19,
+            "b": 19,
+            "del": 1,
+            "add": 1
+          }
+        ],
+        "from": "b6c01dde9f42f24006943f264baf4aa6636458de54271145b67c053609ebfc93",
+        "to": "e735d1fa0381f55e891681427dda2c93919bd66e7c9dc67f9a25502f8c07a0c3"
+      },
+      "merged": {
+        "before": 587,
+        "full": 586,
+        "added": 26,
+        "deleted": 27,
+        "hunks": 1,
+        "ranges": [
+          {
+            "a": 5,
+            "b": 5,
+            "del": 1,
+            "add": 1
+          }
+        ],
+        "from": "ee8baec3bf775dd9b7b0b6ab59a0b527a437424a8cc82ec54b2243b2365aa559",
+        "to": "7def8ee925abe9bb3cd9e81e974834b9635bd7ff43198990861d0ac296be80f9"
+      },
+      "steps": 32,
+      "keySteps": 32
+    },
+    {
+      "id": "label-range-initial",
+      "separate": {
+        "before": 591,
+        "full": 590,
+        "added": 30,
+        "deleted": 31,
+        "hunks": 2,
+        "ranges": [
+          {
+            "a": 5,
+            "b": 5,
+            "del": 1,
+            "add": 1
+          },
+          {
+            "a": 19,
+            "b": 19,
+            "del": 1,
+            "add": 1
+          }
+        ],
+        "from": "b6c01dde9f42f24006943f264baf4aa6636458de54271145b67c053609ebfc93",
+        "to": "c695262b2504bc62122502f5060a411c5f818020e221ec63c8bf203de306c2eb"
+      },
+      "merged": {
+        "before": 587,
+        "full": 586,
+        "added": 26,
+        "deleted": 27,
+        "hunks": 1,
+        "ranges": [
+          {
+            "a": 5,
+            "b": 5,
+            "del": 1,
+            "add": 1
+          }
+        ],
+        "from": "ee8baec3bf775dd9b7b0b6ab59a0b527a437424a8cc82ec54b2243b2365aa559",
+        "to": "b114697042aebc8fe712fd69d986d32cc444b5f2879c50e0b41f37787f2db281"
+      },
+      "steps": 32,
+      "keySteps": 32
+    },
+    {
+      "id": "change-keys",
+      "separate": {
+        "before": 591,
+        "full": 591,
+        "added": 31,
+        "deleted": 31,
+        "hunks": 1,
+        "ranges": [
+          {
+            "a": 4,
+            "b": 4,
+            "del": 1,
+            "add": 1
+          }
+        ],
+        "from": "b6c01dde9f42f24006943f264baf4aa6636458de54271145b67c053609ebfc93",
+        "to": "d9d7c4fcb54b2338d76f3154c720898537528aa8ddf9482c1f58c3cf81243fbe"
+      },
+      "merged": {
+        "before": 587,
+        "full": 587,
+        "added": 31,
+        "deleted": 31,
+        "hunks": 1,
+        "ranges": [
+          {
+            "a": 4,
+            "b": 4,
+            "del": 1,
+            "add": 1
+          }
+        ],
+        "from": "ee8baec3bf775dd9b7b0b6ab59a0b527a437424a8cc82ec54b2243b2365aa559",
+        "to": "4ea49a4588b11b514b30cf7eb9f17eb0787f099e16a8fbe772804c190052f5c5"
+      },
+      "steps": 32,
+      "keySteps": 32
+    },
+    {
+      "id": "new-shortcut",
+      "separate": {
+        "before": 591,
+        "full": 610,
+        "added": 64,
+        "deleted": 45,
+        "hunks": 2,
+        "ranges": [
+          {
+            "a": 15,
+            "b": 16,
+            "del": 0,
+            "add": 1
+          },
+          {
+            "a": 28,
+            "b": 29,
+            "del": 1,
+            "add": 1
+          }
+        ],
+        "from": "b6c01dde9f42f24006943f264baf4aa6636458de54271145b67c053609ebfc93",
+        "to": "5c056f64e1043a277876f2ee943afe8c5ad9db500a478e4094cd72ffbc5074fe"
+      },
+      "merged": {
+        "before": 587,
+        "full": 606,
+        "added": 64,
+        "deleted": 45,
+        "hunks": 2,
+        "ranges": [
+          {
+            "a": 15,
+            "b": 16,
+            "del": 0,
+            "add": 1
+          },
+          {
+            "a": 27,
+            "b": 28,
+            "del": 1,
+            "add": 1
+          }
+        ],
+        "from": "ee8baec3bf775dd9b7b0b6ab59a0b527a437424a8cc82ec54b2243b2365aa559",
+        "to": "dfc3f6cf184ae919f3e1db71a6825abd4b697d2511bc69b2328ebfd1cb400da0"
+      },
+      "steps": 32,
+      "keySteps": 32
+    },
+    {
+      "id": "new-caption",
+      "separate": {
+        "before": 591,
+        "full": 619,
+        "added": 28,
+        "deleted": 0,
+        "hunks": 1,
+        "ranges": [
+          {
+            "a": 23,
+            "b": 24,
+            "del": 0,
+            "add": 1
+          }
+        ],
+        "from": "b6c01dde9f42f24006943f264baf4aa6636458de54271145b67c053609ebfc93",
+        "to": "ecc065cff0aea1a65efb257ac13f846d6e1b574d4a0385e9350ff281711baa1f"
+      },
+      "merged": {
+        "before": 587,
+        "full": 618,
+        "added": 31,
+        "deleted": 0,
+        "hunks": 1,
+        "ranges": [
+          {
+            "a": 22,
+            "b": 23,
+            "del": 0,
+            "add": 1
+          }
+        ],
+        "from": "ee8baec3bf775dd9b7b0b6ab59a0b527a437424a8cc82ec54b2243b2365aa559",
+        "to": "a7ded31e047c89bb986cc80545471f67b8d649041a2f76da347070cb1c033b6a"
+      },
+      "steps": 32,
+      "keySteps": 32
+    },
+    {
+      "id": "rename-with-caption",
+      "separate": {
+        "before": 619,
+        "full": 617,
+        "added": 50,
+        "deleted": 52,
+        "hunks": 2,
+        "ranges": [
+          {
+            "a": 19,
+            "b": 19,
+            "del": 1,
+            "add": 1
+          },
+          {
+            "a": 24,
+            "b": 24,
+            "del": 1,
+            "add": 1
+          }
+        ],
+        "from": "ecc065cff0aea1a65efb257ac13f846d6e1b574d4a0385e9350ff281711baa1f",
+        "to": "4905dc5fd7f78f4b80b1b2fae92a2de72683a27b3d96d248f094c478f9196dc7"
+      },
+      "merged": {
+        "before": 618,
+        "full": 617,
+        "added": 26,
+        "deleted": 27,
+        "hunks": 1,
+        "ranges": [
+          {
+            "a": 5,
+            "b": 5,
+            "del": 1,
+            "add": 1
+          }
+        ],
+        "from": "a7ded31e047c89bb986cc80545471f67b8d649041a2f76da347070cb1c033b6a",
+        "to": "39cd63af0f72e048913cb3849e37c5a86bb460f6fc277c67e4faa617344ae7a9"
+      },
+      "steps": 32,
+      "keySteps": 32
+    }
+  ]
+}

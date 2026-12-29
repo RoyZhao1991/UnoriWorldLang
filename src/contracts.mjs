@@ -19,26 +19,37 @@ export function headless(c){
 }
 export function author(file,{read=defaultRead}={}){
   const diags=new Diags(),src=read(file);
-  const d=parse(src,diags.addFile(file,src),diags).find(d=>d.k==='presentation');
-  if(!d||diags.errors.length)throw Error(diags.render()||'Missing presentation');
-  const position=path=>diags.pos(d.spans.get(path)??d.sp);
+  const declarations=parse(src,diags.addFile(file,src),diags);
+  const d=declarations.find(d=>d.k==='presentation');
+  const spans=new Map(d?.spans);
+  for(const input of declarations)if(input.control){
+    const key='input.'+input.name;
+    for(const [field,sp] of input.control.spans)spans.set(field?key+'.'+field:key,sp);
+  }
+  if((!d&&!spans.size)||diags.errors.length)throw Error(diags.render()||'Missing presentation');
+  const position=path=>diags.pos(spans.get(path)??d?.sp??[0,0,0]);
   function find(id,field){
-    for(const [p,span] of d.spans){
+    if(id.startsWith('input.')&&spans.has(id+'.'+field))return id+'.'+field;
+    for(const [p,span] of spans){
       if(!p.endsWith('.id')||src.slice(span[1],span[2])!==JSON.stringify(id))continue;
       const key=p.slice(0,-2)+field;
-      if(d.spans.has(key))return key;
+      if(spans.has(key))return key;
     }
     throw Error('Unknown inline object/field '+id+'.'+field);
   }
   function edit(id,field,value){
-    const key=find(id,field),[,a,b]=d.spans.get(key),text=src.slice(0,a)+JSON.stringify(value)+src.slice(b);
+    const key=find(id,field),[,a,b]=spans.get(key),text=src.slice(0,a)+JSON.stringify(value)+src.slice(b);
     const result=checkOnly(file,{readFile:p=>resolve(file)===p?text:read(p)});
     if(result.errors.length)throw Error(result.render());
     return {key,text,before:src.slice(a,b),at:position(key)};
   }
   function refs(name){
-    return [...d.spans].filter(([k,[,a,b]])=>{
-      const s=src.slice(a,b);return k.split('.').includes(name)||s[0]==='"'&&(s===JSON.stringify(name)||s.includes('.'+name+'}')||s.includes('{'+name+'.'));
+    const paths=[name,'values.'+name,'outputs.'+name];
+    return [...spans].filter(([k,[,a,b]])=>{
+      if(k.split('.').includes(name))return true;
+      if(src[a]!=='"')return false;
+      const text=JSON.parse(src.slice(a,b));
+      return text.includes('.'+name+'}')||paths.some(ref=>text===ref||text.includes('{'+ref+'.'));
     }).map(([key])=>({key,...position(key)}));
   }
   return {edit,refs,position};

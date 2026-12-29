@@ -1,3 +1,4 @@
+import {validClock,mergeInput,checkProposal} from './input-controls.mjs';
 import {domainHint} from './domains.mjs';
 import {readFileSync} from 'node:fs';
 import {dirname,resolve,extname} from 'node:path';
@@ -36,12 +37,15 @@ export function checkPresentation(d,m,readFile,diags,ports){
     // removed. No label should rely on another node mentioning it first.
     function bindHints(n,key){
       function scan(v,suffix){
-        if(typeof v!=='string'||!v.includes('{outputs.'))return;
+        if(typeof v!=='string'||!v.includes('{'))return;
         const path=key+'.'+suffix;
-        for(const [,ref,name,field] of v.matchAll(/\{(outputs\.(\w+)\.(keys|label|reset))\}/g)){
-          const decl=outputs.get(name);
-          const value=decl?.domain&&domainHint(decl.domain,field);
-          if(value===undefined){error(path,'cannot derive '+ref,'check output and domain attributes');continue;}
+        for(const [,ref] of v.matchAll(/\{(outputs\.\w+\.(?:keys|label|reset)|values\.\w+\.(?:label|unit))\}/g)){
+          const [from,name,field]=ref.split('.');
+          const decl=(from==='values'?inputs:outputs).get(name);
+          const value=domainHint(decl?.domain??decl?.inputHints,field);
+          if(value===undefined){
+            error(path,'cannot derive '+ref,from==='values'?'declare '+field+' on input '+name:'check output and domain attributes');continue;
+          }
           (s.outputHints??={})[ref]=value;
           (decl.presentationUses??=[]).push({id:n.id,field,sp:d.spans.get(path)??d.sp});
         }
@@ -52,8 +56,11 @@ export function checkPresentation(d,m,readFile,diags,ports){
         for(const [k,v] of Object.entries(row??{}))scan(v,'rows.'+i+'.'+k);
       });
     }
-    const controls={};
-    for(const {name,type,mode} of ports)if(mode==='input')controls[name]={type,domain:'input'};
+    const controls={},inputs=new Map();
+    for(const {name,type,mode,decl} of ports)if(mode==='input'){
+      inputs.set(name,decl);
+      controls[name]={type,domain:'input',...decl?.domain?.control};
+    }
     for(const [name,p] of Object.entries(s.ledger?.params??{})){
       if(controls[name])error('ledger','duplicate parameter '+name);
       controls[name]={...p,domain:'ledger',unit:p.type==='percent'?'%':p.unit};
@@ -63,13 +70,14 @@ export function checkPresentation(d,m,readFile,diags,ports){
       if(!valid(name)||!record(p))throw Error('Invalid control '+name);
       const orig=controls[name];
       if(orig&&p.type&&orig.type!==p.type)error(path,'type disagrees with '+orig.type);
-      if(p.bind&&(!['index','elapsed','time','paused','progress','simulation','aspect'].includes(p.bind)||orig?.domain!=='input'||
-        (p.bind==='paused'?orig.type!=='bool':p.bind==='index'?!['f32','i32'].includes(orig.type):orig.type!=='f32')))error(path,'invalid clock binding or port type');
+      if(p.bind&&(orig?.domain!=='input'||!validClock(orig.type,p.bind)))error(path,'invalid clock binding or port type');
+      mergeInput(inputs.get(name),orig?.type,p,d,(...args)=>diags.error(...args));
       const f=controls[name]={...orig,...p,domain:orig?.domain??'local',type:orig?.type??p.type};
       if(f.domain!=='ledger'&&((f.min!==undefined&&!Number.isFinite(f.min))||(f.max!==undefined&&!Number.isFinite(f.max))||f.min>f.max))error(path,'invalid bounds');
       if(!orig&&['percent','decimal'].includes(p.type))error(path,'decimal controls must use a ledger parameter');
       if(!orig||p.value!==undefined)try{checkValue(name,f,f.value);}catch(e){error(path,e.message);}
     }
+    for(const [name,d] of inputs)if(d&&!d.control)d.inputHints={control:controls[name],keys:[]};
     s.controls=controls;
     const tracked=new Set();
     for(const [i,t] of (s.tracks??[]).entries()){
@@ -254,6 +262,7 @@ export function checkPresentation(d,m,readFile,diags,ports){
             }
             if(!Array.isArray(n.rows)&&!n.dataset&&!n.group&&!n.fields)error(key,'chart needs rows, fields, group or dataset');
           }
+          checkProposal(n,key,inputs,controls,error);
           if(n.kind==='control'&&!controls[n.control])error(key,'unknown control '+n.control);
           if(n.kind==='source'&&n.url&&!/^https:\/\//.test(n.url))error(key,'expected https source');
           if(n.nodes)visit(n.nodes,key,n.id);

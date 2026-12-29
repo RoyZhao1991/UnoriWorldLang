@@ -247,6 +247,46 @@ export function parse(text, file, diags, streams) {
     return { k: 'if', c, a, b, sp: join(t.sp, c.sp) };
   }
 
+  function literalData(file=null){
+    // Only literal values. Keep spans in the compiler for targeted edits and diagnostics.
+    const spans=new Map(),units=new Map(),intFields=new Set();
+    function literal(path){
+      const start=peek();
+      function read(){
+        if(eatOp('{')){
+          const out={};
+          list('}',()=>{
+            const k=next();
+            if(k.k!=='id'&&k.k!=='str')fail('expected a presentation field',k);
+            if(k.v in Object.prototype||Object.hasOwn(out,k.v))fail('unsafe or duplicate field '+k.v,k);
+            op(':');out[k.v]=literal(path?path+'.'+k.v:k.v);
+          });
+          return out;
+        }
+        if(eatOp('[')){let i=0;return list(']',()=>literal(path+'.'+i++))[0];}
+        if(eatId('true'))return true;
+        if(eatId('false'))return false;
+        if(eatId('null'))return null;
+        const sign=eatOp('-')?-1:1,a=next();
+        if(a.k==='int'||a.k==='float'){
+          if(!Number.isFinite(a.v))fail('expected a finite number',a);
+          // Option counts can require an integer literal even when a
+          // float or unit conversion yields the same numeric value.
+          if(a.k==='int'&&!path.includes('.'))intFields.add(path);
+          if(a.unit)units.set(path,a.unit);
+          return sign*a.v;
+        }
+        if(sign===1&&a.k==='color')return text.slice(a.sp[1],a.sp[2]);
+        if(sign===1&&a.k==='str'){
+          try{return JSON.parse('"'+a.v+'"');}catch{fail('invalid escape in presentation text',a);}
+        }
+        fail('expected a literal for '+path,a,'use a quoted string or a number, record, array or boolean');
+      }
+      const v=read();spans.set(path,join(start.sp,toks[p-1].sp));return v;
+    }
+    return {value:file?null:literal(''),spans,units,intFields};
+  }
+
   function decl() {
     const attrs = {}; const s = peek().sp;
     let domainAttrs;
@@ -358,7 +398,12 @@ export function parse(text, file, diags, streams) {
         if (!tyx) fail(`cannot infer the type of \`${n.v}\` from this initializer`, e,
           `write \`${n.v}: Type = ...\` for expressions other than a numeric or boolean literal, colour or vec2, vec3 or vec4 constructor`);
         const port = ['input','output'].includes(t.v) ? t.v : null;
-        return D({ k: port ? 'state' : t.v, port, name: n.v, nsp: n.sp, tyx, e });
+        let control;
+        if(port==='input'&&eatId('with')){
+          if(!isOp('{'))fail('expected a record of input properties after with');
+          control=literalData();
+        }
+        return D({ k: port ? 'state' : t.v, port, name: n.v, nsp: n.sp, tyx, e, ...(control?{control}:{}) });
       }
       case 'struct': { const n = ident('a struct name'); if (!/^[A-Z]/.test(n.v)) diags.error('E0111', n.sp, 'struct names start with a capital letter'); op('{');
         const [fs] = list('}', () => { const f = ident('a field name'); op(':'); const tyx = type(); return { name: f.v, sp: f.sp, tyx, def: eatOp('=') ? expr() : null }; });
@@ -495,44 +540,8 @@ export function parse(text, file, diags, streams) {
       }
       case 'cinema': case 'cloud': case 'universe':
       case 'presentation': {
-        // Only literal values. Keep spans in the compiler for targeted edits and diagnostics.
-        const spans=new Map(),units=new Map(),intFields=new Set();
-        function literal(path){
-          const start=peek();
-          function read(){
-            if(eatOp('{')){
-              const out={};
-              list('}',()=>{
-                const k=next();
-                if(k.k!=='id'&&k.k!=='str')fail('expected a presentation field',k);
-                if(k.v in Object.prototype||Object.hasOwn(out,k.v))fail('unsafe or duplicate field '+k.v,k);
-                op(':');out[k.v]=literal(path?path+'.'+k.v:k.v);
-              });
-              return out;
-            }
-            if(eatOp('[')){let i=0;return list(']',()=>literal(path+'.'+i++))[0];}
-            if(eatId('true'))return true;
-            if(eatId('false'))return false;
-            if(eatId('null'))return null;
-            const sign=eatOp('-')?-1:1,a=next();
-            if(a.k==='int'||a.k==='float'){
-              if(!Number.isFinite(a.v))fail('expected a finite number',a);
-              // Option counts can require an integer literal even when a
-              // float or unit conversion yields the same numeric value.
-              if(a.k==='int'&&!path.includes('.'))intFields.add(path);
-              if(a.unit)units.set(path,a.unit);
-              return sign*a.v;
-            }
-            if(sign===1&&a.k==='color')return text.slice(a.sp[1],a.sp[2]);
-            if(sign===1&&a.k==='str'){
-              try{return JSON.parse('"'+a.v+'"');}catch{fail('invalid escape in presentation text',a);}
-            }
-            fail('expected a literal for '+path,a,'use a quoted string or a number, record, array or boolean');
-          }
-          const v=read();spans.set(path,join(start.sp,toks[p-1].sp));return v;
-        }
         const file=eatId('from')?str('a local JSON file').v:null;
-        return D({k:t.v,file,value:file?null:literal(''),spans,units,intFields});
+        return D({k:t.v,file,...literalData(file)});
       }
       case 'program': { const n = str('a title'); op('{'); const [fs] = fields(); return D({ k: 'program', title: n.v, fields: fs }); }
       case 'timeline': {

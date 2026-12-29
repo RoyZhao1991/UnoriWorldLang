@@ -1,0 +1,590 @@
+{
+  "base": "49e2d12dd58f2a5606138c0f94a3bc5f717f6255",
+  "encoding": "o200k_base",
+  "files": [
+    {
+      "path": "examples/afterheat-active/main.wl",
+      "inputs": 7,
+      "clock": 2,
+      "bounds": 1,
+      "original": "b058382746fff0534db3c2da35595dcfd4f66ae571d872b13fac8f725113dd78",
+      "candidate": "e0656c5a3c2654c06ee45d7ad45570cc7c57ee0c26608fca3f0471065274129c",
+      "before": 3126,
+      "after": 3112,
+      "controls": "e52c6e800adeaa279623bb953740bb9f41d8238754e24c9d744eafa01d47e738",
+      "chapters": "9140c57cf4a1ce2fd32e15af46a4cf2c6185603783a8a198f5adf33322d64e23",
+      "presentationBytesEqual": false,
+      "hypothetical": {
+        "tokens": 3114,
+        "range": 1,
+        "choice": 0,
+        "lossy": 0,
+        "explicitSteps": 0
+      }
+    },
+    {
+      "path": "examples/annual/main.wl",
+      "inputs": 5,
+      "clock": 4,
+      "bounds": 1,
+      "original": "994570c724024096752e2143fcc514f22023c897559f84c90a8ead069f9f501b",
+      "candidate": "f795c9a9728d4a94813b56abb0a7e62354a85523c6c9bc4a2eba756eac13e903",
+      "before": 2367,
+      "after": 2355,
+      "controls": "843b622fb0c402f766190ad4ab0197aa60fb1398c3a5e8539595b2cc653d96a5",
+      "chapters": "c987d5cfbf8d8d87008bd53fd2c4421d314b6b4a04ac2a19c133095ff3165734",
+      "presentationBytesEqual": true,
+      "hypothetical": {
+        "tokens": 2362,
+        "range": 1,
+        "choice": 0,
+        "lossy": 0,
+        "explicitSteps": 0
+      },
+      "replay": {
+        "steps": 30,
+        "applied": 8,
+        "rejected": 5,
+        "snapshots": 44,
+        "controls": [
+          "chapter",
+          "storyTime",
+          "stopped",
+          "ratio",
+          "dolly",
+          "rise",
+          "settled",
+          "firstShare"
+        ],
+        "stateTrace": "22281d9017f325d4cde00b0c4e3f1c84cd8eb71d14123a8720f6fb163a736426",
+        "wgsl": "8c049d75e3b6402d035c9f57e31f59df741ae3c6b072533f698f2f16f8817868",
+        "wasmStandard": "0fbfb3f2bbbbd89d0c005adcbcdf70b75acb3ded9c252fe90eb3054e036c9b3a",
+        "wholeWasmEqual": true
+      }
+    },
+    {
+      "path": "examples/bird/main.wl",
+      "inputs": 1,
+      "clock": 1,
+      "bounds": 0,
+      "original": "c12a85afebbdc9fbe89b7ac3bfb1ad46d9588e2ca7d07b9c13bcbcb571d0e7bd",
+      "candidate": "dd10722ece96987393b2a39a3a6c49a3f1a800d7614b55b223edcae2166063c8",
+      "before": 2325,
+      "after": 2320,
+      "controls": "e3ecb233416d423376637f2363ee58c9fb7609444b346b1569312b5627757a54",
+      "chapters": "411228e56212ee2afeae78ffd9d1d1453ae297aca633e32b024b76ef0131c12e",
+      "presentationBytesEqual": true,
+      "hypothetical": {
+        "tokens": 2320,
+        "range": 0,
+        "choice": 0,
+        "lossy": 0,
+        "explicitSteps": 0
+      }
+    },
+    {
+      "path": "examples/callout/main.wl",
+      "inputs": 5,
+      "clock": 2,
+      "bounds": 3,
+      "original": "8d58bc674fc8cc79e15bcadb277aca63f7c8a16be6b99d57571de1622690d082",
+      "candidate": "e403d23422b8ded84d8888942f5a94d76c5f9733f72597d1096fad678cacc32a",
+      "before": 1729,
+      "after": 1720,
+      "controls": "22dfbf4c691d52e603047b4d9b6b6ca76e1366c6359333c5edb8bb448bb2ce8c",
+      "chapters": "28e2c6f4fb72c01c7ffe351ab2c5c94c5dc37ec1c1ff31eaa48400a88e9ca8a8",
+      "presentationBytesEqual": false,
+      "hypothetical": {
+        "tokens": 1730,
+        "range": 2,
+        "choice": 0,
+        "lossy": 1,
+        "explicitSteps": 0
+      }
+    },
+    {
+      "path": "examples/charge-relay/main.wl",
+      "inputs": 5,
+      "clock": 2,
+      "bounds": 1,
+      "original": "a29272fb5eb18293b41e6e543f4776cdb8e15a7f32d206776a35bc39a5b91cab",
+      "candidate": "d6a380110ddf2f508bc6a83da84f0f17815b1fc266b5c7cf85d7e31bc01293d6",
+      "before": 3893,
+      "after": 3883,
+      "controls": "ae12ae6e819edb4538a58d09c1bfec88453255907222de8da6f47cd1f2981b20",
+      "chapters": "b6ced210c6072b5ad325249da14661f7a770d8bee74c985769fd58786cb51852",
+      "presentationBytesEqual": false,
+      "hypothetical": {
+        "tokens": 3885,
+        "range": 1,
+        "choice": 0,
+        "lossy": 0,
+        "explicitSteps": 0
+      },
+      "replay": {
+        "steps": 34,
+        "applied": 16,
+        "rejected": 6,
+        "snapshots": 57,
+        "controls": [
+          "aspect",
+          "paused",
+          "pull",
+          "insulate",
+          "offset"
+        ],
+        "stateTrace": "b600edc0135177838dec88451944c9fc57bbfd87a385d145718af4840c6ea401",
+        "wgsl": "c0da70362219252988ee9096540d14103a512327d8c0e75a6c8f3766199663dc",
+        "wasmStandard": "eccfd24bcf6476d1bd3f6670fb8a697cd3e3cbda3f6a1619b9c202587d56751b",
+        "wholeWasmEqual": false
+      }
+    },
+    {
+      "path": "examples/district/main.wl",
+      "inputs": 22,
+      "clock": 2,
+      "bounds": 20,
+      "original": "2870d66ac203c664aa9320e35069c5fea3813532352589cd7dc134e64ad73e94",
+      "candidate": "68eb86f03d937b62775a33bb49f9f0d28050262740cf08ca6d85d86e1a623e08",
+      "before": 8550,
+      "after": 8507,
+      "controls": "818c4d66a1a59f3caa53a3715c91b43d7b1d38a0560d9470d4602caffc043313",
+      "chapters": "1cd982988d446b7ac21fdbe07a6c1f8dd8c0ceb1a0d26fc9a9f93bce5159f4e7",
+      "presentationBytesEqual": false,
+      "hypothetical": {
+        "tokens": 8591,
+        "range": 19,
+        "choice": 0,
+        "lossy": 5,
+        "explicitSteps": 0
+      }
+    },
+    {
+      "path": "examples/effects/main.wl",
+      "inputs": 5,
+      "clock": 2,
+      "bounds": 3,
+      "original": "7be2cad48a7c9daf1d994d1e166d4f5d60ebd520a137e22c4d4402054d9b9446",
+      "candidate": "58e82c2e080640a8eb178404ddc951b43889c61b0482da738d479af877b66936",
+      "before": 1069,
+      "after": 1061,
+      "controls": "bdf28425ac46fc0b54ad10c0095e41f5fcb695fb79923fb183710b582680640a",
+      "chapters": "5ef32dc64d0bb5f511a2e4090be14175ad19750dadcec0c22e19269a06ced91b",
+      "presentationBytesEqual": false,
+      "hypothetical": {
+        "tokens": 1076,
+        "range": 3,
+        "choice": 0,
+        "lossy": 0,
+        "explicitSteps": 0
+      }
+    },
+    {
+      "path": "examples/form-order/main.wl",
+      "inputs": 5,
+      "clock": 2,
+      "bounds": 2,
+      "original": "4c5eef52d5e50b343c6f5c0d0c2f748eb7ba017c576c849df45a6a121af7416c",
+      "candidate": "830ef3713d1dd91afea0eb5be5c2825e5510a835973e07eb46f8b487c95694d2",
+      "before": 7181,
+      "after": 7171,
+      "controls": "2351f757879254bc8631038029e3237b928c1834fa528b5c5ef9e06a6c100f7b",
+      "chapters": "78b036db8f73c6f460ba16eb531d07491e949cbdbceb4d8b54fe513ede8653ea",
+      "presentationBytesEqual": false,
+      "hypothetical": {
+        "tokens": 7177,
+        "range": 2,
+        "choice": 0,
+        "lossy": 1,
+        "explicitSteps": 1
+      },
+      "replay": {
+        "steps": 34,
+        "applied": 16,
+        "rejected": 6,
+        "snapshots": 57,
+        "controls": [
+          "aspect",
+          "paused",
+          "lift",
+          "finish",
+          "gap"
+        ],
+        "stateTrace": "5d4aadda02f44fea533cb53bd6d42951f201bf99e5e146bd674cda9409387418",
+        "wgsl": "b37e154360ba2b6ace211f0674d3c28247154ed566d1f98203b81c78925412ce",
+        "wasmStandard": "7a2e97aca8e2f861dc87766d861662ceb4baf52f03630243e6bd183caffee4e3",
+        "wholeWasmEqual": false
+      }
+    },
+    {
+      "path": "examples/heat-contact/main.wl",
+      "inputs": 5,
+      "clock": 1,
+      "bounds": 2,
+      "original": "32f97e2140d6ff56911b8a9e746fa754b837c50498c9e20615dc047f1980a4f7",
+      "candidate": "cddc1998a68a7241abbbf81c5e87fb565ec67a1729ed18a7a05255c6a4d4b3b6",
+      "before": 2573,
+      "after": 2558,
+      "controls": "8743fe5643baa1de59e56b7cb61ab92b6157a52e693809758dbcd45abcb39597",
+      "chapters": "76da7ea4f46b6bb43633cd3d88e3f5fd3c25058a6ba7eae78d67b8345324ff33",
+      "presentationBytesEqual": false,
+      "hypothetical": {
+        "tokens": 2564,
+        "range": 2,
+        "choice": 0,
+        "lossy": 0,
+        "explicitSteps": 0
+      },
+      "replay": {
+        "steps": 36,
+        "applied": 20,
+        "rejected": 7,
+        "snapshots": 64,
+        "controls": [
+          "lift",
+          "slide",
+          "ceramic",
+          "isolate",
+          "aspect"
+        ],
+        "stateTrace": "7a8d789bca89f5ab7f86dcc2183d2a3f1f54fbf5621bc322fcb8e077d171e18c",
+        "wgsl": "0869c3806a4323506435aa4c6321ff11dcd30d9e443d0d7aaa7f46ff823578ea",
+        "wasmStandard": "59162d4a7b9f3d4980657cb6162953d90ee7420879cff1c561669c1de4238106",
+        "wholeWasmEqual": false
+      }
+    },
+    {
+      "path": "examples/heat-paths/main.wl",
+      "inputs": 4,
+      "clock": 2,
+      "bounds": 2,
+      "original": "f3708eac3ef798a413874d672c12ed2e03ba5121b5071acaa82ae06e9a6c6da1",
+      "candidate": "e8ec4b4ddcf8bfdccf845c2560b9c2593eca3e90daefa0c59a6e5714241f9588",
+      "before": 2270,
+      "after": 2258,
+      "controls": "f1ed9429cd6aa11eafefab46cfac2236fbf70b0cdb6d016172c1cff2eb9ee3a9",
+      "chapters": "9a6b2ff6392eea7019da395f97320cdda774c60755ead1d5f52c2febdeecc8c4",
+      "presentationBytesEqual": false,
+      "hypothetical": {
+        "tokens": 2264,
+        "range": 2,
+        "choice": 0,
+        "lossy": 0,
+        "explicitSteps": 0
+      }
+    },
+    {
+      "path": "examples/launch/main.wl",
+      "inputs": 13,
+      "clock": 2,
+      "bounds": 10,
+      "original": "e32c134edea74c0a982ac85a0e90467f4ec225220bfac0a28f2c588b0d25cb7d",
+      "candidate": "ece65d6bae9de105afc14a1329347f21a25812530eb2ffd7ac088c02f3573f72",
+      "before": 4903,
+      "after": 4874,
+      "controls": "54b9b75241313a3576184159c8a3aea9650b81293bfadaeccce90d28359291a0",
+      "chapters": "c40608e1bdf597a4ffb25a798410539936e38711d3f762e25ba33a78b25aff85",
+      "presentationBytesEqual": false,
+      "hypothetical": {
+        "tokens": 4907,
+        "range": 9,
+        "choice": 0,
+        "lossy": 3,
+        "explicitSteps": 0
+      }
+    },
+    {
+      "path": "examples/letter-laws/main.wl",
+      "inputs": 6,
+      "clock": 4,
+      "bounds": 2,
+      "original": "3e6aef22b046260aa6669560fc307f1d692950c11c43c7484594e6809591fa91",
+      "candidate": "d65d0bcbff87055011db008adca0402dd632429fef85f6b4583376ff73edc2c2",
+      "before": 3171,
+      "after": 3160,
+      "controls": "44c43d181fae3a3835be5b34a4064905f92eb0b01591999ddf4aecba1f6ef690",
+      "chapters": "39c2d5e34642cf4c641a5155281ac7206abadb9c2f578e694fe6d3b3e592a5f1",
+      "presentationBytesEqual": false,
+      "hypothetical": {
+        "tokens": 3166,
+        "range": 2,
+        "choice": 0,
+        "lossy": 1,
+        "explicitSteps": 1
+      },
+      "replay": {
+        "steps": 32,
+        "applied": 12,
+        "rejected": 7,
+        "snapshots": 52,
+        "controls": [
+          "scene",
+          "elapsed",
+          "paused",
+          "aspect",
+          "lift",
+          "finish"
+        ],
+        "stateTrace": "0c2a7a6302b93356474f3f5eaa02517a02a6f06aa87aa0ad420292e1bf7a23c4",
+        "wgsl": "b83d11739029d1350a5d8523ffa20423bbd578397c52d6087439c34898d65b89",
+        "wasmStandard": "dd4326dbe9fc38e5c155c353b3a5c28af7fc5478adfe34ba7204d9d3c55fc4f5",
+        "wholeWasmEqual": false
+      }
+    },
+    {
+      "path": "examples/light-lab/main.wl",
+      "inputs": 3,
+      "clock": 2,
+      "bounds": 1,
+      "original": "dd53fd2fb69eb71639136398f14d9304979b24924a21b608650459fa0acce2d4",
+      "candidate": "cd6d3bc02139debd1cc8fc9717bc28af483bfbd0e6b9d630b1925abbb811966f",
+      "before": 2741,
+      "after": 2731,
+      "controls": "298ce683bc14206a7a686776a449fc98e834334ee570e5e503b2a83f95f1a76f",
+      "chapters": "d9c544c5c4d98e24202a4c0458827e5f9a7b0c6c1874d85f4940113132ed2506",
+      "presentationBytesEqual": false,
+      "hypothetical": {
+        "tokens": 2734,
+        "range": 1,
+        "choice": 0,
+        "lossy": 0,
+        "explicitSteps": 0
+      }
+    },
+    {
+      "path": "examples/linked/main.wl",
+      "inputs": 2,
+      "clock": 1,
+      "bounds": 1,
+      "original": "9c34044ae0f65791e9c673618d0e5e4ba51d90d7a2aa6a9789b6386b32ad4ff7",
+      "candidate": "1c9aa74916eb5cc76e40df5cafe6126968197147ade6f8eeb302ad7c6a0807b3",
+      "before": 792,
+      "after": 785,
+      "controls": "f8adabb1c88685c5a0ba844bf42caa67565fc11350922b3a55afe1a8121eee06",
+      "chapters": "0748e459313e32c4eff585f7ef2dd948104e279efd9b4eab8731ae433018adf6",
+      "presentationBytesEqual": false,
+      "hypothetical": {
+        "tokens": 787,
+        "range": 1,
+        "choice": 0,
+        "lossy": 0,
+        "explicitSteps": 0
+      }
+    },
+    {
+      "path": "examples/live/main.wl",
+      "inputs": 5,
+      "clock": 1,
+      "bounds": 4,
+      "original": "1fa6383fd0514963a93482fc6ebb20a23be2f98f0a587b3cbe32b5298efed9c2",
+      "candidate": "cbf95c86c96461bba854dee17e74024a6e89d49e2988737db7c68574aeaaba8d",
+      "before": 1473,
+      "after": 1462,
+      "controls": "ad8e4232d3c2affb185035e8d09c2416a915546d432092a5426f1cd93b997fec",
+      "chapters": "f3d5c7d108259aa0c3be312f52da5942a04ae92998a8db27611b19fd188fb6fd",
+      "presentationBytesEqual": false,
+      "hypothetical": {
+        "tokens": 1479,
+        "range": 3,
+        "choice": 1,
+        "lossy": 2,
+        "explicitSteps": 2
+      }
+    },
+    {
+      "path": "examples/mechanism/main.wl",
+      "inputs": 9,
+      "clock": 2,
+      "bounds": 7,
+      "original": "1f3f2343fde2e3362e291236cd1c1ff617e6e24aab5d88eae5c3b1a1e6568b6d",
+      "candidate": "a83ac1958228a4098d69b01cd9067ebe5f39813063f1b4ed1102b2b0b9854f87",
+      "before": 4474,
+      "after": 4453,
+      "controls": "83a8598a670e88744562715fa003aaea898bc92128a01447f50e7e13da8038dc",
+      "chapters": "2adec409c4ad87a3e0a920b83124613f81c8bea958511bbbd46ad642cfd77296",
+      "presentationBytesEqual": false,
+      "hypothetical": {
+        "tokens": 4471,
+        "range": 5,
+        "choice": 2,
+        "lossy": 1,
+        "explicitSteps": 0
+      },
+      "replay": {
+        "steps": 45,
+        "applied": 35,
+        "rejected": 12,
+        "snapshots": 93,
+        "controls": [
+          "chapter",
+          "progress",
+          "zoom",
+          "azimuth",
+          "explode",
+          "isolate",
+          "travel",
+          "finish",
+          "rpm"
+        ],
+        "stateTrace": "09ca66997aab03d736d7891661bb6e0291008047480072071290898387cc9271",
+        "wgsl": "cbd74e274136f592762de1631493190bd9c5c03ba9c3f3bcf4cc4e559f54ebe1",
+        "wasmStandard": "a1f6d298defd5d69c78f5c71db384f49580486ae33c748c20879cd834f9e3acc",
+        "wholeWasmEqual": false
+      }
+    },
+    {
+      "path": "examples/optical-route/main.wl",
+      "inputs": 4,
+      "clock": 2,
+      "bounds": 2,
+      "original": "503a40bf65df721f9fe1166d8b72de5aec6d22e732496ba6805eb4a934e67162",
+      "candidate": "b0204fcf7f5f4246cb4a2e788dd77c2fa7b91535148b46f7d0d9dde873e1a105",
+      "before": 2834,
+      "after": 2822,
+      "controls": "c583e532a7f28b4fe343266c114d17bb33f7c2dd3808adb4e43ac526fe7a3931",
+      "chapters": "835470e9922f8893c869b8b93747f2cdc9424eedfb861faa21eac14369b4367f",
+      "presentationBytesEqual": false,
+      "hypothetical": {
+        "tokens": 2830,
+        "range": 2,
+        "choice": 0,
+        "lossy": 1,
+        "explicitSteps": 1
+      }
+    },
+    {
+      "path": "examples/oscillator/main.wl",
+      "inputs": 9,
+      "clock": 3,
+      "bounds": 5,
+      "original": "9731670e61a608f5d38170a7e45133ef4f3ad2056302b59d1c74a1d009989f95",
+      "candidate": "6a0269cf251f22e3ac360fb3dbc92f5551f97ee88de809c120d97cf482a2b59d",
+      "before": 4855,
+      "after": 4830,
+      "controls": "1faa4921801ce878c4819d021edeeb891b51f11227cd16e246bc3ac0b8c90193",
+      "chapters": "0b45f61a8fdd59870f11a11f7746e9a3166bf23309a97f678a1fdc1904fadbdd",
+      "presentationBytesEqual": false,
+      "hypothetical": {
+        "tokens": 4854,
+        "range": 4,
+        "choice": 0,
+        "lossy": 1,
+        "explicitSteps": 0
+      },
+      "replay": {
+        "steps": 40,
+        "applied": 28,
+        "rejected": 13,
+        "snapshots": 82,
+        "controls": [
+          "chapter",
+          "seconds",
+          "playingPaused",
+          "mass",
+          "stiffness",
+          "displacement",
+          "zeta",
+          "switchAt",
+          "testOver"
+        ],
+        "stateTrace": "f51081ab94fe03c05f79e7464d9fc501dc87d3e110b4660f93e229fe7ebcd245",
+        "wgsl": "8c049d75e3b6402d035c9f57e31f59df741ae3c6b072533f698f2f16f8817868",
+        "wasmStandard": "fb292e85e7f01ba3a0b1b938a4d3540d19829965c84332ba61c879a0b6fbfec5",
+        "wholeWasmEqual": false
+      }
+    },
+    {
+      "path": "examples/photon-type/main.wl",
+      "inputs": 3,
+      "clock": 2,
+      "bounds": 1,
+      "original": "0334034836d3acd40bc4b3085cc0bdaff7e518e10516c52c89c626db61990c05",
+      "candidate": "00165cdf3c20627af50cdb45bf647f24ee6ba25d27cc318c8f118682f9ec709a",
+      "before": 1485,
+      "after": 1475,
+      "controls": "49c555ba025d9353b9f3b0294cd40a9a8cf8cf95d60f52d55b29ada7a074d54b",
+      "chapters": "157c2b8569ca9a71792049917db11227a846ef01f40503affef048ae94fd9a8c",
+      "presentationBytesEqual": false,
+      "hypothetical": {
+        "tokens": 1478,
+        "range": 1,
+        "choice": 0,
+        "lossy": 0,
+        "explicitSteps": 0
+      }
+    },
+    {
+      "path": "examples/press/main.wl",
+      "inputs": 1,
+      "clock": 1,
+      "bounds": 0,
+      "original": "7431791eca7a9b979ebb8029b1cb38dac7aba98fa793a186c72cfb5fb1cd6a6e",
+      "candidate": "83f085e3e4cf4d3957900511265e053814880e839c966d616bffac238528d437",
+      "before": 1959,
+      "after": 1955,
+      "controls": "d3ca79fdfd3a281577f1ebc155c81c95ac8d0d5868ac6a0712f0310031a8ccdb",
+      "chapters": "804041673b5469a0bbad94cc8cae0b6bf395243e02e75a4d2342cf9c97c39ae5",
+      "presentationBytesEqual": true,
+      "hypothetical": {
+        "tokens": 1955,
+        "range": 0,
+        "choice": 0,
+        "lossy": 0,
+        "explicitSteps": 0
+      }
+    },
+    {
+      "path": "examples/signal-gain/main.wl",
+      "inputs": 1,
+      "clock": 0,
+      "bounds": 1,
+      "original": "b6c01dde9f42f24006943f264baf4aa6636458de54271145b67c053609ebfc93",
+      "candidate": "ee8baec3bf775dd9b7b0b6ab59a0b527a437424a8cc82ec54b2243b2365aa559",
+      "before": 591,
+      "after": 587,
+      "controls": "f74f8d163d2f7463ef11a7502ac6ba79cc9ff480cf63314323ac645f394e304b",
+      "chapters": "eabd366b7d58a775dee62227ac6e79c0a7dfe7cefa19afc5978c02bbb79c6cc5",
+      "presentationBytesEqual": false,
+      "hypothetical": {
+        "tokens": 589,
+        "range": 1,
+        "choice": 0,
+        "lossy": 0,
+        "explicitSteps": 0
+      },
+      "replay": {
+        "steps": 30,
+        "applied": 8,
+        "rejected": 2,
+        "snapshots": 41,
+        "controls": [
+          "trim"
+        ],
+        "stateTrace": "ebc131f72737657b9f158d2675180630553daecc307a5d4261f51c67d76ca575",
+        "wgsl": "8c049d75e3b6402d035c9f57e31f59df741ae3c6b072533f698f2f16f8817868",
+        "wasmStandard": "c2e6edac279ddc5010fb0b93b0b9373bf54e446dce73ca9ac02c3804ad60d93d",
+        "wholeWasmEqual": false
+      }
+    },
+    {
+      "path": "examples/thermal-history/main.wl",
+      "inputs": 7,
+      "clock": 2,
+      "bounds": 1,
+      "original": "00e9791e1d4b99b15266eccbe0f5530bae8f7f42e1ff58c2163c1aecfc1c78d0",
+      "candidate": "657e624ed8e0bda7c7fb8fb1fdebaaeee36ece1bd5ccd6f7551b814ac37927c8",
+      "before": 3703,
+      "after": 3689,
+      "controls": "e52c6e800adeaa279623bb953740bb9f41d8238754e24c9d744eafa01d47e738",
+      "chapters": "0cb5337de3314c4d78c1d32ec31b24be6a49125b4f88f6e40fb8dabb210a547d",
+      "presentationBytesEqual": false,
+      "hypothetical": {
+        "tokens": 3691,
+        "range": 1,
+        "choice": 0,
+        "lossy": 0,
+        "explicitSteps": 0
+      }
+    }
+  ]
+}

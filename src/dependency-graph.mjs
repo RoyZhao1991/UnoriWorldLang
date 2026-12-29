@@ -283,6 +283,8 @@ function presentationEdges(prog,register,link,pos){
       const [namespace,key,field]=ref.split('.');
       const sym=prog.main.syms.get(key);
       if(sym?.k!=='state'||field==='keys'||field==='reset')return;
+      // Input labels and units are literal metadata, independent of live values.
+      if(namespace==='values'&&(field==='label'||field==='unit'))return;
       if(namespace==='outputs'&&sym.decl.port==='output'||namespace==='values'&&sym.decl.port==='input')
         link(sym,dest,reason(at));
     }

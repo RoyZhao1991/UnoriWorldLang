@@ -836,7 +836,7 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
   for (const f of fns) if (f.minimumArgs !== undefined)
     for (const p of f.params.slice(f.minimumArgs)) checkedDefault(f,p);
   for (const s of [...states, ...uniforms]) arrayInit(s, s.k === 'state' ? stateType(s) : s.ty);
-  if(!diags.errors.length&&states.some(s=>s.decl.domainAttrs))
+  if(!diags.errors.length&&states.some(s=>s.decl.domainAttrs||s.decl.control))
     options.domains=declareDomains(order,states,(e,s)=>{
       if(e!==s.decl.e){expr0(e,s.mod,s.ty);expect(e,s.ty);}
       return ceval(e);

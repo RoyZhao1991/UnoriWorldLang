@@ -1,0 +1,1504 @@
+{
+  "base": "49e2d12dd58f2a5606138c0f94a3bc5f717f6255",
+  "path": "examples/signal-gain/main.wl",
+  "source": [
+    "d4bb8bc4dac4969de5607498a6d71bc26e8a01a90fc6daea64858b6bfa7169a7",
+    "3237223bf533275775e64dd68e514d95dc3c85bba46a4842b2285103e549555c"
+  ],
+  "samples": [
+    {
+      "width": 1280,
+      "height": 720,
+      "same": 9,
+      "frames": 9,
+      "views": [
+        {
+          "name": "start",
+          "chapter": "mix",
+          "outputs": {
+            "band": 1,
+            "gain": 0,
+            "level": 0,
+            "bass": 0,
+            "voice": 0,
+            "treble": 0
+          },
+          "values": {
+            "trim": 0
+          },
+          "owners": {
+            "trim": null
+          },
+          "controls": [
+            [
+              "field-adjust",
+              "range",
+              0
+            ]
+          ],
+          "focus": "",
+          "reading": "中频  ·  0 dB",
+          "guide": "→← 选频段，↑↓ 调增益。按 0 复位。",
+          "labels": [
+            "全频增益",
+            "0 dB"
+          ],
+          "input": [
+            "-3",
+            "3",
+            "1",
+            "0",
+            643.171875,
+            166.515625,
+            1147.21875,
+            182.515625
+          ],
+          "points": [
+            [
+              "bass",
+              [
+                0
+              ]
+            ],
+            [
+              "voice",
+              [
+                0
+              ]
+            ],
+            [
+              "treble",
+              [
+                0
+              ]
+            ]
+          ],
+          "bounds": [
+            [
+              "adjust",
+              564.46875,
+              162.734375,
+              1209.609375,
+              186.296875
+            ],
+            [
+              "reading",
+              564.46875,
+              119.359375,
+              1209.609375,
+              144.734375
+            ],
+            [
+              "guide",
+              564.46875,
+              560.6875,
+              1209.609375,
+              586.0625
+            ],
+            [
+              "bands",
+              564.46875,
+              204.296875,
+              1209.609375,
+              542.6875
+            ]
+          ],
+          "issues": []
+        },
+        {
+          "name": "focused",
+          "chapter": "mix",
+          "outputs": {
+            "band": 1,
+            "gain": 0,
+            "level": 0,
+            "bass": 0,
+            "voice": 0,
+            "treble": 0
+          },
+          "values": {
+            "trim": 0
+          },
+          "owners": {
+            "trim": null
+          },
+          "controls": [
+            [
+              "field-adjust",
+              "range",
+              0
+            ]
+          ],
+          "focus": "field-adjust",
+          "reading": "中频  ·  0 dB",
+          "guide": "→← 选频段，↑↓ 调增益。按 0 复位。",
+          "labels": [
+            "全频增益",
+            "0 dB"
+          ],
+          "input": [
+            "-3",
+            "3",
+            "1",
+            "0",
+            643.171875,
+            166.515625,
+            1147.21875,
+            182.515625
+          ],
+          "points": [
+            [
+              "bass",
+              [
+                0
+              ]
+            ],
+            [
+              "voice",
+              [
+                0
+              ]
+            ],
+            [
+              "treble",
+              [
+                0
+              ]
+            ]
+          ],
+          "bounds": [
+            [
+              "adjust",
+              564.46875,
+              162.734375,
+              1209.609375,
+              186.296875
+            ],
+            [
+              "reading",
+              564.46875,
+              119.359375,
+              1209.609375,
+              144.734375
+            ],
+            [
+              "guide",
+              564.46875,
+              560.6875,
+              1209.609375,
+              586.0625
+            ],
+            [
+              "bands",
+              564.46875,
+              204.296875,
+              1209.609375,
+              542.6875
+            ]
+          ],
+          "issues": []
+        },
+        {
+          "name": "slider-key",
+          "chapter": "mix",
+          "outputs": {
+            "band": 1,
+            "gain": 0,
+            "level": 1,
+            "bass": 1,
+            "voice": 1,
+            "treble": 1
+          },
+          "values": {
+            "trim": 1
+          },
+          "owners": {
+            "trim": null
+          },
+          "controls": [
+            [
+              "field-adjust",
+              "range",
+              0
+            ]
+          ],
+          "focus": "field-adjust",
+          "reading": "中频  ·  1 dB",
+          "guide": "→← 选频段，↑↓ 调增益。按 0 复位。",
+          "labels": [
+            "全频增益",
+            "1 dB"
+          ],
+          "input": [
+            "-3",
+            "3",
+            "1",
+            "1",
+            643.171875,
+            166.515625,
+            1147.21875,
+            182.515625
+          ],
+          "points": [
+            [
+              "bass",
+              [
+                1
+              ]
+            ],
+            [
+              "voice",
+              [
+                1
+              ]
+            ],
+            [
+              "treble",
+              [
+                1
+              ]
+            ]
+          ],
+          "bounds": [
+            [
+              "adjust",
+              564.46875,
+              162.734375,
+              1209.609375,
+              186.296875
+            ],
+            [
+              "reading",
+              564.46875,
+              119.359375,
+              1209.609375,
+              144.734375
+            ],
+            [
+              "guide",
+              564.46875,
+              560.6875,
+              1209.609375,
+              586.0625
+            ],
+            [
+              "bands",
+              564.46875,
+              204.296875,
+              1209.609375,
+              542.6875
+            ]
+          ],
+          "issues": []
+        },
+        {
+          "name": "change",
+          "chapter": "mix",
+          "outputs": {
+            "band": 1,
+            "gain": 0,
+            "level": 2,
+            "bass": 2,
+            "voice": 2,
+            "treble": 2
+          },
+          "values": {
+            "trim": 2
+          },
+          "owners": {
+            "trim": "user"
+          },
+          "controls": [
+            [
+              "field-adjust",
+              "range",
+              0
+            ]
+          ],
+          "focus": "field-adjust",
+          "reading": "中频  ·  2 dB",
+          "guide": "→← 选频段，↑↓ 调增益。按 0 复位。",
+          "labels": [
+            "全频增益",
+            "2 dB"
+          ],
+          "input": [
+            "-3",
+            "3",
+            "1",
+            "2",
+            643.171875,
+            166.515625,
+            1147.21875,
+            182.515625
+          ],
+          "points": [
+            [
+              "bass",
+              [
+                2
+              ]
+            ],
+            [
+              "voice",
+              [
+                2
+              ]
+            ],
+            [
+              "treble",
+              [
+                2
+              ]
+            ]
+          ],
+          "bounds": [
+            [
+              "adjust",
+              564.46875,
+              162.734375,
+              1209.609375,
+              186.296875
+            ],
+            [
+              "reading",
+              564.46875,
+              119.359375,
+              1209.609375,
+              144.734375
+            ],
+            [
+              "guide",
+              564.46875,
+              560.6875,
+              1209.609375,
+              586.0625
+            ],
+            [
+              "bands",
+              564.46875,
+              204.296875,
+              1209.609375,
+              542.6875
+            ]
+          ],
+          "issues": []
+        },
+        {
+          "name": "released",
+          "chapter": "mix",
+          "outputs": {
+            "band": 1,
+            "gain": 0,
+            "level": 2,
+            "bass": 2,
+            "voice": 2,
+            "treble": 2
+          },
+          "values": {
+            "trim": 2
+          },
+          "owners": {
+            "trim": null
+          },
+          "controls": [
+            [
+              "field-adjust",
+              "range",
+              0
+            ]
+          ],
+          "focus": "",
+          "reading": "中频  ·  2 dB",
+          "guide": "→← 选频段，↑↓ 调增益。按 0 复位。",
+          "labels": [
+            "全频增益",
+            "2 dB"
+          ],
+          "input": [
+            "-3",
+            "3",
+            "1",
+            "2",
+            643.171875,
+            166.515625,
+            1147.21875,
+            182.515625
+          ],
+          "points": [
+            [
+              "bass",
+              [
+                2
+              ]
+            ],
+            [
+              "voice",
+              [
+                2
+              ]
+            ],
+            [
+              "treble",
+              [
+                2
+              ]
+            ]
+          ],
+          "bounds": [
+            [
+              "adjust",
+              564.46875,
+              162.734375,
+              1209.609375,
+              186.296875
+            ],
+            [
+              "reading",
+              564.46875,
+              119.359375,
+              1209.609375,
+              144.734375
+            ],
+            [
+              "guide",
+              564.46875,
+              560.6875,
+              1209.609375,
+              586.0625
+            ],
+            [
+              "bands",
+              564.46875,
+              204.296875,
+              1209.609375,
+              542.6875
+            ]
+          ],
+          "issues": []
+        },
+        {
+          "name": "keydown",
+          "chapter": "mix",
+          "outputs": {
+            "band": 1,
+            "gain": 1,
+            "level": 3,
+            "bass": 2,
+            "voice": 3,
+            "treble": 2
+          },
+          "values": {
+            "trim": 2
+          },
+          "owners": {
+            "trim": null
+          },
+          "controls": [
+            [
+              "field-adjust",
+              "range",
+              0
+            ]
+          ],
+          "focus": "",
+          "reading": "中频  ·  3 dB",
+          "guide": "→← 选频段，↑↓ 调增益。按 0 复位。",
+          "labels": [
+            "全频增益",
+            "2 dB"
+          ],
+          "input": [
+            "-3",
+            "3",
+            "1",
+            "2",
+            643.171875,
+            166.515625,
+            1147.21875,
+            182.515625
+          ],
+          "points": [
+            [
+              "bass",
+              [
+                2
+              ]
+            ],
+            [
+              "voice",
+              [
+                3
+              ]
+            ],
+            [
+              "treble",
+              [
+                2
+              ]
+            ]
+          ],
+          "bounds": [
+            [
+              "adjust",
+              564.46875,
+              162.734375,
+              1209.609375,
+              186.296875
+            ],
+            [
+              "reading",
+              564.46875,
+              119.359375,
+              1209.609375,
+              144.734375
+            ],
+            [
+              "guide",
+              564.46875,
+              560.6875,
+              1209.609375,
+              586.0625
+            ],
+            [
+              "bands",
+              564.46875,
+              204.296875,
+              1209.609375,
+              542.6875
+            ]
+          ],
+          "issues": []
+        },
+        {
+          "name": "caption",
+          "chapter": "result",
+          "outputs": {
+            "band": 1,
+            "gain": 1,
+            "level": 3,
+            "bass": 2,
+            "voice": 3,
+            "treble": 2
+          },
+          "values": {
+            "trim": 2
+          },
+          "owners": {
+            "trim": null
+          },
+          "controls": [],
+          "focus": "",
+          "labels": [],
+          "input": [],
+          "sum": "中频增益  ·  全频增益 2 dB + (1 dB) = 3 dB",
+          "bounds": [
+            [
+              "sum",
+              564.46875,
+              340.015625,
+              1209.609375,
+              365.390625
+            ]
+          ],
+          "issues": []
+        },
+        {
+          "name": "negative",
+          "chapter": "result",
+          "outputs": {
+            "band": 1,
+            "gain": 1,
+            "level": -1,
+            "bass": -2,
+            "voice": -1,
+            "treble": -2
+          },
+          "values": {
+            "trim": -2
+          },
+          "owners": {
+            "trim": null
+          },
+          "controls": [],
+          "focus": "",
+          "labels": [],
+          "input": [],
+          "sum": "中频增益  ·  全频增益 -2 dB + (1 dB) = -1 dB",
+          "bounds": [
+            [
+              "sum",
+              564.46875,
+              340.015625,
+              1209.609375,
+              365.390625
+            ]
+          ],
+          "issues": []
+        },
+        {
+          "name": "restored",
+          "chapter": "mix",
+          "outputs": {
+            "band": 1,
+            "gain": 1,
+            "level": 3,
+            "bass": 2,
+            "voice": 3,
+            "treble": 2
+          },
+          "values": {
+            "trim": 2
+          },
+          "owners": {
+            "trim": null
+          },
+          "controls": [
+            [
+              "field-adjust",
+              "range",
+              0
+            ]
+          ],
+          "focus": "",
+          "reading": "中频  ·  3 dB",
+          "guide": "→← 选频段，↑↓ 调增益。按 0 复位。",
+          "labels": [
+            "全频增益",
+            "2 dB"
+          ],
+          "input": [
+            "-3",
+            "3",
+            "1",
+            "2",
+            643.171875,
+            166.515625,
+            1147.21875,
+            182.515625
+          ],
+          "points": [
+            [
+              "bass",
+              [
+                2
+              ]
+            ],
+            [
+              "voice",
+              [
+                3
+              ]
+            ],
+            [
+              "treble",
+              [
+                2
+              ]
+            ]
+          ],
+          "bounds": [
+            [
+              "adjust",
+              564.46875,
+              162.734375,
+              1209.609375,
+              186.296875
+            ],
+            [
+              "reading",
+              564.46875,
+              119.359375,
+              1209.609375,
+              144.734375
+            ],
+            [
+              "guide",
+              564.46875,
+              560.6875,
+              1209.609375,
+              586.0625
+            ],
+            [
+              "bands",
+              564.46875,
+              204.296875,
+              1209.609375,
+              542.6875
+            ]
+          ],
+          "issues": []
+        }
+      ],
+      "explicit": [
+        "f94dcbb8fdd8ad64b0f2478581aaa26a013488e3a8df22b9651f785e4c0395ff",
+        "c206f24c94fae79edaecbc1ef4bfa0c3c07d78860f13a8cd63e5781c2afcf59a",
+        "26f3aa947bde18f527fe7aa5905a91f4f655755a67e217f439d10a71878ca8af",
+        "09710d6d9ca504659703f961a322bd64f9d2479eafd3ef2120769d407c5e9110",
+        "6c81ef0a671fc124a86b79444f6295087bdc6fffdfb7949ebe0d9daedfde4fb5",
+        "d9fefa2b2b2c90b8f58e8c873f0b2484f7ac20528b46c59de9072fca9c6a0e3e",
+        "dd38baa3bc954f45f803243268e53ea7ba61fe482174485022dd8b56f53a0262",
+        "7ac0d4035c8beb26db253c2f66a8876400de5289b88128f32893105c89d3a5ed",
+        "d9fefa2b2b2c90b8f58e8c873f0b2484f7ac20528b46c59de9072fca9c6a0e3e"
+      ],
+      "merged": [
+        "f94dcbb8fdd8ad64b0f2478581aaa26a013488e3a8df22b9651f785e4c0395ff",
+        "c206f24c94fae79edaecbc1ef4bfa0c3c07d78860f13a8cd63e5781c2afcf59a",
+        "26f3aa947bde18f527fe7aa5905a91f4f655755a67e217f439d10a71878ca8af",
+        "09710d6d9ca504659703f961a322bd64f9d2479eafd3ef2120769d407c5e9110",
+        "6c81ef0a671fc124a86b79444f6295087bdc6fffdfb7949ebe0d9daedfde4fb5",
+        "d9fefa2b2b2c90b8f58e8c873f0b2484f7ac20528b46c59de9072fca9c6a0e3e",
+        "dd38baa3bc954f45f803243268e53ea7ba61fe482174485022dd8b56f53a0262",
+        "7ac0d4035c8beb26db253c2f66a8876400de5289b88128f32893105c89d3a5ed",
+        "d9fefa2b2b2c90b8f58e8c873f0b2484f7ac20528b46c59de9072fca9c6a0e3e"
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "same": 9,
+      "frames": 9,
+      "views": [
+        {
+          "name": "start",
+          "chapter": "mix",
+          "outputs": {
+            "band": 1,
+            "gain": 0,
+            "level": 0,
+            "bass": 0,
+            "voice": 0,
+            "treble": 0
+          },
+          "values": {
+            "trim": 0
+          },
+          "owners": {
+            "trim": null
+          },
+          "controls": [
+            [
+              "field-adjust",
+              "range",
+              0
+            ]
+          ],
+          "focus": "",
+          "reading": "中频  ·  0 dB",
+          "guide": "→← 选频段，↑↓ 调增益。按 0 复位。",
+          "labels": [
+            "全频增益",
+            "0 dB"
+          ],
+          "input": [
+            "-3",
+            "3",
+            "1",
+            "0",
+            101.59375,
+            354.953125,
+            304.609375,
+            370.953125
+          ],
+          "points": [
+            [
+              "bass",
+              [
+                0
+              ]
+            ],
+            [
+              "voice",
+              [
+                0
+              ]
+            ],
+            [
+              "treble",
+              [
+                0
+              ]
+            ]
+          ],
+          "bounds": [
+            [
+              "adjust",
+              23.390625,
+              351.265625,
+              366.609375,
+              374.65625
+            ],
+            [
+              "reading",
+              23.390625,
+              304.984375,
+              366.609375,
+              330.171875
+            ],
+            [
+              "guide",
+              23.390625,
+              686.921875,
+              366.609375,
+              712.109375
+            ],
+            [
+              "bands",
+              23.390625,
+              395.75,
+              366.609375,
+              665.828125
+            ]
+          ],
+          "issues": []
+        },
+        {
+          "name": "focused",
+          "chapter": "mix",
+          "outputs": {
+            "band": 1,
+            "gain": 0,
+            "level": 0,
+            "bass": 0,
+            "voice": 0,
+            "treble": 0
+          },
+          "values": {
+            "trim": 0
+          },
+          "owners": {
+            "trim": null
+          },
+          "controls": [
+            [
+              "field-adjust",
+              "range",
+              0
+            ]
+          ],
+          "focus": "field-adjust",
+          "reading": "中频  ·  0 dB",
+          "guide": "→← 选频段，↑↓ 调增益。按 0 复位。",
+          "labels": [
+            "全频增益",
+            "0 dB"
+          ],
+          "input": [
+            "-3",
+            "3",
+            "1",
+            "0",
+            101.59375,
+            354.953125,
+            304.609375,
+            370.953125
+          ],
+          "points": [
+            [
+              "bass",
+              [
+                0
+              ]
+            ],
+            [
+              "voice",
+              [
+                0
+              ]
+            ],
+            [
+              "treble",
+              [
+                0
+              ]
+            ]
+          ],
+          "bounds": [
+            [
+              "adjust",
+              23.390625,
+              351.265625,
+              366.609375,
+              374.65625
+            ],
+            [
+              "reading",
+              23.390625,
+              304.984375,
+              366.609375,
+              330.171875
+            ],
+            [
+              "guide",
+              23.390625,
+              686.921875,
+              366.609375,
+              712.109375
+            ],
+            [
+              "bands",
+              23.390625,
+              395.75,
+              366.609375,
+              665.828125
+            ]
+          ],
+          "issues": []
+        },
+        {
+          "name": "slider-key",
+          "chapter": "mix",
+          "outputs": {
+            "band": 1,
+            "gain": 0,
+            "level": 1,
+            "bass": 1,
+            "voice": 1,
+            "treble": 1
+          },
+          "values": {
+            "trim": 1
+          },
+          "owners": {
+            "trim": null
+          },
+          "controls": [
+            [
+              "field-adjust",
+              "range",
+              0
+            ]
+          ],
+          "focus": "field-adjust",
+          "reading": "中频  ·  1 dB",
+          "guide": "→← 选频段，↑↓ 调增益。按 0 复位。",
+          "labels": [
+            "全频增益",
+            "1 dB"
+          ],
+          "input": [
+            "-3",
+            "3",
+            "1",
+            "1",
+            101.59375,
+            354.953125,
+            304.609375,
+            370.953125
+          ],
+          "points": [
+            [
+              "bass",
+              [
+                1
+              ]
+            ],
+            [
+              "voice",
+              [
+                1
+              ]
+            ],
+            [
+              "treble",
+              [
+                1
+              ]
+            ]
+          ],
+          "bounds": [
+            [
+              "adjust",
+              23.390625,
+              351.265625,
+              366.609375,
+              374.65625
+            ],
+            [
+              "reading",
+              23.390625,
+              304.984375,
+              366.609375,
+              330.171875
+            ],
+            [
+              "guide",
+              23.390625,
+              686.921875,
+              366.609375,
+              712.109375
+            ],
+            [
+              "bands",
+              23.390625,
+              395.75,
+              366.609375,
+              665.828125
+            ]
+          ],
+          "issues": []
+        },
+        {
+          "name": "change",
+          "chapter": "mix",
+          "outputs": {
+            "band": 1,
+            "gain": 0,
+            "level": 2,
+            "bass": 2,
+            "voice": 2,
+            "treble": 2
+          },
+          "values": {
+            "trim": 2
+          },
+          "owners": {
+            "trim": "user"
+          },
+          "controls": [
+            [
+              "field-adjust",
+              "range",
+              0
+            ]
+          ],
+          "focus": "field-adjust",
+          "reading": "中频  ·  2 dB",
+          "guide": "→← 选频段，↑↓ 调增益。按 0 复位。",
+          "labels": [
+            "全频增益",
+            "2 dB"
+          ],
+          "input": [
+            "-3",
+            "3",
+            "1",
+            "2",
+            101.59375,
+            354.953125,
+            304.609375,
+            370.953125
+          ],
+          "points": [
+            [
+              "bass",
+              [
+                2
+              ]
+            ],
+            [
+              "voice",
+              [
+                2
+              ]
+            ],
+            [
+              "treble",
+              [
+                2
+              ]
+            ]
+          ],
+          "bounds": [
+            [
+              "adjust",
+              23.390625,
+              351.265625,
+              366.609375,
+              374.65625
+            ],
+            [
+              "reading",
+              23.390625,
+              304.984375,
+              366.609375,
+              330.171875
+            ],
+            [
+              "guide",
+              23.390625,
+              686.921875,
+              366.609375,
+              712.109375
+            ],
+            [
+              "bands",
+              23.390625,
+              395.75,
+              366.609375,
+              665.828125
+            ]
+          ],
+          "issues": []
+        },
+        {
+          "name": "released",
+          "chapter": "mix",
+          "outputs": {
+            "band": 1,
+            "gain": 0,
+            "level": 2,
+            "bass": 2,
+            "voice": 2,
+            "treble": 2
+          },
+          "values": {
+            "trim": 2
+          },
+          "owners": {
+            "trim": null
+          },
+          "controls": [
+            [
+              "field-adjust",
+              "range",
+              0
+            ]
+          ],
+          "focus": "",
+          "reading": "中频  ·  2 dB",
+          "guide": "→← 选频段，↑↓ 调增益。按 0 复位。",
+          "labels": [
+            "全频增益",
+            "2 dB"
+          ],
+          "input": [
+            "-3",
+            "3",
+            "1",
+            "2",
+            101.59375,
+            354.953125,
+            304.609375,
+            370.953125
+          ],
+          "points": [
+            [
+              "bass",
+              [
+                2
+              ]
+            ],
+            [
+              "voice",
+              [
+                2
+              ]
+            ],
+            [
+              "treble",
+              [
+                2
+              ]
+            ]
+          ],
+          "bounds": [
+            [
+              "adjust",
+              23.390625,
+              351.265625,
+              366.609375,
+              374.65625
+            ],
+            [
+              "reading",
+              23.390625,
+              304.984375,
+              366.609375,
+              330.171875
+            ],
+            [
+              "guide",
+              23.390625,
+              686.921875,
+              366.609375,
+              712.109375
+            ],
+            [
+              "bands",
+              23.390625,
+              395.75,
+              366.609375,
+              665.828125
+            ]
+          ],
+          "issues": []
+        },
+        {
+          "name": "keydown",
+          "chapter": "mix",
+          "outputs": {
+            "band": 1,
+            "gain": 1,
+            "level": 3,
+            "bass": 2,
+            "voice": 3,
+            "treble": 2
+          },
+          "values": {
+            "trim": 2
+          },
+          "owners": {
+            "trim": null
+          },
+          "controls": [
+            [
+              "field-adjust",
+              "range",
+              0
+            ]
+          ],
+          "focus": "",
+          "reading": "中频  ·  3 dB",
+          "guide": "→← 选频段，↑↓ 调增益。按 0 复位。",
+          "labels": [
+            "全频增益",
+            "2 dB"
+          ],
+          "input": [
+            "-3",
+            "3",
+            "1",
+            "2",
+            101.59375,
+            354.953125,
+            304.609375,
+            370.953125
+          ],
+          "points": [
+            [
+              "bass",
+              [
+                2
+              ]
+            ],
+            [
+              "voice",
+              [
+                3
+              ]
+            ],
+            [
+              "treble",
+              [
+                2
+              ]
+            ]
+          ],
+          "bounds": [
+            [
+              "adjust",
+              23.390625,
+              351.265625,
+              366.609375,
+              374.65625
+            ],
+            [
+              "reading",
+              23.390625,
+              304.984375,
+              366.609375,
+              330.171875
+            ],
+            [
+              "guide",
+              23.390625,
+              686.921875,
+              366.609375,
+              712.109375
+            ],
+            [
+              "bands",
+              23.390625,
+              395.75,
+              366.609375,
+              665.828125
+            ]
+          ],
+          "issues": []
+        },
+        {
+          "name": "caption",
+          "chapter": "result",
+          "outputs": {
+            "band": 1,
+            "gain": 1,
+            "level": 3,
+            "bass": 2,
+            "voice": 3,
+            "treble": 2
+          },
+          "values": {
+            "trim": 2
+          },
+          "owners": {
+            "trim": null
+          },
+          "controls": [],
+          "focus": "",
+          "labels": [],
+          "input": [],
+          "sum": "中频增益  ·  全频增益 2 dB + (1 dB) = 3 dB",
+          "bounds": [
+            [
+              "sum",
+              23.390625,
+              483.0625,
+              366.609375,
+              508.25
+            ]
+          ],
+          "issues": []
+        },
+        {
+          "name": "negative",
+          "chapter": "result",
+          "outputs": {
+            "band": 1,
+            "gain": 1,
+            "level": -1,
+            "bass": -2,
+            "voice": -1,
+            "treble": -2
+          },
+          "values": {
+            "trim": -2
+          },
+          "owners": {
+            "trim": null
+          },
+          "controls": [],
+          "focus": "",
+          "labels": [],
+          "input": [],
+          "sum": "中频增益  ·  全频增益 -2 dB + (1 dB) = -1 dB",
+          "bounds": [
+            [
+              "sum",
+              23.390625,
+              483.0625,
+              366.609375,
+              508.25
+            ]
+          ],
+          "issues": []
+        },
+        {
+          "name": "restored",
+          "chapter": "mix",
+          "outputs": {
+            "band": 1,
+            "gain": 1,
+            "level": 3,
+            "bass": 2,
+            "voice": 3,
+            "treble": 2
+          },
+          "values": {
+            "trim": 2
+          },
+          "owners": {
+            "trim": null
+          },
+          "controls": [
+            [
+              "field-adjust",
+              "range",
+              0
+            ]
+          ],
+          "focus": "",
+          "reading": "中频  ·  3 dB",
+          "guide": "→← 选频段，↑↓ 调增益。按 0 复位。",
+          "labels": [
+            "全频增益",
+            "2 dB"
+          ],
+          "input": [
+            "-3",
+            "3",
+            "1",
+            "2",
+            101.59375,
+            354.953125,
+            304.609375,
+            370.953125
+          ],
+          "points": [
+            [
+              "bass",
+              [
+                2
+              ]
+            ],
+            [
+              "voice",
+              [
+                3
+              ]
+            ],
+            [
+              "treble",
+              [
+                2
+              ]
+            ]
+          ],
+          "bounds": [
+            [
+              "adjust",
+              23.390625,
+              351.265625,
+              366.609375,
+              374.65625
+            ],
+            [
+              "reading",
+              23.390625,
+              304.984375,
+              366.609375,
+              330.171875
+            ],
+            [
+              "guide",
+              23.390625,
+              686.921875,
+              366.609375,
+              712.109375
+            ],
+            [
+              "bands",
+              23.390625,
+              395.75,
+              366.609375,
+              665.828125
+            ]
+          ],
+          "issues": []
+        }
+      ],
+      "explicit": [
+        "1eccb833dba1c32c963036a5efc0d9b9c24b3e3d30e3f3031767f9f623dc5230",
+        "ab7b0825510b10d7c8660be87aab09c1820ca98d3c9ca91815ba76ed85f02c02",
+        "eff7bfdf0affe977605f0ac1a66b6b3f9539e434141fc3c5db05e72db87e016b",
+        "fb09fb8f3af660ed0373080f4612a2350b8ecb16a8de719070cd127ffa8c8851",
+        "efbdbd309c7e26831db2c93d27fc135da7be8db284f558c871435d3a8c67c86e",
+        "c8a0e4d51010d7c9455586c1ba2de659dd7199d2716527be7933cdf399de8102",
+        "8b0533916a385b68a3ea28b4b14700807b5b0a964fe9ef968641e441cd92c23e",
+        "b37130ea8e1a06ebe959e7bc8ebc9fa616b7acb07be5161050bff3e678878f66",
+        "c8a0e4d51010d7c9455586c1ba2de659dd7199d2716527be7933cdf399de8102"
+      ],
+      "merged": [
+        "1eccb833dba1c32c963036a5efc0d9b9c24b3e3d30e3f3031767f9f623dc5230",
+        "ab7b0825510b10d7c8660be87aab09c1820ca98d3c9ca91815ba76ed85f02c02",
+        "eff7bfdf0affe977605f0ac1a66b6b3f9539e434141fc3c5db05e72db87e016b",
+        "fb09fb8f3af660ed0373080f4612a2350b8ecb16a8de719070cd127ffa8c8851",
+        "efbdbd309c7e26831db2c93d27fc135da7be8db284f558c871435d3a8c67c86e",
+        "c8a0e4d51010d7c9455586c1ba2de659dd7199d2716527be7933cdf399de8102",
+        "8b0533916a385b68a3ea28b4b14700807b5b0a964fe9ef968641e441cd92c23e",
+        "b37130ea8e1a06ebe959e7bc8ebc9fa616b7acb07be5161050bff3e678878f66",
+        "c8a0e4d51010d7c9455586c1ba2de659dd7199d2716527be7933cdf399de8102"
+      ]
+    }
+  ]
+}

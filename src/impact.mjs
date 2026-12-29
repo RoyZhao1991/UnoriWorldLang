@@ -73,6 +73,8 @@ export function explainImpact(prog, diags, selector) {
   return {
     state: qualified(state), type: state.ty.name, line: line(state.sp), files: Object.fromEntries(files),
     ...(state.decl.presentationUses&&{presentation:state.decl.presentationUses.map(({id,field,sp})=>({id,field,line:line(sp)}))}),
+    ...(state.decl.inputSources&&{sources:Object.fromEntries(Object.entries(state.decl.inputSources).map(([k,refs])=>
+      [k,refs.map(({source,sp})=>({source,line:line(sp)}))]))}),
     ...(port && { port }), ...(domain && { domain }), direct, via,
     scope: 'Static references and possible call/event paths only. Excludes host code, runtime reachability and data flow through other states.'
   };

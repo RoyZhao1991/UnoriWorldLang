@@ -95,7 +95,9 @@ Comments start with `//`. A newline or `;` ends a statement. A line continues in
 ```ebnf
 module    = { decl } ;
 decl      = [ "pub" ] ( use | typeDef | const | state | uniform | struct | fn | event | on | mesh | patch | material | sky | timeline | world | program | spline | part | texture | port | presentation | storage | compute | readback | checkpoint | observe | reside | cloud | universe | cinema ) ;
-port      = ( "input" | "output" ) NAME [ ":" type ] "=" expr ;
+port      = "input" NAME [ ":" type ] "=" expr [ "with" properties ]
+          | "output" NAME [ ":" type ] "=" expr ;
+properties = "{" NAME ":" literal { "," NAME ":" literal } "}" ;
 storage   = "storage" NAME ":" type [ "from" NAME ] ;
 compute   = "compute" NAME ( names rate "->" NAME block | rate "->" NAME "=" "argsort" "(" NAME [ "." NAME ] [ "," ( "ascending" | "descending" ) ] ")" ) ;
 rate      = "start" | "tick" | "frame" | "manual" ;
@@ -474,6 +476,27 @@ texture Live[640,360] linear nearest repeat
 - The compiler selects `direct` if all reachable placements use display materials and there is no custom sky or reflection. This allows `program "Widget" {transparent:true}`. Mixed views keep the HDR pipeline and one additional color/coverage attachment. World-space displays share the depth buffer. Ordinary scenes retain the existing path. Vector-only pages continue to use the SVG renderer.
 
 In the main module an `input gain:f32=1.0` or `output value:f32=0.0` declaration defines a typed port with a required initial value. Supported types are `f32`, `i32`, `bool`, `vec2`, `vec3` and `vec4`. The host writes inputs. WorldLang may read them and update outputs using the normal state rules. The host can read output snapshots. See [the interactive example](../examples/tides/main.wl) and [the port and timeline tests](../tests/targets.test.mjs).
+
+### Input properties and interaction
+
+A scalar input may supply literal control properties next to its initial value. Its type and current value still belong to the port. The declaration creates no visible node. Place a control or read the value wherever the work needs it.
+
+```wl
+input gain=0.5 with {label:"增益",min:0,max:1,step:0.1,unit:" dB"}
+input elapsed=0.0 with {bind:"elapsed"}
+presentation {
+  chapters:[{id:"mix",title:"{values.gain.label}",nodes:[
+    {id:"slider",kind:"control",control:"gain"},
+    {id:"live",kind:"metric",label:"{values.gain.label}",path:"values.gain",unit:"{values.gain.unit}"}
+  ]}]
+}
+```
+
+- `label` and `unit` are strings, `readonly` a boolean. A unit also supplies the existing command check for matching units. Unit strings carry no dimensional algebra or conversion. Use `{gain.label}` or `{gain.unit}` in formatted WorldLang text. The equivalent presentation references work in binding-aware text, including rich text and metric captions. They resolve to literal strings. Explicit text and per-node labels remain local.
+- `min` and `max` are inclusive. `step` is a positive control increment. A control can choose its own increment or narrower bounds. `choices` lists actual permitted scalar values. A bounded or enumerated input needs a constant initializer, checked at its stored precision. Host-facing properties preserve the entered decimals. Keyboard and reset actions remain on writable states and outputs.
+- `bind` names an explicit presentation clock. Use a bool for `paused`, i32 or f32 for `index`, and f32 for `time`, `elapsed`, `simulation`, `progress` or `aspect`. The clock owns its bounds. An input name alone never implies a binding. Other properties also work without a presentation.
+- Existing `presentation.controls` declarations remain available. Matching properties merge, with both sources listed under `wl inspect file.wl --impact gain`. Conflicts report both locations. `wl inspect file.wl --domains` exposes the input properties. `wl refs file.wl --id gain` finds inline references. To change the property separately from a node named gain, use `wl edit file.wl --id input.gain --field label --value '"主增益"' -o copy.wl`.
+- These checks govern interaction through the presentation. Low-level port writes retain their original type checks. A control proposal, animation track, claim or clock follows the existing interaction rules. Every typed input still needs a value in the source.
 
 ## Skinned geometry and sparse shape targets
 

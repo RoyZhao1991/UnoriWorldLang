@@ -1,3 +1,4 @@
+import {declareInput} from './input-controls.mjs';
 // Metadata belongs to a typed state. Keyboard actions lower to ordinary WL
 // handlers and follow the same write checks, dispatch order and edge logic.
 // There is no controller or page-specific code in the generated program.
@@ -5,17 +6,23 @@ const display=code=>({ArrowUp:'↑',ArrowDown:'↓',ArrowRight:'→',ArrowLeft:'
   Minus:'-',Equal:'=',Comma:',',Period:'.',Slash:'/',BracketLeft:'[',BracketRight:']'})[code]
   ??code.replace(/^(Key|Digit)(?=\w$)/,'');
 export function domainHint(d,field){
+  if(!d)return;
+  if(d.control&&(field==='label'||field==='unit'))return typeof d.control[field]==='string'?d.control[field]:undefined;
   if(field==='keys'&&d.keys.length)return d.keys.map(display).join('');
   if(field==='reset'&&d.reset)return display(d.reset);
   if(field==='label')return d.choices;
 }
 export function domainText(part,sym,cur,error){
-  const e=part.e,d=sym?.decl?.domain;
+  const e=part.e,d=sym?.decl?.domain??sym?.decl?.inputHints;
   if(!d||e?.k!=='member'||part.labels)return false;
-  if(!['keys','label','reset'].includes(e.name))return false;
+  if(!['keys','label','reset'].includes(e.name)&&!(d.control&&e.name==='unit'))return false;
   if(part.precision)error('E0481',e.nsp,'decimal precision requires a numeric value');
   const fail=what=>error('E0481',e.nsp,'state '+sym.name+' has no '+what);
-  if(e.name==='label'){
+  if(d.control){
+    const hint=domainHint(d,e.name);
+    if(hint===undefined){error('E0481',e.nsp,'input '+sym.name+' has no '+e.name);return true;}
+    part.lit=hint;delete part.e;
+  }else if(e.name==='label'){
     if(!d.choices){fail('@choices');return true;}
     part.e=e.a;
     if(sym.ty.name==='bool')part.labels=[d.choices[1],d.choices[0]];
@@ -43,6 +50,11 @@ export function declareDomains(order,states,constant,error){
     if(d.k==='on'&&d.name==='key'&&d.sub==='down')used.set(d.arg,d.nsp);
   for(const s of states){
     const d=s.decl,a=d.domainAttrs;
+    if(d.control){
+      const dom=declareInput(s,constant(d.e,s),error);
+      if(dom)out.push({module:s.mod.name,name:s.name,type:s.ty.name,...dom});
+      continue;
+    }
     if(!a)continue;
     const type=s.ty.name,initial=constant(d.e,s);
     const fail=(at,msg)=>error('E0480',at.sp,msg);
