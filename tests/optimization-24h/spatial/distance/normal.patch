@@ -1,0 +1,20 @@
+--- a/lib/contact.wl
++++ b/lib/contact.wl
+@@ -40,13 +40,14 @@
+ }
+
+ struct Frame {x:vec3,y:vec3,z:vec3,h:vec3,q:quat}
+-fn direction(q:quat,e:vec3)->vec3{
++fn direction(q:quat,e:vec3,q2:f32)->vec3{
+   let t=2.0*cross(q.xyz,e)
+-  return e+(q.w*t+cross(q.xyz,t))/magnitude(q)
++  return e+(q.w*t+cross(q.xyz,t))/q2
+ }
+ fn frame(b:Box)->Frame{
+   let q=b.rot
+-  return Frame{x:direction(q,basis(0)),y:direction(q,basis(1)),z:direction(q,basis(2)),h:b.half,q:q}
++  let q2=magnitude(q)
++  return Frame{x:direction(q,basis(0),q2),y:direction(q,basis(1),q2),z:direction(q,basis(2),q2),h:b.half,q:q}
+ }
+ fn axis(f:Frame,i:i32)->vec3{
+   if i==0{return f.x}

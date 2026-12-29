@@ -1,0 +1,87 @@
+--- a/tests/optimization-24h/spatial/sharing/audit.mjs
++++ b/tests/optimization-24h/spatial/sharing/audit.mjs
+@@ -1,5 +1,6 @@
+ import assert from 'node:assert/strict';
+ import {inspectPlan} from './plan.mjs';
+-import {planKeySharing} from '../../../../../share/src/shared-keys.mjs';
++const {planKeySharing}=process.env.WL_TEST_VARIANT==='stack'?
++  await import('../../../../../stack/src/shared-keys.mjs'):await import('../../../../../share/src/shared-keys.mjs');
+ import {planNetwork} from '../../../../src/network-plan.mjs';
+ import {same,example,sha,bus} from '../harness.mjs';
+@@ -13,4 +14,5 @@
+ const clock=p=>p.c.report.relationCache.map(r=>p.w.i32[r.base>>2]);
+ function trial(label,program,run,opts={}){
++  if(process.env.INCLUDE&&!new RegExp(process.env.INCLUDE).test(label))return;
+   const duo=pair(program,opts);
+   const data=run(duo);
+--- a/tests/optimization-24h/spatial/sharing/bench.mjs
++++ b/tests/optimization-24h/spatial/sharing/bench.mjs
+@@ -6,4 +6,6 @@
+ import {workloads} from './workloads.mjs';
+
++const profile=process.argv.includes('--thread');
++if(profile)assert.equal(typeof process.threadCpuUsage,'function');
+ const reverse=process.argv.includes('--reverse');
+ const filter=process.env.SELECT?new RegExp(process.env.SELECT):null;
+@@ -22,22 +24,31 @@
+   const duo=pair(program,{},reverse);
+   const trials=[];
+-  const run=(idx,steps)=>{
++  const measured=start=>{
++    const {user,system}=process.threadCpuUsage(start);
++    return (user+system)/1000;
++  };
++  const run=(idx,steps,cpu)=>{
+     const p=duo[idx],tick=p.w.X.tick;
+     if(n){
++      const mark=cpu&&process.threadCpuUsage();
+       const start=performance.now();
+       for(let i=0;i<steps;i++)tick();
+       const ms=performance.now()-start;
++      if(cpu)cpu.push(measured(mark));
+       assert.equal(p.status(),0);
+       return ms;
+     }
+     // Keep every step before the known charge-relay rejection at 1,566.
+-    let ms=0;
++    let ms=0,used=0;
+     for(let j=0;j<steps;j+=1000){
+       p.state.set(p.reset);
++      const mark=cpu&&process.threadCpuUsage();
+       const start=performance.now();
+       for(let i=0;i<1000;i++)tick();
+       ms+=performance.now()-start;
++      if(cpu)used+=measured(mark);
+       assert.equal(p.status(),0);
+     }
++    if(cpu)cpu.push(used);
+     return ms;
+   };
+@@ -56,7 +67,7 @@
+     for(const idx of order(1))run(idx,warm);
+     same(duo);
+-    const start=duo.map(clock),raw=[[],[]];
++    const start=duo.map(clock),raw=[[],[]],cpu=profile?[[],[]]:undefined;
+     for(let r=0;r<repeats;r++){
+-      for(const j of order(r))raw[j].push(run(j,count));
++      for(const j of order(r))raw[j].push(run(j,count,cpu?.[j]));
+       same(duo);
+     }
+@@ -66,5 +77,5 @@
+     const ratios=raw[0].map((v,i)=>v/raw[1][i]);
+     const ratio=sum(raw[0])/sum(raw[1]);
+-    trials.push({controls,start,end,raw,count,ns,ratio,pairedMedian:median(ratios),
++    trials.push({controls,start,end,raw,cpu,count,ns,ratio,pairedMedian:median(ratios),
+       wins:ratios.filter(x=>x>1).length,stateSha:sha(duo[0].state)});
+     console.error(label,Object.values(controls)[0]??'',ns.map(x=>x.median.toFixed(1)).join('/'),'ratio',ratio.toFixed(3),'median',median(ratios).toFixed(3),'wins',ratios.filter(v=>v>1).length+'/'+repeats);
+--- a/tests/optimization-24h/spatial/sharing/pair.mjs
++++ b/tests/optimization-24h/spatial/sharing/pair.mjs
+@@ -8,6 +8,6 @@
+ const roots=['hold',candidate].map(p=>resolve(p));
+ const versions=await Promise.all(roots.map(async root=>(await import(pathToFileURL(resolve(root,'src/compile.mjs')))).compile));
+-export const hashes=roots.map((r,i)=>({...sourceId(r),...geometry?{'lib/contact.wl':sha(readFileSync(resolve(r,'lib/contact.wl')))}:
+-  i?{'src/shared-keys.mjs':sha(readFileSync(resolve(r,'src/shared-keys.mjs')))}:{}}));
++export const hashes=roots.map((r,i)=>({...sourceId(r),...(geometry||candidate==='stack')?{'lib/contact.wl':sha(readFileSync(resolve(r,'lib/contact.wl')))}:{},
++  ...i&&!geometry?{'src/shared-keys.mjs':sha(readFileSync(resolve(r,'src/shared-keys.mjs')))}:{}}));
+ export function info(p){
+   const groups=new Map;

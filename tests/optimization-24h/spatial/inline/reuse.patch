@@ -1,0 +1,27 @@
+--- a/src/opt.mjs
++++ b/src/opt.mjs
+@@ -126,5 +126,10 @@
+   const callers = new Map(); for (const f of m.funcs) eachS(f.body, s => { if (s.o === 'call') callers.set(s.fn, (callers.get(s.fn) ?? 0) + 1); });
+-  const state = new Map(); // depth-first so callees are already inlined
++  // A recursive edge sees false while the callee is open. Once the
++  // callee's complete body has been replaced, its eligibility is final.
++  const eligible = new Map();
+   const visit = f => {
+-    if (state.has(f)) return; state.set(f, 'open');
++    if (eligible.has(f)) return; eligible.set(f, false);
++    // expand only edits copies. The caller's body remains unchanged
++    // throughout this traversal, even in nested blocks and recursive calls.
++    let fits;
+     const expand = list => list.flatMap(s => {
+@@ -133,3 +138,3 @@
+       visit(s.fn); const g = s.fn;
+-      if (state.get(g) === 'open' || !(size(g.body) <= limit || callers.get(g) === 1) || size(f.body) > 60000) return [n];
++      if (!eligible.get(g) || !(fits ??= size(f.body) <= 60000)) return [n];
+       const base = f.locals.length; f.locals.push(...g.locals); const lab = f.labels; f.labels += g.labels + 1; const end = lab + g.labels;
+@@ -149,3 +154,5 @@
+     });
+-    f.body = expand(f.body); state.set(f, 'done');
++    f.body = expand(f.body);
++    const uses = callers.get(f);
++    eligible.set(f, uses === 1 || (uses > 1 && size(f.body) <= limit));
+   };

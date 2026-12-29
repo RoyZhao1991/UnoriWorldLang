@@ -124,14 +124,19 @@ function compact(f) { // renumber locals that survived
 
 function inline(m, limit) {
   const callers = new Map(); for (const f of m.funcs) eachS(f.body, s => { if (s.o === 'call') callers.set(s.fn, (callers.get(s.fn) ?? 0) + 1); });
-  const state = new Map(); // depth-first so callees are already inlined
+  // A recursive edge sees false while the callee is open. Once the
+  // callee's complete body has been replaced, its eligibility is final.
+  const eligible = new Map();
   const visit = f => {
-    if (state.has(f)) return; state.set(f, 'open');
+    if (eligible.has(f)) return; eligible.set(f, false);
+    // expand only edits copies. The caller's body remains unchanged
+    // throughout this traversal, even in nested blocks and recursive calls.
+    let fits;
     const expand = list => list.flatMap(s => {
       const n = { ...s }; for (const k of ['th', 'el', 'body']) if (s[k]) n[k] = expand(s[k]);
       if (s.o !== 'call') return [n];
       visit(s.fn); const g = s.fn;
-      if (state.get(g) === 'open' || !(size(g.body) <= limit || callers.get(g) === 1) || size(f.body) > 60000) return [n];
+      if (!eligible.get(g) || !(fits ??= size(f.body) <= 60000)) return [n];
       const base = f.locals.length; f.locals.push(...g.locals); const lab = f.labels; f.labels += g.labels + 1; const end = lab + g.labels;
       const re = e => e.o === 'l' ? { ...e, id: e.id + base } : e;
       let jumps = 0;
@@ -147,7 +152,9 @@ function inline(m, limit) {
       const body = copy(g.body, true), pre = s.args.map((a, i) => ({ o: 'set', id: base + i, e: a }));
       return jumps ? [...pre, { o: 'block', lab: end, body }] : [...pre, ...body];
     });
-    f.body = expand(f.body); state.set(f, 'done');
+    f.body = expand(f.body);
+    const uses = callers.get(f);
+    eligible.set(f, uses === 1 || (uses > 1 && size(f.body) <= limit));
   };
   m.funcs.forEach(visit);
   prune(m, () => {}); // every call still has its callee, inlined or not

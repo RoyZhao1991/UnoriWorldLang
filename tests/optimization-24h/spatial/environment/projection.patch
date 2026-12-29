@@ -1,0 +1,120 @@
+--- a/src/opt.mjs
++++ b/src/opt.mjs
+@@ -101,4 +101,26 @@
+ }
+
++// A projection reused across calls must depend only on its arguments.
++// DCE purity is weaker: a load can be discarded, not generally reused.
++// Inspect lowered IR so invisible reads through defaults are checked too.
++export function repeatable(f, lookup, cache) {
++  if (cache.has(f)) return cache.get(f);
++  cache.set(f, false); // unresolved and recursive calls keep every use
++  const ir = lookup(f);
++  if (!ir || f.rtAccess || f.fixed || f.direct?.length !== 0 || f.changeInputs ||
++      f.decl?.network || f.calls?.some(c => c.internal)) return false;
++  let ok = true;
++  eachS(ir.body, s => {
++    if (!ok) return;
++    if (s.o === 'call') ok = repeatable(s.fn, lookup, cache);
++    else if (!['ret','set','if','for','br','block'].includes(s.o)) ok = false;
++  });
++  if (ok) eachExpr(ir.body, e => {
++    if (e.g || !['c','l','u','b','sel'].includes(e.o)) ok = false;
++  });
++  cache.set(f, ok);
++  return ok;
++}
++
+ function dce(f) {
+   for (;;) {
+--- a/src/lower.mjs
++++ b/src/lower.mjs
+@@ -4,5 +4,5 @@
+ import { T, scalars, fieldOffset } from './types.mjs';
+ import {parameterReads} from './opt.mjs';
+-import {planKeySharing,emitKeySharing} from './shared-keys.mjs';
++import {reuseProjections,planKeySharing,emitKeySharing} from './shared-keys.mjs';
+
+ const I = v => ({ o: 'c', t: 'i32', v: v | 0 }), F = v => ({ o: 'c', t: 'f32', v: Math.fround(v) });
+@@ -73,5 +73,5 @@
+     return same(0,input.length);
+   }
+-  function memoize(e,callee,values){
++  function memoize(e,callee,values,source){
+     const args=values.map(tmp),ts=scalars(callee.ret);
+     const table=e.relation?(out.relations??=[]):(out.solutions??=[]);
+@@ -106,5 +106,5 @@
+     emit(branch);
+     const results=inline?ids.map(L):result;
+-    const site={record,owner:fn,branch,callee,args,exprs:e.relation&&cur===fn.body?e.args:null,relation:e.relation};
++    const site={record,owner:fn,branch,callee,args,source,exprs:e.relation&&cur===fn.body?e.args:null,relation:e.relation};
+     pendingKeys.push(site);
+     site.finish=()=>{
+@@ -225,6 +225,7 @@
+     const c = e.call;
+     if (c.k === 'fn') {
+-      const args = multi(e.args).flat();
+-      if((e.relation||e.memo)&&!bake&&!inspectParts)return memoize(e,c.fn,args);
++      const mark = cur.length, args = multi(e.args).flat();
++      if((e.relation||e.memo)&&!bake&&!inspectParts)
++        return memoize(e,c.fn,args,e.relation&&cur.length===mark+1?cur[mark]:null);
+       // One dynamic batch and a single LOD in a camera-only program.
+       if (compact && c.fn===rtFn('cull')) return callFn(rtFn('compact_visible'),args);
+@@ -508,4 +509,5 @@
+     }
+   }
++  if(out.relations)reuseProjections(pendingKeys,f=>done.get(f));
+   for(const site of pendingKeys){
+     const {args,callee,relation,record}=site;
+--- a/src/shared-keys.mjs
++++ b/src/shared-keys.mjs
+@@ -1,2 +1,38 @@
++import {repeatable} from './opt.mjs';
++
++// Every candidate projection must be a direct, unconditional top-level
++// call on one immutable parameter. Keep the first call where it was.
++// Replacements only copy the original result locals in the same function.
++// No projection survives a call, so edits and rewinds need no invalidation.
++export function reuseProjections(sites,lookup){
++  const owners=new Map(),proof=new Map();
++  for(const site of sites){
++    const {owner,source:s,exprs}=site;
++    if(!exprs||s?.o!=='call'||!s.outs.length)continue;
++    const e=exprs.find(a=>a.k==='call'&&a.call?.k==='fn'&&a.call.fn===s.fn);
++    const arg=e?.args[0],v=arg?.ref;
++    if(!e||e.memo||e.relation||e.args.length!==1||arg.k!=='name'||
++      !v?.param||v.k!=='local'||v.mut!==false||v.loop||
++      s.args.length!==v.ids.length||s.args.some((x,i)=>x.o!=='l'||x.id!==v.ids[i]))continue;
++    const i=exprs.indexOf(e),at=exprs.slice(0,i).reduce((n,a)=>n+a.ty.words,0);
++    if(e.ty.words!==s.outs.length||s.outs.some((id,j)=>{
++        const x=site.args[at+j];return x?.o!=='l'||x.id!==id;
++      })||
++      !repeatable(s.fn,lookup,proof))continue;
++    if(!owners.has(owner))owners.set(owner,{groups:new Map(),copies:new Map()});
++    const {groups,copies}=owners.get(owner);
++    if(!groups.has(s.fn))groups.set(s.fn,new Map());
++    const group=groups.get(s.fn);
++    if(!group.has(v))group.set(v,site);
++    const first=group.get(v);
++    site.projected={expr:e,key:first};
++    if(site===first)continue;
++    site.record.projection={arg:i,from:first.record.index};
++    copies.set(s,s.outs.map((id,j)=>({o:'set',id,e:{o:'l',t:owner.locals[id],id:first.source.outs[j]}})));
++  }
++  for(const [owner,{copies}] of owners)if(copies.size)
++    owner.body=owner.body.flatMap(s=>copies.get(s)??[s]);
++}
++
+ // Group only immutable local arguments that dominate their uses. Equality is
+ // symbol identity plus the complete ordered projection of its scalar words.
+@@ -11,6 +47,8 @@
+       const first=lane,end=start+e.ty.words;
+       while(lane<site.mask.length&&site.mask[lane]<end)lane++;
+-      const width=lane-first,v=e.ref;
+-      if(width>1&&e.k==='name'&&v?.k==='local'&&v.mut===false&&!v.loop){
++      const width=lane-first;
++      const v=site.projected?.expr===e?site.projected.key:
++        e.k==='name'&&e.ref?.k==='local'&&e.ref.mut===false&&!e.ref.loop?e.ref:null;
++      if(width>1&&v){
+         let parts=locals.get(v);
+         if(!parts)locals.set(v,parts=new Map());

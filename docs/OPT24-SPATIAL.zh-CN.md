@@ -279,3 +279,24 @@ SELECT='^(afterheat-active|heat-6|heat-8|tilt-6|moving-heat-6|moving-heat-8)$' n
 ```
 
 在命令末尾加 `--first` 可对照首个完整展开版。GPU 测试需要支持 WebGPU 的本机 Chrome，硬件计时还需要时间戳查询。
+
+## 数学表达式的编译代价、网格资源和空间候选复核
+
+以下均是历史提交上的隔离 CPU 观测。每个候选通过相应补丁重放，不读取当前工作树的生产源文件。主仓回归另有直接执行的用例。各组按自己的对照独立判定，未将倍率相乘，未测浏览器首帧、HDR 或其他引擎。
+
+### 自动装配方程后的内联开销
+
+装配后的大型函数存在大量调用点。过去优化器逐个调用点重新计量调用方和被调方的函数体。第二版只在访问完被调方时记录它是否可展开，在调用方首次遇到可展开调用时判断体积。本轮保留原有内联上限、递归边界和报告。20 个程序各 256 步的标准 Wasm 段、WGSL、优化统计与状态逐项相同。另用 192 张调用图核对 23,040 次整数执行，包含 2,988 次经过独立解释器核验的异常。
+
+以 `d378466` 为对照，第二版叠加给定法线的网格处理，十体电、八体电、八体热的成对完整编译中位倍率分别为 5.616、3.319、2.657。《形态与秩序》1.046，`skerry` 1.004。无辅助函数、单辅助函数各追加到 48 对，分别为 0.990、1.009。单辅助函数 P99 比只有 0.349，保留 124.5 ms 最慢样本，其中生成中间表示占 62.9 ms。以上数字只描述完整编译。初版 WeakMap 的内存上升和全部尾部数据见[方法与重放命令](../tests/optimization-24h/spatial/inline/README.zh-CN.md)、[首轮原始分组](../evidence/optimization-24h/spatial/inline/results.json)、[第二轮核验](../evidence/optimization-24h/spatial/inline/v2-audit.json)和[第二轮分组](../evidence/optimization-24h/spatial/inline/v2-results.json)。
+
+### 资源处理与冷启动
+
+给定法线的角点按源索引复用，保留焊接号、UV、折角、退化面和细节层级。1,072 组反例和六个作品的 358 个网格逐分量相同。首次 10 对 `skerry` 联合冷启动的第六轮曾达到 4,246 ms。新一批同路径、每样本独立进程的 32 轮中，四个变体的完整 Wasm、WGSL、语义状态和内存容量均相同。联合版本首步中位数 1,256.4 → 1,047.6 ms，峰值 RSS 中位数 275.6 → 207.9 MiB。32 轮均下降。原版除以联合版本的 P95 和 P99 为 1.205、1.212。4,246 ms 未重现，原进程没有 CPU 时间证据，原因仍未查明。内联单项的同组 P95、P99 比为 0.985、0.895，保留为未解决项。见[分组与慢样本](../evidence/optimization-24h/spatial/inline/cold-results.json)及[混合法线测试](../evidence/optimization-24h/spatial/inline/partial-audit.json)。
+
+混合给定和自动生成法线的独立候选在额外 965 组、含八个实例的新作品中保持等价。每组 384 对的末行缺省网格中位 2.954 倍，P99 比 2.516。只有十三分之一顶点给定法线时中位 1.067 倍，P99 仅 0.908，需继续复核。
+
+### 仍在隔离验证的两项数学改动
+
+- 对不可变环境形参上的相同纯投影，只在作用域、顺序、传参和调用图均可验证时复用局部结果。新五节点网络自动装配 15 条关系。投影调用由 15 降至 2，缓存由 135 字减为 108 字。一般 IR 优化开关两种配置各 2,048 步，独立解析解电位最大误差约 2.09×10⁻⁷。另 26 组状态及独立参考通过，尚未验收性能。见[适用范围与反例](../tests/optimization-24h/spatial/environment/README.zh-CN.md)和[核验数据](../evidence/optimization-24h/spatial/environment/audit.json)。
+- 旋转盒外接球分离证明保留原状态和覆盖。第二轮 15,787 组几何输入，4,700 个早返回通过独立整数证书。远距组 2.684 倍，交叠组 0.991 倍，保留原几何路径。未减少关系图的全候选数量。见[推导与反例](../tests/optimization-24h/spatial/distance/README.zh-CN.md)、[状态与证明](../evidence/optimization-24h/spatial/distance/audit.json)及[性能分组](../evidence/optimization-24h/spatial/distance/results.json)。

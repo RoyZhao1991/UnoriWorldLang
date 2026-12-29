@@ -53,16 +53,60 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], norm = a => { con
 // Welds by position, drops degenerate triangles, then splits corners where the crease angle is exceeded.
 export function finish({ pos, nrm, uv, idx }, crease) {
   const P = i => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]], key = p => p.map(x => Math.round(x * 1e5)).join();
-  const weld = new Map(), wid = []; for (let i = 0; i < pos.length / 3; i++) { const k = key(P(i)); if (!weld.has(k)) weld.set(k, weld.size); wid.push(weld.get(k)); }
-  const tris = []; for (let i = 0; i < idx.length; i += 3) { const t = [idx[i], idx[i + 1], idx[i + 2]], w = t.map(x => wid[x]); if (w[0] === w[1] || w[1] === w[2] || w[0] === w[2]) continue; const n = cross(sub(P(t[1]), P(t[0])), sub(P(t[2]), P(t[0]))); if (Math.hypot(...n) < 1e-12) continue; tris.push({ t, w, n, u: norm(n) }); }
-  const around = new Map(); tris.forEach((x, i) => x.w.forEach(v => (around.get(v) ?? around.set(v, []).get(v)).push(i)));
+  // If every referenced corner has a supplied normal, its normalized
+  // value and chart are fixed by the source index. No face-neighbour
+  // accumulation is needed. Keep the ordinary path for incomplete input.
+  const nv = pos.length / 3;
+  let supplied = Number.isInteger(nv) && nrm?.length === pos.length && uv?.length === nv * 2 &&
+    idx.length % 3 === 0 && idx.length >= nv;
+  const weld = new Map(), wid = [];
+  for (let i = 0; i < nv; i++) {
+    const k = key(P(i)); if (!weld.has(k)) weld.set(k, weld.size); wid.push(weld.get(k));
+    if (supplied) {
+      const x = nrm[3*i], y = nrm[3*i+1], z = nrm[3*i+2];
+      if ((!x && !y && !z) || !Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) supplied = false;
+    }
+  }
+  if (supplied) for (let i = 0; i < idx.length; i++) {
+    const v = idx[i];
+    if (!Number.isInteger(v) || v < 0 || v >= nv) { supplied = false; break; }
+  }
   const cosC = Math.cos(crease), out = { pos: [], nrm: [], uv: [], idx: [], weld: [] }, made = new Map(), point=[];
-  for (const x of tris) for (let c = 0; c < 3; c++) {
-    const v = x.t[c]; let n = [nrm[v * 3], nrm[v * 3 + 1], nrm[v * 3 + 2]];
-    if (!n[0] && !n[1] && !n[2]) { n = [0, 0, 0]; for (const j of around.get(x.w[c])) if (dot(tris[j].u, x.u) >= cosC) for (let a = 0; a < 3; a++) n[a] += tris[j].n[a]; }
-    n = norm(n); const t = [uv[v * 2], uv[v * 2 + 1]], k = x.w[c] + ':' + n.map(a => Math.round(a * 512)).join() + ':' + t.map(a => Math.round(a * 4096)).join();
-    if (!made.has(k)) { made.set(k, out.weld.length); point[x.w[c]]=v; out.nrm.push(...n); out.uv.push(...t); out.weld.push(x.w[c]); }
-    out.idx.push(made.get(k));
+  const normal = v => [nrm[v * 3], nrm[v * 3 + 1], nrm[v * 3 + 2]];
+  function corner(v, w, value) {
+    const n = norm(value), t = [uv[v * 2], uv[v * 2 + 1]];
+    const k = w + ':' + n.map(a => Math.round(a * 512)).join() + ':' + t.map(a => Math.round(a * 4096)).join();
+    let id = made.get(k);
+    if (id === undefined) {
+      id = out.weld.length; made.set(k, id); point[w] = v;
+      out.nrm.push(...n); out.uv.push(...t); out.weld.push(w);
+    }
+    out.idx.push(id);
+    return id;
+  }
+  // Zero means unseen. A source index is distinct from a weld index:
+  // positions on opposite sides of a crease or UV seam can coincide.
+  const seen = supplied ? new Uint32Array(nv) : null;
+  function emit(v, w) {
+    if (seen[v]) out.idx.push(seen[v] - 1);
+    else seen[v] = corner(v, w, normal(v)) + 1;
+  }
+  const tris = [];
+  for (let i = 0; i < idx.length; i += 3) {
+    const a = idx[i], b = idx[i + 1], c = idx[i + 2], x = wid[a], y = wid[b], z = wid[c];
+    if (x === y || y === z || x === z) continue;
+    const n = cross(sub(P(b), P(a)), sub(P(c), P(a)));
+    if (Math.hypot(...n) < 1e-12) continue;
+    if (supplied) { emit(a, x); emit(b, y); emit(c, z); }
+    else tris.push({ t: [a,b,c], w: [x,y,z], n, u: norm(n) });
+  }
+  if (!supplied) {
+    const around = new Map(); tris.forEach((x, i) => x.w.forEach(v => (around.get(v) ?? around.set(v, []).get(v)).push(i)));
+    for (const x of tris) for (let c = 0; c < 3; c++) {
+      const v = x.t[c]; let n = normal(v);
+      if (!n[0] && !n[1] && !n[2]) { n = [0, 0, 0]; for (const j of around.get(x.w[c])) if (dot(tris[j].u, x.u) >= cosC) for (let a = 0; a < 3; a++) n[a] += tris[j].n[a]; }
+      corner(v, x.w[c], n);
+    }
   }
   // One source position per weld. Split normals and chart coordinates
   // must meet at exactly the same point after a parent transition.

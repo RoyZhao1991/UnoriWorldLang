@@ -1,0 +1,32 @@
+--- a/src/opt.mjs
++++ b/src/opt.mjs
+@@ -125,2 +125,12 @@
+ function inline(m, limit) {
++  // During expansion we only replace a complete body array. Nested
++  // statements are copied before rewriting. Never carry sizes into the
++  // later folding passes, which may edit the tree in place.
++  const sizes = new WeakMap();
++  function measure(body) {
++    let n = sizes.get(body);
++    if (n === undefined) { n = size(body); sizes.set(body, n); }
++    return n;
++  }
++  const before = m.funcs.reduce((n, f) => n + measure(f.body), 0);
+   const callers = new Map(); for (const f of m.funcs) eachS(f.body, s => { if (s.o === 'call') callers.set(s.fn, (callers.get(s.fn) ?? 0) + 1); });
+@@ -133,3 +143,3 @@
+       visit(s.fn); const g = s.fn;
+-      if (state.get(g) === 'open' || !(size(g.body) <= limit || callers.get(g) === 1) || size(f.body) > 60000) return [n];
++      if (state.get(g) === 'open' || !(callers.get(g) === 1 || measure(g.body) <= limit) || measure(f.body) > 60000) return [n];
+       const base = f.locals.length; f.locals.push(...g.locals); const lab = f.labels; f.labels += g.labels + 1; const end = lab + g.labels;
+@@ -153,2 +163,3 @@
+   prune(m, () => {}); // every call still has its callee, inlined or not
++  return before;
+ }
+@@ -234,5 +245,5 @@
+ export function optimize(m, passes = { inline: true, fold: true, prove: true, dce: true }, keep = new Set()) {
+-  const before = irSize(m), count = list => { let n = 0; eachS(list, s => { if (CHECKS.includes(s.o)) n++; }); return n; }, total = () => m.funcs.reduce((n, f) => n + count(f.body), 0);
++  const count = list => { let n = 0; eachS(list, s => { if (CHECKS.includes(s.o)) n++; }); return n; }, total = () => m.funcs.reduce((n, f) => n + count(f.body), 0);
+   const checksBefore = total(), proven = new Set(); let gone = 0;
+-  if (passes.inline) inline(m, 90);
++  const before = passes.inline ? inline(m, 90) : irSize(m);
+   purity(m); const copies = total(), guarded = guardedOps(m), dead = list => { gone += count(list); };

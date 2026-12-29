@@ -1,0 +1,22 @@
+--- a/lib/contact.wl
++++ b/lib/contact.wl
+@@ -309,10 +309,17 @@
+   if !valid(a)||!valid(b){return Relation{status:INVALID}}
+   let unknown=Relation{status:UNRESOLVED}
+   if !ready(a)||!ready(b){return unknown}
++  let delta=b.center-a.center
++  let span=largest(delta)
++  let ha=largest(a.half)
++  let hb=largest(b.half)
++  // A face of the larger box sees at least span/sqrt(3) of
++  // translation. Combined support <= max(ha,hb)+sqrt(3)*min(ha,hb).
++  // This cutoff leaves over .02*span even after rounding.
++  if span>2.5*(ha+hb){return Relation{kind:geo.APART}}
+   let fa=frame(a)
+   let fb=frame(b)
+-  let delta=b.center-a.center
+-  let scale=max(largest(delta),max(largest(a.half),largest(b.half)))
++  let scale=max(span,max(ha,hb))
+   // This band only requests additional predicates. It never closes a gap.
+   let guard=0.000008*scale
+   var shared=0
