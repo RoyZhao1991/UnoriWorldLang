@@ -10,6 +10,14 @@ const fbuf = new DataView(new ArrayBuffer(4)), f4 = v => { fbuf.setFloat32(0, v,
 const enc = new TextEncoder(), str = s => { const b = enc.encode(s); return [...u(b.length), ...b]; };
 const TRAP_ADDR = 0;
 
+// A missing byte becomes 0x00 (unreachable) in Uint8Array.from. Such
+// a module can validate even though the original operation was lost.
+function opcode(name) {
+  const code = OP[name];
+  if (typeof code !== 'number') throw Error('unknown Wasm opcode: ' + name);
+  return code;
+}
+
 // The standalone signer appends a custom section without re-encoding the module.
 export function customSectionHeader(name, length) {
   const label = str(name);
@@ -25,10 +33,11 @@ export function encode(m, { data = [], custom = {}, memBytes, names = true }) {
       switch (e.o) {
         case 'c': e.t === 'f32' ? w(0x43, ...f4(e.v)) : w(0x41, ...sl(e.v)); return;
         case 'l': w(0x20, ...u(e.id)); return;
-        case 'u': ex(e.a); e.op === 'i32.trunc_sat_f32_s' ? w(0xfc, 0) : w(OP[e.op]); return;
-        case 'b': if (e.op === 'i32.min' || e.op === 'i32.max') { ex(e.a); ex(e.b); ex(e.a); ex(e.b); w(e.op === 'i32.min' ? 0x48 : 0x4a, 0x1b); return; } ex(e.a); ex(e.b); w(OP[e.op]); return;
+        case 'u': ex(e.a); e.op === 'i32.trunc_sat_f32_s' ? w(0xfc, 0) : w(opcode(e.op)); return;
+        case 'b': if (e.op === 'i32.min' || e.op === 'i32.max') { ex(e.a); ex(e.b); ex(e.a); ex(e.b); w(e.op === 'i32.min' ? 0x48 : 0x4a, 0x1b); return; } ex(e.a); ex(e.b); w(opcode(e.op)); return;
         case 'ld': ex(e.a); w(e.t === 'f32' ? 0x2a : 0x28, 2, ...u(e.off)); return;
         case 'sel': ex(e.a); ex(e.b); ex(e.c); w(0x1b); return;
+        default: throw Error('unknown Wasm expression: ' + e.o);
       }
     };
     const br = lab => w(0x0c, ...u(stack.length - 1 - stack.lastIndexOf(lab))), trap = site => w(0x41, 0, 0x41, ...sl(site), 0x36, 2, TRAP_ADDR, 0x00);
@@ -50,6 +59,7 @@ export function encode(m, { data = [], custom = {}, memBytes, names = true }) {
         case 'nz': ex(s.e); w(0x45, 0x04, 0x40); trap(s.site); w(0x0b); return;
         case 'ovf': ex(s.a); w(0x41, ...sl(-2147483648), 0x46); ex(s.b); w(0x41, ...sl(-1), 0x46, 0x71, 0x04, 0x40); trap(s.site); w(0x0b); return;
         case 'trap': trap(s.site); return;
+        default: throw Error('unknown Wasm statement: ' + s.o);
       }
     };
     list(f.body); if (f.results.length) w(0x00); w(0x0b);
