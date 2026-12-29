@@ -23,7 +23,7 @@ import { lowerRecipes } from './recipes.mjs';
 import { parse } from './parser.mjs';
 import {declareDomains,domainText} from './domains.mjs';
 import { CompileError, suggest } from './diag.mjs';
-import { T, BUILTIN_TYPES, vecOf, arrayOf, same, isNum, isFloaty } from './types.mjs';
+import { T, BUILTIN_TYPES, vecOf, arrayOf, same, isNum, isFloaty, truncSatI32 } from './types.mjs';
 
 export const LIB = resolve(dirname(fileURLToPath(import.meta.url)), '../lib');
 const GEN1 = new Set(['abs', 'floor', 'ceil', 'round', 'trunc', 'sqrt', 'fract', 'sign', 'saturate', 'sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'exp', 'exp2', 'log', 'log2']);
@@ -203,7 +203,7 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
       case 'un': { const a = ceval(e.a); return a === undefined ? a : e.op === '-' ? (e.ty === T.i32 ? -a | 0 : -a) : !a; }
       case 'call': {
         if(e.call?.k==='intr'&&e.call.name==='len'&&hasRowsOf(e.args[0]?.ref))return e.cv;
-        const a = ceval(e.args[0]); return e.call?.k === 'conv' && a !== undefined ? (e.ty === T.i32 ? (Number.isNaN(a) ? 0 : Math.max(-2147483648, Math.min(2147483647, Math.trunc(a)))) : f(a)) : undefined; }
+        const a = ceval(e.args[0]); return e.call?.k === 'conv' && a !== undefined ? (e.ty === T.i32 ? truncSatI32(a) : f(a)) : undefined; }
       case 'bin': {
         const a = ceval(e.a), b = ceval(e.b); if (a === undefined || b === undefined || e.opfn) return;
         const int = e.ty === T.i32; // what would trap at run time has no constant value

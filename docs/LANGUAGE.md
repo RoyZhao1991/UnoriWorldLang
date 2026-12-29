@@ -178,7 +178,7 @@ uniform accent=#6bd7c2
 - Scalars `f32`, `i32`, `bool`. Vectors `vec2`, `vec3`, `vec4` with swizzles (`v.zyx`). `quat` rotates with `*`.
 - `struct` values are copied. Fields may have defaults; a missing field without one is an error.
 - Arrays `[T; N]` have a fixed length and exist only as `state` or `const`. Pass an index, not the array.
-- There are **no implicit conversions**. Write `f32(i)`, `i32(x)` (truncates, saturates, NaN gives 0).
+- There are **no implicit conversions**. Write `f32(i)`, `i32(x)` (truncates, saturates, NaN gives 0). Integer zero has no sign. For example, `bits(f32(i32(-0.25)))` is 0 even in a constant or a parameter default. A floating-point `-0.0` retains its sign until converted to an integer.
 - `i32` arithmetic wraps modulo 2^32. `/` truncates toward zero and stops the program for a zero divisor and for `-2147483648 / -1`; `-2147483648 % -1` is 0. `f32` is IEEE single precision: no trap, division by zero gives an infinity or NaN.
 - Every `const`, `state`, `uniform` and local needs an initial value. Nothing is uninitialised.
 - `let` is immutable, `var` is mutable, parameters and loop variables are immutable.

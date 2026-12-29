@@ -1,6 +1,7 @@
 // IR optimizer: inlining, constant folding, copy propagation, range proofs that discharge checks, dead code removal.
 // Contract: expressions never trap or write, because every trap is an explicit statement (chk, nz, ovf, trap), so a pass may drop, fold
 // or move an unused expression, but may drop a check only if it is proved or unreachable. docs/IR.md defines the semantics; verify/ checks the output.
+import {truncSatI32} from './types.mjs';
 const f32 = Math.fround;
 const kids = ['a', 'b', 'c'];
 const mapE = (e, f) => { let n = e; for (const k of kids) if (e[k]?.o) { const x = mapE(e[k], f); if (x !== e[k]) { if (n === e) n = { ...e }; n[k] = x; } } return f(n); };
@@ -21,7 +22,7 @@ export function foldE(e) {
     case 'f32.neg': return C('f32', -a.v); case 'f32.abs': return C('f32', Math.abs(a.v)); case 'f32.sqrt': return C('f32', f32(Math.sqrt(a.v)));
     case 'f32.floor': return C('f32', Math.floor(a.v)); case 'f32.ceil': return C('f32', Math.ceil(a.v)); case 'f32.trunc': return C('f32', Math.trunc(a.v));
     case 'i32.eqz': return C('i32', +(a.v === 0)); case 'f32.convert_i32_s': return C('f32', f32(a.v));
-    case 'i32.trunc_sat_f32_s': return C('i32', Number.isNaN(a.v) ? 0 : Math.max(-2147483648, Math.min(2147483647, Math.trunc(a.v))));
+    case 'i32.trunc_sat_f32_s': return C('i32', truncSatI32(a.v));
     default: return e;
   }
   if (e.o === 'u' && op === 'i32.eqz' && a.o === 'b' && a.op.startsWith('i32.')) { const inv = { eq: 'ne', ne: 'eq', lt_s: 'ge_s', ge_s: 'lt_s', gt_s: 'le_s', le_s: 'gt_s' }[a.op.slice(4)]; if (inv) return { ...a, op: 'i32.' + inv }; }

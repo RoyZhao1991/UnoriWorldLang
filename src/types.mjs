@@ -1,4 +1,7 @@
 const prim = (name, words = 1) => ({ k: name, name, words });
+// Wasm i32.trunc_sat_f32_s. Clamp before converting so overflow saturates.
+// ToInt32 truncates in range and maps NaN and both signed zeros to integer 0.
+export const truncSatI32 = x => Math.max(-2147483648, Math.min(2147483647, x)) | 0;
 export const T = {
   f32: prim('f32'), i32: prim('i32'), bool: prim('bool'), void: prim('void', 0), str: prim('str', 0), err: prim('error', 0),
   vec2: { k: 'vec', n: 2, name: 'vec2', words: 2 }, vec3: { k: 'vec', n: 3, name: 'vec3', words: 3 }, vec4: { k: 'vec', n: 4, name: 'vec4', words: 4 },
