@@ -1,0 +1,522 @@
+diff --git a/runtime/typography.js b/runtime/typography.js
+index d6c710d..c79cb3f 100644
+--- a/runtime/typography.js
++++ b/runtime/typography.js
+@@ -1,4 +1,5 @@
+-/*decimalimport:start*/import {fixedDisplay} from './decimal-display.js';
++/*glyphimport:start*/import {glyphInspector} from './glyphs.js';
++/*glyphimport:end*//*decimalimport:start*/import {fixedDisplay} from './decimal-display.js';
+ /*decimalimport:end*/// Half-open UTF-16 offsets into the original bound text. Preserve copy,
+ // selection, accessibility and the author's spacing without control bytes.
+ export function paragraphBonds(text,units=[],atoms=[]){
+@@ -42,7 +43,7 @@ export function paragraphBonds(text,units=[],atoms=[]){
+
+ // Native shaping, line breaking and selection. The story clock is the only
+ // animation driver. Diagnostics are explicit, not a per-frame layout scan.
+-export function createTypography(root,spec={}) {
++export function createTypography(root,spec={}/*glyphmaps:start*/,glyphContext/*glyphmaps:end*/) {
+   const doc=root.ownerDocument, win=doc.defaultView;
+   const svgNS='http://www.w3.org/2000/svg';
+   const entries=new Map(), segmenters=new Map(), issues=new Map();
+@@ -401,7 +402,61 @@ export function createTypography(root,spec={}) {
+     }
+     dirty=false;
+   }
+-  function diagnose(){
++  /*glyphmaps:start*/let inspectGlyphs;
++  function textSources(){
++    // Plain paragraphs and headings bypass mount(). Resolve the current
++    // source only on demand, including changes restored from a saved state.
++    const {chapter,overrides}=glyphContext?.()??{};
++    const plain=new Map();
++    function visit(nodes){
++      for(const n of nodes??[]){
++        if(n.kind==='group')visit(n.nodes);
++        if(n.kind==='text')plain.set(n.id,overrides?.[n.id]?.text??n.text);
++        if(n.kind==='action')plain.set(n.id,n.label);
++      }
++    }
++    visit(chapter?.nodes);
++    return el=>{
++      if(el.dataset.id!==undefined)return plain.get(el.dataset.id);
++      if(el.localName==='h1')return chapter?.title;
++      if(el.matches('.intro>p'))return chapter?.body;
++    };
++  }
++  function glyphRows(nodes,item,source){
++    inspectGlyphs??=glyphInspector(spec.fonts,
++      typeof embeddedGlyphMaps==='function'?embeddedGlyphMaps():undefined);
++    // keepUnits can split a run into several DOM fragments. Index both
++    // originals and unambiguous clone IDs once for this diagnostic pass.
++    const templates=new Map();
++    for(const {el,text} of item?.runs??[]){
++      const id=el.dataset.run;
++      templates.set(el,text);
++      templates.set(id,templates.has(id)?undefined:text);
++    }
++    const inputs=nodes.map(el=>{
++      const id=el.dataset.run;
++      const style=read(el);
++      return {id,text:el.textContent,family:style.fontFamily,weight:style.fontWeight,transform:style.textTransform,template:item?templates.get(el)??templates.get(id):source(el)};
++    });
++    const rows=inspectGlyphs(inputs);
++    return new Map(nodes.map((el,i)=>[el,rows[i]]));
++  }
++  function glyphCoverage(){
++    if(!spec.fonts?.length||typeof glyphInspector!=='function')return [];
++    const out=[],source=textSources();
++    for(const x of root.querySelectorAll('[data-id],h1,.kicker,.intro>p,.brand,.nav')){
++      if(x.closest('[hidden]')||!x.getClientRects().length||x.querySelector('[data-id]')||
++          x.matches('.chart,.image,.nav,.brand'))continue;
++      const list=x.querySelectorAll('[data-run]');
++      for(const [el,row] of glyphRows(list.length?[...list]:[x],entries.get(x),source)){
++        const target=el.closest('[data-id]')??el;
++        const object=(target.dataset.id??target.id)||target.classList[0]||target.localName;
++        if(row.glyphs.length)out.push({object,chapter:now.index,...row});
++      }
++    }
++    return out;
++  }
++  /*glyphmaps:end*/function diagnose(){
+     const out=[...issues.values()],seen=new Set();
+     function add(code,x,reason,help,extra){
+       const d=issue(code,x,reason,help,extra);
+@@ -410,7 +465,8 @@ export function createTypography(root,spec={}) {
+     }
+     const under=(el,selector)=>el.closest(selector);
+     const visible=x=>!under(x,'[hidden]')&&x.getClientRects().length>0;
+-    const candidates=Array.from(root.querySelectorAll('[data-id],h1,.kicker,.intro>p,.brand,.nav')).filter(visible);
++    /*glyphmaps:start*/const source=spec.fonts?.length&&typeof glyphInspector==='function'?textSources():null;
++    /*glyphmaps:end*/const candidates=Array.from(root.querySelectorAll('[data-id],h1,.kicker,.intro>p,.brand,.nav')).filter(visible);
+     const viewport=box(root);
+     const leaves=[];
+     const pixel=doc.createElement('canvas').getContext('2d',{willReadFrequently:true});
+@@ -455,19 +511,34 @@ export function createTypography(root,spec={}) {
+         add('HIERARCHY',x,'正文与主标题字号没有区分','调整标题与正文的字号和字重');
+       if(x.matches('.chart,.image,.nav,.brand'))continue;
+       const texts=x.querySelectorAll('[data-run]');
+-      for (const el of texts.length?texts:[x]) {
++      /*glyphmaps:start*/const observed=source?glyphRows(texts.length?[...texts]:[x],item,source):null;
++      /*glyphmaps:end*/for (const el of texts.length?texts:[x]) {
+         const style=read(el),sz=parseFloat(style.fontSize);
+         if(!el.textContent.trim()||!(sz>0))continue;
+         if(sz<12)add('SMALL_FONT',el,'文字小于 12 CSS 像素','为小屏设置最小可读字号',{px:sz});
+         const ratio=contrast(el,style);
+         if(ratio<(sz>=24 || sz>=18.66 && +style.fontWeight>=700 ? 3:4.5))
+           add('CONTRAST',el,'当前前景与背景的亮度差偏小','加深浅色底上的文字或减弱背景',{ratio:+ratio.toFixed(2)});
+-        const primary=style.fontFamily.split(',')[0].trim().replace(/["']/g,'');
++        /*glyphmaps:start*/if(observed){
++          const row=observed.get(el),bad=row.glyphs.filter(g=>g.status==='missing'||g.status==='replacement');
++          if(bad.length){
++            const missing=bad.map(g=>g.c),current=row.kind==='binding'?'当前绑定文字':'正文';
++            const reason=bad.every(g=>g.status==='replacement')?current+'含有替换字符':
++              current+'有字符未被所声明的字体和字重覆盖';
++            add('MISSING_GLYPH',el,reason,'核对文本和字重，补齐字体子集或声明备用字体',{
++              font:row.font,weight:row.weight,faceWeight:row.faceWeight,run:row.run,
++              kind:row.kind,bindings:row.bindings,text:row.text,missing,
++              points:missing.map(c=>'U+'+c.codePointAt(0).toString(16).toUpperCase().padStart(4,'0')),
++              evidence:bad,platformFallback:'unverified'});
++          }
++        }else{
++        /*glyphmaps:end*/const primary=style.fontFamily.split(',')[0].trim().replace(/["']/g,'');
+         const face=spec.fonts?.find(f=>f.family===primary&&f.coverage);
+         const missing=face?Array.from(new Set(Array.from(el.textContent).filter(c=>c.trim()&&!face.coverage.includes(c)))):[];
+         if(el.textContent.includes('\ufffd')&&!missing.includes('\ufffd'))missing.push('\ufffd');
+         if(missing.length)add('MISSING_GLYPH',el,'包含替换字符或内嵌子集没有覆盖的字符','补齐字库子集或声明备用字体',{missing,font:primary,run:el.dataset.run,points:missing.map(c=>'U+'+c.codePointAt(0).toString(16).toUpperCase().padStart(4,'0'))});
+-      }
++      /*glyphmaps:start*/  }
++      /*glyphmaps:end*/}
+       if(x.textContent.length>32 && x.textContent.length*fs*fs>1.18*b.width*b.height)
+         add('DENSITY',x,'文字数量与可用区域不匹配','分段、分栏或扩展内容区域');
+       if(!x.matches('.text,h1,.intro>p')||x.querySelector('svg')||s.writingMode.startsWith('vertical')) continue;
+@@ -521,5 +592,5 @@ export function createTypography(root,spec={}) {
+     entries.clear();issues.clear();dirty=true;
+   }
+   function destroy(){clear();sizeChange.disconnect();segmenters.clear();echoes.remove();}
+-  return {mount,frame,diagnose,clear,destroy};
++  return {mount,frame,diagnose,/*glyphmaps:start*/glyphCoverage,/*glyphmaps:end*/clear,destroy};
+ }
+diff --git a/runtime/storyView.js b/runtime/storyView.js
+index c08638d..c46f63d 100644
+--- a/runtime/storyView.js
++++ b/runtime/storyView.js
+@@ -29,7 +29,7 @@ export function mountPresentation(stage,story){
+   const extension=spec.extension?extensionSlot(root,story):null;
+   if(extension)story.attach(extension);
+   /*callouts:start*/const notes=spec.hasCallouts?createCallouts(root,screen,charts,send,labelProgram):null;
+-  /*callouts:end*/const typography=typeof createTypography==='function'?createTypography(root,spec):null;
++  /*callouts:end*/const typography=typeof createTypography==='function'?createTypography(root,spec/*glyphmaps:start*/,()=>({chapter:current,overrides:state?.overrides})/*glyphmaps:end*/):null;
+   let rev=-1,current,buttons=[],updates=[],active,state,timer,layoutDirty=true,watch=[],watchInputs=[],previousSample;
+   const setText=(x,v)=>{const s=String(v??'');if(x.textContent!==s)x.textContent=s;};
+   const path=(obj,key)=>String(key).split('.').reduce((o,k)=>o&&Object.hasOwn(o,k)?o[k]:undefined,obj);
+@@ -297,7 +297,7 @@ export function mountPresentation(stage,story){
+     /*imprints:start*/if(!preparing)/*imprints:end*/story.notify();
+   }
+   return {frame,/*inkready:start*/fontsReady:Promise.allSettled(fonts.map(f=>f.loaded)),/*inkready:end*//*imprints:start*/layout:{head,screen,nav,/*callouts:start*/zones:notes?.zones,/*callouts:end*/node:id=>records.get(id),bind,selected:()=>state.selected,
+-    select:(id,key)=>charts.get(id)?.select(key,true),signal:abort.signal},/*imprints:end*/api:{/*callouts:start*/...notes?.api,/*callouts:end*/...media?.api,...extension?.api,chart:id=>charts.get(id)?.snapshot(),diagnose:()=>/*callouts:start*/[...(/*callouts:end*/typography?.diagnose()??[]/*callouts:start*/),...(notes?.diagnose()??[])]/*callouts:end*/},
++    select:(id,key)=>charts.get(id)?.select(key,true),signal:abort.signal},/*imprints:end*/api:{/*callouts:start*/...notes?.api,/*callouts:end*/...media?.api,...extension?.api,chart:id=>charts.get(id)?.snapshot(),/*glyphmaps:start*/glyphCoverage:()=>typography?.glyphCoverage()??[],/*glyphmaps:end*/diagnose:()=>/*callouts:start*/[...(/*callouts:end*/typography?.diagnose()??[]/*callouts:start*/),...(notes?.diagnose()??[])]/*callouts:end*/},
+     destroy(){story.observe(null);media?.destroy();extension?.destroy();clearTimeout(timer);abort.abort();resize.disconnect();
+       /*callouts:start*/notes?.destroy();
+       /*callouts:end*/typography?.destroy();for(const chart of charts.values())chart.destroy();for(const face of fonts)document.fonts.delete(face);root.remove();}};
+diff --git a/runtime/glyphs.js b/runtime/glyphs.js
+new file mode 100644
+index 0000000..0c65ab3
+--- /dev/null
++++ b/runtime/glyphs.js
+@@ -0,0 +1,121 @@
++// Explicit diagnostics only. This is nominal Unicode coverage, independent
++// of the host's choice of system fallback, shaping and actual glyph paint.
++export function scalarCoverage(tables,c){
++  if(!Number.isInteger(c)||c<0||c>0x10ffff||c>=0xd800&&c<=0xdfff)return;
++  let answer;
++  for(const {fmt,ranges} of tables){
++    if(fmt===4&&c>65535)continue;
++    let low=0,high=ranges.length;
++    while(low<high){
++      const j=(low+high)>>>1;
++      if(ranges[j][1]<c)low=j+1;else high=j;
++    }
++    const match=low<ranges.length&&ranges[low][0]<=c;
++    if(answer!==undefined&&match!==answer)return;
++    answer=match;
++  }
++  return answer??false;
++}
++
++// Narrow CSS font matching for WorldLang's scalar, normal embedded faces.
++// https://www.w3.org/TR/css-fonts-4/#font-matching-algorithm
++export function glyphInspector(fonts,packed){
++  const lists=new Map();
++  for(const [index,f] of fonts.entries()){
++    if(!lists.has(f.family))lists.set(f.family,[]);
++    lists.get(f.family).push({index,face:f,map:packed?.maps[packed.ids[index]]});
++  }
++  const groups=Intl.Segmenter&&new Intl.Segmenter(undefined,{granularity:'grapheme'});
++  function weight(v){
++    if(v==null||v==='normal')return 400;
++    if(v==='bold')return 700;
++    const n=Number(v);
++    if(n>=1&&n<=1000)return n;
++  }
++  function score(n,target){
++    if(target<400)return n<=target?target-n:1000+n;
++    if(target>500)return n>=target?n-target:2000-n;
++    return n>=target&&n<=500?n-target:n<target?2000-n:2000+n;
++  }
++  function families(css){
++    if(lists.has(css))return [css];
++    if(typeof css!=='string')return [];
++    const a=[];
++    let start=0,quote;
++    for(let i=0;i<=css.length;i++){
++      const c=css[i];
++      if(c==='\\')return [];
++      if(quote){if(c===quote)quote=undefined;continue;}
++      if(c==='"'||c==="'"){quote=c;continue;}
++      if(c!==','&&i<css.length)continue;
++      let name=css.slice(start,i).trim();start=i+1;
++      if(name[0]==='"'||name[0]==="'"){
++        if(name.at(-1)!==name[0])return [];
++        name=name.slice(1,-1);
++      }else if(/["'();]/.test(name))return [];
++      if(!name)return [];
++      a.push(name);
++    }
++    return quote?[]:a;
++  }
++  function choose(family,target){
++    const list=lists.get(family);
++    if(!list)return {family,status:'unknown',reason:'external-family'};
++    let best=Infinity,pick;
++    for(const entry of list){
++      const w=weight(entry.face.weight);
++      if(!w)return {family,status:'unsupported',reason:'weight-range'};
++      const distance=score(w,target);
++      if(distance<best){pick={...entry,weight:w,family};best=distance;}
++      else if(distance===best)pick={family,status:'unknown',reason:'ambiguous-face'};
++    }
++    return pick;
++  }
++  function classify(c,path,joined){
++    const attempts=[];
++    if(c==='\ufffd')return {status:'replacement',attempts};
++    if(!path.length)return {status:'unknown',reason:'unresolved-style',attempts};
++    if(joined||!groups||Array.from(c).length!==1||/[\p{M}\p{Default_Ignorable_Code_Point}\p{Cc}]/u.test(c))
++      return {status:'unknown',reason:'shaping-dependent',attempts};
++    for(const {family,weight,index,map,face,status,reason} of path){
++      if(!face)return {status,reason,attempts};
++      const claim=typeof face.coverage==='string'?face.coverage.includes(c):undefined;
++      const measured=map?.status==='known'?scalarCoverage(map.tables,c.codePointAt(0)):undefined;
++      const found=map?.status==='known'?measured:claim;
++      const source=map?.status==='known'?'cmap':claim!==undefined?'declared':'unknown';
++      const item={index,family,weight,source,found};
++      if(claim!==undefined&&measured!==undefined&&claim!==measured)item.declared=claim;
++      attempts.push(item);
++      if(found===undefined)return {status:map?.status==='unsupported'?'unsupported':'unknown',
++        reason:map?.reason??(source==='cmap'?'ambiguous-map':'no-snapshot'),attempts};
++      if(found)return {status:attempts.length===1?'mapped':'fallback',attempts};
++      if(c.normalize('NFD')!==c||c.normalize('NFC')!==c)return {status:'unknown',reason:'shaping-dependent',attempts};
++    }
++    return {status:'missing',attempts};
++  }
++  return runs=>{
++    const text=runs.map(run=>run.text).join('');
++    const rows=runs.map(run=>{
++      const list=families(run.family),target=weight(run.weight);
++      const path=target&&(!run.transform||run.transform==='none')?list.map(f=>choose(f,target)):[];
++      const bindings=[...String(run.template??'').matchAll(/\{([\w.-]+)\}/g)].map(m=>m[1]);
++      const item={run:run.id,text:run.text,kind:bindings.length?'binding':'text',bindings,
++        font:list[0]??run.family,weight:target,faceWeight:path[0]?.weight,glyphs:[]};
++      return {item,path,seen:new Set()};
++    });
++    let index=0,at=0;
++    if(!groups){
++      for(const {item} of rows)for(const c of new Set(item.text)){
++        if(c.trim())item.glyphs.push({c,...classify(c,[],true)});
++      }
++    }else for(const {segment:c,index:start} of groups.segment(text)){
++      if(!c.trim())continue;
++      while(start>=at+runs[index].text.length)at+=runs[index++].text.length;
++      const row=rows[index],joined=start+c.length>at+runs[index].text.length;
++      if(row.seen.has(c))continue;
++      row.seen.add(c);
++      row.item.glyphs.push({c,...classify(c,row.path,joined)});
++    }
++    return rows.map(r=>r.item);
++  };
++}
+diff --git a/src/font-map.mjs b/src/font-map.mjs
+new file mode 100644
+index 0000000..585cff1
+--- /dev/null
++++ b/src/font-map.mjs
+@@ -0,0 +1,154 @@
++import {scalarCoverage} from '../runtime/glyphs.js';
++// Optional build diagnostic. No browser dependencies or file discovery.
++// Use the same bytes as the source compiler, including byte offsets of views.
++// https://www.w3.org/TR/WOFF2/  https://www.w3.org/TR/WOFF/
++// https://learn.microsoft.com/en-us/typography/opentype/spec/cmap
++import {brotliDecompressSync,inflateSync} from 'node:zlib';
++const cap=32*1024*1024;
++const problem=(status,reason)=>{throw {status,reason};};
++const valid=ok=>{if(!ok)problem('unknown','invalid-font-map');};
++const unsupported=reason=>problem('unsupported',reason);
++const bounded=n=>{if(n>cap)problem('unknown','inspection-budget');return n;};
++function part(bytes,at,length){
++  valid(at>=0&&length>=0&&at+length<=bytes.length);
++  return bytes.subarray(at,at+length);
++}
++const name=(data,p)=>part(data,p,4).toString('latin1');
++function sfnt(bytes,woff){
++  const take=woff?20:16,start=woff?44:12;
++  const n=bytes.readUInt16BE(woff?12:4);
++  valid(n>0&&n<=4095&&start+take*n<=bytes.length);
++  if(woff)valid(bytes.readUInt32BE(8)===bytes.length);
++  const maps=new Map(),blocks=[];
++  for(let i=0,p=start;i<n;i++,p+=take){
++    const tag=name(bytes,p),at=bytes.readUInt32BE(p+(woff?4:8));
++    const length=bytes.readUInt32BE(p+12),size=woff?bytes.readUInt32BE(p+8):length;
++    valid(at%4===0&&at>=start+n*take&&size<=length&&at+size<=bytes.length);
++    if(size)blocks.push([at,at+size]);
++    if(tag!=='maxp'&&tag!=='cmap')continue;
++    valid(!maps.has(tag)&&length>0);
++    bounded(length);
++    const data=part(bytes,at,size);
++    const result=size===length?data:inflateSync(data,{maxOutputLength:length});
++    valid(result.length===length);
++    maps.set(tag,result);
++  }
++  blocks.sort((a,b)=>a[0]-b[0]);
++  for(let i=1;i<blocks.length;i++)valid(blocks[i][0]>=blocks[i-1][1]);
++  return maps;
++}
++function woff2(bytes){
++  const n=bytes.readUInt16BE(12),size=bytes.readUInt32BE(20);
++  valid(n>0&&n<=4095&&bytes.readUInt32BE(8)===bytes.length&&size>0);
++  const wanted=new Map(),lookup={cmap:0,hmtx:3,maxp:4,glyf:10,loca:11};
++  let at=48,total=0,pair;
++  function uint(){
++    let result=0;
++    for(let i=0;i<5;i++){
++      const b=bytes.readUInt8(at++);
++      valid((i||b!==128)&&result<=0x01ffffff);
++      result=result*128+(b&127);if(!(b&128))return result;
++    }
++    valid(false);
++  }
++  for(let i=0;i<n;i++){
++    const flags=bytes.readUInt8(at++),kind=flags>>6;
++    let table=flags&63;
++    if(table===63){table=lookup[name(bytes,at)]??63;at+=4;}
++    const original=uint(),outline=table===10||table===11;
++    const transformed=outline?kind!==3:kind!==0;
++    if(transformed&&!(outline&&kind===0||table===3&&kind===1))unsupported('woff2-transform');
++    const length=transformed?uint():original;
++    if(outline){
++      if(pair!==undefined)valid(pair===transformed);
++      pair=transformed;
++      if(transformed&&table===11)valid(length===0);
++    }
++    if(table===0||table===4){
++      const tag=table===0?'cmap':'maxp';
++      valid(!wanted.has(tag)&&length>0);
++      wanted.set(tag,[total,length]);
++    }
++    total=bounded(total+length);
++  }
++  valid(total>0);
++  const data=brotliDecompressSync(part(bytes,at,size),{maxOutputLength:total});
++  valid(data.length===total);
++  return new Map([...wanted].map(([tag,[offset,length]])=>[tag,part(data,offset,length)]));
++}
++function mapping(data,count){
++  const fmt=data.readUInt16BE(0);
++  if(fmt!==4&&fmt!==12)unsupported('cmap-'+fmt);
++  const table=part(data,0,fmt===4?data.readUInt16BE(2):data.readUInt32BE(4));
++  const u=i=>table.readUInt16BE(i),d=i=>table.readUInt32BE(i);
++  const ranges=[];
++  function cover(a,b){
++    if(b<a)return;
++    const prev=ranges.at(-1);
++    if(prev&&prev[1]+1===a)prev[1]=b;
++    else ranges.push([a,b]);
++  }
++  let prior=-1;
++  if(fmt===4){
++    const n=u(6)/2,end=14,start=16+2*n,delta=16+4*n,offset=16+6*n;
++    valid(Number.isInteger(n)&&n>0&&16+8*n<=table.length&&u(14+2*n)===0);
++    for(let i=0;i<2*n;i+=2){
++      const a=u(start+i),b=u(end+i),shift=u(delta+i),at=offset+i,skip=u(at);
++      valid(a<=b&&a>prior&&skip%2===0);prior=b;
++      if(skip)valid(at+skip>=16+8*n&&at+skip+2*(b-a+1)<=table.length);
++      for(let c=a;c<=b;c++){
++        const raw=skip?u(at+skip+2*(c-a)):c;
++        const gid=skip&&!raw?0:(raw+shift)&65535;
++        valid(gid<count);
++        if(gid)cover(c,c);
++      }
++    }
++    valid(prior===65535&&u(start+2*(n-1))===65535);
++  }else{
++    const groups=d(12);
++    valid(!u(2)&&groups>0&&groups<=65536&&16+12*groups<=table.length);
++    for(let i=0,p=16;i<groups;i++,p+=12){
++      const a=d(p),b=d(p+4),glyph=d(p+8);
++      valid(a<=b&&a>prior&&b<=0x10ffff&&glyph+(b-a)<count);prior=b;
++      cover(a+(glyph===0?1:0),b);
++    }
++  }
++  return {fmt,ranges};
++}
++function inspect(maps){
++  const bytes=maps.get('cmap'),maxp=maps.get('maxp');
++  valid(bytes&&maxp&&bytes.readUInt16BE(0)===0);
++  const glyphs=maxp.readUInt16BE(4),n=bytes.readUInt16BE(2),seen=new Map();
++  valid(glyphs>0&&n>0&&4+8*n<=bytes.length);
++  for(let i=0,k=4;i<n;i++,k+=8){
++    const platform=bytes.readUInt16BE(k),enc=bytes.readUInt16BE(k+2),p=bytes.readUInt32BE(k+4);
++    if(platform===0&&enc===5)continue;
++    if(platform===0&&enc>6)unsupported('unicode-platform');
++    if(platform!==0&&!(platform===3&&(enc===1||enc===10)))continue;
++    if(seen.has(p))continue;
++    valid(p>=4+8*n&&p<bytes.length);
++    if(seen.size>=8)problem('unknown','inspection-budget');
++    seen.set(p,mapping(bytes.subarray(p),glyphs));
++  }
++  if(!seen.size)unsupported('no-unicode-cmap');
++  const tables=[...seen.values()];
++  return {status:'known',glyphs,tables,
++    has(c){return scalarCoverage(tables,c);}};
++}
++export function fontMap(input){
++  try{
++    if(!input)return {status:'unknown',reason:'no-snapshot'};
++    const bytes=ArrayBuffer.isView(input)?Buffer.from(input.buffer,input.byteOffset,input.byteLength):
++      input instanceof ArrayBuffer?Buffer.from(input):null;
++    if(!bytes)return {status:'unknown',reason:'no-snapshot'};
++    bounded(bytes.length);
++    const sig=name(bytes,0),woff=sig==='wOFF'||sig==='wOF2';
++    const face=bytes.readUInt32BE(woff?4:0);
++    if(face!==0x10000&&face!==0x4f54544f)unsupported(face===0x74746366?'collection':'container');
++    const source=sig==='wOF2'?woff2(bytes):sfnt(bytes,woff);
++    return {...inspect(source),format:woff?sig:'sfnt'};
++  }catch(e){
++    if(e.status==='unknown'||e.status==='unsupported')return e;
++    return {status:'unknown',reason:'invalid-font-map'};
++  }
++}
+diff --git a/src/package-coverage.mjs b/src/package-coverage.mjs
+new file mode 100644
+index 0000000..c35cd3f
+--- /dev/null
++++ b/src/package-coverage.mjs
+@@ -0,0 +1,31 @@
++// Deduplicate equal nominal coverage across weights. Only trusted numeric
++// intervals and fixed diagnostic states may be embedded. Never ship bytes,
++// URLs, user family strings or compiler code in the diagnostic helper.
++import {fontMap} from './font-map.mjs';
++export function packageCoverage(fonts){
++  const maps=[],ids=[],source=new Map(),table=new Map();
++  const limit=128*1024;
++  let used=0;
++  for(const face of fonts){
++    const src=face.src;
++    if(!source.has(src)){
++      const base=typeof src==='string'&&src.length<45*1024*1024&&src.match(/^data:font\/(?:ttf|woff2?);base64,([a-zA-Z0-9+/]+={0,2})$/);
++      let info=fontMap(base&&base[1].length%4===0?Buffer.from(base[1],'base64'):null);
++      if(info.status==='known'){
++        const count=info.tables.reduce((n,t)=>n+t.ranges.length,0);
++        info=count>8192?{status:'unknown',reason:'inspection-budget'}:{status:'known',tables:info.tables};
++      }
++      let json=JSON.stringify(info);
++      if(!table.has(json)&&used+json.length>limit){
++        info={status:'unknown',reason:'inspection-budget'};
++        json=JSON.stringify(info);
++      }
++      if(!table.has(json)){
++        table.set(json,maps.length);maps.push(info);used+=json.length;
++      }
++      source.set(src,table.get(json));
++    }
++    ids.push(source.get(src));
++  }
++  return {ids,maps};
++}
+diff --git a/src/web.mjs b/src/web.mjs
+index 5fbc41d..c05d7bb 100644
+--- a/src/web.mjs
++++ b/src/web.mjs
+@@ -1,3 +1,4 @@
++import {packageCoverage} from './package-coverage.mjs';
+ // No server, external scripts or data URLs. Only trusted runtime code is in
+ // the script. Program data (including user strings) stays in a binary payload.
+ import { readFileSync } from 'node:fs';
+@@ -141,7 +142,11 @@ export function webPage({ wasm, meta, streaming, notices, report, inverseProgram
+     const fielded=meta.imprints?.some(b=>b.field);
+     const profiled=fielded||meta.imprints?.some(b=>b.profile);
+     const faces=code=>runtimeSection(code,'fontface',s.font||s.fonts||Object.values(s.objects).some(o=>o.kind==='action'&&o.weight));
+-    const display=name=>runtimeSection(runtimeSection(runtimeSection(runtime(name),'decimalimport',false),'decimalruns',s.fixedDecimals),'callouts',s.hasCallouts);
++    const inspect=!!s.fonts?.length;
++    const display=name=>{
++      let text=runtimeSection(runtimeSection(runtimeSection(runtime(name),'decimalimport',false),'decimalruns',s.fixedDecimals),'callouts',s.hasCallouts);
++      return runtimeSection(runtimeSection(text,'glyphimport',false),'glyphmaps',inspect);
++    };
+     if(s.hasCallouts){
+       const wasm=Buffer.from(calloutKernel()).toString('base64');
+       scripts.push('const labelProgram="'+wasm+'";',runtime('callouts.js'));
+@@ -173,7 +178,14 @@ export function webPage({ wasm, meta, streaming, notices, report, inverseProgram
+     if(s.media)scripts.push(runtime('media.js'));
+     if(s.extension)scripts.push(runtime('extension.js'));
+     if(s.chartTypes)scripts.push(faces(runtime('charts.js')));
+-    if(Object.values(s.objects).some(o=>o.kind==='text')||!release)scripts.push(faces(display('typography.js')));
++    if(Object.values(s.objects).some(o=>o.kind==='text')||!release){
++      if(inspect){
++        // Only numeric ranges and fixed status identifiers. No author strings.
++        const data=JSON.stringify(packageCoverage(s.fonts));
++        scripts.push('function embeddedGlyphMaps(){return '+data+';}',runtime('glyphs.js'));
++      }
++      scripts.push(faces(display('typography.js')));
++    }
+   }else src=src.replace(/\/\*story:start\*\/[\s\S]*?\/\*story:end\*\//g,'');
+   const compressed = wasm.length > 65536;
+   // Begin inflation before the parser reaches optional mesh pages and host.
