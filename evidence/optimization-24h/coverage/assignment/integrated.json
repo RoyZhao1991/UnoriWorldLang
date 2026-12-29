@@ -1,0 +1,232 @@
+{
+  "utc": "2026-12-29T06:31:06.916Z",
+  "revision": "49e2d12dd58f2a5606138c0f94a3bc5f717f6255",
+  "head": "a2dbf6057838088ddc3e7d8a3259e5a7b86f6f54",
+  "modules": [
+    "src",
+    "runtime",
+    "lib",
+    "verify"
+  ],
+  "base": "302e322bfad7540879cf2c000e364c18d28f18c4bba025340df159aa6a02172b",
+  "next": "02845f1535f13510a35787e56fb9d0b3e53450170352181b8ba4a4c85b1943c5",
+  "delta": [
+    {
+      "path": "lib/contact.wl",
+      "base": "8368eedd30a2bd1943ffd3b23c185bf101e497a9ca7e31638f3c0b6f8a6beb85",
+      "next": "76dd9246eab7cf5d0d94b93f7efc6b53e61c74afa794dff180194f6ade5906be"
+    },
+    {
+      "path": "lib/rt.wl",
+      "base": "64ea766ed6c7e8e84655d61785eb0613fa791cd322c14fac06336173ebba81ed",
+      "next": "011e7b19c673fbbbee07e407c9a264dfcbefc72fc2734b4fbea368f5763d55ef"
+    },
+    {
+      "path": "lib/series.wl",
+      "next": "fdd65149b456164a9364c415c194c5c3f67b979f595f573391f8899b5cf88eb6"
+    },
+    {
+      "path": "lib/window.wl",
+      "next": "b52aba1f6f32f9ec6de9f50df7cb1250c13dcc93a635782b816866d4a0a5fd74"
+    },
+    {
+      "path": "lib/window3.wl",
+      "base": "eedc104a7a133a3c175ad1f7f4146edb993a91371405fd1ba65f34caa572683c",
+      "next": "698d48486801da85feecba5c8f47030e28e8c1a8fe1b702ec5ece610a7c98b70"
+    },
+    {
+      "path": "runtime/host.js",
+      "base": "c37fdd3d0793e3a0707fdc13948d794b2d4b774424dae80244b8552cff0a9ec4",
+      "next": "76d3d9a12599ad547f1a90d70a0ec0c0c92d4e110312c7d185c9a176aa410043"
+    },
+    {
+      "path": "runtime/imprint-view.js",
+      "base": "1c9577e8719bbdcf51990cb640d514b8d5818ce1bd25ea885c85f66d64674cff",
+      "next": "b455a6897bacc08949d8ed13ae59ed4c5a4e86a7f53c00b552c13628dc63788f"
+    },
+    {
+      "path": "runtime/imprint.js",
+      "base": "ed67e0557a88a0d2c62b40f648ca4333aff8e0a01841633574061173becb6de1",
+      "next": "7dd949ed43023d9885aa21456d965a340c6e0ccbaa3c53232350c3796deb7cb5"
+    },
+    {
+      "path": "runtime/ink-assignment.js",
+      "next": "eb3f60bb4e397975d30cddca18e2a4bf6840c244e9cd774f3318d83ef48079aa"
+    },
+    {
+      "path": "runtime/ink-field.js",
+      "base": "361e175a92d990af1ce89f1dfe00ffb9c32cf2586e41615ae885ce5ee64b9e25",
+      "next": "45fdbc7c33b5e2cf0fc911f00c80cb97c6dd1f2bc447e6f075934b82bf66fe4c"
+    },
+    {
+      "path": "runtime/ink-match.js",
+      "base": "981528c948d520c3208cf771654793ea3f2b481ee9b7c609e737b829046beaa2",
+      "next": "0ca5a5e441b8a17fee014eab7af95f885dc965f8b8012bf01972591c860c8090"
+    },
+    {
+      "path": "runtime/ink-motion.js",
+      "base": "addb984c8f92a1ff2aa51812ca49b3712a5ed541f41b626a56ad936a1830e920",
+      "next": "c5d5cd3f6f57e923387144580dd8c31e2afcbc50ed533844ad52f960c58d5f41"
+    },
+    {
+      "path": "runtime/ink-profile.js",
+      "base": "190bef17997efe5e91e3d31a2da7eef6f75e7988b837f520a879764681eb9ae5",
+      "next": "05e58db034137cfc3a5f148d54fa635bc1bdc0bf3a6a749b4dc761ab08d6bc63"
+    },
+    {
+      "path": "runtime/ink-warm.js",
+      "base": "1aedd83624f12d5e16a36fb4f4dd95cf36d548a8496401dc1ae51635e3e81e1c",
+      "next": "08535091233f3a6c8f9ab00afd4764e84fb0d59d270df107b5afe0860b3253e9"
+    },
+    {
+      "path": "src/binding-sites.mjs",
+      "next": "eee46f6a14e4411b262675e87d611ab266e6bf0931b6521e4f39c3ce5762c93a"
+    },
+    {
+      "path": "src/catalog.mjs",
+      "base": "5feda9bbcb5b447cb426fb6959af4479a088945896411a3e66fa4b4edaf2d633",
+      "next": "626e339246e20e6d5a24c87fc789f5c488c75269d2f97fb04655758841b77326"
+    },
+    {
+      "path": "src/check-functions.mjs",
+      "next": "f7d3c117d3883960a3e78f622332b105e3d06b251a77e6b0ec606ba1a17821c2"
+    },
+    {
+      "path": "src/check.mjs",
+      "base": "a78f92063a21185d1a4f684def3d2e643f3ed3bc0b7e34eaf21055ddd9050d79",
+      "next": "b809193c9c3116b443d02e9d357a14fa026decfd98e1979847dcbfe76099f3f8"
+    },
+    {
+      "path": "src/compile.mjs",
+      "base": "2fe175ce54a7b98c0dd27141485d5ec0b7c08ba677ac7993839174f94e2e9f5d",
+      "next": "66c1db538f78942949edc98ee94e9c87e6a95338617727959605de9e349fbc2c"
+    },
+    {
+      "path": "src/context-inputs.mjs",
+      "next": "201d57b48bd6fe3742f00865596346b59626a53e281b6c216a0588b371093bb9"
+    },
+    {
+      "path": "src/contracts.mjs",
+      "base": "c3ada88bf5fdd452fd7e0ffe67eeeabcabd5e1a3f1058c534937cca363827e31",
+      "next": "be67e06add4c3795d033c79ecb5c60843a72f9f623754b4a50a820e640220165"
+    },
+    {
+      "path": "src/dependency-graph.mjs",
+      "next": "0dc449a1cced6338ef2756998074d75afbbcb1cfa646607edac48e808eea7f03"
+    },
+    {
+      "path": "src/domains.mjs",
+      "base": "55a25461c23367f042cc0fd7b7d54680e86520e484a9d4c1a2374f8ca3b3342a",
+      "next": "83813ba06f7a6fd13d25f720bab5a1c9b688d085eac9e2e432d2b51cb8f29236"
+    },
+    {
+      "path": "src/edit-context.mjs",
+      "next": "b9b8e123e14031540fb99955d3d7bbf75421dc1482ad54649e6c0360398762ea"
+    },
+    {
+      "path": "src/edit-session.mjs",
+      "next": "6583435b4309b1ea3a2bcb8c109b7a20d2b07491e9372fb578c41f8969055e99"
+    },
+    {
+      "path": "src/equation.mjs",
+      "base": "bd67a50464669f129ad5504533885028479b0afbcd37417b5953d5325c787f41",
+      "next": "a8b9e1acc7398091d2d90a5439fdabc628be9a4ad05bb124b70b87b9a7cb77c3"
+    },
+    {
+      "path": "src/impact.mjs",
+      "base": "9f91ee67916c8ca38740081c2ee239209787b9232625d69d0c85e0632aa1d86e",
+      "next": "623bb4a7dd52f026a550d7eeec78691444cd7002e9649a4603f8d5551ae87bc9"
+    },
+    {
+      "path": "src/imprint.mjs",
+      "base": "ff1877ef7567f8172804e50a63e1a070c677c6097fa357ab6fa268836d7ed66b",
+      "next": "b00e353b69e65309a7cc7e3ab2ec04942dae7d73977d55f7c79dcac1d9870edd"
+    },
+    {
+      "path": "src/initial-arrays.mjs",
+      "next": "1705b49e9ec7166483e8d8fbc7f26f043d023bb5d1566bcea2b7158839a2b816"
+    },
+    {
+      "path": "src/ink-order.mjs",
+      "next": "deaa6366de01ec7696823ad3dea057d7b5e8e86d42c5bd5bef0b95d4ce8aa81a"
+    },
+    {
+      "path": "src/ink-wasm.mjs",
+      "next": "36f5cfc3f6600eaa1bf0517d0a4ae9e9c0512e8237389c3e23e7588f7a40d46e"
+    },
+    {
+      "path": "src/input-controls.mjs",
+      "next": "21d9e41df9dc6c083e4bea8067badee7ef4cbf36888cf0839bf28dcf3164acb7"
+    },
+    {
+      "path": "src/lower.mjs",
+      "base": "fb8a71afb5d147a48aa3243d957267696b10a363a163f17ec11593b20819b8ef",
+      "next": "933188285f54d93d9fde9b6638ebd35128a3f0dcb7bfbe71e3c9ec07a9eb831e"
+    },
+    {
+      "path": "src/manual-query.mjs",
+      "next": "6286e0ad60ed030c8ee5adf7008015162b3f5cf4e509f27bac863b531d02b80a"
+    },
+    {
+      "path": "src/mesh.mjs",
+      "base": "b10b2df15c014f00eadf3d3cc4ef9e764bc701456d1574a251834810d5486010",
+      "next": "abd77340e8c005bc093ed7c7a0b8768e24ca69bb9048e407818c4f52fddc2a96"
+    },
+    {
+      "path": "src/network-factors.mjs",
+      "next": "1bd298ad8ce09c9754908fa833365be3a75699f90698d5640e0e308c00fbedbf"
+    },
+    {
+      "path": "src/network-roles.mjs",
+      "next": "1c1dae30d68a43fa3dedb4f35c418e96e7d4649473a8c754dc99ca08d6870399"
+    },
+    {
+      "path": "src/network-space.mjs",
+      "base": "1a5fad6dee4d5aa2dc145ac92ae846775840b3baaf92b5fc0b2114a2363f7b3d",
+      "next": "379e8389924e7173217bc184a8501caf6b328175e0de5a33f8a87532c04b3462"
+    },
+    {
+      "path": "src/network.mjs",
+      "base": "1564780161c111382ff5d0802b45c00a12ad954a47546fe29e7a7049bfd627cd",
+      "next": "f7ac4fe8c962e8f953456f87c4ec80d1f00c61a64ae0537bc7d53a0bbad36f5a"
+    },
+    {
+      "path": "src/opt.mjs",
+      "base": "652170d752e0ad510f0a14ac20eb496a496ef7f8e8faacbf2f623a36b37d5065",
+      "next": "ec0a5cceda5635a047b798554c5a19b626609182972bd6d6cf11e5ae964c51cd"
+    },
+    {
+      "path": "src/parser.mjs",
+      "base": "d2398f9d4bdf4840d6d3ab043fa49f4b5d9a9d594eeb4a65afeab40a262decf1",
+      "next": "dbee2bfc50900a997f45b2b05f58d13273a889606d970fdbc58f4e3b30ccd7eb"
+    },
+    {
+      "path": "src/presentation.mjs",
+      "base": "44bf90a515916dc255009072cb46d3b07ea4008924ea3872db0089bac5dcc9a2",
+      "next": "4543efa6faa4c3ba7ba5349e7f84e636c7cc6f9514065f46d2d70e117a5b9983"
+    },
+    {
+      "path": "src/shared-keys.mjs",
+      "next": "ca9bd91dcc8d9a96d46e6062240e4ebe8566b96d30e4d5eddb183f37ea4a0b4f"
+    },
+    {
+      "path": "src/source-query.mjs",
+      "next": "a83ef0031a37e923af959296c101568d252f13958a2f3a0bc7ff0c2ff97648c7"
+    },
+    {
+      "path": "src/wasm.mjs",
+      "base": "55a677c5c5db26cfb011f075c118179a434e10e896925b1ab26848b017fc875e",
+      "next": "55b85020808101d97a08385f6eb5ed1615f8a71d10a398cca44181829aab3610"
+    },
+    {
+      "path": "src/web.mjs",
+      "base": "aa6798ce2f49f2133afb3550a5aef3994feffa64a074cd5d94fd6d49b3ea1169",
+      "next": "e6fae6597978dc91e069d5c25a4d7b03e2936de45fc3d2e88ce6f58cd6c64d98"
+    },
+    {
+      "path": "src/wgsl.mjs",
+      "base": "363891e7262f1dc3c7d383512ad8d29f311f67ce4e34c1ab54c229b7ab71c179",
+      "next": "0a88b2030b95c2094d3c57f981d5f809fc060c47280db9d44c86172f7d5c1471"
+    }
+  ]
+}

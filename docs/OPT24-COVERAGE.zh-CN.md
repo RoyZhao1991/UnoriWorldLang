@@ -42,3 +42,14 @@ node "$S/check.mjs" --oracle
 node "$S/live.mjs"
 node "$S/audit.mjs" "$WL_GLYPH_DIR"
 ```
+
+## 06:31 UTC · 当前换字引擎的兼容性核验
+
+在 `a2dbf60` 的编辑会话和[配对实验](OPT24-CONTOUR.zh-CN.md)的引擎改动共存时，重新核验同一个缺字诊断补丁。测试副本的 16 个无内嵌字体页面字节完全一致。有字体的《形态与秩序》调试版增加 10,889 B，发布版增加 9,384 B。名义码位覆盖与宿主字体取证分开核验。两档、两种打包方式和两个版本共 64 步，缺字事件次数在正文、混排片段和直接绑定上分别为 32、16、20。这里的 2 个字库解析结果与第一轮含 6 个样本的独立格式复核分开计数。这个测试未替换作品字库或自动改变用户指定字体。
+
+[测试快照](../evidence/optimization-24h/coverage/assignment/integrated.json)保留逐文件摘要。离线复核指定完整的控制版本摘要，避免和初次实验混用。
+
+```sh
+WL_COVERAGE_CONTROL=02845f1535f13510a35787e56fb9d0b3e53450170352181b8ba4a4c85b1943c5 \
+  node tests/optimization-24h/coverage/audit.mjs evidence/optimization-24h/coverage/assignment
+```

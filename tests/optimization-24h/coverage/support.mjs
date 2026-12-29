@@ -13,6 +13,6 @@ export const root=resolve(process.env.WL_GLYPH_DIR);
 export const load=path=>import(pathToFileURL(join(root,path)));
 export const patch=join(dir,'against-gated.patch');
 export const manifest=JSON.parse(readFileSync(join(root,'integrated.json')));
-assert.equal(manifest.next,'1f2c43fce479498f4f224ce9f58000705e476ab051b4e008c5a2a02c6e0ae158');
+assert.equal(manifest.next,process.env.WL_COVERAGE_CONTROL??'1f2c43fce479498f4f224ce9f58000705e476ab051b4e008c5a2a02c6e0ae158');
 export const read=f=>readFileSync(join(dir,f));
 export const mixed=f=>readFileSync(join(repo,'evidence/optimization-24h/glyph/fusion',f+'.json.gz'));

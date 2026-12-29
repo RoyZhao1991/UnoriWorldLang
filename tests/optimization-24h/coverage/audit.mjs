@@ -20,7 +20,7 @@ if(live.patch!==sha('against-gated.patch')){
   assert.equal(live.patch,createHash('sha256').update(lines.join('\n')).digest('hex'));
 }
 assert.equal(tests.patch,live.patch);
-assert.equal(tests.control,'1f2c43fce479498f4f224ce9f58000705e476ab051b4e008c5a2a02c6e0ae158');
+assert.equal(tests.control,process.env.WL_COVERAGE_CONTROL??'1f2c43fce479498f4f224ce9f58000705e476ab051b4e008c5a2a02c6e0ae158');
 assert.deepEqual(tests.observations,{'mixed-proof':{mapped:552},'mixed-missing':{mapped:480,missing:72}});
 assert.deepEqual(tests.boundaries,{shaping:5,split:5,long:131073,runs:4096});
 assert.ok([2,6].includes(tests.maps.length)&&tests.maps.every(x=>x.scalars===252&&x.glyphs===263));
