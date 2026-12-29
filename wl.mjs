@@ -54,7 +54,7 @@ export function serve(entry, { port = 0, ...options } = {}) {
         if([...cached.source].every(([p,s])=>readFile(p)===s))return cached.build;
       } catch { /* removed input: compile the new import graph for diagnostics */ }
     }
-    const build=compile(entry,{...opts,readFile});
+    const build=compile(entry,{stableShaderNames:true,...opts,readFile});
     cached={build,opts,source};
     return build;
   }

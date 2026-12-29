@@ -151,7 +151,7 @@ export const flatEye=Symbol('flatEye');
 export const separateRecords=Symbol('one output per invocation');
 // Internal comparison with archives from before explicit HDR conversion.
 export const implicitSolarStore=Symbol('implicit HDR store');
-export function compile(entry, { readFile = defaultRead, readImage=readFileSync, opt = true, [separateRecords]:scalarDispatch, packStatic = true, varyingDirect = true, tintColumns = true, inferVariance = false, terminalDeep = true, forkMode = 'auto', [referenceInterface]:interfaceWGSL, [generalSolarPath]:generalFocus, [solarLowering]:solar, [implicitSolarStore]:implicitStore, [flatEye]:carryEye = false, identityDirect = false, transientDepth = false, emptyDepth = true, passes, noLod = false, verify, portable = false, inspectParts = false, assetNotices = [], release = false } = {}) {
+export function compile(entry, { readFile = defaultRead, readImage=readFileSync, opt = true, [separateRecords]:scalarDispatch, stableShaderNames = false, packStatic = true, varyingDirect = true, tintColumns = true, inferVariance = false, terminalDeep = true, forkMode = 'auto', [referenceInterface]:interfaceWGSL, [generalSolarPath]:generalFocus, [solarLowering]:solar, [implicitSolarStore]:implicitStore, [flatEye]:carryEye = false, identityDirect = false, transientDepth = false, emptyDepth = true, passes, noLod = false, verify, portable = false, inspectParts = false, assetNotices = [], release = false } = {}) {
   const T0 = performance.now(), ms = {}, lap = (k, t) => { ms[k] = +(performance.now() - t).toFixed(1); };
   const streams = [];
   const checkPass = (diags, overrides) => check(entry, readFile, diags, overrides, streams);
@@ -212,7 +212,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
     }
     baked.log = drainCommands(i32, f32, L, p2.strings).prints;
   }
-  const wgsl = emitWgsl(first, diags, baked.light, null, {inferVariance,terminalDeep,forkMode,interfaceWGSL,generalFocus,solar,carryEye,groupRecords:opt&&!scalarDispatch&&(scalarDispatch===false?'force':'auto')});
+  const wgsl = emitWgsl(first, diags, baked.light, null, {stableShaderNames,inferVariance,terminalDeep,forkMode,interfaceWGSL,generalFocus,solar,carryEye,groupRecords:opt&&!scalarDispatch&&(scalarDispatch===false?'force':'auto')});
   if (diags.errors.length) throw new CompileError(diags);
   lap('bake', t);
 
@@ -324,7 +324,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
     // specialization before IR verification. Rebuild the entire reference
     // target and keep the refusal and its witnesses available to callers.
     if(!proof.ok){
-      const safe=compile(entry,{readFile,readImage,opt:false,noLod,portable,inspectParts,assetNotices,release});
+      const safe=compile(entry,{readFile,readImage,opt:false,stableShaderNames,noLod,portable,inspectParts,assetNotices,release});
       safe.proof=proof;
       safe.ms.verify=ms.verify;
       safe.ms.total=+(performance.now()-T0).toFixed(1);

@@ -10,7 +10,7 @@ import { T } from './types.mjs';
 const num = v => { const s = String(Math.fround(v)); return Number.isFinite(v) ? (/[.e]/.test(s) ? s + 'f' : s + '.0f') : '0.0f'; };
 const TY = { f32: 'f32', i32: 'i32', bool: 'bool', vec2: 'vec2f', vec3: 'vec3f', vec4: 'vec4f', quat: 'vec4f' };
 
-export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,terminalDeep=true,forkMode='auto',interfaceWGSL,generalFocus,solar,carryEye,groupRecords=false}={}) {
+export function emitWgsl(prog, diags, light, kernel=null, {stableShaderNames=false,inferVariance=false,terminalDeep=true,forkMode='auto',interfaceWGSL,generalFocus,solar,carryEye,groupRecords=false}={}) {
   const reads=new Map();
   const records=kernel&&groupRecords&&recordPlan(kernel.fn,prog.storage.find(s=>s.name===kernel.target).count,groupRecords);
   // Filtering and addressing are fixed by the declaration. Share a
@@ -57,10 +57,19 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
     'generated_'+prefix+name.replaceAll('_','_u').replaceAll('$','_d'):prefix+name;
   const structFields=t=>[...t.fields.map(f=>`${f.name}_: ${ty(f.ty)}`),
     ...(resolved&&t===surface?['solarResponse: vec4f']:[])];
-  const ty = t => { if (TY[t.name] && t.k !== 'struct') return TY[t.name]; if (t.k === 'array') return `array<${ty(t.el)}, ${t.n}>`; const n = identifier(`S_${t.mod===prog.core?'core':t.mod.id}_`,t.name); if (!structs.has(n)) { structs.set(n, null); structs.set(n, `struct ${n} { ${structFields(t).join(', ')} }`); } return n; };
-  const ids = new Map(prog.fns.map((f,i)=>[f,i]));
+  const ty = t => { if (TY[t.name] && t.k !== 'struct') return TY[t.name]; if (t.k === 'array') return `array<${ty(t.el)}, ${t.n}>`; const n = identifier(`S_${t.mod===prog.core?'core':ordinal(moduleIds,t.mod)}_`,t.name); if (!structs.has(n)) { structs.set(n, null); structs.set(n, `struct ${n} { ${structFields(t).join(', ')} }`); } return n; };
+  // Assign names in shader dependency order. Adding a CPU helper or a
+  // simulation-only import must not rename any GPU function, struct or array.
+  // Maps are private to this shader. Runtime resource IDs stay unchanged.
+  const ids=stableShaderNames?new Map():new Map(prog.fns.map((f,i)=>[f,i]));
+  const moduleIds=stableShaderNames?new Map():null;
+  function ordinal(map,symbol){
+    if(!map)return symbol.id;
+    if(!map.has(symbol))map.set(symbol,map.size);
+    return map.get(symbol);
+  }
   const dependencies = () => ({ slots:new Set(), calls:new Set(), textures:new Set() });
-  const fname = f => { const n = identifier(`f_${ids.get(f)}_`,f.name); now?.calls.add(f); if (!fns.has(f)) { const outer = now; now = dependencies(); uses.set(f, now); fns.set(f, null); fns.set(f, fnText(f, n)); now = outer; } return n; };
+  const fname = f => { const n = identifier(`f_${ordinal(ids,f)}_`,f.name); now?.calls.add(f); if (!fns.has(f)) { const outer = now; now = dependencies(); uses.set(f, now); fns.set(f, null); fns.set(f, fnText(f, n)); now = outer; } return n; };
   const sets=new Set(), fields=new Map();
   let fieldCells=0;
   let mapped=false;
@@ -240,7 +249,7 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
   const arrays = new Map();
   let initializingArray = false;
   function arrayRef(s) {
-    const n = 'c_' + s.mod.id + '_' + s.name;
+    const n = 'c_' + ordinal(moduleIds,s.mod) + '_' + s.name;
     let decl = arrays.get(n);
     if (!decl) {
       const outer = now, nested = initializingArray;
@@ -523,7 +532,7 @@ export function emitWgsl(prog, diags, light, kernel=null, {inferVariance=false,t
     // kernels may feed back through a helper or a different rate. Charge
     // the extra slot before allocating any shared inverse tables.
     module.jobs=prog.kernels.map(k=>k.rank?rankJob(k):
-      k.inverse?null:emitWgsl(prog,diags,light,k,{groupRecords}));
+      k.inverse?null:emitWgsl(prog,diags,light,k,{groupRecords,stableShaderNames}));
     const feedback=new Set(module.jobs.filter(j=>j?.reads.includes(j.target)).map(j=>j.target));
     for(const b of prog.storage)if(feedback.has(b.name))
       pool.remaining-=b.width*(b.capacity??b.count)*4;
