@@ -41,7 +41,7 @@ function record(path){
     console.log(proof);
   }finally{rmSync(folder,{recursive:true});}
 }
-export async function frozen(run){
+export async function frozen(run,prepare){
   const proof=JSON.parse(readFileSync(meta)),bytes=readFileSync(tar);
   assert.equal(proof.base,manifest.base);
   assert.deepEqual(proof.paths,paths);
@@ -49,6 +49,7 @@ export async function frozen(run){
   const folder=unpack(bytes);
   try{
     assert.deepEqual(sources(folder),{files:proof.files,digest:proof.digest});
+    if(prepare)await prepare(folder);
     const load=f=>import(pathToFileURL(join(folder,f)));
     const {compile,defaultRead,checkOnly}=await load('src/compile.mjs');
     const {webPage}=await load('src/web.mjs');
@@ -57,7 +58,7 @@ export async function frozen(run){
     const check=text=>checkOnly(file,opts(text)).json();
     const build=(text,options={})=>compile(file,{...opts(text),portable:true,...options});
     const {instantiate}=await load('wl.mjs');
-    return await run({build,check,instantiate,webPage});
+    return await run({build,check,instantiate,webPage,compile,defaultRead});
   }finally{rmSync(folder,{recursive:true});}
 }
 if(import.meta.url===pathToFileURL(process.argv[1]).href){

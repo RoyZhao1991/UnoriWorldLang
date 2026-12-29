@@ -88,4 +88,4 @@ node tests/optimization-24h/language/toggles.mjs
 
 该规则覆盖导出函数、配置模块、CPU、GPU、用户方程及其自动生成的求解函数。定义模块决定名称和配置值，不捕获调用处变量或函数形参，生成的求解函数仍显式接收未知量或初值、精度等必需参数。检查器在普通调用处补入独立的字面量。事件、部件和入口的签名不变。详见[规范](LANGUAGE.md#function-parameter-defaults)。
 
-`node --test tests/parameter-defaults24.test.mjs` 覆盖默认值被覆盖、单位、不同模块实例、负零、逐步 f32 舍入、手写与自动微分、循环引用、溢出、未使用声明和错误参数数量。简单字面量显式传参与省略时，测试验证优化开关两组 Wasm 和 WGSL 分别相同。复杂常量会折叠，未对所有显式表达式承诺相同字节码。旧八份作品可用 `node tests/optimization-24h/language/differential.mjs --frozen` 校对先前留存的摘要。
+`node --test tests/parameter-defaults24.test.mjs` 覆盖默认值被覆盖、单位、不同模块实例、负零、逐步 f32 舍入、手写与自动微分、循环引用、溢出、未使用声明和错误参数数量。简单字面量显式传参与省略时，测试验证优化开关两组 Wasm 和 WGSL 分别相同。复杂常量会折叠，未对所有显式表达式承诺相同字节码。旧八份作品可用 `node tests/optimization-24h/language/differential.mjs --historical --frozen` 校对先前留存的摘要。此命令用冻结工具链应用首轮推导补丁并检查解析器摘要。无参数命令使用当前工具链，比较同版本内的两组产物。后续网络优化改变了两件作品的 Wasm，保留旧摘要供独立复验。
