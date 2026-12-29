@@ -178,3 +178,13 @@ node "$d/changes.mjs" "$p/result"
 sh "$d/combined.sh" "$scratch/combined"
 node "$d/changes.mjs" "$scratch/combined/result"
 ```
+
+## 05:38 UTC · 在采样前先创建线程
+
+[独立变更](../tests/optimization-24h/contour/first-worker.patch)把同一个后台计算函数提前到采样器创建时注册，初始化首帧只对单生产者尝试同步派发。以 04:09 M 为对照，现有章节、六词、变尺寸和禁用线程的质量核验通过。各模式各尺寸三个独立页面，合计 24 条带时间标记的任务。每一组各六次均命中，对照也全部命中。立即操作时，从派发至后台代码第一行的中位时间为 3.25 → −43.35 ms，负值表示代码先启动。脚本开始到事件处理为 0.2 → 43.65 ms。从派发到收到结果仍需 38.55 → 41.4 ms。另停 220 ms 的一组从 39.1 → 53.45 ms。各列独立取中位，不能直接求和。启动更早未证明覆盖更多实际切换，本方案停止，不作为性能提升。
+
+```sh
+d=tests/optimization-24h/contour
+sh "$d/first-worker.sh" evidence/optimization-24h/contour/first-worker audit
+sh "$d/first-worker.sh" "$scratch/first-worker"
+```
