@@ -1,0 +1,17 @@
+{
+  "base": "49e2d12dd58f2a5606138c0f94a3bc5f717f6255",
+  "sha256": "8ff3951bf055ef43018d87d4a88f0de13d6be7cc5beec1fa5257e625a2a51c06",
+  "paths": [
+    "wl.mjs",
+    "src",
+    "runtime",
+    "verify",
+    "lib",
+    "LICENSE",
+    "NOTICE",
+    "docs/LANGUAGE.md",
+    "docs/WEB.md"
+  ],
+  "files": 230,
+  "digest": "1f539f9df3446bdaca607445feff4d9936df9a9869c122e831087fbfc03367e6"
+}

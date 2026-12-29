@@ -1,0 +1,1721 @@
+{
+  "base": "49e2d12dd58f2a5606138c0f94a3bc5f717f6255",
+  "tokenizer": "o200k_base",
+  "telemetry": "未测",
+  "results": [
+    {
+      "id": "01",
+      "side": "world",
+      "sha256": "437cba8fbb695f402677a05e65248d351c98aab3682d6fc202f2ae101203c060",
+      "sourceTokens": {
+        "base": 2231,
+        "first": {
+          "full": 2688,
+          "added": 457,
+          "deleted": 0,
+          "files": 1,
+          "hunks": 4,
+          "changes": [
+            {
+              "file": "main.wl",
+              "added": 457,
+              "deleted": 0,
+              "ranges": [
+                {
+                  "old": 23,
+                  "del": 0,
+                  "line": 24,
+                  "add": 5
+                },
+                {
+                  "old": 39,
+                  "del": 0,
+                  "line": 45,
+                  "add": 5
+                },
+                {
+                  "old": 41,
+                  "del": 0,
+                  "line": 52,
+                  "add": 2
+                },
+                {
+                  "old": 146,
+                  "del": 0,
+                  "line": 159,
+                  "add": 13
+                }
+              ]
+            }
+          ]
+        },
+        "submitted": {
+          "full": 2692,
+          "added": 461,
+          "deleted": 0,
+          "files": 1,
+          "hunks": 4,
+          "changes": [
+            {
+              "file": "main.wl",
+              "added": 461,
+              "deleted": 0,
+              "ranges": [
+                {
+                  "old": 23,
+                  "del": 0,
+                  "line": 24,
+                  "add": 5
+                },
+                {
+                  "old": 39,
+                  "del": 0,
+                  "line": 45,
+                  "add": 5
+                },
+                {
+                  "old": 41,
+                  "del": 0,
+                  "line": 52,
+                  "add": 2
+                },
+                {
+                  "old": 146,
+                  "del": 0,
+                  "line": 159,
+                  "add": 13
+                }
+              ]
+            }
+          ]
+        },
+        "repairs": [
+          {
+            "ms": 54207,
+            "full": 2692,
+            "added": 35,
+            "deleted": 31,
+            "files": 1,
+            "hunks": 1,
+            "changes": [
+              {
+                "file": "main.wl",
+                "added": 35,
+                "deleted": 31,
+                "ranges": [
+                  {
+                    "old": 169,
+                    "del": 1,
+                    "line": 169,
+                    "add": 1
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "draftMs": 41284,
+      "totalMs": 123201,
+      "checks": 6,
+      "repairRounds": 1,
+      "actualTokens": {
+        "context": null,
+        "generated": null,
+        "tools": null,
+        "repair": null,
+        "total": null
+      },
+      "waitingMs": null
+    },
+    {
+      "id": "01",
+      "side": "three",
+      "sha256": "407770f3fe42a2a78415298ec38ebd622db9fa1fd1eeb739d50693b397ae21de",
+      "sourceTokens": {
+        "base": 3542,
+        "first": {
+          "full": 3954,
+          "added": 423,
+          "deleted": 11,
+          "files": 1,
+          "hunks": 5,
+          "changes": [
+            {
+              "file": "index.html",
+              "added": 423,
+              "deleted": 11,
+              "ranges": [
+                {
+                  "old": 15,
+                  "del": 0,
+                  "line": 16,
+                  "add": 6
+                },
+                {
+                  "old": 23,
+                  "del": 0,
+                  "line": 30,
+                  "add": 5
+                },
+                {
+                  "old": 34,
+                  "del": 0,
+                  "line": 46,
+                  "add": 4
+                },
+                {
+                  "old": 41,
+                  "del": 1,
+                  "line": 56,
+                  "add": 7
+                },
+                {
+                  "old": 46,
+                  "del": 0,
+                  "line": 68,
+                  "add": 11
+                }
+              ]
+            }
+          ]
+        },
+        "submitted": {
+          "full": 3954,
+          "added": 423,
+          "deleted": 11,
+          "files": 1,
+          "hunks": 5,
+          "changes": [
+            {
+              "file": "index.html",
+              "added": 423,
+              "deleted": 11,
+              "ranges": [
+                {
+                  "old": 15,
+                  "del": 0,
+                  "line": 16,
+                  "add": 6
+                },
+                {
+                  "old": 23,
+                  "del": 0,
+                  "line": 30,
+                  "add": 5
+                },
+                {
+                  "old": 34,
+                  "del": 0,
+                  "line": 46,
+                  "add": 4
+                },
+                {
+                  "old": 41,
+                  "del": 1,
+                  "line": 56,
+                  "add": 7
+                },
+                {
+                  "old": 46,
+                  "del": 0,
+                  "line": 68,
+                  "add": 11
+                }
+              ]
+            }
+          ]
+        },
+        "repairs": []
+      },
+      "draftMs": 43517,
+      "totalMs": 85316,
+      "checks": 3,
+      "repairRounds": 0,
+      "actualTokens": {
+        "context": null,
+        "generated": null,
+        "tools": null,
+        "repair": null,
+        "total": null
+      },
+      "waitingMs": null
+    },
+    {
+      "id": "02",
+      "side": "world",
+      "sha256": "27637bad72a6e5513ccda7abced5a625deedabff9dde3847781d49b6a0fb6ca3",
+      "sourceTokens": {
+        "base": 2231,
+        "first": {
+          "full": 2235,
+          "added": 81,
+          "deleted": 77,
+          "files": 1,
+          "hunks": 2,
+          "changes": [
+            {
+              "file": "main.wl",
+              "added": 81,
+              "deleted": 77,
+              "ranges": [
+                {
+                  "old": 10,
+                  "del": 1,
+                  "line": 10,
+                  "add": 1
+                },
+                {
+                  "old": 146,
+                  "del": 1,
+                  "line": 146,
+                  "add": 1
+                }
+              ]
+            }
+          ]
+        },
+        "submitted": {
+          "full": 2235,
+          "added": 81,
+          "deleted": 77,
+          "files": 1,
+          "hunks": 2,
+          "changes": [
+            {
+              "file": "main.wl",
+              "added": 81,
+              "deleted": 77,
+              "ranges": [
+                {
+                  "old": 10,
+                  "del": 1,
+                  "line": 10,
+                  "add": 1
+                },
+                {
+                  "old": 146,
+                  "del": 1,
+                  "line": 146,
+                  "add": 1
+                }
+              ]
+            }
+          ]
+        },
+        "repairs": []
+      },
+      "draftMs": 20265,
+      "totalMs": 86041,
+      "checks": 6,
+      "repairRounds": 0,
+      "actualTokens": {
+        "context": null,
+        "generated": null,
+        "tools": null,
+        "repair": null,
+        "total": null
+      },
+      "waitingMs": null
+    },
+    {
+      "id": "02",
+      "side": "three",
+      "sha256": "c9fd3794a93f4722c05af0f450c61dc608dd2a5115322d6f2698e38e291be951",
+      "sourceTokens": {
+        "base": 3542,
+        "first": {
+          "full": 3557,
+          "added": 137,
+          "deleted": 122,
+          "files": 2,
+          "hunks": 5,
+          "changes": [
+            {
+              "file": "controls.mjs",
+              "added": 69,
+              "deleted": 56,
+              "ranges": [
+                {
+                  "old": 3,
+                  "del": 1,
+                  "line": 3,
+                  "add": 2
+                },
+                {
+                  "old": 12,
+                  "del": 2,
+                  "line": 13,
+                  "add": 2
+                },
+                {
+                  "old": 15,
+                  "del": 1,
+                  "line": 16,
+                  "add": 1
+                }
+              ]
+            },
+            {
+              "file": "index.html",
+              "added": 68,
+              "deleted": 66,
+              "ranges": [
+                {
+                  "old": 22,
+                  "del": 1,
+                  "line": 22,
+                  "add": 1
+                },
+                {
+                  "old": 46,
+                  "del": 1,
+                  "line": 46,
+                  "add": 1
+                }
+              ]
+            }
+          ]
+        },
+        "submitted": {
+          "full": 3557,
+          "added": 137,
+          "deleted": 122,
+          "files": 2,
+          "hunks": 5,
+          "changes": [
+            {
+              "file": "controls.mjs",
+              "added": 69,
+              "deleted": 56,
+              "ranges": [
+                {
+                  "old": 3,
+                  "del": 1,
+                  "line": 3,
+                  "add": 2
+                },
+                {
+                  "old": 12,
+                  "del": 2,
+                  "line": 13,
+                  "add": 2
+                },
+                {
+                  "old": 15,
+                  "del": 1,
+                  "line": 16,
+                  "add": 1
+                }
+              ]
+            },
+            {
+              "file": "index.html",
+              "added": 68,
+              "deleted": 66,
+              "ranges": [
+                {
+                  "old": 22,
+                  "del": 1,
+                  "line": 22,
+                  "add": 1
+                },
+                {
+                  "old": 46,
+                  "del": 1,
+                  "line": 46,
+                  "add": 1
+                }
+              ]
+            }
+          ]
+        },
+        "repairs": []
+      },
+      "draftMs": 23432,
+      "totalMs": 50754,
+      "checks": 1,
+      "repairRounds": 0,
+      "actualTokens": {
+        "context": null,
+        "generated": null,
+        "tools": null,
+        "repair": null,
+        "total": null
+      },
+      "waitingMs": null
+    },
+    {
+      "id": "03",
+      "side": "world",
+      "sha256": "a0f5bacafdb22d6712fc0154aa92c0200034c05a6f2110f802b7571337bf6a6c",
+      "sourceTokens": {
+        "base": 2231,
+        "first": {
+          "full": 2389,
+          "added": 187,
+          "deleted": 30,
+          "files": 1,
+          "hunks": 5,
+          "changes": [
+            {
+              "file": "main.wl",
+              "added": 187,
+              "deleted": 30,
+              "ranges": [
+                {
+                  "old": 15,
+                  "del": 0,
+                  "line": 16,
+                  "add": 2
+                },
+                {
+                  "old": 104,
+                  "del": 0,
+                  "line": 107,
+                  "add": 9
+                },
+                {
+                  "old": 136,
+                  "del": 0,
+                  "line": 148,
+                  "add": 1
+                },
+                {
+                  "old": 147,
+                  "del": 1,
+                  "line": 159,
+                  "add": 1
+                },
+                {
+                  "old": 148,
+                  "del": 0,
+                  "line": 161,
+                  "add": 1
+                }
+              ]
+            }
+          ]
+        },
+        "submitted": {
+          "full": 2389,
+          "added": 187,
+          "deleted": 30,
+          "files": 1,
+          "hunks": 5,
+          "changes": [
+            {
+              "file": "main.wl",
+              "added": 187,
+              "deleted": 30,
+              "ranges": [
+                {
+                  "old": 15,
+                  "del": 0,
+                  "line": 16,
+                  "add": 2
+                },
+                {
+                  "old": 104,
+                  "del": 0,
+                  "line": 107,
+                  "add": 9
+                },
+                {
+                  "old": 136,
+                  "del": 0,
+                  "line": 148,
+                  "add": 1
+                },
+                {
+                  "old": 147,
+                  "del": 1,
+                  "line": 159,
+                  "add": 1
+                },
+                {
+                  "old": 148,
+                  "del": 0,
+                  "line": 161,
+                  "add": 1
+                }
+              ]
+            }
+          ]
+        },
+        "repairs": []
+      },
+      "draftMs": 38316,
+      "totalMs": 86733,
+      "checks": 10,
+      "repairRounds": 0,
+      "actualTokens": {
+        "context": null,
+        "generated": null,
+        "tools": null,
+        "repair": null,
+        "total": null
+      },
+      "waitingMs": null
+    },
+    {
+      "id": "03",
+      "side": "three",
+      "sha256": "5a3e0d9c4d2505436df92e9c2176bab0f1c062425b2d2fa425602f66d4246507",
+      "sourceTokens": {
+        "base": 3542,
+        "first": {
+          "full": 3696,
+          "added": 346,
+          "deleted": 192,
+          "files": 5,
+          "hunks": 16,
+          "changes": [
+            {
+              "file": "controls.mjs",
+              "added": 65,
+              "deleted": 27,
+              "ranges": [
+                {
+                  "old": 0,
+                  "del": 0,
+                  "line": 1,
+                  "add": 2
+                },
+                {
+                  "old": 3,
+                  "del": 1,
+                  "line": 5,
+                  "add": 1
+                },
+                {
+                  "old": 4,
+                  "del": 0,
+                  "line": 7,
+                  "add": 1
+                },
+                {
+                  "old": 19,
+                  "del": 1,
+                  "line": 22,
+                  "add": 1
+                }
+              ]
+            },
+            {
+              "file": "drive.mjs",
+              "added": 8,
+              "deleted": 5,
+              "ranges": [
+                {
+                  "old": 35,
+                  "del": 1,
+                  "line": 35,
+                  "add": 1
+                }
+              ]
+            },
+            {
+              "file": "gallery.wgsl",
+              "added": 86,
+              "deleted": 18,
+              "ranges": [
+                {
+                  "old": 47,
+                  "del": 1,
+                  "line": 47,
+                  "add": 1
+                },
+                {
+                  "old": 67,
+                  "del": 0,
+                  "line": 68,
+                  "add": 9
+                }
+              ]
+            },
+            {
+              "file": "index.html",
+              "added": 76,
+              "deleted": 60,
+              "ranges": [
+                {
+                  "old": 26,
+                  "del": 1,
+                  "line": 26,
+                  "add": 1
+                },
+                {
+                  "old": 43,
+                  "del": 1,
+                  "line": 43,
+                  "add": 1
+                },
+                {
+                  "old": 46,
+                  "del": 1,
+                  "line": 46,
+                  "add": 1
+                }
+              ]
+            },
+            {
+              "file": "three.mjs",
+              "added": 111,
+              "deleted": 82,
+              "ranges": [
+                {
+                  "old": 40,
+                  "del": 0,
+                  "line": 41,
+                  "add": 1
+                },
+                {
+                  "old": 46,
+                  "del": 1,
+                  "line": 47,
+                  "add": 1
+                },
+                {
+                  "old": 48,
+                  "del": 1,
+                  "line": 49,
+                  "add": 1
+                },
+                {
+                  "old": 57,
+                  "del": 1,
+                  "line": 58,
+                  "add": 1
+                },
+                {
+                  "old": 59,
+                  "del": 1,
+                  "line": 60,
+                  "add": 1
+                },
+                {
+                  "old": 60,
+                  "del": 0,
+                  "line": 62,
+                  "add": 1
+                }
+              ]
+            }
+          ]
+        },
+        "submitted": {
+          "full": 3696,
+          "added": 346,
+          "deleted": 192,
+          "files": 5,
+          "hunks": 16,
+          "changes": [
+            {
+              "file": "controls.mjs",
+              "added": 65,
+              "deleted": 27,
+              "ranges": [
+                {
+                  "old": 0,
+                  "del": 0,
+                  "line": 1,
+                  "add": 2
+                },
+                {
+                  "old": 3,
+                  "del": 1,
+                  "line": 5,
+                  "add": 1
+                },
+                {
+                  "old": 4,
+                  "del": 0,
+                  "line": 7,
+                  "add": 1
+                },
+                {
+                  "old": 19,
+                  "del": 1,
+                  "line": 22,
+                  "add": 1
+                }
+              ]
+            },
+            {
+              "file": "drive.mjs",
+              "added": 8,
+              "deleted": 5,
+              "ranges": [
+                {
+                  "old": 35,
+                  "del": 1,
+                  "line": 35,
+                  "add": 1
+                }
+              ]
+            },
+            {
+              "file": "gallery.wgsl",
+              "added": 86,
+              "deleted": 18,
+              "ranges": [
+                {
+                  "old": 47,
+                  "del": 1,
+                  "line": 47,
+                  "add": 1
+                },
+                {
+                  "old": 67,
+                  "del": 0,
+                  "line": 68,
+                  "add": 9
+                }
+              ]
+            },
+            {
+              "file": "index.html",
+              "added": 76,
+              "deleted": 60,
+              "ranges": [
+                {
+                  "old": 26,
+                  "del": 1,
+                  "line": 26,
+                  "add": 1
+                },
+                {
+                  "old": 43,
+                  "del": 1,
+                  "line": 43,
+                  "add": 1
+                },
+                {
+                  "old": 46,
+                  "del": 1,
+                  "line": 46,
+                  "add": 1
+                }
+              ]
+            },
+            {
+              "file": "three.mjs",
+              "added": 111,
+              "deleted": 82,
+              "ranges": [
+                {
+                  "old": 40,
+                  "del": 0,
+                  "line": 41,
+                  "add": 1
+                },
+                {
+                  "old": 46,
+                  "del": 1,
+                  "line": 47,
+                  "add": 1
+                },
+                {
+                  "old": 48,
+                  "del": 1,
+                  "line": 49,
+                  "add": 1
+                },
+                {
+                  "old": 57,
+                  "del": 1,
+                  "line": 58,
+                  "add": 1
+                },
+                {
+                  "old": 59,
+                  "del": 1,
+                  "line": 60,
+                  "add": 1
+                },
+                {
+                  "old": 60,
+                  "del": 0,
+                  "line": 62,
+                  "add": 1
+                }
+              ]
+            }
+          ]
+        },
+        "repairs": []
+      },
+      "draftMs": 42515,
+      "totalMs": 75985,
+      "checks": 1,
+      "repairRounds": 0,
+      "actualTokens": {
+        "context": null,
+        "generated": null,
+        "tools": null,
+        "repair": null,
+        "total": null
+      },
+      "waitingMs": null
+    },
+    {
+      "id": "04",
+      "side": "world",
+      "sha256": "ee6830d6abaf933b6e7c5fc86d3345d68f90fcee89e8873006c024e404575f24",
+      "sourceTokens": {
+        "base": 2231,
+        "first": {
+          "full": 2610,
+          "added": 379,
+          "deleted": 0,
+          "files": 1,
+          "hunks": 3,
+          "changes": [
+            {
+              "file": "main.wl",
+              "added": 379,
+              "deleted": 0,
+              "ranges": [
+                {
+                  "old": 23,
+                  "del": 0,
+                  "line": 24,
+                  "add": 5
+                },
+                {
+                  "old": 40,
+                  "del": 0,
+                  "line": 46,
+                  "add": 9
+                },
+                {
+                  "old": 148,
+                  "del": 0,
+                  "line": 163,
+                  "add": 18
+                }
+              ]
+            }
+          ]
+        },
+        "submitted": {
+          "full": 2610,
+          "added": 379,
+          "deleted": 0,
+          "files": 1,
+          "hunks": 3,
+          "changes": [
+            {
+              "file": "main.wl",
+              "added": 379,
+              "deleted": 0,
+              "ranges": [
+                {
+                  "old": 23,
+                  "del": 0,
+                  "line": 24,
+                  "add": 5
+                },
+                {
+                  "old": 40,
+                  "del": 0,
+                  "line": 46,
+                  "add": 9
+                },
+                {
+                  "old": 148,
+                  "del": 0,
+                  "line": 163,
+                  "add": 18
+                }
+              ]
+            }
+          ]
+        },
+        "repairs": []
+      },
+      "draftMs": 50382,
+      "totalMs": 123381,
+      "checks": 8,
+      "repairRounds": 0,
+      "actualTokens": {
+        "context": null,
+        "generated": null,
+        "tools": null,
+        "repair": null,
+        "total": null
+      },
+      "waitingMs": null
+    },
+    {
+      "id": "04",
+      "side": "three",
+      "sha256": "d33f14edea47b9fe21f5de0b079d21f1d1f9b6ce0c23dbbf078fb04a728a4618",
+      "sourceTokens": {
+        "base": 3542,
+        "first": {
+          "full": 3882,
+          "added": 340,
+          "deleted": 0,
+          "files": 1,
+          "hunks": 4,
+          "changes": [
+            {
+              "file": "index.html",
+              "added": 340,
+              "deleted": 0,
+              "ranges": [
+                {
+                  "old": 14,
+                  "del": 0,
+                  "line": 15,
+                  "add": 1
+                },
+                {
+                  "old": 23,
+                  "del": 0,
+                  "line": 25,
+                  "add": 11
+                },
+                {
+                  "old": 34,
+                  "del": 0,
+                  "line": 47,
+                  "add": 17
+                },
+                {
+                  "old": 43,
+                  "del": 0,
+                  "line": 73,
+                  "add": 1
+                }
+              ]
+            }
+          ]
+        },
+        "submitted": {
+          "full": 3882,
+          "added": 340,
+          "deleted": 0,
+          "files": 1,
+          "hunks": 4,
+          "changes": [
+            {
+              "file": "index.html",
+              "added": 340,
+              "deleted": 0,
+              "ranges": [
+                {
+                  "old": 14,
+                  "del": 0,
+                  "line": 15,
+                  "add": 1
+                },
+                {
+                  "old": 23,
+                  "del": 0,
+                  "line": 25,
+                  "add": 11
+                },
+                {
+                  "old": 34,
+                  "del": 0,
+                  "line": 47,
+                  "add": 17
+                },
+                {
+                  "old": 43,
+                  "del": 0,
+                  "line": 73,
+                  "add": 1
+                }
+              ]
+            }
+          ]
+        },
+        "repairs": []
+      },
+      "draftMs": 43693,
+      "totalMs": 77920,
+      "checks": 2,
+      "repairRounds": 0,
+      "actualTokens": {
+        "context": null,
+        "generated": null,
+        "tools": null,
+        "repair": null,
+        "total": null
+      },
+      "waitingMs": null
+    },
+    {
+      "id": "05",
+      "side": "world",
+      "sha256": "1c0b57ab306c270a7a0c7dd1577a169a95f2e8cc8c93a886faa5b64ffb4ac35c",
+      "sourceTokens": {
+        "base": 2231,
+        "first": {
+          "full": 2369,
+          "added": 418,
+          "deleted": 280,
+          "files": 1,
+          "hunks": 9,
+          "changes": [
+            {
+              "file": "main.wl",
+              "added": 418,
+              "deleted": 280,
+              "ranges": [
+                {
+                  "old": 11,
+                  "del": 0,
+                  "line": 12,
+                  "add": 1
+                },
+                {
+                  "old": 17,
+                  "del": 2,
+                  "line": 18,
+                  "add": 4
+                },
+                {
+                  "old": 24,
+                  "del": 1,
+                  "line": 27,
+                  "add": 1
+                },
+                {
+                  "old": 27,
+                  "del": 1,
+                  "line": 30,
+                  "add": 1
+                },
+                {
+                  "old": 33,
+                  "del": 1,
+                  "line": 36,
+                  "add": 2
+                },
+                {
+                  "old": 38,
+                  "del": 0,
+                  "line": 43,
+                  "add": 1
+                },
+                {
+                  "old": 134,
+                  "del": 2,
+                  "line": 139,
+                  "add": 2
+                },
+                {
+                  "old": 143,
+                  "del": 1,
+                  "line": 148,
+                  "add": 1
+                },
+                {
+                  "old": 147,
+                  "del": 2,
+                  "line": 152,
+                  "add": 5
+                }
+              ]
+            }
+          ]
+        },
+        "submitted": {
+          "full": 2369,
+          "added": 418,
+          "deleted": 280,
+          "files": 1,
+          "hunks": 9,
+          "changes": [
+            {
+              "file": "main.wl",
+              "added": 418,
+              "deleted": 280,
+              "ranges": [
+                {
+                  "old": 11,
+                  "del": 0,
+                  "line": 12,
+                  "add": 1
+                },
+                {
+                  "old": 17,
+                  "del": 2,
+                  "line": 18,
+                  "add": 4
+                },
+                {
+                  "old": 24,
+                  "del": 1,
+                  "line": 27,
+                  "add": 1
+                },
+                {
+                  "old": 27,
+                  "del": 1,
+                  "line": 30,
+                  "add": 1
+                },
+                {
+                  "old": 33,
+                  "del": 1,
+                  "line": 36,
+                  "add": 2
+                },
+                {
+                  "old": 38,
+                  "del": 0,
+                  "line": 43,
+                  "add": 1
+                },
+                {
+                  "old": 134,
+                  "del": 2,
+                  "line": 139,
+                  "add": 2
+                },
+                {
+                  "old": 143,
+                  "del": 1,
+                  "line": 148,
+                  "add": 1
+                },
+                {
+                  "old": 147,
+                  "del": 2,
+                  "line": 152,
+                  "add": 5
+                }
+              ]
+            }
+          ]
+        },
+        "repairs": []
+      },
+      "draftMs": 38211,
+      "totalMs": 118701,
+      "checks": 6,
+      "repairRounds": 0,
+      "actualTokens": {
+        "context": null,
+        "generated": null,
+        "tools": null,
+        "repair": null,
+        "total": null
+      },
+      "waitingMs": null
+    },
+    {
+      "id": "05",
+      "side": "three",
+      "sha256": "6d0464a8812f015fa9927bf670684484019654042d7a20bcd2dadeaccb2d812c",
+      "sourceTokens": {
+        "base": 3542,
+        "first": {
+          "full": 3647,
+          "added": 332,
+          "deleted": 227,
+          "files": 3,
+          "hunks": 13,
+          "changes": [
+            {
+              "file": "controls.mjs",
+              "added": 43,
+              "deleted": 27,
+              "ranges": [
+                {
+                  "old": 3,
+                  "del": 1,
+                  "line": 3,
+                  "add": 1
+                },
+                {
+                  "old": 11,
+                  "del": 0,
+                  "line": 12,
+                  "add": 1
+                },
+                {
+                  "old": 19,
+                  "del": 1,
+                  "line": 20,
+                  "add": 1
+                }
+              ]
+            },
+            {
+              "file": "drive.mjs",
+              "added": 151,
+              "deleted": 121,
+              "ranges": [
+                {
+                  "old": 3,
+                  "del": 2,
+                  "line": 3,
+                  "add": 2
+                },
+                {
+                  "old": 7,
+                  "del": 1,
+                  "line": 7,
+                  "add": 1
+                },
+                {
+                  "old": 10,
+                  "del": 1,
+                  "line": 10,
+                  "add": 1
+                },
+                {
+                  "old": 15,
+                  "del": 2,
+                  "line": 15,
+                  "add": 3
+                },
+                {
+                  "old": 19,
+                  "del": 1,
+                  "line": 20,
+                  "add": 1
+                },
+                {
+                  "old": 20,
+                  "del": 0,
+                  "line": 22,
+                  "add": 1
+                },
+                {
+                  "old": 32,
+                  "del": 1,
+                  "line": 34,
+                  "add": 1
+                }
+              ]
+            },
+            {
+              "file": "index.html",
+              "added": 138,
+              "deleted": 79,
+              "ranges": [
+                {
+                  "old": 22,
+                  "del": 1,
+                  "line": 22,
+                  "add": 1
+                },
+                {
+                  "old": 43,
+                  "del": 1,
+                  "line": 43,
+                  "add": 2
+                },
+                {
+                  "old": 46,
+                  "del": 1,
+                  "line": 47,
+                  "add": 2
+                }
+              ]
+            }
+          ]
+        },
+        "submitted": {
+          "full": 3647,
+          "added": 332,
+          "deleted": 227,
+          "files": 3,
+          "hunks": 13,
+          "changes": [
+            {
+              "file": "controls.mjs",
+              "added": 43,
+              "deleted": 27,
+              "ranges": [
+                {
+                  "old": 3,
+                  "del": 1,
+                  "line": 3,
+                  "add": 1
+                },
+                {
+                  "old": 11,
+                  "del": 0,
+                  "line": 12,
+                  "add": 1
+                },
+                {
+                  "old": 19,
+                  "del": 1,
+                  "line": 20,
+                  "add": 1
+                }
+              ]
+            },
+            {
+              "file": "drive.mjs",
+              "added": 151,
+              "deleted": 121,
+              "ranges": [
+                {
+                  "old": 3,
+                  "del": 2,
+                  "line": 3,
+                  "add": 2
+                },
+                {
+                  "old": 7,
+                  "del": 1,
+                  "line": 7,
+                  "add": 1
+                },
+                {
+                  "old": 10,
+                  "del": 1,
+                  "line": 10,
+                  "add": 1
+                },
+                {
+                  "old": 15,
+                  "del": 2,
+                  "line": 15,
+                  "add": 3
+                },
+                {
+                  "old": 19,
+                  "del": 1,
+                  "line": 20,
+                  "add": 1
+                },
+                {
+                  "old": 20,
+                  "del": 0,
+                  "line": 22,
+                  "add": 1
+                },
+                {
+                  "old": 32,
+                  "del": 1,
+                  "line": 34,
+                  "add": 1
+                }
+              ]
+            },
+            {
+              "file": "index.html",
+              "added": 138,
+              "deleted": 79,
+              "ranges": [
+                {
+                  "old": 22,
+                  "del": 1,
+                  "line": 22,
+                  "add": 1
+                },
+                {
+                  "old": 43,
+                  "del": 1,
+                  "line": 43,
+                  "add": 2
+                },
+                {
+                  "old": 46,
+                  "del": 1,
+                  "line": 47,
+                  "add": 2
+                }
+              ]
+            }
+          ]
+        },
+        "repairs": []
+      },
+      "draftMs": 39498,
+      "totalMs": 91197,
+      "checks": 2,
+      "repairRounds": 0,
+      "actualTokens": {
+        "context": null,
+        "generated": null,
+        "tools": null,
+        "repair": null,
+        "total": null
+      },
+      "waitingMs": null
+    },
+    {
+      "id": "06",
+      "side": "world",
+      "sha256": "21ea28c18e92245c783d069f96ef9313cb41fcc0e56c6b255bcc2aeecf24630c",
+      "sourceTokens": {
+        "base": 2231,
+        "first": {
+          "full": 2371,
+          "added": 376,
+          "deleted": 236,
+          "files": 1,
+          "hunks": 2,
+          "changes": [
+            {
+              "file": "main.wl",
+              "added": 376,
+              "deleted": 236,
+              "ranges": [
+                {
+                  "old": 4,
+                  "del": 1,
+                  "line": 4,
+                  "add": 1
+                },
+                {
+                  "old": 143,
+                  "del": 6,
+                  "line": 143,
+                  "add": 15
+                }
+              ]
+            }
+          ]
+        },
+        "submitted": {
+          "full": 2416,
+          "added": 367,
+          "deleted": 182,
+          "files": 1,
+          "hunks": 3,
+          "changes": [
+            {
+              "file": "main.wl",
+              "added": 367,
+              "deleted": 182,
+              "ranges": [
+                {
+                  "old": 4,
+                  "del": 1,
+                  "line": 4,
+                  "add": 1
+                },
+                {
+                  "old": 143,
+                  "del": 1,
+                  "line": 143,
+                  "add": 6
+                },
+                {
+                  "old": 146,
+                  "del": 3,
+                  "line": 151,
+                  "add": 9
+                }
+              ]
+            }
+          ]
+        },
+        "repairs": [
+          {
+            "ms": 74067,
+            "full": 2416,
+            "added": 313,
+            "deleted": 268,
+            "files": 1,
+            "hunks": 3,
+            "changes": [
+              {
+                "file": "main.wl",
+                "added": 313,
+                "deleted": 268,
+                "ranges": [
+                  {
+                    "old": 146,
+                    "del": 2,
+                    "line": 145,
+                    "add": 0
+                  },
+                  {
+                    "old": 149,
+                    "del": 5,
+                    "line": 147,
+                    "add": 6
+                  },
+                  {
+                    "old": 155,
+                    "del": 3,
+                    "line": 154,
+                    "add": 6
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "draftMs": 38975,
+      "totalMs": 87515,
+      "checks": 4,
+      "repairRounds": 1,
+      "actualTokens": {
+        "context": null,
+        "generated": null,
+        "tools": null,
+        "repair": null,
+        "total": null
+      },
+      "waitingMs": null
+    },
+    {
+      "id": "06",
+      "side": "three",
+      "sha256": "e164f10457e0d088dc7e0d3faddbc5f5d911241dee5fbb411cdee56dc2bf3858",
+      "sourceTokens": {
+        "base": 3542,
+        "first": {
+          "full": 3744,
+          "added": 311,
+          "deleted": 109,
+          "files": 2,
+          "hunks": 7,
+          "changes": [
+            {
+              "file": "index.html",
+              "added": 194,
+              "deleted": 81,
+              "ranges": [
+                {
+                  "old": 8,
+                  "del": 1,
+                  "line": 8,
+                  "add": 1
+                },
+                {
+                  "old": 15,
+                  "del": 0,
+                  "line": 16,
+                  "add": 9
+                },
+                {
+                  "old": 22,
+                  "del": 1,
+                  "line": 31,
+                  "add": 3
+                },
+                {
+                  "old": 30,
+                  "del": 1,
+                  "line": 40,
+                  "add": 0
+                },
+                {
+                  "old": 32,
+                  "del": 1,
+                  "line": 42,
+                  "add": 4
+                }
+              ]
+            },
+            {
+              "file": "three.mjs",
+              "added": 117,
+              "deleted": 28,
+              "ranges": [
+                {
+                  "old": 60,
+                  "del": 1,
+                  "line": 60,
+                  "add": 1
+                },
+                {
+                  "old": 72,
+                  "del": 1,
+                  "line": 72,
+                  "add": 10
+                }
+              ]
+            }
+          ]
+        },
+        "submitted": {
+          "full": 3744,
+          "added": 311,
+          "deleted": 109,
+          "files": 2,
+          "hunks": 7,
+          "changes": [
+            {
+              "file": "index.html",
+              "added": 194,
+              "deleted": 81,
+              "ranges": [
+                {
+                  "old": 8,
+                  "del": 1,
+                  "line": 8,
+                  "add": 1
+                },
+                {
+                  "old": 15,
+                  "del": 0,
+                  "line": 16,
+                  "add": 9
+                },
+                {
+                  "old": 22,
+                  "del": 1,
+                  "line": 31,
+                  "add": 3
+                },
+                {
+                  "old": 30,
+                  "del": 1,
+                  "line": 40,
+                  "add": 0
+                },
+                {
+                  "old": 32,
+                  "del": 1,
+                  "line": 42,
+                  "add": 4
+                }
+              ]
+            },
+            {
+              "file": "three.mjs",
+              "added": 117,
+              "deleted": 28,
+              "ranges": [
+                {
+                  "old": 60,
+                  "del": 1,
+                  "line": 60,
+                  "add": 1
+                },
+                {
+                  "old": 72,
+                  "del": 1,
+                  "line": 72,
+                  "add": 10
+                }
+              ]
+            }
+          ]
+        },
+        "repairs": []
+      },
+      "draftMs": 48782,
+      "totalMs": 92774,
+      "checks": 2,
+      "repairRounds": 0,
+      "actualTokens": {
+        "context": null,
+        "generated": null,
+        "tools": null,
+        "repair": null,
+        "total": null
+      },
+      "waitingMs": null
+    }
+  ]
+}
