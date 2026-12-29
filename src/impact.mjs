@@ -87,6 +87,10 @@ export function explainImpact(prog, diags, selector) {
   };
   return {
     state: qualified(state), type: state.ty.name, line: line(state.sp), files: Object.fromEntries(files),
+    ...(state.decl.rowKeys&&{rows:{
+      keys:state.decl.rowKeys.map(({name,sp},index)=>({name,index,at:diags.pos(sp)})),
+      staticUses:(state.decl.rowReferences??[]).map(({sp,...r})=>({...r,at:diags.pos(sp)}))
+    }}),
     ...(state.decl.presentationUses&&{presentation:state.decl.presentationUses.map(({id,field,sp})=>({id,field,line:line(sp)}))}),
     ...(state.decl.inputSources&&{sources:Object.fromEntries(Object.entries(state.decl.inputSources).map(([k,refs])=>
       [k,refs.map(({source,sp})=>({source,line:line(sp)}))]))}),

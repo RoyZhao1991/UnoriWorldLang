@@ -121,15 +121,26 @@ export function parse(text, file, diags, streams) {
       } else return e;
     }
   }
-  // Only a top-level constant row may contain positional record fields.
+  // Only a top-level data row may contain positional record fields.
   // A comma group elsewhere needs an expected vector type from the checker.
   let rowStart;
-  function constRows(tyx) {
-    const start=op('[','before constant rows').sp;
+  const rowLabelAt=i=>peek(i).k==='str'&&isOp(':',i+1);
+  const namedRow=(i=0)=>peek(i).k==='id'&&(isOp(':',i+1)||rowLabelAt(i+1));
+  function dataRows(tyx) {
+    const start=op('[','before array rows').sp;
     if (isOp(']')) fail('array literals cannot be empty');
     const items=[],labels=[],seen=new Map();
-    const labelled=peek().k==='str'&&isOp(':',1);
+    const keys=[],names=new Map(),named=namedRow(),labelled=rowLabelAt(named?1:0);
     do {
+      if(named!==namedRow())fail('give every row a name or none');
+      if(named){
+        const key=ident('a row name');
+        if(names.has(key.v))diags.error('E0487',key.sp,'duplicate row name '+key.v,
+          'use distinct names within this array',[{msg:'first name',sp:names.get(key.v)}]);
+        else names.set(key.v,key.sp);
+        keys.push({name:key.v,sp:key.sp});
+        if(!labelled)op(':','after the row name');
+      }
       if (labelled) {
         const key=str('a literal label for every row'),parts=interpolate(key);
         op(':','after row label');
@@ -140,13 +151,13 @@ export function parse(text, file, diags, streams) {
           'use distinct labels',[{msg:'first label',sp:seen.get(label)}]);
         else seen.set(label,key.sp);
         labels.push({k:'str',v:key.v,parts,sp:key.sp});
-      } else if (peek().k==='str'&&isOp(':',1)) fail('label every row or none',peek());
+      } else if (rowLabelAt(0)) fail('label every row or none',peek());
       rowStart=peek();
       try { items.push(free(expr)); } finally { rowStart=undefined; }
     } while (eatOp(',')&&!isOp(']'));
-    const sp=join(start,op(']','after constant rows').sp);
+    const sp=join(start,op(']','after array rows').sp);
     if (tyx.inferredLength) tyx.n={k:'int',v:items.length,sp:tyx.sp};
-    return {e:{k:'array',items,sp},...(labelled?{rowLabels:labels}:{})};
+    return {e:{k:'array',items,sp},...(named?{rowKeys:keys}:{}),...(labelled?{rowLabels:labels}:{})};
   }
   function primary() {
     const t = peek();
@@ -459,11 +470,12 @@ export function parse(text, file, diags, streams) {
       }
       case 'input': case 'output':
       case 'const': case 'state': case 'uniform': {
-        const n = ident(`a ${t.v} name`), explicit = eatOp(':') ? type(t.v==='const') : null;
+        const canInferRows=t.v==='const'||t.v==='state';
+        const n = ident(`a ${t.v} name`), explicit = eatOp(':') ? type(canInferRows) : null;
         op('=', `(every ${t.v} needs an explicit initial value)`);
-        if (t.v==='const' && explicit?.k==='tarray' && (explicit.inferredLength ||
-            isOp('[')&&peek(1).k==='str'&&isOp(':',2))) {
-          return D({k:'const',port:null,name:n.v,nsp:n.sp,tyx:explicit,...constRows(explicit)});
+        if (canInferRows && explicit?.k==='tarray' && (explicit.inferredLength ||
+            isOp('[')&&(rowLabelAt(1)||namedRow(1)))) {
+          return D({k:t.v,port:null,name:n.v,nsp:n.sp,tyx:explicit,...dataRows(explicit)});
         }
         const e = expr(), tyx = explicit ?? declaredValueType(e);
         if (!tyx) fail(`cannot infer the type of \`${n.v}\` from this initializer`, e,

@@ -162,7 +162,10 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
       return returned;
     }
     if (x.k === 'tarray') {
-      const el = type(x.el, m), n = ceval(expr0(x.n, m));
+      const el = type(x.el, m), start=diags.list.length, size=expr0(x.n, m);
+      // Do not re-enter a cyclic or invalid size expression during folding.
+      if(diags.list.length>start&&diags.list.slice(start).some(d=>d.sev==='error'))return T.err;
+      const n = ceval(size);
       if (el.k === 'array') return err('E0210', x.sp, 'arrays of arrays are not supported', 'use one array and compute the index, e.g. `grid[y * W + x]`');
       if (!Number.isInteger(n) || n < 1) return err('E0211', x.n.sp, 'array length must be a positive i32 constant');
       return arrayOf(el, n);
@@ -197,7 +200,7 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
       case 'name': case 'member': return e.ref?.k === 'const' && e.ref.ty?.words === 1 ? ceval(e.ref.decl.e) : e.cv;
       case 'un': { const a = ceval(e.a); return a === undefined ? a : e.op === '-' ? (e.ty === T.i32 ? -a | 0 : -a) : !a; }
       case 'call': {
-        if(e.call?.k==='intr'&&e.call.name==='len'&&rowArray(e.args[0]?.ref))return e.cv;
+        if(e.call?.k==='intr'&&e.call.name==='len'&&hasRowsOf(e.args[0]?.ref))return e.cv;
         const a = ceval(e.args[0]); return e.call?.k === 'conv' && a !== undefined ? (e.ty === T.i32 ? (Number.isNaN(a) ? 0 : Math.max(-2147483648, Math.min(2147483647, Math.trunc(a)))) : f(a)) : undefined; }
       case 'bin': {
         const a = ceval(e.a), b = ceval(e.b); if (a === undefined || b === undefined || e.opfn) return;
@@ -243,9 +246,9 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
   }
   const ex = (e, want) => { e.ty = exInner(e, want) ?? T.err; return e; };
 
-  function resolveMember(e) { // module.name and timeline.name; returns true when handled
+  function resolveMember(e,scope=mod) { // module.name and timeline.name; returns true when handled
     let s;
-    if (e.a.k === 'name') s = local(e.a.name) ? null : lookup(mod, e.a.name);
+    if (e.a.k === 'name') s = local(e.a.name) ? null : lookup(scope, e.a.name);
     else if (e.a.k === 'member' && e.a.a.k === 'name' && !local(e.a.a.name)) { // module.timeline.track
       const m = lookup(mod, e.a.a.name), t = m?.k === 'module' ? m.target?.syms.get(e.a.name) : null; if (t?.k === 'timeline' && t.pub) s = t;
     }
@@ -279,7 +282,7 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
       return s.ty??T.err;
     }
     if (s.k === 'cue') { e.cv = s.value; return T.f32; }
-    if (s.k === 'state') { if (!s.rt) effect('state.read', e.sp, `reads state \`${s.name}\``,s); else if(cur)cur.rtAccess=true; return stateType(s); }
+    if (s.k === 'state') { if (!s.rt) effect('state.read', e.sp, `reads state \`${s.name}\``,s); else if(cur)cur.rtAccess=true; return stateType(s,e.sp); }
     if (s.k === 'uniform') { effect('uniform.read', e.sp, `reads uniform \`${s.name}\``); return s.ty; }
     return err('E0207', e.sp, `\`${s.name}\` is a ${s.k}, not a value`, s.k === 'fn' ? `call it: \`${s.name}(...)\`` : s.k === 'track' ? `sample it at a time: \`${s.tl.name}.${s.name}(t)\`` : null);
   }
@@ -290,7 +293,7 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
     const ty=type(s.decl.tyx,s.mod);
     // Forward array references need a shape here, not an array literal
     // checked in a scalar context. Check each storage initializer below.
-    if(ty.k!=='array'){
+    if(ty!==T.err&&ty.k!=='array'){
       if(Object.hasOwn(overrides,s.name)&&(s.mod===rt||
          s.name==='FIELD_BOXES'&&s.mod.path===resolve(LIB,'light.wl')))
         s.decl.e={k:ty===T.f32?'float':'int',v:overrides[s.name],sp:s.sp};
@@ -298,12 +301,56 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
     }
     return s.ty??=ty;
   };
-  const stateType = s => s.ty ??= type(s.decl.tyx, s.mod);
+  function stateType(s,reference=s.sp) {
+    if(s.ty)return s.ty;
+    if(s.resolving)return s.ty=err('E0208',reference,'the type of state `'+s.name+'` depends on itself',
+      'derive the length from an independent array or infer it from the initializer',
+      [{msg:'state declared here',sp:s.sp}]);
+    s.resolving=true;
+    const ty=type(s.decl.tyx,s.mod);
+    s.resolving=false;
+    return s.ty??=ty;
+  }
 
   // A row is an ordinary constant value. Labels belong to the declaration,
   // never to the element type, a runtime string or a shader field.
-  function rowArray(s) {
-    return s?.k==='const'&&!!(s.decl.rowLabels||s.decl.tyx?.inferredLength);
+  function hasRowsOf(s){
+    return !!(s?.decl?.rowKeys||s?.decl?.rowLabels||s?.decl?.tyx?.inferredLength);
+  }
+  const rowArray=s=>s?.k==='const'&&hasRowsOf(s);
+  function rowReference(s,kind,sp,key){
+    if(s?.decl?.rowKeys)(s.decl.rowReferences??=[]).push({kind,sp,...(key===undefined?{}:{key})});
+  }
+  // A name belongs to one declaration, not to its structural array type.
+  // Reading a row number or its label never reads mutable simulation data.
+  function rowSource(root,property,scope=mod){
+    if(root.k==='name'){
+      if(local(root.name))return false;
+      const s=lookup(scope,root.name);
+      if(!s?.decl?.[property])return false;
+      root.ref=s;
+      return true;
+    }
+    if(root.k==='member'&&root.a.k==='name'&&!local(root.a.name)){
+      const alias=lookup(scope,root.a.name);
+      if(alias?.k!=='module'||!alias.target?.syms.get(root.name)?.decl?.[property])return false;
+      return resolveMember(root,scope);
+    }
+    return false;
+  }
+  const rowPositions=new WeakMap();
+  function rowIndex(e,root){
+    const s=root.ref;
+    if(!s)return T.err;
+    let keys=rowPositions.get(s);
+    if(!keys)rowPositions.set(s,keys=new Map(s.decl.rowKeys.map((k,i)=>[k.name,i])));
+    if(!keys.has(e.name))return err('E0487',e.nsp,'unknown row '+e.name+' in '+s.name,
+      suggest(e.name,[...keys.keys()])??'use a row name from this array',[{msg:'array declared here',sp:s.sp}]);
+    rowReference(s,'index',e.sp,e.name);
+    e.k='int';e.v=keys.get(e.name);
+    e.rowIndex=streams?.context?{ref:s}:true;
+    delete e.a;delete e.name;delete e.nsp;
+    return T.i32;
   }
   // Shader indexing must be provably safe. No implicit clipping and no
   // assumptions about host inputs, state domains or mutable local values.
@@ -337,6 +384,8 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
       }
       case 'member': {
         if (resolveMember(e)) return useSym(e, e.ref);
+        if(e.a.k==='member'&&e.a.name==='index'&&rowSource(e.a.a,'rowKeys'))
+          return rowIndex(e,e.a.a);
         const t = ex(e.a).ty; if (t === T.err) return t;
         if (t.k === 'struct') { const f = t.fields.find(f => f.name === e.name); return f ? f.ty : err('E0206', e.nsp, `\`${t.name}\` has no field \`${e.name}\``, suggest(e.name, t.fields.map(f => f.name)) ?? `fields are ${t.fields.map(f => f.name).join(', ')}`); }
         if ((t.k === 'vec' || t.k === 'quat') && /^[xyzw]{1,4}$/.test(e.name)) {
@@ -596,15 +645,10 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
     // Do not reserve "labels": an import may itself export an ordinary
     // array with that name. Respect lexical scope before module lookup.
     const root=ref.a;
-    if(root.k==='name'){
-      if(local(root.name)||!lookup(mod,root.name)?.decl?.rowLabels)return;
-    }else if(root.k==='member'&&root.a.k==='name'&&!local(root.a.name)){
-      const alias=lookup(mod,root.a.name);
-      if(alias?.k!=='module'||!alias.target?.syms.get(root.name)?.decl?.rowLabels)return;
-    }else return;
-    ex(root);
+    if(!rowSource(root,'rowLabels'))return;
     const source=root.ref;
     if(!source)return true; // name or visibility diagnostic already emitted
+    rowReference(source,'label',e.sp);
     if(part.labels||part.precision)err('E0485',e.sp,'a row label cannot take boolean alternatives or precision');
     const n=source.decl.rowLabels.length,index=expect(ex(e.i),T.i32),c=ceval(index);
     if(c!==undefined&&(c<0||c>=n))err('E0216',index.sp,'index '+c+' is outside this array of '+n);
@@ -748,7 +792,15 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
       if (A[0].k !== 'str') { err('E0209', A[0].sp, '`key` needs a literal key code such as "KeyW"'); return T.bool; }
       e.slot = keySlot(A[0].v, A[0].sp); effect('state.read', e.sp, 'reads the keyboard'); return T.bool;
     }
-    if (nm === 'len') { if (!arity(1)) return T.i32; const t = ex(A[0]).ty; if (t !== T.err && t.k !== 'array') err('E0215', A[0].sp, `\`len\` needs an array, found ${t.name}`); e.cv = t.n; cur.direct = cur.direct.filter(d => d.sp !== A[0].sp); return T.i32; }
+    if (nm === 'len') {
+      if (!arity(1)) return T.i32;
+      const t = ex(A[0]).ty;
+      if (t !== T.err && t.k !== 'array') err('E0215', A[0].sp, `\`len\` needs an array, found ${t.name}`);
+      rowReference(A[0].ref,'length',e.sp);
+      e.cv = t.n;
+      cur.direct = cur.direct.filter(d => d.sp !== A[0].sp);
+      return T.i32;
+    }
     if (nm === 'print') { effect('print', e.sp, 'prints'); if (arity(1)) format(A[0]); useRt('cmd_print', 'cmd_lit', 'cmd_i32', 'cmd_f32', 'cmd_end'); return T.void; }
     if (nm === 'text') {
       effect('ink', e.sp, 'draws text'); if (!arity(5, 'text(position, size, colour, align, "...")')) return T.void;
@@ -1018,7 +1070,7 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
   }
   const hasRows=consts.some(rowArray);
   const sampled=sampleDeclarations(consts,type,err);
-  const arrayInit = (s, ty) => { const e = s.decl.e; if (e.ty || s.decl.attrs.baked) return; const save = [cur, scopes, mod]; cur = { direct: [], calls: [], arrayOk: ty.k === 'array' }; scopes = [new Map()]; mod = s.mod; ex(e, ty); expect(e, ty); checkInitial({ name: s.name, ...cur }); s.initFns = cur.calls; [cur, scopes, mod] = save; };
+  const arrayInit = (s, ty) => { const e = s.decl.e; if (e.ty || s.decl.attrs.baked || ty===T.err) return; const save = [cur, scopes, mod]; cur = { direct: [], calls: [], arrayOk: ty.k === 'array' }; scopes = [new Map()]; mod = s.mod; ex(e, ty); expect(e, ty); checkInitial({ name: s.name, ...cur }); s.initFns = cur.calls; [cur, scopes, mod] = save; };
   for (const s of consts) {
     if(sampled.has(s))continue;
     const ty=constType(s);
@@ -1049,8 +1101,11 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
       if(e!==s.decl.e){expr0(e,s.mod,s.ty);expect(e,s.ty);}
       return ceval(e);
     },err,(projection,state)=>{
-      const root=expr0(projection.a,state.mod);
+      const root=projection.a;
+      if(!rowSource(root,'rowLabels',state.mod))expr0(root,state.mod);
+      else if(!root.ref)return;
       const labels=root.ref?.decl?.rowLabels;
+      if(labels)rowReference(root.ref,'choices',projection.sp);
       if(!labels&&root.ty!==T.err)err('E0485',projection.sp,'expected the labels of a labelled constant array');
       return labels;
     });

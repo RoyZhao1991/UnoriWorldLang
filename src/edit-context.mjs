@@ -215,6 +215,7 @@ export function describeContext(q,prog,d,indexes={}){
       risks.add('This source is shared by instances '+sameFile.get(r.mod.path).join(', ')+'.');
     if(r.kind==='input')risks.add('Control bounds do not constrain raw host writes.');
     if(s.decl?.rowLabels)risks.add('Row positions define indices. Reordering affects label consumers.');
+    if(s.decl?.rowKeys)risks.add('Named row references follow reordering. Numeric indices keep their position.');
     const domain=s.decl?.domain;
     if(domain?.keys?.length||domain?.reset)keyboard=true;
     if(domain?.reset)for(const other of prog.states)

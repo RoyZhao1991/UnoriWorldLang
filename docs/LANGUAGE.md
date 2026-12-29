@@ -110,8 +110,9 @@ use       = "use" NAME "from" STRING [ "with" "{" { NAME ":" expr sep } "}" ] ;
 typeDef   = "type" NAME "=" NAME ;
 const     = "const" NAME ( [ ":" type ] "=" expr | ":" "[" type [ ";" expr ] "]" "=" rows ) ;
 rows      = "[" row { "," row } [ "," ] "]" ;
-row       = [ STRING ":" ] ( expr | "(" expr "," [ expr { "," expr } [ "," ] ] ")" ) ;
-state     = "state" NAME [ ":" type ] "=" expr ;    uniform = "uniform" … ;   (* same shape as state *)
+row       = [ ( NAME [ STRING ] | STRING ) ":" ] ( expr | "(" expr "," [ expr { "," expr } [ "," ] ] ")" ) ;
+state     = "state" NAME ( [ ":" type ] "=" expr | ":" "[" type [ ";" expr ] "]" "=" rows ) ;
+uniform   = "uniform" NAME [ ":" type ] "=" expr ;
 struct    = "struct" NAME "{" { NAME ":" type [ "=" expr ] sep } "}" ;
 fn        = "fn" NAME "(" [ parameter { "," parameter } ] ")" [ "->" type ] block ;
 parameter = NAME ":" type [ "=" expr ] ;
@@ -228,6 +229,28 @@ Functions can return an element. A function cannot return an entire array,
 and a conditional expression must select individual elements. GPU constant
 array initializers must expand without user function calls, including calls
 in record fields and indices. A GPU use of `len(reference)` needs no values.
+
+### Row names and mutable arrays
+
+Every row of a `const` or `state` array can have an identifier scoped to that declaration. Use a name on every row or on none of them. Display labels are optional and independent of those names. Keep the same set of columns throughout the literal. Names and labels must each be unique. A list of values can infer its fixed length. A declared length such as `[bool;3]` also checks the count.
+
+```wl
+const density:[f32]=[
+  steel "钢":7850.0,
+  water "水":998.0,
+  glass "玻璃":2460.0,
+]
+state lit:[bool]=[dial:true,inner:true,outer:false]
+@choices(density.labels) @keys("KeyN") @reset("KeyR")
+output selected:i32=density.index.water
+output reading=0.0
+on key "Digit2" down {lit[lit.index.outer]=!lit[lit.index.outer]}
+on tick(dt){reading=density[selected]}
+```
+
+`density.index.water` resolves to the current zero-based position at compile time. It follows the named row when a source edit moves it, and has no dependency on the displayed word. A literal index such as `density[1]` always selects by position. No runtime name lookup or extra storage is required. Use the ordinary import qualifier for public arrays. Struct fields called `index` keep their original meaning.
+
+These names describe the source declaration. They do not turn numeric selections into durable identifiers across different program builds. A mutable array keeps ordinary indexed reads and writes, initialization, bounds checks and reset semantics. Its shape and labels are known before execution. The compiler can evaluate `len(lit)` as a constant without reading or freezing the array's values. `wl inspect file.wl --impact lit` separates static uses of this metadata from runtime state access. `E0487` identifies a duplicate or missing row name.
 
 ### Constant rows and labels
 

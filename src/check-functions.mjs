@@ -10,7 +10,7 @@ function closed(fn,core,math){
   if(fn.rtAccess||fn.direct.length||fn.fixed||fn.calls.some(c=>c.fn?.mod!==core))return;
   const intrinsics=new Set();
   function expr(e){
-    if(!primitive(e.ty)||e.opfn)return false;
+    if(!primitive(e.ty)||e.opfn||e.rowIndex)return false;
     switch(e.k){
       case 'name':return e.ref?.k==='local';
       case 'member':return !e.ref&&!!e.swz&&expr(e.a);

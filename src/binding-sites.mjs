@@ -90,6 +90,7 @@ export function bindingSites(prog,files){
   function expression(e,at,write){
     if(!e||!within(e.sp,at.sp))return;
     if(e.ref)link(e.ref,e===write?at.assignment:'read',at,e.sp);
+    if(e.rowIndex)link(e.rowIndex.ref,'row index',at,e.sp);
     if(e.call?.fn)link(e.call.fn,'call',at,e.f?.sp);
     if(e.call?.k==='intr'&&e.call.name==='key')at.keyboard=true;
     if(e.call?.k==='intr'&&e.call.name==='layout_fit'){
@@ -199,7 +200,10 @@ export function bindingSites(prog,files){
       annotation(p.tyx,s.mod,at);
       if(p.defaultValue)expression(p.defaultValue,at);
     }
-    if(d.k==='struct')for(const p of d.fields)annotation(p.tyx,s.mod,at);
+    if(d.k==='struct')for(const p of d.fields){
+      annotation(p.tyx,s.mod,at);
+      expression(p.def,at);
+    }
     if(s.k!=='state')continue;
     const control=s.mod===prog.main&&deck?.spans.get('controls.'+s.name);
     if(control)link(s,'control',site(control),control,'enclosing');
