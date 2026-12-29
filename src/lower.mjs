@@ -3,6 +3,7 @@
 // Statements: set, st(ore), if, for, loop, block, br, ret, call, chk (index obligation), nz (non-zero obligation), trap.
 import { T, scalars, fieldOffset } from './types.mjs';
 import {parameterReads} from './opt.mjs';
+import {planKeySharing,emitKeySharing} from './shared-keys.mjs';
 
 const I = v => ({ o: 'c', t: 'i32', v: v | 0 }), F = v => ({ o: 'c', t: 'f32', v: Math.fround(v) });
 const U = (op, t, a) => ({ o: 'u', op, t, a }), B = (op, t, a, b) => ({ o: 'b', op, t, a, b });
@@ -62,6 +63,15 @@ export function lower(prog, { bake = false, inspectParts = false, staticCount = 
   // layout and the key comparison until every original function is known.
   // Argument evaluation and cold calls keep their original order.
   const pendingKeys=[],readMasks=new Map();
+  function match(input,key){
+    const bit=a=>a.t==='f32'?U('i32.reinterpret_f32','i32',a):a;
+    function same(from,to){
+      if(to-from===1)return eq(bit(input[from]),ld0(key(from)));
+      const mid=(from+to)>>1;
+      return B('i32.and','i32',same(from,mid),same(mid,to));
+    }
+    return same(0,input.length);
+  }
   function memoize(e,callee,values){
     const args=values.map(tmp),ts=scalars(callee.ret);
     const table=e.relation?(out.relations??=[]):(out.solutions??=[]);
@@ -95,37 +105,22 @@ export function lower(prog, { bake = false, inspectParts = false, staticCount = 
     const branch={o:'if',c:I(0),th:inline?into(()=>bind(slots)):[],el:miss};
     emit(branch);
     const results=inline?ids.map(L):result;
-    pendingKeys.push(()=>{
-      let input=args;
-      if(e.relation){
-        const f=done.get(callee);
-        if(f&&f.params===args.length){
-          const mask=parameterReads(f,target=>done.get(target),readMasks);
-          if(mask&&mask.length<args.length){
-            input=mask.map(i=>args[i]);
-            record.operands=args.length;
-            record.keyLanes=mask;
-          }
-        }
-      }
-      const words=1+input.length+ts.length,base=alloc(words,4);
+    const site={record,owner:fn,branch,callee,args,exprs:e.relation&&cur===fn.body?e.args:null,relation:e.relation};
+    pendingKeys.push(site);
+    site.finish=()=>{
+      const input=site.compressed?site.input.filter(Boolean):site.input;
+      const words=1+input.length+ts.length+(record.sharedWords??0),base=alloc(words,4);
       Object.assign(record,{base,words,inputs:input.length});
       const key=i=>base+4*(1+i);
       slots.forEach((s,i)=>{s.off=key(input.length+i);});
-      const bit=a=>a.t==='f32'?U('i32.reinterpret_f32','i32',a):a;
-      function same(from,to){
-        if(to-from===1)return eq(bit(input[from]),ld0(key(from)));
-        const mid=(from+to)>>1;
-        return B('i32.and','i32',same(from,mid),same(mid,to));
-      }
       const valid=cmp('i32.ne',ld0(base),I(0));
-      branch.c=input.length?B('i32.and','i32',valid,same(0,input.length)):valid;
-      // No cache mutation is visible on a trapped call. Write the
+      branch.c=input.length?B('i32.and','i32',valid,match(input,key)):valid;
+      // Only successful calls publish new results. Write the
       // generation last. On wrap, zero simply causes one extra miss.
       input.forEach((a,i)=>miss.push({o:'st',t:a.t,a:I(0),off:key(i),e:a}));
       results.forEach((v,i)=>miss.push({...slots[i],o:'st',e:v}));
       miss.push({o:'st',t:'i32',a:I(0),off:base,e:iadd(ld0(base),I(1))});
-    });
+    };
     return inline?ids.map(id=>({...L(id),tmp:true})):slots.map(tmp);
   }
   const coreFn = n => core.syms.get(n), rtFn = n => rt.syms.get(n);
@@ -512,7 +507,26 @@ export function lower(prog, { bake = false, inspectParts = false, staticCount = 
       while(queue.length)user(queue.shift());
     }
   }
-  for(const finish of pendingKeys)finish();
+  for(const site of pendingKeys){
+    const {args,callee,relation,record}=site;
+    site.input=args;
+    if(relation){
+      const f=done.get(callee);
+      if(f&&f.params===args.length){
+        const mask=parameterReads(f,target=>done.get(target),readMasks);
+        if(!mask)site.exprs=null;
+        site.mask=mask;
+        if(mask&&mask.length<args.length){
+          site.input=mask.map(i=>args[i]);
+          record.operands=args.length;
+          record.keyLanes=mask;
+        }else site.input=args.slice();
+      }else site.exprs=null;
+    }
+  }
+  const groups=out.relations&&planKeySharing(pendingKeys);
+  for(const site of pendingKeys)site.finish();
+  if(groups?.length)emitKeySharing(groups,{I,ld0,match,B,eq,iadd});
   out.memBytes=top;
   const walk = list => { for (const s of list) { if (s.o === 'call') s.fn = done.get(s.fn); for (const k of ['th', 'el', 'body']) if (s[k]) walk(s[k]); } };
   for (const f of out.funcs) walk(f.body);
