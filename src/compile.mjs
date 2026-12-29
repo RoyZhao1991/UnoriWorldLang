@@ -23,6 +23,7 @@ import {specializeDirect,emitDirect,directReport} from './direct.mjs';
 import { emitWgsl } from './wgsl.mjs';
 import {functionChecks} from './check-functions.mjs';
 import {contextQuery,describeContext} from './edit-context.mjs';
+import {contextInputs} from './context-inputs.mjs';
 import {generalSolarPath,solarLowering} from './ray-focus.mjs';
 import {referenceInterface} from './medium-optics.mjs';
 import { bakeLight } from './light.mjs';
@@ -85,13 +86,34 @@ function loadRigs(prog,readFile,diags,raw){
 export function checkOnly(entry, opts) { return checkWithStreams(entry, opts); }
 
 // Keep clean token streams and closed, checked functions from the previous
-// traversal. Rebuild module scopes and check program-wide effects and assets.
+// traversal. Ordinary checks always rebuild module scopes and check effects
+// and assets. An unchanged read-only context query can share one snapshot.
 export function createCheckSession(entry, opts = {}) {
   const { maxCachedFiles = 128, maxCachedChars = 2_000_000 } = opts;
   for (const [key, n] of Object.entries({ maxCachedFiles, maxCachedChars }))
     if (!Number.isSafeInteger(n) || n < 0) throw new RangeError(key + ' must be a nonnegative safe integer');
-  let previous = new Map(), functions = new Map();
+  let previous = new Map(), functions = new Map(), lastQuery;
+  function copySources(source){
+    const d=new Diags();
+    for(const {path,text}of source.files)d.addFile(path,text);
+    if(source.list.length)d.list=structuredClone(source.list);
+    return d;
+  }
   function run(request) {
+    const prior=lastQuery;
+    lastQuery=undefined;
+    // Only consecutive, read-only queries may reuse an entire front end.
+    // A normal check/edit keeps the usual token and closed-function rules.
+    const inputs=request&&(opts.semantic??opts.explain)&&opts.contextCache!==false?
+      contextInputs(opts,defaultRead,prior?.inputs,maxCachedFiles,maxCachedChars):null;
+    if(inputs?.hit){
+      const d=copySources(prior.sources);
+      d.context=describeContext(request,prior.prog,d,prior.indexes);
+      d.incremental={lexed:[],reused:[...previous.keys()],cachedFiles:previous.size,
+        cachedChars:prior.chars,contextReused:true};
+      lastQuery=prior;
+      return d;
+    }
     const next = new Map(), lexed = [], reused = [];
     let cachedChars = 0;
     const streams = (text, file, diagnostics, lex) => {
@@ -118,7 +140,13 @@ export function createCheckSession(entry, opts = {}) {
     };
     if (opts.semantic ?? opts.explain) streams.functions = functionChecks(functions, next, opts.explain);
     if(request)streams.context=request;
-    const diags = checkWithStreams(entry, opts, streams);
+    if(inputs)streams.contextIndexes={};
+    const diags = checkWithStreams(entry, inputs?.loaders??opts, streams);
+    if(inputs&&streams.contextProgram){
+      const captured=inputs.snapshot();
+      if(captured)lastQuery={inputs:captured,prog:streams.contextProgram,
+        indexes:streams.contextIndexes,sources:copySources(diags),chars:cachedChars};
+    }
     // Diagnostics may reference token spans. Do not expose mutable cache
     // entries to the caller, even for syntax errors or diagnostic notes.
     if (diags.list.length) diags.list = structuredClone(diags.list);
@@ -148,7 +176,11 @@ function checkWithStreams(entry, { readFile = defaultRead,readImage=readFileSync
     if(!diags.errors.length&&(prog.batches.some(b=>b.dynamic)||prog.rt.rawInstances))
       dynamicCapacity(prog,{N_STATIC:0,VIEWS:1},diags);
   } catch (e) { if (!(e instanceof CompileError)) throw e; }
-  if(streams?.context)diags.context=describeContext(streams.context,diags.errors.length?null:prog,diags);
+  if(streams?.context){
+    const valid=diags.errors.length?null:prog;
+    diags.context=describeContext(streams.context,valid,diags,streams.contextIndexes);
+    if(streams.contextIndexes)streams.contextProgram=valid;
+  }
   return diags;
 }
 export function trapMessage(sites, id, fallback) { const s = sites[id - 1]; return s ? `${s.msg} at ${s.path}:${s.line}:${s.col}` : fallback; }

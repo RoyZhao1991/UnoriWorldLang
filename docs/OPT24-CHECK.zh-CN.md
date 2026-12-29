@@ -114,3 +114,37 @@ node --test tests/edit-context24.test.mjs tests/semantic-session24.test.mjs
 node tests/optimization-24h/compiler/context-coverage.mjs
 node tests/optimization-24h/language/context.mjs
 ```
+
+### 继续追查同一次修改
+
+在 `--session --semantic-cache` 或 `--session --explain` 中，连续的只读查询可共用一次已检查的程序、绑定索引和依赖图。不同的函数、位置、诊断序号、页码和长度限制可交替请求。响应内容与关闭复用时相同，命令行不额外发送调试字段。编程接口的 `d.incremental.contextReused === true` 表示复用，可用 `createCheckSession(file,{semantic:true,contextCache:false})` 只关闭此项。未开启语义复用时仍按普通会话处理。
+
+首次查询记录每次实际读取的类别、路径和内容，包含导入、字体、布局数据、纹理与骨骼。下次按相同顺序重新读取并逐字或逐字节比较。遇到首个变化或读取失败即停止探查。重新检查时重放本次已读的前缀，后面的路径由本次检查决定。换掉模块后不会继续尝试读取已删除的旧资源。二进制切片在记录时复制实际范围，允许宿主用同一块缓冲区读不同图片。单个资源失败的诊断尽量落到对应的 `src` 字段。普通检查、显式编辑、检查错误、工作目录变化、输入类型不支持或超出预算都会丢弃这份快照。只保留最近一次成功的程序。检查输入上限沿用 `maxCachedFiles=128` 和 `maxCachedChars=2000000`，按读取次数及文本 UTF-16 码元和二进制字节合计。计数没有包含语法树、符号和索引的实际内存。
+
+在本机 Node 22.22.2 上，两个会话都启用函数复用。每轮在内存修改一个真实值，随后发四个不同的查询，轮换顺序。每个作品预热 8 对，再交替 48 对。累计 1,152 对查询的 JSON 摘要相同。下表为编辑和四次查询含响应序列化的总耗时，单位毫秒，左侧关闭快照，右侧开启。P99 在 48 对里等于最大值。最后一列为单独进程测得每个会话的内存估计，单位 KiB。
+
+| 作品 | 更快的轮次 | 中位 | P95 | P99 | 保留内存 |
+|---|---:|---:|---:|---:|---:|
+| gauge | 47 | 24.407 → 9.648 | 36.422 → 16.203 | 84.559 → 31.651 | 1629 → 3933 |
+| signal-gain | 46 | 9.076 → 3.676 | 14.313 → 8.299 | 16.810 → 12.693 | 935 → 2516 |
+| light-lab | 48 | 37.896 → 15.320 | 57.885 → 22.950 | 74.062 → 29.140 | 2178 → 6204 |
+| 弦环 | 48 | 27.631 → 11.307 | 46.606 → 14.744 | 52.354 → 24.730 | 2137 → 4008 |
+| 岸电接点 | 48 | 58.210 → 21.821 | 90.102 → 41.916 | 123.024 → 49.287 | 4704 → 8512 |
+| 形态与秩序 | 48 | 61.047 → 22.252 | 93.071 → 41.432 | 107.438 → 61.653 | 5026 → 9056 |
+
+收益来自后三次查询。《弦环》后三次合计中位从 17.381 降至 0.863 ms。首次查询需要建立索引并保存输入。light-lab 首次查询中位从 7.898 增至 8.480 ms，gauge 首次 P99 从 17.804 增至 21.432 ms。编辑本身也有波动，《弦环》编辑 P99 从 9.649 增至 15.553 ms。这里没有测 AI 实际账单，也不据此折算 Token。
+
+内存另用每组一个独立进程，四个会话各读十二次，强制回收后相对预热进程的 `heapUsed + arrayBuffers` 增量除以四。该估计受 JIT 和垃圾回收时机影响，不能当作整机 RSS。Skerry 由 4378 增至 6806 KiB。《夜港》24 次读取总计 2,371,433 单位，超过上限，两组都没有复用，7353 与 7346 KiB。读完一次再执行普通检查，下一次查询须重建快照。一次预演误以为所有输入都会命中，已修成按实际读取量检查是否应回退。
+
+保留[原始时延与内存数据](../evidence/optimization-24h/compiler/contexts)。重算可运行以下命令。若示例已改版，复核历史记录时省略 `--sources`，复测时记录新版本。
+
+```sh
+p=tests/optimization-24h/compiler
+node --test tests/context-inputs24.test.mjs tests/edit-context24.test.mjs tests/semantic-session24.test.mjs
+node "$p/contexts-audit.mjs" --sources --memory
+scratch=$(mktemp -d)
+WL_ROUNDS=48 node "$p/context-time.mjs" "$scratch/context-time.json"
+node "$p/context-memory.mjs" "$scratch/context-memory.json"
+gzip "$scratch"/context-*.json
+node "$p/contexts-audit.mjs" "$scratch" --sources --memory
+```

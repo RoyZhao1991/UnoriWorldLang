@@ -38,6 +38,7 @@ export function checkPresentation(d,m,readFile,diags,ports,asset=presentationAss
     diags.error('E0270',d.spans.get(p)??d.sp,(path||'presentation')+' — '+msg,help);
   }
   const local=p=>resolve(dirname(m.path),p);
+  let pendingAsset;
   const read=p=>JSON.parse(readFile(local(p)),(k,v)=>{
     if(k in Object.prototype)throw Error('Unsafe field '+k);
     return v;
@@ -108,10 +109,13 @@ export function checkPresentation(d,m,readFile,diags,ports,asset=presentationAss
     }
     const dimensions=new Set();
     const picture=(ref,path)=>{
-      if(!ref||typeof ref!=='string')throw Error(path+' expects a local asset');
-      return asset(local(ref),ref);
+      pendingAsset=path+'.src';
+      if(!ref||typeof ref!=='string')throw Error('expected a local asset');
+      const encoded=asset(local(ref),ref);
+      pendingAsset=undefined;
+      return encoded;
     };
-    for(const item of s.fonts??[])item.src=picture(item.src,'font');
+    for(const [i,item]of (s.fonts??[]).entries())item.src=picture(item.src,'fonts.'+i);
     let totals;
     function numericReading(path){
       if(/^(?:step|index|elapsed|time|simulation|progress|aspect|speed|revision|generation)$/.test(path))return true;
@@ -324,7 +328,7 @@ export function checkPresentation(d,m,readFile,diags,ports,asset=presentationAss
       }
     }
     const resources=new Set(),length=s.chapters.reduce((a,c)=>a+c.duration,0);
-    for(const item of s.media??[]){
+    for(const [i,item]of (s.media??[]).entries()){
       if(!valid(item.id)||resources.has(item.id))throw Error('Duplicate or invalid media id '+item.id);
       resources.add(item.id);
       if(!['voice','ambient','effect','caption'].includes(item.kind))throw Error('Unknown media lane '+item.kind);
@@ -333,7 +337,7 @@ export function checkPresentation(d,m,readFile,diags,ports,asset=presentationAss
         item.end>(item.chapter?s.chapters.find(c=>c.id===item.chapter).duration:length))throw Error('Invalid media range '+item.id);
       if(item.volume!=null&&!(item.volume>=0&&item.volume<=1))throw Error('Invalid volume '+item.id);
       if(item.kind!=='caption'){
-        item.src=picture(item.src,'audio');
+        item.src=picture(item.src,'media.'+i);
         if(!item.src.startsWith('data:audio/'))throw Error('Expected an audio clip for '+item.id);
       }
     }
@@ -358,5 +362,5 @@ export function checkPresentation(d,m,readFile,diags,ports,asset=presentationAss
       }
     }
     return s;
-  }catch(e){error('',e.message,'Check identifiers, fields, local files and port declarations');return null;}
+  }catch(e){error(pendingAsset??'',e.message,'Check identifiers, fields, local files and port declarations');return null;}
 }

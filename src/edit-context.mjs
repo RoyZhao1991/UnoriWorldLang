@@ -1,5 +1,6 @@
 // Read-only projection of one front-end traversal. No second parse, baking,
-// host I/O or retained symbol table. All public locations point into d.files.
+// host I/O or symbol objects in replies. Optional indexes stay private to a
+// checked snapshot. All public locations point into d.files.
 import {dirname,relative,resolve} from 'node:path';
 import {dependencies} from './dependency-graph.mjs';
 import {bindingSites} from './binding-sites.mjs';
@@ -92,10 +93,10 @@ function diagnostics(q,d,loc){
   }));
 }
 
-export function describeContext(q,prog,d){
+export function describeContext(q,prog,d,indexes={}){
   const loc=locations(q,d);
   if(!prog||q.diagnostic!==undefined)return diagnostics(q,d,loc);
-  const idx=bindingSites(prog,d.files);
+  const idx=indexes.bindings??=bindingSites(prog,d.files);
   const {symbols,uses,owners,views,sameFile}=idx;
   const describe=r=>({name:r.name,kind:r.kind,...(r.s.ty?.name&&{type:r.s.ty.name}),
     ...(r.s.pub&&{public:true}),at:loc.position(r.token)});
@@ -249,7 +250,7 @@ export function describeContext(q,prog,d){
   // sinks. A text declaration may have no live edge yet. Its independent
   // binding can still be selected together with a value to connect them.
   if(selected.some(r=>['state','input','output','uniform','storage','imprint','presentation'].includes(r.kind))){
-    const graph=dependencies(prog,d);
+    const graph=indexes.graph??=dependencies(prog,d);
     const item=s=>symbols.get(s)??views.get(graph.nodes.get(s)?.name);
     for(const [s,edges]of graph.adjacent)for(const t of edges.keys()){
       const from=item(s),to=item(t);
