@@ -716,6 +716,31 @@ Use `--impact voice` to locate the row and inspect conservative reads and writes
 
 Snapshots are for replay within a build. A change to a port's name, order, mode, type, storage width or address invalidates the saved port layout. A build that expects a layout rejects snapshots lacking it. Matching port layouts alone do not provide state migration between different programs.
 
+### Static lists in an inline presentation
+
+Any list in an inline presentation can contain a finite `for i in lo..hi { ... }` record generator. Bounds are signed integer constants with an exclusive upper limit. List entries before, between and after generators retain their order. The compiler expands the records before ordinary presentation validation. Output paths still resolve live when the presentation runs.
+
+```wl
+output samples:[vec2]=[
+  recent "1 min":(18,21),
+  earlier "2 min":(17,20),
+]
+presentation {
+  chapters:[{id:"compare",title:format("{len(samples)} measurements"),nodes:[
+    for i in 0..len(samples){
+      id:samples.names[i],kind:"text",
+      rich:[{text:samples.labels[i]},{text:"  "},{text:binding(samples[i].x)}]
+    }
+  ]}]
+}
+```
+
+In a generated record, `a.names[i]` and `a.labels[i]` select a declared name or label. `a.paths[i]` yields a live output path such as `outputs.recent`. Use `binding(a[i])` where text needs a braced reference. A single vector component such as `.y` becomes the corresponding numbered component. `binding` and `format` are also available in ordinary inline presentation fields. An ordinary quoted string keeps its existing presentation binding syntax. Only explicit `format("row{i}")` expands integer fields at compile time.
+
+Indices and formatted integers can use the loop variable, i32 constants, `len`, named positions, unary minus and integer `+ - * / %`. A scalar constant array with a list initializer can supply numbers or booleans by index. A static expression cannot capture the current contents of a mutable array or invoke an arbitrary function. Array metadata respects module visibility.
+
+The compiler accepts one level of generators, with 1 to 4,096 records per range, up to 65,536 generated values including containers and 8,388,608 generated string code units. It reports invalid projections and out-of-bounds indices with `E0489`. Inspect `staticLists` for the output list, offset, loop range and location. See the [frequency bands](../examples/signal-gain/rows.wl) and [temperature history](../examples/thermal-history/rows.wl) examples.
+
 ### Input properties and interaction
 
 A scalar input may supply control properties next to its initial value. Its type and current value still belong to the port. The declaration creates no visible node. Place a control or read the value wherever the work needs it.

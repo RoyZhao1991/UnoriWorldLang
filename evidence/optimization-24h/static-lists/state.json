@@ -1,0 +1,515 @@
+{
+  "units": "source o200k_base, git diff --minimal -U0, hunk counts. No inference token measurements.",
+  "costs": [
+    {
+      "name": "signal-gain",
+      "baseline": 591,
+      "migrate": {
+        "full": 552,
+        "added": 119,
+        "deleted": 158,
+        "files": 1,
+        "hunks": 4,
+        "changes": [
+          {
+            "file": "main.wl",
+            "added": 119,
+            "deleted": 158,
+            "ranges": [
+              {
+                "old": 3,
+                "del": 1,
+                "line": 3,
+                "add": 1
+              },
+              {
+                "old": 7,
+                "del": 3,
+                "line": 7,
+                "add": 5
+              },
+              {
+                "old": 12,
+                "del": 3,
+                "line": 14,
+                "add": 1
+              },
+              {
+                "old": 25,
+                "del": 3,
+                "line": 25,
+                "add": 1
+              }
+            ]
+          }
+        ]
+      },
+      "extendFlat": {
+        "full": 635,
+        "added": 98,
+        "deleted": 54,
+        "files": 1,
+        "hunks": 4,
+        "changes": [
+          {
+            "file": "main.wl",
+            "added": 98,
+            "deleted": 54,
+            "ranges": [
+              {
+                "old": 3,
+                "del": 1,
+                "line": 3,
+                "add": 1
+              },
+              {
+                "old": 9,
+                "del": 0,
+                "line": 10,
+                "add": 1
+              },
+              {
+                "old": 14,
+                "del": 0,
+                "line": 16,
+                "add": 1
+              },
+              {
+                "old": 27,
+                "del": 1,
+                "line": 29,
+                "add": 2
+              }
+            ]
+          }
+        ]
+      },
+      "extendRows": {
+        "full": 561,
+        "added": 9,
+        "deleted": 0,
+        "files": 1,
+        "hunks": 1,
+        "changes": [
+          {
+            "file": "main.wl",
+            "added": 9,
+            "deleted": 0,
+            "ranges": [
+              {
+                "old": 10,
+                "del": 0,
+                "line": 11,
+                "add": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "thermal-history",
+      "baseline": 3703,
+      "migrate": {
+        "full": 3479,
+        "added": 224,
+        "deleted": 448,
+        "files": 1,
+        "hunks": 5,
+        "changes": [
+          {
+            "file": "main.wl",
+            "added": 224,
+            "deleted": 448,
+            "ranges": [
+              {
+                "old": 45,
+                "del": 1,
+                "line": 45,
+                "add": 1
+              },
+              {
+                "old": 52,
+                "del": 8,
+                "line": 52,
+                "add": 10
+              },
+              {
+                "old": 80,
+                "del": 1,
+                "line": 82,
+                "add": 1
+              },
+              {
+                "old": 84,
+                "del": 8,
+                "line": 86,
+                "add": 3
+              },
+              {
+                "old": 116,
+                "del": 8,
+                "line": 113,
+                "add": 1
+              }
+            ]
+          }
+        ]
+      },
+      "extendFlat": {
+        "full": 3754,
+        "added": 91,
+        "deleted": 40,
+        "files": 1,
+        "hunks": 5,
+        "changes": [
+          {
+            "file": "main.wl",
+            "added": 91,
+            "deleted": 40,
+            "ranges": [
+              {
+                "old": 45,
+                "del": 1,
+                "line": 45,
+                "add": 1
+              },
+              {
+                "old": 59,
+                "del": 0,
+                "line": 60,
+                "add": 1
+              },
+              {
+                "old": 80,
+                "del": 1,
+                "line": 81,
+                "add": 1
+              },
+              {
+                "old": 83,
+                "del": 0,
+                "line": 85,
+                "add": 1
+              },
+              {
+                "old": 123,
+                "del": 0,
+                "line": 126,
+                "add": 1
+              }
+            ]
+          }
+        ]
+      },
+      "extendRows": {
+        "full": 3489,
+        "added": 10,
+        "deleted": 0,
+        "files": 1,
+        "hunks": 1,
+        "changes": [
+          {
+            "file": "main.wl",
+            "added": 10,
+            "deleted": 0,
+            "ranges": [
+              {
+                "old": 60,
+                "del": 0,
+                "line": 61,
+                "add": 1
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "tests": [
+    {
+      "name": "signal-gain",
+      "count": 3,
+      "opt": true,
+      "steps": 392,
+      "flat": "b6c01dde9f42f24006943f264baf4aa6636458de54271145b67c053609ebfc93",
+      "rows": "d7d103ac938a2775f032762159fe55f9e9457c811f4d44334971f9a38b507769",
+      "presentation": "de9bc91e3ea70a241734c22055976469241520a4e65489fc815646ff93591d4a",
+      "states": "44f1f9eca59ce4e5c2f9a9b9035bfe6211fb697429c555de52361c4201f3fea0",
+      "range": [
+        544176,
+        545264
+      ],
+      "outputs": [
+        "band",
+        "gain",
+        "level",
+        "bass",
+        "voice",
+        "treble"
+      ],
+      "wasmBytes": [
+        39256,
+        39317
+      ]
+    },
+    {
+      "name": "signal-gain",
+      "count": 3,
+      "opt": false,
+      "steps": 392,
+      "flat": "b6c01dde9f42f24006943f264baf4aa6636458de54271145b67c053609ebfc93",
+      "rows": "d7d103ac938a2775f032762159fe55f9e9457c811f4d44334971f9a38b507769",
+      "presentation": "de9bc91e3ea70a241734c22055976469241520a4e65489fc815646ff93591d4a",
+      "states": "44f1f9eca59ce4e5c2f9a9b9035bfe6211fb697429c555de52361c4201f3fea0",
+      "range": [
+        544176,
+        545264
+      ],
+      "outputs": [
+        "band",
+        "gain",
+        "level",
+        "bass",
+        "voice",
+        "treble"
+      ],
+      "wasmBytes": [
+        41381,
+        41458
+      ]
+    },
+    {
+      "name": "signal-gain",
+      "count": 4,
+      "opt": true,
+      "steps": 392,
+      "flat": "2c93713e9f91582198470be821d530fdce7d2e68983033a354fe973688dfdd39",
+      "rows": "98a195b028d00e248e87b37997b8d563ebb893a2c0a41417b016c93c9a880083",
+      "presentation": "74a871b524a72bc8e8ff492a33f4c4836f64845b64adcc09a41303fac49143db",
+      "states": "52cf565dba100a71c17eaf0d038871b55f06022510f1051c1c70ed1dd35d172d",
+      "range": [
+        544176,
+        545268
+      ],
+      "outputs": [
+        "band",
+        "gain",
+        "level",
+        "bass",
+        "voice",
+        "treble",
+        "air"
+      ],
+      "wasmBytes": [
+        39478,
+        39500
+      ]
+    },
+    {
+      "name": "signal-gain",
+      "count": 4,
+      "opt": false,
+      "steps": 392,
+      "flat": "2c93713e9f91582198470be821d530fdce7d2e68983033a354fe973688dfdd39",
+      "rows": "98a195b028d00e248e87b37997b8d563ebb893a2c0a41417b016c93c9a880083",
+      "presentation": "74a871b524a72bc8e8ff492a33f4c4836f64845b64adcc09a41303fac49143db",
+      "states": "52cf565dba100a71c17eaf0d038871b55f06022510f1051c1c70ed1dd35d172d",
+      "range": [
+        544176,
+        545268
+      ],
+      "outputs": [
+        "band",
+        "gain",
+        "level",
+        "bass",
+        "voice",
+        "treble",
+        "air"
+      ],
+      "wasmBytes": [
+        41594,
+        41632
+      ]
+    },
+    {
+      "name": "thermal-history",
+      "count": 8,
+      "opt": true,
+      "steps": 912,
+      "flat": "00e9791e1d4b99b15266eccbe0f5530bae8f7f42e1ff58c2163c1aecfc1c78d0",
+      "rows": "6850eb422630ca7d6a4020fad70478670a6b2bcf2405c134573b633736940b15",
+      "presentation": "49ef0a9aeea8d237901556e24583ec4596c2eac379996bcce52d8df9e2bc937f",
+      "states": "052146bdeedf79cebdab3bf1ad3ff8ff488048a5aeb76ccb1e37903c89dba90f",
+      "range": [
+        544944,
+        550032
+      ],
+      "outputs": [
+        "hot",
+        "cold",
+        "area",
+        "flow",
+        "power",
+        "angle",
+        "ticks",
+        "status",
+        "fault",
+        "residual",
+        "conductance",
+        "automatic",
+        "priority",
+        "hotPin",
+        "coldPin",
+        "band",
+        "lag1",
+        "lag2",
+        "lag3",
+        "lag4",
+        "lag5",
+        "lag6",
+        "lag7",
+        "lag8"
+      ],
+      "wasmBytes": [
+        124191,
+        123647
+      ]
+    },
+    {
+      "name": "thermal-history",
+      "count": 8,
+      "opt": false,
+      "steps": 912,
+      "flat": "00e9791e1d4b99b15266eccbe0f5530bae8f7f42e1ff58c2163c1aecfc1c78d0",
+      "rows": "6850eb422630ca7d6a4020fad70478670a6b2bcf2405c134573b633736940b15",
+      "presentation": "49ef0a9aeea8d237901556e24583ec4596c2eac379996bcce52d8df9e2bc937f",
+      "states": "052146bdeedf79cebdab3bf1ad3ff8ff488048a5aeb76ccb1e37903c89dba90f",
+      "range": [
+        544944,
+        550032
+      ],
+      "outputs": [
+        "hot",
+        "cold",
+        "area",
+        "flow",
+        "power",
+        "angle",
+        "ticks",
+        "status",
+        "fault",
+        "residual",
+        "conductance",
+        "automatic",
+        "priority",
+        "hotPin",
+        "coldPin",
+        "band",
+        "lag1",
+        "lag2",
+        "lag3",
+        "lag4",
+        "lag5",
+        "lag6",
+        "lag7",
+        "lag8"
+      ],
+      "wasmBytes": [
+        127771,
+        127777
+      ]
+    },
+    {
+      "name": "thermal-history",
+      "count": 9,
+      "opt": true,
+      "steps": 912,
+      "flat": "eff7c8dbc053782153be062b197ab73e2c232a3adadcabe8dfda77870edd0fe6",
+      "rows": "a2ef9d798c4c45e72c387358c08e725c67eed51f94155cb4d4068d6018284696",
+      "presentation": "303b2cc9bb4292b5d28b4f01c95484b7c5829eec5e509c7fa404b735d7aad7eb",
+      "states": "d8dacb5ab4bda5d12d00c97529291a4ed85498e00a98fa27e68a22628440de9f",
+      "range": [
+        544944,
+        550520
+      ],
+      "outputs": [
+        "hot",
+        "cold",
+        "area",
+        "flow",
+        "power",
+        "angle",
+        "ticks",
+        "status",
+        "fault",
+        "residual",
+        "conductance",
+        "automatic",
+        "priority",
+        "hotPin",
+        "coldPin",
+        "band",
+        "lag1",
+        "lag2",
+        "lag3",
+        "lag4",
+        "lag5",
+        "lag6",
+        "lag7",
+        "lag8",
+        "lag9"
+      ],
+      "wasmBytes": [
+        124503,
+        123857
+      ]
+    },
+    {
+      "name": "thermal-history",
+      "count": 9,
+      "opt": false,
+      "steps": 912,
+      "flat": "eff7c8dbc053782153be062b197ab73e2c232a3adadcabe8dfda77870edd0fe6",
+      "rows": "a2ef9d798c4c45e72c387358c08e725c67eed51f94155cb4d4068d6018284696",
+      "presentation": "303b2cc9bb4292b5d28b4f01c95484b7c5829eec5e509c7fa404b735d7aad7eb",
+      "states": "d8dacb5ab4bda5d12d00c97529291a4ed85498e00a98fa27e68a22628440de9f",
+      "range": [
+        544944,
+        550520
+      ],
+      "outputs": [
+        "hot",
+        "cold",
+        "area",
+        "flow",
+        "power",
+        "angle",
+        "ticks",
+        "status",
+        "fault",
+        "residual",
+        "conductance",
+        "automatic",
+        "priority",
+        "hotPin",
+        "coldPin",
+        "band",
+        "lag1",
+        "lag2",
+        "lag3",
+        "lag4",
+        "lag5",
+        "lag6",
+        "lag7",
+        "lag8",
+        "lag9"
+      ],
+      "wasmBytes": [
+        128007,
+        127987
+      ]
+    }
+  ]
+}

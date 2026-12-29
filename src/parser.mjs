@@ -318,11 +318,27 @@ export function parse(text, file, diags, streams) {
     return { k: 'if', c, a, b, sp: join(t.sp, c.sp) };
   }
 
-  function literalData(file=null,input=false){
+  function literalData(file=null,input=false,allowLists=false){
     // Data remains literal. Input declarations can additionally project a
     // typed constant array. Keep the binding out of the serialized record.
     const spans=new Map(),units=new Map(),intFields=new Set();
-    let projections;
+    let projections,iterations,current,fields;
+    function item(path){
+      if(!allowLists||!isId('for'))return literal(path);
+      if(current)fail('nested static loops are not supported');
+      const start=next(),name=ident('a loop variable');
+      kw('in');
+      const lo=header(expr);
+      op('..','in a static list range');
+      const hi=header(expr);
+      if(!isOp('{'))fail('expected a record after the static range');
+      current={name:name.v,nsp:name.sp,lo,hi,fields:new Map()};
+      const body=literal(path);
+      current.sp=join(start.sp,spans.get(path));
+      (iterations??=new Map()).set(body,current);
+      current=null;
+      return body;
+    }
     function literal(path){
       const start=peek();
       function read(){
@@ -336,13 +352,26 @@ export function parse(text, file, diags, streams) {
           });
           return out;
         }
-        if(eatOp('[')){let i=0;return list(']',()=>literal(path+'.'+i++))[0];}
+        if(eatOp('[')){let i=0;return list(']',()=>item(path+'.'+i++))[0];}
         if(eatId('true'))return true;
         if(eatId('false'))return false;
         if(eatId('null'))return null;
         if(input&&path==='choices'&&start.k==='id'){
           projections=new Map([[path,expr()]]);
           return null;
+        }
+        if(allowLists&&!current&&(isId('format')||isId('binding'))&&isOp('(',1)){
+          const slot={};
+          (fields??=new Map()).set(slot,expr());
+          return slot;
+        }
+        if(current&&(start.k==='id'||isOp('(')||isOp('-')&&peek(1).k==='id'||
+            (start.k==='int'||start.k==='float')&&peek(1).k==='op'&&PREC[peek(1).v])){
+          // Only these identities denote expressions. User data can freely
+          // use the same field names as compiler nodes.
+          const slot={};
+          current.fields.set(slot,expr());
+          return slot;
         }
         const sign=eatOp('-')?-1:1,a=next();
         if(a.k==='int'||a.k==='float'){
@@ -362,7 +391,8 @@ export function parse(text, file, diags, streams) {
       const v=read();spans.set(path,join(start.sp,toks[p-1].sp));return v;
     }
     const value=file?null:literal('');
-    return {value,spans,units,intFields,...(projections&&{projections})};
+    return {value,spans,units,intFields,...(projections&&{projections}),
+      ...((iterations||fields)&&{iterations:iterations??new Map(),staticFields:fields})};
   }
 
   function decl() {
@@ -624,7 +654,7 @@ export function parse(text, file, diags, streams) {
       case 'cinema': case 'cloud': case 'universe':
       case 'presentation': {
         const file=eatId('from')?str('a local JSON file').v:null;
-        return D({k:t.v,file,...literalData(file)});
+        return D({k:t.v,file,...literalData(file,false,t.v==='presentation')});
       }
       case 'program': { const n = str('a title'); op('{'); const [fs] = fields(); return D({ k: 'program', title: n.v, fields: fs }); }
       case 'timeline': {

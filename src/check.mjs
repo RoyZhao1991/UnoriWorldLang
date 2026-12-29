@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { controls, mediumControls } from './surface.mjs';
 import {initialArrays} from './initial-arrays.mjs';
 import {hostPorts} from './host-ports.mjs';
+import {expandLists} from './static-lists.mjs';
 import {projectChoices} from './input-controls.mjs';
 import {sampleDeclarations} from './sample-types.mjs';
 import {SCENE} from './scene.mjs';
@@ -1283,6 +1284,21 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
     if (d.k === 'presentation') {
       if(m!==main || d.pub)err('E0238',d.sp,'presentation belongs in the main file');
       once(presentation,'presentation');
+      if(d.iterations){
+        const uses=d.listRefs=[];
+        const ok=!diags.errors.length&&expandLists(d,{
+          source:root=>rowSource(root,'tyx',m)&&root.ref,
+          scalar:e=>{
+            if(expr0(e,m).ty!==T.i32)return;
+            if(e.ref)uses.push({ref:e.ref,sp:e.sp});
+            return ceval(e);
+          },
+          record(s,kind,sp){rowReference(s,kind,sp);uses.push({ref:s,sp});},
+          ceval,ports,error:err
+        });
+        if(!ok||diags.errors.length)continue;
+        options.staticLists=d.ranges;
+      }
       presentation=checkPresentation(d,m,readFile,diags,ports,assets);
     }
     if (d.k === 'program') { if (m !== main) err('E0238', d.sp, '`program` belongs in the main file'); once(program, 'program'); program = { title: d.title }; const okF = { transparent:'bool', aspect: 'f32', tick_rate: 'f32', frame_ms: 'f32', lod_px: 'f32', triangles: 'i32', draws: 'i32' };

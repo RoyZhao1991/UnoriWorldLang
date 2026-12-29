@@ -178,6 +178,7 @@ export function bindingSites(prog,files){
   }
   const deck=prog.main.decls.find(d=>d.k==='presentation');
   if(deck&&!deck.file){
+    for(const {ref,sp} of deck.listRefs??[])link(ref,'static list',site(sp),sp);
     for(const [path,token]of deck.spans){
       if(!path.endsWith('.id'))continue;
       const name=path.split('.').reduce(field,deck.value),sp=deck.spans.get(path.slice(0,-3));

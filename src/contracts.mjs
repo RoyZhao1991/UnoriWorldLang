@@ -1,6 +1,7 @@
 // Behaviour checking is sample-based. It never upgrades an IR proof into a user-intent proof.
 import {resolve} from 'node:path';
 import {parse} from './parser.mjs';
+import {check} from './check.mjs';
 import {Diags} from './diag.mjs';
 import {compile,checkOnly,defaultRead} from './compile.mjs';
 import {ports} from '../runtime/ports.js';
@@ -18,9 +19,17 @@ export function headless(c){
   return {story,step(n){for(let i=0;i<n;i++){story.advance(meta.tick);X.tick();story.notify();}}};
 }
 export function author(file,{read=defaultRead}={}){
-  const diags=new Diags(),src=read(file);
-  const declarations=parse(src,diags.addFile(file,src),diags);
-  const d=declarations.find(d=>d.k==='presentation');
+  const src=read(file);
+  let diags=new Diags();
+  let declarations=parse(src,diags.addFile(file,src),diags);
+  let d=declarations.find(d=>d.k==='presentation');
+  if(d?.iterations&&!diags.errors.length){
+    // Expansion can shift the paths of explicitly written siblings as
+    // well. Resolve the exact same input before returning any edit span.
+    diags=new Diags();
+    declarations=check(resolve(file),p=>p===resolve(file)?src:read(p),diags).main.decls;
+    d=declarations.find(d=>d.k==='presentation');
+  }
   const spans=new Map(d?.spans);
   for(const input of declarations)if(input.control){
     const key='input.'+input.name;
@@ -31,14 +40,18 @@ export function author(file,{read=defaultRead}={}){
   function find(id,field){
     if(id.startsWith('input.')&&spans.has(id+'.'+field))return id+'.'+field;
     for(const [p,span] of spans){
-      if(!p.endsWith('.id')||src.slice(span[1],span[2])!==JSON.stringify(id))continue;
+      if(!p.endsWith('.id'))continue;
+      if(d?.iterations?pick(d.value,p)!==id:src.slice(span[1],span[2])!==JSON.stringify(id))continue;
       const key=p.slice(0,-2)+field;
       if(spans.has(key))return key;
     }
     throw Error('Unknown inline object/field '+id+'.'+field);
   }
   function edit(id,field,value){
-    const key=find(id,field),[,a,b]=spans.get(key),text=src.slice(0,a)+JSON.stringify(value)+src.slice(b);
+    const key=find(id,field),[,a,b]=spans.get(key);
+    if(d?.ranges?.some(({sp})=>sp[1]<=a&&b<=sp[2]))
+      throw Error('Generated field '+key+' shares a static list body. Edit the source row or the generator.');
+    const text=src.slice(0,a)+JSON.stringify(value)+src.slice(b);
     const result=checkOnly(file,{readFile:p=>resolve(file)===p?text:read(p)});
     if(result.errors.length)throw Error(result.render());
     return {key,text,before:src.slice(a,b),at:position(key)};
@@ -47,8 +60,9 @@ export function author(file,{read=defaultRead}={}){
     const paths=[name,'values.'+name,'outputs.'+name];
     return [...spans].filter(([k,[,a,b]])=>{
       if(k.split('.').includes(name))return true;
-      if(src[a]!=='"')return false;
-      const text=JSON.parse(src.slice(a,b));
+      const text=d?.iterations&&!k.startsWith('input.')?pick(d.value,k):
+        src[a]==='"'?JSON.parse(src.slice(a,b)):undefined;
+      if(typeof text!=='string')return false;
       return text.includes('.'+name+'}')||paths.some(ref=>text===ref||text.includes('{'+ref+'.'));
     }).map(([key])=>({key,...position(key)}));
   }
