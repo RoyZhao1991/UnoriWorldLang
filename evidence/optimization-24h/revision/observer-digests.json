@@ -1,0 +1,1322 @@
+{
+  "07-W0": [
+    {
+      "stage": "first",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "5d1641857ef82c76e7628aaa9fafd4b7cab65a48b88ffc80496e9d8911a52054",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "84588f3b73f8da1024f5e12844eb7d6767710010c61d47810bb3eb59a27a4f0d",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "cc725ee19f1707b856f50e67915ba1b0587e8ba2acf05c2ead3d3eeb90877f9f",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "5d1641857ef82c76e7628aaa9fafd4b7cab65a48b88ffc80496e9d8911a52054",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "84588f3b73f8da1024f5e12844eb7d6767710010c61d47810bb3eb59a27a4f0d",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "cc725ee19f1707b856f50e67915ba1b0587e8ba2acf05c2ead3d3eeb90877f9f",
+      "automatic": true
+    }
+  ],
+  "07-W1": [
+    {
+      "stage": "first",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "5cab790fa59b304b08fb9abecaf563e8d74e392c2ab05fd50551b621f0b490c5",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "ff5158330c667b36ad0c94fe76e6242fddb2d20ee79c64754bf899ba124d715d",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "b19b2bccbc9a89cca6ba30c1995b06bad4ca909662a617b4b4ce8eec758d220d",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "5cab790fa59b304b08fb9abecaf563e8d74e392c2ab05fd50551b621f0b490c5",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "ff5158330c667b36ad0c94fe76e6242fddb2d20ee79c64754bf899ba124d715d",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "b19b2bccbc9a89cca6ba30c1995b06bad4ca909662a617b4b4ce8eec758d220d",
+      "automatic": true
+    }
+  ],
+  "07-T": [
+    {
+      "stage": "first",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "6f58ed74013508bf4c08eb522d20f72ab171d38bd653fc5f0c70886589782a1d",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "718b9f0240f0dbb4303ef969c09369cdabc668e7df273ea83ebfdb64b546e7c4",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "876f1963ad1ab5e2b2ccdb393035d816519cfafb664afb75dd9f73357fce995d",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "6f58ed74013508bf4c08eb522d20f72ab171d38bd653fc5f0c70886589782a1d",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "718b9f0240f0dbb4303ef969c09369cdabc668e7df273ea83ebfdb64b546e7c4",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "876f1963ad1ab5e2b2ccdb393035d816519cfafb664afb75dd9f73357fce995d",
+      "automatic": true
+    }
+  ],
+  "08-W0": [
+    {
+      "stage": "first",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "47ff05bf299b2f7f7c3edb60bb1bad33c96242cb0c977d33be3f676556bd8990",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "49ffbda0b9f0c045afb63abecc1b7526ad82badb1f44694151ad65ad07e64edf",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "f9a06e821c6b4f8f2051c222ebb3ccd2cb7ebfe9b69c8a517941bdf7e2854adf",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "47ff05bf299b2f7f7c3edb60bb1bad33c96242cb0c977d33be3f676556bd8990",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "49ffbda0b9f0c045afb63abecc1b7526ad82badb1f44694151ad65ad07e64edf",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "f9a06e821c6b4f8f2051c222ebb3ccd2cb7ebfe9b69c8a517941bdf7e2854adf",
+      "automatic": true
+    }
+  ],
+  "08-W1": [
+    {
+      "stage": "first",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "23a58561b5cb158fd5169d320da98084d43f8cdf2c2436603cd6391747643d4e",
+      "automatic": false
+    },
+    {
+      "stage": "first",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "cd2a78014e72141f32c9bf6ad6020991ffc54bbccfe144422a59687ac0aa4b4b",
+      "automatic": false
+    },
+    {
+      "stage": "first",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "35f3fed837636c412a74647d23146e2b2b48edab9e9a52e0dd6e99325387aecd",
+      "automatic": false
+    },
+    {
+      "stage": "final",
+      "group": "directed",
+      "file": "gpu-final-directed.json.gz",
+      "sha256": "95118b6b8e10939ec00d8d1dc520964150ced2328dd2345a9b0ec77b661aca75",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "boundary",
+      "file": "gpu-final-boundary.json.gz",
+      "sha256": "10d21a4b60658ca28f2a7b7e403b5bf5c52f42b84cba425e96d5edca5f8f1244",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "mixed",
+      "file": "gpu-final-mixed.json.gz",
+      "sha256": "5274f6d81eb71b92e43ba42c6bbcac461b998948caf4cbbbd4f6a32a81037826",
+      "automatic": true
+    }
+  ],
+  "08-T": [
+    {
+      "stage": "first",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "6b8db7866bc60a9cc0d5b647810b535a36e6b0082b438ec8b7919cfe32c66638",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "5e83df4cb1da81d91d8155e72d5858a72302ff821023c87fde776dbdfe809e39",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "7273ccd80664179dc8650af38267e14c8c3a5a29fe92308499be6599461911e4",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "6b8db7866bc60a9cc0d5b647810b535a36e6b0082b438ec8b7919cfe32c66638",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "5e83df4cb1da81d91d8155e72d5858a72302ff821023c87fde776dbdfe809e39",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "7273ccd80664179dc8650af38267e14c8c3a5a29fe92308499be6599461911e4",
+      "automatic": true
+    }
+  ],
+  "09-W0": [
+    {
+      "stage": "first",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "d40aac8f8183945c87301ce2117818a6c40019ef5b886a36e0339714f5d3081e",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "df766cc29494bef73e9c5286a8e997d3f7d58c57bad9ab7c3f2dbdf1cd17ec94",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "ca9c495d99f71be03494a06b9fd34b38d88697532feb9f73f2fb25b8cfe64542",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "d40aac8f8183945c87301ce2117818a6c40019ef5b886a36e0339714f5d3081e",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "df766cc29494bef73e9c5286a8e997d3f7d58c57bad9ab7c3f2dbdf1cd17ec94",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "ca9c495d99f71be03494a06b9fd34b38d88697532feb9f73f2fb25b8cfe64542",
+      "automatic": true
+    }
+  ],
+  "09-W1": [
+    {
+      "stage": "first",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "8aa35367b32316152006a2f4dc823bcc38a145604697e8b3e442afb2c9246621",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "e85919e1dbc3f6ce8cf4d6f41c9f62e701dace2152d472fa6ab8b7b7e443b3bb",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "c54ba6fc0043b09f6b811584e7d31b7e9aba7f9f30c221c49d2e41b2f032e66e",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "8aa35367b32316152006a2f4dc823bcc38a145604697e8b3e442afb2c9246621",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "e85919e1dbc3f6ce8cf4d6f41c9f62e701dace2152d472fa6ab8b7b7e443b3bb",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "c54ba6fc0043b09f6b811584e7d31b7e9aba7f9f30c221c49d2e41b2f032e66e",
+      "automatic": true
+    }
+  ],
+  "09-T": [
+    {
+      "stage": "first",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "b30887d17a5019afe6bdbd534b2d529fb9f350955ef3796d2f6276ee866d2379",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "c9104b9a753de3501089fdab36f11583ea4a154a354bff095d4a3a68a05816fa",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "a2ea29930323bd97b20390923e716220a2c044bc7119aaffe38868d860298707",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "b30887d17a5019afe6bdbd534b2d529fb9f350955ef3796d2f6276ee866d2379",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "c9104b9a753de3501089fdab36f11583ea4a154a354bff095d4a3a68a05816fa",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "a2ea29930323bd97b20390923e716220a2c044bc7119aaffe38868d860298707",
+      "automatic": true
+    }
+  ],
+  "10-W0": [
+    {
+      "stage": "first",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "4b741a7fa194cdcea09a401c44dea014b964a031c8dfc346e84066f222bf55ed",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "7a7752e4d8b4c96809992e7be4732b222535059e6eae9b6b9cb6fd7a82bdbcfb",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "b0e4cec3f6de65cc0a80c0f961a300d5c45be1fbf91ad75e0b9b1c501cf0dc5f",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "4b741a7fa194cdcea09a401c44dea014b964a031c8dfc346e84066f222bf55ed",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "7a7752e4d8b4c96809992e7be4732b222535059e6eae9b6b9cb6fd7a82bdbcfb",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "b0e4cec3f6de65cc0a80c0f961a300d5c45be1fbf91ad75e0b9b1c501cf0dc5f",
+      "automatic": true
+    }
+  ],
+  "10-W1": [
+    {
+      "stage": "first",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "a444959759de94b72d450fb60caccebea75a34dcf332390faae1a98799f49a22",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "a6d0f2319c591467a9dd6b043e2b3d3d91f6c5d23ec610a0b9578c0a7ef04057",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "5d710209f7709d50d55c7de85a754a4c32d48827873267d0d3b6501b29bb65f2",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "a444959759de94b72d450fb60caccebea75a34dcf332390faae1a98799f49a22",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "a6d0f2319c591467a9dd6b043e2b3d3d91f6c5d23ec610a0b9578c0a7ef04057",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "5d710209f7709d50d55c7de85a754a4c32d48827873267d0d3b6501b29bb65f2",
+      "automatic": true
+    }
+  ],
+  "10-T": [
+    {
+      "stage": "first",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "bf8fb7b1144b357b682d0afa972b88699f13e65091d5d98c1e07cceb45c2cdf0",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "3bc1586fb596d7bca7c4f0bd040c4325342a0425310be0e18ccea66a79f07b0e",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "cb42ce06987bc59b2964d9e23f64780b4e1ba61208b642c79ade5b5f92187159",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "bf8fb7b1144b357b682d0afa972b88699f13e65091d5d98c1e07cceb45c2cdf0",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "3bc1586fb596d7bca7c4f0bd040c4325342a0425310be0e18ccea66a79f07b0e",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "cb42ce06987bc59b2964d9e23f64780b4e1ba61208b642c79ade5b5f92187159",
+      "automatic": true
+    }
+  ],
+  "11-W0": [
+    {
+      "stage": "first",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "53ea27d09be547ed62a52831c402a6c7501c29211f7adbad19206d481140ca9d",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "d01e4418aa5d27c49d5de8cb3ce38174317f80815ee58b61d17d61c72b29223a",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "1231f6016b436b409bc0b14728dafa9fd2b0003239c7d19053359e586e71dee0",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "53ea27d09be547ed62a52831c402a6c7501c29211f7adbad19206d481140ca9d",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "d01e4418aa5d27c49d5de8cb3ce38174317f80815ee58b61d17d61c72b29223a",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "1231f6016b436b409bc0b14728dafa9fd2b0003239c7d19053359e586e71dee0",
+      "automatic": true
+    }
+  ],
+  "11-W1": [
+    {
+      "stage": "first",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "96058d4e41349de384975d7d079fedfc193d49b126dfa6c04b2d615bbb3926c1",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "b839749bd0367f3387cb5934fd7b970ecbbcc02aaa3577ff09b259a888d6b868",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "201d5668596ff1cc6aff6075295e1a666805e291e9a225a398f949c77713fbf3",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "96058d4e41349de384975d7d079fedfc193d49b126dfa6c04b2d615bbb3926c1",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "b839749bd0367f3387cb5934fd7b970ecbbcc02aaa3577ff09b259a888d6b868",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "201d5668596ff1cc6aff6075295e1a666805e291e9a225a398f949c77713fbf3",
+      "automatic": true
+    }
+  ],
+  "11-T": [
+    {
+      "stage": "first",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "2d501078373a8c7773b778b8f39204a0e778d4acb29973b922edd4dc8034273b",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "58d3b3d78d517947eacc8a05967fde39beaa7e9b040896eb8a49da7037ccb8e5",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "0bd910108cac91bb4936ca18c5a997e76b464130d0e3412c4706d44c2d403865",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "2d501078373a8c7773b778b8f39204a0e778d4acb29973b922edd4dc8034273b",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "58d3b3d78d517947eacc8a05967fde39beaa7e9b040896eb8a49da7037ccb8e5",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "0bd910108cac91bb4936ca18c5a997e76b464130d0e3412c4706d44c2d403865",
+      "automatic": true
+    }
+  ],
+  "12-W0": [
+    {
+      "stage": "first",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "661bd3af8e0a1b740e86e7f52ab723eee6408c6964bef9b3930768b46a57d4b0",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "93a4fd41bb0cccd831d4a75aeace3683a95a57ce9d215442ee5ab9e9b426257a",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "236855de33079a22e2bd94d8bbc97c4e5da2ed130c18b2d5ce78e5ddcf54fbfb",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "661bd3af8e0a1b740e86e7f52ab723eee6408c6964bef9b3930768b46a57d4b0",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "93a4fd41bb0cccd831d4a75aeace3683a95a57ce9d215442ee5ab9e9b426257a",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "236855de33079a22e2bd94d8bbc97c4e5da2ed130c18b2d5ce78e5ddcf54fbfb",
+      "automatic": true
+    }
+  ],
+  "12-W1": [
+    {
+      "stage": "first",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "81840475dfdf78cacf808458aa3e4a0f455f46d1b554bf8e2a02a06f57f232dc",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "7b09fb09ad8236edbcd83aca113b7a0f31554f21bad9a01e17a122b48f8bd1de",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "99799420c33fdf87adeaec2b1a724b286254d03303eff71425c62174a8217962",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "81840475dfdf78cacf808458aa3e4a0f455f46d1b554bf8e2a02a06f57f232dc",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "7b09fb09ad8236edbcd83aca113b7a0f31554f21bad9a01e17a122b48f8bd1de",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "99799420c33fdf87adeaec2b1a724b286254d03303eff71425c62174a8217962",
+      "automatic": true
+    }
+  ],
+  "12-T": [
+    {
+      "stage": "first",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "1429724ec19cc10e00f46f0c90b64d839568fdeb06a40f5b34566f486c8ac0a1",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "340680aa95e23c1a1dbdbf8eed84a2850f17a25dbbbba5615ef63195383bd223",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "f3fcf2741a145c6ab866a4c158cbe722eda95edb388a995fa387a4d81d75f3ce",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "1429724ec19cc10e00f46f0c90b64d839568fdeb06a40f5b34566f486c8ac0a1",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "340680aa95e23c1a1dbdbf8eed84a2850f17a25dbbbba5615ef63195383bd223",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "f3fcf2741a145c6ab866a4c158cbe722eda95edb388a995fa387a4d81d75f3ce",
+      "automatic": true
+    }
+  ],
+  "13-W0": [
+    {
+      "stage": "first",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "9612b6673b637cb7e0640758394cd76bfab321acabe7d3e07945dc51f5a9c438",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "c2276905b49205c2f3514b452133cf2a8c565bd40be6aa65b4027c792684fa6e",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "50220e3e4a20cfa454136173c005633e80932fe9759056e7093973939e3a9340",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "9612b6673b637cb7e0640758394cd76bfab321acabe7d3e07945dc51f5a9c438",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "c2276905b49205c2f3514b452133cf2a8c565bd40be6aa65b4027c792684fa6e",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "50220e3e4a20cfa454136173c005633e80932fe9759056e7093973939e3a9340",
+      "automatic": true
+    }
+  ],
+  "13-W1": [
+    {
+      "stage": "first",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "9a5b2a96e9fb0522adc1553f2020bc52490a38a43fbdf8838cee03ef9cab63d3",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "adea2c2afec670b19037918688e64c55d044f9c933e51a0212f29ff495e8a93a",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "1ee3ef4f6b92548a3ff27cff2eb3942de05ead92db162e0d47313a07f68f030c",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "9a5b2a96e9fb0522adc1553f2020bc52490a38a43fbdf8838cee03ef9cab63d3",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "adea2c2afec670b19037918688e64c55d044f9c933e51a0212f29ff495e8a93a",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "1ee3ef4f6b92548a3ff27cff2eb3942de05ead92db162e0d47313a07f68f030c",
+      "automatic": true
+    }
+  ],
+  "13-T": [
+    {
+      "stage": "first",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "e01aadb85aa21213035da1f37df65d2219bc5719861ebf3f14bedd429e57bb82",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "91ac985e700465d07590405494b830d9b15606f4fb92cc0f479a5b24ec0dcaab",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "ce366caa9d4042f31b926023d64f3d7ac61cc02a4bc0f133e995a0d9b03e5823",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "e01aadb85aa21213035da1f37df65d2219bc5719861ebf3f14bedd429e57bb82",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "91ac985e700465d07590405494b830d9b15606f4fb92cc0f479a5b24ec0dcaab",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "ce366caa9d4042f31b926023d64f3d7ac61cc02a4bc0f133e995a0d9b03e5823",
+      "automatic": true
+    }
+  ],
+  "14-W0": [
+    {
+      "stage": "first",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "ad238f0fc1f4b49620ac4bbf2eddd99b88449d0d83aa8c42294ef9da44acb001",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "30320352b0584da8cfd0046f9900fbb6699a1f51f8b94d227ed6b2814d8fff3e",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "b717f0bceb8669a2e4350297d39cbdf98ba882d4ce8b18665161dd3b38664572",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "ad238f0fc1f4b49620ac4bbf2eddd99b88449d0d83aa8c42294ef9da44acb001",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "30320352b0584da8cfd0046f9900fbb6699a1f51f8b94d227ed6b2814d8fff3e",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "b717f0bceb8669a2e4350297d39cbdf98ba882d4ce8b18665161dd3b38664572",
+      "automatic": true
+    }
+  ],
+  "14-W1": [
+    {
+      "stage": "first",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "d7f715c5af489dc8c4cabb71d8b6c6beb446ae7fe5f0a17c806e37904a9e63d6",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "d3c4e1f67c1ff92b16594d0e70c3650eaaa1e64e1ad72b5c2fe00ebeeb765bac",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "a2782dc09ae1b0c98dcbdb52170d4caba71350dd4d6844fe6ca0df7f7a30944b",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "d7f715c5af489dc8c4cabb71d8b6c6beb446ae7fe5f0a17c806e37904a9e63d6",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "d3c4e1f67c1ff92b16594d0e70c3650eaaa1e64e1ad72b5c2fe00ebeeb765bac",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "a2782dc09ae1b0c98dcbdb52170d4caba71350dd4d6844fe6ca0df7f7a30944b",
+      "automatic": true
+    }
+  ],
+  "14-T": [
+    {
+      "stage": "first",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "053d07c64d5e395aaaa13ba6d4b1b4d1eed51c5c8506f33ba9aa365cdf717708",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "3bbe410daed0536c5a955402cbd1730bbfa866bef2b63f2c0b3c055c53ad6b81",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "21797e07d8cd6d98a3c62d4e5ceaf2abd9e6a8cca1f1b6c3e15c750569d0b472",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "053d07c64d5e395aaaa13ba6d4b1b4d1eed51c5c8506f33ba9aa365cdf717708",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "3bbe410daed0536c5a955402cbd1730bbfa866bef2b63f2c0b3c055c53ad6b81",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "21797e07d8cd6d98a3c62d4e5ceaf2abd9e6a8cca1f1b6c3e15c750569d0b472",
+      "automatic": true
+    }
+  ],
+  "15-W0": [
+    {
+      "stage": "first",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "adf1cefd5d2c3d3c8a202f0b2175fb36dc885a1c8578785e323cad8ef61d65f8",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "9d31554e6f5a6f0a71e82f0b013633d2cd3d71eb39d891e91d2abdeb506324c5",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "5ecbb57d284f59cad08a584c4e41dc5d577d12cdf3d53ba3382752cef8ee9ef6",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "adf1cefd5d2c3d3c8a202f0b2175fb36dc885a1c8578785e323cad8ef61d65f8",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "9d31554e6f5a6f0a71e82f0b013633d2cd3d71eb39d891e91d2abdeb506324c5",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "5ecbb57d284f59cad08a584c4e41dc5d577d12cdf3d53ba3382752cef8ee9ef6",
+      "automatic": true
+    }
+  ],
+  "15-W1": [
+    {
+      "stage": "first",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "324e91af769d2167a26d7cfb2c12610aebdb855bc12f3307698af4a2bf3cbf0d",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "8bc0e57ba96b8b701e64d300bb75908475876802d53bf36035be7fdd8ba57604",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "cee1a45944484d80f06fd048626d7f696dbaf09b3002e96608808ac510c6a5b3",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "324e91af769d2167a26d7cfb2c12610aebdb855bc12f3307698af4a2bf3cbf0d",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "8bc0e57ba96b8b701e64d300bb75908475876802d53bf36035be7fdd8ba57604",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "cee1a45944484d80f06fd048626d7f696dbaf09b3002e96608808ac510c6a5b3",
+      "automatic": true
+    }
+  ],
+  "15-T": [
+    {
+      "stage": "first",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "6a44939f9bdec9c708d1d7c4852356fd22b374ec9b2d263dd8d752ef3be320d5",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "a93222d333c57c42d147eb98938412ba093fad3e4ae361adf1f689278aac70d9",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "b6bcd8659d7eebdb6789a584b0bcd9eaae5e265ed7337be7c52c8d535a8e691d",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "6a44939f9bdec9c708d1d7c4852356fd22b374ec9b2d263dd8d752ef3be320d5",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "a93222d333c57c42d147eb98938412ba093fad3e4ae361adf1f689278aac70d9",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "b6bcd8659d7eebdb6789a584b0bcd9eaae5e265ed7337be7c52c8d535a8e691d",
+      "automatic": true
+    }
+  ],
+  "16-W0": [
+    {
+      "stage": "first",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "6c7236510eb6775009fbd6d08dfb496ea33ea3e328ba05598035aaf5d17dfb6c",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "37ac04906bda02c0dd7821d8f19bc70db68c707ab6bf91dcc315878507e55ed6",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "29b4012b97b31d5d8d4f3387e95601c8e18b29bb2693998e9aaf9319f837d28e",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "6c7236510eb6775009fbd6d08dfb496ea33ea3e328ba05598035aaf5d17dfb6c",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "37ac04906bda02c0dd7821d8f19bc70db68c707ab6bf91dcc315878507e55ed6",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "29b4012b97b31d5d8d4f3387e95601c8e18b29bb2693998e9aaf9319f837d28e",
+      "automatic": true
+    }
+  ],
+  "16-W1": [
+    {
+      "stage": "first",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "8d4471bcb88e4ab6f9727a62b48369bb7688e4ef0ee75aa199450fb10cf535d2",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "2bc6ecb6c94a5df49926bf28ec6811f4995555c5a2f1e419f3faa09ae4ab0ede",
+      "automatic": true
+    },
+    {
+      "stage": "first",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "7119470f9af06a633dfe17192e326a44e76d88f3f7491b1bc82504190e9b29d8",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "8d4471bcb88e4ab6f9727a62b48369bb7688e4ef0ee75aa199450fb10cf535d2",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "2bc6ecb6c94a5df49926bf28ec6811f4995555c5a2f1e419f3faa09ae4ab0ede",
+      "automatic": true
+    },
+    {
+      "stage": "final",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "7119470f9af06a633dfe17192e326a44e76d88f3f7491b1bc82504190e9b29d8",
+      "automatic": true
+    }
+  ],
+  "16-T": [
+    {
+      "stage": "first",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "5cdfd45d441583834e1c999884f287bc9927a29dd8b6a1100126428af79e73dc",
+      "automatic": false
+    },
+    {
+      "stage": "first",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "b8b63eb0510e03bd6bfd0371eeff54b25ce3efab9bee5f537a574d02f5fe6838",
+      "automatic": false
+    },
+    {
+      "stage": "first",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "990b96d4aa438958eecf6382a62d0af7ba92496556432aba81915184b1a72cf6",
+      "automatic": false
+    },
+    {
+      "stage": "final",
+      "group": "directed",
+      "file": "gpu-first-directed.json.gz",
+      "sha256": "5cdfd45d441583834e1c999884f287bc9927a29dd8b6a1100126428af79e73dc",
+      "automatic": false
+    },
+    {
+      "stage": "final",
+      "group": "boundary",
+      "file": "gpu-first-boundary.json.gz",
+      "sha256": "b8b63eb0510e03bd6bfd0371eeff54b25ce3efab9bee5f537a574d02f5fe6838",
+      "automatic": false
+    },
+    {
+      "stage": "final",
+      "group": "mixed",
+      "file": "gpu-first-mixed.json.gz",
+      "sha256": "990b96d4aa438958eecf6382a62d0af7ba92496556432aba81915184b1a72cf6",
+      "automatic": false
+    }
+  ]
+}

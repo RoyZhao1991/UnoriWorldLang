@@ -1,0 +1,56 @@
+{
+  "13-T": {
+    "directed": {
+      "empty": 102,
+      "clear": 3,
+      "partial": 336,
+      "full": 6
+    },
+    "boundary": {
+      "empty": 1088,
+      "partial": 237,
+      "full": 484
+    },
+    "mixed": {
+      "empty": 860,
+      "partial": 580,
+      "clear": 17
+    }
+  },
+  "13-W0": {
+    "directed": {
+      "empty": 102,
+      "clear": 3,
+      "partial": 336,
+      "full": 6
+    },
+    "boundary": {
+      "empty": 1088,
+      "partial": 237,
+      "full": 484
+    },
+    "mixed": {
+      "empty": 860,
+      "partial": 580,
+      "clear": 17
+    }
+  },
+  "13-W1": {
+    "directed": {
+      "empty": 102,
+      "clear": 3,
+      "partial": 336,
+      "full": 6
+    },
+    "boundary": {
+      "empty": 1088,
+      "partial": 237,
+      "full": 484
+    },
+    "mixed": {
+      "empty": 860,
+      "partial": 580,
+      "clear": 17
+    }
+  }
+}

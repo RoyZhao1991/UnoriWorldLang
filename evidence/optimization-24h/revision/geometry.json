@@ -1,0 +1,1379 @@
+[
+  {
+    "name": "07-W0",
+    "revisions": 1,
+    "first": "2dfae1bf9f4df0125c6cec7f2835947142546e7cf453a21e51e06344fe384d42",
+    "final": "2dfae1bf9f4df0125c6cec7f2835947142546e7cf453a21e51e06344fe384d42",
+    "frames": 1157,
+    "views": 5785,
+    "minimum": {
+      "type": [
+        17,
+        "directed",
+        1
+      ],
+      "margin": [
+        26,
+        "directed",
+        1
+      ],
+      "hub": [
+        138,
+        "directed",
+        1
+      ],
+      "textGap": [
+        19.234375,
+        "directed",
+        1
+      ],
+      "within": [
+        5.890625,
+        "directed",
+        1
+      ],
+      "shapeGap": [
+        378,
+        "directed",
+        1
+      ]
+    },
+    "failures": [],
+    "automatic": {
+      "first": true,
+      "final": true
+    }
+  },
+  {
+    "name": "07-W1",
+    "revisions": 1,
+    "first": "123a7ecc9caaa38a5d51190fbf5dee2a272a43471755d1145d98ac550cb75ba6",
+    "final": "123a7ecc9caaa38a5d51190fbf5dee2a272a43471755d1145d98ac550cb75ba6",
+    "frames": 1157,
+    "views": 5785,
+    "minimum": {
+      "type": [
+        17,
+        "directed",
+        1
+      ],
+      "margin": [
+        26,
+        "directed",
+        1
+      ],
+      "hub": [
+        138,
+        "directed",
+        1
+      ],
+      "textGap": [
+        19.234375,
+        "directed",
+        1
+      ],
+      "within": [
+        5.890625,
+        "directed",
+        1
+      ],
+      "shapeGap": [
+        338,
+        "directed",
+        1
+      ]
+    },
+    "failures": [],
+    "automatic": {
+      "first": true,
+      "final": true
+    }
+  },
+  {
+    "name": "07-T",
+    "revisions": 1,
+    "first": "6898601a681ebd3d7751175b63dd1737d3c1f6b0614cbcfaea74a2a3d09915af",
+    "final": "6898601a681ebd3d7751175b63dd1737d3c1f6b0614cbcfaea74a2a3d09915af",
+    "frames": 1157,
+    "views": 0,
+    "minimum": {
+      "type": [
+        16,
+        "directed",
+        1
+      ],
+      "margin": [
+        28.796875,
+        "directed",
+        1
+      ],
+      "hub": [
+        64.21875,
+        "directed",
+        1
+      ],
+      "textGap": [
+        9.296875,
+        "directed",
+        1
+      ],
+      "within": [
+        16.390625,
+        "directed",
+        1
+      ],
+      "shapeGap": null
+    },
+    "failures": [],
+    "automatic": {
+      "first": true,
+      "final": true
+    }
+  },
+  {
+    "name": "08-W0",
+    "revisions": 1,
+    "first": "52290880165c7ef3a287ad7132bedc32e4e5142eea77f6af8871a52e8313af1f",
+    "final": "52290880165c7ef3a287ad7132bedc32e4e5142eea77f6af8871a52e8313af1f",
+    "frames": 1293,
+    "views": 6465,
+    "minimum": {
+      "type": [
+        17,
+        "directed",
+        1
+      ],
+      "margin": [
+        26,
+        "directed",
+        1
+      ],
+      "hub": [
+        138,
+        "directed",
+        1
+      ],
+      "textGap": [
+        19.234375,
+        "directed",
+        1
+      ],
+      "within": [
+        5.890625,
+        "directed",
+        1
+      ],
+      "shapeGap": [
+        17.890625,
+        "directed",
+        1
+      ]
+    },
+    "failures": [],
+    "automatic": {
+      "first": true,
+      "final": true
+    }
+  },
+  {
+    "name": "08-W1",
+    "revisions": 2,
+    "first": "caeead40b02c83cb992a62b821ae7231a12b704d151591b8e6dfacf450a8140a",
+    "final": "0cd5a8c7de0dd4db2b305c4166aa17cd89b3b7a5d644d797f614a335aac367ba",
+    "frames": 1293,
+    "views": 6465,
+    "minimum": {
+      "type": [
+        17,
+        "directed",
+        1
+      ],
+      "margin": [
+        26,
+        "directed",
+        1
+      ],
+      "hub": [
+        138,
+        "directed",
+        1
+      ],
+      "textGap": [
+        19.234375,
+        "directed",
+        1
+      ],
+      "within": [
+        5.890625,
+        "directed",
+        1
+      ],
+      "shapeGap": [
+        531.890625,
+        "directed",
+        1
+      ]
+    },
+    "failures": [
+      [
+        "first",
+        "directed",
+        "build"
+      ],
+      [
+        "first",
+        "boundary",
+        "build"
+      ],
+      [
+        "first",
+        "mixed",
+        "build"
+      ]
+    ],
+    "automatic": {
+      "first": false,
+      "final": true
+    }
+  },
+  {
+    "name": "08-T",
+    "revisions": 1,
+    "first": "a35140c5355309cdab4a52e9e6b19a7f68abcc9be6355ac3805dc5f5664df532",
+    "final": "a35140c5355309cdab4a52e9e6b19a7f68abcc9be6355ac3805dc5f5664df532",
+    "frames": 1293,
+    "views": 0,
+    "minimum": {
+      "type": [
+        16,
+        "directed",
+        1
+      ],
+      "margin": [
+        28.796875,
+        "directed",
+        1
+      ],
+      "hub": [
+        100.515625,
+        "directed",
+        1
+      ],
+      "textGap": [
+        9.296875,
+        "directed",
+        1
+      ],
+      "within": [
+        16.390625,
+        "directed",
+        1
+      ],
+      "shapeGap": null
+    },
+    "failures": [],
+    "automatic": {
+      "first": true,
+      "final": true
+    }
+  },
+  {
+    "name": "09-W0",
+    "revisions": 1,
+    "first": "4a7e89337f11016980c61b2802a90c2354ff834de2f4c8c919fb0f013ce4b104",
+    "final": "4a7e89337f11016980c61b2802a90c2354ff834de2f4c8c919fb0f013ce4b104",
+    "frames": 1722,
+    "views": 8610,
+    "minimum": {
+      "type": [
+        17,
+        "directed",
+        1
+      ],
+      "margin": [
+        26,
+        "directed",
+        1
+      ],
+      "hub": [
+        138,
+        "directed",
+        1
+      ],
+      "textGap": [
+        19.234375,
+        "directed",
+        1
+      ],
+      "within": [
+        5.890625,
+        "directed",
+        1
+      ],
+      "shapeGap": [
+        346,
+        "directed",
+        1
+      ]
+    },
+    "failures": [],
+    "automatic": {
+      "first": true,
+      "final": true
+    }
+  },
+  {
+    "name": "09-W1",
+    "revisions": 1,
+    "first": "34c4523e8f37a470f8ed7b4e30b31534bae118f1c91689bbf72fd0667785dcbc",
+    "final": "34c4523e8f37a470f8ed7b4e30b31534bae118f1c91689bbf72fd0667785dcbc",
+    "frames": 1722,
+    "views": 8610,
+    "minimum": {
+      "type": [
+        17,
+        "directed",
+        1
+      ],
+      "margin": [
+        26,
+        "directed",
+        1
+      ],
+      "hub": [
+        138,
+        "directed",
+        1
+      ],
+      "textGap": [
+        19.234375,
+        "directed",
+        1
+      ],
+      "within": [
+        5.890625,
+        "directed",
+        1
+      ],
+      "shapeGap": [
+        226,
+        "directed",
+        1
+      ]
+    },
+    "failures": [],
+    "automatic": {
+      "first": true,
+      "final": true
+    }
+  },
+  {
+    "name": "09-T",
+    "revisions": 1,
+    "first": "1c2a8db08cad2bfd75e1803e82dbfbf232d3b0cf412cb4d950161689c1e477e9",
+    "final": "1c2a8db08cad2bfd75e1803e82dbfbf232d3b0cf412cb4d950161689c1e477e9",
+    "frames": 1722,
+    "views": 0,
+    "minimum": {
+      "type": [
+        16,
+        "directed",
+        1
+      ],
+      "margin": [
+        28.796875,
+        "directed",
+        1
+      ],
+      "hub": [
+        64.21875,
+        "directed",
+        1
+      ],
+      "textGap": [
+        9.296875,
+        "directed",
+        1
+      ],
+      "within": [
+        17.0,
+        "directed",
+        1
+      ],
+      "shapeGap": null
+    },
+    "failures": [],
+    "automatic": {
+      "first": true,
+      "final": true
+    }
+  },
+  {
+    "name": "10-W0",
+    "revisions": 1,
+    "first": "bb4e0db492b4f7d67c36e6fd834a6b3639804eb679446d5f2b3f9370cb232b69",
+    "final": "bb4e0db492b4f7d67c36e6fd834a6b3639804eb679446d5f2b3f9370cb232b69",
+    "frames": 1109,
+    "views": 5545,
+    "minimum": {
+      "type": [
+        17,
+        "directed",
+        1
+      ],
+      "margin": [
+        26,
+        "directed",
+        1
+      ],
+      "hub": [
+        138,
+        "directed",
+        1
+      ],
+      "textGap": [
+        19.234375,
+        "directed",
+        1
+      ],
+      "within": [
+        5.890625,
+        "directed",
+        1
+      ],
+      "shapeGap": [
+        561.890625,
+        "directed",
+        1
+      ]
+    },
+    "failures": [],
+    "automatic": {
+      "first": true,
+      "final": true
+    }
+  },
+  {
+    "name": "10-W1",
+    "revisions": 1,
+    "first": "0a8d7811db6dcbe2005a339feb6bcb4b6b0e93df143ef0528d40bbe40e914bd0",
+    "final": "0a8d7811db6dcbe2005a339feb6bcb4b6b0e93df143ef0528d40bbe40e914bd0",
+    "frames": 1109,
+    "views": 5545,
+    "minimum": {
+      "type": [
+        17,
+        "directed",
+        1
+      ],
+      "margin": [
+        26,
+        "directed",
+        1
+      ],
+      "hub": [
+        138,
+        "directed",
+        1
+      ],
+      "textGap": [
+        19.234375,
+        "directed",
+        1
+      ],
+      "within": [
+        5.890625,
+        "directed",
+        1
+      ],
+      "shapeGap": [
+        429.890625,
+        "directed",
+        1
+      ]
+    },
+    "failures": [],
+    "automatic": {
+      "first": true,
+      "final": true
+    }
+  },
+  {
+    "name": "10-T",
+    "revisions": 1,
+    "first": "2c68256536451e6648715099f0619125a65680df78d7ed25910d26c6048e0a76",
+    "final": "2c68256536451e6648715099f0619125a65680df78d7ed25910d26c6048e0a76",
+    "frames": 1109,
+    "views": 0,
+    "minimum": {
+      "type": [
+        16,
+        "directed",
+        1
+      ],
+      "margin": [
+        28.796875,
+        "directed",
+        1
+      ],
+      "hub": [
+        74.125,
+        "directed",
+        1
+      ],
+      "textGap": [
+        0.0,
+        "directed",
+        1
+      ],
+      "within": [
+        16.390625,
+        "directed",
+        1
+      ],
+      "shapeGap": null
+    },
+    "failures": [],
+    "automatic": {
+      "first": true,
+      "final": true
+    }
+  },
+  {
+    "name": "11-W0",
+    "revisions": 1,
+    "first": "5483355a8565af1e84baeca492c0415056070db8678056ac2fcd7c1842dbb438",
+    "final": "5483355a8565af1e84baeca492c0415056070db8678056ac2fcd7c1842dbb438",
+    "frames": 1550,
+    "views": 7750,
+    "minimum": {
+      "type": [
+        17,
+        "directed",
+        1
+      ],
+      "margin": [
+        26,
+        "directed",
+        1
+      ],
+      "hub": [
+        138,
+        "directed",
+        1
+      ],
+      "textGap": [
+        19.234375,
+        "directed",
+        1
+      ],
+      "within": [
+        13,
+        "directed",
+        1
+      ],
+      "shapeGap": [
+        581,
+        "directed",
+        1
+      ]
+    },
+    "failures": [],
+    "automatic": {
+      "first": true,
+      "final": true
+    }
+  },
+  {
+    "name": "11-W1",
+    "revisions": 1,
+    "first": "f292e4b27fefa953c6e9c2040be55c6f6e884f8d3b96abcdc61cfa3265539bde",
+    "final": "f292e4b27fefa953c6e9c2040be55c6f6e884f8d3b96abcdc61cfa3265539bde",
+    "frames": 1550,
+    "views": 7750,
+    "minimum": {
+      "type": [
+        17,
+        "directed",
+        1
+      ],
+      "margin": [
+        26,
+        "directed",
+        1
+      ],
+      "hub": [
+        138,
+        "directed",
+        1
+      ],
+      "textGap": [
+        19.234375,
+        "directed",
+        1
+      ],
+      "within": [
+        13,
+        "directed",
+        1
+      ],
+      "shapeGap": [
+        581,
+        "directed",
+        1
+      ]
+    },
+    "failures": [],
+    "automatic": {
+      "first": true,
+      "final": true
+    }
+  },
+  {
+    "name": "11-T",
+    "revisions": 1,
+    "first": "548282e1e978e93dd829f36f3af3d5e4edcd296efffe6682f38bb850a9dc0dc5",
+    "final": "548282e1e978e93dd829f36f3af3d5e4edcd296efffe6682f38bb850a9dc0dc5",
+    "frames": 1550,
+    "views": 0,
+    "minimum": {
+      "type": [
+        16,
+        "directed",
+        1
+      ],
+      "margin": [
+        28.796875,
+        "directed",
+        1
+      ],
+      "hub": [
+        100.515625,
+        "directed",
+        1
+      ],
+      "textGap": [
+        9.296875,
+        "directed",
+        1
+      ],
+      "within": [
+        16.390625,
+        "directed",
+        1
+      ],
+      "shapeGap": null
+    },
+    "failures": [],
+    "automatic": {
+      "first": true,
+      "final": true
+    }
+  },
+  {
+    "name": "12-W0",
+    "revisions": 1,
+    "first": "2b148fd4bd728f4bd467496766eae3628419ba199f16283e32244aa9428c53ea",
+    "final": "2b148fd4bd728f4bd467496766eae3628419ba199f16283e32244aa9428c53ea",
+    "frames": 1340,
+    "views": 6700,
+    "minimum": {
+      "type": [
+        17,
+        "directed",
+        1
+      ],
+      "margin": [
+        26,
+        "directed",
+        1
+      ],
+      "hub": [
+        138,
+        "directed",
+        1
+      ],
+      "textGap": [
+        19.234375,
+        "directed",
+        1
+      ],
+      "within": [
+        13,
+        "directed",
+        1
+      ],
+      "shapeGap": [
+        581,
+        "directed",
+        1
+      ]
+    },
+    "failures": [],
+    "automatic": {
+      "first": true,
+      "final": true
+    }
+  },
+  {
+    "name": "12-W1",
+    "revisions": 1,
+    "first": "0e4159a6d3e9e4ec322363a6b3a6640c3ac150a5435418d377b9a50f24f6855b",
+    "final": "0e4159a6d3e9e4ec322363a6b3a6640c3ac150a5435418d377b9a50f24f6855b",
+    "frames": 1340,
+    "views": 6700,
+    "minimum": {
+      "type": [
+        17,
+        "directed",
+        1
+      ],
+      "margin": [
+        26,
+        "directed",
+        1
+      ],
+      "hub": [
+        138,
+        "directed",
+        1
+      ],
+      "textGap": [
+        19.234375,
+        "directed",
+        1
+      ],
+      "within": [
+        13,
+        "directed",
+        1
+      ],
+      "shapeGap": [
+        581,
+        "directed",
+        1
+      ]
+    },
+    "failures": [],
+    "automatic": {
+      "first": true,
+      "final": true
+    }
+  },
+  {
+    "name": "12-T",
+    "revisions": 1,
+    "first": "faeb56dd5790fb9a0d35f9571ad6f95e6586f0b9bce3f89540e5a0a1d0f216c0",
+    "final": "faeb56dd5790fb9a0d35f9571ad6f95e6586f0b9bce3f89540e5a0a1d0f216c0",
+    "frames": 1340,
+    "views": 0,
+    "minimum": {
+      "type": [
+        16,
+        "directed",
+        1
+      ],
+      "margin": [
+        28.796875,
+        "directed",
+        1
+      ],
+      "hub": [
+        74.125,
+        "directed",
+        1
+      ],
+      "textGap": [
+        0.0,
+        "directed",
+        1
+      ],
+      "within": [
+        16.390625,
+        "directed",
+        1
+      ],
+      "shapeGap": null
+    },
+    "failures": [],
+    "automatic": {
+      "first": true,
+      "final": true
+    }
+  },
+  {
+    "name": "13-W0",
+    "revisions": 1,
+    "first": "489cf79ea1fd6d49864350b41e28972c8f7ae95324325b82f34086eb699ab29c",
+    "final": "489cf79ea1fd6d49864350b41e28972c8f7ae95324325b82f34086eb699ab29c",
+    "frames": 1231,
+    "views": 6155,
+    "minimum": {
+      "type": [
+        17,
+        "directed",
+        1
+      ],
+      "margin": [
+        26,
+        "directed",
+        1
+      ],
+      "hub": [
+        74,
+        "directed",
+        1
+      ],
+      "textGap": [
+        12,
+        "directed",
+        1
+      ],
+      "within": [
+        5.890625,
+        "directed",
+        1
+      ],
+      "shapeGap": [
+        18,
+        "directed",
+        1
+      ]
+    },
+    "failures": [],
+    "automatic": {
+      "first": true,
+      "final": true
+    }
+  },
+  {
+    "name": "13-W1",
+    "revisions": 1,
+    "first": "242e42c5892d3e4696926f7607c85e5bdcf133b22004d8cf013a0d27789b4472",
+    "final": "242e42c5892d3e4696926f7607c85e5bdcf133b22004d8cf013a0d27789b4472",
+    "frames": 1231,
+    "views": 6155,
+    "minimum": {
+      "type": [
+        17,
+        "directed",
+        1
+      ],
+      "margin": [
+        26,
+        "directed",
+        1
+      ],
+      "hub": [
+        72,
+        "directed",
+        1
+      ],
+      "textGap": [
+        10,
+        "directed",
+        1
+      ],
+      "within": [
+        5.890625,
+        "directed",
+        1
+      ],
+      "shapeGap": [
+        14.484375,
+        "directed",
+        121
+      ]
+    },
+    "failures": [],
+    "automatic": {
+      "first": true,
+      "final": true
+    }
+  },
+  {
+    "name": "13-T",
+    "revisions": 1,
+    "first": "542f7e2c385a20c11553e5f0519de8b2fc0796834af58689c9d8608b83703554",
+    "final": "542f7e2c385a20c11553e5f0519de8b2fc0796834af58689c9d8608b83703554",
+    "frames": 1231,
+    "views": 0,
+    "minimum": {
+      "type": [
+        16,
+        "directed",
+        1
+      ],
+      "margin": [
+        28.796875,
+        "directed",
+        1
+      ],
+      "hub": [
+        66.609375,
+        "directed",
+        1
+      ],
+      "textGap": [
+        7.671875,
+        "directed",
+        1
+      ],
+      "within": [
+        16.0,
+        "directed",
+        1
+      ],
+      "shapeGap": [
+        12.578125,
+        "directed",
+        1
+      ]
+    },
+    "failures": [],
+    "automatic": {
+      "first": true,
+      "final": true
+    }
+  },
+  {
+    "name": "14-W0",
+    "revisions": 1,
+    "first": "468b5cddc3070105d20bc0ffb0213c0192e6f35d1edb6feab71d85ffa3b0f867",
+    "final": "468b5cddc3070105d20bc0ffb0213c0192e6f35d1edb6feab71d85ffa3b0f867",
+    "frames": 1099,
+    "views": 5495,
+    "minimum": {
+      "type": [
+        17,
+        "directed",
+        1
+      ],
+      "margin": [
+        26,
+        "directed",
+        1
+      ],
+      "hub": [
+        138,
+        "directed",
+        1
+      ],
+      "textGap": [
+        19.234375,
+        "directed",
+        5
+      ],
+      "within": [
+        13,
+        "directed",
+        1
+      ],
+      "shapeGap": [
+        581,
+        "directed",
+        1
+      ]
+    },
+    "failures": [],
+    "automatic": {
+      "first": true,
+      "final": true
+    }
+  },
+  {
+    "name": "14-W1",
+    "revisions": 1,
+    "first": "7330129f743b9792c4aeccdd39c852e13fed61d9c5d9889d509cc90901edb719",
+    "final": "7330129f743b9792c4aeccdd39c852e13fed61d9c5d9889d509cc90901edb719",
+    "frames": 1099,
+    "views": 5495,
+    "minimum": {
+      "type": [
+        17,
+        "directed",
+        1
+      ],
+      "margin": [
+        26,
+        "directed",
+        1
+      ],
+      "hub": [
+        138,
+        "directed",
+        1
+      ],
+      "textGap": [
+        19.234375,
+        "directed",
+        5
+      ],
+      "within": [
+        13,
+        "directed",
+        1
+      ],
+      "shapeGap": [
+        581,
+        "directed",
+        1
+      ]
+    },
+    "failures": [],
+    "automatic": {
+      "first": true,
+      "final": true
+    }
+  },
+  {
+    "name": "14-T",
+    "revisions": 1,
+    "first": "90e9768b179ba30d8d796a45f441b998451a7838ec0ccfcc3db36355232959aa",
+    "final": "90e9768b179ba30d8d796a45f441b998451a7838ec0ccfcc3db36355232959aa",
+    "frames": 1099,
+    "views": 0,
+    "minimum": {
+      "type": [
+        16,
+        "directed",
+        1
+      ],
+      "margin": [
+        28.796875,
+        "directed",
+        1
+      ],
+      "hub": [
+        100.515625,
+        "directed",
+        1
+      ],
+      "textGap": [
+        9.296875,
+        "directed",
+        1
+      ],
+      "within": [
+        16.390625,
+        "directed",
+        1
+      ],
+      "shapeGap": null
+    },
+    "failures": [],
+    "automatic": {
+      "first": true,
+      "final": true
+    }
+  },
+  {
+    "name": "15-W0",
+    "revisions": 1,
+    "first": "98fa6bd00a82b598bf79839de664a94acfd8d62e248ccd819390b86ecf8a7f59",
+    "final": "98fa6bd00a82b598bf79839de664a94acfd8d62e248ccd819390b86ecf8a7f59",
+    "frames": 1135,
+    "views": 5675,
+    "minimum": {
+      "type": [
+        17,
+        "directed",
+        1
+      ],
+      "margin": [
+        26,
+        "directed",
+        2
+      ],
+      "hub": [
+        138,
+        "directed",
+        2
+      ],
+      "textGap": [
+        19.234375,
+        "directed",
+        2
+      ],
+      "within": [
+        5.890625,
+        "directed",
+        2
+      ],
+      "shapeGap": [
+        21.890625,
+        "directed",
+        2
+      ]
+    },
+    "failures": [],
+    "automatic": {
+      "first": true,
+      "final": true
+    }
+  },
+  {
+    "name": "15-W1",
+    "revisions": 1,
+    "first": "d3f2f389a4c96e52547c1e0d7e805b8064445f1c863bedcf7b9e97f8c465eed0",
+    "final": "d3f2f389a4c96e52547c1e0d7e805b8064445f1c863bedcf7b9e97f8c465eed0",
+    "frames": 1135,
+    "views": 5675,
+    "minimum": {
+      "type": [
+        17,
+        "directed",
+        1
+      ],
+      "margin": [
+        26,
+        "directed",
+        2
+      ],
+      "hub": [
+        138,
+        "directed",
+        2
+      ],
+      "textGap": [
+        19.234375,
+        "directed",
+        2
+      ],
+      "within": [
+        5.890625,
+        "directed",
+        2
+      ],
+      "shapeGap": [
+        581,
+        "directed",
+        2
+      ]
+    },
+    "failures": [],
+    "automatic": {
+      "first": true,
+      "final": true
+    }
+  },
+  {
+    "name": "15-T",
+    "revisions": 1,
+    "first": "cae5016fed5a7f1038d651d56a308457e67a992942d97c165f7d319459166ca9",
+    "final": "cae5016fed5a7f1038d651d56a308457e67a992942d97c165f7d319459166ca9",
+    "frames": 1135,
+    "views": 0,
+    "minimum": {
+      "type": [
+        16,
+        "directed",
+        1
+      ],
+      "margin": [
+        28.796875,
+        "directed",
+        1
+      ],
+      "hub": [
+        100.515625,
+        "directed",
+        2
+      ],
+      "textGap": [
+        9.296875,
+        "directed",
+        2
+      ],
+      "within": [
+        16.0,
+        "directed",
+        1
+      ],
+      "shapeGap": null
+    },
+    "failures": [],
+    "automatic": {
+      "first": true,
+      "final": true
+    }
+  },
+  {
+    "name": "16-W0",
+    "revisions": 1,
+    "first": "2591ebdbadb598d8551f8ef2544f8bc6d09c6def4cd97092970f0a2201c994d1",
+    "final": "2591ebdbadb598d8551f8ef2544f8bc6d09c6def4cd97092970f0a2201c994d1",
+    "frames": 1521,
+    "views": 7605,
+    "minimum": {
+      "type": [
+        16,
+        "directed",
+        1
+      ],
+      "margin": [
+        26,
+        "directed",
+        1
+      ],
+      "hub": [
+        116,
+        "directed",
+        1
+      ],
+      "textGap": [
+        19.234375,
+        "directed",
+        1
+      ],
+      "within": [
+        5.890625,
+        "directed",
+        1
+      ],
+      "shapeGap": [
+        9,
+        "directed",
+        1
+      ]
+    },
+    "failures": [],
+    "automatic": {
+      "first": true,
+      "final": true
+    }
+  },
+  {
+    "name": "16-W1",
+    "revisions": 1,
+    "first": "8422e90bed28e95a15c9bbe252d28e36e0191ba02544970878964c0c3074657b",
+    "final": "8422e90bed28e95a15c9bbe252d28e36e0191ba02544970878964c0c3074657b",
+    "frames": 1521,
+    "views": 7605,
+    "minimum": {
+      "type": [
+        16,
+        "directed",
+        1
+      ],
+      "margin": [
+        26,
+        "directed",
+        1
+      ],
+      "hub": [
+        112,
+        "directed",
+        1
+      ],
+      "textGap": [
+        19.234375,
+        "directed",
+        1
+      ],
+      "within": [
+        5.890625,
+        "directed",
+        1
+      ],
+      "shapeGap": [
+        8,
+        "directed",
+        1
+      ]
+    },
+    "failures": [],
+    "automatic": {
+      "first": true,
+      "final": true
+    }
+  },
+  {
+    "name": "16-T",
+    "revisions": 1,
+    "first": "413421b4eae7a641a56ffb3fb146eb302b710851338fc0425a2cf087de2cf91e",
+    "final": "413421b4eae7a641a56ffb3fb146eb302b710851338fc0425a2cf087de2cf91e",
+    "frames": 1521,
+    "views": 0,
+    "minimum": {
+      "type": [
+        16,
+        "directed",
+        1
+      ],
+      "margin": [
+        28.796875,
+        "directed",
+        1
+      ],
+      "hub": [
+        52.515625,
+        "directed",
+        1
+      ],
+      "textGap": [
+        7.5625,
+        "directed",
+        1
+      ],
+      "within": [
+        17.0,
+        "directed",
+        1
+      ],
+      "shapeGap": [
+        6.0,
+        "directed",
+        1
+      ]
+    },
+    "failures": [
+      [
+        "first",
+        "directed",
+        "auto",
+        438,
+        {
+          "step": 1,
+          "key": "Space",
+          "errors": [
+            "dial cursor",
+            "dial ticks"
+          ]
+        }
+      ],
+      [
+        "first",
+        "boundary",
+        "auto",
+        603,
+        {
+          "step": 1,
+          "key": "ArrowUp",
+          "errors": [
+            "dial cursor",
+            "dial ticks"
+          ]
+        }
+      ],
+      [
+        "first",
+        "mixed",
+        "auto",
+        480,
+        {
+          "step": 1,
+          "key": "",
+          "errors": [
+            "dial cursor",
+            "dial ticks"
+          ]
+        }
+      ]
+    ],
+    "automatic": {
+      "first": false,
+      "final": false
+    }
+  }
+]

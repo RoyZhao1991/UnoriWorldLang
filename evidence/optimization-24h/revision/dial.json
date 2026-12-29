@@ -1,0 +1,134 @@
+{
+  "16-T": {
+    "projection": {
+      "origin": [
+        16.0,
+        6.0
+      ],
+      "size": [
+        200.0,
+        12.0
+      ],
+      "parts": 4,
+      "lines": [
+        [
+          0.0,
+          6.0,
+          200.0,
+          0
+        ],
+        [
+          0.0,
+          0.0,
+          0,
+          12.0
+        ],
+        [
+          100.0,
+          0.0,
+          0,
+          12.0
+        ],
+        [
+          200.0,
+          0.0,
+          0,
+          12.0
+        ]
+      ]
+    },
+    "summary": {
+      "directed": {
+        "frames": 438,
+        "maxErrorPx": 3.719329833984375e-05,
+        "negativeZeroPositive": [
+          54,
+          2,
+          382
+        ]
+      },
+      "boundary": {
+        "frames": 603,
+        "maxErrorPx": 3.790855407714844e-05,
+        "negativeZeroPositive": [
+          204,
+          1,
+          398
+        ]
+      },
+      "mixed": {
+        "frames": 480,
+        "maxErrorPx": 3.743171691894531e-05,
+        "negativeZeroPositive": [
+          0,
+          0,
+          480
+        ]
+      }
+    }
+  },
+  "16-W0": {
+    "projection": null,
+    "summary": {
+      "directed": {
+        "frames": 438,
+        "maxErrorPx": 6.4849853515625e-05,
+        "negativeZeroPositive": [
+          54,
+          2,
+          382
+        ]
+      },
+      "boundary": {
+        "frames": 603,
+        "maxErrorPx": 6.4849853515625e-05,
+        "negativeZeroPositive": [
+          204,
+          1,
+          398
+        ]
+      },
+      "mixed": {
+        "frames": 480,
+        "maxErrorPx": 6.29425048828125e-05,
+        "negativeZeroPositive": [
+          0,
+          0,
+          480
+        ]
+      }
+    }
+  },
+  "16-W1": {
+    "projection": null,
+    "summary": {
+      "directed": {
+        "frames": 438,
+        "maxErrorPx": 6.4849853515625e-05,
+        "negativeZeroPositive": [
+          54,
+          2,
+          382
+        ]
+      },
+      "boundary": {
+        "frames": 603,
+        "maxErrorPx": 6.4849853515625e-05,
+        "negativeZeroPositive": [
+          204,
+          1,
+          398
+        ]
+      },
+      "mixed": {
+        "frames": 480,
+        "maxErrorPx": 6.29425048828125e-05,
+        "negativeZeroPositive": [
+          0,
+          0,
+          480
+        ]
+      }
+    }
+  }
+}

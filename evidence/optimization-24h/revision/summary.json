@@ -1,0 +1,33 @@
+{
+  "steps": {
+    "W0": 13157,
+    "W1": 13157,
+    "T": 13157
+  },
+  "viewProbes": 131570,
+  "minimum": {
+    "type": 16,
+    "margin": 26,
+    "hub": 52.515625,
+    "textGap": 0.0,
+    "within": 5.890625
+  },
+  "maximum": {
+    "theta": 1.6546030918718202e-06,
+    "slope": 1.684981721705725e-06,
+    "residual": 4.991888999938965e-07,
+    "iterations": 5
+  },
+  "automaticFailures": {
+    "first": [
+      "08-W1",
+      "16-T"
+    ],
+    "final": [
+      "16-T"
+    ]
+  },
+  "independentDialReview": "16-T: four valid segments in a single path; original automatic failures retained",
+  "submissionVisualReview": "Source, run and shape geometry only. No font glyph or final composite pixel claim.",
+  "entries": 30
+}

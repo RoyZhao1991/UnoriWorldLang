@@ -1,0 +1,47 @@
+{
+  "14-T": {
+    "directed": {
+      "switch": 6,
+      "en": 12,
+      "zh": 4
+    },
+    "boundary": {
+      "zh": 603
+    },
+    "mixed": {
+      "zh": 249,
+      "switch": 13,
+      "en": 231
+    }
+  },
+  "14-W0": {
+    "directed": {
+      "switch": 6,
+      "en": 12,
+      "zh": 4
+    },
+    "boundary": {
+      "zh": 603
+    },
+    "mixed": {
+      "zh": 249,
+      "switch": 13,
+      "en": 231
+    }
+  },
+  "14-W1": {
+    "directed": {
+      "switch": 6,
+      "en": 12,
+      "zh": 4
+    },
+    "boundary": {
+      "zh": 603
+    },
+    "mixed": {
+      "zh": 249,
+      "switch": 13,
+      "en": 231
+    }
+  }
+}
