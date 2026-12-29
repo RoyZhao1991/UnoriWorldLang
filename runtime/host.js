@@ -211,7 +211,12 @@ async function load() {
   if (!manual && !forced && !vectorOnly && q.get('quality') !== 'native') quality = qualityControl(prog.meta.budget.frame_ms);
   progress('正在初始化图形设备','Starting graphics');
   document.title = prog.meta.title; const t1 = performance.now(); await boot(); size(); const t2 = performance.now(); const rendering=gpu(typeof prewarm!=='undefined'?prewarm:null);
-  if(prog.sections.detail) {
+  /*inkready:start*/// An imprint needs measured glyph cells on the very first view. Let
+  // embedded face loading overlap GPU setup, then use the final layout.
+  rendering.catch(()=>{}); // Await the same promise below, including any rejection.
+  await prog.storyView.fontsReady;
+  if(document.fonts)await document.fonts.ready;
+  /*inkready:end*/if(prog.sections.detail) {
     guard(()=>prog.X.view(0,canvas.width,canvas.height));
     // Start only the first camera's requests in parallel with compilation.
     prog.sections.detail.request();

@@ -1,5 +1,5 @@
 // Production and every existing baseline stay untouched. Rebuild from
-// the four archived sources. All historical page and probe hashes must match.
+// the archived sources. All historical page and probe hashes must match.
 import assert from 'node:assert/strict';
 import {baseline} from './archive.mjs';
 import {readFileSync,writeFileSync} from 'node:fs';

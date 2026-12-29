@@ -288,7 +288,7 @@ export function mountPresentation(stage,story){
     for(const chart of charts.values())chart.frame(dt);
     /*imprints:start*/if(!preparing)/*imprints:end*/story.notify();
   }
-  return {frame,/*imprints:start*/layout:{head,screen,nav,/*callouts:start*/zones:notes?.zones,/*callouts:end*/node:id=>records.get(id),bind,selected:()=>state.selected,
+  return {frame,/*inkready:start*/fontsReady:Promise.allSettled(fonts.map(f=>f.loaded)),/*inkready:end*//*imprints:start*/layout:{head,screen,nav,/*callouts:start*/zones:notes?.zones,/*callouts:end*/node:id=>records.get(id),bind,selected:()=>state.selected,
     select:(id,key)=>charts.get(id)?.select(key,true),signal:abort.signal},/*imprints:end*/api:{/*callouts:start*/...notes?.api,/*callouts:end*/...media?.api,...extension?.api,chart:id=>charts.get(id)?.snapshot(),diagnose:()=>/*callouts:start*/[...(/*callouts:end*/typography?.diagnose()??[]/*callouts:start*/),...(notes?.diagnose()??[])]/*callouts:end*/},
     destroy(){story.observe(null);media?.destroy();extension?.destroy();clearTimeout(timer);abort.abort();resize.disconnect();
       /*callouts:start*/notes?.destroy();

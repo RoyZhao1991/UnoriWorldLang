@@ -48,7 +48,33 @@ export function matchInk(before,after,{beforeText,afterText,aspect=1}={}){
       const tmp=from;from=to;to=tmp;
     }
   }
-  /*inkradix:end*/function cloud(data,source){
+  /*inkfield:start*/// For long groups, tally all digits in a single pass. Positive finite
+  // keys need only 31 bits (11+11+9). Three stable passes end in 'to'.
+  let histogram;
+  function wideRadix(from,to,count,keys,axis){
+    const bins=histogram??=new Uint32Array(4608);
+    bins.fill(0);
+    for(let i=0;i<count;i++){
+      const bits=keys[4*from[i]+axis];
+      bins[bits&2047]++;
+      bins[2048+((bits>>>11)&2047)]++;
+      bins[4096+(bits>>>22)]++;
+    }
+    for(let shift=0,base=0;shift<32;shift+=11,base+=2048){
+      const end=Math.min(base+2048,bins.length);
+      let pos=0;
+      for(let i=base;i<end;i++){
+        const size=bins[i];
+        bins[i]=pos;pos+=size;
+      }
+      for(let i=0;i<count;i++){
+        const id=from[i];
+        to[bins[base+((keys[4*id+axis]>>>shift)&2047)]++]=id;
+      }
+      const tmp=from;from=to;to=tmp;
+    }
+  }
+  /*inkfield:end*//*inkradix:end*/function cloud(data,source){
     const x=new Uint32Array(n),y=new Uint32Array(n);
     const byX=(i,j)=>data[4*i]-data[4*j]||data[4*i+1]-data[4*j+1]||i-j;
     const byY=(i,j)=>data[4*i+1]-data[4*j+1]||data[4*i]-data[4*j]||i-j;
@@ -75,7 +101,13 @@ export function matchInk(before,after,{beforeText,afterText,aspect=1}={}){
       const a=x.subarray(l,r),b=y.subarray(l,r);
       /*inkradix:start*/if(positive&&r-l>=1024){
         const keys=new Uint32Array(data.buffer,data.byteOffset,data.length);
-        radix(a,keys,1);
+        /*inkfield:start*/if(r-l>=2048){
+          wideRadix(a,scratch,r-l,keys,1);
+          wideRadix(scratch,a,r-l,keys,0);
+          scratch.set(a);wideRadix(scratch,b,r-l,keys,1);
+          return;
+        }
+        /*inkfield:end*/radix(a,keys,1);
         radix(a,keys,0);
         b.set(a);radix(b,keys,1);
         return;
@@ -86,14 +118,26 @@ export function matchInk(before,after,{beforeText,afterText,aspect=1}={}){
     function split(l,m,r,horizontal){
       const major=horizontal?x:y,minor=horizontal?y:x;
       for(let i=l;i<r;i++)side[major[i]]=i<m;
-      let low=l,high=m;
+      /*inkradix:start*//*inkfield:start*/if(n>=8192){
+        // Append to both partitions but advance only the chosen cursor.
+        // low<=i keeps the unread suffix intact. Only copy back the right half.
+        let low=l,high=0;
+        for(let i=l;i<r;i++){
+          const p=minor[i],left=side[p];
+          minor[low]=p;scratch[high]=p;
+          low+=left;high+=1-left;
+        }
+        for(let i=m;i<r;i++)minor[i]=scratch[i-m];
+        return;
+      }
+      /*inkfield:end*//*inkradix:end*/let low=l,high=m;
       for(let i=l;i<r;i++){
         const p=minor[i];
         scratch[side[p]?low++:high++]=p;
       }
       for(let i=l;i<r;i++)minor[i]=scratch[i];
     }
-    return {x,group,sort,split,
+    return {x,/*inkradix:start*//*inkfield:start*/y,/*inkfield:end*//*inkradix:end*/group,sort,split,
       width:(l,r)=>data[4*x[r-1]]-data[4*x[l]],
       height:(l,r)=>data[4*y[r-1]+1]-data[4*y[l]+1]};
   }
@@ -113,7 +157,15 @@ export function matchInk(before,after,{beforeText,afterText,aspect=1}={}){
       return;
     }
     const horizontal=dx*(a.width(l,r)+b.width(u,v))>=dy*(a.height(l,r)+b.height(u,v));
-    const m=(l+r)>>>1,k=(u+v)>>>1;
+    /*inkradix:start*//*inkfield:start*/if(r-l===2&&v-u===2){
+      // Two singleton leaves in the chosen median order need no partition.
+      const p=horizontal?a.x:a.y,q=horizontal?b.x:b.y;
+      const s=p[l],t=q[u],i=p[l+1],j=q[u+1];
+      map[s]=t;map[i]=j;claimed[t]=claimed[j]=1;
+      order[filled++]=s;order[filled++]=i;
+      return;
+    }
+    /*inkfield:end*//*inkradix:end*/const m=(l+r)>>>1,k=(u+v)>>>1;
     a.split(l,m,r,horizontal);b.split(u,k,v,horizontal);
     pair(l,m,u,k);pair(m,r,k,v);
   }

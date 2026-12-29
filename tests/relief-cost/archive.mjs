@@ -1,5 +1,5 @@
 // Reconstruct the pre-optimization renderer without Git metadata. Only
-// the four archived files are overlaid. All checks on produced packages,
+// the archived files are overlaid. All checks on produced packages,
 // work, frame data and measurements still run against the original hashes.
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
@@ -12,6 +12,7 @@ import {fileURLToPath} from 'node:url';
 const root=resolve(fileURLToPath(new URL('../../',import.meta.url)));
 export const revision='90cd57d1afb2d07ee00f84cb29a64e0133b6f2b8';
 const checks={
+  'runtime/host.js':'927f3f508fd73f4949224a8e8197e12c99b60c048e2c7db9d00f31691a124503',
   'src/web.mjs':'4e869dd1421878b3375dccdc34cdbb4a687604956e1188ee3545c367c2b12bda',
   'runtime/render.js':'d2d25044e5170a65c015bd13d68c7f8b827ee198998bd117e5f361100ec55e47',
   'runtime/post.wgsl':'2a52759fba1d47154801635b4e6a2a39b00c5a3240930d085b36c07b9fc952c8',

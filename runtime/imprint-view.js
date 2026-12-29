@@ -2,7 +2,8 @@
 // layout stream lives outside simulation snapshots and GPU storage.
 export function mountImprintView(stage,prog,ui){
   const {layout}=ui,{node,bind,selected,select,signal}=layout;
-  const sample=createImprint(stage),doc=stage.ownerDocument,fonts=doc.fonts;
+  /*inkwarm:start*/const warm=prog.meta.imprints.some(b=>b.field&&b.morph)&&inkLookahead(signal);
+  /*inkwarm:end*/const sample=createImprint(stage/*inkwarm:start*/,warm/*inkwarm:end*/),doc=stage.ownerDocument,fonts=doc.fonts;
   let fontEpoch=0;
   fonts?.addEventListener('loadingdone',()=>{fontEpoch++;},{signal});
   /*inkprofile:start*/let nextScope=0,profileEpoch=0;
@@ -17,7 +18,8 @@ export function mountImprintView(stage,prog,ui){
   function publishField(s,ink){
     if(!s.field)return;
     const side=s.b.field;
-    if(ink?.status===1)writeInkField(s.field,ink.grid,side,ink.width/ink.height);
+    /*inkwarm:start*/if(ink?.preparedField)s.field.set(ink.preparedField);
+    else /*inkwarm:end*/if(ink?.status===1)writeInkField(s.field,ink.grid,side,ink.width/ink.height);
     else s.field.fill(0);
     const at=s.b.addresses.field;
     versions.set(at,(versions.get(at)??0)+1);
@@ -65,7 +67,7 @@ export function mountImprintView(stage,prog,ui){
     if(!slot)return null;
     const {b,status,reads,clusters,box,target}=slot;
     return {name,owner:b.owner,run:b.run,chart:b.chart,key:b.key,path:b.text,status,reads,clusters,
-      points:b.count,/*inkfield:start*/...(b.field?{field:b.field}:{}),/*inkfield:end*//*inkprofile:start*/...(slot.profile?{profile:true,cacheHits:slot.hits??0}:{}),/*inkprofile:end*/box:[...box],target:[...target],text:slot.text??'',value:slot.value??'',
+      points:b.count,/*inkfield:start*/...(b.field?{field:b.field}:{}),/*inkfield:end*//*inkprofile:start*/...(slot.profile?{profile:true,cacheHits:slot.hits??0}:{}),/*inkwarm:start*/...(slot.field&&slot.motion?{prefetched:slot.prefetched??0}:{}),/*inkwarm:end*//*inkprofile:end*/box:[...box],target:[...target],text:slot.text??'',value:slot.value??'',
       ...(slot.fit?{fit:[...slot.fit],solves:slot.solves??0}:{}),
       /*inkmotion:start*/...slot.motion?.info(),
       /*inkmotion:end*/selected:!!prog.i32[b.addresses.selected>>2]};
@@ -139,7 +141,16 @@ export function mountImprintView(stage,prog,ui){
     /*inkmotion:end*/if(el!==s.el||sig!==s.sig){
       const ink=sample(el,b.count/*inkprofile:start*/,/*inkfield:start*/b.field||/*inkfield:end*/b.profile?inkProfile:null,
         fonts?.status==='loading'?undefined:s.scope/*inkfield:start*/,b.field/*inkfield:end*//*inkprofile:end*/);/*inkfield:start*/
-      publishField(s,ink);/*inkfield:end*/
+      publishField(s,ink);/*inkwarm:start*/
+      if(ink.preparedField)s.prefetched=(s.prefetched??0)+1;
+      if(warm&&s.motion&&s.field&&ink.status===1&&style.fontVariantNumeric==='tabular-nums'&&fonts?.status==='loaded'){
+        const current=el.textContent,scope=s.scope;
+        warm.schedule(current,s.text,guess=>{
+          if(s.el===el&&s.scope===scope&&el.textContent===current&&fonts.status==='loaded'&&
+             s.fontEpoch===fontEpoch&&s.profileEpoch===profileEpoch)
+            sample(el,b.count,inkProfile,scope,b.field,guess);
+        });
+      }/*inkwarm:end*//*inkfield:end*/
       /*inkprofile:start*/if(ink.cached)s.hits=(s.hits??0)+1;
       /*inkprofile:end*/s.reads++;s.el=el;s.sig=sig;s.status=ink.status;
       /*inkmotion:start*/if(s.motion)s.motion.retarget(ink,s.now,el.textContent,r.width/r.height);else

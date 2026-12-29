@@ -1,0 +1,195 @@
+{
+  "compiler": "ef8353b21c0703acf91367fdc5447940f629761e058d6a40ba2185f946f05c2e",
+  "files": {
+    "lib/contact.wl": "8368eedd30a2bd1943ffd3b23c185bf101e497a9ca7e31638f3c0b6f8a6beb85",
+    "lib/solid.wl": "d46d5459260bfd78b4e24c02c812f62097d98b3099221ac84343fdad8dbfb4fd",
+    "lib/thermal.wl": "00626a683bc3c7ab762f3c25262179e2ca795a8a75c4dec9f17a36db5b3443fb",
+    "lib/rules.wl": "36d9a27b5ab493a048ee837e97e3104a3d86284d88e936dae74b8b554828be40",
+    "tests/oriented-contact-cases.mjs": "1413f00bf3fdce8ee7e9a5c52048e66e1bf6a9cf2f706204d2045a3866e3d26e",
+    "tests/spatial-library/dc.wl": "c39d266df1df4226244803f4d8833b6fed0888127e9a985d605b9931b5d37c37",
+    "tests/thermal-history.browser.test.mjs": "b2a830e6c0ac1a2771bd44dc04f6467c3bca9d4054b220f40d2a0d3a281f16af",
+    "tests/thermal-history.report.json": "19b7fca2ed49c43cf06b5449b48e72490892d7210342b32a8c268a5d9cf77a25",
+    "tests/oriented-contact.test.mjs": "55ddc937f2b54ad60f7b94e3b7ecb44aa28de6fe113fd65c4fbd90eb789b2236",
+    "tests/transient-charge.test.mjs": "298a83d19a988d1eec3ebea60e0c6f363ba97f0a397e8453bed43a1a5e2ab275",
+    "tests/thermal-history.test.mjs": "65ad21aaf8338eb8927962c53d63d94ab97f1f90d054ded15b5a1c849cadb0ef",
+    "tests/advance-gpu.browser.test.mjs": "175c14b7642e7ac72aeb5cd722c27569b4863a3857ec634a5bd38b3c68c257d7",
+    "tests/oriented-contact.browser.test.mjs": "835b512c32d6d0762ce969122fa785ef5910ecca245f6a825427159d7776d13b",
+    "tests/record-choice.browser.test.mjs": "e42b5f12169cf17396f061adafec85c0b23e74d9e7a253d92f450df16f170514"
+  },
+  "cpu": {
+    "charging": [
+      {
+        "opt": true,
+        "steps": 4096,
+        "voltage": 1.7256707263157978e-7,
+        "current": 0.0000019220885718596037,
+        "imbalance": 0.0000046193999878596514,
+        "reported": 0.000005066396170150256
+      },
+      {
+        "opt": false,
+        "steps": 4096,
+        "voltage": 1.7256707263157978e-7,
+        "current": 0.0000019220885718596037,
+        "imbalance": 0.0000046193999878596514,
+        "reported": 0.000005066396170150256
+      }
+    ],
+    "discharge": [
+      0.04172056588574824,
+      0.021864902176940593,
+      0.011205889810515846,
+      0.005674420810742209,
+      0.002855490516153303,
+      0.0014323693027971096,
+      0.0007173487456717531
+    ],
+    "contact": [
+      {
+        "opt": true,
+        "maxRelativeArea": 2.5174770046376693e-7,
+        "maxNormal": 1.7573070390588181e-7,
+        "counts": {
+          "kind=2": 2,
+          "kind=1": 2,
+          "kind=7": 2,
+          "kind=5": 1,
+          "kind=6": 1,
+          "kind=4": 34,
+          "kind=0": 126,
+          "kind=3": 222,
+          "status=13": 8,
+          "status=7": 4
+        }
+      },
+      {
+        "opt": false,
+        "maxRelativeArea": 2.5174770046376693e-7,
+        "maxNormal": 1.7573070390588181e-7,
+        "counts": {
+          "kind=2": 2,
+          "kind=1": 2,
+          "kind=7": 2,
+          "kind=5": 1,
+          "kind=6": 1,
+          "kind=4": 34,
+          "kind=0": 126,
+          "kind=3": 222,
+          "status=13": 8,
+          "status=7": 4
+        }
+      }
+    ]
+  },
+  "gpu": {
+    "network": {
+      "source": "568943a9816dbcf58e5c81b6ac03d16cdde0e8da3ca7e03d025e38698ebf3342",
+      "frames": 45,
+      "lanes": 67,
+      "info": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "description": "",
+        "fallback": false
+      },
+      "wasm": {
+        "temp": 3.279395155431075e-8,
+        "flow": 2.235602010181026e-7,
+        "area": 1.1198176164128881e-8,
+        "energy": 6.833373509262941e-7,
+        "residual": 7.003545761108398e-7
+      },
+      "gpu": {
+        "temp": 2.7951830183781112e-8,
+        "flow": 2.235602010181026e-7,
+        "area": 1.1198176164128881e-8,
+        "energy": 8.814968168735504e-7,
+        "residual": 8.940696716308594e-7
+      },
+      "first": {
+        "reference": [
+          0.015016282607875645,
+          0.00022991437485742614
+        ],
+        "wasm": [
+          1048576,
+          1048576,
+          0.01501628290861845,
+          0.000229914381634444
+        ],
+        "gpu": [
+          1048576,
+          1048576,
+          0.01501628290861845,
+          0.00022991439618635923
+        ]
+      },
+      "last": {
+        "reference": [
+          0.2583515214530888,
+          0.05231779149336404
+        ],
+        "wasm": [
+          1048576.25,
+          1048576,
+          0.008351530879735947,
+          0.052317798137664795
+        ],
+        "gpu": [
+          1048576.25,
+          1048576,
+          0.008351527154445648,
+          0.05231780931353569
+        ]
+      }
+    },
+    "contact": {
+      "info": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "description": "",
+        "fallback": false
+      },
+      "frames": 6,
+      "lanes": 67,
+      "gpu": {
+        "maxRelativeArea": 2.5448457252608137e-7,
+        "maxNormal": 5.960463789200787e-8,
+        "counts": {
+          "kind=2": 2,
+          "kind=1": 2,
+          "kind=7": 2,
+          "kind=5": 1,
+          "kind=6": 1,
+          "kind=4": 34,
+          "kind=0": 126,
+          "kind=3": 222,
+          "status=13": 8,
+          "status=7": 4
+        }
+      },
+      "diff": {
+        "maxRelativeArea": 3.713871734589702e-7,
+        "maxNormal": 1.8128406267104725e-7,
+        "counts": {
+          "kind=2": 2,
+          "kind=1": 2,
+          "kind=7": 2,
+          "kind=5": 1,
+          "kind=6": 1,
+          "kind=4": 34,
+          "kind=0": 126,
+          "kind=3": 222,
+          "status=13": 8,
+          "status=7": 4
+        }
+      }
+    },
+    "decay": {
+      "decay": true,
+      "frames": 21,
+      "lanes": 68,
+      "absoluteFinalCarry": 4.76837158203125e-7
+    }
+  }
+}

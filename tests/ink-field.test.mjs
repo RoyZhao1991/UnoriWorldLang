@@ -210,7 +210,7 @@ test('band centroids avoid inter-stroke white space and retain grapheme quotas a
   assert.equal(f.paints,4);
 });
 
-const code=['ink-match','ink-motion','imprint-view'].map(name=>
+const code=['ink-match','ink-motion','ink-warm','imprint-view'].map(name=>
   readFileSync(new URL('../runtime/'+name+'.js',import.meta.url),'utf8').replace(/^export /gm,'')
 ).join('\n');
 const mount=new Function('createImprint','inkProfile','writeInkField',code+'\nreturn mountImprintView;')(

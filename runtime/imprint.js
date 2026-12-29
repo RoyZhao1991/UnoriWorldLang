@@ -1,6 +1,6 @@
 // Sample one horizontal, uniformly styled DOM text run. The owner decides
 // when the layout and its fonts are ready, and when a new sample is needed.
-export function createImprint(root){
+export function createImprint(root/*inkwarm:start*/,warm/*inkwarm:end*/){
   const doc=root.ownerDocument,win=doc.defaultView;
   const segmenter=win.Intl.Segmenter&&new win.Intl.Segmenter(undefined,{granularity:'grapheme'});
   let canvas;
@@ -74,7 +74,7 @@ export function createImprint(root){
     }
     recent.set(key,{bytes,out});retained+=bytes;
   }
-  /*inkprofile:end*/return function sample(el,count/*inkprofile:start*/,profile,scope/*inkfield:start*/,side/*inkfield:end*//*inkprofile:end*/){
+  /*inkprofile:end*/return function sample(el,count/*inkprofile:start*/,profile,scope/*inkfield:start*/,side/*inkwarm:start*/,guess/*inkwarm:end*//*inkfield:end*//*inkprofile:end*/){
     const valid=Number.isInteger(count)&&count>0&&count<=1048576;
     const out={status:-3,points:new Float32Array(valid?4*count:0),clusters:0,width:0,height:0};
     const fail=status=>{out.status=status;return out;};
@@ -128,12 +128,25 @@ export function createImprint(root){
     if(profile&&scope!==undefined){
       // Compare the actual glyph boxes before skipping rasterization.
       // Equal outer bounds do not imply equal alignment or kerning.
-      key=JSON.stringify([scope,count,/*inkfield:start*/side,/*inkfield:end*/text.data,width,height,top-box.top,sx,sy,
+      /*inkwarm:start*/if(guess){
+        if(!side||style.fontVariantNumeric!=='tabular-nums'||ink.length!==guess.length||
+           ink.length!==text.data.length||!/^\d+$/.test(text.data))return;
+        for(const g of ink)g.segment=guess[g.ordinal];
+      }
+      /*inkwarm:end*/key=JSON.stringify([scope,count,/*inkfield:start*/side,/*inkfield:end*//*inkwarm:start*/guess??/*inkwarm:end*/text.data,width,height,top-box.top,sx,sy,
         el.closest('[lang]')?.lang||'',style.font,style.fontStyle,style.fontWeight,style.fontSize,style.fontFamily,
         style.fontKerning,style.fontStretch,style.fontVariantNumeric,style.letterSpacing,
         ink.map(g=>[g.ordinal,g.left,g.right])]);
       const hit=recent.get(key);
-      if(hit){
+      /*inkwarm:start*/if(guess&&hit)return;
+      if(!guess&&warm&&!hit){
+        const prepared=warm.take(key);
+        if(prepared){
+          remember(key,prepared.out);
+          return {...prepared.out,preparedField:prepared.field};
+        }
+      }
+      /*inkwarm:end*/if(hit){
         recent.delete(key);recent.set(key,hit);
         return {...hit.out,cached:true};
       }
@@ -143,7 +156,9 @@ export function createImprint(root){
     const scale=/*inkprofile:start*/profile?profileScale(width,height,count):/*inkprofile:end*/Math.min(4,16384/width,16384/height,Math.sqrt(8388608/(width*height)),
       Math.max(1,Math.sqrt(8*count/(width*height))));
     const w=Math.ceil(width*scale),h=Math.ceil(height*scale);
-    try{
+    /*inkwarm:start*/// Bound speculative image, point and field storage independently.
+    if(guess&&(!key||side>1024||w*h>1048576||count>65536))return;
+    /*inkwarm:end*/try{
       canvas??=doc.createElement('canvas');
       canvas.lang=el.closest('[lang]')?.lang||'';
       if(canvas.width!==w)canvas.width=w;
@@ -170,7 +185,15 @@ export function createImprint(root){
         ctx.fillText(word,x,ascent);
       }
       const mask=ctx.getImageData(0,0,w,h).data;
-      // Assign each column to its DOM grapheme, ignoring whitespace but
+      /*inkwarm:start*/if(guess){
+        warm.run({key,mask,w,h,width,height,count,side,ink},assemble,sampleBands,profile,writeInkField);
+        return;
+      }
+      assemble(mask,w,h,width,ink,count,out,side,profile,sampleBands);
+      if(out.status!==1)return out;
+      function assemble(mask,w,h,width,ink,count,out,side,profile,sampleBands){
+      const fail=status=>{out.status=status;return out;};
+      /*inkwarm:end*/// Assign each column to its DOM grapheme, ignoring whitespace but
       // preserving whitespace in the ordinals. No list of opaque pixels.
       const columns=new Uint32Array(w);
       for(let x=0,j=0;x<w;x++){
@@ -222,9 +245,10 @@ export function createImprint(root){
           throw Error('invalid ink profile');
         out.profile=attributes;
       }
-      /*inkprofile:end*/out.status=1;
+      /*inkprofile:end*/out.status=1;/*inkwarm:start*/
+      }/*inkwarm:end*/
       /*inkprofile:start*/if(key)remember(key,out);
       /*inkprofile:end*/return out;
-    }catch{/*inkprofile:start*/if(profile)out.points.fill(0);/*inkprofile:end*/return fail(-3);}
+    }catch{/*inkwarm:start*/if(guess)throw Error('Unable to prepare a speculative imprint');/*inkwarm:end*//*inkprofile:start*/if(profile)out.points.fill(0);/*inkprofile:end*/return fail(-3);}
   };
 }
