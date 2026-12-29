@@ -245,6 +245,30 @@ Standard modules: `std/noise` (hash, value, fbm, cells) and `std/random` (a seed
 
 ### Read-only edit context
 
+Start with a phrase when the symbol is unknown. `wl check examples/gauge/main.wl --find height` locates lines in the checked entry and its imported source files. `wl docs tick_rate` searches the installed reference without checking a program. `wl docs` lists the available manuals. In a live `check --session` use separate lines:
+
+```jsonl
+{"find":["height","level"]}
+{"context":{"at":["dial.wl",2,8]}}
+{"lines":["dial.wl",1,4]}
+{"docs":{"file":"LANGUAGE.md","find":"tick_rate"}}
+{"docs":{"lines":["LANGUAGE.md",11,20]}}
+```
+
+The `find` and `lines` objects also work inside `context` or as one-shot `--context` JSON. Search is case-sensitive literal OR, one result per physical line in module load order. Each `at` points to the leftmost match. Lines and UTF-16 columns start at 1. Use the returned relative filename for `file` or `lines`, with both endpoint lines included. Queries see current unsaved buffers. They do not open unrelated files, the standard library or generated material code. During an error, only modules reached so far are available and `ok` stays false. Shared source has one line per match even when several instances bind differently. Use the call site to disambiguate.
+
+Source matches show complete lines without the line ending. Manuals default to previews around all matches, keeping 64 UTF-16 code units on both sides and expanding to grapheme boundaries. To choose the margin supply `around` on a search. A clipped preview includes the first column `from` and the full line `length`. Request `lines` to read complete conditions before editing. Both interfaces accept `offset` and `limit` as described below.
+
+The `versions` object maps each returned filename to a digest of its entire current buffer. Copy the corresponding string into the optional `version` field of a session edit with `replace` or `text`. If that file has changed the check refuses the edit without touching the buffer. Other files may have changed independently. Recheck affected bindings after an edit.
+
+A version is required when referring to a range instead of a unique string. The following edit changes the first line's initializer and wraps existing lines 3 through 5. Supply the digest from your own buffer.
+
+```json
+{"version":"VERSION","replace":[[[1,13,1,14],"2"],[[3,5],{"wrap":["  if value<9 {","  }"],"indent":"  "}]]}
+```
+
+Four numbers denote a start line and column plus an exclusive end line and column. Equal endpoints insert text. Two numbers select whole lines inclusively without the final line ending. Replacement text is literal. For a whole-line range, `wrap` inserts one line before and one after the block using the file's first line ending or LF. Optional `indent` prefixes nonblank lines with the specified spaces or tabs. Existing blank lines and line endings stay unchanged. All anchors use the same original buffer. Invalid coordinates, a split grapheme, intersecting edits and multiple insertions at one point reject the batch. A successfully applied batch remains in memory even when the subsequent check reports errors.
+
 Ask for a binding before changing it. `wl check examples/gauge/main.wl --context dial.height` returns the authored definition and both bound calls. The output named `height` is a different symbol. With `--session` send a separate JSON line for each query or edit. For example, to expose an amplitude parameter and then undo the change in memory, send the following lines.
 
 ```jsonl

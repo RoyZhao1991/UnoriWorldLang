@@ -4,11 +4,13 @@
 import {dirname,relative,resolve} from 'node:path';
 import {dependencies} from './dependency-graph.mjs';
 import {bindingSites} from './binding-sites.mjs';
+import {page,sourceQuery,sourceSites} from './source-query.mjs';
 
 const positive=n=>Number.isSafeInteger(n)&&n>=1;
 const string=s=>typeof s==='string'&&!!s.trim();
 export function contextQuery(value,entry){
   const q=typeof value==='string'||Array.isArray(value)?{symbol:value}:value;
+  if(q&&typeof q==='object'&&('find'in q||'lines'in q))return {source:sourceQuery(q),dir:dirname(entry)};
   const bad=()=>{throw Error('context expects a symbol, list of symbols, or {symbol | at:[file,line,column] | diagnostic, limit?, offset?}');};
   if(!q||typeof q!=='object'||Object.keys(q).some(k=>!['symbol','at','limit','offset','diagnostic'].includes(k)))bad();
   const {symbol,at,limit=2600,offset=0,diagnostic}=q;
@@ -51,31 +53,6 @@ function locations(q,d){
   return {position,text,snippet,offset};
 }
 
-// Page by whole spans, counting JSON itself. If a single span cannot fit,
-// disclose its position and size instead of creating a clipped edit anchor.
-function page(q,summary,records,toSite,signature){
-  const sites=[],length=o=>JSON.stringify(o).length;
-  const result={...summary,total:records.length,sites,next:records.length};
-  const minimum=length(result);
-  if(minimum>q.limit)return {ok:false,reason:'context limit',minimum};
-  let i=q.offset,used=minimum;
-  for(;i<records.length;i++){
-    const item=toSite(records[i]);
-    const required=used+length(item)+Number(sites.length>0);
-    if(required<=q.limit){sites.push(item);used=required;continue;}
-    if(sites.length)break;
-    const notice={role:item.role,at:item.at,required};
-    const header=signature?.(records[i]);
-    if(header&&used+length({...notice,signature:header})<=q.limit)notice.signature=header;
-    sites.push(notice);
-    used+=length(notice);
-    if(used>q.limit)return {ok:false,reason:'context limit',minimum:required};
-  }
-  if(i<records.length)result.next=i;
-  else delete result.next;
-  return result;
-}
-
 function diagnostics(q,d,loc){
   const all=d.list;
   const point=loc.offset();
@@ -94,6 +71,16 @@ function diagnostics(q,d,loc){
 }
 
 export function describeContext(q,prog,d,indexes={}){
+  if(q.source){
+    const files=new Map();
+    for(const i of indexes.authored){
+      const {path,text}=d.files[i],name=relative(q.dir,resolve(path));
+      if(files.has(name)&&files.get(name)!==text)return {ok:false,reason:'inconsistent module inputs',file:name};
+      files.set(name,text);
+    }
+    const errors=d.errors.length;
+    return sourceSites(q.source,files,{ok:!errors,...(errors&&{errors})});
+  }
   const loc=locations(q,d);
   if(!prog||q.diagnostic!==undefined)return diagnostics(q,d,loc);
   const idx=indexes.bindings??=bindingSites(prog,d.files);

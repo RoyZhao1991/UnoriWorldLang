@@ -8,11 +8,11 @@ import {png,packPbr} from './image.mjs';
 // Driver: check -> bake (compile-time Wasm run of mesh and world blocks) -> assets -> final module with embedded data.
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { relative, basename } from 'node:path';
+import { relative, basename, resolve, sep } from 'node:path';
 import { drainCommands } from '../runtime/vector.js';
 export { drainCommands };
 import { Diags, CompileError } from './diag.mjs';
-import { check } from './check.mjs';
+import { check, LIB } from './check.mjs';
 import {presentationAssets} from './presentation.mjs';
 import { lower } from './lower.mjs';
 import { optimize, classify, irSize } from './opt.mjs';
@@ -118,6 +118,7 @@ export function createCheckSession(entry, opts = {}) {
     let cachedChars = 0;
     const streams = (text, file, diagnostics, lex) => {
       const { path } = diagnostics.files[file];
+      if(streams.contextIndexes&&!resolve(path).startsWith(LIB+sep))streams.contextIndexes.authored.push(file);
       const prior = next.get(path) ?? previous.get(path);
       const before = diagnostics.list.length;
       let tokens;
@@ -140,7 +141,7 @@ export function createCheckSession(entry, opts = {}) {
     };
     if (opts.semantic ?? opts.explain) streams.functions = functionChecks(functions, next, opts.explain);
     if(request)streams.context=request;
-    if(inputs)streams.contextIndexes={};
+    if(inputs||request?.source)streams.contextIndexes={authored:[]};
     const diags = checkWithStreams(entry, inputs?.loaders??opts, streams);
     if(inputs&&streams.contextProgram){
       const captured=inputs.snapshot();
