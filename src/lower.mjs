@@ -241,7 +241,18 @@ export function lower(prog, { bake = false, inspectParts = false, staticCount = 
         };
         if (!pending) start();
         for (const p of f.parts) {
-          if (p.ids) send('cmd_lit',[{o:'sel',t:'i32',c:val(p.e)[0],a:I(p.ids[0]),b:I(p.ids[1])}]);
+          if(p.options){
+            const i=tmp(val(p.e)[0]);
+            let id=I(p.fallback);
+            // Fresh labels normally occupy a contiguous run. A single checked
+            // offset then works for any number of choices. Interned, shared
+            // strings can break this invariant and require the general map.
+            if(p.ids.every((v,j)=>v===p.ids[0]+j)){
+              const valid=B('i32.and','i32',B('i32.ge_s','i32',i,I(0)),B('i32.lt_s','i32',i,I(p.ids.length)));
+              id={o:'sel',t:'i32',c:valid,a:iadd(i,I(p.ids[0])),b:id};
+            }else for(let j=p.ids.length-1;j>=0;j--)id={o:'sel',t:'i32',c:eq(i,I(j)),a:I(p.ids[j]),b:id};
+            send('cmd_lit',[id]);
+          }else if (p.ids) send('cmd_lit',[{o:'sel',t:'i32',c:val(p.e)[0],a:I(p.ids[0]),b:I(p.ids[1])}]);
           else if (p.e) {
             const v = val(p.e);
             if (p.e.ty === T.f32) send('cmd_f32',[v[0],I(p.digits)]);

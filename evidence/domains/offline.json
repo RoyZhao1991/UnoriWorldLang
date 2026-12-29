@@ -1,0 +1,52 @@
+{
+  "world": {
+    "bytes": 271663,
+    "page": "cdc520575947a5c5a39e13a1087ea6af0edd0fe5e35b19f1df37ca05a6e23d55",
+    "screenshot": "5c7fd4987d2aae9eb418cf7cd946ed0965af9429caa84acbe32b0d84e0ebb5c9",
+    "paused": [
+      0.05000000447034836,
+      0.625,
+      1,
+      0,
+      1
+    ],
+    "reset": [
+      0.05000000447034836,
+      0.5,
+      0,
+      0,
+      -1
+    ],
+    "liveAfter": true,
+    "device": {
+      "vendor": "apple",
+      "architecture": "metal-3",
+      "isFallbackAdapter": false
+    }
+  },
+  "three": {
+    "bytes": 1295607,
+    "page": "77ddbb38140650e96c36758a8ffb3abada6c34674930068f635063160932b872",
+    "screenshot": "c98109e6bffdae3cf515dc81a227176a3480b9726ffc6efbfd7ac38ce61941b8",
+    "paused": [
+      0.06666667014360428,
+      0.625,
+      1,
+      0,
+      1
+    ],
+    "reset": [
+      0.06666667014360428,
+      0.5,
+      0,
+      0,
+      -1
+    ],
+    "liveAfter": true,
+    "device": {
+      "vendor": "apple",
+      "architecture": "metal-3",
+      "isFallbackAdapter": false
+    }
+  }
+}

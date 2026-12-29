@@ -33,8 +33,13 @@ export function mountPresentation(stage,story){
   let rev=-1,current,buttons=[],updates=[],active,state,timer,layoutDirty=true,watch=[],watchInputs=[],previousSample;
   const setText=(x,v)=>{const s=String(v??'');if(x.textContent!==s)x.textContent=s;};
   const path=(obj,key)=>String(key).split('.').reduce((o,k)=>o&&Object.hasOwn(o,k)?o[k]:undefined,obj);
-  const bind=v=>typeof v!=='string'?v:v.replace(/\{([\w.-]+)\}/g,(_,k)=>path(state,k)??'—');
-  const datum=v=>typeof v==='string'&&/^\{[\w.-]+\}$/.test(v)&&path(state,v.slice(1,-1))==null?null:bind(v);
+  /*outputhints:start*/const outputHint=k=>{
+    if(!spec.outputHints||!Object.hasOwn(spec.outputHints,k))return;
+    const hint=spec.outputHints[k];
+    return Array.isArray(hint)?hint[Number(state.outputs[k.split('.')[1]])]??'?':hint;
+  };
+  /*outputhints:end*/const bind=v=>typeof v!=='string'?v:v.replace(/\{([\w.-]+)\}/g,(_,k)=>/*outputhints:start*/outputHint(k)??/*outputhints:end*/path(state,k)??'—');
+  const datum=v=>typeof v==='string'&&/^\{[\w.-]+\}$/.test(v)&&/*outputhints:start*/outputHint(v.slice(1,-1))==null&&/*outputhints:end*/path(state,v.slice(1,-1))==null?null:bind(v);
   const button=(parent,label,fn,cls='')=>{
     const b=el(parent,'button',cls,label);b.type='button';b.onclick=fn;return b;
   };
@@ -56,7 +61,9 @@ export function mountPresentation(stage,story){
     const b=button(nav,'',fn,kind),svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),p=document.createElementNS(svg.namespaceURI,'path');
     svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');
     p.setAttribute('d',art[kind]);p.setAttribute('stroke-width','1.8');p.setAttribute('stroke-linecap','round');p.setAttribute('stroke-linejoin','round');
-    svg.append(p);b.append(svg);b.title=title;b.setAttribute('aria-label',title);return b;
+    /*boundkeys:start*/const code={back:'ArrowLeft',next:'ArrowRight',expand:'KeyF'}[kind];
+    if(spec.boundKeys?.includes(code))title=title.split('  ')[0];
+    /*boundkeys:end*/svg.append(p);b.append(svg);b.title=title;b.setAttribute('aria-label',title);return b;
   }
   const menu=icon('menu','章节目录',()=>sheet.hidden=!sheet.hidden);
   const count=el(nav,'span','count'),position=el(nav,'span','position'),meter=el(nav,'div','meter');
@@ -73,7 +80,8 @@ export function mountPresentation(stage,story){
   on(document,'pointerdown',e=>{if(!sheet.contains(e.target)&&!menu.contains(e.target))sheet.hidden=true;});
   on(document,'keydown',e=>{
     if(e.ctrlKey||e.altKey||e.metaKey||e.repeat||e.target.matches('input,select,textarea,[contenteditable]'))return;
-    if(e.code==='Escape'){sheet.hidden=true;return;}
+    /*boundkeys:start*/if(spec.boundKeys?.includes(e.code))return;
+    /*boundkeys:end*/if(e.code==='Escape'){sheet.hidden=true;return;}
     if(e.code==='Space'&&e.target.matches('button'))return;
     const action={ArrowRight:'next',PageDown:'next',ArrowLeft:'back',PageUp:'back',Space:clock().paused?'resume':'pause'}[e.code];
     if(action){e.preventDefault();e.stopPropagation();send(action);}
@@ -110,7 +118,7 @@ export function mountPresentation(stage,story){
           ...r,key:String(r[group??spec.ledger.key]),label:String(r[group??n.labelKey??spec.ledger.key]),value:r[n.measure]
         }));
       }else rows=rows.map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,datum(v)])));
-      const sig=JSON.stringify([type,rows]);
+      const sig=JSON.stringify([type,rows/*outputhints:start*/,bind(n.title)/*outputhints:end*/]);
       if(invalid===sig)return;
       if(prior!==sig){
         try{chart.update({...n,type,theme:spec.theme,rows,title:bind(n.title),duration:prior?n.duration??.4:0});}

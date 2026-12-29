@@ -79,10 +79,54 @@ function loadRigs(prog,readFile,diags,raw){
   return pack;
 }
 
-export function checkOnly(entry, { readFile = defaultRead,readImage=readFileSync } = {}) {
+export function checkOnly(entry, opts) { return checkWithStreams(entry, opts); }
+
+// A session keeps only clean, whole-module token streams from the last
+// dependency traversal. File contents, parsing (including interpolation),
+// name resolution, types, effects and assets are checked on every run.
+export function createCheckSession(entry, opts = {}) {
+  const { maxCachedFiles = 128, maxCachedChars = 2_000_000 } = opts;
+  for (const [key, n] of Object.entries({ maxCachedFiles, maxCachedChars }))
+    if (!Number.isSafeInteger(n) || n < 0) throw new RangeError(key + ' must be a nonnegative safe integer');
+  let previous = new Map();
+  return function run() {
+    const next = new Map(), lexed = [], reused = [];
+    let cachedChars = 0;
+    const diags = checkWithStreams(entry, opts, (text, file, diagnostics, lex) => {
+      const { path } = diagnostics.files[file];
+      const prior = next.get(path) ?? previous.get(path);
+      const before = diagnostics.list.length;
+      let tokens;
+      if (prior?.text === text) {
+        reused.push(path);
+        // Import edits and configured instances can change the file index.
+        // Relocate spans without modifying other instances or older results.
+        tokens = prior.file === file ? prior.tokens : prior.tokens.map(t =>
+          ({ ...t, sp: [file, t.sp[1], t.sp[2]] }));
+      } else {
+        lexed.push(path);
+        tokens = lex(text, file, diagnostics);
+      }
+      if (before === diagnostics.list.length && !next.has(path) &&
+          next.size < maxCachedFiles && cachedChars + text.length <= maxCachedChars) {
+        next.set(path, { text, file, tokens });
+        cachedChars += text.length;
+      }
+      return tokens;
+    });
+    // Diagnostics may reference token spans. Do not expose mutable cache
+    // entries to the caller, even for syntax errors or diagnostic notes.
+    if (diags.list.length) diags.list = structuredClone(diags.list);
+    previous = next;
+    diags.incremental = { lexed, reused, cachedFiles: next.size, cachedChars };
+    return diags;
+  };
+}
+
+function checkWithStreams(entry, { readFile = defaultRead,readImage=readFileSync } = {}, streams) {
   const diags = new Diags();
   try {
-    const prog = check(entry, readFile, diags);
+    const prog = check(entry, readFile, diags, undefined, streams);
     loadImages(prog,diags,readImage);
     loadRigs(prog,readFile,diags,new Map());
     emitWgsl(prog, diags);
@@ -440,7 +484,12 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
   if(wgsl.output!=='scene')meta.output=wgsl.output;
   if(transientDepth && meta.output==='direct')meta.transientDepth=true;
   if(prog.program.transparent)meta.transparent=true;
-  if(prog.presentation){meta.presentation=prog.presentation;meta.rewind=ir.stateRange;}
+  if(prog.presentation){
+    meta.presentation=prog.presentation;
+    meta.rewind=ir.stateRange;
+    const keys=prog.domains?.flatMap(d=>d.reset?[...d.keys,d.reset]:d.keys);
+    if(keys?.length)meta.presentation={...meta.presentation,boundKeys:[...new Set(keys)]};
+  }
   if(prog.imprints)meta.imprints=prog.imprints.map(({slots,...item})=>({
     ...item,addresses:Object.fromEntries(Object.entries(slots).map(([key,name])=>[key,L['imprint:'+name].addr]))
   }));
@@ -562,6 +611,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
       ...(ir.relations?{relationCache:ir.relations}:{}),
       ...(ir.solutions?{solutionCache:ir.solutions}:{}),
       ...(prog.networks?.length?{networks:prog.networks}:{}),
+      ...(prog.domains?.length?{domains:prog.domains}:{}),
       ...(prog.opticalModels?.length?{opticalModels:prog.opticalModels}:{}),
       ...(prog.onChange?{onChange:prog.onChange}:{}),
       ...(prog.equations?{equations:prog.equations}:{}),

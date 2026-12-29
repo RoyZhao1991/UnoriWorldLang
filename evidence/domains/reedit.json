@@ -1,0 +1,156 @@
+{
+  "scope": "One scripted within-WorldLang follow-up. No blind trial, AI billing, framework comparison or browser pixel test.",
+  "encoding": "o200k_base",
+  "method": "Whole added/removed lines including LF, git diff --no-index --minimal -U0. Locations count zero-context hunks.",
+  "before": {
+    "min": 0.125,
+    "max": 1,
+    "step": 0.125,
+    "initial": 0.5,
+    "up": "ArrowUp",
+    "down": "ArrowDown",
+    "hint": "↑↓"
+  },
+  "after": {
+    "min": 0.25,
+    "max": 0.875,
+    "step": 0.025,
+    "initial": 0.625,
+    "up": "KeyW",
+    "down": "KeyS",
+    "hint": "WS"
+  },
+  "domains": {
+    "file": "examples/orbit-domains/world/main.wl",
+    "base": {
+      "lines": 149,
+      "bytes": 5178,
+      "tokens": 2231,
+      "sha256": "d441d04e133c9285a1a1b4e9e645e78fd385ef739e4a15c349cd4626d5166e2a"
+    },
+    "final": {
+      "lines": 149,
+      "bytes": 5173,
+      "tokens": 2231,
+      "sha256": "05947029cef5e2eff20d645f176ee98ef15d72e7a59bb7f3a3635f51716f1d5f"
+    },
+    "added": {
+      "lines": 1,
+      "bytes": 81,
+      "tokens": 39
+    },
+    "removed": {
+      "lines": 1,
+      "bytes": 86,
+      "tokens": 39
+    },
+    "netTokens": 0,
+    "locations": 1,
+    "blocks": [
+      "-10 +10"
+    ],
+    "edits": [
+      {
+        "line": 10,
+        "oldLine": "@range(0.125,1.0,0.125) @keys(\"ArrowUp\",\"ArrowDown\") @reset(\"Digit0\") state k:f32=0.5",
+        "newLine": "@range(0.25,0.875,0.025) @keys(\"KeyW\",\"KeyS\") @reset(\"Digit0\") state k:f32=0.625"
+      }
+    ]
+  },
+  "explicit": {
+    "file": "tests/orbit-edit/revised/world/main.wl",
+    "base": {
+      "lines": 156,
+      "bytes": 5207,
+      "tokens": 2251,
+      "sha256": "7bcc436a128ac1d2bd8e7a99e1158350c88869650109bb6f1ab47ffe4e7c92cc"
+    },
+    "final": {
+      "lines": 156,
+      "bytes": 5200,
+      "tokens": 2250,
+      "sha256": "260d8b9aad9e877358026442ec82cf26582f419b0278698328c353dcb7a1fa73"
+    },
+    "added": {
+      "lines": 5,
+      "bytes": 225,
+      "tokens": 106
+    },
+    "removed": {
+      "lines": 5,
+      "bytes": 232,
+      "tokens": 107
+    },
+    "netTokens": -1,
+    "locations": 4,
+    "blocks": [
+      "-10 +10",
+      "-44,2 +44,2",
+      "-48 +48",
+      "-155 +155"
+    ],
+    "edits": [
+      {
+        "line": 10,
+        "oldLine": "state k:f32=0.5",
+        "newLine": "state k:f32=0.625"
+      },
+      {
+        "line": 44,
+        "oldLine": "on key \"ArrowUp\" down {k=min(1.0,k+0.125)}",
+        "newLine": "on key \"KeyW\" down {k=min(0.875,k+0.025)}"
+      },
+      {
+        "line": 45,
+        "oldLine": "on key \"ArrowDown\" down {k=max(0.125,k-0.125)}",
+        "newLine": "on key \"KeyS\" down {k=max(0.25,k-0.025)}"
+      },
+      {
+        "line": 48,
+        "oldLine": "  k=0.5",
+        "newLine": "  k=0.625"
+      },
+      {
+        "line": 155,
+        "oldLine": "  text(vec2(46.0,659.0),17.0,ink,LEFT,\"M  切换规律     ↑↓  刚度     空格  暂停或继续     0  复位\")",
+        "newLine": "  text(vec2(46.0,659.0),17.0,ink,LEFT,\"M  切换规律     WS  刚度     空格  暂停或继续     0  复位\")"
+      }
+    ]
+  },
+  "original": {
+    "wgslSha256": [
+      "a2f62a2227e494ee903d3b4b57df6effc9b3c587e7ef27bc9769b6cff524d4a9",
+      "c6364eeb66946446c6c2835dd9371da6f757c325affac0b6ae49e5cc07154fba"
+    ],
+    "skyNames": [
+      "f_143_sky",
+      "f_147_sky"
+    ],
+    "steps": 20704,
+    "paused": 1408,
+    "interpolated": 14476,
+    "resets": 96,
+    "states": 13,
+    "commands": 124224,
+    "positions": 8,
+    "maxGridError": 0
+  },
+  "updated": {
+    "wgslSha256": [
+      "a2f62a2227e494ee903d3b4b57df6effc9b3c587e7ef27bc9769b6cff524d4a9",
+      "c6364eeb66946446c6c2835dd9371da6f757c325affac0b6ae49e5cc07154fba"
+    ],
+    "skyNames": [
+      "f_143_sky",
+      "f_147_sky"
+    ],
+    "steps": 71524,
+    "paused": 8812,
+    "interpolated": 47034,
+    "resets": 312,
+    "states": 13,
+    "commands": 429144,
+    "positions": 26,
+    "maxGridError": 3.5762786865234375e-7
+  }
+}

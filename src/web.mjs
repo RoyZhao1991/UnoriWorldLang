@@ -93,7 +93,8 @@ export function webPage({ wasm, meta, streaming, notices, report, inverseProgram
     return '';
   });
   src=runtimeSection(src,'imprints',meta.imprints);
-  const ready=code=>runtimeSection(code,'inkready',meta.imprints?.length&&meta.presentation?.fonts?.length);
+  const ready=code=>runtimeSection(runtimeSection(code,'boundkeys',meta.presentation?.boundKeys?.length),
+    'inkready',meta.imprints?.length&&meta.presentation?.fonts?.length);
   src=ready(src);
   src=runtimeSection(src,'liveframe',!!meta.compute?.live);
   const scripts = modules.filter(n => (n!=='ports.js'||meta.ports||meta.presentation) && (!vectorOnly||n!=='render.js')).map(runtime);
@@ -143,7 +144,7 @@ export function webPage({ wasm, meta, streaming, notices, report, inverseProgram
       scripts.push('const labelProgram="'+wasm+'";',runtime('callouts.js'));
     }
     if(s.fixedDecimals)scripts.push(runtime('decimal-display.js'));
-    scripts.push(runtime('values.js'),runtimeSection(runtime('story.js'),'inkmotion',moving||profiled),runtimeSection(runtimeSection(ready(faces(display('storyView.js'))),'imprints',meta.imprints),'chartheight',s.cappedCharts));
+    scripts.push(runtime('values.js'),runtimeSection(runtime('story.js'),'inkmotion',moving||profiled),runtimeSection(runtimeSection(runtimeSection(ready(faces(display('storyView.js'))),'outputhints',s.outputHints),'imprints',meta.imprints),'chartheight',s.cappedCharts));
     if(meta.imprints?.some(b=>b.placement))scripts.push(runtime('fit-ink.js'));
     const warm=meta.imprints?.some(b=>b.field&&b.morph);
     const ink=code=>runtimeSection(runtimeSection(runtimeSection(code,'inkwarm',warm),'inkfield',fielded),'inkprofile',profiled);

@@ -1,0 +1,234 @@
+{
+  "scope": "One scripted follow-up. CPU state, draw inputs and text at tick boundaries. No GPU, pixel, interpolation, AI billing or blind test.",
+  "encoding": "o200k_base",
+  "method": "Whole added/removed lines including LF, git diff --no-index --minimal -U0. Locations count zero-context hunks. Token counts summed per file. Only spacing and the middle dot are ignored in dynamic text.",
+  "worldEvidence": "evidence/domains/reedit.json",
+  "worldFinalSha256": "05947029cef5e2eff20d645f176ee98ef15d72e7a59bb7f3a3635f51716f1d5f",
+  "dir": "examples/orbit-edit/three",
+  "edits": {
+    "controls.mjs": [
+      {
+        "oldLine": "  let stiffness=.5,fifth=false;",
+        "newLine": "  let stiffness=.625,fifth=false;"
+      },
+      {
+        "oldLine": "    if(k==='ArrowUp')stiffness=Math.min(1,stiffness+.125);",
+        "newLine": "    if(k==='KeyW')stiffness=Math.min(.875,Math.fround(stiffness+.025));"
+      },
+      {
+        "oldLine": "    if(k==='ArrowDown')stiffness=Math.max(.125,stiffness-.125);",
+        "newLine": "    if(k==='KeyS')stiffness=Math.max(.25,Math.fround(stiffness-.025));"
+      },
+      {
+        "oldLine": "      stiffness=.5;",
+        "newLine": "      stiffness=.625;"
+      }
+    ],
+    "index.html": [
+      {
+        "oldLine": "  M 切换规律　↑↓ 调刚度　空格 暂停或继续　0 重置规律和刚度",
+        "newLine": "  M 切换规律　WS 调刚度　空格 暂停或继续　0 重置规律和刚度"
+      }
+    ]
+  },
+  "three": {
+    "files": 5,
+    "changed": [
+      "controls.mjs",
+      "index.html"
+    ],
+    "locations": 4,
+    "base": {
+      "lines": 285,
+      "bytes": 11107,
+      "tokens": 3542
+    },
+    "final": {
+      "lines": 285,
+      "bytes": 11127,
+      "tokens": 3547
+    },
+    "added": {
+      "lines": 5,
+      "bytes": 282,
+      "tokens": 90
+    },
+    "removed": {
+      "lines": 5,
+      "bytes": 262,
+      "tokens": 85
+    },
+    "netTokens": 5,
+    "records": {
+      "controls.mjs": {
+        "base": {
+          "lines": 21,
+          "bytes": 678,
+          "tokens": 239,
+          "sha256": "68aea99eb31301b89ad6239aab492b8f6742eaf23c14ff266bd896bc1726e405"
+        },
+        "final": {
+          "lines": 21,
+          "bytes": 702,
+          "tokens": 245,
+          "sha256": "f7a14acf0229ab7677c1c34f56387b6acbb7711ebf93f413031725360cb4c08e"
+        },
+        "added": {
+          "lines": 4,
+          "bytes": 199,
+          "tokens": 62
+        },
+        "removed": {
+          "lines": 4,
+          "bytes": 175,
+          "tokens": 56
+        },
+        "locations": 3,
+        "blocks": [
+          "-3 +3",
+          "-12,2 +12,2",
+          "-15 +15"
+        ]
+      },
+      "drive.mjs": {
+        "base": {
+          "lines": 38,
+          "bytes": 1431,
+          "tokens": 413,
+          "sha256": "2a707540c2b0fd6da830b1d13811e970fcd805dc0e773449af615eed7dfa6717"
+        },
+        "final": {
+          "lines": 38,
+          "bytes": 1431,
+          "tokens": 413,
+          "sha256": "2a707540c2b0fd6da830b1d13811e970fcd805dc0e773449af615eed7dfa6717"
+        },
+        "added": {
+          "lines": 0,
+          "bytes": 0,
+          "tokens": 0
+        },
+        "removed": {
+          "lines": 0,
+          "bytes": 0,
+          "tokens": 0
+        },
+        "locations": 0,
+        "blocks": []
+      },
+      "gallery.wgsl": {
+        "base": {
+          "lines": 92,
+          "bytes": 3368,
+          "tokens": 1279,
+          "sha256": "d9501b95807989b48a251ab8d29e2e7bd05f2c22a202829ca07f2c7c7c8ee52d"
+        },
+        "final": {
+          "lines": 92,
+          "bytes": 3368,
+          "tokens": 1279,
+          "sha256": "d9501b95807989b48a251ab8d29e2e7bd05f2c22a202829ca07f2c7c7c8ee52d"
+        },
+        "added": {
+          "lines": 0,
+          "bytes": 0,
+          "tokens": 0
+        },
+        "removed": {
+          "lines": 0,
+          "bytes": 0,
+          "tokens": 0
+        },
+        "locations": 0,
+        "blocks": []
+      },
+      "index.html": {
+        "base": {
+          "lines": 61,
+          "bytes": 1854,
+          "tokens": 545,
+          "sha256": "c9a12a305b2c6c5863d85efc4ef3ff1560a9c8b9178794a16717607188322eb6"
+        },
+        "final": {
+          "lines": 61,
+          "bytes": 1850,
+          "tokens": 544,
+          "sha256": "2bdc4c974506a19673505fde3d35ca9754c9faea6265740a87ab509e0d2dcdb4"
+        },
+        "added": {
+          "lines": 1,
+          "bytes": 83,
+          "tokens": 28
+        },
+        "removed": {
+          "lines": 1,
+          "bytes": 87,
+          "tokens": 29
+        },
+        "locations": 1,
+        "blocks": [
+          "-22 +22"
+        ]
+      },
+      "three.mjs": {
+        "base": {
+          "lines": 73,
+          "bytes": 3776,
+          "tokens": 1066,
+          "sha256": "ca02238cb281eb36d732ba9bcc795219cb0d577e83d9626b3174bfc1b8086541"
+        },
+        "final": {
+          "lines": 73,
+          "bytes": 3776,
+          "tokens": 1066,
+          "sha256": "ca02238cb281eb36d732ba9bcc795219cb0d577e83d9626b3174bfc1b8086541"
+        },
+        "added": {
+          "lines": 0,
+          "bytes": 0,
+          "tokens": 0
+        },
+        "removed": {
+          "lines": 0,
+          "bytes": 0,
+          "tokens": 0
+        },
+        "locations": 0,
+        "blocks": []
+      }
+    }
+  },
+  "savings": {
+    "added": 0.5666666666666667,
+    "full": 0.3710177614885819
+  },
+  "comparison": {
+    "steps": 71524,
+    "states": 13,
+    "paused": 8812,
+    "resets": 312,
+    "positions": 26,
+    "maxGridError": 3.5762786865234375e-7,
+    "closure": {
+      "values": 78,
+      "transitions": 156
+    }
+  },
+  "binary64Alternative": {
+    "note": "Same edits without rounding the updated stiffness to f32. Changes numerical behavior.",
+    "added": {
+      "lines": 5,
+      "bytes": 256,
+      "tokens": 84
+    },
+    "final": {
+      "lines": 285,
+      "bytes": 11101,
+      "tokens": 3541
+    },
+    "stepsWithDifferentState": 65608,
+    "differentReadouts": 8,
+    "maxStiffness": 3.5762786898541066e-7,
+    "maxAngle": 0.0000019073486328125
+  }
+}

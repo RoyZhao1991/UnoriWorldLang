@@ -399,7 +399,13 @@ addEventListener('pointerup',e=>{ /*story:start*/if(prog?.story)return endContac
 addEventListener('pointercancel',e=>{ /*story:start*/if(prog?.story)return endContact(e,true);/*story:end*/ point(2,e); });
 canvas.addEventListener('wheel', e => { e.preventDefault(); point(3, e, e.deltaY / 100); }, { passive: false }); canvas.addEventListener('contextmenu', e => e.preventDefault());
 const key = down => e => {
-  if(world&&e.code===prog.meta.universe.pauseKey){
+  /*boundkeys:start*/if(down&&prog?.meta.presentation?.boundKeys?.includes(e.code)){
+    if(e.ctrlKey||e.altKey||e.metaKey||e.defaultPrevented||
+      e.target.closest?.('input,select,textarea,[contenteditable]')||
+      (e.code==='Space'||e.code==='Enter')&&e.target.closest?.('button'))return;
+    if(e.repeat){e.preventDefault();return;}
+  }
+  /*boundkeys:end*/if(world&&e.code===prog.meta.universe.pauseKey){
     e.preventDefault();if(down&&!e.repeat)world.api.pause(!world.api.paused);return;
   }
   if (stopped && down && e.code === 'Enter') return restart(); const s = prog?.meta.keys[e.code]; if (s === undefined) return; e.preventDefault(); queue.push(['key', s, down]); };

@@ -10,7 +10,9 @@ import {instantiate} from '../../wl.mjs';
 export const here=join(ROOT,'tests/orbit-edit'),live=join(ROOT,'examples/orbit-edit');
 export const candidate=process.argv.includes('--first')?join(here,'first'):live;
 export const revised=process.argv.includes('--revised');
-export const worldRoot=dir=>revised&&dir===live?join(here,'revised'):dir;
+export const domainsRoot=join(ROOT,'examples/orbit-domains');
+export const worldRoot=dir=>dir!==live?dir:
+  process.argv.includes('--domains')?domainsRoot:revised?join(here,'revised'):live;
 export const dst=process.env.WL_EDIT_EVIDENCE;
 export function save(name,obj){
   if(dst){
@@ -18,8 +20,8 @@ export function save(name,obj){
     writeFileSync(join(dst,name+'.json'),JSON.stringify(obj,null,2)+'\n');
   }
 }
-export function program(dir=candidate){
-  const c=compile(join(worldRoot(dir),'world/main.wl'),{portable:true,verify:validate});
+export function program(dir=candidate,readFile){
+  const c=compile(join(worldRoot(dir),'world/main.wl'),{portable:true,verify:validate,readFile});
   assert.deepEqual(c.diags.json(),[]); assert.ok(c.proof.ok&&!c.meta.universe.adaptive);
   return c;
 }
@@ -28,7 +30,7 @@ export const names=['phase','yawAngle','swing','lamp','live','speed','k','fifth'
 export const sequence=['','','KeyM','ArrowUp','Space','ArrowDown','KeyM','ArrowUp','KeyT','KeyL','KeyR','ArrowLeft','KeyM','Digit0','Space','ArrowRight','KeyR','KeyM','ArrowUp','KeyL','KeyT','ArrowUp','ArrowUp','ArrowUp','ArrowDown','KeyM','Digit0'];
 // Reference logic is separate from both programs. Differentiate the polynomial
 // analytically and isolate its unique real root with a binary64 bracket.
-export function reference(){
+export function reference(stiffness){
   let t=0,y=0,height=f(.48),dim=false,live=true,speed=1,k=4,n=3;
   return key=>{
     switch(key){
@@ -44,7 +46,7 @@ export function reference(){
     case 'Space':live=!live;break;
     }
     if(live)t=f(t+speed*f(1/60));
-    const turns=t/Math.PI,u=turns-2*Math.floor((turns+1)/2),stiff=k/8;
+    const turns=t/Math.PI,u=turns-2*Math.floor((turns+1)/2),stiff=stiffness?stiffness(key):k/8;
     let lo=-1,hi=1;
     for(let i=0;i<60;i++){
       const x=(lo+hi)/2;

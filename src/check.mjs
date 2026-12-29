@@ -17,6 +17,7 @@ import {declareImprints,checkImprints} from './imprint.mjs';
 import {checkChanges} from './on-change.mjs';
 import { lowerRecipes } from './recipes.mjs';
 import { parse } from './parser.mjs';
+import {declareDomains,domainText} from './domains.mjs';
 import { CompileError, suggest } from './diag.mjs';
 import { T, BUILTIN_TYPES, vecOf, arrayOf, same, isNum, isFloaty } from './types.mjs';
 
@@ -433,7 +434,12 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
     if (a.k !== 'str') { ex(a); err('E0209', a.sp, 'expected a string literal'); return; }
     a.ty = T.str;
     for (const p of a.parts) {
-      if (p.labels) {
+      if(p.e?.k==='member'&&p.e.a.k==='name'&&!local(p.e.a.name))
+        domainText(p,lookup(mod,p.e.a.name),cur,err);
+      if(p.options){
+        expect(ex(p.e),T.i32);
+        p.ids=p.options.map(literalId);p.fallback=literalId('?');
+      }else if (p.labels) {
         expect(ex(p.e), T.bool);
         p.ids = p.labels.map(literalId);
       } else if (p.e) {
@@ -760,6 +766,11 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
   const arrayInit = (s, ty) => { const e = s.decl.e; if (e.ty || s.decl.attrs.baked) return; const save = [cur, scopes, mod]; cur = { direct: [], calls: [], arrayOk: ty.k === 'array' }; scopes = [new Map()]; mod = s.mod; ex(e, ty); expect(e, ty); checkInitial({ name: s.name, ...cur }); s.initFns = cur.calls; [cur, scopes, mod] = save; };
   for (const s of consts) { if(sampled.has(s))continue; const ty = type(s.decl.tyx, s.mod); if (ty.k === 'array') { arrayInit(s, ty); s.ty = ty; } else constType(s); }
   for (const s of [...states, ...uniforms]) arrayInit(s, s.k === 'state' ? stateType(s) : s.ty);
+  if(!diags.errors.length&&states.some(s=>s.decl.domainAttrs))
+    options.domains=declareDomains(order,states,(e,s)=>{
+      if(e!==s.decl.e){expr0(e,s.mod,s.ty);expect(e,s.ty);}
+      return ceval(e);
+    },err);
   let meshId = 0;
   for (const m of order) for (const s of m.syms.values()) {
     const d = s.decl;
@@ -934,7 +945,7 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
     if (d.k === 'presentation') {
       if(m!==main || d.pub)err('E0238',d.sp,'presentation belongs in the main file');
       once(presentation,'presentation');
-      presentation=checkPresentation(d,m,readFile,diags,states.filter(s=>s.decl.port).map(s=>({name:s.name,type:stateType(s).name,mode:s.decl.port})));
+      presentation=checkPresentation(d,m,readFile,diags,states.filter(s=>s.decl.port).map(s=>({name:s.name,type:stateType(s).name,mode:s.decl.port,decl:s.decl})));
     }
     if (d.k === 'program') { if (m !== main) err('E0238', d.sp, '`program` belongs in the main file'); once(program, 'program'); program = { title: d.title }; const okF = { transparent:'bool', aspect: 'f32', tick_rate: 'f32', frame_ms: 'f32', lod_px: 'f32', triangles: 'i32', draws: 'i32' };
       for (const f of d.fields) { const t = okF[f.name]; if (!t) { err('E0206', f.sp, `unknown program setting \`${f.name}\``, suggest(f.name, Object.keys(okF)) ?? `settings are ${Object.keys(okF).join(', ')}`); continue; } const v = ceval(expect(expr0(f.value, m), T[t])); if (t==='bool' ? v===undefined : !(v > 0)) err('E0233', f.value.sp, `\`${f.name}\` must be a positive constant`); program[f.name] = v; } }
@@ -1078,6 +1089,11 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
       for(const e of f.decl.checked){const ty=e.expectedStatus?T.i32:e.expectedPair?T.vec2:T.f32;ex(e,ty);expect(e,ty);}
       checkContext(cur,'pure');cur=null;scopes=[];
     }
+  }
+  if(options.domains&&options.universe?.pauseKey){
+    const code=options.universe.pauseKey;
+    for(const m of order)for(const d of m.decls)if(d.derived&&d.arg===code)
+      err('E0482',d.sp,'conflicting universe pauseKey '+code);
   }
   if(!diags.errors.length)checkImprints(options.imprints,main,presentation,err);
   if(!diags.errors.length)checkChanges(fns,options,readbacks,diags);

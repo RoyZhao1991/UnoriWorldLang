@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { compile, defaultRead, checkOnly, drainCommands, trapMessage } from './src/compile.mjs';
+import { compile, defaultRead, checkOnly, createCheckSession, drainCommands, trapMessage } from './src/compile.mjs';
 import { CompileError } from './src/diag.mjs';
 import {webPage as previewPage} from './src/web.mjs';
 import { dumpIr } from './src/dump.mjs';
@@ -17,7 +17,7 @@ const USAGE = `UnoriWorldLang (wl)
   wl catalog [module or term] [--json]                find standard modules, signatures and source examples
   wl isolate <file.wl> --equation NAME --domain '[xmin,xmax,ymin,ymax]' [--parameters '[]'] [--target '[0,0]'] [--limit N]
   wl invert  <file.wl> --equation NAME --domain '[xmin,xmax,ymin,ymax]' [--parameters '[]'] --targets '[[x,y],...]' [--grid '[16,16]'] [--capacity 8] [--verify]
-  wl check   <file.wl> [--json]                       type, effect and shader link checks
+  wl check   <file.wl> [--json|--session]             check once or read in-memory edits as JSON lines
   wl fix     <file.wl> [-o NEW_FILE.wl] [--json]      preview exact count repairs or write a checked copy
   wl web     <file.wl> [-o page.html] [--verify] [--gpu-check] [--stream] offline HTML or HTTP detail pages
   wl build   <file.wl> [-o out.wasm] [-O0] [--verify] one self-contained .wasm (code, shaders, meshes, spatial index)
@@ -32,7 +32,7 @@ const USAGE = `UnoriWorldLang (wl)
   wl contract <file.wl>                               run presentation behaviour checks separately
   wl refs     <file.wl> --id NAME                      find references in presentation literals
   wl edit     <file.wl> --id ID --field title --value JSON -o NEW_FILE.wl
-  wl inspect <file.wl> [--equations|--ir|--wgsl|--proofs|--meta|--parts] [-O0]   compiler output (default: build report)`;
+  wl inspect <file.wl> [--equations [--focus name]|--impact name|--domains|--ir|--wgsl|--proofs|--meta|--parts] [-O0]   compiler output (default: build report)`;
 
 export function serve(entry, { port = 0, ...options } = {}) {
   const types = { html: 'text/html', js: 'text/javascript', wgsl: 'text/plain' }, files = { '/ray-cloud.js':'ray-cloud.js', '/ray-deform.js':'ray-deform.js', '/ray-geometry.js':'ray-geometry.js', '/cinema.js':'cinema.js', '/': 'index.html', '/host.js': 'host.js', '/quality.js': 'quality.js', '/vector.js': 'vector.js', '/textures.js':'textures.js', '/ink.js':'ink.js', '/ports.js':'ports.js', '/render.js': 'render.js', '/device.js':'device.js', '/rig.js':'rig.js', '/patches.js':'patches.js', '/post.wgsl': 'post.wgsl' };
@@ -280,6 +280,29 @@ async function main([cmd, file, ...rest]) {
     if(!out.endsWith('.wl')||dirname(out)!==dirname(resolve(file)))throw Error('Output must be an adjacent .wl file to preserve imports');
     writeFileSync(out,text,{flag:'wx'});console.log(JSON.stringify(info));return;
   }
+  if(cmd==='check'&&flag('--session')){
+    const {createInterface}=await import('node:readline');
+    const entry=resolve(file),edits=new Map();
+    const check=createCheckSession(entry,{readFile:path=>edits.get(path)??defaultRead(path)});
+    for await(const line of createInterface({input:process.stdin,crlfDelay:Infinity})){
+      if(!line.trim())continue;
+      try{
+        const edit=JSON.parse(line);
+        if(!edit||Array.isArray(edit)||typeof edit!=='object'||
+           Object.keys(edit).some(k=>k!=='file'&&k!=='text')||
+           ('file' in edit&&(typeof edit.file!=='string'||!edit.file||!('text' in edit)))||
+           ('text' in edit&&typeof edit.text!=='string'&&edit.text!==null))
+          throw Error('expected {} or {file?, text: string | null}');
+        if('text' in edit){
+          const path=edit.file?resolve(dirname(entry),edit.file):entry;
+          if(edit.text===null)edits.delete(path);else edits.set(path,edit.text);
+        }
+        const d=check();
+        console.log(JSON.stringify({ok:!d.errors.length,diagnostics:d.json(),...d.incremental}));
+      }catch(error){console.log(JSON.stringify({ok:false,error:error.message}));}
+    }
+    return;
+  }
   if (cmd === 'check') { const d = checkOnly(file); if (flag('--json')) console.log(JSON.stringify(d.json(), null, 2)); else console.log(d.list.length ? d.render() + `\n\n${d.errors.length} error(s), ${d.list.length - d.errors.length} warning(s)` : 'ok'); process.exit(d.errors.length ? 1 : 0); }
   if (cmd === 'run') { const s = await serve(file, { port: +arg('--port', 8420), opt }); console.log(`${file} at ${s.url}  (edit the source and reload; Ctrl+C stops)`); return; }
   if (!['web', 'build', 'exec', 'inspect', 'verify'].includes(cmd)) { console.error(`unknown command ${cmd}\n${USAGE}`); process.exit(2); }
@@ -342,10 +365,22 @@ async function main([cmd, file, ...rest]) {
     console.log(`state hash ${hash} after ${ticks} ticks`);
   }
   if (cmd === 'inspect') {
+    if(flag('--domains'))return console.log(JSON.stringify(c.report.domains??[],null,2));
+    if(flag('--impact')){
+      const {explainImpact}=await import('./src/impact.mjs');
+      try{return console.log(JSON.stringify(explainImpact(c.prog,c.diags,arg('--impact')),null,2));}
+      catch(e){console.error(e.message);process.exitCode=1;return;}
+    }
+    if(flag('--focus')&&!flag('--equations'))throw Error('--focus requires --equations');
     if(flag('--equations')){
       const {explainNetwork}=await import('./src/network.mjs');
       const networks=c.report.networks??[];
       if(!networks.length){console.error('No network declarations in this program');process.exitCode=1;return;}
+      if(flag('--focus')){
+        const {explainFocus}=await import('./src/equation-trace.mjs');
+        try{return console.log(explainFocus(networks,arg('--focus')));}
+        catch(e){console.error(e.message);process.exitCode=1;return;}
+      }
       return console.log(networks.map(explainNetwork).join('\n\n'));
     }
     if (flag('--ir')) return console.log(dumpIr(c.ir)); if (flag('--wgsl')) return console.log(c.wgsl);

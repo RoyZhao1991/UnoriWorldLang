@@ -11,6 +11,7 @@ class Bail extends Error {}
 // lexical streams can be shared. Interpolation has its own bounds and cursor.
 function tokensFor(text, file, diags, streams) {
   if (!streams) return lex(text, file, diags);
+  if (typeof streams === 'function') return streams(text, file, diags, lex);
   const prior = streams[file];
   if (prior?.text === text) return prior.tokens;
   const count = diags.list.length;
@@ -164,7 +165,7 @@ export function parse(text, file, diags, streams) {
       const save = [toks, p]; toks = lex(text, file, diags, b + i + 1, b + end); p = 0;
       try {
         const e = expr(); if (peek().k !== 'nl') fail(`unexpected ${show(peek())} in string interpolation`);
-        parts.push(choice ? {e,labels:choice.text} : {e,digits:m ? +m[1] : 2});
+        parts.push(choice ? {e,labels:choice.text} : {e,digits:m ? +m[1] : 2,...(m&&{precision:true})});
       } finally { [toks, p] = save; }
       i = choice ? choice.end : j;
     }
@@ -231,8 +232,20 @@ export function parse(text, file, diags, streams) {
 
   function decl() {
     const attrs = {}; const s = peek().sp;
-    while (eatOp('@')) { const n = ident('an attribute'); attrs[n.v] = eatOp('(') ? [next().v, op(')')][0] : true; nls(); }
-    const pub = !!eatId('pub'), t = peek(), D = o => ({ pub, attrs, sp: join(s, toks[p - 1].sp), ...o });
+    let domainAttrs;
+    while (eatOp('@')) {
+      const n = ident('an attribute');
+      if(['range','choices','keys','reset'].includes(n.v)){
+        domainAttrs??={};
+        if(domainAttrs[n.v])fail('duplicate @'+n.v,n);
+        op('(');
+        const [args,end]=list(')',()=>free(expr));
+        domainAttrs[n.v]={args,sp:join(n.sp,end.sp)};
+      }else attrs[n.v]=eatOp('(')?[next().v,op(')')][0]:true;
+      nls();
+    }
+    const pub = !!eatId('pub'), t = peek(), D = o => ({ pub, attrs, ...(domainAttrs?{domainAttrs}:{}), sp: join(s, toks[p - 1].sp), ...o });
+    if(domainAttrs&&t.v!=='state'&&t.v!=='output')fail('state domain attributes require a state or output declaration',t);
     if (t.k !== 'id' || !DECLS.has(t.v)) fail(`expected a declaration, found ${show(t)}`, t, 'top level allows use, const, state, uniform, struct, fn, event, on, mesh, patch, spline, part, material, optics, sky, timeline, world, program and presentation');
     next();
     switch (t.v) {

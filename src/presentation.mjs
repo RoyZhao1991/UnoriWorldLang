@@ -1,3 +1,4 @@
+import {domainHint} from './domains.mjs';
 import {readFileSync} from 'node:fs';
 import {dirname,resolve,extname} from 'node:path';
 import {createLedger} from '../runtime/ledger.js';
@@ -30,6 +31,27 @@ export function checkPresentation(d,m,readFile,diags,ports){
       if(typeof s.ledger==='string')s.ledger=read(s.ledger);
       data=createLedger(s.ledger);
     }catch(e){error('ledger',e.message,'Check local dataset, units, dependencies and keys');return null;}
+    const outputs=new Map(ports.filter(p=>p.mode==='output').map(p=>[p.name,p.decl]));
+    // Inspect each bindable string even after the final attribute was
+    // removed. No label should rely on another node mentioning it first.
+    function bindHints(n,key){
+      function scan(v,suffix){
+        if(typeof v!=='string'||!v.includes('{outputs.'))return;
+        const path=key+'.'+suffix;
+        for(const [,ref,name,field] of v.matchAll(/\{(outputs\.(\w+)\.(keys|label|reset))\}/g)){
+          const decl=outputs.get(name);
+          const value=decl?.domain&&domainHint(decl.domain,field);
+          if(value===undefined){error(path,'cannot derive '+ref,'check output and domain attributes');continue;}
+          (s.outputHints??={})[ref]=value;
+          (decl.presentationUses??=[]).push({id:n.id,field,sp:d.spans.get(path)??d.sp});
+        }
+      }
+      for(const field of ['text','title','body','value','label','unit','note'])scan(n[field],field);
+      if(Array.isArray(n.items))n.items.forEach((v,i)=>scan(v,'items.'+i));
+      if(Array.isArray(n.rows))n.rows.forEach((row,i)=>{
+        for(const [k,v] of Object.entries(row??{}))scan(v,'rows.'+i+'.'+k);
+      });
+    }
     const controls={};
     for(const {name,type,mode} of ports)if(mode==='input')controls[name]={type,domain:'input'};
     for(const [name,p] of Object.entries(s.ledger?.params??{})){
@@ -174,6 +196,7 @@ export function checkPresentation(d,m,readFile,diags,ports){
       if(typeof c.title!=='string')error(path+'.title','expected title text');
       c.duration??=10;
       if(!Number.isFinite(c.duration)||c.duration<0.001||c.duration>86400)error(path+'.duration','duration must be in [0.001,86400] seconds');
+      bindHints(c,path);
       const seen=new Set(),notes=callouts(c,path);
       function visit(nodes,base,parent){
         for(const [j,n] of nodes.entries()){
@@ -181,6 +204,7 @@ export function checkPresentation(d,m,readFile,diags,ports){
           if(!kinds.includes(n.kind))error(key,'unknown node kind',kinds.join(', '));
           if(seen.has(n.id))error(key,'duplicate object '+n.id);
           seen.add(n.id);add(n,key,parent);
+          bindHints(n,key);
           const obj=objects[n.id];
           obj.writable=['visible','opacity','position','angle','scale'];
           if(n.pin!==undefined)notes.pin(n,key,parent,obj);
@@ -188,6 +212,7 @@ export function checkPresentation(d,m,readFile,diags,ports){
           if(n.kind==='label'||n.kind==='text'&&!n.rich&&!n.path&&!n.flow&&!n.motion&&!n.vertical)obj.writable.push('text');
           if(n.kind==='image')n.src=picture(n.src,key);
           if(Array.isArray(n.rich))for(const [index,run] of n.rich.entries()){
+            if(run)bindHints({...run,id:n.id},key+'.rich.'+index);
             if(run?.format?.decimals!==undefined)
               fixedRun(n,run,key+'.rich.'+index);
             const digits=run?.reserveDigits;

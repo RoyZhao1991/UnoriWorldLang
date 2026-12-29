@@ -661,9 +661,8 @@ export function lowerNetworks(decls,diags){
   });
 }
 
-// Explain the physical relations, including pruned components, directly
-// from the same checked metadata used by the program inspector.
-export function explainNetwork(net){
+// The full inspector and the local trace share the same checked equations.
+export function networkNotation(net){
   const term=x=>{
     if(Array.isArray(x))return '('+term(x[1])+' '+x[0]+' '+term(x[2])+')';
     if(typeof x==='object')return x.expression;
@@ -678,6 +677,27 @@ export function explainNetwork(net){
   };
   const hidden=new Map((net.spatial?.candidates??[]).filter(c=>!c.probe).map(c=>[c.name,'q('+c.a+', '+c.b+')']));
   const field=k=>hidden.get(k)??k;
+  const candidate=c=>field(c.name)+' : '+
+    (c.boundary?'exposed area after contact':'spatial relation')+' ['+c.priority.join(' > ')+']';
+  function relation(r){
+    const d='('+r.from+' - '+r.to+(r.offset===0?'':' - '+term(r.offset))+')';
+    const value=term(r.value);
+    const expr=r.law==='flow'?value:r.law==='link'?value+' * '+d:r.law==='response'||r.law==='potential'?
+      (r.law==='potential'?(net.dimension===2?'∇δ ':'∂₁ '):'')+value.replace('(', '('+d+(value.endsWith('()')?'':', ')):d+' / '+value;
+    return field(r.name)+' = '+expr;
+  }
+  function balance(r){
+    const lhs=(r.outgoing.map(field).join(' + ')||'0')+r.incoming.map(x=>' - '+field(x)).join('');
+    const time=r.storage?'capacity('+r.node+') * ('+r.node+' - (previous('+r.node+') + carry('+r.node+'))) / '+r.storage.seconds+' + ':'';
+    return '['+r.node+'] '+time+lhs+' = '+(r.injections.map(term).join(' + ')||'0');
+  }
+  return {term,field,candidate,relation,balance};
+}
+
+// Explain the physical relations, including pruned components, directly
+// from the same checked metadata used by the program inspector.
+export function explainNetwork(net){
+  const {term,candidate,relation,balance}=networkNotation(net);
   const lines=['network '+net.module+'.'+net.name+'('+(net.retained?.inputs??net.inputs).join(', ')+')',
     '  '+net.semantics.assumptions.join(', ')];
   if(net.spatial){
@@ -694,26 +714,15 @@ export function explainNetwork(net){
       for(const node of net.spatial.bodies)if(net.queries.includes(node))
         lines.push('  '+node+' : previous('+node+') + carry('+node+') -> '+node+' + '+node+'_carry');
     }
-    for(const c of net.spatial.candidates)lines.push('  '+field(c.name)+' : '+
-      (c.boundary?'exposed area after contact':'spatial relation')+' ['+c.priority.join(' > ')+']');
+    for(const c of net.spatial.candidates)lines.push('  '+candidate(c));
   }
   for(const d of net.derivations??[]){
     lines.push('  '+d.law+'('+d.parameters.join(', ')+')'+(d.guard?' if '+d.guard:''));
     for(const line of d.steps??[])lines.push('    '+line);
   }
   for(const r of net.fixed)lines.push('  '+r.node+' = '+term(r.value));
-  for(const r of net.relations){
-    const d='('+r.from+' - '+r.to+(r.offset===0?'':' - '+term(r.offset))+')';
-    const value=term(r.value);
-    const expr=r.law==='flow'?value:r.law==='link'?value+' * '+d:r.law==='response'||r.law==='potential'?
-      (r.law==='potential'?(net.dimension===2?'∇δ ':'∂₁ '):'')+value.replace('(', '('+d+(value.endsWith('()')?'':', ')):d+' / '+value;
-    lines.push('  '+field(r.name)+' = '+expr);
-  }
-  for(const r of net.balances){
-    const lhs=(r.outgoing.map(field).join(' + ')||'0')+r.incoming.map(x=>' - '+field(x)).join('');
-    const time=r.storage?'capacity('+r.node+') * ('+r.node+' - (previous('+r.node+') + carry('+r.node+'))) / '+r.storage.seconds+' + ':'';
-    lines.push('  ['+r.node+'] '+time+lhs+' = '+(r.injections.map(term).join(' + ')||'0'));
-  }
+  for(const r of net.relations)lines.push('  '+relation(r));
+  for(const r of net.balances)lines.push('  '+balance(r));
   lines.push('  solve '+(net.retained?.queries??net.queries).join(', '),'  reads '+(net.dependencies.join(', ')||'no inputs'));
   for(const s of net.systems)lines.push('  '+s.strategy+' ['+s.outputs.join(', ')+']'+
     (s.steps.length?' via '+s.steps.map(x=>x.pivot).join(' -> '):''));
