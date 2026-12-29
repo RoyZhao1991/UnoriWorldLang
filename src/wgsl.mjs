@@ -112,6 +112,11 @@ export function emitWgsl(prog, diags, light, kernel=null, {stableShaderNames=fal
     return now?.bindings?now.bindings.guarded(render):render();
   }
   function ex(e) {
+    // Validate at the actual point of expansion. A struct default, an
+    // index or a scalar alias may hide a function several levels down.
+    if(initializingArray&&(e.call?.k==='fn'||e.opfn))
+      return bad(e.sp,'constant arrays used by GPU code cannot call functions','write the values out');
+    if(e.call?.k==='intr'&&e.call.name==='len')return `${e.cv}i`;
     if(now?.recordNames?.has(e))return now.recordNames.get(e);
     if(now?.recordIndex&&e.ref===now.recordIndex.index)return now.recordIndex.name;
     if(e.fullCoverage)return num(1);
@@ -233,7 +238,7 @@ export function emitWgsl(prog, diags, light, kernel=null, {stableShaderNames=fal
           if (labels.length > 128) return bad(e.sp, 'more than 128 label layers');
           return `label_mask(${A[2]}, ${runs.get(literal)}i + clamp(${A[1]}, 0i, ${parts.length-1}i), ${A[3]})`;
         }
-        if (c.name === 'len') return `${e.cv}i`; if (c.name === 'bits') return `bitcast<i32>(${A[0]})`; if (c.name === 'from_bits') return `bitcast<f32>(${A[0]})`;
+        if (c.name === 'bits') return `bitcast<i32>(${A[0]})`; if (c.name === 'from_bits') return `bitcast<f32>(${A[0]})`;
         if (c.name === 'normalize') return `safe_normalize${e.ty.n}(${A[0]})`;
         if (c.name === 'smoothstep' && e.ty !== T.f32) return `smoothstep(${ty(e.ty)}(${A[0]}), ${ty(e.ty)}(${A[1]}), ${A[2]})`;
         if (c.name === 'pow') return `pow(max(${A[0]}, ${ty(e.ty)}(0.0)), ${A[1]})`;
@@ -242,7 +247,12 @@ export function emitWgsl(prog, diags, light, kernel=null, {stableShaderNames=fal
     }
     return bad(e.sp, `\`${e.k}\` is not supported in GPU code`);
   }
-  const arr = (e, t) => `${ty(t)}(${(e.k === 'repeat' ? Array(t.n).fill(e.a) : e.items).map(x => { const w = x2 => { if (x2.call?.k === 'fn') bad(x2.sp, 'constant arrays used by GPU code cannot call functions', 'write the values out'); x2.args?.forEach(w); if (x2.a) w(x2.a); if (x2.b) w(x2.b); }; w(x); return ex(x); }).join(', ')})`;
+  function arr(e,t){
+    if(e.k==='repeat')return `${ty(t)}(${Array(t.n).fill(ex(e.a)).join(', ')})`;
+    if(e.k==='array')return `${ty(t)}(${e.items.map(ex).join(', ')})`;
+    if(e.ref?.k==='const')return ex(e);
+    return bad(e.sp,'GPU arrays need a literal, repeat or constant array reference');
+  }
   // A declaration is shared by all readers, but its material flags and
   // Medium field writes belong to each reader's closure. Record direct
   // dependencies in isolation, including links to other constant arrays.
@@ -268,6 +278,7 @@ export function emitWgsl(prog, diags, light, kernel=null, {stableShaderNames=fal
     // A module initializer cannot read a private variable. Share its
     // constant expression while retaining the private array for runtime
     // indices. Independent arrays keep their original declaration bytes.
+    if (decl.init===undefined)return bad(s.sp,'recursive GPU array initializer');
     if (!decl.alias) {
       decl.alias = 'init_' + n;
       consts.set(n, 'const '+decl.alias+': '+decl.type+' = '+decl.init+';\n'+

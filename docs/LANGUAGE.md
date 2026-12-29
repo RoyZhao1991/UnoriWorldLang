@@ -179,6 +179,30 @@ uniform accent=#6bd7c2
 
 Operators work on equal types, plus vector with `f32`. `quat * vec3` rotates; `quat * quat` composes.
 
+#### Initialization dependencies
+
+Constant arrays can read other constant arrays regardless of declaration order.
+The compiler resolves the types first, then follows reads through scalar
+constants, field defaults, indices, and pure functions. A use of `len` needs
+only the shape. Initialization stores follow these dependencies without
+changing the storage addresses of existing declarations. A variable cycle
+whose absence cannot be proved is diagnosed as E0208, including the closing
+reference and the participating declarations. Move feedback into a simulation
+step when it depends on the previous value.
+
+```wl
+const reference:[i32;2]=[fetch(1),fetch(0)]
+fn fetch(i:i32)->i32{return values[i]}
+const values:[i32;2]=[11,17]
+state working:[i32;2]=reference
+```
+
+Here `working` starts at `[17,11]` on each reset and has independent storage.
+Functions can return an element. A function cannot return an entire array,
+and a conditional expression must select individual elements. GPU constant
+array initializers must expand without user function calls, including calls
+in record fields and indices. A GPU use of `len(reference)` needs no values.
+
 ## Scope and modules
 
 The debug state table keeps the short module name when unique. If two imports share a basename, inspect their state by the first alias path from the entry module. For example, `east/wave.wl` and `west/wave.wl` imported as `east` and `west` in `main.wl` expose `main.east.grid` and `main.west.grid`. An existing module name takes precedence over a generated path. The compiler prefixes `@` as needed to disambiguate a generated key. The entry module keeps its original name. Plain imports of one file still share one state allocation.

@@ -2,6 +2,7 @@
 import { dirname, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { controls, mediumControls } from './surface.mjs';
+import {initialArrays} from './initial-arrays.mjs';
 import {sampleDeclarations} from './sample-types.mjs';
 import {SCENE} from './scene.mjs';
 import {checkInverse} from './inverse-operator.mjs';
@@ -188,7 +189,7 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
     if (!e) return; const f = Math.fround;
     switch (e.k) {
       case 'int': return e.v | 0; case 'float': return f(e.v); case 'bool': return e.v;
-      case 'name': case 'member': return e.ref?.k === 'const' && e.ref.ty.words === 1 ? ceval(e.ref.decl.e) : e.cv;
+      case 'name': case 'member': return e.ref?.k === 'const' && e.ref.ty?.words === 1 ? ceval(e.ref.decl.e) : e.cv;
       case 'un': { const a = ceval(e.a); return a === undefined ? a : e.op === '-' ? (e.ty === T.i32 ? -a | 0 : -a) : !a; }
       case 'call': { const a = ceval(e.args[0]); return e.call?.k === 'conv' && a !== undefined ? (e.ty === T.i32 ? (Number.isNaN(a) ? 0 : Math.max(-2147483648, Math.min(2147483647, Math.trunc(a)))) : f(a)) : undefined; }
       case 'bin': {
@@ -275,7 +276,21 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
     if (s.k === 'uniform') { effect('uniform.read', e.sp, `reads uniform \`${s.name}\``); return s.ty; }
     return err('E0207', e.sp, `\`${s.name}\` is a ${s.k}, not a value`, s.k === 'fn' ? `call it: \`${s.name}(...)\`` : s.k === 'track' ? `sample it at a time: \`${s.tl.name}.${s.name}(t)\`` : null);
   }
-  const constType = s => { if (s.ty) return s.ty; if (s.busy) return err('E0208', s.sp, `constant \`${s.name}\` depends on itself`); s.busy = true; const ty = type(s.decl.tyx, s.mod); if (Object.hasOwn(overrides,s.name) && (s.mod===rt || (s.name==='FIELD_BOXES' && s.mod.path===resolve(LIB,'light.wl')))) s.decl.e = { k: ty === T.f32 ? 'float' : 'int', v: overrides[s.name], sp: s.sp }; expect(expr0(s.decl.e, s.mod, ty), ty); s.ty = ty; return ty; };
+  const constType = s => {
+    if (s.ty) return s.ty;
+    if (s.busy) return s.ty=err('E0208', s.sp, `constant \`${s.name}\` depends on itself`);
+    s.busy=true;
+    const ty=type(s.decl.tyx,s.mod);
+    // Forward array references need a shape here, not an array literal
+    // checked in a scalar context. Check each storage initializer below.
+    if(ty.k!=='array'){
+      if(Object.hasOwn(overrides,s.name)&&(s.mod===rt||
+         s.name==='FIELD_BOXES'&&s.mod.path===resolve(LIB,'light.wl')))
+        s.decl.e={k:ty===T.f32?'float':'int',v:overrides[s.name],sp:s.sp};
+      expect(expr0(s.decl.e,s.mod,ty),ty);
+    }
+    return s.ty??=ty;
+  };
   const stateType = s => s.ty ??= type(s.decl.tyx, s.mod);
 
   function exInner(e, want) {
@@ -308,7 +323,11 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
       }
       case 'un': { const t = ex(e.a).ty; if (t === T.err) return t; if (e.op === '!') return t === T.bool ? t : err('E0217', e.sp, `\`!\` needs bool, found ${t.name}`); return isNum(t) ? t : err('E0217', e.sp, `\`-\` cannot be applied to ${t.name}`); }
       case 'bin': return bin(e, e.op, ex(e.a), ex(e.b));
-      case 'ifx': { expect(ex(e.c), T.bool); ex(e.a, want); ex(e.b, want); expect(e.b, e.a.ty); return e.a.ty; }
+      case 'ifx': {
+        expect(ex(e.c), T.bool); ex(e.a, want); ex(e.b, want); expect(e.b, e.a.ty);
+        if(e.a.ty.k==='array')return err('E0218',e.sp,'cannot select whole arrays','select individual elements instead');
+        return e.a.ty;
+      }
       case 'array': case 'repeat': {
         if (!cur.arrayOk) return err('E0218', e.sp, 'array literals are only allowed as the initial value of a const or state');
         cur.arrayOk = false; const el = want?.k === 'array' ? want.el : null;
@@ -854,6 +873,7 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
     if (d?.network) (options.networks??=[]).push({module:m.name,...d.network});
     if (d?.opticalModel) (options.opticalModels??=[]).push({module:m.name,...d.opticalModel});
     if (s.k === 'fn') { Object.assign(s, mkFn(m, s.name, s.sp, d.params.map(p => ({ ...p, ty: type(p.tyx, m) })), type(d.retx, m), d.body, d.attrs)); fns[fns.length - 1] = s;
+      if (s.ret.k==='array') err('E0218', d.retx.sp, 'functions cannot return arrays', 'pass an index and return the selected element');
       if (s.params.at(-1)?.defaultValue) s.minimumArgs = s.params.findIndex(p=>p.defaultValue);
       for (const p of s.params) if (p.ty.k === 'array') err('E0218', p.sp, 'arrays cannot be passed as parameters', 'pass an index into a `state` or `const` array'); }
     if (s.k === 'event') { s.params = d.params.map(p => ({ ...p, ty: type(p.tyx, m) })); s.id = events.push(s) - 1; s.handlers = []; for (const p of s.params) if (p.ty.k === 'array') err('E0218', p.sp, 'events cannot carry arrays'); }
@@ -878,7 +898,11 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
   }
   const sampled=sampleDeclarations(consts,type,err);
   const arrayInit = (s, ty) => { const e = s.decl.e; if (e.ty || s.decl.attrs.baked) return; const save = [cur, scopes, mod]; cur = { direct: [], calls: [], arrayOk: ty.k === 'array' }; scopes = [new Map()]; mod = s.mod; ex(e, ty); expect(e, ty); checkInitial({ name: s.name, ...cur }); s.initFns = cur.calls; [cur, scopes, mod] = save; };
-  for (const s of consts) { if(sampled.has(s))continue; const ty = type(s.decl.tyx, s.mod); if (ty.k === 'array') { arrayInit(s, ty); s.ty = ty; } else constType(s); }
+  for (const s of consts) {
+    if(sampled.has(s))continue;
+    const ty=constType(s);
+    if(ty.k==='array')arrayInit(s,ty);
+  }
   for (const f of fns) if (f.minimumArgs !== undefined)
     for (const p of f.params.slice(f.minimumArgs)) checkedDefault(f,p);
   for (const s of [...states, ...uniforms]) arrayInit(s, s.k === 'state' ? stateType(s) : s.ty);
@@ -1241,6 +1265,7 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
     else err('E0239',[main.file,0,1],'this program has no view or observable simulation result',
       'assign an output in on tick or on start, or add `on view(a){camera{eye:vec3(0.0,0.0,2.0),look:vec3(0.0)}}`');
   }
+  if(!diags.errors.length)options.initialArrays=initialArrays(consts,err);
   if (diags.errors.length) {
     // A generic body may be correct for only some element types. Keep the
     // failing operation as primary and show the caller's type argument too.

@@ -434,7 +434,15 @@ export function lower(prog, { bake = false, inspectParts = false, staticCount = 
   function initStorage(s) {
     if (s.decl.attrs.baked) return;
     const e = s.decl.e, el = s.ty.k === 'array' ? s.ty.el.words * 4 : 0;
-    if (e.k === 'repeat') {
+    if (s.ty.k==='array' && e.ref?.k==='const') {
+      // The allocations never overlap. Copy words so even signed zero and
+      // packed vector fields survive unchanged, without unrolling a table.
+      const i=newLocal('i32');
+      emit({o:'for',v:i,lo:I(0),hi:I(s.ty.words),brk:label(),cont:label(),body:into(()=>{
+        const a=tmp(imul(L(i),I(4)));
+        emit({o:'st',t:'i32',a,off:s.addr,e:{o:'ld',t:'i32',a,off:e.ref.addr}});
+      })});
+    } else if (e.k === 'repeat') {
       const v = val(e.a).map(tmp); if (v.every(x => x.o === 'c' && Object.is(x.v, 0)) && s.rt) return; // wasm memory starts zeroed
       const i = newLocal('i32'); emit({ o: 'for', v: i, lo: I(0), hi: I(s.ty.n), brk: label(), cont: label(), body: into(() => { const a = tmp(imul(L(i), I(el))); v.forEach((x, k) => emit({ o: 'st', t: x.t, a, off: s.addr + k * 4, e: x })); }) });
     } else if (e.k === 'array') e.items.forEach((x, i) => store({ a: I(0), off: s.addr + i * el }, val(x)));
@@ -452,7 +460,7 @@ export function lower(prog, { bake = false, inspectParts = false, staticCount = 
     if (prog.events.length) { const i = newLocal('i32'); emit({ o: 'for', v: i, lo: I(0), hi: I(EVQ * evWords), brk: label(), cont: label(), body: into(() => emit({ o: 'st', t: 'i32', a: tmp(imul(L(i), I(4))), off: QUEUE, e: I(0) })) }); } // so a restart restores the state byte for byte
     for(const {words,base} of changes.values())for(let i=0;i<=words.length;i++)st0(base+4*i,0);
     for (const s of states) if (!isRt(s)) initStorage(s); for (const h of on('start')) callFn(h.fn, []); });
-  exp('init', [], () => { for (const s of states) if (isRt(s)) initStorage(s); for (const s of prog.consts) if (s.ty.k === 'array') initStorage(s); for (const u of prog.uniforms) store({ a: I(0), off: u.addr }, val(u.decl.e)); if (!bake) invoke(reset); });
+  exp('init', [], () => { for (const s of states) if (isRt(s)) initStorage(s); for (const s of prog.initialArrays) initStorage(s); for (const u of prog.uniforms) store({ a: I(0), off: u.addr }, val(u.decl.e)); if (!bake) invoke(reset); });
   if (bake) {
     exp('bake_mesh', ['i32'], ([id]) => { callFn(rtFn('mesh_begin'), []); for (const m of prog.meshes) if (m.fn) emit({ o: 'if', c: B('i32.and', 'i32', cmp('i32.ge_s', id, I(m.id)), cmp('i32.lt_s', id, I(m.id + m.count))), th: into(() => callFn(m.fn, m.fn.params.length ? [B('i32.sub', 'i32', id, I(m.id))] : [])), el: [] }); });
     // The first 64 bytes are reserved. Return three scalars in scratch
