@@ -1,0 +1,13 @@
+const t=()=>Number(process.hrtime.bigint())*1e-6;
+const before=t(),wall=new Date(),[root,name]=process.argv.slice(2);
+const clock=process.threadCpuUsage();
+const {build,sha}=await import(root+'/tests/optimization-24h/spatial/harness.mjs');
+const {line,drifting}=await import(root+'/tests/optimization-24h/spatial/cases.mjs');
+const text=name==='ordinary-5'?line(5):drifting(name==='heat-6'?6:10,{heat:name==='heat-6'});
+const load=t(),prep=process.threadCpuUsage();
+const p=build({text});
+const built=t(),cpu=process.threadCpuUsage(prep);
+p.write({churn:true});const start=t();p.w.X.tick();const ready=t();
+if(p.status())throw Error('Cold step fault '+p.status());
+const all=process.threadCpuUsage(clock);
+console.log(JSON.stringify({wall,name,root,import:load-before,build:built-load,compile:p.info.compileMs,first:ready-start,total:ready-before,cpu:(cpu.user+cpu.system)/1000,allCpu:(all.user+all.system)/1000,ms:p.c.ms,rss:process.resourceUsage().maxRSS,memory:p.info.memory,bytes:p.info.standardBytes,artifact:p.info.standardSha,source:p.info.srcSha,state:sha(p.state)}));
