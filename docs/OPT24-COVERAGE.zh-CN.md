@@ -53,3 +53,19 @@ node "$S/audit.mjs" "$WL_GLYPH_DIR"
 WL_COVERAGE_CONTROL=02845f1535f13510a35787e56fb9d0b3e53450170352181b8ba4a4c85b1943c5 \
   node tests/optimization-24h/coverage/audit.mjs evidence/optimization-24h/coverage/assignment
 ```
+
+## 编辑与发布环境集成
+
+在 `a1acc67` 的轮廓路径上启用前述已核对的六个文件。网页构建时处理已有字体资源，浏览器只在请求检查时遍历当前文字。自带字体表、声明、系统回退与显式替换字符按[规范](TYPOGRAPHY.md)分开处理。核心路径可用 `node --test tests/glyph-coverage24.test.mjs` 回归。
+
+2026-12-29 06:51 UTC 直接从本地磁盘启动两个发行文件，Chrome 模拟断网，禁用开发接口，分别使用 1920×1080、3840×2160，设备像素比均为 1。《形态与秩序》每档采 7 个状态，点选玻璃、水纹、金属、自动，移开并复位散热片。《岸电接点》每档采 8 个状态，先后改变绝缘膜、间隙、电压和错位。合计 30 个状态都满足控件、求解状态、正文读数、三维文字内容及原采样规模的断言。每次用 Chrome 的 CSS 接口核对指定文字片段，实际选用 UnoriSans02-C，30 个状态都未触发页面诊断。这里只按操作采样，不覆盖逐帧时延、每一个字或其他浏览器。
+
+```sh
+d=$(mktemp -d)
+node wl.mjs web examples/form-order/main.wl --release --notice examples/form-order/fonts/OFL.txt -o "$d/形态与秩序.html"
+node wl.mjs web examples/shore-power/main.wl --release --notice examples/shore-power/fonts/OFL.txt -o "$d/岸电接点.html"
+node tests/optimization-24h/acceptance/offline.mjs "$d" "$d/result.json.gz"
+node tests/optimization-24h/acceptance/offline.mjs audit evidence/optimization-24h/acceptance/offline.json.gz
+```
+
+[离线记录](../evidence/optimization-24h/acceptance/offline.json.gz)含每页的 SHA-256、字节数、用户代理、画布尺寸、操作后的数值与字体证据。模拟在连续运行，两次启动的温度采样时刻可能不同。独立物理对照和固定步长画面验收另计。

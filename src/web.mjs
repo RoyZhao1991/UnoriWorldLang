@@ -1,3 +1,4 @@
+import {packageCoverage} from './package-coverage.mjs';
 // No server, external scripts or data URLs. Only trusted runtime code is in
 // the script. Program data (including user strings) stays in a binary payload.
 import { readFileSync } from 'node:fs';
@@ -142,7 +143,11 @@ export function webPage({ wasm, meta, streaming, notices, report, inverseProgram
     const fielded=meta.imprints?.some(b=>b.field);
     const profiled=fielded||meta.imprints?.some(b=>b.profile);
     const faces=code=>runtimeSection(code,'fontface',s.font||s.fonts||Object.values(s.objects).some(o=>o.kind==='action'&&o.weight));
-    const display=name=>runtimeSection(runtimeSection(runtimeSection(runtime(name),'decimalimport',false),'decimalruns',s.fixedDecimals),'callouts',s.hasCallouts);
+    const inspect=!!s.fonts?.length;
+    const display=name=>{
+      let text=runtimeSection(runtimeSection(runtimeSection(runtime(name),'decimalimport',false),'decimalruns',s.fixedDecimals),'callouts',s.hasCallouts);
+      return runtimeSection(runtimeSection(text,'glyphimport',false),'glyphmaps',inspect);
+    };
     if(s.hasCallouts){
       const wasm=Buffer.from(calloutKernel()).toString('base64');
       scripts.push('const labelProgram="'+wasm+'";',runtime('callouts.js'));
@@ -185,7 +190,14 @@ export function webPage({ wasm, meta, streaming, notices, report, inverseProgram
     if(s.media)scripts.push(runtime('media.js'));
     if(s.extension)scripts.push(runtime('extension.js'));
     if(s.chartTypes)scripts.push(faces(runtime('charts.js')));
-    if(Object.values(s.objects).some(o=>o.kind==='text')||!release)scripts.push(faces(display('typography.js')));
+    if(Object.values(s.objects).some(o=>o.kind==='text')||!release){
+      if(inspect){
+        // Only numeric ranges and fixed status identifiers. No author strings.
+        const data=JSON.stringify(packageCoverage(s.fonts));
+        scripts.push('function embeddedGlyphMaps(){return '+data+';}',runtime('glyphs.js'));
+      }
+      scripts.push(faces(display('typography.js')));
+    }
   }else src=src.replace(/\/\*story:start\*\/[\s\S]*?\/\*story:end\*\//g,'');
   const compressed = wasm.length > 65536;
   // Begin inflation before the parser reaches optional mesh pages and host.

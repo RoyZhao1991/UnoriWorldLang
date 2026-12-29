@@ -1,4 +1,5 @@
-/*decimalimport:start*/import {fixedDisplay} from './decimal-display.js';
+/*glyphimport:start*/import {glyphInspector} from './glyphs.js';
+/*glyphimport:end*//*decimalimport:start*/import {fixedDisplay} from './decimal-display.js';
 /*decimalimport:end*/// Half-open UTF-16 offsets into the original bound text. Preserve copy,
 // selection, accessibility and the author's spacing without control bytes.
 export function paragraphBonds(text,units=[],atoms=[]){
@@ -42,7 +43,7 @@ export function paragraphBonds(text,units=[],atoms=[]){
 
 // Native shaping, line breaking and selection. The story clock is the only
 // animation driver. Diagnostics are explicit, not a per-frame layout scan.
-export function createTypography(root,spec={}) {
+export function createTypography(root,spec={}/*glyphmaps:start*/,glyphContext/*glyphmaps:end*/) {
   const doc=root.ownerDocument, win=doc.defaultView;
   const svgNS='http://www.w3.org/2000/svg';
   const entries=new Map(), segmenters=new Map(), issues=new Map();
@@ -401,7 +402,61 @@ export function createTypography(root,spec={}) {
     }
     dirty=false;
   }
-  function diagnose(){
+  /*glyphmaps:start*/let inspectGlyphs;
+  function textSources(){
+    // Plain paragraphs and headings bypass mount(). Resolve the current
+    // source only on demand, including changes restored from a saved state.
+    const {chapter,overrides}=glyphContext?.()??{};
+    const plain=new Map();
+    function visit(nodes){
+      for(const n of nodes??[]){
+        if(n.kind==='group')visit(n.nodes);
+        if(n.kind==='text')plain.set(n.id,overrides?.[n.id]?.text??n.text);
+        if(n.kind==='action')plain.set(n.id,n.label);
+      }
+    }
+    visit(chapter?.nodes);
+    return el=>{
+      if(el.dataset.id!==undefined)return plain.get(el.dataset.id);
+      if(el.localName==='h1')return chapter?.title;
+      if(el.matches('.intro>p'))return chapter?.body;
+    };
+  }
+  function glyphRows(nodes,item,source){
+    inspectGlyphs??=glyphInspector(spec.fonts,
+      typeof embeddedGlyphMaps==='function'?embeddedGlyphMaps():undefined);
+    // keepUnits can split a run into several DOM fragments. Index both
+    // originals and unambiguous clone IDs once for this diagnostic pass.
+    const templates=new Map();
+    for(const {el,text} of item?.runs??[]){
+      const id=el.dataset.run;
+      templates.set(el,text);
+      templates.set(id,templates.has(id)?undefined:text);
+    }
+    const inputs=nodes.map(el=>{
+      const id=el.dataset.run;
+      const style=read(el);
+      return {id,text:el.textContent,family:style.fontFamily,weight:style.fontWeight,transform:style.textTransform,template:item?templates.get(el)??templates.get(id):source(el)};
+    });
+    const rows=inspectGlyphs(inputs);
+    return new Map(nodes.map((el,i)=>[el,rows[i]]));
+  }
+  function glyphCoverage(){
+    if(!spec.fonts?.length||typeof glyphInspector!=='function')return [];
+    const out=[],source=textSources();
+    for(const x of root.querySelectorAll('[data-id],h1,.kicker,.intro>p,.brand,.nav')){
+      if(x.closest('[hidden]')||!x.getClientRects().length||x.querySelector('[data-id]')||
+          x.matches('.chart,.image,.nav,.brand'))continue;
+      const list=x.querySelectorAll('[data-run]');
+      for(const [el,row] of glyphRows(list.length?[...list]:[x],entries.get(x),source)){
+        const target=el.closest('[data-id]')??el;
+        const object=(target.dataset.id??target.id)||target.classList[0]||target.localName;
+        if(row.glyphs.length)out.push({object,chapter:now.index,...row});
+      }
+    }
+    return out;
+  }
+  /*glyphmaps:end*/function diagnose(){
     const out=[...issues.values()],seen=new Set();
     function add(code,x,reason,help,extra){
       const d=issue(code,x,reason,help,extra);
@@ -410,7 +465,8 @@ export function createTypography(root,spec={}) {
     }
     const under=(el,selector)=>el.closest(selector);
     const visible=x=>!under(x,'[hidden]')&&x.getClientRects().length>0;
-    const candidates=Array.from(root.querySelectorAll('[data-id],h1,.kicker,.intro>p,.brand,.nav')).filter(visible);
+    /*glyphmaps:start*/const source=spec.fonts?.length&&typeof glyphInspector==='function'?textSources():null;
+    /*glyphmaps:end*/const candidates=Array.from(root.querySelectorAll('[data-id],h1,.kicker,.intro>p,.brand,.nav')).filter(visible);
     const viewport=box(root);
     const leaves=[];
     const pixel=doc.createElement('canvas').getContext('2d',{willReadFrequently:true});
@@ -455,19 +511,34 @@ export function createTypography(root,spec={}) {
         add('HIERARCHY',x,'正文与主标题字号没有区分','调整标题与正文的字号和字重');
       if(x.matches('.chart,.image,.nav,.brand'))continue;
       const texts=x.querySelectorAll('[data-run]');
-      for (const el of texts.length?texts:[x]) {
+      /*glyphmaps:start*/const observed=source?glyphRows(texts.length?[...texts]:[x],item,source):null;
+      /*glyphmaps:end*/for (const el of texts.length?texts:[x]) {
         const style=read(el),sz=parseFloat(style.fontSize);
         if(!el.textContent.trim()||!(sz>0))continue;
         if(sz<12)add('SMALL_FONT',el,'文字小于 12 CSS 像素','为小屏设置最小可读字号',{px:sz});
         const ratio=contrast(el,style);
         if(ratio<(sz>=24 || sz>=18.66 && +style.fontWeight>=700 ? 3:4.5))
           add('CONTRAST',el,'当前前景与背景的亮度差偏小','加深浅色底上的文字或减弱背景',{ratio:+ratio.toFixed(2)});
-        const primary=style.fontFamily.split(',')[0].trim().replace(/["']/g,'');
+        /*glyphmaps:start*/if(observed){
+          const row=observed.get(el),bad=row.glyphs.filter(g=>g.status==='missing'||g.status==='replacement');
+          if(bad.length){
+            const missing=bad.map(g=>g.c),current=row.kind==='binding'?'当前绑定文字':'正文';
+            const reason=bad.every(g=>g.status==='replacement')?current+'含有替换字符':
+              current+'有字符未被所声明的字体和字重覆盖';
+            add('MISSING_GLYPH',el,reason,'核对文本和字重，补齐字体子集或声明备用字体',{
+              font:row.font,weight:row.weight,faceWeight:row.faceWeight,run:row.run,
+              kind:row.kind,bindings:row.bindings,text:row.text,missing,
+              points:missing.map(c=>'U+'+c.codePointAt(0).toString(16).toUpperCase().padStart(4,'0')),
+              evidence:bad,platformFallback:'unverified'});
+          }
+        }else{
+        /*glyphmaps:end*/const primary=style.fontFamily.split(',')[0].trim().replace(/["']/g,'');
         const face=spec.fonts?.find(f=>f.family===primary&&f.coverage);
         const missing=face?Array.from(new Set(Array.from(el.textContent).filter(c=>c.trim()&&!face.coverage.includes(c)))):[];
         if(el.textContent.includes('\ufffd')&&!missing.includes('\ufffd'))missing.push('\ufffd');
         if(missing.length)add('MISSING_GLYPH',el,'包含替换字符或内嵌子集没有覆盖的字符','补齐字库子集或声明备用字体',{missing,font:primary,run:el.dataset.run,points:missing.map(c=>'U+'+c.codePointAt(0).toString(16).toUpperCase().padStart(4,'0'))});
-      }
+      /*glyphmaps:start*/  }
+      /*glyphmaps:end*/}
       if(x.textContent.length>32 && x.textContent.length*fs*fs>1.18*b.width*b.height)
         add('DENSITY',x,'文字数量与可用区域不匹配','分段、分栏或扩展内容区域');
       if(!x.matches('.text,h1,.intro>p')||x.querySelector('svg')||s.writingMode.startsWith('vertical')) continue;
@@ -521,5 +592,5 @@ export function createTypography(root,spec={}) {
     entries.clear();issues.clear();dirty=true;
   }
   function destroy(){clear();sizeChange.disconnect();segmenters.clear();echoes.remove();}
-  return {mount,frame,diagnose,clear,destroy};
+  return {mount,frame,diagnose,/*glyphmaps:start*/glyphCoverage,/*glyphmaps:end*/clear,destroy};
 }

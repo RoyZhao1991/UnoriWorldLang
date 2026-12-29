@@ -29,7 +29,7 @@ export function mountPresentation(stage,story){
   const extension=spec.extension?extensionSlot(root,story):null;
   if(extension)story.attach(extension);
   /*callouts:start*/const notes=spec.hasCallouts?createCallouts(root,screen,charts,send,labelProgram):null;
-  /*callouts:end*/const typography=typeof createTypography==='function'?createTypography(root,spec):null;
+  /*callouts:end*/const typography=typeof createTypography==='function'?createTypography(root,spec/*glyphmaps:start*/,()=>({chapter:current,overrides:state?.overrides})/*glyphmaps:end*/):null;
   let rev=-1,current,buttons=[],updates=[],active,state,timer,layoutDirty=true,watch=[],watchInputs=[],previousSample;
   const setText=(x,v)=>{const s=String(v??'');if(x.textContent!==s)x.textContent=s;};
   const path=(obj,key)=>String(key).split('.').reduce((o,k)=>o&&Object.hasOwn(o,k)?o[k]:undefined,obj);
@@ -297,7 +297,7 @@ export function mountPresentation(stage,story){
     /*imprints:start*/if(!preparing)/*imprints:end*/story.notify();
   }
   return {frame,/*inkready:start*/fontsReady:Promise.allSettled(fonts.map(f=>f.loaded)),/*inkready:end*//*imprints:start*/layout:{head,screen,nav,/*callouts:start*/zones:notes?.zones,/*callouts:end*/node:id=>records.get(id),bind,selected:()=>state.selected,
-    select:(id,key)=>charts.get(id)?.select(key,true),signal:abort.signal},/*imprints:end*/api:{/*callouts:start*/...notes?.api,/*callouts:end*/...media?.api,...extension?.api,chart:id=>charts.get(id)?.snapshot(),diagnose:()=>/*callouts:start*/[...(/*callouts:end*/typography?.diagnose()??[]/*callouts:start*/),...(notes?.diagnose()??[])]/*callouts:end*/},
+    select:(id,key)=>charts.get(id)?.select(key,true),signal:abort.signal},/*imprints:end*/api:{/*callouts:start*/...notes?.api,/*callouts:end*/...media?.api,...extension?.api,chart:id=>charts.get(id)?.snapshot(),/*glyphmaps:start*/glyphCoverage:()=>typography?.glyphCoverage()??[],/*glyphmaps:end*/diagnose:()=>/*callouts:start*/[...(/*callouts:end*/typography?.diagnose()??[]/*callouts:start*/),...(notes?.diagnose()??[])]/*callouts:end*/},
     destroy(){story.observe(null);media?.destroy();extension?.destroy();clearTimeout(timer);abort.abort();resize.disconnect();
       /*callouts:start*/notes?.destroy();
       /*callouts:end*/typography?.destroy();for(const chart of charts.values())chart.destroy();for(const face of fonts)document.fonts.delete(face);root.remove();}};
