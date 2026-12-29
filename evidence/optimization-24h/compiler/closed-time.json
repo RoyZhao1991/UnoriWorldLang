@@ -1,0 +1,1974 @@
+{
+  "start": "2026-12-29T02:20:46.083Z",
+  "machine": [
+    "darwin",
+    "arm64",
+    "25.2.0",
+    "Apple M4",
+    "v22.22.2"
+  ],
+  "programs": [
+    {
+      "dir": "orbit-domains/world",
+      "edit": [
+        "swing:f32=0.48",
+        "swing:f32=0.49"
+      ],
+      "source": "d441d04e133c9285a1a1b4e9e645e78fd385ef739e4a15c349cd4626d5166e2a",
+      "rounds": [
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 3.823042000000015,
+          "semanticMs": 5.036584000000005,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 3.566958999999997,
+          "semanticMs": 3.7211670000000083,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 4.3579579999999964,
+          "semanticMs": 7.126665999999972,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 5.03120899999999,
+          "semanticMs": 7.655249999999967,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 3.953292000000033,
+          "semanticMs": 9.190541999999994,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 4.390415999999959,
+          "semanticMs": 3.5940410000000043,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 5.142750000000035,
+          "semanticMs": 8.445667000000014,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 4.255749999999978,
+          "semanticMs": 7.293334000000016,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 5.317875000000015,
+          "semanticMs": 6.719333000000006,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 3.703374999999994,
+          "semanticMs": 4.360749999999996,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 4.033041999999966,
+          "semanticMs": 6.8288330000000315,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 4.620374999999967,
+          "semanticMs": 5.500459000000035,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 3.723124999999982,
+          "semanticMs": 5.858333000000016,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 3.584124999999972,
+          "semanticMs": 3.4943329999999833,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 3.279833999999994,
+          "semanticMs": 5.830667000000005,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 6.47241600000001,
+          "semanticMs": 8.184582999999975,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 4.518792000000019,
+          "semanticMs": 3.4015830000000165,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 6.4175409999999715,
+          "semanticMs": 4.0547919999999635,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 6.258833999999979,
+          "semanticMs": 3.983542,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 3.288832999999954,
+          "semanticMs": 4.060833000000002,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 6.986625000000004,
+          "semanticMs": 4.276624999999967,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 5.478041999999959,
+          "semanticMs": 6.963041999999973,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 6.397624999999948,
+          "semanticMs": 3.308208000000036,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 4.417750000000012,
+          "semanticMs": 3.306624999999997,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 5.028459000000055,
+          "semanticMs": 3.519125000000031,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 3.186458000000016,
+          "semanticMs": 4.930125000000032,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 5.8537919999999986,
+          "semanticMs": 2.963124999999991,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 3.9260830000000055,
+          "semanticMs": 3.987416000000053,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 6.262790999999993,
+          "semanticMs": 3.1424579999999196,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 3.4511250000000473,
+          "semanticMs": 5.826249999999959,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 5.267749999999978,
+          "semanticMs": 3.076082999999926,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 3.811541000000034,
+          "semanticMs": 3.2408340000000635,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 5.8341250000000855,
+          "semanticMs": 2.909208000000035,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 3.5807080000000724,
+          "semanticMs": 5.839292,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 5.603417000000036,
+          "semanticMs": 3.022833999999989,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 3.2475420000000668,
+          "semanticMs": 3.088000000000079,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 4.881958000000054,
+          "semanticMs": 3.0391250000000127,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 3.164959000000067,
+          "semanticMs": 6.079082999999969,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 5.084124999999972,
+          "semanticMs": 3.0462909999999965,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 3.0407089999999926,
+          "semanticMs": 3.5720000000000027,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 10.234541000000036,
+          "semanticMs": 3.2585000000000264,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 3.37079099999994,
+          "semanticMs": 3.870416999999975,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 3.0352920000000267,
+          "semanticMs": 5.910333999999921,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 6.534541999999988,
+          "semanticMs": 3.739582999999925,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 3.536207999999988,
+          "semanticMs": 6.206291999999962,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 5.850957999999991,
+          "semanticMs": 3.0344579999999723,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 3.387666999999965,
+          "semanticMs": 3.249834000000078,
+          "reused": 28,
+          "checked": 105
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 7.5317920000001095,
+          "semanticMs": 2.941416000000004,
+          "reused": 28,
+          "checked": 105
+        }
+      ]
+    },
+    {
+      "dir": "form-order",
+      "edit": [
+        "lastLift:f32=1.6",
+        "lastLift:f32=1.7"
+      ],
+      "source": "4c5eef52d5e50b343c6f5c0d0c2f748eb7ba017c576c849df45a6a121af7416c",
+      "rounds": [
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 10.143791999999962,
+          "semanticMs": 8.969125000000076,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 12.168709000000035,
+          "semanticMs": 8.98645799999997,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 9.352583999999979,
+          "semanticMs": 10.309834000000023,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 8.925833000000011,
+          "semanticMs": 7.237083999999982,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 8.717167000000018,
+          "semanticMs": 8.696749999999952,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 9.365750000000162,
+          "semanticMs": 9.890499999999975,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 7.412625000000162,
+          "semanticMs": 9.556874999999991,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 11.840249999999969,
+          "semanticMs": 12.014958999999862,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 10.239541000000145,
+          "semanticMs": 11.566667000000052,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 10.007667000000083,
+          "semanticMs": 7.988791999999876,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 10.144416999999976,
+          "semanticMs": 11.33683300000007,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 7.539125000000013,
+          "semanticMs": 10.525250000000142,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 11.119459000000006,
+          "semanticMs": 14.414792000000034,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 16.789040999999997,
+          "semanticMs": 22.375499999999874,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 10.548375000000078,
+          "semanticMs": 8.359458000000132,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 9.69770799999992,
+          "semanticMs": 10.850292000000081,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 7.063916999999947,
+          "semanticMs": 8.353416999999808,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 9.236292000000049,
+          "semanticMs": 9.08095800000001,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 9.343499999999949,
+          "semanticMs": 7.232375000000047,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 9.112084000000095,
+          "semanticMs": 10.04508399999986,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 10.04162499999984,
+          "semanticMs": 7.330625000000055,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 9.698499999999967,
+          "semanticMs": 9.090791999999965,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 6.563875000000053,
+          "semanticMs": 12.278082999999924,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 8.783584000000019,
+          "semanticMs": 7.474834000000101,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 8.017499999999927,
+          "semanticMs": 6.089832999999999,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 9.49091599999997,
+          "semanticMs": 8.021458000000166,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 8.178667000000132,
+          "semanticMs": 11.977082999999993,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 7.405040999999983,
+          "semanticMs": 8.44341600000007,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 9.151125000000093,
+          "semanticMs": 10.169624999999996,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 8.6881249999999,
+          "semanticMs": 6.8427090000000135,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 8.754292000000078,
+          "semanticMs": 8.005625000000009,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 6.6567079999999805,
+          "semanticMs": 7.435999999999922,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 8.604290999999876,
+          "semanticMs": 8.09979199999998,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 8.485957999999982,
+          "semanticMs": 6.721250000000055,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 8.991625000000113,
+          "semanticMs": 7.952709000000141,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 7.367250000000013,
+          "semanticMs": 8.46870899999999,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 8.892709000000195,
+          "semanticMs": 8.258749999999964,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 8.360500000000002,
+          "semanticMs": 6.201000000000022,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 7.797874999999976,
+          "semanticMs": 8.123082999999951,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 6.917292000000089,
+          "semanticMs": 15.724124999999958,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 7.357040999999981,
+          "semanticMs": 10.527916999999889,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 11.763249999999971,
+          "semanticMs": 12.817083000000139,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 8.38104199999998,
+          "semanticMs": 7.536791999999878,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 9.11283299999991,
+          "semanticMs": 8.764333000000079,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 6.3595000000000255,
+          "semanticMs": 8.756332999999813,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 8.259500000000116,
+          "semanticMs": 8.069792000000007,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 8.212582999999995,
+          "semanticMs": 6.1590000000001055,
+          "reused": 36,
+          "checked": 197
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 8.320167000000083,
+          "semanticMs": 6.217124999999896,
+          "reused": 36,
+          "checked": 197
+        }
+      ]
+    },
+    {
+      "dir": "signal-gain",
+      "edit": "add helper",
+      "source": "b6c01dde9f42f24006943f264baf4aa6636458de54271145b67c053609ebfc93",
+      "rounds": [
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 1.495834000000059,
+          "semanticMs": 1.2963340000001153,
+          "reused": 11,
+          "checked": 66
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 1.346958000000086,
+          "semanticMs": 1.3146670000000995,
+          "reused": 11,
+          "checked": 67
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 3.911250000000109,
+          "semanticMs": 1.361084000000119,
+          "reused": 11,
+          "checked": 66
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 1.793916999999965,
+          "semanticMs": 1.8238329999999223,
+          "reused": 11,
+          "checked": 67
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 1.5524579999998878,
+          "semanticMs": 1.4940420000000358,
+          "reused": 11,
+          "checked": 66
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 4.076667000000043,
+          "semanticMs": 1.3816249999999854,
+          "reused": 11,
+          "checked": 67
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 3.625291000000061,
+          "semanticMs": 1.8007500000001073,
+          "reused": 11,
+          "checked": 66
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 1.9989170000001195,
+          "semanticMs": 1.580417000000125,
+          "reused": 11,
+          "checked": 67
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 2.147166999999854,
+          "semanticMs": 5.493040999999948,
+          "reused": 11,
+          "checked": 66
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 1.6210829999999987,
+          "semanticMs": 1.5447500000000218,
+          "reused": 11,
+          "checked": 67
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 1.3891670000000431,
+          "semanticMs": 1.6629579999998896,
+          "reused": 11,
+          "checked": 66
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 1.3737499999999727,
+          "semanticMs": 5.556333999999879,
+          "reused": 11,
+          "checked": 67
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 2.1604160000001684,
+          "semanticMs": 7.8007910000001175,
+          "reused": 11,
+          "checked": 66
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 1.6125420000000759,
+          "semanticMs": 2.866125000000011,
+          "reused": 11,
+          "checked": 67
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 1.6346659999999247,
+          "semanticMs": 1.8418340000000626,
+          "reused": 11,
+          "checked": 66
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 1.3640419999999267,
+          "semanticMs": 1.45837500000016,
+          "reused": 11,
+          "checked": 67
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 1.560707999999977,
+          "semanticMs": 4.455666000000065,
+          "reused": 11,
+          "checked": 66
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 1.5210829999998623,
+          "semanticMs": 1.472833000000037,
+          "reused": 11,
+          "checked": 67
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 1.2795410000001084,
+          "semanticMs": 1.3625829999998587,
+          "reused": 11,
+          "checked": 66
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 3.6264589999998407,
+          "semanticMs": 1.3032920000000559,
+          "reused": 11,
+          "checked": 67
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 1.158625000000029,
+          "semanticMs": 1.100582999999915,
+          "reused": 11,
+          "checked": 66
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 1.136541999999963,
+          "semanticMs": 1.1122080000000096,
+          "reused": 11,
+          "checked": 67
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 4.157124999999951,
+          "semanticMs": 1.2691669999999249,
+          "reused": 11,
+          "checked": 66
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 1.3641249999998308,
+          "semanticMs": 1.594082999999955,
+          "reused": 11,
+          "checked": 67
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 1.7462080000000242,
+          "semanticMs": 1.6209160000000793,
+          "reused": 11,
+          "checked": 66
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 3.7846250000000055,
+          "semanticMs": 1.3492919999998776,
+          "reused": 11,
+          "checked": 67
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 1.5284169999999904,
+          "semanticMs": 1.7224170000001777,
+          "reused": 11,
+          "checked": 66
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 1.317542000000003,
+          "semanticMs": 1.7182500000001255,
+          "reused": 11,
+          "checked": 67
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 1.443333000000166,
+          "semanticMs": 4.604624999999942,
+          "reused": 11,
+          "checked": 66
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 1.599999999999909,
+          "semanticMs": 1.6017500000000382,
+          "reused": 11,
+          "checked": 67
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 1.3094169999999394,
+          "semanticMs": 1.3334160000001702,
+          "reused": 11,
+          "checked": 66
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 4.243291999999883,
+          "semanticMs": 1.820540999999821,
+          "reused": 11,
+          "checked": 67
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 1.4605420000000322,
+          "semanticMs": 1.5025000000000546,
+          "reused": 11,
+          "checked": 66
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 1.2210830000001351,
+          "semanticMs": 1.4785420000000613,
+          "reused": 11,
+          "checked": 67
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 1.5507920000000013,
+          "semanticMs": 3.03129100000001,
+          "reused": 11,
+          "checked": 66
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 1.3869159999999283,
+          "semanticMs": 1.3265830000000278,
+          "reused": 11,
+          "checked": 67
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 1.2003750000001219,
+          "semanticMs": 1.2385830000000624,
+          "reused": 11,
+          "checked": 66
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 1.4686669999998685,
+          "semanticMs": 3.3276670000000195,
+          "reused": 11,
+          "checked": 67
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 1.3931669999999485,
+          "semanticMs": 1.2392910000000938,
+          "reused": 11,
+          "checked": 66
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 1.4783340000001317,
+          "semanticMs": 1.252042000000074,
+          "reused": 11,
+          "checked": 67
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 2.886792000000014,
+          "semanticMs": 1.2927910000000793,
+          "reused": 11,
+          "checked": 66
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 1.2423330000001442,
+          "semanticMs": 1.3341669999999795,
+          "reused": 11,
+          "checked": 67
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 1.177208999999948,
+          "semanticMs": 1.254667000000154,
+          "reused": 11,
+          "checked": 66
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 3.1020829999999933,
+          "semanticMs": 1.509166999999934,
+          "reused": 11,
+          "checked": 67
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 1.2013750000000982,
+          "semanticMs": 1.2318749999999454,
+          "reused": 11,
+          "checked": 66
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 1.4177910000000793,
+          "semanticMs": 1.1577500000000782,
+          "reused": 11,
+          "checked": 67
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 1.359625000000051,
+          "semanticMs": 3.1666670000001886,
+          "reused": 11,
+          "checked": 66
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 1.3641250000000582,
+          "semanticMs": 1.4106670000001031,
+          "reused": 11,
+          "checked": 67
+        }
+      ]
+    },
+    {
+      "dir": "heat-contact",
+      "edit": "add helper",
+      "source": "32f97e2140d6ff56911b8a9e746fa754b837c50498c9e20615dc047f1980a4f7",
+      "rounds": [
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 4.854125000000295,
+          "semanticMs": 7.243457999999919,
+          "reused": 26,
+          "checked": 160
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 8.11158400000022,
+          "semanticMs": 4.872583999999733,
+          "reused": 26,
+          "checked": 161
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 4.47458400000005,
+          "semanticMs": 4.788583000000017,
+          "reused": 26,
+          "checked": 160
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 6.389125000000149,
+          "semanticMs": 4.342542000000321,
+          "reused": 26,
+          "checked": 161
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 6.490291999999954,
+          "semanticMs": 4.292291000000205,
+          "reused": 26,
+          "checked": 160
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 5.021791000000121,
+          "semanticMs": 7.62991699999975,
+          "reused": 26,
+          "checked": 161
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 4.09545799999978,
+          "semanticMs": 9.616083000000344,
+          "reused": 26,
+          "checked": 160
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 5.785624999999982,
+          "semanticMs": 4.625167000000147,
+          "reused": 26,
+          "checked": 161
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 6.3381249999997635,
+          "semanticMs": 4.3915420000003,
+          "reused": 26,
+          "checked": 160
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 4.232500000000073,
+          "semanticMs": 6.551958000000013,
+          "reused": 26,
+          "checked": 161
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 4.486249999999927,
+          "semanticMs": 5.451041000000259,
+          "reused": 26,
+          "checked": 160
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 6.101667000000361,
+          "semanticMs": 4.867832999999791,
+          "reused": 26,
+          "checked": 161
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 8.186499999999796,
+          "semanticMs": 4.581166999999823,
+          "reused": 26,
+          "checked": 160
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 7.145542000000205,
+          "semanticMs": 4.961333000000195,
+          "reused": 26,
+          "checked": 161
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 9.685207999999875,
+          "semanticMs": 4.231999999999971,
+          "reused": 26,
+          "checked": 160
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 4.568667000000005,
+          "semanticMs": 3.9580000000000837,
+          "reused": 26,
+          "checked": 161
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 6.015915999999834,
+          "semanticMs": 4.188499999999749,
+          "reused": 26,
+          "checked": 160
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 4.658500000000004,
+          "semanticMs": 6.634958999999981,
+          "reused": 26,
+          "checked": 161
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 4.264917000000423,
+          "semanticMs": 6.864458000000013,
+          "reused": 26,
+          "checked": 160
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 6.466958000000432,
+          "semanticMs": 5.145166999999674,
+          "reused": 26,
+          "checked": 161
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 6.263707999999951,
+          "semanticMs": 4.1095000000000255,
+          "reused": 26,
+          "checked": 160
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 3.965041999999812,
+          "semanticMs": 5.618291000000227,
+          "reused": 26,
+          "checked": 161
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 4.739165999999841,
+          "semanticMs": 9.227917000000161,
+          "reused": 26,
+          "checked": 160
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 3.8073340000000826,
+          "semanticMs": 5.741250000000036,
+          "reused": 26,
+          "checked": 161
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 4.039166000000023,
+          "semanticMs": 6.599833000000217,
+          "reused": 26,
+          "checked": 160
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 5.977249999999913,
+          "semanticMs": 3.922541999999794,
+          "reused": 26,
+          "checked": 161
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 6.259500000000116,
+          "semanticMs": 4.128249999999753,
+          "reused": 26,
+          "checked": 160
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 3.9319579999996677,
+          "semanticMs": 5.503999999999905,
+          "reused": 26,
+          "checked": 161
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 4.217125000000124,
+          "semanticMs": 5.789874999999938,
+          "reused": 26,
+          "checked": 160
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 5.698166000000128,
+          "semanticMs": 3.8697919999999613,
+          "reused": 26,
+          "checked": 161
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 5.527708000000075,
+          "semanticMs": 4.28774999999996,
+          "reused": 26,
+          "checked": 160
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 4.280874999999924,
+          "semanticMs": 4.508874999999989,
+          "reused": 26,
+          "checked": 161
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 10.476832999999715,
+          "semanticMs": 4.545916999999918,
+          "reused": 26,
+          "checked": 160
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 4.2432089999997515,
+          "semanticMs": 5.2356660000000375,
+          "reused": 26,
+          "checked": 161
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 4.779999999999745,
+          "semanticMs": 6.586291999999958,
+          "reused": 26,
+          "checked": 160
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 6.022625000000062,
+          "semanticMs": 4.273625000000266,
+          "reused": 26,
+          "checked": 161
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 6.026915999999801,
+          "semanticMs": 4.261583999999857,
+          "reused": 26,
+          "checked": 160
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 6.095083000000159,
+          "semanticMs": 3.956833000000188,
+          "reused": 26,
+          "checked": 161
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 6.718415999999706,
+          "semanticMs": 3.969916999999896,
+          "reused": 26,
+          "checked": 160
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 4.268417000000227,
+          "semanticMs": 6.844875000000229,
+          "reused": 26,
+          "checked": 161
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 4.4247919999997976,
+          "semanticMs": 5.699500000000171,
+          "reused": 26,
+          "checked": 160
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 8.558875000000171,
+          "semanticMs": 3.784208000000035,
+          "reused": 26,
+          "checked": 161
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 6.496916000000056,
+          "semanticMs": 4.463040999999976,
+          "reused": 26,
+          "checked": 160
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 4.189374999999927,
+          "semanticMs": 5.709667000000081,
+          "reused": 26,
+          "checked": 161
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 4.73666699999967,
+          "semanticMs": 6.8683750000000146,
+          "reused": 26,
+          "checked": 160
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 5.229041999999936,
+          "semanticMs": 4.147541999999703,
+          "reused": 26,
+          "checked": 161
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 4.08258399999977,
+          "semanticMs": 4.2546659999998155,
+          "reused": 26,
+          "checked": 160
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 5.898791999999958,
+          "semanticMs": 3.961667000000034,
+          "reused": 26,
+          "checked": 161
+        }
+      ]
+    },
+    {
+      "dir": "equation-field",
+      "edit": "add helper",
+      "source": "f86aa1182eddc3ab6faff1a247da633ca6983ff63e90b34e1154c299f464cad6",
+      "rounds": [
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 2.7277500000000146,
+          "semanticMs": 5.765207999999802,
+          "reused": 16,
+          "checked": 84
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 3.390625,
+          "semanticMs": 3.3320410000001175,
+          "reused": 16,
+          "checked": 85
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 3.0433750000001965,
+          "semanticMs": 6.43466699999999,
+          "reused": 16,
+          "checked": 84
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 2.653874999999971,
+          "semanticMs": 4.8003749999998035,
+          "reused": 16,
+          "checked": 85
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 3.0315409999998337,
+          "semanticMs": 2.962290999999823,
+          "reused": 16,
+          "checked": 84
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 3.9222499999996217,
+          "semanticMs": 6.116125000000011,
+          "reused": 16,
+          "checked": 85
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 6.701125000000047,
+          "semanticMs": 3.2527909999998883,
+          "reused": 16,
+          "checked": 84
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 3.2318749999999454,
+          "semanticMs": 3.2899579999998423,
+          "reused": 16,
+          "checked": 85
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 3.1439579999996567,
+          "semanticMs": 5.334292000000005,
+          "reused": 16,
+          "checked": 84
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 3.1746250000001055,
+          "semanticMs": 4.177959000000101,
+          "reused": 16,
+          "checked": 85
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 2.8554589999998825,
+          "semanticMs": 6.521749999999884,
+          "reused": 16,
+          "checked": 84
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 2.8310420000002523,
+          "semanticMs": 5.991290999999819,
+          "reused": 16,
+          "checked": 85
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 3.1565420000001723,
+          "semanticMs": 2.939624999999978,
+          "reused": 16,
+          "checked": 84
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 3.468667000000096,
+          "semanticMs": 5.6008340000003045,
+          "reused": 16,
+          "checked": 85
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 5.65887500000008,
+          "semanticMs": 3.035417000000052,
+          "reused": 16,
+          "checked": 84
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 3.345291999999972,
+          "semanticMs": 2.7431249999999636,
+          "reused": 16,
+          "checked": 85
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 5.792333000000326,
+          "semanticMs": 2.842250000000149,
+          "reused": 16,
+          "checked": 84
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 4.177166999999827,
+          "semanticMs": 3.0572079999997186,
+          "reused": 16,
+          "checked": 85
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 2.160791000000245,
+          "semanticMs": 2.3608330000001843,
+          "reused": 16,
+          "checked": 84
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 4.70962499999996,
+          "semanticMs": 6.816125000000284,
+          "reused": 16,
+          "checked": 85
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 2.8448339999999916,
+          "semanticMs": 2.581666000000041,
+          "reused": 16,
+          "checked": 84
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 4.025250000000142,
+          "semanticMs": 3.0153340000001663,
+          "reused": 16,
+          "checked": 85
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 2.21737499999972,
+          "semanticMs": 2.3945420000000013,
+          "reused": 16,
+          "checked": 84
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 3.9013749999999163,
+          "semanticMs": 2.135834000000159,
+          "reused": 16,
+          "checked": 85
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 2.2792500000000473,
+          "semanticMs": 4.740207999999711,
+          "reused": 16,
+          "checked": 84
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 2.606999999999971,
+          "semanticMs": 2.5198340000001735,
+          "reused": 16,
+          "checked": 85
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 2.420415999999932,
+          "semanticMs": 4.368290999999772,
+          "reused": 16,
+          "checked": 84
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 2.2686659999999392,
+          "semanticMs": 5.722291999999925,
+          "reused": 16,
+          "checked": 85
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 2.5078749999997854,
+          "semanticMs": 2.297124999999596,
+          "reused": 16,
+          "checked": 84
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 2.557332999999744,
+          "semanticMs": 3.977208000000246,
+          "reused": 16,
+          "checked": 85
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 4.211624999999913,
+          "semanticMs": 2.5922089999999116,
+          "reused": 16,
+          "checked": 84
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 2.607292000000143,
+          "semanticMs": 2.2209169999996448,
+          "reused": 16,
+          "checked": 85
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 2.0464999999999236,
+          "semanticMs": 3.976165999999921,
+          "reused": 16,
+          "checked": 84
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 2.4798749999999927,
+          "semanticMs": 2.508332999999766,
+          "reused": 16,
+          "checked": 85
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 2.415457999999944,
+          "semanticMs": 4.097457999999733,
+          "reused": 16,
+          "checked": 84
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 2.2477499999999964,
+          "semanticMs": 4.456832999999733,
+          "reused": 16,
+          "checked": 85
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 2.373540999999932,
+          "semanticMs": 2.3022909999999683,
+          "reused": 16,
+          "checked": 84
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 2.347874999999931,
+          "semanticMs": 4.2498749999999745,
+          "reused": 16,
+          "checked": 85
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 4.476500000000215,
+          "semanticMs": 2.386250000000018,
+          "reused": 16,
+          "checked": 84
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 2.4544999999998254,
+          "semanticMs": 2.4947079999997186,
+          "reused": 16,
+          "checked": 85
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 3.9730829999998605,
+          "semanticMs": 2.5911670000000413,
+          "reused": 16,
+          "checked": 84
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 4.511917000000267,
+          "semanticMs": 2.3055420000000595,
+          "reused": 16,
+          "checked": 85
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 2.4545830000001843,
+          "semanticMs": 2.5921660000003612,
+          "reused": 16,
+          "checked": 84
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 2.516208000000006,
+          "semanticMs": 4.230250000000069,
+          "reused": 16,
+          "checked": 85
+        },
+        {
+          "first": 0,
+          "edited": false,
+          "lexicalMs": 2.2880420000001322,
+          "semanticMs": 2.1692909999997028,
+          "reused": 16,
+          "checked": 84
+        },
+        {
+          "first": 1,
+          "edited": true,
+          "lexicalMs": 2.133166000000074,
+          "semanticMs": 4.0587500000001455,
+          "reused": 16,
+          "checked": 85
+        },
+        {
+          "first": 1,
+          "edited": false,
+          "lexicalMs": 4.022750000000087,
+          "semanticMs": 2.4459170000000086,
+          "reused": 16,
+          "checked": 84
+        },
+        {
+          "first": 0,
+          "edited": true,
+          "lexicalMs": 2.2379580000001624,
+          "semanticMs": 2.300499999999829,
+          "reused": 16,
+          "checked": 85
+        }
+      ]
+    }
+  ],
+  "end": "2026-12-29T02:20:49.128Z"
+}

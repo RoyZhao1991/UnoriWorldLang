@@ -20,6 +20,7 @@ import {usesWorld} from './link.mjs';
 import {staticFields} from './static-fields.mjs';
 import {specializeDirect,emitDirect,directReport} from './direct.mjs';
 import { emitWgsl } from './wgsl.mjs';
+import {functionChecks} from './check-functions.mjs';
 import {generalSolarPath,solarLowering} from './ray-focus.mjs';
 import {referenceInterface} from './medium-optics.mjs';
 import { bakeLight } from './light.mjs';
@@ -81,18 +82,17 @@ function loadRigs(prog,readFile,diags,raw){
 
 export function checkOnly(entry, opts) { return checkWithStreams(entry, opts); }
 
-// A session keeps only clean, whole-module token streams from the last
-// dependency traversal. File contents, parsing (including interpolation),
-// name resolution, types, effects and assets are checked on every run.
+// Keep clean token streams and closed, checked functions from the previous
+// traversal. Rebuild module scopes and check program-wide effects and assets.
 export function createCheckSession(entry, opts = {}) {
   const { maxCachedFiles = 128, maxCachedChars = 2_000_000 } = opts;
   for (const [key, n] of Object.entries({ maxCachedFiles, maxCachedChars }))
     if (!Number.isSafeInteger(n) || n < 0) throw new RangeError(key + ' must be a nonnegative safe integer');
-  let previous = new Map();
+  let previous = new Map(), functions = new Map();
   return function run() {
     const next = new Map(), lexed = [], reused = [];
     let cachedChars = 0;
-    const diags = checkWithStreams(entry, opts, (text, file, diagnostics, lex) => {
+    const streams = (text, file, diagnostics, lex) => {
       const { path } = diagnostics.files[file];
       const prior = next.get(path) ?? previous.get(path);
       const before = diagnostics.list.length;
@@ -113,12 +113,18 @@ export function createCheckSession(entry, opts = {}) {
         cachedChars += text.length;
       }
       return tokens;
-    });
+    };
+    if (opts.semantic ?? opts.explain) streams.functions = functionChecks(functions, next, opts.explain);
+    const diags = checkWithStreams(entry, opts, streams);
     // Diagnostics may reference token spans. Do not expose mutable cache
     // entries to the caller, even for syntax errors or diagnostic notes.
     if (diags.list.length) diags.list = structuredClone(diags.list);
     previous = next;
     diags.incremental = { lexed, reused, cachedFiles: next.size, cachedChars };
+    if (streams.functions) {
+      functions = streams.functions.next;
+      diags.incremental.semantic = streams.functions.stats;
+    }
     return diags;
   };
 }

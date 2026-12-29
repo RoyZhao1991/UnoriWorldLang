@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { compile, defaultRead, checkOnly, createCheckSession, drainCommands, trapMessage } from './src/compile.mjs';
+import { compile, defaultRead, checkOnly, drainCommands, trapMessage } from './src/compile.mjs';
 import { CompileError } from './src/diag.mjs';
 import {webPage as previewPage} from './src/web.mjs';
 import { dumpIr } from './src/dump.mjs';
@@ -18,6 +18,7 @@ const USAGE = `UnoriWorldLang (wl)
   wl isolate <file.wl> --equation NAME --domain '[xmin,xmax,ymin,ymax]' [--parameters '[]'] [--target '[0,0]'] [--limit N]
   wl invert  <file.wl> --equation NAME --domain '[xmin,xmax,ymin,ymax]' [--parameters '[]'] --targets '[[x,y],...]' [--grid '[16,16]'] [--capacity 8] [--verify]
   wl check   <file.wl> [--json|--session]             check once or read in-memory edits as JSON lines
+  wl check   <file.wl> --session [--semantic-cache|--explain]   try typed reuse or explain each function check
   wl fix     <file.wl> [-o NEW_FILE.wl] [--json]      preview exact count repairs or write a checked copy
   wl web     <file.wl> [-o page.html] [--verify] [--gpu-check] [--stream] offline HTML or HTTP detail pages
   wl build   <file.wl> [-o out.wasm] [-O0] [--verify] one self-contained .wasm (code, shaders, meshes, spatial index)
@@ -282,22 +283,12 @@ async function main([cmd, file, ...rest]) {
   }
   if(cmd==='check'&&flag('--session')){
     const {createInterface}=await import('node:readline');
-    const entry=resolve(file),edits=new Map();
-    const check=createCheckSession(entry,{readFile:path=>edits.get(path)??defaultRead(path)});
+    const {editSession}=await import('./src/edit-session.mjs');
+    const check=editSession(file,{semantic:flag('--semantic-cache')||flag('--explain'),explain:flag('--explain')});
     for await(const line of createInterface({input:process.stdin,crlfDelay:Infinity})){
       if(!line.trim())continue;
       try{
-        const edit=JSON.parse(line);
-        if(!edit||Array.isArray(edit)||typeof edit!=='object'||
-           Object.keys(edit).some(k=>k!=='file'&&k!=='text')||
-           ('file' in edit&&(typeof edit.file!=='string'||!edit.file||!('text' in edit)))||
-           ('text' in edit&&typeof edit.text!=='string'&&edit.text!==null))
-          throw Error('expected {} or {file?, text: string | null}');
-        if('text' in edit){
-          const path=edit.file?resolve(dirname(entry),edit.file):entry;
-          if(edit.text===null)edits.delete(path);else edits.set(path,edit.text);
-        }
-        const d=check();
+        const d=check(JSON.parse(line));
         console.log(JSON.stringify({ok:!d.errors.length,diagnostics:d.json(),...d.incremental}));
       }catch(error){console.log(JSON.stringify({ok:false,error:error.message}));}
     }

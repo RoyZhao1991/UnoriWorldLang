@@ -382,7 +382,13 @@ export function parse(text, file, diags, streams) {
         try { return D({k:'fn',part:true,name:n.v,nsp:n.sp,params:ps,retx:null,body:block()}); }
         finally { inPart=false; }
       }
-      case 'fn': { const n = ident('a function name'); const ps = params(true, true); const ret = eatOp('->') ? type() : null; const d = D({ k: 'fn', name: n.v, nsp: n.sp, params: ps, retx: ret }); d.body = block(); return d; }
+      case 'fn': {
+        const n = ident('a function name'), ps = params(true, true), ret = eatOp('->') ? type() : null;
+        const d = D({ k:'fn', name:n.v, nsp:n.sp, params:ps, retx:ret });
+        d.body = block();
+        streams?.functions?.authored.add(d);
+        return d;
+      }
       case 'event': { const n = ident('an event name'); return D({ k: 'event', name: n.v, nsp: n.sp, params: params() }); }
       case 'on': {
         let name, arg = null, sub = null; const n = next();

@@ -26,7 +26,9 @@ const GEN1 = new Set(['abs', 'floor', 'ceil', 'round', 'trunc', 'sqrt', 'fract',
 const GEN2 = new Set(['min', 'max', 'step', 'pow', 'atan2']);
 export const LIBM = new Set(['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'exp', 'exp2', 'log', 'log2', 'pow', 'atan2']);
 const INT_OK = new Set(['abs', 'sign', 'min', 'max', 'clamp']);
-const INTRINSICS = [...GEN1, ...GEN2, 'clamp', 'mix', 'smoothstep', 'dot', 'length', 'distance', 'normalize', 'cross', 'reflect', 'len', 'key', 'require', 'sample_field', 'sample_pbr', 'with_solar', 'tangent_normal', 'sample2d', 'label_mask', '$tick_seconds', 'now', 'restart', 'print', 'text', 'bits', 'from_bits'];
+const MATH_NAMES = [...GEN1, ...GEN2, 'clamp', 'mix', 'smoothstep', 'dot', 'length', 'distance', 'normalize', 'cross', 'reflect'];
+const VALUE_MATH = new Set([...MATH_NAMES, 'bits', 'from_bits']);
+const INTRINSICS = [...MATH_NAMES, 'len', 'key', 'require', 'sample_field', 'sample_pbr', 'with_solar', 'tangent_normal', 'sample2d', 'label_mask', '$tick_seconds', 'now', 'restart', 'print', 'text', 'bits', 'from_bits'];
 const KEYS = new Set(['Space', 'Enter', 'Escape', 'Tab', 'Backspace', 'ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight', 'AltLeft', 'AltRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End',
   'Minus', 'Equal', 'Comma', 'Period', 'Slash', 'BracketLeft', 'BracketRight', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(c => 'Key' + c), ...'0123456789'.split('').map(c => 'Digit' + c)]);
 const HANDLERS = { start: [], tick: ['f32'], view: ['f32'], key: [], 'pointer move': ['vec2', 'vec2'], 'pointer down': ['vec2', 'i32'], 'pointer up': ['vec2', 'i32'], 'pointer wheel': ['f32'] };
@@ -1078,7 +1080,10 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
         err('E0460',f.sp,'@parameters requires a visible bool function taking all parameters after the unknown');
     }
   }
-  for (const f of fns) if (f.body&&!f.decl?.generatedEquation&&!f.decl?.generatedGradient) body(f);
+  for (const f of fns) if (f.body&&!f.decl?.generatedEquation&&!f.decl?.generatedGradient) {
+    if (streams?.functions) streams.functions.check(f,diags,body,VALUE_MATH,core,lookup);
+    else body(f);
+  }
   // Bind every authored helper first, including forward references. Generated
   // companions have signatures before this pass so callers need no special ABI.
   if(!diags.errors.length){
