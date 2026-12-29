@@ -121,3 +121,26 @@ scratch=$(mktemp -d)
 sh tests/optimization-24h/contour/prime.sh "$scratch/control" guard
 sh tests/optimization-24h/contour/prime.sh "$scratch/compare" all
 ```
+
+### 05:11 UTC · 区分线程启动、计算和收件
+
+另开[24 份分段记录](../evidence/optimization-24h/contour/prime/transit.json.gz)，每种调度、时机和尺寸各三轮。让后台线程随原消息附上时间戳，以两个执行环境的 `performance.timeOrigin` 差换算到同一时间轴，不增加消息数。核对调度顺序使用事件次序，时间戳相同时仍能区分前后。所有记录的页面摘要及状态均与第一组分段记录一致。24 次均命中，仅用于理解各段时间。插桩会改变时序，不能用这里的命中率替代未插桩的正式表现。
+
+下表是两种尺寸合计各六条的分段中位毫秒。启动为主线程发送请求到后台脚本开始执行，包含浏览器调度、脚本载入等开销。收件从后台发送前计至主线程处理消息。各列独立取中位，对齐精度受浏览器时钟影响。
+
+| 时机 | 调度 | 发出至换字 | 启动 | 第一次轴扫描 | 第二次轴扫描 | 收件 | 发出至收到 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 直接 | 空闲派发 | 60.8 | 3.75 | 9.65 | 12.75 | 0.20 | 44.1 |
+| 直接 | 提前派发 | 102.5 | 37.20 | 9.85 | 13.30 | 0.20 | 77.9 |
+| 等开场后另停 220 ms | 空闲派发 | 787.8 | 4.25 | 9.80 | 12.15 | 0.25 | 43.9 |
+| 等开场后另停 220 ms | 提前派发 | 820.9 | 35.35 | 9.40 | 12.75 | 0.20 | 74.5 |
+
+提前派发增加的等待主要落在后台脚本开始执行之前。后台两次轴扫描本身也占用约 22–23 ms。两者应分开验证。下一次检验提前创建线程能否和已有的字体载入及 GPU 初始化重叠，并单独核实启动时间、内存与无效调度次数。
+
+```sh
+node tests/optimization-24h/contour/transit.mjs
+# 在上述 compare 目录完成 prepare 和 images 后重新采集
+export WL_GLYPH_DIR="$scratch/compare"
+WL_ROUNDS=3 node tests/optimization-24h/contour/stages.mjs "$WL_GLYPH_DIR/result/transit.json.gz" --transit
+node tests/optimization-24h/contour/transit.mjs "$WL_GLYPH_DIR/result" --all
+```

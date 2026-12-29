@@ -6,6 +6,7 @@ import {pathToFileURL} from 'node:url';
 import {join} from 'node:path';
 import assert from 'node:assert/strict';
 const out=process.argv[2];
+const transit=process.argv.includes('--transit');
 assert.ok(out);
 function tracePage(live){
   let html=stages(live);
@@ -23,6 +24,26 @@ function tracePage(live){
   mark('worker.onmessage=e=>{','arrive',true);
   mark('worker=new host.Worker(url);','worker');
   mark('wl.ready = true;','ready',true);
+  if(transit){
+    // Cross-context wall stamps only on the diagnostic pages. Do not send
+    // extra messages, change message order or retain source text or pixels.
+    function insert(point,value){
+      assert.equal(html.split(point).length,2,point);
+      html=html.replace(point,()=>value);
+    }
+    const begin='self.onmessage=({data})=>{';
+    insert(begin,`const launch=performance.now();
+      ${begin}
+      const steps=[['launch',launch]];
+      globalThis.__inkStep=(k,...rest)=>steps.push([k,performance.now(),...rest]);
+      __inkStep('receive');`);
+    insert('const field=new Float32Array(4*side*side);',
+      "__inkStep('allocate');const field=new Float32Array(4*side*side);");
+    insert('self.postMessage({key,out,field},transfer);',
+      "__inkStep('reply');self.postMessage({key,out,field,steps,origin:performance.timeOrigin},transfer);");
+    const host='worker.onmessage=e=>{globalThis.__inkStep("arrive");';
+    insert(host,host+"if(e.data)globalThis.__inkStep('package',e.data.origin-performance.timeOrigin,e.data.steps);");
+  }
   return html;
 }
 async function sequence(idle){
@@ -88,4 +109,4 @@ for(const width of [1920,3840])for(let i=0;i<rounds;i++)for(const idle of i%2?[2
     }finally{await browser.close();if(made)unlinkSync(dest);}
   }
 }
-save(out,{rounds,pages,runs});
+save(out,{rounds,pages,runs,...(transit&&{transit:true})});
