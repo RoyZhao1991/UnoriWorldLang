@@ -43,8 +43,8 @@ function closed(fn,core,math){
 // Only the last dependency traversal is retained. Store at most one binding per
 // declaration in each lexical cache entry, even with many configured imports.
 export function functionChecks(previous,files,detail){
-  const authored=new WeakSet(),next=new Map();
-  const stats={checked:0,reused:0,retained:0,misses:{}};
+  const authored=new WeakMap(),next=new Map();
+  const stats={checked:0,reused:0,retained:0,skippedBlocks:0,reparsed:0,misses:{}};
   if(detail)stats.functions=[];
   function report(fn,path,reason){
     if(reason==='reused')stats.reused++;
@@ -54,11 +54,40 @@ export function functionChecks(previous,files,detail){
     }
     if(detail)stats.functions.push({path,name:fn.name,result:reason});
   }
+  // Only the parser calls this hook. A matching block is provisional until
+  // name resolution finishes. Never pass it to a mutating body checker.
+  function reader(diags,file,tokens,parseBlock){
+    const {path,text}=diags.files[file],lex=files.get(path);
+    const prior=lex?.file===file&&lex.text===text?previous.get(path):undefined;
+    return (d,start)=>{
+      const old=prior?.get(d.name);
+      if(old&&old.file===file&&old.begin===d.sp[1]&&
+         tokens[start]?.sp[1]===old.body.sp[1]&&
+         tokens[start+old.length-1]?.sp[2]===old.end&&text.startsWith(old.source,old.begin)){
+        authored.set(d,{length:old.length,parse:()=>parseBlock(start)});
+        d.body=old.body;
+        stats.skippedBlocks++;
+        return start+old.length;
+      }
+      const {block,end}=parseBlock(start);
+      d.body=block;
+      authored.set(d,{length:end-start});
+      return end;
+    };
+  }
   function check(fn,diags,body,math,core,lookup){
     const d=fn.decl;
-    if(!d||!authored.has(d))return body(fn);
+    const read=authored.get(d);
+    if(!read)return body(fn);
     const file=fn.mod.file,{path,text}=diags.files[file],lex=files.get(path);
-    const reject=reason=>{body(fn);report(fn,path,reason);};
+    function fresh(){
+      if(read.parse){
+        fn.body=d.body=read.parse().block;
+        stats.reparsed++;
+      }
+      body(fn);
+    }
+    const reject=reason=>{fresh();report(fn,path,reason);};
     if(!lex||lex.file!==file||lex.text!==text)return reject('outside-cache');
     if(d.equation||d.part||Object.keys(fn.attrs).length||!primitive(fn.ret)||
        d.retx&&(d.retx.mod||d.retx.name!==fn.ret.name)||
@@ -82,11 +111,11 @@ export function functionChecks(previous,files,detail){
         return;
       }
     }
-    body(fn);
+    fresh();
     if(diags.list.length!==before)return report(fn,path,'diagnostic');
     const intrinsics=closed(fn,core,math);
     if(!intrinsics)return report(fn,path,'dependencies');
-    retain(path,fn.name,{file,begin,end,source:text.slice(begin,end),intrinsics,
+    retain(path,fn.name,{file,begin,end,length:read.length,source:text.slice(begin,end),intrinsics,
       body:fn.body,locals:fn.params.map(p=>p.v),calls:fn.calls.map(c=>({name:c.fn.name,sp:c.sp}))});
     report(fn,path,reason);
   }
@@ -95,5 +124,5 @@ export function functionChecks(previous,files,detail){
     next.get(path).set(name,entry);
     stats.retained++;
   }
-  return {authored,check,next,stats};
+  return {reader,check,next,stats};
 }

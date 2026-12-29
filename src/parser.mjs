@@ -7,8 +7,8 @@ const PREC = { '||': 1, '&&': 2, '==': 3, '!=': 3, '<': 4, '<=': 4, '>': 4, '>='
 const join = (a, b) => [a[0], a[1], b[2]];
 class Bail extends Error {}
 
-// Check, bake and final layout have distinct annotated ASTs. Only complete
-// lexical streams can be shared. Interpolation has its own bounds and cursor.
+// Check, bake and final layout have distinct annotated ASTs. Shared tokens
+// stay immutable. Interpolation has its own bounds and cursor.
 function tokensFor(text, file, diags, streams) {
   if (!streams) return lex(text, file, diags);
   if (typeof streams === 'function') return streams(text, file, diags, lex);
@@ -195,6 +195,12 @@ export function parse(text, file, diags, streams) {
     while (!isOp('}')) { if (peek().k === 'eof') fail('unclosed block', { sp: s }); body.push(free(stmt)); endStmt(); }
     return { k: 'block', body, sp: join(s, next().sp) };
   }
+  // Re-enter the ordinary parser when a provisional semantic hit fails
+  // binding checks. Never keep a cursor or parser closure between checks.
+  const readFunction=streams?.functions?.reader(diags,file,toks,start=>{
+    p=start;
+    return {block:block(),end:p};
+  });
   // Use an unspellable binding for the parent frame. Assembly placement
   // then uses the same typed Transform product as any ordinary expression.
   let inPart=false;
@@ -439,8 +445,8 @@ export function parse(text, file, diags, streams) {
       case 'fn': {
         const n = ident('a function name'), ps = params(true, true), ret = eatOp('->') ? type() : null;
         const d = D({ k:'fn', name:n.v, nsp:n.sp, params:ps, retx:ret });
-        d.body = block();
-        streams?.functions?.authored.add(d);
+        if(readFunction)p=readFunction(d,p);
+        else d.body=block();
         return d;
       }
       case 'event': { const n = ident('an event name'); return D({ k: 'event', name: n.v, nsp: n.sp, params: params() }); }

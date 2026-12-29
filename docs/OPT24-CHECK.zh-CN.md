@@ -47,3 +47,21 @@ node --test tests/check-session.test.mjs tests/semantic-session24.test.mjs
 node tests/optimization-24h/compiler/sessions.mjs
 node tests/optimization-24h/compiler/edit-time.mjs /tmp/wl-session-new.json 120
 ```
+
+### 第二轮 · 在解析函数体前尝试复用
+
+仅在显式函数缓存或解释模式中启用。遇到同一个文件、同一位置、完整原文和令牌边界相同且上次已证明封闭的函数时，先沿用已检查的块。签名和当前作用域仍重新确定。若后方的声明改变了名称解析，解析器回到新令牌流对应的花括号，重建函数体，再按原流程检查。缓存不跨轮保留解析游标。报告中 skippedBlocks 是初步跳过数量，reparsed 是后来失效而重建的数量，reused 才是确认复用的数量。
+
+当前顶层非浏览器 1186 项通过。75 个入口中跨五种编辑状态的 375 对检查与全新会话的诊断、源位置及文件相同，也与第一轮冻结记录一致。增补的坏语法和后置声明遮蔽反例保留在 [semantic-session24](../tests/semantic-session24.test.mjs)。
+
+[同次交替计时](../evidence/optimization-24h/compiler/early-long.json)于 2026-12-29 02:56:30 UTC 单独执行。每个作品 240 对，单位毫秒，顺序与首轮相同。仅在本轮内相除。
+
+| 入口 | 词法缓存中位 | 提前复用中位 | 配对倍率中位 | 提前复用较快 |
+|---|---:|---:|---:|---:|
+| orbit-domains/world | 2.996 | 3.021 | 0.987 | 116/240 |
+| form-order | 8.156 | 7.954 | 1.041 | 141/240 |
+| signal-gain | 1.232 | 1.233 | 1.011 | 132/240 |
+| heat-contact | 5.711 | 5.975 | 0.923 | 108/240 |
+| equation-field | 2.694 | 2.874 | 0.969 | 111/240 |
+
+对原有语义缓存的提前复用只在部分程序上获得收益。没有开启默认设置。后续重点调查一轮编译内的重复检查、特定阶段的失效传播及代码生成成本。计时使用与首轮相同的 edit-time.mjs 脚本，第二个参数为 120。

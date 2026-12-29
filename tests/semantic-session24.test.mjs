@@ -161,3 +161,49 @@ test('CLI explains scoped changes and accepts another request after a bad anchor
   assert.ok(b.semantic.functions.some(f=>f.name==='increment'&&f.result==='edited'));
   assert.ok(d.semantic.functions.some(f=>f.name==='increment'&&f.result==='reused'));
 });
+
+test('skip exact closed blocks only and resume at the current token boundary',()=>{
+  const signature='fn turn(x:f32)->f32';
+  const body='{let a=x*x\nif a>1.0{return x/a}\nreturn sin(x)}';
+  const file=prefix=>prefix+signature+body+'\non start{print("{turn(0.25)}")}'+VIEW;
+  const prefix='// const y=2.5  \n';
+  const files={'main.wl':file(prefix)};
+  const run=checked(files);
+  assert.equal(run().incremental.semantic.skippedBlocks,0);
+  const warm=run();
+  assert.ok(warm.incremental.semantic.skippedBlocks>0);
+  assert.equal(warm.incremental.semantic.reparsed,0);
+  const changed='const y=2.5     \n';
+  assert.equal(changed.length,prefix.length);
+  files['main.wl']=file(changed);
+  assert.equal(result(run(),'turn'),'reused');
+  for(const [before,after] of [
+    ['x*x','x+x'],['x*x','x*true'],['return sin(x)','return sin()'],
+    ['x/a','x/'],['return sin(x)}','return sin(x)'],['return x/a','fn faulty(){}'],
+    ['f32)->f32','i32)->i32'],['{turn(0.25)}','{turn(0.25):.2}']
+  ]){
+    files['main.wl']=file(changed).replace(before,after);
+    const d=run();
+    if(!before.startsWith('{turn'))assert.notEqual(result(d,'turn'),'reused');
+    files['main.wl']=file(changed);
+    assert.equal(run().errors.length,0);
+    assert.equal(result(run(),'turn'),'reused');
+  }
+});
+
+test('a binding introduced after a provisional match is checked with fresh syntax',()=>{
+  const files={'main.wl':'fn pulse(x:f32)->f32{return sin(x)}\non start{print("{pulse(0.5)}")}' + VIEW};
+  const run=checked(files);
+  const saved=files['main.wl'];
+  assert.equal(run().errors.length,0);
+  assert.equal(result(run(),'pulse'),'reused');
+  files['main.wl']+='\nfn sin(x:i32)->i32{return x}\n';
+  const d=run();
+  assert.ok(d.errors.length);
+  // A declaration after the body may invalidate a builtin reference.
+  // Whether or not the module has other errors, compare every diagnostic.
+  assert.ok(d.incremental.semantic.reparsed>0);
+  files['main.wl']=saved;
+  assert.equal(run().errors.length,0);
+  assert.equal(result(run(),'pulse'),'reused');
+});
