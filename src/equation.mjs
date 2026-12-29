@@ -32,7 +32,10 @@ export function declareEquations(decls,diags){
       diags.error('E0460',d.sp,'@equation update budget must be an integer from 1 to 64');
       continue;
     }
-    const sp=d.nsp,params=d.params.map((p,i)=>({name:'_p'+i,tyx:kind(p.tyx.name,p.sp),sp:p.sp}));
+    // Generated helpers always require their unknown/seed. Material parameters
+    // retain defaults from the law and are checked in its defining module.
+    const sp=d.nsp,params=d.params.map((p,i)=>({name:'_p'+i,tyx:kind(p.tyx.name,p.sp),sp:p.sp,
+      ...(i&&p.defaultValue?{defaultValue:structuredClone(p.defaultValue)}:{})}));
     const extra={name:'_tolerance',tyx:kind('f32',sp),sp};
     const add=(suffix,args,result,mod=library)=>{
       const item={k:'fn',name:d.name+suffix,sp,nsp:sp,pub:d.pub,attrs:{},params:args,

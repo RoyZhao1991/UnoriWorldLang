@@ -373,6 +373,31 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
     if(value.k!=='scene'&&value.k!=='struct')return true;
     return value.fields.some(f=>f.name==='source_angle'&&ceval(f.value)!==0);
   }
+  // Freeze defaults in the declaring module. Only literal values cross the
+  // module boundary, never names, effects, or typed nodes shared with a caller.
+  function defaultLiteral(e) {
+    if (e.k === 'color') return { k:e.k, v:e.v, sp:e.sp };
+    if (e.call?.k === 'ctor') {
+      const args = e.args.map(defaultLiteral);
+      if (args.every(Boolean)) return { k:'call', f:{ k:'name', name:e.ty.name, sp:e.sp }, args, sp:e.sp };
+      return;
+    }
+    if (![T.bool,T.i32,T.f32].includes(e.ty)) return;
+    const v = ceval(e);
+    if (e.ty === T.bool ? typeof v === 'boolean' : Number.isFinite(v))
+      return { k:e.ty === T.bool ? 'bool' : e.ty === T.i32 ? 'int' : 'float', v, sp:e.sp };
+  }
+  function checkedDefault(s,p) {
+    if (Object.hasOwn(p,'fallback')) return p.fallback;
+    const e = p.defaultValue;
+    p.fallback = null;
+    if (diags.errors.length) return;
+    expect(expr0(e,s.mod,p.ty),p.ty);
+    if (diags.errors.length) return;
+    p.fallback = defaultLiteral(e);
+    if (!p.fallback) err('E0233',e.sp,`default for \`${p.name}\` must be a finite compile-time scalar, colour or vector constructor`);
+    return p.fallback;
+  }
   function call(e) {
     const f = e.f, A = e.args, n = A.length;
     const arity = (k, sig) => { if (n === k) return true; A.forEach(a => a.ty || a.k === 'str' || ex(a)); err('E0221', e.sp, `\`${sig ?? f.name}\` takes ${k} argument${k === 1 ? '' : 's'}, found ${n}`); return false; };
@@ -401,7 +426,21 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
     }
     if (s.k === 'track') { if (arity(1, `${s.tl.name}.${s.name}`)) expect(ex(A[0]), T.f32); e.call = { k: 'fn', fn: s.fn }; callee(s.fn, e.sp); return s.fn.ret; }
     if (s.k !== 'fn') { A.forEach(a => ex(a)); return err('E0222', f.sp, `\`${s.name}\` is a ${s.k}, not a function`, s.k === 'event' ? `raise it with \`emit ${s.name}(...)\`` : s.k === 'struct' ? `build it with \`${s.name} { field: value }\`` : null); }
-    if (!arity(s.params.length, s.name)) return s.ret;
+    if (s.minimumArgs !== undefined && n !== s.params.length) {
+      if (n < s.minimumArgs || n > s.params.length) {
+        A.forEach(a => a.k === 'str' || ex(a));
+        err('E0221', e.sp, `\`${s.name}\` takes ${s.minimumArgs} to ${s.params.length} arguments, found ${n}`);
+        return s.ret;
+      }
+      for (const p of s.params.slice(n)) {
+        const a = checkedDefault(s,p);
+        if (!a) {
+          if (!diags.errors.length) err('E0233',p.sp,'cyclic parameter default');
+          return s.ret;
+        }
+        A.push(a.k === 'call' ? structuredClone(a) : { ...a });
+      }
+    } else if (!arity(s.params.length, s.name)) return s.ret;
     A.forEach((a, i) => { ex(a, s.params[i].ty); if (!same(a.ty, s.params[i].ty)) { expect(a, s.params[i].ty); } });
     // A direct runtime call selects a batch by number. Ordinary draw and
     // place statements have their own checked batch references below.
@@ -741,6 +780,7 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
     if (d?.network) (options.networks??=[]).push({module:m.name,...d.network});
     if (d?.opticalModel) (options.opticalModels??=[]).push({module:m.name,...d.opticalModel});
     if (s.k === 'fn') { Object.assign(s, mkFn(m, s.name, s.sp, d.params.map(p => ({ ...p, ty: type(p.tyx, m) })), type(d.retx, m), d.body, d.attrs)); fns[fns.length - 1] = s;
+      if (s.params.at(-1)?.defaultValue) s.minimumArgs = s.params.findIndex(p=>p.defaultValue);
       for (const p of s.params) if (p.ty.k === 'array') err('E0218', p.sp, 'arrays cannot be passed as parameters', 'pass an index into a `state` or `const` array'); }
     if (s.k === 'event') { s.params = d.params.map(p => ({ ...p, ty: type(p.tyx, m) })); s.id = events.push(s) - 1; s.handlers = []; for (const p of s.params) if (p.ty.k === 'array') err('E0218', p.sp, 'events cannot carry arrays'); }
     if (d?.port && (m!==main || ![T.f32,T.i32,T.bool,T.vec2,T.vec3,T.vec4].includes(stateType(s))))
@@ -765,6 +805,8 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
   const sampled=sampleDeclarations(consts,type,err);
   const arrayInit = (s, ty) => { const e = s.decl.e; if (e.ty || s.decl.attrs.baked) return; const save = [cur, scopes, mod]; cur = { direct: [], calls: [], arrayOk: ty.k === 'array' }; scopes = [new Map()]; mod = s.mod; ex(e, ty); expect(e, ty); checkInitial({ name: s.name, ...cur }); s.initFns = cur.calls; [cur, scopes, mod] = save; };
   for (const s of consts) { if(sampled.has(s))continue; const ty = type(s.decl.tyx, s.mod); if (ty.k === 'array') { arrayInit(s, ty); s.ty = ty; } else constType(s); }
+  for (const f of fns) if (f.minimumArgs !== undefined)
+    for (const p of f.params.slice(f.minimumArgs)) checkedDefault(f,p);
   for (const s of [...states, ...uniforms]) arrayInit(s, s.k === 'state' ? stateType(s) : s.ty);
   if(!diags.errors.length&&states.some(s=>s.decl.domainAttrs))
     options.domains=declareDomains(order,states,(e,s)=>{

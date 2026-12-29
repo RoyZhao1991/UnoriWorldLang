@@ -81,3 +81,11 @@ node tests/optimization-24h/language/tokens.mjs
 node tests/optimization-24h/language/differential.mjs
 node tests/optimization-24h/language/toggles.mjs
 ```
+
+## 尾部参数的默认值
+
+《弦环》报警仪盲测的首稿按文档省略了矩形的可选圆角，起点版本报 E0221。三维内容不受该错误影响，整份首稿无法编译。修订稿显式使用 1.5 像素圆角。现在函数可以在定义处为尾部参数给出编译期常量，标准库把直角矩形定义为默认半径 0.0。原首稿已在新编译器上通过检查，修订稿仍保留圆角。基于冻结版本的原试验仍按一次修复计。
+
+该规则覆盖导出函数、配置模块、CPU、GPU、用户方程及其自动生成的求解函数。定义模块决定名称和配置值，不捕获调用处变量或函数形参，生成的求解函数仍显式接收未知量或初值、精度等必需参数。检查器在普通调用处补入独立的字面量。事件、部件和入口的签名不变。详见[规范](LANGUAGE.md#function-parameter-defaults)。
+
+`node --test tests/parameter-defaults24.test.mjs` 覆盖默认值被覆盖、单位、不同模块实例、负零、逐步 f32 舍入、手写与自动微分、循环引用、溢出、未使用声明和错误参数数量。简单字面量显式传参与省略时，测试验证优化开关两组 Wasm 和 WGSL 分别相同。复杂常量会折叠，未对所有显式表达式承诺相同字节码。旧八份作品可用 `node tests/optimization-24h/language/differential.mjs --frozen` 校对先前留存的摘要。

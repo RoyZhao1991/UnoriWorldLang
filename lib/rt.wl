@@ -198,7 +198,7 @@ const TRACE_SIZE:i32=1
 
 // ---- HUD and print stream
 fn put(v: f32) { cmd[cmd_n] = v; cmd_n += 1 }
-@eff(ink) pub fn rect(pos: vec2, size: vec2, color: vec4, radius: f32) { put(1.0); put(pos.x); put(pos.y); put(size.x); put(size.y); put(color.x); put(color.y); put(color.z); put(color.w); put(radius) }
+@eff(ink) pub fn rect(pos: vec2, size: vec2, color: vec4, radius: f32 = 0.0) { put(1.0); put(pos.x); put(pos.y); put(size.x); put(size.y); put(color.x); put(color.y); put(color.z); put(color.w); put(radius) }
 @eff(ink) pub fn line(a: vec2, b: vec2, width: f32, color: vec4) {
   put(8.0); put(a.x); put(a.y); put(b.x); put(b.y); put(width)
   put(color.x); put(color.y); put(color.z); put(color.w)

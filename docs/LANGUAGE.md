@@ -106,7 +106,8 @@ reside    = "reside" NAME "when" NAME "->" NAME ;
 use       = "use" NAME "from" STRING ;
 const     = "const" NAME [ ":" type ] "=" expr ;            state = "state" … ;   uniform = "uniform" … ;   (* same shape *)
 struct    = "struct" NAME "{" { NAME ":" type [ "=" expr ] sep } "}" ;
-fn        = "fn" NAME "(" [ NAME ":" type { "," NAME ":" type } ] ")" [ "->" type ] block ;
+fn        = "fn" NAME "(" [ parameter { "," parameter } ] ")" [ "->" type ] block ;
+parameter = NAME ":" type [ "=" expr ] ;
 event     = "event" NAME "(" [ NAME ":" type { "," NAME ":" type } ] ")" ;
 on        = "on" ( "start" | "tick" "(" NAME ")" | "view" "(" NAME ")" | "key" STRING ( "down" | "up" )
           | "pointer" ( "move" | "down" | "up" | "wheel" ) names | [ NAME "." ] NAME names ) block ;
@@ -136,6 +137,21 @@ fields    = { NAME ":" expr sep } ;   sep = "," | NEWLINE ;   end = NEWLINE | ";
 ```
 
 Comparisons do not chain. `material`, `mesh`, `world` and the other declaration words that are not listed as statements are contextual, so they stay usable as names.
+
+## Function parameter defaults
+
+Ordinary and exported functions can give the last consecutive parameters default values. Parameters still have declared types. Omit a suffix of arguments or supply values positionally. Event payloads, parts and entry points keep their fixed signatures.
+
+```wl
+const base=125ms
+fn distance(speed:f32,dt:f32=base*2.0,gain:f32=1.0)->f32{
+  return speed*dt*gain
+}
+output meters=0.0
+on tick(dt){meters+=distance(4.0,dt)}
+```
+
+Here `distance(4.0)` returns 1.0. The compiler evaluates defaults in the declaring module, including the configured values of that module instance. Function parameters and caller locals are outside this scope. The accepted forms are finite compile-time scalar expressions, colours and vector or quaternion constructors with constant components. A default cannot read state or run user code. Invalid defaults are diagnosed even on unused functions. Omitted arguments become literals before effect analysis, differentiation and CPU/GPU lowering. Generated equation helpers inherit defaults after the first parameter. An unknown, seed or solver tolerance that appears in a helper signature is always required.
 
 ## Types and values
 
@@ -304,7 +320,7 @@ The compiler checks fog assignments across scene helpers. If `shafts` is always 
 | Operation | Geometry |
 |---|---|
 | `text(pos, size, color, align, string)` | Text at the top edge, aligned by `LEFT`, `CENTER` or `RIGHT` |
-| `rect(pos, size, color, radius)` | Filled rectangle with optional rounding via the last argument |
+| `rect(pos, size, color, radius = 0.0)` | Filled rectangle. Omit the fourth argument for square corners or give a rounding radius. |
 | `circle(center, radius, color)` | Filled circle |
 | `line(a, b, width, color)` | Stroked segment |
 | `curve(a, b, c, d, width, color)` | Cubic Bézier from a to d with controls b and c |

@@ -65,12 +65,15 @@ export function parse(text, file, diags, streams) {
     if (eatOp('.')) { const b = ident('a type name'); return { k: 'tname', mod: a.v, name: b.v, sp: join(a.sp, b.sp) }; }
     return { k: 'tname', name: a.v, sp: a.sp };
   }
-  function params(typed = true) {
+  function params(typed = true, defaults = false) {
     const out = []; op('(');
     while (!isOp(')')) {
       const n = ident('a parameter name');
       if (typed) op(':', 'after parameter name');
-      out.push({ name: n.v, tyx: typed ? type() : null, sp: n.sp });
+      const param = { name: n.v, tyx: typed ? type() : null, sp: n.sp };
+      if (defaults && eatOp('=')) param.defaultValue = expr();
+      else if (out.at(-1)?.defaultValue) fail('a required parameter cannot follow a default parameter', n);
+      out.push(param);
       if (!eatOp(',')) break;
     }
     op(')'); return out;
@@ -379,7 +382,7 @@ export function parse(text, file, diags, streams) {
         try { return D({k:'fn',part:true,name:n.v,nsp:n.sp,params:ps,retx:null,body:block()}); }
         finally { inPart=false; }
       }
-      case 'fn': { const n = ident('a function name'); const ps = params(); const ret = eatOp('->') ? type() : null; const d = D({ k: 'fn', name: n.v, nsp: n.sp, params: ps, retx: ret }); d.body = block(); return d; }
+      case 'fn': { const n = ident('a function name'); const ps = params(true, true); const ret = eatOp('->') ? type() : null; const d = D({ k: 'fn', name: n.v, nsp: n.sp, params: ps, retx: ret }); d.body = block(); return d; }
       case 'event': { const n = ident('an event name'); return D({ k: 'event', name: n.v, nsp: n.sp, params: params() }); }
       case 'on': {
         let name, arg = null, sub = null; const n = next();
