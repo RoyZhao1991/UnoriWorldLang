@@ -1,0 +1,32 @@
+--- a/lib/contact.wl
++++ b/lib/contact.wl
+@@ -67,24 +67,19 @@
+ }
+ struct Sum {parts:vec4=vec4(0.0),ok:bool=true}
+ // FastTwoSum, ordered by magnitude. Match the existing rounding points.
+-fn leading(u:f32,v:f32)->vec3{
++fn merge(u:f32,v:f32)->vec2{
+   let a=if abs(v)>abs(u){v}else{u}
+   let b=if abs(v)>abs(u){u}else{v}
+   let y=rounded(a+b)
+-  return vec3(a,b,y)
+-}
+-fn trailing(v:vec3)->f32{return rounded(v.y-rounded(v.z-v.x))}
+-fn merge(u:f32,v:f32)->vec2{
+-  let h=leading(u,v)
+-  return vec2(h.z,trailing(h))
++  return vec2(y,rounded(b-rounded(y-a)))
+ }
+ fn add(s:Sum,x:f32)->Sum{
+   var v=s.parts
+   var t=x
+   for k in 0..4{
+-    let p=leading(v.x,t)
+-    t=trailing(p)
+-    v=vec4(v.yzw,p.z)
++    let p=merge(v.x,t)
++    t=p.y
++    v=vec4(v.yzw,p.x)
+   }
+   return Sum{parts:v,ok:s.ok&&t==0.0}
+ }
