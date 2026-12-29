@@ -1,0 +1,55 @@
+diff --git a/runtime/ink-match.js b/runtime/ink-match.js
+index 6688324..d75993d 100644
+--- a/runtime/ink-match.js
++++ b/runtime/ink-match.js
+@@ -150,7 +150,35 @@ export function matchInk(before,after,{beforeText,afterText,aspect=1}={}/*inkwar
+       height:(l,r)=>data[4*y[r-1]+1]-data[4*y[l]+1]};
+   }
+   const a=cloud(before,true),b=cloud(after,false);
+-  function pair(l,r,u,v){
++  /*inkradix:start*//*inkfield:start*/// Two consecutive members in the parent's major ordering. A child
++  // only needs a second ordering when these same two members disagree
++  // strictly on the two axes. Equalities use the identical tie breaker.
++  function small(p,q,s,t,horizontal){
++    if(p!==q&&s!==t){
++      const ax=before[4*p]-before[4*q],ay=before[4*p+1]-before[4*q+1];
++      const bx=after[4*s]-after[4*t],by=after[4*s+1]-after[4*t+1];
++      const split=dx*(Math.abs(ax)+Math.abs(bx))>=dy*(Math.abs(ay)+Math.abs(by));
++      if(split!==horizontal){
++        if(ax*ay<0){const v=q;q=p;p=v;}
++        if(bx*by<0){const v=t;t=s;s=v;}
++      }
++      map[p]=s;claimed[s]=1;order[filled++]=p;
++      map[q]=t;claimed[t]=1;order[filled++]=q;
++      return;
++    }
++    if(p!==q||s!==t){
++      const x=before[4*p]-after[4*s],y=before[4*p+1]-after[4*s+1];
++      const u=before[4*q]-after[4*t],v=before[4*q+1]-after[4*t+1];
++      const left=wx*x*x+wy*y*y,right=wx*u*u+wy*v*v;
++      // The recursive singleton visits its X ordering first. With a
++      // vertical parent, only a strictly smaller X changes the tie.
++      if(right<left||(left===right&&!horizontal&&(before[4*q]<before[4*p]||after[4*t]<after[4*s]))){
++        p=q;s=t;
++      }
++    }
++    map[p]=s;claimed[s]=1;order[filled++]=p;
++  }
++  /*inkfield:end*//*inkradix:end*/function pair(l,r,u,v){
+     if(r-l===1||v-u===1){
+       // At least one side is a singleton. Each candidate is visited only
+       // within its own leaf, including very uneven sample budgets.
+@@ -173,6 +201,13 @@ export function matchInk(before,after,{beforeText,afterText,aspect=1}={}/*inkwar
+       order[filled++]=s;order[filled++]=i;
+       return;
+     }
++    if(r-l<=4&&v-u<=4){
++      const p=horizontal?a.x:a.y,q=horizontal?b.x:b.y;
++      const m=(l+r)>>>1,k=(u+v)>>>1;
++      small(p[l],p[m-1],q[u],q[k-1],horizontal);
++      small(p[m],p[r-1],q[k],q[v-1],horizontal);
++      return;
++    }
+     /*inkfield:end*//*inkradix:end*/const m=(l+r)>>>1,k=(u+v)>>>1;
+     a.split(l,m,r,horizontal);b.split(u,k,v,horizontal);
+     pair(l,m,u,k);pair(m,r,k,v);

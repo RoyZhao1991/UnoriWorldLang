@@ -1,0 +1,185 @@
+diff --git a/runtime/imprint-view.js b/runtime/imprint-view.js
+index b666679..f8839b4 100644
+--- a/runtime/imprint-view.js
++++ b/runtime/imprint-view.js
+@@ -148,7 +148,7 @@ export function mountImprintView(stage,prog,ui){
+         warm.schedule(current,s.text,guess=>{
+           if(s.el===el&&s.scope===scope&&el.textContent===current&&fonts.status==='loaded'&&
+              s.fontEpoch===fontEpoch&&s.profileEpoch===profileEpoch)
+-            sample(el,b.count,inkProfile,scope,b.field,guess);
++            sample(el,b.count,inkProfile,scope,b.field,guess,s.motion.endpoint);
+         });
+       }/*inkwarm:end*//*inkfield:end*/
+       /*inkprofile:start*/if(ink.cached)s.hits=(s.hits??0)+1;
+diff --git a/runtime/imprint.js b/runtime/imprint.js
+index d445b51..8f47fed 100644
+--- a/runtime/imprint.js
++++ b/runtime/imprint.js
+@@ -63,7 +63,7 @@ export function createImprint(root/*inkwarm:start*/,warm/*inkwarm:end*/){
+     if(ink.some(g=>g.mass&&g.written!==g.quota))throw Error('Incomplete ink sampling');
+   }
+   /*inkfield:end*/const recent=new Map(),budget=8*1024*1024;
+-  let retained=0;
++  let retained=0/*inkwarm:start*/,serial=0/*inkwarm:end*/;
+   function remember(key,out){/*inkfield:start*/
+     const budget=out.grid?48*1024*1024:8*1024*1024;/*inkfield:end*/
+     const bytes=out.points.buffer.byteLength+out.profile.buffer.byteLength+2*key.length+256/*inkfield:start*/+(out.grid?.byteLength??0)/*inkfield:end*/;
+@@ -72,9 +72,9 @@ export function createImprint(root/*inkwarm:start*/,warm/*inkwarm:end*/){
+       const oldest=recent.keys().next().value;
+       retained-=recent.get(oldest).bytes;recent.delete(oldest);
+     }
+-    recent.set(key,{bytes,out});retained+=bytes;
++    recent.set(key,{bytes,out/*inkwarm:start*/,serial:++serial/*inkwarm:end*/});retained+=bytes;
+   }
+-  /*inkprofile:end*/return function sample(el,count/*inkprofile:start*/,profile,scope/*inkfield:start*/,side/*inkwarm:start*/,guess/*inkwarm:end*//*inkfield:end*//*inkprofile:end*/){
++  /*inkprofile:end*/return function sample(el,count/*inkprofile:start*/,profile,scope/*inkfield:start*/,side/*inkwarm:start*/,guess,endpoint/*inkwarm:end*//*inkfield:end*//*inkprofile:end*/){
+     const valid=Number.isInteger(count)&&count>0&&count<=1048576;
+     const out={status:-3,points:new Float32Array(valid?4*count:0),clusters:0,width:0,height:0};
+     const fail=status=>{out.status=status;return out;};
+@@ -138,15 +138,16 @@ export function createImprint(root/*inkwarm:start*/,warm/*inkwarm:end*/){
+         style.fontKerning,style.fontStretch,style.fontVariantNumeric,style.letterSpacing,
+         ink.map(g=>[g.ordinal,g.left,g.right])]);
+       const hit=recent.get(key);
+-      /*inkwarm:start*/if(guess&&hit)return;
+-      if(!guess&&warm&&!hit){
++      /*inkwarm:start*/if(!guess&&warm){
+         const prepared=warm.take(key);
+-        if(prepared){
+-          remember(key,prepared.out);
+-          return {...prepared.out,preparedField:prepared.field};
++        if(prepared&&prepared.serial===hit?.serial){
++          const raw=hit?.out??prepared.out;
++          if(hit){recent.delete(key);recent.set(key,hit);}
++          else remember(key,raw);
++          return {...raw,cached:!!hit,preparedField:prepared.field,plan:prepared.plan};
+         }
+       }
+-      /*inkwarm:end*/if(hit){
++      /*inkwarm:end*/if(/*inkwarm:start*/!guess&&/*inkwarm:end*/hit){
+         recent.delete(key);recent.set(key,hit);
+         return {...hit.out,cached:true};
+       }
+@@ -159,7 +160,16 @@ export function createImprint(root/*inkwarm:start*/,warm/*inkwarm:end*/){
+     /*inkwarm:start*/// Bound speculative image, point and field storage independently.
+     if(guess&&(!key||side>1024||w*h>1048576||count>65536))return;
+     /*inkwarm:end*/try{
+-      canvas??=doc.createElement('canvas');
++      /*inkwarm:start*/const hit=guess&&recent.get(key);
++      if(hit){
++        // Transfer private copies of just the immutable inputs. The main
++        // cache retains its own buffers even if the worker never replies.
++        warm.run({key,width,height,side,serial:hit.serial,raw:{points:hit.out.points.slice(),grid:hit.out.grid.slice()},
++            before:endpoint(),beforeText:text.data,afterText:guess},
++            assemble,sampleBands,profile,writeInkField,matchInk);
++        return;
++      }
++      /*inkwarm:end*/canvas??=doc.createElement('canvas');
+       canvas.lang=el.closest('[lang]')?.lang||'';
+       if(canvas.width!==w)canvas.width=w;
+       if(canvas.height!==h)canvas.height=h;
+@@ -186,7 +196,8 @@ export function createImprint(root/*inkwarm:start*/,warm/*inkwarm:end*/){
+       }
+       const mask=ctx.getImageData(0,0,w,h).data;
+       /*inkwarm:start*/if(guess){
+-        warm.run({key,mask,w,h,width,height,count,side,ink},assemble,sampleBands,profile,writeInkField);
++        warm.run({key,mask,w,h,width,height,count,side,ink,before:endpoint(),beforeText:text.data,afterText:guess},
++          assemble,sampleBands,profile,writeInkField,matchInk);
+         return;
+       }
+       assemble(mask,w,h,width,ink,count,out,side,profile,sampleBands);
+diff --git a/runtime/ink-motion.js b/runtime/ink-motion.js
+index f502709..2f64e79 100644
+--- a/runtime/ink-motion.js
++++ b/runtime/ink-motion.js
+@@ -29,14 +29,23 @@ export function inkMotion(points,seconds,progress/*inkprofile:start*/,profile/*i
+       profile[j]=profileFrom[j]+(profileTo[j]-profileFrom[j])*u;
+     /*inkprofile:end*/set(t);
+   }
+-  function retarget(ink,now,afterText,aspect){
++  /*inkwarm:start*/// A speculative assignment is valid only for its original source. A
++  // reversed, resized or interrupted transition must use the live geometry.
++  function checkedMap(ink,afterText,aspect){
++    const plan=ink.plan;
++    if(!plan||plan.beforeText!==text||plan.afterText!==afterText||plan.aspect!==aspect||
++       plan.before.length!==points.length||plan.map.length!==points.length/4)return;
++    for(let j=0;j<points.length;j++)if(points[j]!==plan.before[j])return;
++    return plan.map;
++  }
++  /*inkwarm:end*/function retarget(ink,now,afterText,aspect){
+     if(ink.status!==1||text===undefined){
+       reset();points.set(ink.points);
+       if(ink.status===1){/*inkprofile:start*/if(profile)profile.set(ink.profile);/*inkprofile:end*/text=afterText;set(1);}
+       return;
+     }
+     advance(now);
+-    const map=matchInk(points,ink.points,{beforeText:text,afterText,aspect});
++    const map=/*inkwarm:start*/checkedMap(ink,afterText,aspect)??/*inkwarm:end*/matchInk(points,ink.points,{beforeText:text,afterText,aspect});
+     text=afterText;start=now;last=now;
+     if(!from){from=new Float32Array(points.length);to=new Float32Array(points.length);}
+     /*inkprofile:start*/if(profile){
+@@ -59,5 +68,5 @@ export function inkMotion(points,seconds,progress/*inkprofile:start*/,profile/*i
+     if(moved){transitions++;set(0);}
+     else{from=to=undefined;/*inkprofile:start*/profileFrom=profileTo=undefined;/*inkprofile:end*/set(1);}
+   }
+-  return {advance,retarget,reset,info:()=>({progress:current,transitions})};
++  return {advance,retarget,reset,/*inkwarm:start*/endpoint:()=>(to??points).slice(),/*inkwarm:end*/info:()=>({progress:current,transitions})};
+ }
+diff --git a/runtime/ink-warm.js b/runtime/ink-warm.js
+index 5950b86..17e93d6 100644
+--- a/runtime/ink-warm.js
++++ b/runtime/ink-warm.js
+@@ -32,30 +32,43 @@ export function inkLookahead(signal,host=globalThis){
+     };
+     idle=host.requestIdleCallback(onIdle);
+   }
+-  function background(assemble,bands,profile,expand){
++  function background(assemble,bands,profile,expand,match){
+     self.onmessage=({data})=>{
+-      const {key,mask,w,h,width,height,count,side,ink}=data;
+-      const out={width,height,clusters:ink.length,status:-3,points:new Float32Array(count*4)};
+-      assemble(mask,w,h,width,ink,count,out,side,profile,bands);
+-      if(out.status!==1){self.postMessage(null);return;}
+-      const field=new Float32Array(4*side*side);
+-      expand(field,out.grid,side,width/height);
+-      self.postMessage({key,out,field},[out.points.buffer,out.profile.buffer,out.grid.buffer,field.buffer]);
++      const {key,mask,w,h,width,height,count,side,ink,raw,before,beforeText,afterText}=data;
++      const aspect=width/height,transfer=[];
++      let out,plan;
++      if(!raw){
++        out={width,height,clusters:ink.length,status:-3,points:new Float32Array(count*4)};
++        assemble(mask,w,h,width,ink,count,out,side,profile,bands);
++        if(out.status!==1){self.postMessage(null);return;}
++        transfer.push(out.points.buffer,out.profile.buffer,out.grid.buffer);
++      }
++      const target=raw??out,field=new Float32Array(4*side*side);
++      expand(field,target.grid,side,aspect);
++      transfer.push(field.buffer);
++      if(before&&Intl.Segmenter){
++        const map=match(before,target.points,{beforeText,afterText,aspect});
++        plan={before,beforeText,afterText,aspect,map};
++        transfer.push(before.buffer,map.buffer);
++      }
++      self.postMessage({key,out,field,plan,serial:data.serial},transfer);
+     };
+   }
+-  function run(job,assemble,bands,profile,expand){
++  function run(job,assemble,bands,profile,expand,match){
+     if(closed||inFlight)return;
+     if(!worker){
+       // Serialize complete, self-contained runtime functions, as in the
+       // inverse solver. Only the data channel carries text or pixel data.
+-      const code='('+background+')('+[assemble,bands,profile,expand].join(',')+');';
++      const code='('+background+')('+[assemble,bands,profile,expand,match].join(',')+');';
+       url=host.URL.createObjectURL(new host.Blob([code],{type:'text/javascript'}));
+       worker=new host.Worker(url);
+       worker.onerror=worker.onmessageerror=e=>{e.preventDefault?.();stop();};
+       worker.onmessage=e=>{inFlight=false;if(!closed)ready=e.data;};
+     }
+     ready=null;inFlight=true;
+-    worker.postMessage(job,[job.mask.buffer]);
++    const transfer=job.raw?[job.raw.points.buffer,job.raw.grid.buffer]:[job.mask.buffer];
++    if(job.before)transfer.push(job.before.buffer);
++    worker.postMessage(job,transfer);
+   }
+   // No guessing on the read path. The caller has just measured the live
+   // graphemes and rebuilt its original, font-generation-scoped cache key.

@@ -1,0 +1,40 @@
+--- a/src/ink-wasm.mjs
++++ b/src/ink-wasm.mjs
+@@ -45,21 +45,22 @@
+       iff(greater(s,f64(n)),[exit('sites-next')]),
+       set(top,next),write(sites,top,j),write(costs,top,store32(cost),'f32'),write(starts,top,s,'f64')
+     ]),
+-    set(t,zero),
+-    range('pixels',j,n,[
+-      loop('seek',[
+-        iff(ge(t,top),[exit('seek')]),
+-        iff(greater(read(starts,add(t,c(1)),'f64'),f64(j)),[exit('seek')]),
+-        set(t,add(t,c(1)))
+-      ]),
+-      set(d,sub(j,read(sites,t))),
+-      set(squared,plus(f64(mul(d,d)),load32(read(costs,t,'f32')))),
+-      set(pos,vertical?add(mul(i,W),j):add(mul(j,W),i)),
+-      ...(vertical?[
+-        set(squared,sqrt(rounded(min(load32(read(zero,pos,'f32')),squared)))),
+-        iff(lt({o:'ld',a:add(sign,pos),t:'u8',off:0},c(128)),[set(squared,unary('f64.neg')(squared))])
+-      ]:[]),
+-      write(zero,pos,store32(squared),'f32')
++    set(j,zero),
++    // Read each segment once. Strict comparisons preserve integer ties.
++    range('segments',t,next,[
++      set(prior,read(sites,t)),set(cost,load32(read(costs,t,'f32'))),
++      iff(ge(t,top),[set(s,f64(n))],[set(s,read(starts,add(t,c(1)),'f64'))]),
++      loop('fill',[
++        iff(greater(s,f64(j)),[],[exit('fill')]),
++        set(d,sub(j,prior)),
++        set(squared,plus(f64(mul(d,d)),cost)),
++        set(pos,vertical?add(mul(i,W),j):add(mul(j,W),i)),
++        ...(vertical?[
++          set(squared,sqrt(rounded(min(load32(read(zero,pos,'f32')),squared)))),
++          iff(lt({o:'ld',a:add(sign,pos),t:'u8',off:0},c(128)),[set(squared,unary('f64.neg')(squared))])
++        ]:[]),
++        write(zero,pos,store32(squared),'f32'),set(j,add(j,c(1)))
++      ])
+     ])
+   );
+   return f;

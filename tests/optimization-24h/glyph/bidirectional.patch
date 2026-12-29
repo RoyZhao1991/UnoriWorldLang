@@ -1,0 +1,240 @@
+diff --git a/runtime/imprint-view.js b/runtime/imprint-view.js
+index 95bd577..44d42ce 100644
+--- a/runtime/imprint-view.js
++++ b/runtime/imprint-view.js
+@@ -141,7 +141,7 @@ export function mountImprintView(stage,prog,ui){
+     /*inkmotion:end*/if(el!==s.el||sig!==s.sig){
+       /*inkwarm:start*/const prior=s.lastInk?.scope===s.scope?s.lastInk:null;
+       /*inkwarm:end*/const ink=sample(el,b.count/*inkprofile:start*/,/*inkfield:start*/b.field||/*inkfield:end*/b.profile?inkProfile:null,
+-        fonts?.status==='loading'?undefined:s.scope/*inkfield:start*/,b.field/*inkwarm:start*/,undefined,undefined,prior/*inkwarm:end*//*inkfield:end*//*inkprofile:end*/);/*inkfield:start*/
++        fonts?.status==='loading'?undefined:s.scope/*inkfield:start*/,b.field/*inkwarm:start*/,undefined,prior/*inkwarm:end*//*inkfield:end*//*inkprofile:end*/);/*inkfield:start*/
+       publishField(s,ink);/*inkwarm:start*/
+       if(ink.preparedField){
+         s.prefetched=(s.prefetched??0)+1;
+@@ -155,7 +155,7 @@ export function mountImprintView(stage,prog,ui){
+         if(style.fontVariantNumeric==='tabular-nums')warm.schedule(current,s.text,guess=>{
+           if(s.el===el&&s.scope===scope&&el.textContent===current&&fonts.status==='loaded'&&
+              s.fontEpoch===fontEpoch&&s.profileEpoch===profileEpoch)
+-            sample(el,b.count,inkProfile,scope,b.field,guess,s.motion.endpoint,origin);
++            sample(el,b.count,inkProfile,scope,b.field,guess,origin);
+         });
+       }/*inkwarm:end*//*inkfield:end*/
+       /*inkprofile:start*/if(ink.cached)s.hits=(s.hits??0)+1;
+diff --git a/runtime/imprint.js b/runtime/imprint.js
+index 406e290..b9d9c7d 100644
+--- a/runtime/imprint.js
++++ b/runtime/imprint.js
+@@ -75,7 +75,7 @@ export function createImprint(root/*inkwarm:start*/,warm/*inkwarm:end*/){
+     }
+     recent.set(key,{bytes,out/*inkwarm:start*/,serial:++serial/*inkwarm:end*/});retained+=bytes;
+   }
+-  /*inkprofile:end*/return function sample(el,count/*inkprofile:start*/,profile,scope/*inkfield:start*/,side/*inkwarm:start*/,guess,endpoint,prior/*inkwarm:end*//*inkfield:end*//*inkprofile:end*/){
++  /*inkprofile:end*/return function sample(el,count/*inkprofile:start*/,profile,scope/*inkfield:start*/,side/*inkwarm:start*/,guess,prior/*inkwarm:end*//*inkfield:end*//*inkprofile:end*/){
+     const valid=Number.isInteger(count)&&count>0&&count<=1048576;
+     const out={status:-3,points:new Float32Array(valid?4*count:0),clusters:0,width:0,height:0};
+     const fail=status=>{out.status=status;return out;};
+@@ -143,8 +143,11 @@ export function createImprint(root/*inkwarm:start*/,warm/*inkwarm:end*/){
+       if(!guess&&warm){
+         const prepared=warm.take(key,prior?.key);
+         if(prepared&&!hit){
++          const old=prior&&recent.get(prior.key),hint=prepared.plan;
++          const plan=old&&hint?.key===prior.key&&old.serial===hint.serial?
++            {...hint,basis:old.out.points}:null;
+           remember(key,prepared.out);
+-          return {...prepared.out,cacheKey:key,preparedField:prepared.field,plan:prepared.plan};
++          return {...prepared.out,cacheKey:key,preparedField:prepared.field,plan};
+         }
+       }
+       /*inkwarm:end*/if(hit){
+@@ -193,7 +196,7 @@ export function createImprint(root/*inkwarm:start*/,warm/*inkwarm:end*/){
+       }
+       const mask=ctx.getImageData(0,0,w,h).data;
+       /*inkwarm:start*/if(guess){
+-        warm.run({key,mask,w,h,width,height,count,side,ink,reverse,before:endpoint(),beforeText:text.data,afterText:guess},
++        warm.run({key,mask,w,h,width,height,count,side,ink,reverse,afterText:guess},
+           assemble,sampleBands,profile,writeInkField,matchInk);
+         return;
+       }
+diff --git a/runtime/ink-match.js b/runtime/ink-match.js
+index 3127051..6688324 100644
+--- a/runtime/ink-match.js
++++ b/runtime/ink-match.js
+@@ -14,7 +14,14 @@ export function matchInk(before,after,{beforeText,afterText,aspect=1}={}/*inkwar
+     if(before[k]!==after[k]||before[k+1]!==after[k+1]||before[k+3]!==after[k+3])identical=false;
+     map[i]=i;
+   }
+-  /*inkwarm:start*/if(proof)proof.stable=!!n&&!identical;
++  /*inkwarm:start*/let reverse,reverseOrder;
++  if(proof){
++    proof.stable=!!n&&!identical&&n<=65536;
++    if(proof.stable){
++      reverse=proof.reverse=new Uint16Array(n);
++      reverseOrder=new Uint16Array(n);
++    }
++  }
+   /*inkwarm:end*/if(!n||identical)return map;
+   const unused=0xffffffff,claimed=new Uint8Array(n);
+   map.fill(unused);
+@@ -170,14 +177,14 @@ export function matchInk(before,after,{beforeText,afterText,aspect=1}={}/*inkwar
+     a.split(l,m,r,horizontal);b.split(u,k,v,horizontal);
+     pair(l,m,u,k);pair(m,r,k,v);
+   }
+-  /*inkwarm:start*/// Any permutation yields the same sorted source tree if no two
+-  // source XY pairs coincide. Target order is fixed. Corresponding equal
++  /*inkwarm:start*/// Any permutation yields the same sorted tree if no two
++  // XY pairs coincide within either cloud. Corresponding equal
+   // point sets yield the same exact pairing with or without the direct
+   // equality shortcut, since both sorted trees then coincide at each split.
+-  function certify(l,r){
++  function certify(data,ids,l,r){
+     for(let i=l+1;i<r;i++){
+-      const p=4*a.x[i],q=4*a.x[i-1];
+-      if(before[p]===before[q]&&before[p+1]===before[q+1]){proof.stable=false;return;}
++      const p=4*ids[i],q=4*ids[i-1];
++      if(data[p]===data[q]&&data[p+1]===data[q+1]){proof.stable=false;return;}
+     }
+   }
+   /*inkwarm:end*/function pass(oldTags,newTags,count){
+@@ -187,7 +194,10 @@ export function matchInk(before,after,{beforeText,afterText,aspect=1}={}/*inkwar
+       const l=m[g],r=m[g+1],u=k[g],v=k[g+1];
+       if(l===r||u===v)continue;
+       if(r-l===1||v-u===1){/*inkwarm:start*/
+-        if(proof&&r-l>1)proof.stable=false;
++        if(proof?.stable){
++          if(r-l>1||v-u>1)proof.stable=false;
++          else reverse[b.x[u]]=a.x[l];
++        }
+         /*inkwarm:end*/pair(l,r,u,v);continue;}
+       if(r-l===v-u){
+         let i=l,j=u;
+@@ -197,16 +207,28 @@ export function matchInk(before,after,{beforeText,afterText,aspect=1}={}/*inkwar
+         }
+         if(i===r){
+           for(i=l,j=u;i<r;i++,j++){map[a.x[i]]=b.x[j];claimed[b.x[j]]=1;}
+-          /*inkwarm:start*/if(proof?.stable){a.sort(l,r);certify(l,r);}
++          /*inkwarm:start*/if(proof?.stable){
++            for(i=l,j=u;i<r;i++,j++)reverse[b.x[j]]=a.x[i];
++            a.sort(l,r);certify(before,a.x,l,r);
++          }
+           /*inkwarm:end*/filled+=r-l;
+           continue;
+         }
+       }
+       a.sort(l,r);b.sort(u,v);/*inkwarm:start*/
+-      if(proof?.stable)certify(l,r);
++      if(proof?.stable){certify(before,a.x,l,r);certify(after,b.x,u,v);}
+       /*inkwarm:end*/
+       const start=filled;
+-      pair(l,r,u,v);
++      pair(l,r,u,v);/*inkwarm:start*/
++      // The same aspect and unique ordering produce symmetric medians
++      // and leaf choices. Save the original edges in reverse leaf order
++      // BEFORE repairs. Inverting repaired edges is not equivalent.
++      if(proof?.stable)for(let i=start;i<filled;i++){
++        const t=map[order[i]];
++        reverseOrder[i]=t;reverse[t]=order[i];
++      }
++      function repair(order,map,before,after){
++      /*inkwarm:end*/
+       // Repair local crossings near split planes. A negative dot product
+       // strictly reduces squared travel when the two targets are exchanged.
+       for(let i=start;i<filled;i++)for(let j=i+1;j<Math.min(filled,i+5);j++){
+@@ -214,7 +236,10 @@ export function matchInk(before,after,{beforeText,afterText,aspect=1}={}/*inkwar
+         const x=(before[4*p]-before[4*q])*(after[4*s]-after[4*t]);
+         const y=(before[4*p+1]-before[4*q+1])*(after[4*s+1]-after[4*t+1]);
+         if(wx*x+wy*y<0){map[p]=t;map[q]=s;}
++      }/*inkwarm:start*/
+       }
++      repair(order,map,before,after);
++      if(proof?.stable)repair(reverseOrder,reverse,after,before);/*inkwarm:end*/
+     }
+   }
+   if(typeof beforeText==='string'&&typeof afterText==='string'&&Intl.Segmenter){
+diff --git a/runtime/ink-motion.js b/runtime/ink-motion.js
+index 8128d60..72dc722 100644
+--- a/runtime/ink-motion.js
++++ b/runtime/ink-motion.js
+@@ -36,19 +36,14 @@ export function inkMotion(points,seconds,progress/*inkprofile:start*/,profile/*i
+     const plan=ink.plan;
+     if(!plan||plan.beforeText!==text||plan.afterText!==afterText||plan.aspect!==aspect||
+        plan.map.length!==points.length/4)return;
+-    if(plan.basis){
+-      if(to||plan.basis!==origin||origin.length!==points.length)return;
+-      const result=new Uint32Array(plan.map.length);
+-      for(let i=0;i<result.length;i++){
+-        const id=order?order[i]:i;
+-        for(let k=0;k<4;k++)if(points[4*i+k]!==origin[4*id+k])return;
+-        result[i]=plan.map[id];
+-      }
+-      return result;
++    if(to||!origin||plan.basis!==origin||origin.length!==points.length)return;
++    const result=new Uint32Array(plan.map.length);
++    for(let i=0;i<result.length;i++){
++      const id=order?order[i]:i;
++      for(let k=0;k<4;k++)if(points[4*i+k]!==origin[4*id+k])return;
++      result[i]=plan.map[id];
+     }
+-    if(plan.before.length!==points.length)return;
+-    for(let j=0;j<points.length;j++)if(points[j]!==plan.before[j])return;
+-    return plan.map;
++    return result;
+   }
+   /*inkwarm:end*/function retarget(ink,now,afterText,aspect){
+     if(ink.status!==1||text===undefined){
+@@ -81,5 +76,5 @@ export function inkMotion(points,seconds,progress/*inkprofile:start*/,profile/*i
+     if(moved){transitions++;set(0);}
+     else{from=to=undefined;/*inkprofile:start*/profileFrom=profileTo=undefined;/*inkprofile:end*/set(1);}
+   }
+-  return {advance,retarget,reset,/*inkwarm:start*/endpoint:()=>(to??points).slice(),/*inkwarm:end*/info:()=>({progress:current,transitions})};
++  return {advance,retarget,reset,info:()=>({progress:current,transitions})};
+ }
+diff --git a/runtime/ink-warm.js b/runtime/ink-warm.js
+index 9a65fc9..bcb81ea 100644
+--- a/runtime/ink-warm.js
++++ b/runtime/ink-warm.js
+@@ -43,7 +43,7 @@ export function inkLookahead(signal,host=globalThis){
+   }
+   function background(assemble,bands,profile,expand,match){
+     self.onmessage=({data})=>{
+-      const {key,mask,w,h,width,height,count,side,ink,before,beforeText,afterText}=data;
++      const {key,mask,w,h,width,height,count,side,ink,afterText}=data;
+       const aspect=width/height;
+       const out={width,height,clusters:ink.length,status:-3,points:new Float32Array(count*4)};
+       assemble(mask,w,h,width,ink,count,out,side,profile,bands);
+@@ -52,18 +52,16 @@ export function inkLookahead(signal,host=globalThis){
+       expand(field,out.grid,side,aspect);
+       const transfer=[field.buffer,out.points.buffer,out.profile.buffer,out.grid.buffer];
+       let plan;
+-      if(before&&Intl.Segmenter){
+-        const map=match(before,out.points,{beforeText,afterText,aspect});
+-        plan={before,beforeText,afterText,aspect,map};
+-        transfer.push(before.buffer,map.buffer);
+-        // The previous target is already cached. Build a reverse order
+-        // only inside this forward job. There is no extra cached-grid job.
+-        const old=data.reverse;
+-        if(old){
+-          const proof={};
+-          const back=match(out.points,old.points,{beforeText:afterText,afterText:old.text,aspect:old.aspect},proof);
+-          if(proof.stable&&back.length<=65536){
+-            out.back={key:old.key,serial:old.serial,aspect:old.aspect,map:Uint16Array.from(back)};
++      const old=data.reverse;
++      if(old&&Intl.Segmenter){
++        const proof={},beforeText=old.text;
++        const order=match(old.points,out.points,{beforeText,afterText,aspect},proof);
++        if(proof.stable){
++          const map=Uint16Array.from(order);
++          plan={key:old.key,serial:old.serial,beforeText,afterText,aspect,map};
++          transfer.push(map.buffer);
++          if(old.aspect===aspect){
++            out.back={key:old.key,serial:old.serial,aspect,map:proof.reverse};
+             transfer.push(out.back.map.buffer);
+           }
+         }
+@@ -94,7 +92,6 @@ export function inkLookahead(signal,host=globalThis){
+       job.scratch=scratch;
+       transfer.push(scratch.buffer);
+     }
+-    if(job.before)transfer.push(job.before.buffer);
+     if(job.reverse)transfer.push(job.reverse.points.buffer);
+     worker.postMessage(job,transfer);
+   }

@@ -1,0 +1,841 @@
+diff --git a/runtime/imprint-view.js b/runtime/imprint-view.js
+index 1fb8da6..bc17733 100644
+--- a/runtime/imprint-view.js
++++ b/runtime/imprint-view.js
+@@ -6,6 +6,7 @@ export function mountImprintView(stage,prog,ui){
+     width:ratio,height:1,fit:prog.f32.subarray(addr/4,addr/4+4)
+   }));
+   /*layoutslots:end*//*inkbindings:start*//*inkwarm:start*/const warm=prog.meta.imprints.some(b=>b.field&&b.morph)&&inkLookahead(signal);
++  let faceSlot=0;
+   /*inkwarm:end*/const sample=createImprint(stage/*inkwarm:start*/,warm/*inkwarm:end*/),doc=stage.ownerDocument,fonts=doc.fonts;
+   let fontEpoch=0;
+   fonts?.addEventListener('loadingdone',()=>{fontEpoch++;},{signal});
+@@ -14,7 +15,11 @@ export function mountImprintView(stage,prog,ui){
+     fonts?.addEventListener(type,()=>{profileEpoch++;},{signal});
+   /*inkprofile:end*/const slots=prog.meta.imprints.map(b=>{
+     const a=b.addresses,buffer=(key,n)=>prog.f32.subarray(a[key]/4,a[key]/4+n);
+-    return {b,/*inkfield:start*/field:b.field?buffer("field",4*b.field*b.field):null,/*inkfield:end*//*inkprofile:start*/profile:b.profile?buffer('profile',4*b.count):null,/*inkprofile:end*/fit:b.placement?buffer('fit',4):null,points:buffer('points',4*b.count),box:buffer('box',4),target:buffer('target',4),
++    /*inkwarm:start*/const variants=typeof inkFaceIndices==='undefined'?null:inkFaceIndices[faceSlot++]?.map(i=>{
++      const f=prog.meta.presentation.fonts[i];
++      return {font:JSON.stringify(f.family),weight:String(f.weight??400)};
++    });
++    /*inkwarm:end*/return {b,/*inkwarm:start*/variants,/*inkwarm:end*//*inkfield:start*/field:b.field?buffer("field",4*b.field*b.field):null,/*inkfield:end*//*inkprofile:start*/profile:b.profile?buffer('profile',4*b.count):null,/*inkprofile:end*/fit:b.placement?buffer('fit',4):null,points:buffer('points',4*b.count),box:buffer('box',4),target:buffer('target',4),
+       set:(k,n)=>{prog.i32[a[k]>>2]=n;},status:0,reads:0,clusters:0};
+   });
+   /*inkfield:start*/const versions=prog.inkVersions=new Map();
+@@ -142,17 +147,25 @@ export function mountImprintView(stage,prog,ui){
+       s.motion.advance(s.now);
+     }
+     /*inkmotion:end*/if(el!==s.el||sig!==s.sig){
+-      const ink=sample(el,b.count/*inkprofile:start*/,/*inkfield:start*/b.field||/*inkfield:end*/b.profile?inkProfile:null,
+-        fonts?.status==='loading'?undefined:s.scope/*inkfield:start*/,b.field/*inkfield:end*//*inkprofile:end*/);/*inkfield:start*/
++      /*inkwarm:start*/const forms=s.variants;
++      const index=forms&&fonts?.status==='loaded'?
++        forms.findIndex(v=>v.weight===style.fontWeight&&v.font===style.fontFamily):-1;
++      const face=index>=0?{...forms[index],owner:b.owner+'.'+b.run,epoch:[fontEpoch,profileEpoch]}:null;
++      /*inkwarm:end*/const ink=sample(el,b.count/*inkprofile:start*/,/*inkfield:start*/b.field||/*inkfield:end*/b.profile?inkProfile:null,
++        fonts?.status==='loading'?undefined:s.scope/*inkfield:start*/,b.field/*inkwarm:start*/,undefined,face/*inkwarm:end*//*inkfield:end*//*inkprofile:end*/);/*inkfield:start*/
+       publishField(s,ink);/*inkwarm:start*/
+       if(ink.preparedField)s.prefetched=(s.prefetched??0)+1;
+-      if(warm&&s.motion&&s.field&&ink.status===1&&style.fontVariantNumeric==='tabular-nums'&&fonts?.status==='loaded'){
++      if(warm&&s.motion&&s.field&&ink.status===1&&(face||style.fontVariantNumeric==='tabular-nums')&&fonts?.status==='loaded'){
+         const current=el.textContent,scope=s.scope;
++        const next=face&&forms[(index+1)%forms.length];
++        const available=next&&Array.from(fonts).some(f=>f.status==='loaded'&&f.family===next.font&&f.weight===next.weight);
++        const hint=available?{...face,...next,predict:true}:null;
++        const tabular=style.fontVariantNumeric==='tabular-nums';
+         warm.schedule(current,s.text,guess=>{
+           if(s.el===el&&s.scope===scope&&el.textContent===current&&fonts.status==='loaded'&&
+              s.fontEpoch===fontEpoch&&s.profileEpoch===profileEpoch)
+-            sample(el,b.count,inkProfile,scope,b.field,guess);
+-        });
++            sample(el,b.count,inkProfile,scope,b.field,guess,guess?face:hint);
++        },hint,tabular);
+       }/*inkwarm:end*//*inkfield:end*/
+       /*inkprofile:start*/if(ink.cached)s.hits=(s.hits??0)+1;
+       /*inkprofile:end*/s.reads++;s.el=el;s.sig=sig;s.status=ink.status;
+diff --git a/runtime/imprint.js b/runtime/imprint.js
+index d445b51..c89fafa 100644
+--- a/runtime/imprint.js
++++ b/runtime/imprint.js
+@@ -21,16 +21,25 @@ export function createImprint(root/*inkwarm:start*/,warm/*inkwarm:end*/){
+     return lo;
+   }
+   // The view supplies an identity scoped to the DOM source and font epoch.
+-  // Only raw, successful samples live here. Never retain masks, DOM nodes,
+-  // motion buffers, or any assignment derived from an earlier source.
++  // Only raw, successful samples and compact alpha checks live here.
++  // Never retain DOM nodes, motion buffers or previous assignments.
+   /*inkfield:start*/// Uses the original exact per-grapheme quotas and starts, but stratifies
+   // the ink in two dimensions. Keep the existing sampler for unprofiled runs.
+-  function sampleBands(mask,w,h,columns,ink,points,total){
++  function sampleBands(mask,w,h,columns,ink,points,total,bounds){
+     const count=points.length/4;
+     const rows=Math.max(1,Math.round(Math.sqrt(total/(255*count))));
+-    for(let y=0;y<h;y+=rows){
++    for(let y=0;y<h;y+=rows)band(y,mask,w,h,rows,bounds,columns,ink,points);
++    function band(y,mask,w,h,rows,bounds,columns,ink,points){
+       const end=Math.min(h,y+rows);
+-      for(let x=0;x<w;x++){
++      let left=0,right=w;
++      if(bounds){
++        left=w;right=0;
++        for(let j=y;j<end;j++){
++          left=Math.min(left,bounds[2*j]);
++          right=Math.max(right,bounds[2*j+1]);
++        }
++      }
++      for(let x=left;x<right;x++){
+         let mass=0,sy=0;
+         for(let j=y,p=4*(y*w+x)+3;j<end;j++,p+=4*w){
+           const a=mask[p];
+@@ -64,17 +73,28 @@ export function createImprint(root/*inkwarm:start*/,warm/*inkwarm:end*/){
+   }
+   /*inkfield:end*/const recent=new Map(),budget=8*1024*1024;
+   let retained=0;
++  /*inkwarm:start*/// Equal metrics do not imply equal glyphs. The downstream samplers
++  // read only alpha. Compare all 256 coverage levels, including edges and
++  // sites below half coverage, before crossing a DOM mount boundary.
++  function identicalMask(alpha,mask){
++    if(!alpha||alpha.length*4!==mask.length)return false;
++    for(let i=0;i<alpha.length;i++)if(alpha[i]!==mask[4*i+3])return false;
++    return true;
++  }
++  /*inkwarm:end*/
+   function remember(key,out){/*inkfield:start*/
+     const budget=out.grid?48*1024*1024:8*1024*1024;/*inkfield:end*/
+-    const bytes=out.points.buffer.byteLength+out.profile.buffer.byteLength+2*key.length+256/*inkfield:start*/+(out.grid?.byteLength??0)/*inkfield:end*/;
++    const bytes=/*inkwarm:start*/(out.alpha?.byteLength??0)+/*inkwarm:end*/out.points.buffer.byteLength+out.profile.buffer.byteLength+2*key.length+256/*inkfield:start*/+(out.grid?.byteLength??0)/*inkfield:end*/;
+     if(bytes>budget)return;
++    /*inkwarm:start*/if(recent.has(key)){retained-=recent.get(key).bytes;recent.delete(key);}
++    /*inkwarm:end*/
+     while(recent.size>=64||retained+bytes>budget){
+       const oldest=recent.keys().next().value;
+       retained-=recent.get(oldest).bytes;recent.delete(oldest);
+     }
+     recent.set(key,{bytes,out});retained+=bytes;
+   }
+-  /*inkprofile:end*/return function sample(el,count/*inkprofile:start*/,profile,scope/*inkfield:start*/,side/*inkwarm:start*/,guess/*inkwarm:end*//*inkfield:end*//*inkprofile:end*/){
++  /*inkprofile:end*/return function sample(el,count/*inkprofile:start*/,profile,scope/*inkfield:start*/,side/*inkwarm:start*/,guess,face/*inkwarm:end*//*inkfield:end*//*inkprofile:end*/){
+     const valid=Number.isInteger(count)&&count>0&&count<=1048576;
+     const out={status:-3,points:new Float32Array(valid?4*count:0),clusters:0,width:0,height:0};
+     const fail=status=>{out.status=status;return out;};
+@@ -124,7 +144,14 @@ export function createImprint(root/*inkwarm:start*/,warm/*inkwarm:end*/){
+       ink.push({ordinal,segment,left,right,mass:0});
+     }
+     if(!ink.length)return fail(-1);
+-    /*inkprofile:start*/let key;
++    /*inkprofile:start*//*inkwarm:start*/if(face){
++      const scale=profileScale(width,height,count);
++      if(!profile||!side||side>1024||count>65536||Math.ceil(width*scale)*Math.ceil(height*scale)>1048576){
++        if(face.predict)return;
++        face=null;
++      }
++    }
++    /*inkwarm:end*/let key;
+     if(profile&&scope!==undefined){
+       // Compare the actual glyph boxes before skipping rasterization.
+       // Equal outer bounds do not imply equal alignment or kerning.
+@@ -133,20 +160,21 @@ export function createImprint(root/*inkwarm:start*/,warm/*inkwarm:end*/){
+            ink.length!==text.data.length||!/^\d+$/.test(text.data))return;
+         for(const g of ink)g.segment=guess[g.ordinal];
+       }
+-      /*inkwarm:end*/key=JSON.stringify([scope,count,/*inkfield:start*/side,/*inkfield:end*//*inkwarm:start*/guess??/*inkwarm:end*/text.data,width,height,top-box.top,sx,sy,
+-        el.closest('[lang]')?.lang||'',style.font,style.fontStyle,style.fontWeight,style.fontSize,style.fontFamily,
++      const scopeKey=face?[face.owner,...face.epoch]:scope;
++      /*inkwarm:end*/key=JSON.stringify([/*inkwarm:start*/scopeKey??/*inkwarm:end*/scope,count,/*inkfield:start*/side,/*inkfield:end*//*inkwarm:start*/guess??/*inkwarm:end*/text.data,width,height,top-box.top,sx,sy,
++        el.closest('[lang]')?.lang||'',/*inkwarm:start*/face?null:/*inkwarm:end*/style.font,style.fontStyle,/*inkwarm:start*/face?.weight??/*inkwarm:end*/style.fontWeight,style.fontSize,/*inkwarm:start*/face?.font??/*inkwarm:end*/style.fontFamily,
+         style.fontKerning,style.fontStretch,style.fontVariantNumeric,style.letterSpacing,
+         ink.map(g=>[g.ordinal,g.left,g.right])]);
+       const hit=recent.get(key);
+-      /*inkwarm:start*/if(guess&&hit)return;
+-      if(!guess&&warm&&!hit){
++      /*inkwarm:start*/if((guess||face?.predict)&&hit)return;
++      if(!guess&&!face&&warm&&!hit){
+         const prepared=warm.take(key);
+         if(prepared){
+           remember(key,prepared.out);
+           return {...prepared.out,preparedField:prepared.field};
+         }
+       }
+-      /*inkwarm:end*/if(hit){
++      /*inkwarm:end*/if(/*inkwarm:start*/!face&&/*inkwarm:end*/hit){
+         recent.delete(key);recent.set(key,hit);
+         return {...hit.out,cached:true};
+       }
+@@ -157,7 +185,7 @@ export function createImprint(root/*inkwarm:start*/,warm/*inkwarm:end*/){
+       Math.max(1,Math.sqrt(8*count/(width*height))));
+     const w=Math.ceil(width*scale),h=Math.ceil(height*scale);
+     /*inkwarm:start*/// Bound speculative image, point and field storage independently.
+-    if(guess&&(!key||side>1024||w*h>1048576||count>65536))return;
++    if((guess||face?.predict)&&(!key||side>1024||w*h>1048576||count>65536))return;
+     /*inkwarm:end*/try{
+       canvas??=doc.createElement('canvas');
+       canvas.lang=el.closest('[lang]')?.lang||'';
+@@ -167,7 +195,7 @@ export function createImprint(root/*inkwarm:start*/,warm/*inkwarm:end*/){
+       if(!ctx)return out;
+       ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,w,h);
+       if('lang' in ctx)ctx.lang=canvas.lang||'inherit';
+-      ctx.font=style.fontStyle+' '+style.fontWeight+' '+style.fontSize+' '+style.fontFamily;
++      ctx.font=style.fontStyle+' '+/*inkwarm:start*/(face?.weight??/*inkwarm:end*/style.fontWeight/*inkwarm:start*/)/*inkwarm:end*/+' '+style.fontSize+' '+/*inkwarm:start*/(face?.font??/*inkwarm:end*/style.fontFamily/*inkwarm:start*/)/*inkwarm:end*/;
+       ctx.fontKerning=style.fontKerning;
+       ctx.letterSpacing=style.letterSpacing==='normal'?'0px':style.letterSpacing;
+       ctx.direction='ltr';ctx.textAlign='left';ctx.textBaseline='alphabetic';
+@@ -185,13 +213,24 @@ export function createImprint(root/*inkwarm:start*/,warm/*inkwarm:end*/){
+         ctx.fillText(word,x,ascent);
+       }
+       const mask=ctx.getImageData(0,0,w,h).data;
+-      /*inkwarm:start*/if(guess){
+-        warm.run({key,mask,w,h,width,height,count,side,ink},assemble,sampleBands,profile,writeInkField);
++      /*inkwarm:start*/if(guess||face?.predict){
++        warm.run({key,mask,w,h,width,height,count,side,ink,clusters:out.clusters,face:!!face},assemble,sampleBands,profile,writeInkField);
+         return;
+       }
+-      assemble(mask,w,h,width,ink,count,out,side,profile,sampleBands);
++      if(face&&key){
++        const hit=recent.get(key),prepared=warm?.take(key);
++        if(hit&&identicalMask(hit.out.alpha,mask)){
++          recent.delete(key);recent.set(key,hit);
++          return {...hit.out,cached:true};
++        }
++        if(prepared&&identicalMask(prepared.out.alpha,mask)){
++          remember(key,prepared.out);
++          return {...prepared.out,preparedField:prepared.field};
++        }
++      }
++      assemble(mask,w,h,width,ink,count,out,side,profile,sampleBands,!!face);
+       if(out.status!==1)return out;
+-      function assemble(mask,w,h,width,ink,count,out,side,profile,sampleBands){
++      function assemble(mask,w,h,width,ink,count,out,side,profile,sampleBands,retainAlpha){
+       const fail=status=>{out.status=status;return out;};
+       /*inkwarm:end*/// Assign each column to its DOM grapheme, ignoring whitespace but
+       // preserving whitespace in the ordinals. No list of opaque pixels.
+@@ -202,11 +241,34 @@ export function createImprint(root/*inkwarm:start*/,warm/*inkwarm:end*/){
+         columns[x]=j;
+       }
+       let total=0;
+-      for(let y=0,p=3;y<h;y++)for(let x=0;x<w;x++,p+=4){
++      /*inkfield:start*/let bounds;
++      if(side){
++        const image=/*inkwarm:start*/retainAlpha?(out.alpha=new Uint8Array(w*h)):/*inkwarm:end*/null;
++        bounds=new Uint16Array(2*h);
++
++        const mass=new Uint32Array(w);
++        for(let y=0;y<h;y++)collect(y,w,mask,mass,image,bounds);
++        for(let x=0;x<w;x++){
++          total+=mass[x];ink[columns[x]].mass+=mass[x];
++        }
++        function collect(y,w,mask,mass,image,bounds){
++          let lo=w,hi=0;
++          for(let x=0,k=y*w;x<w;x++,k++){
++            const alpha=mask[4*k+3];
++            if(image)image[k]=alpha;
++            if(!alpha)continue;
++            if(lo===w)lo=x;
++            hi=x+1;mass[x]+=alpha;
++          }
++          bounds[y*2]=lo;bounds[y*2+1]=hi;
++        }
++      }else{
++      /*inkfield:end*/for(let y=0,p=3;y<h;y++)for(let x=0;x<w;x++,p+=4){
+         const alpha=mask[p];
+         if(alpha){total+=alpha;ink[columns[x]].mass+=alpha;}
+       }
+-      if(!total)return fail(-1);
++      /*inkfield:start*/}
++      /*inkfield:end*/if(!total)return fail(-1);
+       // Reserve one sample per inked grapheme if possible. Cumulative
+       // rounding and stratified quantiles make the total exact and stable.
+       const visible=ink.reduce((n,g)=>n+(g.mass>0),0);
+@@ -219,7 +281,7 @@ export function createImprint(root/*inkwarm:start*/,warm/*inkwarm:end*/){
+         g.start=at;g.quota=target-used+(reserve?1:0);g.seen=0;g.written=0;
+         used=target;at+=g.quota;
+       }
+-      /*inkfield:start*/if(side)sampleBands(mask,w,h,columns,ink,out.points,total);
++      /*inkfield:start*/if(side)sampleBands(mask,w,h,columns,ink,out.points,total,bounds);
+       else{
+       /*inkfield:end*/const frac=x=>x-Math.floor(x);
+       for(let y=0,p=3;y<h;y++)for(let x=0;x<w;x++,p+=4){
+@@ -240,7 +302,7 @@ export function createImprint(root/*inkwarm:start*/,warm/*inkwarm:end*/){
+       /*inkfield:start*/}
+       if(side)out.grid=new Float32Array(side*side);
+       /*inkfield:end*//*inkprofile:start*/if(profile){
+-        const attributes=profile(mask,w,h,out.points/*inkfield:start*/,out.grid/*inkfield:end*/);
++        const attributes=profile(mask,w,h,out.points/*inkfield:start*/,out.grid,bounds,total,/*inkwarm:start*/retainAlpha??/*inkwarm:end*/false/*inkfield:end*/);
+         if(!(attributes instanceof Float32Array)||attributes.length!==out.points.length)
+           throw Error('invalid ink profile');
+         out.profile=attributes;
+@@ -249,6 +311,6 @@ export function createImprint(root/*inkwarm:start*/,warm/*inkwarm:end*/){
+       }/*inkwarm:end*/
+       /*inkprofile:start*/if(key)remember(key,out);
+       /*inkprofile:end*/return out;
+-    }catch{/*inkwarm:start*/if(guess)throw Error('Unable to prepare a speculative imprint');/*inkwarm:end*//*inkprofile:start*/if(profile)out.points.fill(0);/*inkprofile:end*/return fail(-3);}
++    }catch{/*inkwarm:start*/if(guess||face?.predict)throw Error('Unable to prepare a speculative imprint');/*inkwarm:end*//*inkprofile:start*/if(profile)out.points.fill(0);/*inkprofile:end*/return fail(-3);}
+   };
+ }
+diff --git a/runtime/ink-profile.js b/runtime/ink-profile.js
+index 51e7070..bfda2b1 100644
+--- a/runtime/ink-profile.js
++++ b/runtime/ink-profile.js
+@@ -1,7 +1,31 @@
+-// Evaluate the contour once per raster, never in a per-frame particle loop.
++/*inkfield:start*/// Private scratch only. The signed grid and per-particle outputs are never
++// borrowed from this module. Keep the JS path available for large, dense,
++// non-grid, non-Wasm and worker runs.
++let inkSweep;
++function inkWorkspace(W,H,limit){
++  const cells=W*H,at=8*Math.ceil(5*cells/8),slots=at+8*limit;
++  const sites=slots+4*limit,costs=sites+4*limit,starts=costs+4*limit;
++  const aligned=8*Math.ceil(starts/8);
++  if(limit>16388||inkSweep===null||cells<32768||aligned+limit*8>6*1024*1024)return;
++  try{
++    inkSweep??=new WebAssembly.Instance(new WebAssembly.Module(
++      Uint8Array.from(atob(inkProgram),c=>c.charCodeAt(0)))).exports;
++    const memory=inkSweep.memory.buffer;
++    const field=new Float32Array(memory,0,cells),sign=new Uint8Array(memory,field.byteLength,cells);
++    const current=new Float64Array(memory,at,limit),indices=new Int32Array(memory,slots,limit);
++    sign.fill(0);
++    function row(axis,active,n){
++      indices.set(active);
++      const line=axis?inkSweep.y:inkSweep.x;
++      return i=>line(i,n,W,active.length,slots,at,sites,costs,aligned,sign.byteOffset);
++    }
++    return {field,sign,current,row};
++  }catch{inkSweep=null;}
++}
++/*inkfield:end*/// Evaluate the contour once per raster, never in a per-frame particle loop.
+ // XY = outward direction (+Y down), fading to zero on medial ridges.
+ // Z = inward distance, W = area-equivalent point pitch, both in image heights.
+-export function inkProfile(mask,w,h,points/*inkfield:start*/,grid/*inkfield:end*/){
++export function inkProfile(mask,w,h,points/*inkfield:start*/,grid,bounds,coverage,allowNative=true/*inkfield:end*/){
+   const result=new Float32Array(points.length),count=points.length/4;
+   if(!count||!w||!h)return result;
+   if(!Number.isInteger(count)||!Number.isInteger(w)||!Number.isInteger(h)||
+@@ -9,9 +33,10 @@ export function inkProfile(mask,w,h,points/*inkfield:start*/,grid/*inkfield:end*
+   // Two transparent pixels support a bilinear sample of a 3x3 derivative
+   // stencil, even for ink touching the canvas boundary.
+   const W=w+4,H=h+4,length=W*H,limit=Math.max(W,H);
+-  const field=new Float32Array(length);
++  /*inkfield:start*/const accelerated=grid&&allowNative&&typeof inkProgram==='string'&&inkWorkspace(W,H,limit);
++  /*inkfield:end*/const field=/*inkfield:start*/accelerated?accelerated.field:/*inkfield:end*/new Float32Array(length);
+   const site=new Int32Array(limit),base=new Float64Array(limit),start=new Float64Array(limit);
+-  let area=0;
++  let area=/*inkfield:start*/bounds?coverage:/*inkfield:end*/0;
+   // Record the integer interval containing each half-coverage crossing.
+   // Each line has at most its padded length in crossings, even on a
+   // checkerboard. Reconstruct the subpixel coordinate in binary64 below.
+@@ -19,16 +44,32 @@ export function inkProfile(mask,w,h,points/*inkfield:start*/,grid/*inkfield:end*
+   const rows=new Index(length),cols=new Index(length);
+   const nr=new Int32Array(H),nc=new Int32Array(W);
+   let any=false;
+-  for(let y=2,p=3;y<H-2;y++){
+-    let prev=0;
+-    for(let x=2;x<W-2;x++,p+=4){
++  for(let y=2;y<H-2;y++){
++    let lo=0,hi=w;
++    /*inkfield:start*/if(bounds){
++      // Each horizontal edge reads this pixel and its predecessor.
++      // A vertical edge reads this row and the previous row. The extra
++      // column covers a transition out of the final nontransparent pixel.
++      const k=(y-2)*2;
++      lo=Math.min(bounds[k],y===2?w:bounds[k-2]);
++      hi=Math.min(w,Math.max(bounds[k+1]+1,y===2?0:bounds[k-1]));
++    }
++    /*inkfield:end*/const row=collect(y,lo,hi,w,W,H,mask,rows,cols,nr,nc/*inkfield:start*/,!!bounds,accelerated?.sign/*inkfield:end*/);
++    area+=row;
++    if(nr[y])any=true;
++  }
++  function collect(y,lo,hi,w,W,H,mask,rows,cols,nr,nc/*inkfield:start*/,known,sign/*inkfield:end*/){
++    let prev=0,mass=0;
++    for(let x=lo+2,p=((y-2)*w+lo)*4+3;x<hi+2;x++,p+=4){
+       const a=mask[p],above=y>2?mask[p-4*w]:0;
+-      area+=a;
+-      if((prev^a)&128){rows[y*W+nr[y]++]=x;any=true;}
++      /*inkfield:start*/if(sign)sign[y*W+x]=a;
++      if(!known)/*inkfield:end*/mass+=a;
++      if((prev^a)&128)rows[y*W+nr[y]++]=x;
+       if((above^a)&128)cols[x*H+nc[x]++]=y;
+       prev=a;
+     }
+     if(prev>=128)rows[y*W+nr[y]++]=W-2;
++    return mass;
+   }
+   for(let x=2,p=(h-1)*4*w+3;x<W-2;x++,p+=4){
+     const a=mask[p];
+@@ -52,9 +93,9 @@ export function inkProfile(mask,w,h,points/*inkfield:start*/,grid/*inkfield:end*
+     const l=(x/B)|0,r=((x+3)/B)|0,t=((y/B)|0)*bw,b=(((y+3)/B)|0)*bw;
+     tiles[l+t]=tiles[r+t]=tiles[l+b]=tiles[r+b]=1;
+   }
+-  const cursor=new Int32Array(limit),current=new Float64Array(limit),end=new Float64Array(limit);
++  const cursor=new Int32Array(limit),current=/*inkfield:start*/accelerated?accelerated.current:/*inkfield:end*/new Float64Array(limit),end=new Float64Array(limit);
+
+-  function cross(axis,i,j){
++  function cross(axis,i,j,w,W,H,mask){
+     const k=axis?((i-2)*w+j-2)*4+3:((j-2)*w+i-2)*4+3;
+     const a=i===2?0:mask[k-(axis?4*w:4)],b=i===(axis?H:W)-2?0:mask[k];
+     return i-1+(127.5-a)/(b-a);
+@@ -66,14 +107,90 @@ export function inkProfile(mask,w,h,points/*inkfield:start*/,grid/*inkfield:end*
+     const m=axis?H:W,n=axis?W:H,along=axis?cols:rows,across=axis?rows:cols,blocks=axis?bw:bh;
+     const sizes=axis?nc:nr,opposite=axis?nr:nc;
+     /*inkfield:start*/const active=grid?[]:null;
++    // In a full field each crossing owns one contiguous interval. Rather
++    // than rechecking every site at each advance, enqueue the next change
++    // in its integer column. Dense adversarial masks use the direct scan.
++    let crossings=0;
++    if(active)for(let j=0;j<n;j++)crossings+=sizes[j];
++    const sparse=active&&crossings*4<m*n;
++    const events=sparse?new Int32Array(m):null,link=sparse?new Int32Array(n):null;
++    function schedule(j){
++      const a=current[j],b=end[j];
++      if(b===Infinity)return;
++      const mid=Math.floor((a+b)*.5);
++      // Keep the original strict tie test at the integer boundary. The
++      // nearest integer midpoint can round up to that integer in binary64.
++      const t=mid-a>b-mid?mid:mid+1;
++      if(t<m){link[j]=events[t];events[t]=j+1;}
++    }
+     /*inkfield:end*/cursor.fill(0);
+     for(let j=0;j<n;j++){
+       /*inkfield:start*/if(active&&sizes[j])active.push(j);
+-      /*inkfield:end*/current[j]=sizes[j]?cross(axis,along[j*m],j):Infinity;
+-      end[j]=sizes[j]>1?cross(axis,along[j*m+1],j):Infinity;
++      /*inkfield:end*/current[j]=sizes[j]?cross(axis,along[j*m],j,w,W,H,mask):Infinity;
++      end[j]=sizes[j]>1?cross(axis,along[j*m+1],j,w,W,H,mask):Infinity;
++    }
++    // A full field visits every pixel and every nonempty crossing row.
++    // The tile search then gives one interval spanning the entire line.
++    function evaluate(i,first,last,min,max,upper,axis,current,end,cursor,site,base,start,field,mask,w,W,H,sizes,along,m/*inkfield:start*/,active,sparse/*inkfield:end*/){
++      let top=-1;
++      const count=/*inkfield:start*/active?active.length:/*inkfield:end*/max-min;
++      for(let rank=0;rank<count;rank++){
++        const j=/*inkfield:start*/active?active[rank]:/*inkfield:end*/min+rank;
++        // Visits to each row are monotone, even across skipped tiles.
++        /*inkfield:start*/if(!sparse)/*inkfield:end*/while(i-current[j]>end[j]-i){
++          current[j]=end[j];
++          const t=++cursor[j]+1;
++          end[j]=t<sizes[j]?cross(axis,along[j*m+t],j,w,W,H,mask):Infinity;
++        }
++        const p=current[j]-i;
++        if(Math.abs(p)>=upper)continue;
++        const cost=Math.fround(p*p);
++        let s=-Infinity;
++        while(top>=0){
++          const prevSite=site[top];
++          const d=j-prevSite;
++          s=(j+prevSite+(d===1?cost-base[top]:(cost-base[top])/d))*.5;
++          if(s>start[top])break;
++          top--;
++        }
++        if(s>last)continue;
++        top++;site[top]=j;base[top]=cost;start[top]=s;
++      }
++
++      let t=0;
++      for(let j=first,k=axis?i*W+first:first*W+i;j<last;j++,k+=axis?1:W){
++        let d=Infinity;
++        if(top>=0){
++          while(t<top&&start[t+1]<=j)t++;
++          const delta=j-site[t];
++          d=delta*delta+base[t];
++        }
++        if(!axis)field[k]=d;
++        else{
++          const inside=i>=2&&i<H-2&&j>=2&&j<W-2&&mask[((i-2)*w+j-2)*4+3]>=128;
++          field[k]=(inside?1:-1)*Math.sqrt(Math.fround(Math.min(field[k],d)));
++        }
++      }
++    }
++    /*inkfield:start*/if(active){
++      if(sparse)for(const j of active)schedule(j);
++      const row=sparse&&accelerated&&active.length&&accelerated.row(axis,active,n);
++      for(let i=0;i<m;i++){
++        if(sparse)for(let k=events[i];k;){
++          const j=k-1;k=link[j];
++          do{
++            current[j]=end[j];
++            const t=++cursor[j]+1;
++            end[j]=t<sizes[j]?cross(axis,along[j*m+t],j,w,W,H,mask):Infinity;
++          }while(i-current[j]>end[j]-i);
++          schedule(j);
++        }
++        if(row)row(i);else evaluate(i,0,n,0,n,Infinity,axis,current,end,cursor,site,base,start,field,mask,w,W,H,sizes,along,m,active,sparse);
++      }
++      continue;
+     }
+-    for(let i=0;i<m;i++){
+-      let prev=-Infinity,head=0,next=opposite[i]?cross(1-axis,across[i*n],i):Infinity;
++    /*inkfield:end*/for(let i=0;i<m;i++){
++      let prev=-Infinity,head=0,next=opposite[i]?cross(1-axis,across[i*n],i,w,W,H,mask):Infinity;
+       let tile=axis?Math.floor(i/B)*bw:Math.floor(i/B),step=axis?1:bw;
+       let first=0,last=0,min=0,max=0,upper=0;
+       for(let block=0;block<=blocks;block++,tile+=step){
+@@ -84,7 +201,7 @@ export function inkProfile(mask,w,h,points/*inkfield:start*/,grid/*inkfield:end*
+           const center=(l+r-1)*.5;
+           while(next<center){
+             prev=next;
+-            next=++head<opposite[i]?cross(1-axis,across[i*n+head],i):Infinity;
++            next=++head<opposite[i]?cross(1-axis,across[i*n+head],i,w,W,H,mask):Infinity;
+           }
+           // Every query in [l,r) already has a candidate on the other
+           // axis at distance <= nearest(center) + half a tile. Thus more
+@@ -101,46 +218,7 @@ export function inkProfile(mask,w,h,points/*inkfield:start*/,grid/*inkfield:end*
+         // Merge overlapping search ranges. The final sentinel flushes
+         // the pending range. Preserve both original f32 rounding points.
+         if(last){
+-          let top=-1;
+-          /*inkfield:start*/let rank=0;
+-          /*inkfield:end*/for(let j=min;j<max;j++){/*inkfield:start*/
+-            if(active){
+-              if(rank===active.length)break;
+-              j=active[rank++];
+-            }/*inkfield:end*/
+-            // Visits to each row are monotone, even across skipped tiles.
+-            while(i-current[j]>end[j]-i){
+-              current[j]=end[j];
+-              const t=++cursor[j]+1;
+-              end[j]=t<sizes[j]?cross(axis,along[j*m+t],j):Infinity;
+-            }
+-            const p=current[j]-i;
+-            if(Math.abs(p)>=upper)continue;
+-            const cost=Math.fround(p*p);
+-            let s=-Infinity;
+-            while(top>=0){
+-              const prevSite=site[top];
+-              s=(j+prevSite+(cost-base[top])/(j-prevSite))*.5;
+-              if(s>start[top])break;
+-              top--;
+-            }
+-            if(s>last)continue;
+-            top++;site[top]=j;base[top]=cost;start[top]=s;
+-          }
+-          let t=0;
+-          for(let j=first,k=axis?i*W+first:first*W+i;j<last;j++,k+=axis?1:W){
+-            let d=Infinity;
+-            if(top>=0){
+-              while(t<top&&start[t+1]<=j)t++;
+-              const delta=j-site[t];
+-              d=delta*delta+base[t];
+-            }
+-            if(!axis)field[k]=d;
+-            else{
+-              const inside=i>=2&&i<H-2&&j>=2&&j<W-2&&mask[((i-2)*w+j-2)*4+3]>=128;
+-              field[k]=(inside?1:-1)*Math.sqrt(Math.fround(Math.min(field[k],d)));
+-            }
+-          }
++          evaluate(i,first,last,min,max,upper,axis,current,end,cursor,site,base,start,field,mask,w,W,H,sizes,along,m/*inkfield:start*/,active,sparse/*inkfield:end*/);
+         }
+         first=l;last=r;min=a;max=b;upper=radius;
+       }
+@@ -149,13 +227,18 @@ export function inkProfile(mask,w,h,points/*inkfield:start*/,grid/*inkfield:end*
+   /*inkfield:start*/if(grid){
+     // A field samples both ends of the UV interval. The two pixels of
+     // transparent padding allow evaluation at u,v exactly 0 and 1.
++    resample();
++  }
++  function resample(){
+     const side=Math.sqrt(grid.length),dx=w/(side-1),dy=h/(side-1);
+     const columns=new Int32Array(side),weights=new Float64Array(side);
+     for(let i=0;i<side;i++){
+       const x=i*dx+1.5;
+       columns[i]=Math.floor(x);weights[i]=x-columns[i];
+     }
+-    for(let j=0,k=0;j<side;j++){
++    for(let j=0;j<side;j++)row(j,side,dy,W,h,columns,weights,field,grid);
++    function row(j,side,dy,W,h,columns,weights,field,grid){
++      let k=j*side;
+       const y=j*dy+1.5,iy=Math.floor(y),v=y-iy,at=iy*W;
+       for(let i=0;i<side;i++,k++){
+         const ix=at+columns[i],u=weights[i];
+@@ -164,28 +247,32 @@ export function inkProfile(mask,w,h,points/*inkfield:start*/,grid/*inkfield:end*
+     }
+   }
+   /*inkfield:end*/const pitch=Math.sqrt(area/(255*count))/h;
+-  for(let i=0;i<points.length;i+=4){
+-    const x=Math.max(0,Math.min(1,points[i]))*w+1.5,y=Math.max(0,Math.min(1,points[i+1]))*h+1.5;
+-    const ix=Math.floor(x),iy=Math.floor(y),p=iy*W+ix;
+-    const u=x-ix,v=y-iy,a=1-u,b=1-v;
+-    const d=b*(a*field[p]+u*field[p+1])+v*(a*field[p+W]+u*field[p+W+1]);
+-    result[i+2]=Math.max(0,d)/h;
+-    result[i+3]=pitch;
+-    // Bilinearly interpolate the negative Sobel gradient. A separable
+-    // 4x4 stencil avoids allocating a pair of full-resolution normal maps.
+-    const r0=p-W,r1=p,r2=p+W,r3=p+2*W;
+-    const x0=b*field[r0-1]+(1+b)*field[r1-1]+(1+v)*field[r2-1]+v*field[r3-1];
+-    const x1=b*field[r0]+(1+b)*field[r1]+(1+v)*field[r2]+v*field[r3];
+-    const x2=b*field[r0+1]+(1+b)*field[r1+1]+(1+v)*field[r2+1]+v*field[r3+1];
+-    const x3=b*field[r0+2]+(1+b)*field[r1+2]+(1+v)*field[r2+2]+v*field[r3+2];
+-    const y0=a*field[r0-1]+(1+a)*field[r0]+(1+u)*field[r0+1]+u*field[r0+2];
+-    const y1=a*field[r1-1]+(1+a)*field[r1]+(1+u)*field[r1+1]+u*field[r1+2];
+-    const y2=a*field[r2-1]+(1+a)*field[r2]+(1+u)*field[r2+1]+u*field[r2+2];
+-    const y3=a*field[r3-1]+(1+a)*field[r3]+(1+u)*field[r3+1]+u*field[r3+2];
+-    const gx=(a*(x0-x2)+u*(x1-x3))*0.125,gy=(b*(y0-y2)+v*(y1-y3))*0.125;
+-    const norm=Math.sqrt(gx*gx+gy*gy),q=Math.min(1,norm/0.75);
+-    const scale=norm>0?(q*q*(3-2*q))/norm:0;
+-    result[i]=gx*scale;result[i+1]=gy*scale;
+-  }
++  gradients();
+   return result;
++  function gradients(){
++    for(let i=0;i<points.length;i+=4)gradient(i,w,h,W,points,pitch,field,result);
++    function gradient(i,w,h,W,points,pitch,field,result){
++      const x=Math.max(0,Math.min(1,points[i]))*w+1.5,y=Math.max(0,Math.min(1,points[i+1]))*h+1.5;
++      const ix=Math.floor(x),iy=Math.floor(y),p=iy*W+ix;
++      const u=x-ix,v=y-iy,a=1-u,b=1-v;
++      const d=b*(a*field[p]+u*field[p+1])+v*(a*field[p+W]+u*field[p+W+1]);
++      result[i+2]=Math.max(0,d)/h;
++      result[i+3]=pitch;
++      // Bilinearly interpolate the negative Sobel gradient. A separable
++      // 4x4 stencil avoids allocating a pair of full-resolution normal maps.
++      const r0=p-W,r1=p,r2=p+W,r3=p+2*W;
++      const x0=b*field[r0-1]+(1+b)*field[r1-1]+(1+v)*field[r2-1]+v*field[r3-1];
++      const x1=b*field[r0]+(1+b)*field[r1]+(1+v)*field[r2]+v*field[r3];
++      const x2=b*field[r0+1]+(1+b)*field[r1+1]+(1+v)*field[r2+1]+v*field[r3+1];
++      const x3=b*field[r0+2]+(1+b)*field[r1+2]+(1+v)*field[r2+2]+v*field[r3+2];
++      const y0=a*field[r0-1]+(1+a)*field[r0]+(1+u)*field[r0+1]+u*field[r0+2];
++      const y1=a*field[r1-1]+(1+a)*field[r1]+(1+u)*field[r1+1]+u*field[r1+2];
++      const y2=a*field[r2-1]+(1+a)*field[r2]+(1+u)*field[r2+1]+u*field[r2+2];
++      const y3=a*field[r3-1]+(1+a)*field[r3]+(1+u)*field[r3+1]+u*field[r3+2];
++      const gx=(a*(x0-x2)+u*(x1-x3))*0.125,gy=(b*(y0-y2)+v*(y1-y3))*0.125;
++      const norm=Math.sqrt(gx*gx+gy*gy),q=Math.min(1,norm/0.75);
++      const scale=norm>0?(q*q*(3-2*q))/norm:0;
++      result[i]=gx*scale;result[i+1]=gy*scale;
++    }
++  }
+ }
+diff --git a/runtime/ink-warm.js b/runtime/ink-warm.js
+index 5950b86..cce97fa 100644
+--- a/runtime/ink-warm.js
++++ b/runtime/ink-warm.js
+@@ -1,4 +1,4 @@
+-// Optional lookahead for changing, tabular digit runs. Only the main thread
++// Optional lookahead for tabular digits and declared typefaces. Only the main thread
+ // rasterizes with the document fonts. The worker gets a private pixel buffer,
+ // no DOM references, layout state, user code, simulation memory or GPU device.
+ export function inkLookahead(signal,host=globalThis){
+@@ -12,14 +12,17 @@ export function inkLookahead(signal,host=globalThis){
+     worker=url=undefined;
+   }
+   signal?.addEventListener('abort',stop,{once:true});
+-  function schedule(current,previous,prepare){
+-    if(closed||inFlight||idle!==undefined||!/^\d{1,15}$/.test(current))return;
++  function schedule(current,previous,prepare,face,tabular=true){
++    if(closed||inFlight||idle!==undefined)return;
+     // Only predict the next equal-length reading. This hint cannot affect
+     // the real run's binding, transition start, particle identity or cache.
+-    const n=Number(current),step=Number(previous)>n?-1:1;
+-    if(n+step<0)return;
+-    const guess=String(n+step).padStart(current.length,'0');
+-    if(guess.length!==current.length)return;
++    let guess;
++    if(tabular&&/^\d{1,15}$/.test(current)){
++      const n=Number(current),step=Number(previous)>n?-1:1;
++      const value=String(n+step).padStart(current.length,'0');
++      if(n+step>=0&&value.length===current.length)guess=value;
++    }
++    if(!guess&&!face)return;
+     let retries=0;
+     const onIdle=deadline=>{
+       idle=undefined;
+@@ -35,12 +38,14 @@ export function inkLookahead(signal,host=globalThis){
+   function background(assemble,bands,profile,expand){
+     self.onmessage=({data})=>{
+       const {key,mask,w,h,width,height,count,side,ink}=data;
+-      const out={width,height,clusters:ink.length,status:-3,points:new Float32Array(count*4)};
+-      assemble(mask,w,h,width,ink,count,out,side,profile,bands);
++      const out={width,height,clusters:data.clusters??ink.length,status:-3,points:new Float32Array(count*4)};
++      assemble(mask,w,h,width,ink,count,out,side,profile,bands,!!data.face);
+       if(out.status!==1){self.postMessage(null);return;}
+       const field=new Float32Array(4*side*side);
+       expand(field,out.grid,side,width/height);
+-      self.postMessage({key,out,field},[out.points.buffer,out.profile.buffer,out.grid.buffer,field.buffer]);
++      const transfer=[out.points.buffer,out.profile.buffer,out.grid.buffer,field.buffer];
++      if(out.alpha)transfer.push(out.alpha.buffer);
++      self.postMessage({key,out,field},transfer);
+     };
+   }
+   function run(job,assemble,bands,profile,expand){
+diff --git a/src/imprint.mjs b/src/imprint.mjs
+index bcc53ca..e943c12 100644
+--- a/src/imprint.mjs
++++ b/src/imprint.mjs
+@@ -54,8 +54,34 @@ export function declareImprints(modules,main,define,constant,error){
+   if(bindings.length)return bindings;
+ }
+
++const gather=nodes=>(Array.isArray(nodes)?nodes:[]).flatMap(n=>n.kind==='group'?[n,...gather(n.nodes)]:[n]);
++// Plan only during web packaging. Never copy authored strings into a script.
++// The standalone payload and the source application keep the same ABI.
++export function faceIndices({presentation:spec,imprints}){
++  if(!imprints||!(spec?.fonts?.length>1)||spec.chapters.length<2)return;
++  const groups=new Map();
++  for(const [i,b] of imprints.entries()){
++    if(!b.morph||!b.field||b.field>1024||b.count>65536)continue;
++    if(!groups.has(b.owner))groups.set(b.owner,new Map());
++    groups.get(b.owner).set(b.run,i);
++  }
++  if(!groups.size)return;
++  const plans=imprints.map(()=>[]);
++  for(const c of spec.chapters)for(const n of gather(c.nodes)){
++    const group=groups.get(n.id);
++    if(!group||!Array.isArray(n.rich))continue;
++    for(const r of n.rich){
++      const index=group.get(r?.id);
++      if(index===undefined)continue;
++      const family=r.font??n.font??spec.font,weight=String(r.weight??n.weight??400);
++      const k=spec.fonts.findIndex(f=>f.family===family&&String(f.weight??400)===weight);
++      if(k>=0&&!plans[index].includes(k))plans[index].push(k);
++    }
++  }
++  if(plans.some(a=>a.length>1))return plans.map(a=>a.length>1?a:null);
++}
++
+ export function checkImprints(bindings,main,presentation,error){
+-  const gather=nodes=>(Array.isArray(nodes)?nodes:[]).flatMap(n=>n.kind==='group'?[n,...gather(n.nodes)]:[n]);
+   const chapters=presentation?.chapters.map(c=>gather(c.nodes))??[];
+   const used=new Set();
+   let totals;
+diff --git a/src/wasm.mjs b/src/wasm.mjs
+index 23ad879..5c61690 100644
+--- a/src/wasm.mjs
++++ b/src/wasm.mjs
+@@ -3,7 +3,12 @@ const OP = { 'i32.eqz': 0x45, 'i32.eq': 0x46, 'i32.ne': 0x47, 'i32.lt_s': 0x48,
+   'i32.add': 0x6a, 'i32.sub': 0x6b, 'i32.mul': 0x6c, 'i32.div_s': 0x6d, 'i32.rem_s': 0x6f, 'i32.and': 0x71, 'i32.or': 0x72, 'i32.xor': 0x73, 'i32.shl': 0x74, 'i32.shr_s': 0x75,
+   'f32.abs': 0x8b, 'f32.neg': 0x8c, 'f32.ceil': 0x8d, 'f32.floor': 0x8e, 'f32.trunc': 0x8f, 'f32.nearest': 0x90, 'f32.sqrt': 0x91, 'f32.add': 0x92, 'f32.sub': 0x93, 'f32.mul': 0x94, 'f32.div': 0x95, 'f32.min': 0x96, 'f32.max': 0x97,
+   'f32.convert_i32_s': 0xb2, 'i32.reinterpret_f32': 0xbc, 'f32.reinterpret_i32': 0xbe };
+-const VT = { i32: 0x7f, f32: 0x7d };
++Object.assign(OP,{
++  'f64.gt':0x64,'f64.neg':0x9a,'f64.sqrt':0x9f,'f64.add':0xa0,'f64.sub':0xa1,
++  'f64.mul':0xa2,'f64.div':0xa3,'f64.min':0xa4,'f32.demote_f64':0xb6,
++  'f64.convert_i32_s':0xb7,'f64.promote_f32':0xbb
++});
++const VT = { f64:0x7c, i32: 0x7f, f32: 0x7d };
+ const u = n => { const b = []; do { let x = n & 127; n >>>= 7; if (n) x |= 128; b.push(x); } while (n); return b; };
+ const sl = n => { const b = []; for (;;) { const x = n & 127; n >>= 7; if ((n === 0 && !(x & 64)) || (n === -1 && x & 64)) { b.push(x); return b; } b.push(x | 128); } };
+ const fbuf = new DataView(new ArrayBuffer(4)), f4 = v => { fbuf.setFloat32(0, v, true); return [0, 1, 2, 3].map(i => fbuf.getUint8(i)); };
+@@ -27,7 +32,11 @@ export function encode(m, { data = [], custom = {}, memBytes, names = true }) {
+         case 'l': w(0x20, ...u(e.id)); return;
+         case 'u': ex(e.a); e.op === 'i32.trunc_sat_f32_s' ? w(0xfc, 0) : w(OP[e.op]); return;
+         case 'b': if (e.op === 'i32.min' || e.op === 'i32.max') { ex(e.a); ex(e.b); ex(e.a); ex(e.b); w(e.op === 'i32.min' ? 0x48 : 0x4a, 0x1b); return; } ex(e.a); ex(e.b); w(OP[e.op]); return;
+-        case 'ld': ex(e.a); w(e.t === 'f32' ? 0x2a : 0x28, 2, ...u(e.off)); return;
++        case 'ld': ex(e.a);
++          if(e.t==='u8')w(0x2d,0,...u(e.off));
++          else if(e.t==='f64')w(0x2b,3,...u(e.off));
++          else w(e.t === 'f32' ? 0x2a : 0x28, 2, ...u(e.off));
++          return;
+         case 'sel': ex(e.a); ex(e.b); ex(e.c); w(0x1b); return;
+       }
+     };
+@@ -36,7 +45,10 @@ export function encode(m, { data = [], custom = {}, memBytes, names = true }) {
+     const st = s => {
+       switch (s.o) {
+         case 'set': ex(s.e); w(0x21, ...u(s.id)); return;
+-        case 'st': ex(s.a); ex(s.e); w(s.t === 'f32' ? 0x38 : 0x36, 2, ...u(s.off)); return;
++        case 'st': ex(s.a); ex(s.e);
++          if(s.t==='f64')w(0x39,3,...u(s.off));
++          else w(s.t === 'f32' ? 0x38 : 0x36, 2, ...u(s.off));
++          return;
+         case 'if': ex(s.c); w(0x04, 0x40); stack.push('if'); list(s.th); if (s.el.length) { w(0x05); list(s.el); } w(0x0b); stack.pop(); return;
+         case 'block': w(0x02, 0x40); stack.push(s.lab); list(s.body); w(0x0b); stack.pop(); return;
+         case 'loop': w(0x02, 0x40); stack.push(s.brk); w(0x03, 0x40); stack.push('L' + s.cont); w(0x02, 0x40); stack.push(s.cont); list(s.body); w(0x0b); stack.pop(); w(0x0c, 0, 0x0b); stack.pop(); w(0x0b); stack.pop(); return;
+diff --git a/src/web.mjs b/src/web.mjs
+index 1439824..5fbc41d 100644
+--- a/src/web.mjs
++++ b/src/web.mjs
+@@ -7,6 +7,8 @@ import {Diags} from './diag.mjs';
+ import {lower} from './lower.mjs';
+ import {optimize} from './opt.mjs';
+ import {encode} from './wasm.mjs';
++import {inkEnvelopeKernel} from './ink-wasm.mjs';
++import {faceIndices} from './imprint.mjs';
+ import {liveWorld} from './inverse-web.mjs';
+ import {cloudRecord,projectionBody} from '../runtime/cloud-kernels.js';
+ import {uniformRayNodeCount,opaqueCinema} from '../runtime/cinema.js';
+@@ -150,6 +152,11 @@ export function webPage({ wasm, meta, streaming, notices, report, inverseProgram
+     const warm=meta.imprints?.some(b=>b.field&&b.morph);
+     const ink=code=>runtimeSection(runtimeSection(runtimeSection(code,'inkwarm',warm),'inkfield',fielded),'inkprofile',profiled);
+     if(warm)scripts.push(runtime('ink-warm.js'));
++    const variants=warm&&faceIndices(meta);
++    if(variants){
++      scripts.push('const inkFaceIndices='+JSON.stringify(variants)+';');
++      scripts.push('const inkProgram="'+Buffer.from(inkEnvelopeKernel()).toString('base64')+'";');
++    }
+     if(profiled)scripts.push(ink(runtime('ink-profile.js')));
+     if(fielded)scripts.push(runtime('ink-field.js'));
+     if(moving){
+diff --git a/src/ink-wasm.mjs b/src/ink-wasm.mjs
+new file mode 100644
+index 0000000..bca9622
+--- /dev/null
++++ b/src/ink-wasm.mjs
+@@ -0,0 +1,71 @@
++// A pair of axis specializations of the same lower envelope. The host
++// provides the exact ordered sites from the half-coverage crossing scan.
++// No instructions in this module can address the world's linear memory.
++import {encode} from './wasm.mjs';
++export const envelopeBytes=6*1024*1024;
++
++function sweep(vertical){
++  const f={name:vertical?'down':'across',params:10,locals:Array(10).fill('i32'),results:[],body:[]};
++  const local=id=>({o:'l',id}),alloc=(type='i32')=>local(f.locals.push(type)-1);
++  const [i,n,W,count,active,current,sites,costs,starts,sign]=f.locals.map((_,id)=>local(id));
++  const j=alloc(),rank=alloc(),top=alloc(),prior=alloc(),pos=alloc(),t=alloc(),d=alloc();
++  const p=alloc('f64'),cost=alloc('f64'),s=alloc('f64'),squared=alloc('f64');
++  const c=v=>({o:'c',t:'i32',v}),set=(a,e)=>({o:'set',id:a.id,e});
++  const unary=op=>a=>({o:'u',op,a}),binary=op=>(a,b)=>({o:'b',op,a,b});
++  const add=binary('i32.add'),sub=binary('i32.sub'),mul=binary('i32.mul');
++  const lt=binary('i32.lt_s'),ge=binary('i32.ge_s');
++  const f64=unary('f64.convert_i32_s'),load32=unary('f64.promote_f32'),store32=unary('f32.demote_f64');
++  const rounded=a=>load32(store32(a));
++  const plus=binary('f64.add'),minus=binary('f64.sub'),times=binary('f64.mul'),over=binary('f64.div');
++  const greater=binary('f64.gt'),min=binary('f64.min'),sqrt=unary('f64.sqrt');
++  const index=(a,b,t)=>add(a,mul(b,c(t==='f64'?8:4)));
++  const read=(a,b,t='i32')=>({o:'ld',t,a:index(a,b,t),off:0});
++  const write=(a,b,e,t='i32')=>({o:'st',t,a:index(a,b,t),e,off:0});
++  const iff=(c,th,el=[])=>({o:'if',c,th,el}),exit=lab=>({o:'br',lab});
++  const loop=(brk,body)=>({o:'loop',brk,cont:brk+'-next',body});
++  const range=(name,v,hi,body)=>({o:'for',lo:c(0),hi,v:v.id,brk:name,cont:name+'-next',body});
++  const next=add(top,c(1)),prev=sub(top,c(1));
++  const zero=c(0),minusInfinity=over(f64(c(-1)),f64(zero));
++  // Preserve both f32 rounding points of the JS reference. Coordinates,
++  // intersections, interpolation and square roots remain in binary64.
++  f.body.push(
++    set(top,c(-1)),
++    range('sites',rank,count,[
++      set(j,read(active,rank)),
++      set(p,minus(read(current,j,'f64'),f64(i))),
++      set(cost,rounded(times(p,p))),
++      loop('hull',[
++        iff(lt(top,zero),[set(s,minusInfinity),exit('hull')]),
++        set(prior,read(sites,top)),
++        set(s,times(plus(f64(add(j,prior)),over(minus(cost,load32(read(costs,top,'f32'))),f64(sub(j,prior)))),
++          over(f64(c(1)),f64(c(2))))),
++        iff(greater(s,read(starts,top,'f64')),[exit('hull')]),
++        set(top,prev)
++      ]),
++      iff(greater(s,f64(n)),[exit('sites-next')]),
++      set(top,next),write(sites,top,j),write(costs,top,store32(cost),'f32'),write(starts,top,s,'f64')
++    ]),
++    set(t,zero),
++    range('pixels',j,n,[
++      loop('seek',[
++        iff(ge(t,top),[exit('seek')]),
++        iff(greater(read(starts,add(t,c(1)),'f64'),f64(j)),[exit('seek')]),
++        set(t,add(t,c(1)))
++      ]),
++      set(d,sub(j,read(sites,t))),
++      set(squared,plus(f64(mul(d,d)),load32(read(costs,t,'f32')))),
++      set(pos,vertical?add(mul(i,W),j):add(mul(j,W),i)),
++      ...(vertical?[
++        set(squared,sqrt(rounded(min(load32(read(zero,pos,'f32')),squared)))),
++        iff(lt({o:'ld',a:add(sign,pos),t:'u8',off:0},c(128)),[set(squared,unary('f64.neg')(squared))])
++      ]:[]),
++      write(zero,pos,store32(squared),'f32')
++    ])
++  );
++  return f;
++}
++
++export function inkEnvelopeKernel(){
++  const x=sweep(false),y=sweep(true);
++  return encode({funcs:[x,y],exports:{x,y}},{memBytes:envelopeBytes,names:false});
++}

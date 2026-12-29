@@ -1,0 +1,185 @@
+diff --git a/runtime/imprint-view.js b/runtime/imprint-view.js
+index f8839b4..5675625 100644
+--- a/runtime/imprint-view.js
++++ b/runtime/imprint-view.js
+@@ -143,13 +143,17 @@ export function mountImprintView(stage,prog,ui){
+         fonts?.status==='loading'?undefined:s.scope/*inkfield:start*/,b.field/*inkfield:end*//*inkprofile:end*/);/*inkfield:start*/
+       publishField(s,ink);/*inkwarm:start*/
+       if(ink.preparedField)s.prefetched=(s.prefetched??0)+1;
+-      if(warm&&s.motion&&s.field&&ink.status===1&&style.fontVariantNumeric==='tabular-nums'&&fonts?.status==='loaded'){
++      if(warm&&s.motion&&s.field&&ink.status===1&&fonts?.status==='loaded'){
+         const current=el.textContent,scope=s.scope;
++        // Only this live run can contribute a previous target. Avoid retaining
++        // arrays, detached elements or anything from a stale font generation.
++        const prior=s.lastInk?.scope===scope&&s.lastInk.text!==current?s.lastInk:null;
++        s.lastInk=ink.cacheKey?{key:ink.cacheKey,text:current,scope}:null;
+         warm.schedule(current,s.text,guess=>{
+           if(s.el===el&&s.scope===scope&&el.textContent===current&&fonts.status==='loaded'&&
+              s.fontEpoch===fontEpoch&&s.profileEpoch===profileEpoch)
+-            sample(el,b.count,inkProfile,scope,b.field,guess,s.motion.endpoint);
+-        });
++            sample(el,b.count,inkProfile,scope,b.field,guess,s.motion.endpoint,prior);
++        },style.fontVariantNumeric==='tabular-nums',prior);
+       }/*inkwarm:end*//*inkfield:end*/
+       /*inkprofile:start*/if(ink.cached)s.hits=(s.hits??0)+1;
+       /*inkprofile:end*/s.reads++;s.el=el;s.sig=sig;s.status=ink.status;
+diff --git a/runtime/imprint.js b/runtime/imprint.js
+index 8f47fed..53d66bf 100644
+--- a/runtime/imprint.js
++++ b/runtime/imprint.js
+@@ -74,7 +74,7 @@ export function createImprint(root/*inkwarm:start*/,warm/*inkwarm:end*/){
+     }
+     recent.set(key,{bytes,out/*inkwarm:start*/,serial:++serial/*inkwarm:end*/});retained+=bytes;
+   }
+-  /*inkprofile:end*/return function sample(el,count/*inkprofile:start*/,profile,scope/*inkfield:start*/,side/*inkwarm:start*/,guess,endpoint/*inkwarm:end*//*inkfield:end*//*inkprofile:end*/){
++  /*inkprofile:end*/return function sample(el,count/*inkprofile:start*/,profile,scope/*inkfield:start*/,side/*inkwarm:start*/,guess,endpoint,prior/*inkwarm:end*//*inkfield:end*//*inkprofile:end*/){
+     const valid=Number.isInteger(count)&&count>0&&count<=1048576;
+     const out={status:-3,points:new Float32Array(valid?4*count:0),clusters:0,width:0,height:0};
+     const fail=status=>{out.status=status;return out;};
+@@ -124,16 +124,16 @@ export function createImprint(root/*inkwarm:start*/,warm/*inkwarm:end*/){
+       ink.push({ordinal,segment,left,right,mass:0});
+     }
+     if(!ink.length)return fail(-1);
+-    /*inkprofile:start*/let key;
++    /*inkprofile:start*/let key;/*inkwarm:start*/const replay=guess&&typeof guess==='object';/*inkwarm:end*/
+     if(profile&&scope!==undefined){
+       // Compare the actual glyph boxes before skipping rasterization.
+       // Equal outer bounds do not imply equal alignment or kerning.
+-      /*inkwarm:start*/if(guess){
++      /*inkwarm:start*/if(guess&&!replay){
+         if(!side||style.fontVariantNumeric!=='tabular-nums'||ink.length!==guess.length||
+            ink.length!==text.data.length||!/^\d+$/.test(text.data))return;
+         for(const g of ink)g.segment=guess[g.ordinal];
+       }
+-      /*inkwarm:end*/key=JSON.stringify([scope,count,/*inkfield:start*/side,/*inkfield:end*//*inkwarm:start*/guess??/*inkwarm:end*/text.data,width,height,top-box.top,sx,sy,
++      /*inkwarm:end*/key=/*inkwarm:start*/replay?guess.key:/*inkwarm:end*/JSON.stringify([scope,count,/*inkfield:start*/side,/*inkfield:end*//*inkwarm:start*/guess??/*inkwarm:end*/text.data,width,height,top-box.top,sx,sy,
+         el.closest('[lang]')?.lang||'',style.font,style.fontStyle,style.fontWeight,style.fontSize,style.fontFamily,
+         style.fontKerning,style.fontStretch,style.fontVariantNumeric,style.letterSpacing,
+         ink.map(g=>[g.ordinal,g.left,g.right])]);
+@@ -144,12 +144,12 @@ export function createImprint(root/*inkwarm:start*/,warm/*inkwarm:end*/){
+           const raw=hit?.out??prepared.out;
+           if(hit){recent.delete(key);recent.set(key,hit);}
+           else remember(key,raw);
+-          return {...raw,cached:!!hit,preparedField:prepared.field,plan:prepared.plan};
++          return {...raw,cacheKey:key,cached:!!hit,preparedField:prepared.field,plan:prepared.plan};
+         }
+       }
+       /*inkwarm:end*/if(/*inkwarm:start*/!guess&&/*inkwarm:end*/hit){
+         recent.delete(key);recent.set(key,hit);
+-        return {...hit.out,cached:true};
++        return {...hit.out,cached:true/*inkwarm:start*/,cacheKey:key/*inkwarm:end*/};
+       }
+     }
+     /*inkprofile:end*/// Rasterize the source glyphs with opaque paint even for a transparent
+@@ -161,11 +161,18 @@ export function createImprint(root/*inkwarm:start*/,warm/*inkwarm:end*/){
+     if(guess&&(!key||side>1024||w*h>1048576||count>65536))return;
+     /*inkwarm:end*/try{
+       /*inkwarm:start*/const hit=guess&&recent.get(key);
++      if(replay&&!hit)return;
++      // Preserve the sampled target's aspect. If there is also a forward
++      // guess, the reverse option needs one extra index per particle and
++      // shares the same source snapshot. Never retain a second full field.
++      const old=guess&&!replay&&prior&&recent.get(prior.key);
++      const reverse=old&&{key:prior.key,serial:old.serial,text:prior.text,
++        aspect:old.out.width/old.out.height,points:old.out.points.slice()};
+       if(hit){
+         // Transfer private copies of just the immutable inputs. The main
+         // cache retains its own buffers even if the worker never replies.
+-        warm.run({key,width,height,side,serial:hit.serial,raw:{points:hit.out.points.slice(),grid:hit.out.grid.slice()},
+-            before:endpoint(),beforeText:text.data,afterText:guess},
++        warm.run({key,width:hit.out.width,height:hit.out.height,side,reverse,serial:hit.serial,raw:{points:hit.out.points.slice(),grid:hit.out.grid.slice()},
++            before:endpoint(),beforeText:text.data,afterText:replay?guess.text:guess},
+             assemble,sampleBands,profile,writeInkField,matchInk);
+         return;
+       }
+@@ -196,7 +203,7 @@ export function createImprint(root/*inkwarm:start*/,warm/*inkwarm:end*/){
+       }
+       const mask=ctx.getImageData(0,0,w,h).data;
+       /*inkwarm:start*/if(guess){
+-        warm.run({key,mask,w,h,width,height,count,side,ink,before:endpoint(),beforeText:text.data,afterText:guess},
++        warm.run({key,mask,w,h,width,height,count,side,ink,reverse,before:endpoint(),beforeText:text.data,afterText:guess},
+           assemble,sampleBands,profile,writeInkField,matchInk);
+         return;
+       }
+@@ -258,7 +265,7 @@ export function createImprint(root/*inkwarm:start*/,warm/*inkwarm:end*/){
+       }
+       /*inkprofile:end*/out.status=1;/*inkwarm:start*/
+       }/*inkwarm:end*/
+-      /*inkprofile:start*/if(key)remember(key,out);
++      /*inkprofile:start*/if(key){remember(key,out);/*inkwarm:start*/if(warm)out.cacheKey=key;/*inkwarm:end*/}
+       /*inkprofile:end*/return out;
+     }catch{/*inkwarm:start*/if(guess)throw Error('Unable to prepare a speculative imprint');/*inkwarm:end*//*inkprofile:start*/if(profile)out.points.fill(0);/*inkprofile:end*/return fail(-3);}
+   };
+diff --git a/runtime/ink-warm.js b/runtime/ink-warm.js
+index 17e93d6..8872d67 100644
+--- a/runtime/ink-warm.js
++++ b/runtime/ink-warm.js
+@@ -12,14 +12,17 @@ export function inkLookahead(signal,host=globalThis){
+     worker=url=undefined;
+   }
+   signal?.addEventListener('abort',stop,{once:true});
+-  function schedule(current,previous,prepare){
+-    if(closed||inFlight||idle!==undefined||!/^\d{1,15}$/.test(current))return;
+-    // Only predict the next equal-length reading. This hint cannot affect
+-    // the real run's binding, transition start, particle identity or cache.
+-    const n=Number(current),step=Number(previous)>n?-1:1;
+-    if(n+step<0)return;
+-    const guess=String(n+step).padStart(current.length,'0');
+-    if(guess.length!==current.length)return;
++  function schedule(current,previous,prepare,tabular=true,prior){
++    if(closed||inFlight||idle!==undefined)return;
++    // Text history is independent of content. Numeric runs can also suggest
++    // one equal-length reading with freshly measured character cells.
++    let guess=prior;
++    if(tabular&&/^\d{1,15}$/.test(current)){
++      const n=Number(current),step=Number(previous)>n?-1:1;
++      const value=String(n+step).padStart(current.length,'0');
++      if(n+step>=0&&value.length===current.length)guess=value;
++    }
++    if(!guess)return;
+     let retries=0;
+     const onIdle=deadline=>{
+       idle=undefined;
+@@ -36,7 +39,7 @@ export function inkLookahead(signal,host=globalThis){
+     self.onmessage=({data})=>{
+       const {key,mask,w,h,width,height,count,side,ink,raw,before,beforeText,afterText}=data;
+       const aspect=width/height,transfer=[];
+-      let out,plan;
++      let out,plan,reverse;
+       if(!raw){
+         out={width,height,clusters:ink.length,status:-3,points:new Float32Array(count*4)};
+         assemble(mask,w,h,width,ink,count,out,side,profile,bands);
+@@ -50,8 +53,14 @@ export function inkLookahead(signal,host=globalThis){
+         const map=match(before,target.points,{beforeText,afterText,aspect});
+         plan={before,beforeText,afterText,aspect,map};
+         transfer.push(before.buffer,map.buffer);
++        const old=data.reverse;
++        if(old){
++          const back=match(before,old.points,{beforeText,afterText:old.text,aspect:old.aspect});
++          transfer.push(back.buffer);
++          reverse={key:old.key,serial:old.serial,plan:{before,beforeText,afterText:old.text,aspect:old.aspect,map:back}};
++        }
+       }
+-      self.postMessage({key,out,field,plan,serial:data.serial},transfer);
++      self.postMessage({key,out,field,plan,reverse,serial:data.serial},transfer);
+     };
+   }
+   function run(job,assemble,bands,profile,expand,match){
+@@ -68,13 +77,15 @@ export function inkLookahead(signal,host=globalThis){
+     ready=null;inFlight=true;
+     const transfer=job.raw?[job.raw.points.buffer,job.raw.grid.buffer]:[job.mask.buffer];
+     if(job.before)transfer.push(job.before.buffer);
++    if(job.reverse)transfer.push(job.reverse.points.buffer);
+     worker.postMessage(job,transfer);
+   }
+   // No guessing on the read path. The caller has just measured the live
+   // graphemes and rebuilt its original, font-generation-scoped cache key.
+   function take(key){
+-    if(!ready||ready.key!==key)return;
+-    const hit=ready;ready=null;
++    const hit=ready?.key===key?ready:ready?.reverse;
++    if(!hit||hit.key!==key)return;
++    ready=null;
+     return hit;
+   }
+   return {schedule,run,take};

@@ -1,0 +1,90 @@
+diff --git a/runtime/ink-warm.js b/runtime/ink-warm.js
+index bcb81ea..ad57bc9 100644
+--- a/runtime/ink-warm.js
++++ b/runtime/ink-warm.js
+@@ -54,11 +54,13 @@ export function inkLookahead(signal,host=globalThis){
+       let plan;
+       const old=data.reverse;
+       if(old&&Intl.Segmenter){
+-        const proof={},beforeText=old.text;
++        const proof={capture:true},beforeText=old.text;
+         const order=match(old.points,out.points,{beforeText,afterText,aspect},proof);
+         if(proof.stable){
+           const map=Uint16Array.from(order);
+-          plan={key:old.key,serial:old.serial,beforeText,afterText,aspect,map};
++          plan={key:old.key,serial:old.serial,beforeText,afterText,aspect,map,sorted:proof.sorted};
++          if(proof.sorted)for(const group of proof.sorted.groups)if(group)
++            transfer.push(group.x.buffer,group.y.buffer);
+           transfer.push(map.buffer);
+           if(old.aspect===aspect){
+             out.back={key:old.key,serial:old.serial,aspect,map:proof.reverse};
+diff --git a/runtime/ink-match.js b/runtime/ink-match.js
+index d75993d..8f0e3dd 100644
+--- a/runtime/ink-match.js
++++ b/runtime/ink-match.js
+@@ -1,5 +1,5 @@
+ // Reindex the target only. No mutation, resampling or interpolation here.
+-export function matchInk(before,after,{beforeText,afterText,aspect=1}={}/*inkwarm:start*/,proof/*inkwarm:end*/){
++export function matchInk(before,after,{beforeText,afterText,aspect=1}={}/*inkwarm:start*/,proof,prepared/*inkwarm:end*/){
+   if(!(before instanceof Float32Array)||!(after instanceof Float32Array))
+     throw new TypeError('expected two Float32Array imprint samples');
+   if(before.length!==after.length||before.length%4||!(aspect>0&&Number.isFinite(aspect)))
+@@ -16,7 +16,7 @@ export function matchInk(before,after,{beforeText,afterText,aspect=1}={}/*inkwar
+   }
+   /*inkwarm:start*/let reverse,reverseOrder;
+   if(proof){
+-    proof.stable=!!n&&!identical&&n<=65536;
++    proof.sorted=undefined;proof.stable=!!n&&!identical&&n<=65536;
+     if(proof.stable){
+       reverse=proof.reverse=new Uint16Array(n);
+       reverseOrder=new Uint16Array(n);
+@@ -222,7 +222,18 @@ export function matchInk(before,after,{beforeText,afterText,aspect=1}={}/*inkwar
+       if(data[p]===data[q]&&data[p+1]===data[q+1]){proof.stable=false;return;}
+     }
+   }
+-  /*inkwarm:end*/function pass(oldTags,newTags,count){
++  let ordinal=0;
++  /*inkwarm:end*/function pass(oldTags,newTags,count){/*inkwarm:start*/
++    const passId=++ordinal;
++    // Target membership is independent of current source positions only
++    // before either side has claimed a single point. Never reuse a residual
++    // pass. The page retains the same immutable Worker result, not merely
++    // another run with a similar bounding box.
++    const fixed=!filled&&b.y;
++    const replay=fixed&&prepared?.id===passId&&prepared.target===after&&
++      prepared.beforeText===beforeText&&prepared.afterText===afterText?prepared.groups:null;
++    const record=fixed&&proof?.capture&&proof.stable;
++    /*inkwarm:end*/
+     if(!count||filled===n)return;
+     const m=a.group(oldTags,count),k=b.group(newTags,count);
+     for(let g=0;g<count;g++){
+@@ -250,7 +261,15 @@ export function matchInk(before,after,{beforeText,afterText,aspect=1}={}/*inkwar
+           continue;
+         }
+       }
+-      a.sort(l,r);b.sort(u,v);/*inkwarm:start*/
++      a.sort(l,r);/*inkwarm:start*/
++      const group=replay?.[g];
++      if(group&&group.u===u&&group.x.length===v-u){
++        b.x.set(group.x,u);b.y.set(group.y,u);
++      }else /*inkwarm:end*/b.sort(u,v);/*inkwarm:start*/
++      if(record&&v-u>=1024){
++        const state=proof.sorted??={id:passId,target:after,beforeText,afterText,groups:[]};
++        state.groups[g]={u,x:new Uint16Array(b.x.subarray(u,v)),y:new Uint16Array(b.y.subarray(u,v))};
++      }
+       if(proof?.stable){certify(before,a.x,l,r);certify(after,b.x,u,v);}
+       /*inkwarm:end*/
+       const start=filled;
+diff --git a/runtime/ink-motion.js b/runtime/ink-motion.js
+index 72dc722..3cd5775 100644
+--- a/runtime/ink-motion.js
++++ b/runtime/ink-motion.js
+@@ -52,7 +52,7 @@ export function inkMotion(points,seconds,progress/*inkprofile:start*/,profile/*i
+       return;
+     }
+     advance(now);
+-    const map=/*inkwarm:start*/checkedMap(ink,afterText,aspect)??/*inkwarm:end*/matchInk(points,ink.points,{beforeText:text,afterText,aspect});
++    const map=/*inkwarm:start*/checkedMap(ink,afterText,aspect)??/*inkwarm:end*/matchInk(points,ink.points,{beforeText:text,afterText,aspect}/*inkwarm:start*/,undefined,ink.plan?.sorted/*inkwarm:end*/);
+     /*inkwarm:start*/origin=ink.points;order=map;
+     /*inkwarm:end*/text=afterText;start=now;last=now;
+     if(!from){from=new Float32Array(points.length);to=new Float32Array(points.length);}

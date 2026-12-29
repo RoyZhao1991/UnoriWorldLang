@@ -1,0 +1,80 @@
+diff --git a/runtime/ink-warm.js b/runtime/ink-warm.js
+index cce97fa..aeefcb8 100644
+--- a/runtime/ink-warm.js
++++ b/runtime/ink-warm.js
+@@ -3,9 +3,22 @@
+ // no DOM references, layout state, user code, simulation memory or GPU device.
+ export function inkLookahead(signal,host=globalThis){
+   if(!host.Worker||!host.requestIdleCallback||signal?.aborted)return;
+-  let worker,url,idle,closed=false,inFlight=false,ready;
++  let worker,url,idle,closed=false,inFlight=false,ready,spare;
++  const issued=new WeakSet();
++  // Only expendable Worker results may be recycled. The caller has copied
++  // these bytes, never adopted the buffer. A weak single-slot pool lets the
++  // browser free it even when this view is retained but no longer changing.
++  function release(field){
++    if(!closed&&issued.delete(field))save(field);
++  }
++  function save(field){
++    if(!field||typeof WeakRef!=='function')return;
++    if(!field.byteOffset&&field.byteLength&&field.byteLength===field.buffer.byteLength)
++      spare=new WeakRef(field);
++  }
++
+   function stop(){
+-    closed=true;ready=null;
++    closed=true;ready=spare=null;
+     if(idle!==undefined)host.cancelIdleCallback(idle);
+     worker?.terminate();
+     if(url)host.URL.revokeObjectURL(url);
+@@ -41,7 +54,7 @@ export function inkLookahead(signal,host=globalThis){
+       const out={width,height,clusters:data.clusters??ink.length,status:-3,points:new Float32Array(count*4)};
+       assemble(mask,w,h,width,ink,count,out,side,profile,bands,!!data.face);
+       if(out.status!==1){self.postMessage(null);return;}
+-      const field=new Float32Array(4*side*side);
++      const field=data.scratch??new Float32Array(4*side*side);
+       expand(field,out.grid,side,width/height);
+       const transfer=[out.points.buffer,out.profile.buffer,out.grid.buffer,field.buffer];
+       if(out.alpha)transfer.push(out.alpha.buffer);
+@@ -59,15 +72,22 @@ export function inkLookahead(signal,host=globalThis){
+       worker.onerror=worker.onmessageerror=e=>{e.preventDefault?.();stop();};
+       worker.onmessage=e=>{inFlight=false;if(!closed)ready=e.data;};
+     }
+-    ready=null;inFlight=true;
+-    worker.postMessage(job,[job.mask.buffer]);
++    const scratch=ready?.field??spare?.deref();
++    spare=ready=null;inFlight=true;
++    const transfer=[job.mask.buffer];
++    if(scratch&&scratch.length===4*job.side*job.side){
++      job.scratch=scratch;
++      transfer.push(scratch.buffer);
++    }
++    worker.postMessage(job,transfer);
+   }
+   // No guessing on the read path. The caller has just measured the live
+   // graphemes and rebuilt its original, font-generation-scoped cache key.
+   function take(key){
+     if(!ready||ready.key!==key)return;
+     const hit=ready;ready=null;
++    if(hit.field)issued.add(hit.field);
+     return hit;
+   }
+-  return {schedule,run,take};
++  return {schedule,run,take,release};
+ }
+diff --git a/runtime/imprint-view.js b/runtime/imprint-view.js
+index 34b4d32..50b1919 100644
+--- a/runtime/imprint-view.js
++++ b/runtime/imprint-view.js
+@@ -163,7 +163,10 @@ export function mountImprintView(stage,prog,ui){
+       /*inkwarm:end*/const ink=sample(el,b.count/*inkprofile:start*/,/*inkfield:start*/b.field||/*inkfield:end*/b.profile?inkProfile:null,
+         fonts?.status==='loading'?undefined:s.scope/*inkfield:start*/,b.field/*inkwarm:start*/,undefined,face/*inkwarm:end*//*inkfield:end*//*inkprofile:end*/);/*inkfield:start*/
+       publishField(s,ink);/*inkwarm:start*/
+-      if(ink.preparedField)s.prefetched=(s.prefetched??0)+1;
++      if(ink.preparedField){
++        s.prefetched=(s.prefetched??0)+1;
++        warm?.release(ink.preparedField);
++      }
+       if(warm&&s.motion&&s.field&&ink.status===1&&(face||style.fontVariantNumeric==='tabular-nums')&&fonts?.status==='loaded'){
+         const current=el.textContent,scope=s.scope;
+         const next=face&&forms[(index+1)%forms.length];

@@ -1,0 +1,13 @@
+diff --git a/runtime/ink-profile.js b/runtime/ink-profile.js
+index 2b35cfe..5035f00 100644
+--- a/runtime/ink-profile.js
++++ b/runtime/ink-profile.js
+@@ -6,7 +6,7 @@ function inkWorkspace(W,H,limit){
+   const cells=W*H,at=8*Math.ceil(5*cells/8),slots=at+8*limit;
+   const sites=slots+4*limit,costs=sites+4*limit,starts=costs+4*limit;
+   const aligned=8*Math.ceil(starts/8);
+-  if(inkSweep===null||cells<32768||aligned+limit*8>6*1024*1024)return;
++  if(limit>16388||inkSweep===null||cells<32768||aligned+limit*8>6*1024*1024)return;
+   try{
+     inkSweep??=new WebAssembly.Instance(new WebAssembly.Module(
+       Uint8Array.from(atob(inkProgram),c=>c.charCodeAt(0)))).exports;

@@ -1,0 +1,66 @@
+diff --git a/runtime/imprint.js b/runtime/imprint.js
+index 36878ae..a451d67 100644
+--- a/runtime/imprint.js
++++ b/runtime/imprint.js
+@@ -195,7 +195,7 @@ export function createImprint(root/*inkwarm:start*/,warm/*inkwarm:end*/){
+       if(!ctx)return out;
+       ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,w,h);
+       if('lang' in ctx)ctx.lang=canvas.lang||'inherit';
+-      ctx.font=style.fontStyle+' '+(/*inkwarm:start*/face?.weight??/*inkwarm:end*/style.fontWeight)+' '+style.fontSize+' '+(/*inkwarm:start*/face?.font??/*inkwarm:end*/style.fontFamily);
++      ctx.font=style.fontStyle+' '+/*inkwarm:start*/(face?.weight??/*inkwarm:end*/style.fontWeight/*inkwarm:start*/)/*inkwarm:end*/+' '+style.fontSize+' '+/*inkwarm:start*/(face?.font??/*inkwarm:end*/style.fontFamily/*inkwarm:start*/)/*inkwarm:end*/;
+       ctx.fontKerning=style.fontKerning;
+       ctx.letterSpacing=style.letterSpacing==='normal'?'0px':style.letterSpacing;
+       ctx.direction='ltr';ctx.textAlign='left';ctx.textBaseline='alphabetic';
+@@ -241,26 +241,34 @@ export function createImprint(root/*inkwarm:start*/,warm/*inkwarm:end*/){
+         columns[x]=j;
+       }
+       let total=0;
+-      const image=/*inkwarm:start*/retainAlpha?(out.alpha=new Uint8Array(w*h)):/*inkwarm:end*/null;
+-      /*inkfield:start*/const bounds=side?new Uint16Array(2*h):null;
+-      /*inkfield:end*/
+-      const mass=new Uint32Array(w);
+-      for(let y=0;y<h;y++)collect(y,w,mask,mass,image/*inkfield:start*/,bounds/*inkfield:end*/);
+-      for(let x=0;x<w;x++){
+-        total+=mass[x];ink[columns[x]].mass+=mass[x];
+-      }
+-      function collect(y,w,mask,mass,image/*inkfield:start*/,bounds/*inkfield:end*/){
+-        let lo=w,hi=0;
+-        for(let x=0,k=y*w;x<w;x++,k++){
+-          const alpha=mask[4*k+3];
+-          if(image)image[k]=alpha;
+-          if(!alpha)continue;
+-          if(lo===w)lo=x;
+-          hi=x+1;mass[x]+=alpha;
++      /*inkfield:start*/let bounds;
++      if(side){
++        const image=/*inkwarm:start*/retainAlpha?(out.alpha=new Uint8Array(w*h)):/*inkwarm:end*/null;
++        bounds=new Uint16Array(2*h);
++
++        const mass=new Uint32Array(w);
++        for(let y=0;y<h;y++)collect(y,w,mask,mass,image,bounds);
++        for(let x=0;x<w;x++){
++          total+=mass[x];ink[columns[x]].mass+=mass[x];
++        }
++        function collect(y,w,mask,mass,image,bounds){
++          let lo=w,hi=0;
++          for(let x=0,k=y*w;x<w;x++,k++){
++            const alpha=mask[4*k+3];
++            if(image)image[k]=alpha;
++            if(!alpha)continue;
++            if(lo===w)lo=x;
++            hi=x+1;mass[x]+=alpha;
++          }
++          bounds[y*2]=lo;bounds[y*2+1]=hi;
+         }
+-        /*inkfield:start*/if(bounds){bounds[y*2]=lo;bounds[y*2+1]=hi;}/*inkfield:end*/
++      }else{
++      /*inkfield:end*/for(let y=0,p=3;y<h;y++)for(let x=0;x<w;x++,p+=4){
++        const alpha=mask[p];
++        if(alpha){total+=alpha;ink[columns[x]].mass+=alpha;}
+       }
+-      if(!total)return fail(-1);
++      /*inkfield:start*/}
++      /*inkfield:end*/if(!total)return fail(-1);
+       // Reserve one sample per inked grapheme if possible. Cumulative
+       // rounding and stratified quantiles make the total exact and stable.
+       const visible=ink.reduce((n,g)=>n+(g.mass>0),0);
