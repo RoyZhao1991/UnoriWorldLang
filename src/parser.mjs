@@ -20,6 +20,20 @@ function tokensFor(text, file, diags, streams) {
   return tokens;
 }
 
+// Infer only a type fixed by WL syntax, before configured imports can
+// replace a constant's value. Keep constructors in the normal checker so
+// invalid arguments, visibility, effects and resource limits still apply.
+function declaredValueType(e) {
+  let name;
+  const v = e.k === 'un' && e.op === '-' ? e.a : e;
+  if (v.k === 'int') name = 'i32';
+  else if (v.k === 'float') name = 'f32';
+  else if (e.k === 'bool') name = 'bool';
+  else if (e.k === 'color') name = 'vec3';
+  else if (e.k === 'call' && e.f.k === 'name' && /^vec[234]$/.test(e.f.name)) name = e.f.name;
+  if (name) return { k: 'tname', name, sp: e.sp, inferred: true };
+}
+
 export function parse(text, file, diags, streams) {
   let toks = tokensFor(text, file, diags, streams), p = 0, noStruct = false;
   const peek = (o = 0) => toks[Math.min(p + o, toks.length - 1)];
@@ -325,7 +339,15 @@ export function parse(text, file, diags, streams) {
         return d;
       }
       case 'input': case 'output':
-      case 'const': case 'state': case 'uniform': { const n = ident(`a ${t.v} name`); op(':', `and a type after \`${n.v}\``); const tyx = type(); op('=', `(every ${t.v} needs an explicit initial value)`); const e = expr(); const port=['input','output'].includes(t.v)?t.v:null; return D({ k: port?'state':t.v, port,name: n.v, nsp: n.sp, tyx, e }); }
+      case 'const': case 'state': case 'uniform': {
+        const n = ident(`a ${t.v} name`), explicit = eatOp(':') ? type() : null;
+        op('=', `(every ${t.v} needs an explicit initial value)`);
+        const e = expr(), tyx = explicit ?? declaredValueType(e);
+        if (!tyx) fail(`cannot infer the type of \`${n.v}\` from this initializer`, e,
+          `write \`${n.v}: Type = ...\` for expressions other than a numeric or boolean literal, colour or vec2, vec3 or vec4 constructor`);
+        const port = ['input','output'].includes(t.v) ? t.v : null;
+        return D({ k: port ? 'state' : t.v, port, name: n.v, nsp: n.sp, tyx, e });
+      }
       case 'struct': { const n = ident('a struct name'); if (!/^[A-Z]/.test(n.v)) diags.error('E0111', n.sp, 'struct names start with a capital letter'); op('{');
         const [fs] = list('}', () => { const f = ident('a field name'); op(':'); const tyx = type(); return { name: f.v, sp: f.sp, tyx, def: eatOp('=') ? expr() : null }; });
         return D({ k: 'struct', name: n.v, nsp: n.sp, fields: fs }); }

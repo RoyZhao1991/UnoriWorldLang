@@ -1,0 +1,282 @@
+[
+  {
+    "path": "examples/atelier/main.wl",
+    "bindings": 4,
+    "before": 1673,
+    "after": 1649,
+    "steps": 0
+  },
+  {
+    "path": "examples/binary/main.wl",
+    "bindings": 1,
+    "before": 3767,
+    "after": 3760,
+    "steps": 0
+  },
+  {
+    "path": "examples/breakwater-intent/main.wl",
+    "bindings": 6,
+    "before": 4919,
+    "after": 4879,
+    "steps": 0
+  },
+  {
+    "path": "examples/breakwater/main.wl",
+    "bindings": 6,
+    "before": 4929,
+    "after": 4889,
+    "steps": 0
+  },
+  {
+    "path": "examples/cinema/main.wl",
+    "bindings": 1,
+    "before": 1877,
+    "after": 1871,
+    "steps": 0
+  },
+  {
+    "path": "examples/confluence/main.wl",
+    "bindings": 5,
+    "before": 4880,
+    "after": 4848,
+    "steps": 0
+  },
+  {
+    "path": "examples/courtyard/main.wl",
+    "bindings": 5,
+    "before": 6731,
+    "after": 6695,
+    "steps": 0
+  },
+  {
+    "path": "examples/equation-field/main.wl",
+    "bindings": 2,
+    "before": 2723,
+    "after": 2711,
+    "steps": 32
+  },
+  {
+    "path": "examples/equation-orbit/main.wl",
+    "bindings": 1,
+    "before": 1845,
+    "after": 1839,
+    "steps": 0
+  },
+  {
+    "path": "examples/filament/main.wl",
+    "bindings": 2,
+    "before": 2186,
+    "after": 2174,
+    "steps": 0
+  },
+  {
+    "path": "examples/flux/main.wl",
+    "bindings": 1,
+    "before": 1805,
+    "after": 1799,
+    "steps": 0
+  },
+  {
+    "path": "examples/focusing/main.wl",
+    "bindings": 3,
+    "before": 1978,
+    "after": 1958,
+    "steps": 0
+  },
+  {
+    "path": "examples/gauge/main.wl",
+    "bindings": 1,
+    "before": 245,
+    "after": 239,
+    "steps": 0
+  },
+  {
+    "path": "examples/gyre/main.wl",
+    "bindings": 4,
+    "before": 2363,
+    "after": 2339,
+    "steps": 32
+  },
+  {
+    "path": "examples/impeller/main.wl",
+    "bindings": 3,
+    "before": 2629,
+    "after": 2611,
+    "steps": 0
+  },
+  {
+    "path": "examples/inlet/main.wl",
+    "bindings": 4,
+    "before": 4506,
+    "after": 4480,
+    "steps": 0
+  },
+  {
+    "path": "examples/kinetic/main.wl",
+    "bindings": 1,
+    "before": 1884,
+    "after": 1878,
+    "steps": 0
+  },
+  {
+    "path": "examples/lamina/main.wl",
+    "bindings": 1,
+    "before": 1276,
+    "after": 1270,
+    "steps": 0
+  },
+  {
+    "path": "examples/lantern/main.wl",
+    "bindings": 4,
+    "before": 2466,
+    "after": 2438,
+    "steps": 0
+  },
+  {
+    "path": "examples/lattice/main.wl",
+    "bindings": 7,
+    "before": 4102,
+    "after": 4050,
+    "steps": 32
+  },
+  {
+    "path": "examples/lucid/main.wl",
+    "bindings": 6,
+    "before": 2290,
+    "after": 2252,
+    "steps": 0
+  },
+  {
+    "path": "examples/matter/src/inlet/main.wl",
+    "bindings": 3,
+    "before": 7097,
+    "after": 7077,
+    "steps": 0
+  },
+  {
+    "path": "examples/motes/main.wl",
+    "bindings": 5,
+    "before": 3454,
+    "after": 3420,
+    "steps": 0
+  },
+  {
+    "path": "examples/motion/main.wl",
+    "bindings": 1,
+    "before": 3839,
+    "after": 3833,
+    "steps": 0
+  },
+  {
+    "path": "examples/nightport/main.wl",
+    "bindings": 2,
+    "before": 17346,
+    "after": 17332,
+    "steps": 0
+  },
+  {
+    "path": "examples/optical-model/main.wl",
+    "bindings": 1,
+    "before": 716,
+    "after": 710,
+    "steps": 32
+  },
+  {
+    "path": "examples/optics/main.wl",
+    "bindings": 3,
+    "before": 2188,
+    "after": 2170,
+    "steps": 0
+  },
+  {
+    "path": "examples/orbit-domains/world/main.wl",
+    "bindings": 1,
+    "before": 2202,
+    "after": 2196,
+    "steps": 32
+  },
+  {
+    "path": "examples/orbit-edit/world/main.wl",
+    "bindings": 2,
+    "before": 2298,
+    "after": 2284,
+    "steps": 0
+  },
+  {
+    "path": "examples/orbital/main.wl",
+    "bindings": 1,
+    "before": 1501,
+    "after": 1495,
+    "steps": 0
+  },
+  {
+    "path": "examples/orbits/main.wl",
+    "bindings": 3,
+    "before": 2996,
+    "after": 2978,
+    "steps": 32
+  },
+  {
+    "path": "examples/periscope/main.wl",
+    "bindings": 5,
+    "before": 2984,
+    "after": 2954,
+    "steps": 0
+  },
+  {
+    "path": "examples/ribbon/main.wl",
+    "bindings": 1,
+    "before": 1055,
+    "after": 1049,
+    "steps": 0
+  },
+  {
+    "path": "examples/silkfall/main.wl",
+    "bindings": 4,
+    "before": 3345,
+    "after": 3319,
+    "steps": 0
+  },
+  {
+    "path": "examples/solstice/main.wl",
+    "bindings": 5,
+    "before": 2339,
+    "after": 2309,
+    "steps": 0
+  },
+  {
+    "path": "examples/syzygy/main.wl",
+    "bindings": 6,
+    "before": 3305,
+    "after": 3269,
+    "steps": 0
+  },
+  {
+    "path": "examples/tideglass/main.wl",
+    "bindings": 3,
+    "before": 3325,
+    "after": 3307,
+    "steps": 0
+  },
+  {
+    "path": "examples/tides/main.wl",
+    "bindings": 3,
+    "before": 3768,
+    "after": 3750,
+    "steps": 0
+  },
+  {
+    "path": "examples/veil/main.wl",
+    "bindings": 3,
+    "before": 2588,
+    "after": 2570,
+    "steps": 0
+  },
+  {
+    "path": "examples/water/main.wl",
+    "bindings": 3,
+    "before": 7628,
+    "after": 7608,
+    "steps": 0
+  }
+]

@@ -95,7 +95,7 @@ Comments start with `//`. A newline or `;` ends a statement. A line continues in
 ```ebnf
 module    = { decl } ;
 decl      = [ "pub" ] ( use | const | state | uniform | struct | fn | event | on | mesh | patch | material | sky | timeline | world | program | spline | part | texture | port | presentation | storage | compute | readback | checkpoint | observe | reside | cloud | universe | cinema ) ;
-port      = ( "input" | "output" ) NAME ":" type "=" expr ;
+port      = ( "input" | "output" ) NAME [ ":" type ] "=" expr ;
 storage   = "storage" NAME ":" type [ "from" NAME ] ;
 compute   = "compute" NAME ( names rate "->" NAME block | rate "->" NAME "=" "argsort" "(" NAME [ "." NAME ] [ "," ( "ascending" | "descending" ) ] ")" ) ;
 rate      = "start" | "tick" | "frame" | "manual" ;
@@ -104,7 +104,7 @@ checkpoint = "checkpoint" "when" NAME "restore" "when" NAME ;
 observe   = "observe" NAME ;
 reside    = "reside" NAME "when" NAME "->" NAME ;
 use       = "use" NAME "from" STRING ;
-const     = "const" NAME ":" type "=" expr ;            state = "state" … ;   uniform = "uniform" … ;   (* same shape *)
+const     = "const" NAME [ ":" type ] "=" expr ;            state = "state" … ;   uniform = "uniform" … ;   (* same shape *)
 struct    = "struct" NAME "{" { NAME ":" type [ "=" expr ] sep } "}" ;
 fn        = "fn" NAME "(" [ NAME ":" type { "," NAME ":" type } ] ")" [ "->" type ] block ;
 event     = "event" NAME "(" [ NAME ":" type { "," NAME ":" type } ] ")" ;
@@ -138,6 +138,16 @@ fields    = { NAME ":" expr sep } ;   sep = "," | NEWLINE ;   end = NEWLINE | ";
 Comparisons do not chain. `material`, `mesh`, `world` and the other declaration words that are not listed as statements are contextual, so they stay usable as names.
 
 ## Types and values
+
+A top-level `const`, `state`, `uniform`, `input` or `output` can omit its type when the initializer fixes it by syntax. Integer literals infer `i32`, floating and unit literals infer `f32`, and numeric literals can have a leading minus. Booleans infer `bool`, colours infer `vec3`, and `vec2`, `vec3` and `vec4` constructors infer their named type. Parentheses preserve inference. The declared type is determined before a configured import replaces an option. Constructors still check their arguments. Other initializers, including identifiers, array expressions and calls to ordinary functions, require explicit top-level types. Local inference and function signatures retain their existing rules.
+
+```wl
+const interval=250ms
+state show=true
+input offset=vec2(0.0)
+output progress=0.0
+uniform accent=#6bd7c2
+```
 
 - Scalars `f32`, `i32`, `bool`. Vectors `vec2`, `vec3`, `vec4` with swizzles (`v.zyx`). `quat` rotates with `*`.
 - `struct` values are copied. Fields may have defaults; a missing field without one is an error.

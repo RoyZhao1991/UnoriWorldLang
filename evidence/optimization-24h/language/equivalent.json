@@ -1,0 +1,154 @@
+[
+  {
+    "rel": "examples/signal-gain/main.wl",
+    "edits": 7,
+    "original": "b6c01dde9f42f24006943f264baf4aa6636458de54271145b67c053609ebfc93",
+    "shortened": "63672bca82b8268cd8a0dcdf6c5300fccf525ba74a4f1ce6ef6e710518b50bd2",
+    "steps": 32,
+    "opt": {
+      "wasm": "5cf79aac959166209b9540e041fea661be65131dcb229bf4ccc76e2bd2fcd50e",
+      "wgsl": "8c049d75e3b6402d035c9f57e31f59df741ae3c6b072533f698f2f16f8817868",
+      "meta": "6cdbb7ae7fa135d75efea5cb06c8611dddec59b63cb8075dc72fc1ef1d1e9ec4",
+      "finalState": "28d2b82a"
+    },
+    "plain": {
+      "wasm": "4ffd893672ceb6114d1beb6d8f9b77626e96d1d6554c7c8647df8935acf44a96",
+      "wgsl": "8c049d75e3b6402d035c9f57e31f59df741ae3c6b072533f698f2f16f8817868",
+      "meta": "6cdc4a749d101b3a965e771d262b48580047a9b80cac6e54112af222017bf5fa",
+      "finalState": "28d2b82a"
+    }
+  },
+  {
+    "rel": "examples/orbit-domains/world/main.wl",
+    "edits": 14,
+    "original": "d441d04e133c9285a1a1b4e9e645e78fd385ef739e4a15c349cd4626d5166e2a",
+    "shortened": "5c16595af4120a2d90b6a9d92c9c90ba9cbf3518de89f231cf7bd1bf74baa5d5",
+    "steps": 32,
+    "opt": {
+      "wasm": "601d92486db37d48cfb7fb51f1c6dc7c10f65b97a170b0989dd70e74ea85efbc",
+      "wgsl": "a2f62a2227e494ee903d3b4b57df6effc9b3c587e7ef27bc9769b6cff524d4a9",
+      "meta": "3cbb234c23285276501627cc5cd8769d4df708479d3aeff4e9e659d2a090ad81",
+      "finalState": "a0033dd"
+    },
+    "plain": {
+      "wasm": "550e5de75b7e5dadf9712f5703d97f498dd8a7c1cd751243531aabb80baf16cb",
+      "wgsl": "a2f62a2227e494ee903d3b4b57df6effc9b3c587e7ef27bc9769b6cff524d4a9",
+      "meta": "163877c631429d65b5a041181a9061dc6d4d75548902fe3acf3ad71da46a4052",
+      "finalState": "a0033dd"
+    }
+  },
+  {
+    "rel": "examples/heat-contact/main.wl",
+    "edits": 24,
+    "original": "32f97e2140d6ff56911b8a9e746fa754b837c50498c9e20615dc047f1980a4f7",
+    "shortened": "1db272f7ca2c6d8e8d1867c2e9fb9327ded1a183c2d7416ba1b77b7115b8a882",
+    "steps": 32,
+    "opt": {
+      "wasm": "2d6b57e0560c32c2ccf62a1f9b46fc512a392a471b5bb071eea19e9bf17f8428",
+      "wgsl": "0869c3806a4323506435aa4c6321ff11dcd30d9e443d0d7aaa7f46ff823578ea",
+      "meta": "e7eb54fecf53d114eeb3c565abaa6b2a3c0a2bcccf4e99415e2532d4a7c3216d",
+      "finalState": "4b54ea2a"
+    },
+    "plain": {
+      "wasm": "338a736d54bc3767c38e0bb9516a65b0dd900d380d39e7edfee72f89f9fa422b",
+      "wgsl": "0869c3806a4323506435aa4c6321ff11dcd30d9e443d0d7aaa7f46ff823578ea",
+      "meta": "e7eb54fecf53d114eeb3c565abaa6b2a3c0a2bcccf4e99415e2532d4a7c3216d",
+      "finalState": "4b54ea2a"
+    }
+  },
+  {
+    "rel": "examples/charge-relay/main.wl",
+    "edits": 26,
+    "original": "a29272fb5eb18293b41e6e543f4776cdb8e15a7f32d206776a35bc39a5b91cab",
+    "shortened": "4f5e198aa76dd6cc646dbd5cf18b2d372d3259e4dac4b4444dc54a7a29060c92",
+    "steps": 32,
+    "opt": {
+      "wasm": "ed6f4c82aec70a6246ce89d3313ee28e104de9a551e75bd1ebd06b462d112c48",
+      "wgsl": "c0da70362219252988ee9096540d14103a512327d8c0e75a6c8f3766199663dc",
+      "meta": "f489a77c46104a78626cc8d6d52c7040750095ecb87181434983fc3bfb436da7",
+      "finalState": "dd2132f6"
+    },
+    "plain": {
+      "wasm": "2a1fe7cd5d6f52fb4a4bfe4936402e134ef3a9fa6933c1e7fa705b603115fdad",
+      "wgsl": "c0da70362219252988ee9096540d14103a512327d8c0e75a6c8f3766199663dc",
+      "meta": "f489a77c46104a78626cc8d6d52c7040750095ecb87181434983fc3bfb436da7",
+      "finalState": "dd2132f6"
+    }
+  },
+  {
+    "rel": "examples/optical-route/main.wl",
+    "edits": 15,
+    "original": "503a40bf65df721f9fe1166d8b72de5aec6d22e732496ba6805eb4a934e67162",
+    "shortened": "15dcccde891380b460a504e96883bbaad5911e26e1e78491a3e9b5d28fbce953",
+    "steps": 32,
+    "opt": {
+      "wasm": "6c1fa5e81fb7ed4f4c79048c85da2c685e4c1ebcc0789a1593de71449b443720",
+      "wgsl": "025584e32b7d401b24564f315b26d580cfc550cc219b837cbe2c567e1f4e3b81",
+      "meta": "fc5a00a3541957be3e370e7414aacca7f1f73d37210538fdfec39c03ef5e5cdb",
+      "finalState": "5c56b70d"
+    },
+    "plain": {
+      "wasm": "49f6912e242ecad0e3d8487e51d11d134f7fd767919b139d615f4a34e2c3ae66",
+      "wgsl": "025584e32b7d401b24564f315b26d580cfc550cc219b837cbe2c567e1f4e3b81",
+      "meta": "fc5a00a3541957be3e370e7414aacca7f1f73d37210538fdfec39c03ef5e5cdb",
+      "finalState": "5c56b70d"
+    }
+  },
+  {
+    "rel": "examples/oscillator/main.wl",
+    "edits": 36,
+    "original": "9731670e61a608f5d38170a7e45133ef4f3ad2056302b59d1c74a1d009989f95",
+    "shortened": "5b0e075221bde1c119b1cb925dbfd77be08b4cbc54d3624025f68c14d51eac24",
+    "steps": 32,
+    "opt": {
+      "wasm": "8a44addc278166a59c976e3a46c1c44e94d02b49f958558685cc0af994716a21",
+      "wgsl": "8c049d75e3b6402d035c9f57e31f59df741ae3c6b072533f698f2f16f8817868",
+      "meta": "92e6b172ac9e09dfe23b308b5672e00cd23e9e258a151a2458f08c8be5cc6a46",
+      "finalState": "eac4d8e4"
+    },
+    "plain": {
+      "wasm": "50bafbe949e0f76c43db167fe5049663921afd51342a86bf332bf1f933750f61",
+      "wgsl": "8c049d75e3b6402d035c9f57e31f59df741ae3c6b072533f698f2f16f8817868",
+      "meta": "6adc2c09c69a2d7c13132ca7bd5172736012fc118b8f68964396bffca6dcd37e",
+      "finalState": "eac4d8e4"
+    }
+  },
+  {
+    "rel": "examples/form-order/main.wl",
+    "edits": 27,
+    "original": "4c5eef52d5e50b343c6f5c0d0c2f748eb7ba017c576c849df45a6a121af7416c",
+    "shortened": "604bfa71dc4c5dd198eacee11e00a4a3ff60705079eaeba4e17ffcbe3c07e0ad",
+    "steps": 32,
+    "opt": {
+      "wasm": "9a338efa36ff3eb685a38d59fb57a4b9f279b3684a18749195b7088ce7b1eeb3",
+      "wgsl": "b37e154360ba2b6ace211f0674d3c28247154ed566d1f98203b81c78925412ce",
+      "meta": "cf546ec5b50de841ea7c082f2d30a092a884a4016a33ddba9bcb175caa780e7f",
+      "finalState": "ca2869c2"
+    },
+    "plain": {
+      "wasm": "855e8c7636895cc1f3b008f364c2d10227f648ff88ddd025007b2f078f58fdff",
+      "wgsl": "b37e154360ba2b6ace211f0674d3c28247154ed566d1f98203b81c78925412ce",
+      "meta": "cf546ec5b50de841ea7c082f2d30a092a884a4016a33ddba9bcb175caa780e7f",
+      "finalState": "ca2869c2"
+    }
+  },
+  {
+    "rel": "examples/equation-field/main.wl",
+    "edits": 13,
+    "original": "f86aa1182eddc3ab6faff1a247da633ca6983ff63e90b34e1154c299f464cad6",
+    "shortened": "ff559d66af850b21350d86bfdb3e6cba9169ebcd70c5d7537e5f461728d32bfd",
+    "steps": 32,
+    "opt": {
+      "wasm": "fe7f8830958f17e4d759a61540b5afba798800597028eaa5f7aa26a1e0bdd6da",
+      "wgsl": "7986480b2986586c67738c73cf0ee6eac3754a0559ec1c5f05b211ed3380dfa9",
+      "meta": "06ce01f1f71ec7b1c9d68dfbed55fe6f1a494bb21406c05461d5d1599b02b8b7",
+      "finalState": "fec510d7"
+    },
+    "plain": {
+      "wasm": "9462b133309850c5996ae0fbe70427d5eaae9fc4229da56ab6ae2890d97a5586",
+      "wgsl": "7986480b2986586c67738c73cf0ee6eac3754a0559ec1c5f05b211ed3380dfa9",
+      "meta": "06ce01f1f71ec7b1c9d68dfbed55fe6f1a494bb21406c05461d5d1599b02b8b7",
+      "finalState": "fec510d7"
+    }
+  }
+]
