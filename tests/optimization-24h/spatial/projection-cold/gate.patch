@@ -1,0 +1,40 @@
+--- a/src/shared-keys.mjs
++++ b/src/shared-keys.mjs
+@@ -7,9 +7,23 @@
+ export function reuseProjections(sites,lookup){
+-  const owners=new Map(),proof=new Map();
++  let previous,direct=false;
++  let owners,proof;
+   for(const site of sites){
+     const {owner,source:s,exprs}=site;
+     if(!exprs||s?.o!=='call'||!s.outs.length)continue;
++    // One forwarded scalar cannot form a shared multi-lane key and
++    // carries no arithmetic to hoist. Keep the original call and let
++    // ordinary inlining handle it. This is a cost filter, not a purity proof.
++    if(s.fn!==previous){
++      previous=s.fn;
++      const f=lookup(s.fn);
++      const end=f?.body.length===1&&f.body[0];
++      const value=end?.o==='ret'&&end.es.length===1&&end.es[0];
++      direct=value?.o==='c'||(value?.o==='l'&&value.id<f.params);
++    }
++    if(direct)continue;
+     const e=exprs.find(a=>a.k==='call'&&a.call?.k==='fn'&&a.call.fn===s.fn);
+     const arg=e?.args[0],v=arg?.ref;
+     if(!e||e.memo||e.relation||e.args.length!==1||arg.k!=='name'||
+       !v?.param||v.k!=='local'||v.mut!==false||v.loop||
+@@ -19,7 +33,8 @@
+         const x=site.args[at+j];return x?.o!=='l'||x.id!==id;
+       })||
+-      !repeatable(s.fn,lookup,proof))continue;
++      !repeatable(s.fn,lookup,proof??=new Map()))continue;
++    owners??=new Map();
+     if(!owners.has(owner))owners.set(owner,{groups:new Map(),copies:new Map()});
+     const {groups,copies}=owners.get(owner);
+     if(!groups.has(s.fn))groups.set(s.fn,new Map());
+@@ -33,5 +48,6 @@
+   }
++  if(!owners)return;
+   for(const [owner,{copies}] of owners)if(copies.size)
+     owner.body=owner.body.flatMap(s=>copies.get(s)??[s]);
+ }

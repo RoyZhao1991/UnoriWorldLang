@@ -1,0 +1,79 @@
+{
+  "utcStart": "2026-12-29T06:42:17+00:00",
+  "version": "1d790f27cf7c3d3b9ba70712fc76aa953e030c7a",
+  "os": "macOS-26.2-arm64-arm-64bit-Mach-O",
+  "arch": "arm64",
+  "blocks": 0,
+  "mode": "functional",
+  "labels": [
+    "heat-6",
+    "rail-5",
+    "electric-6",
+    "afterheat-active",
+    "pure",
+    "guarded",
+    "parallel",
+    "charge-relay",
+    "scalar-work",
+    "scalar-value",
+    "scalar-check",
+    "period-electric-6"
+  ],
+  "design": [
+    "ABDC",
+    "BCAD",
+    "CDBA",
+    "DACB"
+  ],
+  "sources": {
+    "A": {
+      "lower.mjs": "933188285f54d93d9fde9b6638ebd35128a3f0dcb7bfbe71e3c9ec07a9eb831e",
+      "opt.mjs": "ec0a5cceda5635a047b798554c5a19b626609182972bd6d6cf11e5ae964c51cd",
+      "shared-keys.mjs": "ca9bd91dcc8d9a96d46e6062240e4ebe8566b96d30e4d5eddb183f37ea4a0b4f"
+    },
+    "B": {
+      "lower.mjs": "e33d29185d2fdbc090c777172b1e88fb6ef7a66392ccd042580c7893fc06094d",
+      "opt.mjs": "83d0499f98e31e9cfacda1c7ba6172f70a0a3c7d4761e2b457804649c8669cf3",
+      "shared-keys.mjs": "06ee16e4bbc0cb1bfdb403ac0e681c316b217c2842a6488863205cd2f2cef4cd"
+    },
+    "D": {
+      "lower.mjs": "933188285f54d93d9fde9b6638ebd35128a3f0dcb7bfbe71e3c9ec07a9eb831e",
+      "opt.mjs": "ec0a5cceda5635a047b798554c5a19b626609182972bd6d6cf11e5ae964c51cd",
+      "shared-keys.mjs": "ca9bd91dcc8d9a96d46e6062240e4ebe8566b96d30e4d5eddb183f37ea4a0b4f"
+    },
+    "C": {
+      "lower.mjs": "e33d29185d2fdbc090c777172b1e88fb6ef7a66392ccd042580c7893fc06094d",
+      "opt.mjs": "83d0499f98e31e9cfacda1c7ba6172f70a0a3c7d4761e2b457804649c8669cf3",
+      "shared-keys.mjs": "4dcae4cea75652d54fbacfab11309cb7f775091e2e8f2bd9a5bf83ac2ede9b29"
+    }
+  },
+  "packets": {
+    "heat-6": "ca07a471668a486f104e42240c5ff38778473b0d0dd8d1a778ba08981578913f",
+    "rail-5": "ded3a7123f34ffd9feee0fb170157a1fef221fa1f6e40d841fd6d1af5a9eeb25",
+    "electric-6": "39fa8681eb313357b0008a554660a7e2387fa80ad1fb2e871b92e776439304d4",
+    "afterheat-active": "c4035af8c419ad5853228303304e61de88c349dee7ec97dd6127468b58d865a4",
+    "pure": "44dc1c054f6961903c2753b60ebd1e145867c0a7c4fe6ac9cd51b64279caa294",
+    "guarded": "9a5eb1157c6fceade4d009547268c84fc96d5ad117a33c71073c99247426a353",
+    "parallel": "32f8c1f99365dabef72fd28cd9325a59970dfabf29730270a88e1a67aa0625b8",
+    "charge-relay": "52e97c0c4f18244deef12cfc7c78787577dee0a372b6f26c18b3ab425722bffc",
+    "scalar-work": "85b7bd5968a97ec7381aee3fc535bb88d80fbcaff801a63b5351db9c14f0f0d0",
+    "scalar-value": "d424afd79df3d7b9f80f172811d5c89d6355ff6e1e74e9864796d5037f22c5f5",
+    "scalar-check": "0da1255b54b33caef45dd149071c02648b8a0b96d31005f24ee3294706d784b4",
+    "period-electric-6": "70a8f93ce4fc42c70538301162ce242104b8453518b3309caff8c61ac6740be4"
+  },
+  "scripts": {
+    "smoke1.log": "1a93a148deccc84deb74be85230daab24c241b9fff51c8c8331336a36756fe9b",
+    "worker.mjs": "42edcda416467871d36c4a17f9756d8cb0c30c5bddbe5ca8a18b78b84605fc7b",
+    "smoke2.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "decision.py": "aaa7f766cd37ca5f2a22be4d025aa6bb9241a88474c3506e67a00c31752d824d",
+    "gate.patch": "cd740c9673c85b1746ed6efe8473acd0a82c70022fc2a67f795fff16e913385e",
+    "capture.py": "c4531473545fdb6478f026e18b7242a1f8b167649a29069a57b39f70abe4bb59",
+    "cold.py": "8417d3aa2211d624bc9cf36cf4d2261903ce5c59fd37c98dd77aacd0f031f047",
+    "PLAN.md": "aed9b822f297d56001392d4c93e8f31c91633ecfb9e371498ac013d10efe70a2",
+    "inputs.mjs": "263e053c4cda26d459706c3b97f1ea0e96629d207d9cadffb330ab1b814e1338",
+    "report.py": "5d706820b99674101dd56a018fe261f57dfc2943fa80e520fe28fca0342a8bc4"
+  },
+  "utcEnd": "2026-12-29T06:42:34+00:00",
+  "samples": 48,
+  "digest": "0c1a06673cd9fdc4f02dee204913e33897128e1aeef63a3f6eabaa87960d8ba5"
+}
