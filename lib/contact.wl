@@ -66,15 +66,25 @@ fn rounded(x:f32)->f32{
   return from_bits(b&((-e)>>31))
 }
 struct Sum {parts:vec4=vec4(0.0),ok:bool=true}
+// FastTwoSum, ordered by magnitude. Match the existing rounding points.
+fn leading(u:f32,v:f32)->vec3{
+  let a=if abs(v)>abs(u){v}else{u}
+  let b=if abs(v)>abs(u){u}else{v}
+  let y=rounded(a+b)
+  return vec3(a,b,y)
+}
+fn trailing(v:vec3)->f32{return rounded(v.y-rounded(v.z-v.x))}
+fn merge(u:f32,v:f32)->vec2{
+  let h=leading(u,v)
+  return vec2(h.z,trailing(h))
+}
 fn add(s:Sum,x:f32)->Sum{
   var v=s.parts
   var t=x
   for k in 0..4{
-    let a=if abs(t)>abs(v.x){t}else{v.x}
-    let b=if abs(t)>abs(v.x){v.x}else{t}
-    let y=rounded(a+b)
-    t=rounded(b-rounded(y-a))
-    v=vec4(v.yzw,y)
+    let p=leading(v.x,t)
+    t=trailing(p)
+    v=vec4(v.yzw,p.z)
   }
   return Sum{parts:v,ok:s.ok&&t==0.0}
 }
@@ -177,6 +187,21 @@ fn parallel(a:Frame,b:Frame,i:i32,j:i32,sign:f32)->bool{
   return cancels(x,-sign*z,b.q)&&cancels(y,-sign*w,b.q)
 }
 
+fn order(a:f32,b:f32)->i32{return if a>b{1}else{if a<b{-1}else{0}}}
+// Four supported scalars. Each addition grows the occupied prefix by
+// at most one word. A two-term sum has the sign of a single comparison.
+fn planeSign(y:f32,x:f32,p:f32,r:f32)->i32{
+  let d=merge(y,-x)
+  let h=merge(d.x,-p)
+  if d.y==0.0&&h.y==0.0{return order(h.x,r)}
+  let e=merge(d.y,h.y)
+  let z=merge(h.x,-r)
+  if z.y==0.0&&e.y==0.0{return order(z.x,-e.x)}
+  let c=merge(e.x,z.y)
+  let f=merge(e.y,c.y)
+  return signOf(Sum{parts:vec4(z.x,c.x,f.x,f.y)})
+}
+
 // Evaluate (b.center-a.center).n - (p+r) after clearing |q|^2.
 // A power-of-two lift keeps even the low parts of triple products normal.
 fn plane(a:Box,b:Box,f:Frame,i:i32,p:f32,r:f32)->i32{
@@ -185,7 +210,7 @@ fn plane(a:Box,b:Box,f:Frame,i:i32,p:f32,r:f32)->i32{
     let t=if k>0{1.0}else{-1.0}
     let x=value(a.center,abs(k)-1)*t
     let y=value(b.center,abs(k)-1)*t
-    return signOf(add(add(add(add(Sum{},y),-x),-p),-r))
+    return planeSign(y,x,p,r)
   }
   let j=(i+1)%3
   let l=(i+2)%3
