@@ -6,6 +6,7 @@ export function mountImprintView(stage,prog,ui){
     width:ratio,height:1,fit:prog.f32.subarray(addr/4,addr/4+4)
   }));
   /*layoutslots:end*//*inkbindings:start*//*inkwarm:start*/const warm=prog.meta.imprints.some(b=>b.field&&b.morph)&&inkLookahead(signal);
+  let faceSlot=0;
   /*inkwarm:end*/const sample=createImprint(stage/*inkwarm:start*/,warm/*inkwarm:end*/),doc=stage.ownerDocument,fonts=doc.fonts;
   let fontEpoch=0;
   fonts?.addEventListener('loadingdone',()=>{fontEpoch++;},{signal});
@@ -14,7 +15,11 @@ export function mountImprintView(stage,prog,ui){
     fonts?.addEventListener(type,()=>{profileEpoch++;},{signal});
   /*inkprofile:end*/const slots=prog.meta.imprints.map(b=>{
     const a=b.addresses,buffer=(key,n)=>prog.f32.subarray(a[key]/4,a[key]/4+n);
-    return {b,/*inkfield:start*/field:b.field?buffer("field",4*b.field*b.field):null,/*inkfield:end*//*inkprofile:start*/profile:b.profile?buffer('profile',4*b.count):null,/*inkprofile:end*/fit:b.placement?buffer('fit',4):null,points:buffer('points',4*b.count),box:buffer('box',4),target:buffer('target',4),
+    /*inkwarm:start*/const variants=typeof inkFaceIndices==='undefined'?null:inkFaceIndices[faceSlot++]?.map(i=>{
+      const f=prog.meta.presentation.fonts[i];
+      return {font:JSON.stringify(f.family),weight:String(f.weight??400)};
+    });
+    /*inkwarm:end*/return {b,/*inkwarm:start*/variants,/*inkwarm:end*//*inkfield:start*/field:b.field?buffer("field",4*b.field*b.field):null,/*inkfield:end*//*inkprofile:start*/profile:b.profile?buffer('profile',4*b.count):null,/*inkprofile:end*/fit:b.placement?buffer('fit',4):null,points:buffer('points',4*b.count),box:buffer('box',4),target:buffer('target',4),
       set:(k,n)=>{prog.i32[a[k]>>2]=n;},status:0,reads:0,clusters:0};
   });
   /*inkfield:start*/const versions=prog.inkVersions=new Map();
@@ -142,21 +147,36 @@ export function mountImprintView(stage,prog,ui){
       s.motion.advance(s.now);
     }
     /*inkmotion:end*/if(el!==s.el||sig!==s.sig){
-      const ink=sample(el,b.count/*inkprofile:start*/,/*inkfield:start*/b.field||/*inkfield:end*/b.profile?inkProfile:null,
-        fonts?.status==='loading'?undefined:s.scope/*inkfield:start*/,b.field/*inkfield:end*//*inkprofile:end*/);/*inkfield:start*/
+      /*inkwarm:start*/const forms=s.variants,prior=s.lastInk?.scope===s.scope?s.lastInk:null;
+      const index=forms&&fonts?.status==='loaded'?
+        forms.findIndex(v=>v.weight===style.fontWeight&&v.font===style.fontFamily):-1;
+      const face=index>=0?{...forms[index],owner:b.owner+'.'+b.run,epoch:[fontEpoch,profileEpoch]}:null;
+      /*inkwarm:end*/const ink=sample(el,b.count/*inkprofile:start*/,/*inkfield:start*/b.field||/*inkfield:end*/b.profile?inkProfile:null,
+        fonts?.status==='loading'?undefined:s.scope/*inkfield:start*/,b.field/*inkwarm:start*/,undefined,face,prior/*inkwarm:end*//*inkfield:end*//*inkprofile:end*/);/*inkfield:start*/
       publishField(s,ink);/*inkwarm:start*/
-      if(ink.preparedField)s.prefetched=(s.prefetched??0)+1;
-      if(warm&&s.motion&&s.field&&ink.status===1&&style.fontVariantNumeric==='tabular-nums'&&fonts?.status==='loaded'){
+      s.lastInk=null;
+      if(ink.preparedField){
+        s.prefetched=(s.prefetched??0)+1;
+        warm?.release(ink.preparedField);
+      }
+      if(warm&&s.motion&&s.field&&ink.status===1&&(face||style.fontVariantNumeric==='tabular-nums')&&fonts?.status==='loaded'){
         const current=el.textContent,scope=s.scope;
+        const next=face&&forms[(index+1)%forms.length];
+        const available=next&&Array.from(fonts).some(f=>f.status==='loaded'&&f.family===next.font&&f.weight===next.weight);
+        const hint=available?{...face,...next,predict:true}:null;
+        const tabular=style.fontVariantNumeric==='tabular-nums';
+        // Retain source order only where a numeric transition can use it.
+        const origin=s.lastInk=!face&&tabular&&ink.cacheKey&&warm.eligible(current,b.count,b.field)?
+          {key:ink.cacheKey,text:current,scope}:null;
         warm.schedule(current,s.text,guess=>{
           if(s.el===el&&s.scope===scope&&el.textContent===current&&fonts.status==='loaded'&&
              s.fontEpoch===fontEpoch&&s.profileEpoch===profileEpoch)
-            sample(el,b.count,inkProfile,scope,b.field,guess);
-        });
+            sample(el,b.count,inkProfile,scope,b.field,guess,guess?face:hint,origin);
+        },hint,tabular);
       }/*inkwarm:end*//*inkfield:end*/
       /*inkprofile:start*/if(ink.cached)s.hits=(s.hits??0)+1;
       /*inkprofile:end*/s.reads++;s.el=el;s.sig=sig;s.status=ink.status;
-      /*inkmotion:start*/if(s.motion)s.motion.retarget(ink,s.now,el.textContent,r.width/r.height);else
+      /*inkmotion:start*/if(s.motion)s.motion.retarget(ink,s.now,el.textContent,r.width/r.height/*inkwarm:start*/,!!s.lastInk/*inkwarm:end*/);else
       /*inkmotion:end*/s.points.set(ink.points);/*inkprofile:start*/
       if(s.profile&&!s.motion){
         if(ink.status===1)s.profile.set(ink.profile);

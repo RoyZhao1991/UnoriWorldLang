@@ -21,16 +21,25 @@ export function createImprint(root/*inkwarm:start*/,warm/*inkwarm:end*/){
     return lo;
   }
   // The view supplies an identity scoped to the DOM source and font epoch.
-  // Only raw, successful samples live here. Never retain masks, DOM nodes,
-  // motion buffers, or any assignment derived from an earlier source.
+  // Only raw, successful samples and compact alpha checks live here.
+  // Never retain DOM nodes, motion buffers or previous assignments.
   /*inkfield:start*/// Uses the original exact per-grapheme quotas and starts, but stratifies
   // the ink in two dimensions. Keep the existing sampler for unprofiled runs.
-  function sampleBands(mask,w,h,columns,ink,points,total){
+  function sampleBands(mask,w,h,columns,ink,points,total,bounds){
     const count=points.length/4;
     const rows=Math.max(1,Math.round(Math.sqrt(total/(255*count))));
-    for(let y=0;y<h;y+=rows){
+    for(let y=0;y<h;y+=rows)band(y,mask,w,h,rows,bounds,columns,ink,points);
+    function band(y,mask,w,h,rows,bounds,columns,ink,points){
       const end=Math.min(h,y+rows);
-      for(let x=0;x<w;x++){
+      let left=0,right=w;
+      if(bounds){
+        left=w;right=0;
+        for(let j=y;j<end;j++){
+          left=Math.min(left,bounds[2*j]);
+          right=Math.max(right,bounds[2*j+1]);
+        }
+      }
+      for(let x=left;x<right;x++){
         let mass=0,sy=0;
         for(let j=y,p=4*(y*w+x)+3;j<end;j++,p+=4*w){
           const a=mask[p];
@@ -63,18 +72,30 @@ export function createImprint(root/*inkwarm:start*/,warm/*inkwarm:end*/){
     if(ink.some(g=>g.mass&&g.written!==g.quota))throw Error('Incomplete ink sampling');
   }
   /*inkfield:end*/const recent=new Map(),budget=8*1024*1024;
-  let retained=0;
+  let retained=0/*inkwarm:start*/,serial=0/*inkwarm:end*/;
+  /*inkwarm:start*/// Equal metrics do not imply equal glyphs. The downstream samplers
+  // read only alpha. Compare all 256 coverage levels, including edges and
+  // sites below half coverage, before crossing a DOM mount boundary.
+  function identicalMask(alpha,mask){
+    if(!alpha||alpha.length*4!==mask.length)return false;
+    for(let i=0;i<alpha.length;i++)if(alpha[i]!==mask[4*i+3])return false;
+    return true;
+  }
+  /*inkwarm:end*/
   function remember(key,out){/*inkfield:start*/
     const budget=out.grid?48*1024*1024:8*1024*1024;/*inkfield:end*/
-    const bytes=out.points.buffer.byteLength+out.profile.buffer.byteLength+2*key.length+256/*inkfield:start*/+(out.grid?.byteLength??0)/*inkfield:end*/;
+    const bytes=/*inkwarm:start*/(out.alpha?.byteLength??0)+
+      (out.back?out.back.map.byteLength+2*out.back.key.length+128:0)+/*inkwarm:end*/out.points.buffer.byteLength+out.profile.buffer.byteLength+2*key.length+256/*inkfield:start*/+(out.grid?.byteLength??0)/*inkfield:end*/;
     if(bytes>budget)return;
+    /*inkwarm:start*/if(recent.has(key)){retained-=recent.get(key).bytes;recent.delete(key);}
+    /*inkwarm:end*/
     while(recent.size>=64||retained+bytes>budget){
       const oldest=recent.keys().next().value;
       retained-=recent.get(oldest).bytes;recent.delete(oldest);
     }
-    recent.set(key,{bytes,out});retained+=bytes;
+    recent.set(key,{bytes,out/*inkwarm:start*/,serial:++serial/*inkwarm:end*/});retained+=bytes;
   }
-  /*inkprofile:end*/return function sample(el,count/*inkprofile:start*/,profile,scope/*inkfield:start*/,side/*inkwarm:start*/,guess/*inkwarm:end*//*inkfield:end*//*inkprofile:end*/){
+  /*inkprofile:end*/return function sample(el,count/*inkprofile:start*/,profile,scope/*inkfield:start*/,side/*inkwarm:start*/,guess,face,prior/*inkwarm:end*//*inkfield:end*//*inkprofile:end*/){
     const valid=Number.isInteger(count)&&count>0&&count<=1048576;
     const out={status:-3,points:new Float32Array(valid?4*count:0),clusters:0,width:0,height:0};
     const fail=status=>{out.status=status;return out;};
@@ -124,7 +145,14 @@ export function createImprint(root/*inkwarm:start*/,warm/*inkwarm:end*/){
       ink.push({ordinal,segment,left,right,mass:0});
     }
     if(!ink.length)return fail(-1);
-    /*inkprofile:start*/let key;
+    /*inkprofile:start*//*inkwarm:start*/if(face){
+      const scale=profileScale(width,height,count);
+      if(!profile||!side||side>1024||count>65536||Math.ceil(width*scale)*Math.ceil(height*scale)>1048576){
+        if(face.predict)return;
+        face=null;
+      }
+    }
+    /*inkwarm:end*/let key;
     if(profile&&scope!==undefined){
       // Compare the actual glyph boxes before skipping rasterization.
       // Equal outer bounds do not imply equal alignment or kerning.
@@ -133,22 +161,29 @@ export function createImprint(root/*inkwarm:start*/,warm/*inkwarm:end*/){
            ink.length!==text.data.length||!/^\d+$/.test(text.data))return;
         for(const g of ink)g.segment=guess[g.ordinal];
       }
-      /*inkwarm:end*/key=JSON.stringify([scope,count,/*inkfield:start*/side,/*inkfield:end*//*inkwarm:start*/guess??/*inkwarm:end*/text.data,width,height,top-box.top,sx,sy,
-        el.closest('[lang]')?.lang||'',style.font,style.fontStyle,style.fontWeight,style.fontSize,style.fontFamily,
+      const scopeKey=face?[face.owner,...face.epoch]:scope;
+      /*inkwarm:end*/key=JSON.stringify([/*inkwarm:start*/scopeKey??/*inkwarm:end*/scope,count,/*inkfield:start*/side,/*inkfield:end*//*inkwarm:start*/guess??/*inkwarm:end*/text.data,width,height,top-box.top,sx,sy,
+        el.closest('[lang]')?.lang||'',/*inkwarm:start*/face?null:/*inkwarm:end*/style.font,style.fontStyle,/*inkwarm:start*/face?.weight??/*inkwarm:end*/style.fontWeight,style.fontSize,/*inkwarm:start*/face?.font??/*inkwarm:end*/style.fontFamily,
         style.fontKerning,style.fontStretch,style.fontVariantNumeric,style.letterSpacing,
         ink.map(g=>[g.ordinal,g.left,g.right])]);
       const hit=recent.get(key);
-      /*inkwarm:start*/if(guess&&hit)return;
-      if(!guess&&warm&&!hit){
-        const prepared=warm.take(key);
-        if(prepared){
+      /*inkwarm:start*/if((guess||face?.predict)&&hit)return;
+      if(!guess&&!face&&warm){
+        const prepared=warm.take(key,prior?.key);
+        if(prepared&&!hit){
+          const old=prior&&recent.get(prior.key),hint=prepared.plan;
+          const plan=old&&hint?.key===prior.key&&old.serial===hint.serial?
+            {...hint,basis:old.out.points}:null;
           remember(key,prepared.out);
-          return {...prepared.out,preparedField:prepared.field};
+          return {...prepared.out,cacheKey:key,preparedField:prepared.field,plan};
         }
       }
-      /*inkwarm:end*/if(hit){
+      /*inkwarm:end*/if(/*inkwarm:start*/!face&&/*inkwarm:end*/hit){
         recent.delete(key);recent.set(key,hit);
-        return {...hit.out,cached:true};
+        /*inkwarm:start*/const source=prior&&recent.get(prior.key),back=source?.out.back;
+        const plan=back&&back.key===key&&back.serial===hit.serial?
+          {basis:source.out.points,map:back.map,aspect:back.aspect,beforeText:prior.text,afterText:text.data}:null;
+        /*inkwarm:end*/return {...hit.out,cached:true/*inkwarm:start*/,cacheKey:key,plan/*inkwarm:end*/};
       }
     }
     /*inkprofile:end*/// Rasterize the source glyphs with opaque paint even for a transparent
@@ -157,7 +192,7 @@ export function createImprint(root/*inkwarm:start*/,warm/*inkwarm:end*/){
       Math.max(1,Math.sqrt(8*count/(width*height))));
     const w=Math.ceil(width*scale),h=Math.ceil(height*scale);
     /*inkwarm:start*/// Bound speculative image, point and field storage independently.
-    if(guess&&(!key||side>1024||w*h>1048576||count>65536))return;
+    if((guess||face?.predict)&&(!key||side>1024||w*h>1048576||count>65536))return;
     /*inkwarm:end*/try{
       canvas??=doc.createElement('canvas');
       canvas.lang=el.closest('[lang]')?.lang||'';
@@ -167,7 +202,7 @@ export function createImprint(root/*inkwarm:start*/,warm/*inkwarm:end*/){
       if(!ctx)return out;
       ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,w,h);
       if('lang' in ctx)ctx.lang=canvas.lang||'inherit';
-      ctx.font=style.fontStyle+' '+style.fontWeight+' '+style.fontSize+' '+style.fontFamily;
+      ctx.font=style.fontStyle+' '+/*inkwarm:start*/(face?.weight??/*inkwarm:end*/style.fontWeight/*inkwarm:start*/)/*inkwarm:end*/+' '+style.fontSize+' '+/*inkwarm:start*/(face?.font??/*inkwarm:end*/style.fontFamily/*inkwarm:start*/)/*inkwarm:end*/;
       ctx.fontKerning=style.fontKerning;
       ctx.letterSpacing=style.letterSpacing==='normal'?'0px':style.letterSpacing;
       ctx.direction='ltr';ctx.textAlign='left';ctx.textBaseline='alphabetic';
@@ -185,13 +220,28 @@ export function createImprint(root/*inkwarm:start*/,warm/*inkwarm:end*/){
         ctx.fillText(word,x,ascent);
       }
       const mask=ctx.getImageData(0,0,w,h).data;
-      /*inkwarm:start*/if(guess){
-        warm.run({key,mask,w,h,width,height,count,side,ink},assemble,sampleBands,profile,writeInkField);
+      /*inkwarm:start*/if(guess||face?.predict){
+        const old=guess&&!face&&prior&&recent.get(prior.key);
+        const reverse=old&&{key:prior.key,serial:old.serial,text:prior.text,
+          aspect:old.out.width/old.out.height,points:old.out.points.slice()};
+        warm.run({key,mask,w,h,width,height,count,side,ink,clusters:out.clusters,face:!!face,reverse,afterText:guess},
+          assemble,sampleBands,profile,writeInkField,matchInk);
         return;
       }
-      assemble(mask,w,h,width,ink,count,out,side,profile,sampleBands);
+      if(face&&key){
+        const hit=recent.get(key),prepared=warm?.take(key);
+        if(hit&&identicalMask(hit.out.alpha,mask)){
+          recent.delete(key);recent.set(key,hit);
+          return {...hit.out,cached:true};
+        }
+        if(prepared&&identicalMask(prepared.out.alpha,mask)){
+          remember(key,prepared.out);
+          return {...prepared.out,preparedField:prepared.field};
+        }
+      }
+      assemble(mask,w,h,width,ink,count,out,side,profile,sampleBands,!!face);
       if(out.status!==1)return out;
-      function assemble(mask,w,h,width,ink,count,out,side,profile,sampleBands){
+      function assemble(mask,w,h,width,ink,count,out,side,profile,sampleBands,retainAlpha){
       const fail=status=>{out.status=status;return out;};
       /*inkwarm:end*/// Assign each column to its DOM grapheme, ignoring whitespace but
       // preserving whitespace in the ordinals. No list of opaque pixels.
@@ -202,11 +252,34 @@ export function createImprint(root/*inkwarm:start*/,warm/*inkwarm:end*/){
         columns[x]=j;
       }
       let total=0;
-      for(let y=0,p=3;y<h;y++)for(let x=0;x<w;x++,p+=4){
+      /*inkfield:start*/let bounds;
+      if(side){
+        const image=/*inkwarm:start*/retainAlpha?(out.alpha=new Uint8Array(w*h)):/*inkwarm:end*/null;
+        bounds=new Uint16Array(2*h);
+
+        const mass=new Uint32Array(w);
+        for(let y=0;y<h;y++)collect(y,w,mask,mass,image,bounds);
+        for(let x=0;x<w;x++){
+          total+=mass[x];ink[columns[x]].mass+=mass[x];
+        }
+        function collect(y,w,mask,mass,image,bounds){
+          let lo=w,hi=0;
+          for(let x=0,k=y*w;x<w;x++,k++){
+            const alpha=mask[4*k+3];
+            if(image)image[k]=alpha;
+            if(!alpha)continue;
+            if(lo===w)lo=x;
+            hi=x+1;mass[x]+=alpha;
+          }
+          bounds[y*2]=lo;bounds[y*2+1]=hi;
+        }
+      }else{
+      /*inkfield:end*/for(let y=0,p=3;y<h;y++)for(let x=0;x<w;x++,p+=4){
         const alpha=mask[p];
         if(alpha){total+=alpha;ink[columns[x]].mass+=alpha;}
       }
-      if(!total)return fail(-1);
+      /*inkfield:start*/}
+      /*inkfield:end*/if(!total)return fail(-1);
       // Reserve one sample per inked grapheme if possible. Cumulative
       // rounding and stratified quantiles make the total exact and stable.
       const visible=ink.reduce((n,g)=>n+(g.mass>0),0);
@@ -219,7 +292,7 @@ export function createImprint(root/*inkwarm:start*/,warm/*inkwarm:end*/){
         g.start=at;g.quota=target-used+(reserve?1:0);g.seen=0;g.written=0;
         used=target;at+=g.quota;
       }
-      /*inkfield:start*/if(side)sampleBands(mask,w,h,columns,ink,out.points,total);
+      /*inkfield:start*/if(side)sampleBands(mask,w,h,columns,ink,out.points,total,bounds);
       else{
       /*inkfield:end*/const frac=x=>x-Math.floor(x);
       for(let y=0,p=3;y<h;y++)for(let x=0;x<w;x++,p+=4){
@@ -240,15 +313,16 @@ export function createImprint(root/*inkwarm:start*/,warm/*inkwarm:end*/){
       /*inkfield:start*/}
       if(side)out.grid=new Float32Array(side*side);
       /*inkfield:end*//*inkprofile:start*/if(profile){
-        const attributes=profile(mask,w,h,out.points/*inkfield:start*/,out.grid/*inkfield:end*/);
+        const attributes=profile(mask,w,h,out.points/*inkfield:start*/,out.grid,bounds,total,/*inkwarm:start*/retainAlpha??/*inkwarm:end*/false/*inkfield:end*/);
         if(!(attributes instanceof Float32Array)||attributes.length!==out.points.length)
           throw Error('invalid ink profile');
         out.profile=attributes;
       }
       /*inkprofile:end*/out.status=1;/*inkwarm:start*/
       }/*inkwarm:end*/
-      /*inkprofile:start*/if(key)remember(key,out);
+      /*inkprofile:start*/if(key)remember(key,out);/*inkwarm:start*/
+      if(key&&warm&&!face)out.cacheKey=key;/*inkwarm:end*/
       /*inkprofile:end*/return out;
-    }catch{/*inkwarm:start*/if(guess)throw Error('Unable to prepare a speculative imprint');/*inkwarm:end*//*inkprofile:start*/if(profile)out.points.fill(0);/*inkprofile:end*/return fail(-3);}
+    }catch{/*inkwarm:start*/if(guess||face?.predict)throw Error('Unable to prepare a speculative imprint');/*inkwarm:end*//*inkprofile:start*/if(profile)out.points.fill(0);/*inkprofile:end*/return fail(-3);}
   };
 }

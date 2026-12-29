@@ -6,7 +6,7 @@ export function inkMotion(points,seconds,progress/*inkprofile:start*/,profile/*i
   /*inkprofile:start*/let profileFrom,profileTo;
   /*inkprofile:end*/function set(t){current=t;progress(t);}
   function reset(){
-    from=to=text=undefined;last=-Infinity;set(0);/*inkprofile:start*/
+    /*inkwarm:start*/origin=order=undefined;/*inkwarm:end*/from=to=text=undefined;last=-Infinity;set(0);/*inkprofile:start*/
     profileFrom=profileTo=undefined;
     profile?.fill(0);/*inkprofile:end*/
   }
@@ -29,15 +29,33 @@ export function inkMotion(points,seconds,progress/*inkprofile:start*/,profile/*i
       profile[j]=profileFrom[j]+(profileTo[j]-profileFrom[j])*u;
     /*inkprofile:end*/set(t);
   }
-  function retarget(ink,now,afterText,aspect){
+  /*inkwarm:start*/// A speculative assignment is valid only for its original source. A
+  // reversed, resized or interrupted transition must use the live geometry.
+  let origin,order;
+  function checkedMap(ink,afterText,aspect){
+    const plan=ink.plan;
+    if(!plan||plan.beforeText!==text||plan.afterText!==afterText||plan.aspect!==aspect||
+       plan.map.length!==points.length/4)return;
+    if(to||!origin||plan.basis!==origin||origin.length!==points.length)return;
+    const result=new Uint32Array(plan.map.length);
+    for(let i=0;i<result.length;i++){
+      const id=order?order[i]:i;
+      for(let k=0;k<4;k++)if(points[4*i+k]!==origin[4*id+k])return;
+      result[i]=plan.map[id];
+    }
+    return result;
+  }
+  /*inkwarm:end*/function retarget(ink,now,afterText,aspect/*inkwarm:start*/,retain=!!ink.cacheKey/*inkwarm:end*/){
     if(ink.status!==1||text===undefined){
       reset();points.set(ink.points);
-      if(ink.status===1){/*inkprofile:start*/if(profile)profile.set(ink.profile);/*inkprofile:end*/text=afterText;set(1);}
+      if(ink.status===1){/*inkwarm:start*/if(retain)origin=ink.points;/*inkwarm:end*//*inkprofile:start*/if(profile)profile.set(ink.profile);/*inkprofile:end*/text=afterText;set(1);}
       return;
     }
     advance(now);
-    const map=matchInk(points,ink.points,{beforeText:text,afterText,aspect});
-    text=afterText;start=now;last=now;
+    const map=/*inkwarm:start*/checkedMap(ink,afterText,aspect)??/*inkwarm:end*/matchInk(points,ink.points,{beforeText:text,afterText,aspect});
+    /*inkwarm:start*/if(retain){origin=ink.points;order=map;}
+    else origin=order=undefined;
+    /*inkwarm:end*/text=afterText;start=now;last=now;
     if(!from){from=new Float32Array(points.length);to=new Float32Array(points.length);}
     /*inkprofile:start*/if(profile){
       profileFrom??=new Float32Array(profile.length);

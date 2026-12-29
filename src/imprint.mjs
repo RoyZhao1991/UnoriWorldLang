@@ -54,8 +54,34 @@ export function declareImprints(modules,main,define,constant,error){
   if(bindings.length)return bindings;
 }
 
+const gather=nodes=>(Array.isArray(nodes)?nodes:[]).flatMap(n=>n.kind==='group'?[n,...gather(n.nodes)]:[n]);
+// Plan only during web packaging. Never copy authored strings into a script.
+// The standalone payload and the source application keep the same ABI.
+export function faceIndices({presentation:spec,imprints}){
+  if(!imprints||!(spec?.fonts?.length>1)||spec.chapters.length<2)return;
+  const groups=new Map();
+  for(const [i,b] of imprints.entries()){
+    if(!b.morph||!b.field||b.field>1024||b.count>65536)continue;
+    if(!groups.has(b.owner))groups.set(b.owner,new Map());
+    groups.get(b.owner).set(b.run,i);
+  }
+  if(!groups.size)return;
+  const plans=imprints.map(()=>[]);
+  for(const c of spec.chapters)for(const n of gather(c.nodes)){
+    const group=groups.get(n.id);
+    if(!group||!Array.isArray(n.rich))continue;
+    for(const r of n.rich){
+      const index=group.get(r?.id);
+      if(index===undefined)continue;
+      const family=r.font??n.font??spec.font,weight=String(r.weight??n.weight??400);
+      const k=spec.fonts.findIndex(f=>f.family===family&&String(f.weight??400)===weight);
+      if(k>=0&&!plans[index].includes(k))plans[index].push(k);
+    }
+  }
+  if(plans.some(a=>a.length>1))return plans.map(a=>a.length>1?a:null);
+}
+
 export function checkImprints(bindings,main,presentation,error){
-  const gather=nodes=>(Array.isArray(nodes)?nodes:[]).flatMap(n=>n.kind==='group'?[n,...gather(n.nodes)]:[n]);
   const chapters=presentation?.chapters.map(c=>gather(c.nodes))??[];
   const used=new Set();
   let totals;

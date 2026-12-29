@@ -7,6 +7,9 @@ import {Diags} from './diag.mjs';
 import {lower} from './lower.mjs';
 import {optimize} from './opt.mjs';
 import {encode} from './wasm.mjs';
+import {orderKernel} from './ink-order.mjs';
+import {inkEnvelopeKernel} from './ink-wasm.mjs';
+import {faceIndices} from './imprint.mjs';
 import {liveWorld} from './inverse-web.mjs';
 import {cloudRecord,projectionBody} from '../runtime/cloud-kernels.js';
 import {uniformRayNodeCount,opaqueCinema} from '../runtime/cinema.js';
@@ -150,12 +153,28 @@ export function webPage({ wasm, meta, streaming, notices, report, inverseProgram
     const warm=meta.imprints?.some(b=>b.field&&b.morph);
     const ink=code=>runtimeSection(runtimeSection(runtimeSection(code,'inkwarm',warm),'inkfield',fielded),'inkprofile',profiled);
     if(warm)scripts.push(runtime('ink-warm.js'));
+    const variants=warm&&faceIndices(meta);
+    if(variants){
+      scripts.push('const inkFaceIndices='+JSON.stringify(variants)+';');
+      scripts.push('const inkProgram="'+Buffer.from(inkEnvelopeKernel()).toString('base64')+'";');
+    }
     if(profiled)scripts.push(ink(runtime('ink-profile.js')));
     if(fielded)scripts.push(runtime('ink-field.js'));
     if(moving){
       // Ship the histogram path when large, changing imprints justify its code size.
       const large=meta.imprints.some(b=>b.morph&&b.count>=8192);
-      scripts.push(ink(runtimeSection(runtime('ink-match.js'),'inkradix',large)),ink(runtime('ink-motion.js')));
+      // Reuse a private assignment workspace among eligible bindings.
+      // All other counts, and every Worker, keep the portable path.
+      let limit=0;
+      if(large&&warm)for(const b of meta.imprints)
+        if(b.morph&&b.field&&b.count>=8192&&b.count<=65536)limit=Math.max(limit,b.count);
+      if(limit){
+        const {bytes}=orderKernel(limit);
+        scripts.push('const inkOrderLimit='+limit+',inkOrderProgram="'+Buffer.from(bytes).toString('base64')+'";',
+          runtime('ink-assignment.js'));
+      }
+      const match=runtimeSection(runtime('ink-match.js'),'inkorder',limit);
+      scripts.push(ink(runtimeSection(match,'inkradix',large)),ink(runtime('ink-motion.js')));
     }
     if(meta.imprints)scripts.push(ink(runtime('imprint.js')));
     if(readsLayout){

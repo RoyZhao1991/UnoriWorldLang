@@ -3,7 +3,12 @@ const OP = { 'i32.eqz': 0x45, 'i32.eq': 0x46, 'i32.ne': 0x47, 'i32.lt_s': 0x48, 
   'i32.add': 0x6a, 'i32.sub': 0x6b, 'i32.mul': 0x6c, 'i32.div_s': 0x6d, 'i32.rem_s': 0x6f, 'i32.and': 0x71, 'i32.or': 0x72, 'i32.xor': 0x73, 'i32.shl': 0x74, 'i32.shr_s': 0x75,
   'f32.abs': 0x8b, 'f32.neg': 0x8c, 'f32.ceil': 0x8d, 'f32.floor': 0x8e, 'f32.trunc': 0x8f, 'f32.nearest': 0x90, 'f32.sqrt': 0x91, 'f32.add': 0x92, 'f32.sub': 0x93, 'f32.mul': 0x94, 'f32.div': 0x95, 'f32.min': 0x96, 'f32.max': 0x97,
   'f32.convert_i32_s': 0xb2, 'i32.reinterpret_f32': 0xbc, 'f32.reinterpret_i32': 0xbe };
-const VT = { i32: 0x7f, f32: 0x7d };
+Object.assign(OP,{
+  'f64.gt':0x64,'f64.neg':0x9a,'f64.sqrt':0x9f,'f64.add':0xa0,'f64.sub':0xa1,
+  'f64.mul':0xa2,'f64.div':0xa3,'f64.min':0xa4,'f32.demote_f64':0xb6,
+  'f64.convert_i32_s':0xb7,'f64.promote_f32':0xbb
+});
+const VT = { f64:0x7c, i32: 0x7f, f32: 0x7d };
 const u = n => { const b = []; do { let x = n & 127; n >>>= 7; if (n) x |= 128; b.push(x); } while (n); return b; };
 const sl = n => { const b = []; for (;;) { const x = n & 127; n >>= 7; if ((n === 0 && !(x & 64)) || (n === -1 && x & 64)) { b.push(x); return b; } b.push(x | 128); } };
 const fbuf = new DataView(new ArrayBuffer(4)), f4 = v => { fbuf.setFloat32(0, v, true); return [0, 1, 2, 3].map(i => fbuf.getUint8(i)); };
@@ -35,7 +40,11 @@ export function encode(m, { data = [], custom = {}, memBytes, names = true }) {
         case 'l': w(0x20, ...u(e.id)); return;
         case 'u': ex(e.a); e.op === 'i32.trunc_sat_f32_s' ? w(0xfc, 0) : w(opcode(e.op)); return;
         case 'b': if (e.op === 'i32.min' || e.op === 'i32.max') { ex(e.a); ex(e.b); ex(e.a); ex(e.b); w(e.op === 'i32.min' ? 0x48 : 0x4a, 0x1b); return; } ex(e.a); ex(e.b); w(opcode(e.op)); return;
-        case 'ld': ex(e.a); w(e.t === 'f32' ? 0x2a : 0x28, 2, ...u(e.off)); return;
+        case 'ld': ex(e.a);
+          if(e.t==='u8')w(0x2d,0,...u(e.off));
+          else if(e.t==='f64')w(0x2b,3,...u(e.off));
+          else w(e.t === 'f32' ? 0x2a : 0x28, 2, ...u(e.off));
+          return;
         case 'sel': ex(e.a); ex(e.b); ex(e.c); w(0x1b); return;
         default: throw Error('unknown Wasm expression: ' + e.o);
       }
@@ -45,7 +54,10 @@ export function encode(m, { data = [], custom = {}, memBytes, names = true }) {
     const st = s => {
       switch (s.o) {
         case 'set': ex(s.e); w(0x21, ...u(s.id)); return;
-        case 'st': ex(s.a); ex(s.e); w(s.t === 'f32' ? 0x38 : 0x36, 2, ...u(s.off)); return;
+        case 'st': ex(s.a); ex(s.e);
+          if(s.t==='f64')w(0x39,3,...u(s.off));
+          else w(s.t === 'f32' ? 0x38 : 0x36, 2, ...u(s.off));
+          return;
         case 'if': ex(s.c); w(0x04, 0x40); stack.push('if'); list(s.th); if (s.el.length) { w(0x05); list(s.el); } w(0x0b); stack.pop(); return;
         case 'block': w(0x02, 0x40); stack.push(s.lab); list(s.body); w(0x0b); stack.pop(); return;
         case 'loop': w(0x02, 0x40); stack.push(s.brk); w(0x03, 0x40); stack.push('L' + s.cont); w(0x02, 0x40); stack.push(s.cont); list(s.body); w(0x0b); stack.pop(); w(0x0c, 0, 0x0b); stack.pop(); w(0x0b); stack.pop(); return;

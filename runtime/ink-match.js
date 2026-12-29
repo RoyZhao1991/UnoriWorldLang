@@ -1,10 +1,12 @@
 // Reindex the target only. No mutation, resampling or interpolation here.
-export function matchInk(before,after,{beforeText,afterText,aspect=1}={}){
+export function matchInk(before,after,{beforeText,afterText,aspect=1}={}/*inkwarm:start*/,proof/*inkwarm:end*/){
   if(!(before instanceof Float32Array)||!(after instanceof Float32Array))
     throw new TypeError('expected two Float32Array imprint samples');
   if(before.length!==after.length||before.length%4||!(aspect>0&&Number.isFinite(aspect)))
     throw new RangeError('expected equal vec4 counts and a positive finite aspect');
-  const n=before.length/4,map=new Uint32Array(n);
+  const n=before.length/4,/*inkorder:start*/
+    native=!proof&&typeof inkAssignment==='function'&&inkAssignment(before,after,n),
+    /*inkorder:end*/map=/*inkorder:start*/native?.map||/*inkorder:end*/new Uint32Array(n);
   let identical=beforeText===afterText;
   for(let i=0;i<n;i++){
     const k=4*i;
@@ -14,10 +16,18 @@ export function matchInk(before,after,{beforeText,afterText,aspect=1}={}){
     if(before[k]!==after[k]||before[k+1]!==after[k+1]||before[k+3]!==after[k+3])identical=false;
     map[i]=i;
   }
-  if(!n||identical)return map;
-  const unused=0xffffffff,claimed=new Uint8Array(n);
+  /*inkwarm:start*/let reverse,reverseOrder;
+  if(proof){
+    proof.stable=!!n&&!identical&&n<=65536;
+    if(proof.stable){
+      reverse=proof.reverse=new Uint16Array(n);
+      reverseOrder=new Uint16Array(n);
+    }
+  }
+  /*inkwarm:end*/if(!n||identical)return /*inkorder:start*/native?map.slice():/*inkorder:end*/map;
+  const unused=0xffffffff,claimed=/*inkorder:start*/native?.claimed||/*inkorder:end*/new Uint8Array(n);
   map.fill(unused);
-  const side=new Uint8Array(n),scratch=new Uint32Array(n),order=new Uint32Array(n);
+  const side=new Uint8Array(n),scratch=new Uint32Array(n),order=/*inkorder:start*/native?.order||/*inkorder:end*/new Uint32Array(n);
   let filled=0;
   // Scale distances by a common factor to keep even extreme aspect ratios finite.
   const dx=Math.min(1,aspect),dy=Math.min(1,1/aspect),wx=dx*dx,wy=dy*dy;
@@ -75,7 +85,8 @@ export function matchInk(before,after,{beforeText,afterText,aspect=1}={}){
     }
   }
   /*inkfield:end*//*inkradix:end*/function cloud(data,source){
-    const x=new Uint32Array(n),y=new Uint32Array(n);
+    /*inkorder:start*/const ids=native?(source?native.a:native.b):null;
+    /*inkorder:end*/const x=/*inkorder:start*/ids?.[0]||/*inkorder:end*/new Uint32Array(n),y=/*inkorder:start*/ids?.[1]||/*inkorder:end*/new Uint32Array(n);
     const byX=(i,j)=>data[4*i]-data[4*j]||data[4*i+1]-data[4*j+1]||i-j;
     const byY=(i,j)=>data[4*i+1]-data[4*j+1]||data[4*i]-data[4*j]||i-j;
     function group(tags,count){
@@ -98,7 +109,11 @@ export function matchInk(before,after,{beforeText,afterText,aspect=1}={}){
       return offsets;
     }
     function sort(l,r){
-      const a=x.subarray(l,r),b=y.subarray(l,r);
+      /*inkorder:start*/if(native&&positive&&r-l>=2048){
+        (source?native.source:native.target)(l,r);
+        return;
+      }
+      /*inkorder:end*/const a=x.subarray(l,r),b=y.subarray(l,r);
       /*inkradix:start*/if(positive&&r-l>=1024){
         const keys=new Uint32Array(data.buffer,data.byteOffset,data.length);
         /*inkfield:start*/if(r-l>=2048){
@@ -142,7 +157,35 @@ export function matchInk(before,after,{beforeText,afterText,aspect=1}={}){
       height:(l,r)=>data[4*y[r-1]+1]-data[4*y[l]+1]};
   }
   const a=cloud(before,true),b=cloud(after,false);
-  function pair(l,r,u,v){
+  /*inkradix:start*//*inkfield:start*/// Two consecutive members in the parent's major ordering. A child
+  // only needs a second ordering when these same two members disagree
+  // strictly on the two axes. Equalities use the identical tie breaker.
+  function small(p,q,s,t,horizontal){
+    if(p!==q&&s!==t){
+      const ax=before[4*p]-before[4*q],ay=before[4*p+1]-before[4*q+1];
+      const bx=after[4*s]-after[4*t],by=after[4*s+1]-after[4*t+1];
+      const split=dx*(Math.abs(ax)+Math.abs(bx))>=dy*(Math.abs(ay)+Math.abs(by));
+      if(split!==horizontal){
+        if(ax*ay<0){const v=q;q=p;p=v;}
+        if(bx*by<0){const v=t;t=s;s=v;}
+      }
+      map[p]=s;claimed[s]=1;order[filled++]=p;
+      map[q]=t;claimed[t]=1;order[filled++]=q;
+      return;
+    }
+    if(p!==q||s!==t){
+      const x=before[4*p]-after[4*s],y=before[4*p+1]-after[4*s+1];
+      const u=before[4*q]-after[4*t],v=before[4*q+1]-after[4*t+1];
+      const left=wx*x*x+wy*y*y,right=wx*u*u+wy*v*v;
+      // The recursive singleton visits its X ordering first. With a
+      // vertical parent, only a strictly smaller X changes the tie.
+      if(right<left||(left===right&&!horizontal&&(before[4*q]<before[4*p]||after[4*t]<after[4*s]))){
+        p=q;s=t;
+      }
+    }
+    map[p]=s;claimed[s]=1;order[filled++]=p;
+  }
+  /*inkfield:end*//*inkradix:end*/function pair(l,r,u,v){
     if(r-l===1||v-u===1){
       // At least one side is a singleton. Each candidate is visited only
       // within its own leaf, including very uneven sample budgets.
@@ -165,17 +208,39 @@ export function matchInk(before,after,{beforeText,afterText,aspect=1}={}){
       order[filled++]=s;order[filled++]=i;
       return;
     }
+    if(r-l<=4&&v-u<=4){
+      const p=horizontal?a.x:a.y,q=horizontal?b.x:b.y;
+      const m=(l+r)>>>1,k=(u+v)>>>1;
+      small(p[l],p[m-1],q[u],q[k-1],horizontal);
+      small(p[m],p[r-1],q[k],q[v-1],horizontal);
+      return;
+    }
     /*inkfield:end*//*inkradix:end*/const m=(l+r)>>>1,k=(u+v)>>>1;
     a.split(l,m,r,horizontal);b.split(u,k,v,horizontal);
     pair(l,m,u,k);pair(m,r,k,v);
   }
-  function pass(oldTags,newTags,count){
+  /*inkwarm:start*/// Any permutation yields the same sorted tree if no two
+  // XY pairs coincide within either cloud. Corresponding equal
+  // point sets yield the same exact pairing with or without the direct
+  // equality shortcut, since both sorted trees then coincide at each split.
+  function certify(data,ids,l,r){
+    for(let i=l+1;i<r;i++){
+      const p=4*ids[i],q=4*ids[i-1];
+      if(data[p]===data[q]&&data[p+1]===data[q+1]){proof.stable=false;return;}
+    }
+  }
+  /*inkwarm:end*/function pass(oldTags,newTags,count){
     if(!count||filled===n)return;
     const m=a.group(oldTags,count),k=b.group(newTags,count);
     for(let g=0;g<count;g++){
       const l=m[g],r=m[g+1],u=k[g],v=k[g+1];
       if(l===r||u===v)continue;
-      if(r-l===1||v-u===1){pair(l,r,u,v);continue;}
+      if(r-l===1||v-u===1){/*inkwarm:start*/
+        if(proof?.stable){
+          if(r-l>1||v-u>1)proof.stable=false;
+          else reverse[b.x[u]]=a.x[l];
+        }
+        /*inkwarm:end*/pair(l,r,u,v);continue;}
       if(r-l===v-u){
         let i=l,j=u;
         for(;i<r;i++,j++){
@@ -184,13 +249,34 @@ export function matchInk(before,after,{beforeText,afterText,aspect=1}={}){
         }
         if(i===r){
           for(i=l,j=u;i<r;i++,j++){map[a.x[i]]=b.x[j];claimed[b.x[j]]=1;}
-          filled+=r-l;
+          /*inkwarm:start*/if(proof?.stable){
+            for(i=l,j=u;i<r;i++,j++)reverse[b.x[j]]=a.x[i];
+            a.sort(l,r);certify(before,a.x,l,r);
+          }
+          /*inkwarm:end*/filled+=r-l;
           continue;
         }
       }
-      a.sort(l,r);b.sort(u,v);
-      const start=filled;
-      pair(l,r,u,v);
+      a.sort(l,r);b.sort(u,v);/*inkwarm:start*/
+      if(proof?.stable){certify(before,a.x,l,r);certify(after,b.x,u,v);}
+      /*inkwarm:end*/
+      /*inkorder:start*/if(native){
+        const begin=filled;
+        filled=native.pair(l,r,u,v,filled,dx,dy,wx,wy);
+        native.repair(begin,filled,wx,wy);
+        continue;
+      }
+      /*inkorder:end*/const start=filled;
+      pair(l,r,u,v);/*inkwarm:start*/
+      // The same aspect and unique ordering produce symmetric medians
+      // and leaf choices. Save the original edges in reverse leaf order
+      // BEFORE repairs. Inverting repaired edges is not equivalent.
+      if(proof?.stable)for(let i=start;i<filled;i++){
+        const t=map[order[i]];
+        reverseOrder[i]=t;reverse[t]=order[i];
+      }
+      function repair(order,map,before,after){
+      /*inkwarm:end*/
       // Repair local crossings near split planes. A negative dot product
       // strictly reduces squared travel when the two targets are exchanged.
       for(let i=start;i<filled;i++)for(let j=i+1;j<Math.min(filled,i+5);j++){
@@ -198,7 +284,10 @@ export function matchInk(before,after,{beforeText,afterText,aspect=1}={}){
         const x=(before[4*p]-before[4*q])*(after[4*s]-after[4*t]);
         const y=(before[4*p+1]-before[4*q+1])*(after[4*s+1]-after[4*t+1]);
         if(wx*x+wy*y<0){map[p]=t;map[q]=s;}
+      }/*inkwarm:start*/
       }
+      repair(order,map,before,after);
+      if(proof?.stable)repair(reverseOrder,reverse,after,before);/*inkwarm:end*/
     }
   }
   if(typeof beforeText==='string'&&typeof afterText==='string'&&Intl.Segmenter){
@@ -231,5 +320,6 @@ export function matchInk(before,after,{beforeText,afterText,aspect=1}={}){
     if(pairs&&old.length+next.length>ids.size+pairs)pass(old,next,ids.size);
   }
   pass(null,null,1);
-  return map;
+  /*inkorder:start*/if(native)return map.slice();
+  /*inkorder:end*/return map;
 }
