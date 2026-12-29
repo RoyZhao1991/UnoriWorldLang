@@ -1,0 +1,51 @@
+--- a/runtime/cinema.js
++++ b/runtime/cinema.js
+@@ -600,9 +600,13 @@
+
+   function resize(w,h,all,depth,hdrView,z/*reuse:start*/,hdrTiles/*reuse:end*/){
+     reset();
+-    const grid=lightClusters(w,h),tiles=storage(grid.indices.byteLength);
+-    all.push(tiles);
+-    stats.bytes=tiles.size/*cloudrays:start*/+(tree?tree.bytes:0)/*cloudrays:end*/+prior.size+priorObjects.size+params.size+lamps.size+geometryBuffer.size+(attributesBuffer?.size??0)+(deform?.bytes??0);
++    /*opaquehdr:start*/// Only the source pass consumes the screen cluster list. A
++    // color-only opaque path cannot submit it, and adding even one lamp
++    // triggers expand() before the next draw. Keep a valid binding.
++    const dormant=cfg.opaque&&colorOnly();
++    /*opaquehdr:end*/let grid=lightClusters(w,h/*opaquehdr:start*/,dormant/*opaquehdr:end*/),tiles=/*opaquehdr:start*/dormant?lamps:/*opaquehdr:end*/storage(grid.indices.byteLength);
++    /*opaquehdr:start*/if(!dormant)/*opaquehdr:end*/all.push(tiles);
++    stats.bytes=(/*opaquehdr:start*/dormant?0:/*opaquehdr:end*/tiles.size)/*cloudrays:start*/+(tree?tree.bytes:0)/*cloudrays:end*/+prior.size+priorObjects.size+params.size+lamps.size+geometryBuffer.size+(attributesBuffer?.size??0)+(deform?.bytes??0);
+     stats.targetBytes=0;/*reuse:start*/
+     stats.reusedTargetBytes=0;/*reuse:end*/
+     function make(format=hdr,ms=1,retain=null){
+@@ -683,7 +687,16 @@
+           /*latentsky:end*/e.copyTextureToTexture({texture:keep[0]},{texture:images[next^1]},[w,h]);
+           dev.queue.submit([e.finish()]);
+         }
+-        /*opaquehdr:start*/geometry=motion();
++        /*opaquehdr:start*/if(dormant){
++          // Capture the most recent image with its original bindings first.
++          // Materialize before constructing any pass that consumes tiles.
++          grid=lightClusters(w,h);
++          const active=storage(grid.indices.byteLength);
++          all.push(active);
++          stats.bytes+=active.size;
++          tiles=active;
++        }
++        geometry=motion();
+         /*opaquehdr:end*/build(make(),make(),pair/*latentsky:start*/,resolved/*latentsky:end*/);
+       }};
+       return scene/*latentsky:start*/??hdrView/*latentsky:end*/;
+@@ -1599,10 +1612,10 @@
+   /*lightwords:end*/return end*4;
+ }
+
+-export function lightClusters(w,h){
++export function lightClusters(w,h/*opaquehdr:start*/,dormant=false/*opaquehdr:end*/){
+   const nx=Math.ceil(w/32),ny=Math.ceil(h/32),inline=nx*ny*8*49;
+-  return {w,h,nx,ny,inline,indices:new Uint32Array(inline+(nx+ny+8)*128),
+-    camera:new Float32Array(16),depths:new Float64Array(4096*2)};
++  return {w,h,nx,ny,inline,indices:new Uint32Array(/*opaquehdr:start*/dormant?0:/*opaquehdr:end*/inline+(nx+ny+8)*128),
++    camera:new Float32Array(16),depths:new Float64Array(/*opaquehdr:start*/dormant?0:/*opaquehdr:end*/4096*2)};
+ }
+ export function fillLightClusters(grid,F,data,stats){
+   const {w,h,nx,ny,indices:a,inline,depths}=grid;
