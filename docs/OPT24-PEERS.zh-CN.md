@@ -215,3 +215,25 @@ sh "$d/capture.sh" "$out/fresh" "$out/result.json.gz" all
 ```
 
 使用前文相同的 `WL_PEER_MODULES` 绝对路径。[受干扰试跑](../evidence/optimization-24h/peers/dispatch/overlap.json.gz)只用于审计。
+
+## 05:05 UTC · 同一片元阶段内共享纯函数结果
+
+为了分离阶段切换和中间结果存储的影响，[独立试验](../tests/optimization-24h/peers/uniforms/subgroup.mjs)沿用前文的依赖证明，只处理上界不超过 32、从 0 开始、同一绘制内输入相同的纯函数表。在应用分支前按子组内编号分配索引，调用原有函数，用 `subgroupShuffle` 收集结果。先通过投票检查所需编号是否全部活跃。编号不足时仅请求自身的值，随后由每个片元独立计算表。不增加额外的绘制或 GPU 缓冲区。设备必须明确支持 `subgroups`。参见 [WGSL 子组定义](https://www.w3.org/TR/WGSL/#subgroups)与[子组内置函数](https://www.w3.org/TR/WGSL/#subgroup-builtin-functions)。这份试验适配器只处理已核对的全屏着色器接口，未注入生产编译器。
+
+在本机 Apple M4、Chrome 159、Metal 3、原生尺寸和 4 倍采样下，标准版本仍逐帧符合既有基线。候选业务状态和覆盖率一致，两个尺寸各 112 帧的 HDR 和最终显示均有差异。第一次出现差异的画面均为首帧。
+
+| 原生尺寸 | HDR 差异像素 | 最大线性通道差 | 显示差异像素 | 最大 8 位色码差 |
+|---|---:|---:|---:|---:|
+| 1920×1080 | 343 | 0.15625 | 210 | 10 |
+| 3840×2160 | 1368 | 0.46875 | 822 | 71 |
+
+值得注意的是，**所有 224 份候选帧记录均与计算着色器生成完整表的版本相同**，包括两档首帧的差异像素坐标和原始像素值。换回片元阶段仍复现相同误差，因此阶段切换不足以单独解释差异。可能涉及物化中间向量时的舍入和后端指令融合，尚未直接观察机器指令，未判定具体原因。未做性能计时。后续不再围绕这一纯函数表调整切分。
+
+从仓库根目录可[复核本轮数据](../evidence/optimization-24h/peers/subgroups)，两种实现的独立记录都纳入校验。
+
+```sh
+p=tests/optimization-24h/peers/uniforms/check.mjs
+node "$p" audit evidence/optimization-24h/peers/subgroups subgroup
+```
+
+独立重跑可在已有参照依赖的环境中将 `audit` 换成 `record` 并使用新目录。出现画面差异时 `record` 退出 1。确认已生成两个尺寸的记录后，对同一目录用 `witness` 取得双方原始像素差异，再执行 `audit`。审计成功表示可以重现拒绝依据。

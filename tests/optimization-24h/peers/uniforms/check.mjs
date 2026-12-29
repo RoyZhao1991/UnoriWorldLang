@@ -1,8 +1,10 @@
 import {compare,summarize} from '../../../orbit-visibility/pixel-diff.mjs';
 import assert from 'node:assert/strict';
 import {join} from 'node:path';
+import {gunzipSync} from 'node:zlib';
 import {existsSync,readFileSync,mkdirSync,writeFileSync} from 'node:fs';
 import {variant} from './candidate.mjs';
+import {subgroupVariant} from './subgroup.mjs';
 import {compile} from '../../../../src/compile.mjs';
 import {validate} from '../../../../verify/index.mjs';
 import {webPage} from '../../../../src/web.mjs';
@@ -16,9 +18,10 @@ const f=join(ROOT,'examples/equation-orbit/main.wl');
 const c=compile(f,{portable:true,verify:validate}),stock=webPage(c);
 assert.ok(c.proof.ok);
 const [mode,directory,stage]=process.argv.slice(2);
-const {plan,html,wgsl}=variant(c,false,stage);
+const {plan,html,wgsl}=stage==='subgroup'?subgroupVariant(c):variant(c,false,stage);
 assert.ok(['record','audit','witness'].includes(mode)&&directory);
 if(mode==='record')mkdirSync(directory,{recursive:true});
+const archived=path=>JSON.parse(existsSync(path)?readFileSync(path):gunzipSync(readFileSync(path+'.gz')));
 for(const w of [1920,3840]){
   const file=join(directory,'check-'+w+'.json');
   const {pages,info}=build(w,true),clean=build(w,false);
@@ -49,11 +52,12 @@ for(const w of [1920,3840]){
     });
     writeFileSync(file,JSON.stringify(report)+'\n',{flag:'wx'});
   }
-  const result=JSON.parse(readFileSync(file));
+  const result=archived(file);
   assert.deepEqual(result.config,config);
   const [a,b]=result.records;
   assert.equal(a.samples,4);
   assert.equal(b.samples,4);
+  if(stage==='subgroup')assert.ok(b.setup.features.enabled.includes('subgroups'));
   assert.deepEqual(a.errors,[]);
   assert.deepEqual(b.errors,[]);
   assert.equal(b.bytes.liveBytes-a.bytes.liveBytes,plan.size*(plan.stride??16));
@@ -98,10 +102,22 @@ for(const w of [1920,3840]){
     }));
   }
   if(mode!=='record'&&(hdr||display)){
-    const {passes,pixels,stats}=JSON.parse(readFileSync(proof));
+    const {passes,pixels,stats}=archived(proof);
     assert.deepEqual(stats,summarize(w,pixels));
     assert.deepEqual(passes,Array.from({length:changed+1},()=>old.passes).flat());
     assert.ok(pixels.length>0);
+    if(stage==='subgroup'){
+      // Negative control. Changing the arithmetic stage alone failed to
+      // recover even a single frame relative to the full compute table.
+      const path=join(ROOT,'evidence/optimization-24h/peers/uniforms');
+      const record=archived(join(path,'check-'+w+'.json'));
+      assert.equal(record.config.stock,config.stock);
+      assert.deepEqual(a.frames,record.records[0].frames);
+      assert.deepEqual(b.frames,record.records[1].frames);
+      assert.deepEqual(pixels,archived(join(path,'witness-'+w+'.json')).pixels);
+      assert.equal(hdr,sequence.length);
+      assert.equal(display,sequence.length);
+    }
     console.log(stats);
   }
   if((hdr||display)&&mode==='record')process.exitCode=1;
