@@ -9,7 +9,7 @@ function stats(a){
   const q=t=>s[Math.ceil(t*n)-1];
   return {n,p50:(s[(n-1)>>1]+s[n>>1])/2,p95:q(.95),p99:q(.99),max:s.at(-1)};
 }
-function measure(all,id,quality,orbit){
+export function measure(all,id,quality,orbit){
   const visits=all.filter(r=>r.id===id);
   const rows=(rs,batch)=>rs.flatMap(r=>(r.samples??r.blocks).filter(s=>(s.batch??s.n)===batch).flatMap(s=>s.rows));
   const frame=rows(visits,1),batches=rows(visits,8),n=orbit?8:6;
@@ -29,7 +29,7 @@ function measure(all,id,quality,orbit){
     ...(!orbit&&{firstInputMs:stats(first.map(r=>r.blocks[0].rows[0][1]))}),
     liveBytes,peakBytes,tileOnlyBytes,bufferBytes,textureBytes};
 }
-function compare(world,other){
+export function compare(world,other){
   const ratios=world.rounds.map((f,i)=>f/other.rounds[i]);
   const totalDeltaMs=1000/world.fps-1000/other.fps;
   const cpuDeltaMs=world.cpuMs-other.cpuMs,waitDeltaMs=world.waitMs-other.waitMs;

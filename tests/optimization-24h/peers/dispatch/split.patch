@@ -1,0 +1,17 @@
+--- a/runtime/render.js
++++ b/runtime/render.js
+@@ -867,3 +867,4 @@
+       const shadows = !direct && !emptyDepth && dirtyShadows(geometry || casterMoved);
+-      const e = dev.createCommandEncoder(), slot = (target || timingFrame++ % r.gpuSampleInterval===0) && ring.find(x => !x.busy), sky = !direct && (skyChanged() || (meta.fieldSky && fieldChanged)/*cellmotion:start*/ || (mutations&stages?.sky)/*cellmotion:end*/);
++      let e = dev.createCommandEncoder();
++      const slot = (target || timingFrame++ % r.gpuSampleInterval===0) && ring.find(x => !x.busy), sky = !direct && (skyChanged() || (meta.fieldSky && fieldChanged)/*cellmotion:start*/ || (mutations&stages?.sky)/*cellmotion:end*/);
+       const plane=at('frame')+96;
+@@ -1036,2 +1037,8 @@
+           if(frameChanged(key) || fogChanged || updateDepth || shadows)run(T.cloud,null,4,fogCount);
++        }
++        // Experiment only. Submit the resolved producer before acquiring
++        // the swapchain image. The same queue orders the consuming pass.
++        if(emptyDepth&&meta.universe?.adaptive===false&&!meta.observe&&!T.reflected&&!meta.cloud){
++          dev.queue.submit([e.finish()]);
++          e=dev.createCommandEncoder();
+         }
