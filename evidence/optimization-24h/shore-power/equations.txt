@@ -1,0 +1,43 @@
+network main.supply(plug, dock, sea, volts, film)
+  steady scalar potential, positive active gains; zero removes an inferred edge, consistent units supplied by author
+  bodies plug, dock in sea via elec
+  contact : spatial relation [override > inferred > default]
+  q(plug, sea) : exposed area after contact [inferred > default]
+  q(dock, sea) : exposed area after contact [inferred > default]
+  rail = volts
+  sea = elec.reference(sea)
+  cable = 0.5 * (rail - plug)
+  contact = resolve(between(plug, dock, jointProperties(sea)), inherit(), film).gain * (plug - dock)
+  q(plug, sea) = exposed(plug, surfaceProperties(sea), covered(plug)).gain * (plug - sea)
+  q(dock, sea) = exposed(dock, surfaceProperties(sea), covered(dock)).gain * (dock - sea)
+  [plug] contact + q(plug, sea) - cable = 0
+  [dock] q(dock, sea) - contact = 0
+  solve plug, dock, contact
+  reads plug, dock, sea, film, volts
+  sparse elimination [plug, dock, contact] via dock -> plug
+
+network main.heating(a, b, air, watts)
+  implicit time step, positive storage and finite initial state, positive active gains; zero removes an inferred edge, consistent units supplied by author
+  bodies a, b in air via heat
+  advance tick via backward Euler, state = high + carry
+  retain a, b per module instance, commit on status == 0, reset via heating_reset()
+  time step from program tick, replace via heating_from(..., a, b)
+  reuse solution only on bit-identical inputs including both state words
+  factor reuse auto (1 pair updates, 3 gains): skipped, insufficient pair updates
+  publish inlet = a on success
+  publish outlet = b on success
+  publish thermalArea = across_info.area on success
+  a : previous(a) + carry(a) -> a + a_carry
+  b : previous(b) + carry(b) -> b + b_carry
+  across : spatial relation [inferred > default]
+  q(a, air) : exposed area after contact [inferred > default]
+  q(b, air) : exposed area after contact [inferred > default]
+  air = heat.reference(air)
+  across = between(properties(a), properties(b), jointProperties(air)).gain * (a - b)
+  q(a, air) = exposed(properties(a), surfaceProperties(air), covered(a)).gain * (a - air)
+  q(b, air) = exposed(properties(b), surfaceProperties(air), covered(b)).gain * (b - air)
+  [a] capacity(a) * (a - (previous(a) + carry(a))) / tick + across + q(a, air) = (0.5 * watts)
+  [b] capacity(b) * (b - (previous(b) + carry(b))) / tick + q(b, air) - across = (0.5 * watts)
+  solve a, b, across
+  reads a, b, air, watts, program.tick_rate
+  sparse elimination [a, b, across] via a -> b

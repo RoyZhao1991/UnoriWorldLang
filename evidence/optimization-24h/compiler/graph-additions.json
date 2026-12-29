@@ -1,0 +1,31 @@
+{
+  "counts": [
+    {
+      "file": "afterheat-active/main.wl",
+      "prior": 174,
+      "functions": 179
+    },
+    {
+      "file": "form-order/main.wl",
+      "prior": 182,
+      "functions": 187
+    },
+    {
+      "file": "thermal-history/main.wl",
+      "prior": 172,
+      "functions": 177
+    }
+  ],
+  "additions": [
+    {
+      "file": "shore-power/main.wl",
+      "states": 50,
+      "functions": 196,
+      "nodes": 87,
+      "edges": 306,
+      "used": 44,
+      "reachable": 758,
+      "sha256": "8fe91ca50fdae5e6998e4eb3f307ea52deef820f963768ec900db6ac547f4188"
+    }
+  ]
+}

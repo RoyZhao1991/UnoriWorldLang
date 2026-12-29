@@ -27,3 +27,7 @@ node tests/optimization-24h/compiler/graph-coverage.mjs
 ```
 
 [八项专门测试](../tests/dependency-graph.test.mjs)涵盖同函数异参、模块、提前退出、事件、递归、循环、索引、历史图表、富文本、三维字形、时间轨和 GPU 双向依赖。[覆盖记录](../evidence/optimization-24h/compiler/graph.json)按入口保存结构摘要。起始 75 个示例入口、1,387 个状态均能构图与查询。该检查验证完备执行和结构稳定性，不主张每条关系已有独立物理证明。集合变化时保留旧记录再更新样本。
+
+## 增量覆盖
+
+原有 75 个入口仍按基线检查节点、边和摘要。标准库 contact 增加五个辅助函数，使三个入口各多编译五个函数，单独记录变动。新增的[岸电接点](../examples/shore-power/main.wl)产生 50 个状态、87 个节点与 306 条边。合计 76 个入口、1437 个状态，详见[增量记录](../evidence/optimization-24h/compiler/graph-additions.json)。验证时使用默认命令，只有审核并接受新增程序和函数数目变化时才使用 `--record-additions`。

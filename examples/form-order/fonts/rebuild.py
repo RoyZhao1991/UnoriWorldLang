@@ -91,7 +91,11 @@ def build(raw,style,weight,chars):
 if __name__=='__main__':
     if not __debug__:
         raise RuntimeError('Run Python without -O to require all checks')
+    if len(sys.argv) not in (2,3):
+        raise SystemExit('rebuild.py UnoriSans-0.201.zip [directory-with-repertoire.txt]')
     archive=Path(sys.argv[1])
+    if len(sys.argv)==3:
+        HERE=Path(sys.argv[2]).resolve()
     chars=(HERE/'repertoire.txt').read_text(encoding='utf8').rstrip('\r\n')
     if sha(archive.read_bytes())!=EXPECTED:
         raise ValueError('Not the published v0.201 release')

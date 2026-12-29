@@ -9,11 +9,15 @@ import {check} from '../../../src/check.mjs';
 import {defaultRead} from '../../../src/compile.mjs';
 import {dependencies} from '../../../src/dependency-graph.mjs';
 const root=join(ROOT,'examples');
+const archive=join(ROOT,'evidence/optimization-24h/compiler');
+const frozen=JSON.parse(readFileSync(join(archive,'graph.json')));
+const original=new Set(frozen.map(r=>r.file));
 const files=readdirSync(root,{recursive:true}).filter(n=>n.endsWith('/main.wl')).sort();
 const rows=[];
 for(const file of files){
   try{
     const d=new Diags(),prog=check(join(root,file),defaultRead,d);
+    assert.deepEqual(d.errors,[],file);
     const g=dependencies(prog,d);
     let edges=0,used=0,reachable=0;
     const digest=createHash('sha256');
@@ -36,9 +40,18 @@ for(const file of files){
     console.error(file,e.stack.slice(0,400));process.exitCode=1;
   }
 }
-const out=join(ROOT,'evidence/optimization-24h/compiler/graph.json');
+const out=join(archive,'graph-additions.json');
 if(!process.exitCode){
-  if(process.argv.includes('--record'))writeFileSync(out,JSON.stringify(rows,null,2)+'\n');
-  else assert.deepEqual(rows,JSON.parse(readFileSync(out)));
+  // New library helpers can change the number of summarized functions.
+  // Check every original node, edge, reachability and digest before
+  // archiving the separate, reviewable function-count changes.
+  const classic=rows.filter(r=>original.has(r.file));
+  const graph=({functions,...rest})=>rest;
+  assert.deepEqual(classic.map(graph),frozen.map(graph));
+  const counts=classic.flatMap(({file,functions},i)=>functions===frozen[i].functions?[]:
+    [{file,prior:frozen[i].functions,functions}]);
+  const change={counts,additions:rows.filter(r=>!original.has(r.file))};
+  if(process.argv.includes('--record-additions'))writeFileSync(out,JSON.stringify(change,null,2)+'\n');
+  else assert.deepEqual(change,JSON.parse(readFileSync(out)));
 }
 console.log({programs:files.length,completed:rows.length,...Object.fromEntries(['states','functions','nodes','edges','used','reachable'].map(k=>[k,rows.reduce((n,r)=>n+r[k],0)]))});
