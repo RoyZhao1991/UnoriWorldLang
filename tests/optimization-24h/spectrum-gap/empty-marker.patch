@@ -1,0 +1,25 @@
+--- a/empty-marker.mjs
++++ b/empty-marker.mjs
+@@ -99,13 +99,8 @@
+     dst=device.createBuffer({size:count*8,usage:U.COPY_DST|U.MAP_READ});
+     neutral=device.createTexture({size:[64,64],format:'rgba8unorm',usage:GPUTextureUsage.RENDER_ATTACHMENT});
+   }
+-  let anchor;
+   async function markers(n,start,phase){
+     if(!n)return;
+-    if(!anchor){
+-      const m=device.createShaderModule({code:"@vertex fn vs(@builtin(vertex_index) i:u32)->@builtin(position) vec4f{let uv=vec2f(f32((i<<1u)&2u),f32(i&2u));return vec4f(uv*2.-1.,0.,1.);}@fragment fn fs()->@location(0) vec4f{return vec4f(.1,.2,.3,1.);}"});
+-      anchor=await device.createRenderPipelineAsync({layout:'auto',vertex:{module:m,entryPoint:'vs'},fragment:{module:m,entryPoint:'fs',targets:[{format:'rgba8unorm'}]}});
+-    }
+     const view=neutral.createView();
+     for(let i=0;i<n;i++){
+       const query=start+2*i;
+@@ -114,7 +109,7 @@
+         colorAttachments:[{view,loadOp:'clear',clearValue:[.1,.2,.3,1],storeOp:'store'}],
+         timestampWrites:{querySet:set,beginningOfPassWriteIndex:query,endOfPassWriteIndex:query+1}
+       });
+-      pass.setPipeline(anchor);pass.draw(3);pass.end();
++      pass.end();
+       const list=[encoder.finish()],firstSubmit=now();
+       queue.submit(list);
+       const returned=now();

@@ -1,0 +1,12 @@
+--- a/runtime/render.js
++++ b/runtime/render.js
+@@ -57,3 +57,8 @@
+   const extended=headroom>1,p3=gamut==='display-p3',fmt=extended?HDR:sdrFormat;
+-  const config={device:dev,format:fmt,alphaMode:meta.transparent||solidCanvas?'premultiplied':'opaque'};
++  // Experiment for full-frame presentation. The ordinary SDR grade
++  // clears to alpha=1 and both fragment return paths write alpha=1.
++  // Direct blends, mixed surfaces, P3 and extended output stay unchanged.
++  const opaqueGrade=!direct&&!mixed&&!meta.transparent&&!extended&&!p3;
++  const config={device:dev,format:fmt,alphaMode:
++    meta.transparent||solidCanvas||opaqueGrade?'premultiplied':'opaque'};
+   if(p3)config.colorSpace=gamut;

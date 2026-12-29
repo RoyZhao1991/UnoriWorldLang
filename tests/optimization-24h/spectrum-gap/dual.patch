@@ -1,0 +1,74 @@
+--- a/twins.mjs
++++ b/twins.mjs
+@@ -5,7 +5,9 @@
+ import {join,resolve} from 'node:path';
+ import {fileURLToPath} from 'node:url';
+ import {dynamic,load} from './changed.mjs';
+-import {install,localization} from './stage-observe.mjs';
++import {install,localization} from './twin-observe.mjs';
++import {twin} from './twin.mjs';
++import {combine} from './ref/tests/relief-cold/pair.mjs';
+ const root=fileURLToPath(new URL('./',import.meta.url));
+ const [action,suite='main']=process.argv.slice(2);
+ assert.ok(['check','audit','record'].includes(action));
+@@ -29,7 +31,7 @@
+   const name=[mode,key,w].join('/');
+   if(!cache.has(name)){
+     const b=await get('mesh-relief/build',key);
+-    const scene=mode==='mixed'?await dynamic(root,key,mode):mode==='native'?b.build(w,true):(await get('relief-cold/distance',key)).resolved(w,true);
++    const scene=['alt','hw','mixed'].includes(mode)?await dynamic(root,key,'mixed'):mode==='native'?b.build(w,true):(await get('relief-cold/distance',key)).resolved(w,true);
+     if(mode==='mixed')assert.equal(hash(scene.pages.world),expected[key].info.page);
+     cache.set(name,scene);
+   }
+@@ -40,7 +42,8 @@
+   const pages={},signatures=[];
+   for(const key of ids){
+     const {pages:original,info}=await inputs(mode,key,w);
+-    const script='<script>('+install+')();</script>';
++    const extra=mode==='mixed'?'':'<script>('+twin+')('+JSON.stringify(combine)+','+(mode==='alt')+')</script>';
++    const script=extra+'<script>('+install+')();</script>';
+     const page=probe?original.world.replace('</head>',script+'</head>'):original.world;
+     assert.equal(page===original.world,!probe);
+     pages[key]=page;
+@@ -57,7 +60,11 @@
+     else jobs.push({mode,probe,length,w,ids});
+   }
+ }
+-if(suite==='smoke'){
++if(suite==='twin'){
++  for(let r=0;r<4;r++){
++    for(const mode of (r%2?['alt','hw','mixed']:['mixed','hw','alt']))add(mode,true,4,2);
++  }
++}else if(suite==='smoke'){
+   add('mixed',true,4,1);
+ }else if(suite==='main'){
+   add('mixed',false,4,2,true);
+@@ -86,7 +93,7 @@
+   add('native',true,35,2);
+ }else throw new Error('unsupported suite');
+ function classify(header,frame,i){
+-  if(header.mode!=='mixed'||header.w!==1920)return 'new';
++  if(header.w!==1920)return 'new';
+   const a=expected.ref.frames[i],b=expected.other.frames[i];
+   assert.deepEqual(frame.state,a.state);
+   if(frame.hdr!==a.hdr)return 'hdr';
+@@ -119,7 +126,7 @@
+           const p=opened[key],row=records[key];
+           const frame=await capture(p,w,header.sequence[i]);
+           const work=await p.ev('work()');
+-          passes(w,'world',work,mode==='resolved');
++          passes(w,'world',work,mode!=='mixed');
+           row.rows.push(frame);
+           row.traces.push(hash(work));
+           if(probe)row.stages.push(await p.ev('collectFrameProbe()',30000));
+--- a/twin-observe.mjs
++++ b/twin-observe.mjs
+@@ -58,7 +58,7 @@
+     const {z,aux,limit,hdr}=active;
+     if(!z||!aux||!hdr||!(uniform.usage&Y.COPY_SRC))throw Error('final grade resources missing');
+     const half=lastDraw.find(t=>t!==aux&&t.width===aux.width&&t.height===aux.height&&t.format===aux.format);
+-    const handles={z,half,aux};
++    const handles={z,half,aux,alternate:globalThis.alternateDistance};
+     const e=app.device.createCommandEncoder();
+     const make=size=>app.device.createBuffer({size,usage:Y.COPY_DST|Y.MAP_READ});
+     const packets=[];

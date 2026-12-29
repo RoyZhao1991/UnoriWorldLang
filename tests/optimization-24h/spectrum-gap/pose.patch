@@ -1,0 +1,63 @@
+--- a/runtime/cinema.js
++++ b/runtime/cinema.js
+@@ -306,7 +306,7 @@
+   const lamps=storage(maxLights*32+(spaceBins?.byteLength??0));
+   let lightData=new Float32Array(),next=0,lastTime=-Infinity,jitter=[0,0],screen;
+   /*hitcache:start*/const hits=cfg.rayHitCache&&hitStore(dev,stats,hitPipeline,hitLayout,hitReason,storage);
+-  /*hitcache:end*/const reset=()=>{/*hitcache:start*/if(hits)hits.invalidate();/*hitcache:end*/stats.history=stats.restoredHistory=0;next=0;lastTime=-Infinity;jitter=[0,0];dirty();};
++  /*hitcache:end*/const reset=()=>{/*opaquehdr:start*/if(screen)screen.poseValid=false;/*opaquehdr:end*//*hitcache:start*/if(hits)hits.invalidate();/*hitcache:end*/stats.history=stats.restoredHistory=0;next=0;lastTime=-Infinity;jitter=[0,0];dirty();};
+   function checkPatch(patch){
+     for(const [k,v] of Object.entries(patch)){
+       if(!Object.hasOwn(limits,k)||!Number.isFinite(v)||v<limits[k][0]||v>limits[k][1])throw RangeError('cinema.'+k);
+@@ -738,7 +738,21 @@
+       screen.direct[1]=screen.integrate[1]=effects['transport'+suffix];
+     }
+     /*sundisk:end*/dev.queue.writeBuffer(B.frame,0,F);
+-    binLights(F);
++    /*opaquehdr:start*/// Only a previous successful submission certifies the contents
++    // of prior. Compare final camera bits after jitter projection.
++    screen.poseReuse=false;
++    if(cfg.opaque&&screen.deferred){
++      const current=new Uint32Array(F.buffer,F.byteOffset,16);
++      const previous=screen.pose??=new Uint32Array(16);
++      if(screen.poseValid){
++        let k=0;
++        while(k<16&&previous[k]===current[k])k++;
++        screen.poseReuse=k===16;
++      }
++      if(!screen.poseReuse)previous.set(current);
++    }
++    screen.poseValid=false;
++    /*opaquehdr:end*/binLights(F);
+     dev.queue.writeBuffer(params,0,new Float32Array([
+       cfg.gi,cfg.reflection,cfg.contact,cfg.scatter,
+       cfg.shutter,cfg.focus,cfg.aperture,cfg.flare,
+@@ -768,7 +782,7 @@
+     for(const pass of history[next])run(pass);/*profile:start*/
+     }/*profile:end*/
+     next^=1;
+-    e.copyBufferToBuffer(B.frame,0,prior,0,64);
++    /*opaquehdr:start*/if(!screen.poseReuse)/*opaquehdr:end*/e.copyBufferToBuffer(B.frame,0,prior,0,64);
+     // Baked instance transforms never change. Carry them across once,
+     // then copy just this draw's active dynamic prefix. Previously used
+     // slots retain their last pose until the author reuses the slot.
+@@ -920,7 +934,7 @@
+     stats.restoredHistory=t.age;
+   }
+   /*latentsky:start*/let onOutput=()=>{};
+-  /*latentsky:end*/return {/*latentsky:start*/get deferred(){return screen?.deferred;},set onOutput(fn){onOutput=fn;},/*latentsky:end*/api:{stats,set,lights,geometry,reset,save,load,snapshot,validate},resize,prepare,encode,hasOIT,syncLights,syncGeometry,bindImages,/*raycells:start*/bindStorage,/*raycells:end*/activeImages,deform,get geometryReady(){return geometryReady;}};
++  /*latentsky:end*/return {/*latentsky:start*/get deferred(){return screen?.deferred;},set onOutput(fn){onOutput=fn;},/*latentsky:end*/api:{stats,set,lights,geometry,reset,save,load,snapshot,validate},resize,prepare,encode,/*opaquehdr:start*/didSubmit(){screen.poseValid=!!(cfg.opaque&&screen.deferred);},/*opaquehdr:end*/hasOIT,syncLights,syncGeometry,bindImages,/*raycells:start*/bindStorage,/*raycells:end*/activeImages,deform,get geometryReady(){return geometryReady;}};
+ }
+
+ /*hitcache:start*/// Only the closest geometry record survives the frame. Per-pixel depth
+--- a/runtime/render.js
++++ b/runtime/render.js
+@@ -1050,7 +1050,7 @@
+       }
+       if (slot) { e.resolveQuerySet(qs, 0, 2, resolve, 0); e.copyBufferToBuffer(resolve, 0, slot.b, 0, 16); }
+       dev.queue.submit([e.finish()]);
+-      clearedCascades=clearedAfterSubmit;
++      /*opaquehdr:start*/cinema?.didSubmit();/*opaquehdr:end*/clearedCascades=clearedAfterSubmit;
+       if (slot) { slot.busy = true; slot.b.mapAsync(GPUMapMode.READ).then(() => { const t = new BigInt64Array(slot.b.getMappedRange()); r.gpuTimes.push(Number(t[1] - t[0]) / 1e6); if (r.gpuTimes.length > 2000) r.gpuTimes.shift(); slot.b.unmap(); slot.busy = false; }, () => {}); }
+       return true;
+     },

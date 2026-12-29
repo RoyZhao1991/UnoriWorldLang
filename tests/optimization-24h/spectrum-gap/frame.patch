@@ -1,0 +1,83 @@
+--- a/runtime/render.js
++++ b/runtime/render.js
+@@ -382,6 +382,7 @@
+     dev.queue.submit([e.finish()]);
+   }
+   const envPasses = envViews.map((v, i) => i ? [onto(v), filterP, pg(env.createView({baseMipLevel:0,mipLevelCount:i}),black,black,z1,black,envSmp)] : [onto(v), envPipe, data]), shadowPasses = layers.map(view => ({ colorAttachments: [], depthStencilAttachment: { view, depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'store' } })); let T = null, shown = null;
++  let framePending=false;
+   const cinema=staging?await createCinema({dev,meta,mod,foldGrade,B,pipes,needed,g0,gMain,vbl,rays,smp,black,tex,environment:meta.rayShader&&meta.cinema.rayEnvironment?[env.createView(),envSmp,response,...indirect]:/*deeprays:start*/meta.rayDeep?[response]:/*deeprays:end*/null,dirty:()=>{shown=null;}}):null;
+   function targets(w, h) {
+     if (T) for (const t of T.all) t.destroy();
+@@ -781,7 +782,10 @@
+     frame(time, target, morph, gradeRect, preview=false) {
+       if (!alive) return; if(meta.universe)r.postCPU=0; const w = canvas.width, h = canvas.height; if (!T || T.w !== w || T.h !== h) targets(w, h);
+       f32[at('frame') + 19] = meta.clock || f32[at('frame')+47] > 0 ? time : 0;
+-      const pose = up(B.frame, 'frame');
++      // Cinema is the only writer of the final, possibly jittered frame.
++      // Keep WordSpan as the single bitwise comparison of the source.
++      const pose = up(cinema?null:B.frame, 'frame') || framePending;
++      if(cinema&&pose)framePending=true;
+       const fogCount=mist && f32[at('fog_regions')];
+       const fogChanged=mist && up(regions,'fog_regions',4+24*fogCount);
+       const volumeChanged=volumes && up(proxies,'proxy_rays',4+12*f32[at('proxy_rays')]);
+@@ -860,7 +864,12 @@
+       const mutations=changedInputs();/*cellmotion:end*/
+       const changed=rayUpdate || fogChanged || fieldChanged || pose || volumeChanged || lights || uniforms || instances || geometry || painted;
+       if (!meta.cells && !r.clouds.length && !changed && shown === T && !target) return;
+-      cinema?.prepare(f32.subarray(at('frame'),at('frame')+L.frame.words),time,i32[at('n_dyn')]);
++      if(cinema){
++        // Retry if any stage rejects this draw, including the queue write.
++        framePending=true;
++        cinema.prepare(f32.subarray(at('frame'),at('frame')+L.frame.words),time,i32[at('n_dyn')],pose);
++        framePending=false;
++      }
+       shown = target ? null : T;
+       const displaced = !direct && (verticesChanged() || (meta.motion.field && fieldChanged)/*cellmotion:start*/ || (mutations&stages?.displaced)/*cellmotion:end*/);
+       const casterMoved = castersChanged ? castersChanged() || (meta.motion.casterField && fieldChanged)/*cellmotion:start*/ || (mutations&stages?.casters)/*cellmotion:end*/ : displaced;
+--- a/runtime/cinema.js
++++ b/runtime/cinema.js
+@@ -306,7 +306,7 @@
+   const lamps=storage(maxLights*32+(spaceBins?.byteLength??0));
+   let lightData=new Float32Array(),next=0,lastTime=-Infinity,jitter=[0,0],screen;
+   /*hitcache:start*/const hits=cfg.rayHitCache&&hitStore(dev,stats,hitPipeline,hitLayout,hitReason,storage);
+-  /*hitcache:end*/const reset=()=>{/*hitcache:start*/if(hits)hits.invalidate();/*hitcache:end*/stats.history=stats.restoredHistory=0;next=0;lastTime=-Infinity;jitter=[0,0];dirty();};
++  /*hitcache:end*/const reset=()=>{if(screen)screen.frameData=null;/*hitcache:start*/if(hits)hits.invalidate();/*hitcache:end*/stats.history=stats.restoredHistory=0;next=0;lastTime=-Infinity;jitter=[0,0];dirty();};
+   function checkPatch(patch){
+     for(const [k,v] of Object.entries(patch)){
+       if(!Object.hasOwn(limits,k)||!Number.isFinite(v)||v<limits[k][0]||v>limits[k][1])throw RangeError('cinema.'+k);
+@@ -714,7 +714,7 @@
+   const samples=[[.5,1/3],[.25,2/3],[.75,1/9],[.125,4/9],[.625,7/9],[.375,2/9],[.875,5/9],[.0625,8/9]];
+   const fixedBytes=meta.nStatic*64,dynamicCapacity=priorObjects.size-fixedBytes;
+   let warmStatic=false,activeBytes=0,dynamicBytes=0;
+-  function prepare(input,time,count=dynamicCapacity/64){
++  function prepare(input,time,count=dynamicCapacity/64,changed=true){
+     activeBytes=Math.min(dynamicCapacity,Math.max(0,count*64));
+     if(time<lastTime||time-lastTime>.25)reset();
+     lastTime=time;
+@@ -724,8 +724,11 @@
+     if(screen.single&&!screen.deferred)screen.materialize();
+     /*latentsky:end*/const a=samples[age()%8],{w,h}=screen;
+     const j=cfg.taa?[a[0]-.5,a[1]-.5]:[0,0];
+-    const F=input.slice(),dx=j[0]*2/w,dy=-j[1]*2/h;
+-    for(let i=0;i<4;i++){
++    // Reuse only the final unjittered value on this screen. Keep the
++    // original projection arithmetic even for zero jitter (signed zero).
++    const reuse=!changed&&!cfg.taa&&screen.frameData;
++    const F=reuse||input.slice(),dx=j[0]*2/w,dy=-j[1]*2/h;
++    if(!reuse)for(let i=0;i<4;i++){
+       F[i]+=dx*F[12+i];F[4+i]+=dy*F[12+i];
+       if(i<3)F[28+i]-=dx*F[20+i]+dy*F[24+i];
+     }
+@@ -737,7 +740,11 @@
+       screen.second[1]=effects['relay'+suffix];
+       screen.direct[1]=screen.integrate[1]=effects['transport'+suffix];
+     }
+-    /*sundisk:end*/dev.queue.writeBuffer(B.frame,0,F);
++    /*sundisk:end*/if(!reuse){
++      screen.frameData=null;
++      dev.queue.writeBuffer(B.frame,0,F);
++      if(!cfg.taa)screen.frameData=F;
++    }
+     binLights(F);
+     dev.queue.writeBuffer(params,0,new Float32Array([
+       cfg.gi,cfg.reflection,cfg.contact,cfg.scatter,

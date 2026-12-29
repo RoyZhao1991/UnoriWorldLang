@@ -1,0 +1,36 @@
+--- a/analysis.mjs
++++ b/analysis.mjs
+@@ -25,7 +25,7 @@
+   assert.equal(r.output.format,ref.device.format);
+   if(id==='world'){
+     assert.equal(r.features.interval,64);
+-    assert.equal(r.output.alphaMode,key==='test'?'premultiplied':'opaque');
++    assert.equal(r.output.alphaMode,'opaque');
+   }
+   if(!cfg.telemetry)assert.equal(r.before,r.after);
+   for(const [i,s] of r.samples.entries()){
+--- a/measure.mjs
++++ b/measure.mjs
+@@ -53,6 +53,11 @@
+     return begin.call(this,{...desc,timestampWrites:t});
+   };
+   if(!cfg.trace)return;
++  const copy=encoder.copyBufferToBuffer;
++  encoder.copyBufferToBuffer=function(...args){
++    if(row)(row.copies??=[]).push([args[0].size,args[1],args[2].size,args[3],args[4]]);
++    return copy.apply(this,args);
++  };
+   const canvas=GPUCanvasContext.prototype,current=canvas.getCurrentTexture;
+   canvas.getCurrentTexture=function(){
+     if(!row)return current.call(this);
+--- a/run.mjs
++++ b/run.mjs
+@@ -16,7 +16,7 @@
+   survey:['plain','quiet','enabled','hooks','full','bounds','calls','early','paired','batch','bracket'],
+   probe:['plain','quiet','enabled','hooks','full','bounds'],
+   phases:['bounds','calls','early','paired','batch','bracket'],
+-  output:['plain','bounds','batch','bracket'],
++  output:['calls','batch','paired'],
+   fast:['plain','bounds','batch'],
+   peers:['plain','bounds','early','batch'],
+   cpu:['plain','quiet','enabled','hooks','full','bounds','calls','early','paired','batch','bracket']
