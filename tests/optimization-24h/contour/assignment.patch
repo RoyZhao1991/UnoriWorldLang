@@ -1,0 +1,345 @@
+diff --git a/runtime/ink-assignment.js b/runtime/ink-assignment.js
+new file mode 100644
+--- /dev/null
++++ b/runtime/ink-assignment.js
+@@ -0,0 +1,17 @@
++// Allocate at most once per document, sized to the largest eligible count.
++// The returned map must be copied before the next call. The world owns
++// none of this storage, including across resets or checkpoint restoration.
++let inkMachine;
++function inkAssignment(before,after,n){
++  if(inkMachine===null||n<8192||n>inkOrderLimit)return;
++  try{
++    inkMachine??=new WebAssembly.Instance(new WebAssembly.Module(
++      Uint8Array.from(atob(inkOrderProgram),c=>c.charCodeAt(0)))).exports;
++    const buf=inkMachine.memory.buffer;
++    const view=i=>new Uint32Array(buf,i*4*inkOrderLimit,n);
++    new Float32Array(buf,0,4*n).set(before);
++    new Float32Array(buf,16*inkOrderLimit,4*n).set(after);
++    return {source:inkMachine.source,target:inkMachine.target,pair:inkMachine.pair,repair:inkMachine.repair,
++      a:[view(8),view(9)],b:[view(10),view(11)],order:view(12),map:view(13),claimed:view(14).fill(0)};
++  }catch{inkMachine=null;}
++}
+diff --git a/runtime/ink-field.js b/runtime/ink-field.js
+--- a/runtime/ink-field.js
++++ b/runtime/ink-field.js
+@@ -8,14 +8,20 @@
+   for(let j=0,p=0;j<side;j++){
+     const top=j?side:0,bottom=j<side-1?side:0;
+     const dy=iy*(top&&bottom ? .5 : 1);
+-    for(let i=0;i<side;i++,p++){
+-      const gx=(grid[i?p-1:p]-grid[i<side-1?p+1:p])*ix*(i&&i<side-1 ? .5 : 1);
+-      const gy=(grid[p-top]-grid[p+bottom])*dy;
+-      const gain=1/Math.max(1,Math.sqrt(gx*gx+gy*gy));
+-      dst[4*p]=gx*gain;
+-      dst[4*p+1]=gy*gain;
+-      dst[4*p+2]=grid[p];
+-      dst[4*p+3]=Math.max(0,Math.min(1,.5+grid[p]*iy));
+-    }
++    pixel(p,p,p+1,1,top,bottom,dy);
++    p++;
++    const end=p+side-2;
++    for(;p<end;p++)pixel(p,p-1,p+1,.5,top,bottom,dy);
++    pixel(p,p-1,p,1,top,bottom,dy);
++    p++;
++  }
++  function pixel(p,left,right,scale,top,bottom,dy){
++    const gx=(grid[left]-grid[right])*ix*scale;
++    const gy=(grid[p-top]-grid[p+bottom])*dy;
++    const gain=1/Math.max(1,Math.sqrt(gx*gx+gy*gy));
++    dst[4*p]=gx*gain;
++    dst[4*p+1]=gy*gain;
++    dst[4*p+2]=grid[p];
++    dst[4*p+3]=Math.max(0,Math.min(1,.5+grid[p]*iy));
+   }
+ }
+diff --git a/runtime/ink-match.js b/runtime/ink-match.js
+--- a/runtime/ink-match.js
++++ b/runtime/ink-match.js
+@@ -4,7 +4,9 @@
+     throw new TypeError('expected two Float32Array imprint samples');
+   if(before.length!==after.length||before.length%4||!(aspect>0&&Number.isFinite(aspect)))
+     throw new RangeError('expected equal vec4 counts and a positive finite aspect');
+-  const n=before.length/4,map=new Uint32Array(n);
++  const n=before.length/4,/*inkorder:start*/
++    native=!proof&&typeof inkAssignment==='function'&&inkAssignment(before,after,n),
++    /*inkorder:end*/map=/*inkorder:start*/native?.map||/*inkorder:end*/new Uint32Array(n);
+   let identical=beforeText===afterText;
+   for(let i=0;i<n;i++){
+     const k=4*i;
+@@ -22,10 +24,10 @@
+       reverseOrder=new Uint16Array(n);
+     }
+   }
+-  /*inkwarm:end*/if(!n||identical)return map;
+-  const unused=0xffffffff,claimed=new Uint8Array(n);
++  /*inkwarm:end*/if(!n||identical)return /*inkorder:start*/native?map.slice():/*inkorder:end*/map;
++  const unused=0xffffffff,claimed=/*inkorder:start*/native?.claimed||/*inkorder:end*/new Uint8Array(n);
+   map.fill(unused);
+-  const side=new Uint8Array(n),scratch=new Uint32Array(n),order=new Uint32Array(n);
++  const side=new Uint8Array(n),scratch=new Uint32Array(n),order=/*inkorder:start*/native?.order||/*inkorder:end*/new Uint32Array(n);
+   let filled=0;
+   // Scale distances by a common factor to keep even extreme aspect ratios finite.
+   const dx=Math.min(1,aspect),dy=Math.min(1,1/aspect),wx=dx*dx,wy=dy*dy;
+@@ -83,7 +85,8 @@
+     }
+   }
+   /*inkfield:end*//*inkradix:end*/function cloud(data,source){
+-    const x=new Uint32Array(n),y=new Uint32Array(n);
++    /*inkorder:start*/const ids=native?(source?native.a:native.b):null;
++    /*inkorder:end*/const x=/*inkorder:start*/ids?.[0]||/*inkorder:end*/new Uint32Array(n),y=/*inkorder:start*/ids?.[1]||/*inkorder:end*/new Uint32Array(n);
+     const byX=(i,j)=>data[4*i]-data[4*j]||data[4*i+1]-data[4*j+1]||i-j;
+     const byY=(i,j)=>data[4*i+1]-data[4*j+1]||data[4*i]-data[4*j]||i-j;
+     function group(tags,count){
+@@ -106,7 +109,11 @@
+       return offsets;
+     }
+     function sort(l,r){
+-      const a=x.subarray(l,r),b=y.subarray(l,r);
++      /*inkorder:start*/if(native&&positive&&r-l>=2048){
++        (source?native.source:native.target)(l,r);
++        return;
++      }
++      /*inkorder:end*/const a=x.subarray(l,r),b=y.subarray(l,r);
+       /*inkradix:start*/if(positive&&r-l>=1024){
+         const keys=new Uint32Array(data.buffer,data.byteOffset,data.length);
+         /*inkfield:start*/if(r-l>=2048){
+@@ -253,7 +260,13 @@
+       a.sort(l,r);b.sort(u,v);/*inkwarm:start*/
+       if(proof?.stable){certify(before,a.x,l,r);certify(after,b.x,u,v);}
+       /*inkwarm:end*/
+-      const start=filled;
++      /*inkorder:start*/if(native){
++        const begin=filled;
++        filled=native.pair(l,r,u,v,filled,dx,dy,wx,wy);
++        native.repair(begin,filled,wx,wy);
++        continue;
++      }
++      /*inkorder:end*/const start=filled;
+       pair(l,r,u,v);/*inkwarm:start*/
+       // The same aspect and unique ordering produce symmetric medians
+       // and leaf choices. Save the original edges in reverse leaf order
+@@ -307,5 +320,6 @@
+     if(pairs&&old.length+next.length>ids.size+pairs)pass(old,next,ids.size);
+   }
+   pass(null,null,1);
+-  return map;
++  /*inkorder:start*/if(native)return map.slice();
++  /*inkorder:end*/return map;
+ }
+diff --git a/src/ink-order.mjs b/src/ink-order.mjs
+new file mode 100644
+--- /dev/null
++++ b/src/ink-order.mjs
+@@ -0,0 +1,136 @@
++// Use the compiler's deterministic scalar IR on a separate, bounded arena.
++// Scratch addresses are constant for an entire presentation. No author
++// memory or host callback is imported. The source IDs always fit i32.
++import {encode} from './wasm.mjs';
++const c=v=>({o:'c',t:'i32',v});
++const local=id=>({o:'l',id});
++const set=(v,e)=>({o:'set',id:v.id,e});
++const unary=op=>a=>({o:'u',op,a});
++const binary=op=>(a,b)=>({o:'b',op,a,b});
++const add=binary('i32.add'),sub=binary('i32.sub'),mul=binary('i32.mul');
++const lt=binary('i32.lt_s'),eq=binary('i32.eq'),or=binary('i32.or'),and=binary('i32.and');
++const shr=binary('i32.shr_s'),promote=unary('f64.promote_f32');
++const plus=binary('f64.add'),minus=binary('f64.sub'),times=binary('f64.mul'),gt=binary('f64.gt');
++const min=binary('i32.min');
++const iff=(c,th,el=[])=>({o:'if',c,th,el});
++const ret=(...es)=>({o:'ret',es});
++const call=(fn,args,dst)=>({o:'call',fn,args,outs:dst?[dst.id]:[]});
++const zero=c(0),one=c(1),four=c(4),increment=i=>add(i,one);
++const index=(base,i)=>add(base,mul(i,four));
++const read=(base,i)=>({o:'ld',a:index(base,i),t:'i32',off:0});
++const put=(base,i,e)=>({o:'st',a:index(base,i),t:'i32',off:0,e});
++const at=(point,id,axis)=>promote({o:'ld',t:'f32',a:add(point,mul(id,c(16))),off:axis*4});
++const span=(point,a,b,axis)=>minus(at(point,a,axis),at(point,b,axis));
++const range=(i,lo,hi,body)=>({o:'for',v:i.id,lo,hi,body,brk:'end'+i.id,cont:'next'+i.id});
++
++export function orderKernel(limit){
++  if(!Number.isInteger(limit)||limit<1||limit>65536)throw Error('invalid order workspace');
++  const funcs=[];
++  const fn=(name,params,results=[])=>{
++    const f={name,params:params.length,locals:params.slice(),results,body:[]};
++    funcs.push(f);
++    return [f,(type='i32')=>local(f.locals.push(type)-1),...params.map((_,j)=>local(j))];
++  };
++  const ints=n=>Array(n).fill('i32');
++  const pos=i=>c(4*limit*i);
++  const src=pos(0),dst=pos(4),ax=pos(8),ay=pos(9),bx=pos(10),by=pos(11);
++  const order=pos(12),map=pos(13),claimed=pos(14),scratch=pos(15),side=pos(16),bins=pos(17);
++  const memBytes=4*(17*limit+2048);
++  const [sort,reg,points,x,y,l,r]=fn('sort',ints(5));
++  {
++    const i=reg(),bucket=reg(),id=reg(),ptr=reg(),total=reg();
++    // Eleven bits at a time cover positive finite f32 in three passes.
++    // The two keys are ordered stably. In the last pass we preserve the
++    // x ordering by using a third, non-aliasing temporary array.
++    function pass(from,to,axis,shift){
++      const size=shift===22?512:2048;
++      const key=and(shr({o:'ld',a:add(points,mul(id,c(16))),t:'i32',off:axis*4},c(shift)),c(size-1));
++      return [
++        range(i,zero,c(size),[put(bins,i,zero)]),
++        range(i,l,r,[set(id,read(from,i)),set(bucket,key),
++          put(bins,bucket,increment(read(bins,bucket)))]),
++        set(total,zero),
++        range(i,zero,c(size),[set(ptr,read(bins,i)),put(bins,i,total),set(total,add(total,ptr))]),
++        range(i,l,r,[set(id,read(from,i)),set(bucket,key),set(ptr,read(bins,bucket)),
++          put(to,add(l,ptr),id),put(bins,bucket,increment(ptr))])
++      ];
++    }
++    const rank=(from,to,tmp,axis)=>[
++      ...pass(from,to,axis,0),...pass(to,tmp,axis,11),...pass(tmp,to,axis,22)
++    ];
++    sort.body.push(...rank(x,scratch,x,1),...rank(scratch,x,scratch,0),...rank(x,y,scratch,1));
++  }
++  const [sortA,,a0,a1]=fn('source',ints(2)),[sortB,,b0,b1]=fn('target',ints(2));
++  sortA.body.push(call(sort,[src,ax,ay,a0,a1]));
++  sortB.body.push(call(sort,[dst,bx,by,b0,b1]));
++  const [split,slot,major,minor,low,mid,high]=fn('split',ints(5));
++  {
++    const i=slot(),j=slot(),left=slot(),right=slot(),take=slot();
++    split.body.push(
++      range(i,low,mid,[put(side,read(major,i),one)]),
++      range(i,mid,high,[put(side,read(major,i),zero)]),
++      set(left,low),set(right,zero),
++      range(i,low,high,[
++        set(j,read(minor,i)),set(take,read(side,j)),put(minor,left,j),put(scratch,right,j),
++        set(left,add(left,take)),set(right,sub(increment(right),take))
++      ]),
++      range(i,mid,high,[put(minor,i,read(scratch,sub(i,mid)))])
++    );
++  }
++  const metrics=Array(4).fill('f64');
++  const [pair,slotP,lo,hi,u,v,filled,dx,dy,wx,wy]=fn('pair',[...ints(5),...metrics],['i32']);
++  {
++    const m=slotP(),k=slotP(),p=slotP(),q=slotP(),s=slotP(),t=slotP(),i=slotP(),j=slotP();
++    const re=()=>slotP('f64'),x=re(),y=re(),best=re(),cost=re();
++    const width=(A,B,axis,w)=>times(w,plus(
++      span(src,read(A,sub(hi,one)),read(A,lo),axis),
++      span(dst,read(B,sub(v,one)),read(B,u),axis)));
++    const middle=(l,r)=>shr(add(l,r),one);
++    const divide=(l,m,r,u,k,v)=>[
++      call(pair,[l,m,u,k,filled,dx,dy,wx,wy],filled),
++      call(pair,[m,r,k,v,filled,dx,dy,wx,wy],filled)
++    ];
++    const emit=(s,t)=>[put(map,s,t),put(claimed,t,one),put(order,filled,s),set(filled,increment(filled))];
++    const both=and(eq(sub(hi,lo),c(2)),eq(sub(v,u),c(2)));
++    const half=(a,b,g,h)=>[
++      iff(both,[...emit(read(a,lo),read(b,u)),...emit(read(a,m),read(b,k)),ret(filled)]),
++      call(split,[a,g,lo,m,hi]),call(split,[b,h,u,k,v])
++    ];
++    const notHorizontal=gt(width(ay,by,1,dy),width(ax,bx,0,dx));
++    pair.body.push(
++      iff(or(eq(sub(hi,lo),one),eq(sub(v,u),one)),[
++        set(p,read(ax,lo)),set(q,read(bx,u)),
++        iff(or(lt(one,sub(hi,lo)),lt(one,sub(v,u))),[
++          // Distances are finite for validated f32 inputs and scaled weights.
++          set(best,binary('f64.div')(unary('f64.convert_i32_s')(one),unary('f64.convert_i32_s')(zero))),
++          range(i,lo,hi,[set(s,read(ax,i)),
++            range(j,u,v,[set(t,read(bx,j)),
++              set(x,minus(at(src,s,0),at(dst,t,0))),set(y,minus(at(src,s,1),at(dst,t,1))),
++              set(cost,plus(times(times(wx,x),x),times(times(wy,y),y))),
++              iff(gt(best,cost),[set(best,cost),set(p,s),set(q,t)])
++            ])
++          ])
++        ]),
++        ...emit(p,q),ret(filled)
++      ]),
++      set(m,middle(lo,hi)),set(k,middle(u,v)),
++      iff(notHorizontal,half(ay,by,ax,bx),half(ax,bx,ay,by)),
++      ...divide(lo,m,hi,u,k,v),ret(filled)
++    );
++  }
++  const [repair,slotR,begin,end,gx,gy]=fn('repair',[...ints(2),'f64','f64']);
++  {
++    const i=slotR(),j=slotR(),p=slotR(),q=slotR(),s=slotR(),t=slotR();
++    const dot=axis=>times(span(src,p,q,axis),span(dst,s,t,axis));
++    const negative=gt(unary('f64.convert_i32_s')(zero),plus(times(gx,dot(0)),times(gy,dot(1))));
++    repair.body.push(range(i,begin,end,[
++      set(p,read(order,i)),set(s,read(map,p)),
++      range(j,increment(i),min(end,add(i,c(5))),[
++        set(q,read(order,j)),set(t,read(map,q)),
++        iff(negative,[put(map,p,t),put(map,q,s),set(s,t)])
++      ])
++    ]));
++  }
++  const bytes=encode({funcs,exports:{source:sortA,target:sortB,pair,repair}},{memBytes,names:false});
++  return {bytes,limit,memBytes};
++}
+diff --git a/src/wasm.mjs b/src/wasm.mjs
+--- a/src/wasm.mjs
++++ b/src/wasm.mjs
+@@ -15,6 +15,14 @@
+ const enc = new TextEncoder(), str = s => { const b = enc.encode(s); return [...u(b.length), ...b]; };
+ const TRAP_ADDR = 0;
+
++// A missing byte becomes 0x00 (unreachable) in Uint8Array.from. Such
++// a module can validate even though the original operation was lost.
++function opcode(name) {
++  const code = OP[name];
++  if (typeof code !== 'number') throw Error('unknown Wasm opcode: ' + name);
++  return code;
++}
++
+ // The standalone signer appends a custom section without re-encoding the module.
+ export function customSectionHeader(name, length) {
+   const label = str(name);
+@@ -30,14 +38,15 @@
+       switch (e.o) {
+         case 'c': e.t === 'f32' ? w(0x43, ...f4(e.v)) : w(0x41, ...sl(e.v)); return;
+         case 'l': w(0x20, ...u(e.id)); return;
+-        case 'u': ex(e.a); e.op === 'i32.trunc_sat_f32_s' ? w(0xfc, 0) : w(OP[e.op]); return;
+-        case 'b': if (e.op === 'i32.min' || e.op === 'i32.max') { ex(e.a); ex(e.b); ex(e.a); ex(e.b); w(e.op === 'i32.min' ? 0x48 : 0x4a, 0x1b); return; } ex(e.a); ex(e.b); w(OP[e.op]); return;
++        case 'u': ex(e.a); e.op === 'i32.trunc_sat_f32_s' ? w(0xfc, 0) : w(opcode(e.op)); return;
++        case 'b': if (e.op === 'i32.min' || e.op === 'i32.max') { ex(e.a); ex(e.b); ex(e.a); ex(e.b); w(e.op === 'i32.min' ? 0x48 : 0x4a, 0x1b); return; } ex(e.a); ex(e.b); w(opcode(e.op)); return;
+         case 'ld': ex(e.a);
+           if(e.t==='u8')w(0x2d,0,...u(e.off));
+           else if(e.t==='f64')w(0x2b,3,...u(e.off));
+           else w(e.t === 'f32' ? 0x2a : 0x28, 2, ...u(e.off));
+           return;
+         case 'sel': ex(e.a); ex(e.b); ex(e.c); w(0x1b); return;
++        default: throw Error('unknown Wasm expression: ' + e.o);
+       }
+     };
+     const br = lab => w(0x0c, ...u(stack.length - 1 - stack.lastIndexOf(lab))), trap = site => w(0x41, 0, 0x41, ...sl(site), 0x36, 2, TRAP_ADDR, 0x00);
+@@ -62,6 +71,7 @@
+         case 'nz': ex(s.e); w(0x45, 0x04, 0x40); trap(s.site); w(0x0b); return;
+         case 'ovf': ex(s.a); w(0x41, ...sl(-2147483648), 0x46); ex(s.b); w(0x41, ...sl(-1), 0x46, 0x71, 0x04, 0x40); trap(s.site); w(0x0b); return;
+         case 'trap': trap(s.site); return;
++        default: throw Error('unknown Wasm statement: ' + s.o);
+       }
+     };
+     list(f.body); if (f.results.length) w(0x00); w(0x0b);
+diff --git a/src/web.mjs b/src/web.mjs
+--- a/src/web.mjs
++++ b/src/web.mjs
+@@ -7,6 +7,7 @@
+ import {lower} from './lower.mjs';
+ import {optimize} from './opt.mjs';
+ import {encode} from './wasm.mjs';
++import {orderKernel} from './ink-order.mjs';
+ import {inkEnvelopeKernel} from './ink-wasm.mjs';
+ import {faceIndices} from './imprint.mjs';
+ import {liveWorld} from './inverse-web.mjs';
+@@ -162,7 +163,18 @@
+     if(moving){
+       // Ship the histogram path when large, changing imprints justify its code size.
+       const large=meta.imprints.some(b=>b.morph&&b.count>=8192);
+-      scripts.push(ink(runtimeSection(runtime('ink-match.js'),'inkradix',large)),ink(runtime('ink-motion.js')));
++      // Reuse a private assignment workspace among eligible bindings.
++      // All other counts, and every Worker, keep the portable path.
++      let limit=0;
++      if(large&&warm)for(const b of meta.imprints)
++        if(b.morph&&b.field&&b.count>=8192&&b.count<=65536)limit=Math.max(limit,b.count);
++      if(limit){
++        const {bytes}=orderKernel(limit);
++        scripts.push('const inkOrderLimit='+limit+',inkOrderProgram="'+Buffer.from(bytes).toString('base64')+'";',
++          runtime('ink-assignment.js'));
++      }
++      const match=runtimeSection(runtime('ink-match.js'),'inkorder',limit);
++      scripts.push(ink(runtimeSection(match,'inkradix',large)),ink(runtime('ink-motion.js')));
+     }
+     if(meta.imprints)scripts.push(ink(runtime('imprint.js')));
+     if(readsLayout){

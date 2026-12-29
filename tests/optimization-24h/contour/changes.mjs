@@ -51,6 +51,24 @@ for(const width of [1920,3840]){
   }
   console.log(width,'median/P95/P99, ms');
   console.table(rows);
+  // The rAF that follows the submission can miss a refresh. Keep it
+  // distinct from the asynchronous queue callback and the CPU duration.
+  const counts=[];
+  for(const id of ['base','next']){
+    const runs=group.filter(t=>t.id===id);
+    for(const [phase,select]of [
+      ['all',r=>r.rows],
+      ['change',r=>r.switches.map(s=>r.rows[s.step-1])],
+      ['one frame after',r=>r.switches.flatMap(s=>r.rows[s.step]?[r.rows[s.step]]:[])]
+    ]){
+      const list=runs.flatMap(select);
+      const over=(i,t)=>list.reduce((n,row)=>n+(row[i]>t),0);
+      counts.push({id,phase,n:list.length,submitOver60Hz:over(1,1000/60),
+        doneOver60Hz:over(2,1000/60),doneOver30Hz:over(2,1000/30),
+        intervalOver25ms:over(3,25),longestInterval:n(Math.max(...list.map(row=>row[3])))});
+    }
+  }
+  console.table(counts);
   const rank=(field,j)=>slow.slice().sort((x,y)=>y[field][j]-x[field][j]).slice(0,4);
   for(const field of ['submit','complete'])for(const j of [0,1]){
     console.log(field,j?'candidate':'base',JSON.stringify(rank(field,j)));
