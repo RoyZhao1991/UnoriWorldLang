@@ -32,7 +32,7 @@ const USAGE = `UnoriWorldLang (wl)
   wl contract <file.wl>                               run presentation behaviour checks separately
   wl refs     <file.wl> --id NAME                      find references in presentation literals
   wl edit     <file.wl> --id ID --field title --value JSON -o NEW_FILE.wl
-  wl inspect <file.wl> [--equations [--focus name]|--impact name|--domains|--ir|--wgsl|--proofs|--meta|--parts] [-O0]   compiler output (default: build report)`;
+  wl inspect <file.wl> [--equations [--focus name]|--impact name [--through [--to target]]|--domains|--ir|--wgsl|--proofs|--meta|--parts] [-O0]   compiler output (default: build report)`;
 
 export function serve(entry, { port = 0, ...options } = {}) {
   const types = { html: 'text/html', js: 'text/javascript', wgsl: 'text/plain' }, files = { '/ray-cloud.js':'ray-cloud.js', '/ray-deform.js':'ray-deform.js', '/ray-geometry.js':'ray-geometry.js', '/cinema.js':'cinema.js', '/': 'index.html', '/host.js': 'host.js', '/quality.js': 'quality.js', '/vector.js': 'vector.js', '/textures.js':'textures.js', '/ink.js':'ink.js', '/ports.js':'ports.js', '/render.js': 'render.js', '/device.js':'device.js', '/rig.js':'rig.js', '/patches.js':'patches.js', '/post.wgsl': 'post.wgsl' };
@@ -365,6 +365,16 @@ async function main([cmd, file, ...rest]) {
     console.log(`state hash ${hash} after ${ticks} ticks`);
   }
   if (cmd === 'inspect') {
+    if(flag('--through')&&!flag('--impact'))throw Error('--through requires --impact');
+    if(flag('--to')&&!flag('--through'))throw Error('--to requires --through');
+    if(flag('--through')){
+      const {dependencies}=await import('./src/dependency-graph.mjs');
+      const graph=dependencies(c.prog,c.diags);
+      try{
+        const report=graph.through(required('--impact'),flag('--to')?required('--to'):null);
+        return console.log(JSON.stringify(report));
+      }catch(e){console.error(e.message);process.exitCode=1;return;}
+    }
     if(flag('--domains'))return console.log(JSON.stringify(c.report.domains??[],null,2));
     if(flag('--impact')){
       const {explainImpact}=await import('./src/impact.mjs');
