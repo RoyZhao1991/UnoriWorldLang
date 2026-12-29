@@ -36,7 +36,32 @@
 
 [冻结编译器](../evidence/optimization-24h/trials/compiler.json)的 230 个文件经摘要核对，与开发者实际使用的目录一致。复验用 portable 去除随机临时目录对调试路径的影响。已对照非 portable 结果，两者的诊断、状态和 WGSL 一致。首稿与提交稿源码相同时共用一次外部重放。
 
-[模拟层](../evidence/optimization-24h/trials/simulation.json)各侧提交稿均有 5373 步通过双精度二分法核对，最大角误差约 1.5814×10⁻⁶ rad，最大斜率误差约 1.5002×10⁻⁶，最大绝对残差约 4.9919×10⁻⁷，最多更新 4 次。WorldLang 每步额外检查三次视图调用不改模拟状态。Three.js 运行原控制和求解模块，用观测端读取送绘参数。仅在 DOM 中更新的报警和曲线需要另在浏览器检验。首次通过率、画面、曲线位置、键盘响应和跨屏适配仍待完整外验。此处只报告成本和模拟层结果，未判同效果胜负。
+[模拟层](../evidence/optimization-24h/trials/simulation.json)各侧提交稿均有 5373 步通过双精度二分法核对，最大角误差约 1.5814×10⁻⁶ rad，最大斜率误差约 1.5002×10⁻⁶，最大绝对残差约 4.9919×10⁻⁷，最多更新 4 次。WorldLang 每步额外检查三次视图调用不改模拟状态。Three.js 运行原控制和求解模块，用观测端读取送绘参数。
+
+### 浏览器与插值
+
+[原始浏览器证据](../evidence/optimization-24h/trials/webgpu/visual.json)在 Chrome 159 无头版、Apple Metal 3 硬件 WebGPU 下取得。以 1280×720、DPR 1、4× MSAA 测试六项。06 在同页还测试 390×844、768×1024、1024×768 和返回桌面。每步派发实际页面监听的按下与抬起事件，核对 13 项原状态及各题特有数据，读取整张线性 HDR 纹理和显示画布的原始字节摘要。浏览器显示的中文、定点读数、量表、曲线、文字边界、重叠和中间净空另行核查。这些摘要只覆盖三维画布，DOM 与 SVG 图层没有按字体或整页像素判同。键盘事件由脚本派发，未代替实体设备测试。本组含强制同步读回，不提供速度结论。
+
+| 题号 | 每端提交稿帧数 | 首次外验及限制 |
+|---|---:|---|
+| 01 | 1040 | WorldLang 首稿编译失败，修订稿与 Three.js 首稿仪表和锁存通过。三维精确一致 |
+| 02 | 766 | 两端在刚度、边界、旧键、复位、提示和三维上通过 |
+| 03 | 746 | 两端三个台面选项、切换、复位独立与动态三维一致。源码另核了两组新材质参数 |
+| 04 | 949 | 两端每六个运行步取样，滚动、暂停、反向、最新点与基准线通过。三维一致 |
+| 05 | 1131 | 两侧整步物理量均在公差内。417 步状态不同，247 帧 HDR 不同，246 帧显示不同。Three.js 缺分数步插值 |
+| 06 | 741 | 两端首稿和 WorldLang 修订稿均通过。切换 5 个视口、中文和交互逐帧核对 |
+
+按各自完成需求的口径，WorldLang 首稿 5/6，Three.js 首稿具备全部证据的也是 5/6。按首稿双方均通过且三维像素和整步状态精确一致的更严口径为 4/6，提交稿为 5/6。90% 首验目标未达成。01 与 05 的差异均保留。即使三维精确相同，文字排版仍有各自的视觉差别。
+
+[并联弹簧的复核](../evidence/optimization-24h/trials/balance.json)显示，接入的 826 步中角度有 258 次不同，最大差 8.35×10⁻⁷ rad 以内，斜率差小于 9.54×10⁻⁷。没有一帧在角度相同时出现像素差异。断开后的 305 步无差异。两侧整数步都检验了电机转角、斜率、第二根弹簧力矩和收敛条件。WorldLang 每步向着色器传参前分别以 0、0.125、0.375、0.875 和 1−2⁻²⁴ 求取显示角，5655 次核对中含 710 次暂停。依独立解及其导数计算的最大误差约 1.332×10⁻⁶ rad。Three.js 交付的网页按整步循环，draw 直接把当前解交给渲染器，没有对应的插值路径。不能将二者在整步对齐后的结果外推为连续插值相同。
+
+### 独立追加的复核
+
+[追加记录](../evidence/optimization-24h/trials/post/report.json)与开发者首稿和修订稿分开保存。以下结果不改善原盲测成绩。
+
+- 04 采用[通用采样窗口](../tests/optimization-24h/language/window/main.wl)后，当前编译器的 949 帧和原 WorldLang 冻结版本的画布、全量测得的坐标及读数、样本、折线和状态一致。
+- 05 仅在[另一份纯 WL 源码](../tests/optimization-24h/language/parallel/main.wl)中把合并系数的写法换成先分别算两根弹簧的力矩再相加，保持相同初值与容差，仍由冻结编译器自动求导。1131 个整步的状态与 Three.js、HDR 和画布显示摘要逐项相同。编译器没有重新结合浮点表达式。
+- 06 三份原稿各做额外 60 步。每档 12 步，切换前后保持暂停，复核状态不丢失，逐档做左右、上下、继续、暂停、反向、切规律与复位。每一档两侧的画布实际宽高、整步状态与三维画面一致。额外测试覆盖的仍是单个浏览器、硬件与 DPR。
 
 ### 复核
 
@@ -47,4 +72,15 @@ node tests/optimization-24h/trials/freeze.mjs
 node tests/optimization-24h/trials/frozen.mjs
 node tests/optimization-24h/trials/cost.mjs
 node tests/optimization-24h/trials/replay.mjs
+node tests/optimization-24h/trials/gate.mjs evidence/optimization-24h/trials/webgpu
+node tests/optimization-24h/trials/balance.mjs
+node tests/optimization-24h/trials/followup.mjs
+```
+
+重新采样需要同版浏览器、硬件 WebGPU 和 r180 的 Three.js。将 WL_PEER_MODULES 设为包含 three 的 node_modules 路径，另选不存在的输出目录。重新计算使用以下命令。新目录不覆盖首轮记录。
+
+```sh
+node tests/optimization-24h/trials/capture.mjs /tmp/worldlang-six-web
+node tests/optimization-24h/trials/gate.mjs /tmp/worldlang-six-web --record
+node tests/optimization-24h/trials/followup.mjs --capture /tmp/worldlang-six-post
 ```

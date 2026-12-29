@@ -1,0 +1,83 @@
+{
+  "04-world-revision": {
+    "sha256": "b0846f480f773a95a9b54935553bda5221f28de3bae7cf7130a1900bcdbc2448",
+    "sourceSHA256": "95e3ddb9ed452ee6cdb3f02cd2075db9ef689e3172e7e41a2e89a2cfec4a9b3e",
+    "inputs": "34389532ef5c756b84cfb6dcb59da0eb316aadb7d1097b6288a09e8dfcee6fd6",
+    "compiler": "current",
+    "frames": 949,
+    "against": "world",
+    "paired": [
+      "state",
+      "hdr",
+      "rgba",
+      "coverage",
+      "peak",
+      "canvasFormat",
+      "hdrFormat",
+      "extra",
+      "runs",
+      "panels",
+      "chart"
+    ]
+  },
+  "05-world-revision": {
+    "sha256": "2cb5a9bc2604588b26c2319a35f5202c64732f485bc9f4a24cb416666f4e6ddc",
+    "sourceSHA256": "89f762c01687f9b47f4ae933bc6c22116c8773164382477c1dd0405dfad70fdc",
+    "inputs": "ee882bdf9a66215279567b078dab186a7b8a7d5ed7efbe80448677fa5e1724e9",
+    "compiler": "frozen",
+    "frames": 1131,
+    "against": "three",
+    "paired": [
+      "state",
+      "hdr",
+      "rgba",
+      "coverage",
+      "peak",
+      "canvasFormat",
+      "hdrFormat"
+    ]
+  },
+  "06-three-first": {
+    "sha256": "4cd5190b97b30121beeceebb96777bbbce3d8f10f327257d1d785cd8acde54c2",
+    "sourceSHA256": "c41fe6a48129daec1c61c1f97ceb4b6ac92d7e3896d84a305ccc8589c0734b7e",
+    "inputs": "2272e7ea457393fc013e66ed1aaae9043ab9f70d650e6ef8f85eb1beb651a613",
+    "compiler": "frozen",
+    "frames": 60,
+    "against": null,
+    "paired": []
+  },
+  "06-world-first": {
+    "sha256": "9e8e0ffefd547c741481d8fe2688a6d9f0a15d15d71ae6715b2890d96d505eb8",
+    "sourceSHA256": "1ebe7d2fe395076fc916187790e58b32989ceedbad106b70a2e379ea79845dec",
+    "inputs": "2272e7ea457393fc013e66ed1aaae9043ab9f70d650e6ef8f85eb1beb651a613",
+    "compiler": "frozen",
+    "frames": 60,
+    "against": "three",
+    "paired": [
+      "state",
+      "hdr",
+      "rgba",
+      "coverage",
+      "peak",
+      "canvasFormat",
+      "hdrFormat"
+    ]
+  },
+  "06-world-submit": {
+    "sha256": "3858bb3dad426c1276ded0535ce566314d8a002e7a7782bd278c68f33067322f",
+    "sourceSHA256": "44765753144a0a94eebbd2d0dd227bec499e0cba470eca066dd892024c8f9686",
+    "inputs": "2272e7ea457393fc013e66ed1aaae9043ab9f70d650e6ef8f85eb1beb651a613",
+    "compiler": "frozen",
+    "frames": 60,
+    "against": "three",
+    "paired": [
+      "state",
+      "hdr",
+      "rgba",
+      "coverage",
+      "peak",
+      "canvasFormat",
+      "hdrFormat"
+    ]
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "tally": {
+    "frames": 1131,
+    "connected": 826,
+    "state": 417,
+    "angle": 258,
+    "hdr": 247,
+    "rgba": 246,
+    "withoutAngle": 0,
+    "disconnected": 0
+  },
+  "pairs": {
+    "phase": {
+      "maxAbs": 0,
+      "different": 0
+    },
+    "yawAngle": {
+      "maxAbs": 0,
+      "different": 0
+    },
+    "swing": {
+      "maxAbs": 0,
+      "different": 0
+    },
+    "lamp": {
+      "maxAbs": 0,
+      "different": 0
+    },
+    "live": {
+      "maxAbs": 0,
+      "different": 0
+    },
+    "speed": {
+      "maxAbs": 0,
+      "different": 0
+    },
+    "k": {
+      "maxAbs": 0,
+      "different": 0
+    },
+    "fifth": {
+      "maxAbs": 0,
+      "different": 0
+    },
+    "drive": {
+      "maxAbs": 8.344650268554688e-7,
+      "different": 258
+    },
+    "slope": {
+      "maxAbs": 9.5367431640625e-7,
+      "different": 113
+    },
+    "residual": {
+      "maxAbs": 5.364418029785156e-7,
+      "different": 367
+    },
+    "status": {
+      "maxAbs": 0,
+      "different": 0
+    },
+    "steps": {
+      "maxAbs": 1,
+      "different": 3
+    }
+  },
+  "alpha": [
+    0,
+    0.125,
+    0.375,
+    0.875,
+    0.9999999403953552
+  ],
+  "runs": [
+    {
+      "sha256": "4b7e6a9da9f0ff431101bd55fd4435eba18338d82edf9b2842a3403f6b31f53c",
+      "views": 5655,
+      "paused": 710,
+      "parallel": 4130,
+      "maxError": 0.0000013315381750533817
+    },
+    {
+      "sha256": "89f762c01687f9b47f4ae933bc6c22116c8773164382477c1dd0405dfad70fdc",
+      "views": 5655,
+      "paused": 710,
+      "parallel": 4130,
+      "maxError": 0.0000013315381750533817
+    }
+  ],
+  "three": {
+    "integerSteps": 1131,
+    "active": 989,
+    "page": "c02a15fa0d198d9046d46afd96c273563b1d38c9beb047913b1911508d86e9f4",
+    "driver": "1596d0c4f322b8ba70c4ed18586dd2bcb0ad1fc4abca556f92d31fc7b33c138f",
+    "fractionalViews": null
+  }
+}

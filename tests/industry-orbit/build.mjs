@@ -47,7 +47,7 @@ export async function bind(id,p,w,start){
   return setup;
 }
 
-export async function session(width,pages,fn){
+export async function session(width,pages,fn,{fitViewport=false}={}){
   const root=resolve(process.env.WL_PEER_MODULES??'../speed-ref/node_modules','three');
   assert.equal(JSON.parse(readFileSync(join(root,'package.json'))).version,version);
   const server=createServer((req,res)=>{
@@ -73,7 +73,7 @@ export async function session(width,pages,fn){
     await fn(async(id,visit)=>{
       const start=performance.now();
       const p=await browser.page('http://127.0.0.1:'+server.address().port+'/'+id+
-        '?manual=1&size='+width+'x'+height+'&quality=native');
+        '?manual=1'+(fitViewport?'':'&size='+width+'x'+height)+'&quality=native');
       try{
         const result=await visit(p,start);
         assert.deepEqual(p.errors(),[]);

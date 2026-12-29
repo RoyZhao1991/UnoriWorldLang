@@ -1,0 +1,288 @@
+{
+  "results": [
+    {
+      "key": "01-world-first",
+      "submitted": false,
+      "sha256": "834889d57a2c999f43a4705dd08e13d651593453c0b22fef0d63f3a6f1afb8a9",
+      "device": null,
+      "count": 0,
+      "errors": {
+        "compile": {
+          "step": 0,
+          "message": "`rect` takes 4 arguments, found 3",
+          "count": 1
+        }
+      }
+    },
+    {
+      "key": "01-world-submit",
+      "submitted": true,
+      "sha256": "3449d513d710a480afac4b92d1b20149c3a344ca74294b3bd228ccbde0a62d1b",
+      "device": {
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "name": "",
+          "description": "",
+          "isFallbackAdapter": false
+        },
+        "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+      },
+      "count": 1040,
+      "errors": {}
+    },
+    {
+      "key": "01-three-first",
+      "submitted": true,
+      "sha256": "c36f50bdd0e5071f9a44ccb6f6e68c504eacf31a376616d4b0135e44858e3b8b",
+      "device": {
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "name": "",
+          "description": "",
+          "isFallbackAdapter": false
+        },
+        "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+      },
+      "count": 1040,
+      "errors": {}
+    },
+    {
+      "key": "02-world-first",
+      "submitted": true,
+      "sha256": "c7242274d001a6b1797961c2bd6e161c388d589001e79ea7b24fffd170cb84f8",
+      "device": {
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "name": "",
+          "description": "",
+          "isFallbackAdapter": false
+        },
+        "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+      },
+      "count": 766,
+      "errors": {}
+    },
+    {
+      "key": "02-three-first",
+      "submitted": true,
+      "sha256": "8c67a4337aceb85c000f39f128ab0a60df8880620995a1f2ea4530f678924bec",
+      "device": {
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "name": "",
+          "description": "",
+          "isFallbackAdapter": false
+        },
+        "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+      },
+      "count": 766,
+      "errors": {}
+    },
+    {
+      "key": "03-world-first",
+      "submitted": true,
+      "sha256": "70e1151b8ac4388fafa4cb21176358797c02f4d3f6e97fa452888595f7d2c931",
+      "device": {
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "name": "",
+          "description": "",
+          "isFallbackAdapter": false
+        },
+        "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+      },
+      "count": 746,
+      "errors": {}
+    },
+    {
+      "key": "03-three-first",
+      "submitted": true,
+      "sha256": "82d38131e6d52deaf436b91b71bae210efdd42c87ceb191329e664af17a71468",
+      "device": {
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "name": "",
+          "description": "",
+          "isFallbackAdapter": false
+        },
+        "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+      },
+      "count": 746,
+      "errors": {}
+    },
+    {
+      "key": "04-world-first",
+      "submitted": true,
+      "sha256": "09f758590ac30aace3c30375ba7e1141c1090850e9dd9347af93ad775aa31704",
+      "device": {
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "name": "",
+          "description": "",
+          "isFallbackAdapter": false
+        },
+        "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+      },
+      "count": 949,
+      "errors": {}
+    },
+    {
+      "key": "04-three-first",
+      "submitted": true,
+      "sha256": "9cc98ff116197602f5d7207db3375d1b6f9b6b5bc9c060b56aa8964089d6ef77",
+      "device": {
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "name": "",
+          "description": "",
+          "isFallbackAdapter": false
+        },
+        "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+      },
+      "count": 949,
+      "errors": {}
+    },
+    {
+      "key": "05-world-first",
+      "submitted": true,
+      "sha256": "b6897fbc5af6d836c4fbbaf98386905afa5dd4469e56dba3330ee27f82472cec",
+      "device": {
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "name": "",
+          "description": "",
+          "isFallbackAdapter": false
+        },
+        "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+      },
+      "count": 1131,
+      "errors": {}
+    },
+    {
+      "key": "05-three-first",
+      "submitted": true,
+      "sha256": "883f731a9ccb5a8373c46ec102aee5e9102a6163c654c6b0cc6e0ba236d8c071",
+      "device": {
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "name": "",
+          "description": "",
+          "isFallbackAdapter": false
+        },
+        "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+      },
+      "count": 1131,
+      "errors": {}
+    },
+    {
+      "key": "06-world-first",
+      "submitted": false,
+      "sha256": "e271b23996f25e22f3d76ae2827bca7e37e7987734b23b36a07fe947cb53f3d2",
+      "device": {
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "name": "",
+          "description": "",
+          "isFallbackAdapter": false
+        },
+        "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+      },
+      "count": 741,
+      "errors": {}
+    },
+    {
+      "key": "06-world-submit",
+      "submitted": true,
+      "sha256": "b8dd1421e9de6fa6af825b64d6af6afdc5c4049ab321b6032bbeb49670fbc7a0",
+      "device": {
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "name": "",
+          "description": "",
+          "isFallbackAdapter": false
+        },
+        "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+      },
+      "count": 741,
+      "errors": {}
+    },
+    {
+      "key": "06-three-first",
+      "submitted": true,
+      "sha256": "92a54bda6e2e45294f6492e9620f9b92e3941bd72a74b4879589f617412f836b",
+      "device": {
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "name": "",
+          "description": "",
+          "isFallbackAdapter": false
+        },
+        "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+      },
+      "count": 741,
+      "errors": {}
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "01",
+      "stage": "submit",
+      "count": 1040
+    },
+    {
+      "id": "02",
+      "stage": "first",
+      "count": 766
+    },
+    {
+      "id": "03",
+      "stage": "first",
+      "count": 746
+    },
+    {
+      "id": "04",
+      "stage": "first",
+      "count": 949
+    },
+    {
+      "id": "05",
+      "stage": "first",
+      "count": 1131,
+      "state": {
+        "different": 417,
+        "first": 1
+      },
+      "hdr": {
+        "different": 247,
+        "first": 7
+      },
+      "rgba": {
+        "different": 246,
+        "first": 7
+      }
+    },
+    {
+      "id": "06",
+      "stage": "first",
+      "count": 741
+    },
+    {
+      "id": "06",
+      "stage": "submit",
+      "count": 741
+    }
+  ]
+}
