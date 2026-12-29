@@ -1,0 +1,18 @@
+{
+  "base": "d378466b086f44f95d783116e7acb6fcdbe642c1",
+  "sources": {
+    "src/opt.mjs": {
+      "before": "d6d1b77ad037851e98063061e61436ac65d94fb0e2ff89282f1d249b8daae810",
+      "after": "ec0a5cceda5635a047b798554c5a19b626609182972bd6d6cf11e5ae964c51cd"
+    },
+    "src/mesh.mjs": {
+      "before": "b10b2df15c014f00eadf3d3cc4ef9e764bc701456d1574a251834810d5486010",
+      "after": "abd77340e8c005bc093ed7c7a0b8768e24ca69bb9048e407818c4f52fddc2a96"
+    }
+  },
+  "patches": {
+    "../inline/reuse.patch": "a3f0c9a2f495d0cdec703dc36a5103df7bc436defd43b70e59a2f0ba8c82a4a4",
+    "../inline/mesh.patch": "4be2ab3d8a37d5bdb6cd17f5cf25ff7ea3725eaf002a01873cfb9c85266041d2"
+  },
+  "historicalPatch": "6d0b60fc0eb9b0041960a4ba73e35670a8bac00af989beef3201c75614db862a"
+}

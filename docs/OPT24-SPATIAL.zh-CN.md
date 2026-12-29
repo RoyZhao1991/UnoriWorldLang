@@ -300,3 +300,9 @@ SELECT='^(afterheat-active|heat-6|heat-8|tilt-6|moving-heat-6|moving-heat-8)$' n
 
 - 对不可变环境形参上的相同纯投影，只在作用域、顺序、传参和调用图均可验证时复用局部结果。新五节点网络自动装配 15 条关系。投影调用由 15 降至 2，缓存由 135 字减为 108 字。一般 IR 优化开关两种配置各 2,048 步，独立解析解电位最大误差约 2.09×10⁻⁷。另 26 组状态及独立参考通过，尚未验收性能。见[适用范围与反例](../tests/optimization-24h/spatial/environment/README.zh-CN.md)和[核验数据](../evidence/optimization-24h/spatial/environment/audit.json)。
 - 旋转盒外接球分离证明保留原状态和覆盖。第二轮 15,787 组几何输入，4,700 个早返回通过独立整数证书。远距组 2.684 倍，交叠组 0.991 倍，保留原几何路径。未减少关系图的全候选数量。见[推导与反例](../tests/optimization-24h/spatial/distance/README.zh-CN.md)、[状态与证明](../evidence/optimization-24h/spatial/distance/audit.json)及[性能分组](../evidence/optimization-24h/spatial/distance/results.json)。
+
+### 小程序编译长尾的独立复测
+
+保留上次单辅助函数编译 124.5 ms 及 P99 比 0.349 的记录。2026-12-29 05:26:30 至 05:29:17 UTC，在同一历史源码和联合候选上做 64 个新进程、4,936 次完整编译和 51,200 步数值核验。每种主配置各 224 对。默认垃圾回收且每个版本独立进程时，单辅助函数编译中位耗时 19.299 → 17.537 ms，配对中位倍率 1.093，P95、P99 比分别为 1.041、1.074。共用进程默认回收的 P99 比为 0.987。每次编译前强制回收时，共用进程和独立进程的 P99 比分别为 0.928、0.994，尾部差距仍需保留。
+
+额外插桩表明，联合版本在各程序块后四次的 V8 优化编译完成记录平均每次为默认回收 4.44 条、强制回收 58.13 条。强制回收的影响延续至后续编译。另一次 133.7 ms 异常发生在原版，主线程 CPU 47.1 ms，GC 事件仅重叠 4.0 ms。不能据此将此前未插桩的慢样本归因给某个阶段。详见[实验设计与重放](../tests/optimization-24h/spatial/stability/README.zh-CN.md)、[独立分组](../evidence/optimization-24h/spatial/stability/results.json)及[所有有效试次](../evidence/optimization-24h/spatial/stability/samples.json.gz)。
