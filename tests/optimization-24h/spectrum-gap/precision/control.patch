@@ -1,0 +1,53 @@
+--- a/concrete.wgsl
++++ b/concrete.wgsl
+@@ -1,8 +1,8 @@
+ fn studio(d:vec3f)->vec3f{
+-  let base=mix(vec3f(.018,.025,.046),vec3f(.21,.32,.37),smoothstep(-.6,.55,d.y));
+-  let cool=smoothstep(.92,.995,cos(7.8*d.x-2.9*d.z));
+-  let warm=smoothstep(.86,.99,cos(13.*d.y+1.1*d.x));
+-  return base+vec3f(4.2,5.8,7.4)*cool*smoothstep(.17,.56,d.y)+vec3f(3.4,1.3,.32)*warm*smoothstep(-.12,.62,d.z);
++  let base=mix(vec3f(0.017999999225139618f,0.02500000037252903f,0.04600000008940697f),vec3f(0.20999999344348907f,0.3199999928474426f,0.3700000047683716f),smoothstep(-0.6000000238418579f,0.550000011920929f,d.y));
++  let cool=smoothstep(0.9200000166893005f,0.9950000047683716f,cos(7.800000190734863f*d.x-2.9000000953674316f*d.z));
++  let warm=smoothstep(0.8600000143051147f,0.9900000095367432f,cos(13.0f*d.y+1.100000023841858f*d.x));
++  return base+vec3f(4.199999809265137f,5.800000190734863f,7.400000095367432f)*cool*smoothstep(0.17000000178813934f,0.5600000023841858f,d.y)+vec3f(3.4000000953674316f,1.2999999523162842f,0.3199999928474426f)*warm*smoothstep(-0.11999999731779099f,0.6200000047683716f,d.z);
+ }
+ fn unitVector(v:vec3f)->vec3f{return v*inverseSqrt(max(dot(v,v),1e-37));}
+ fn lighting(point:vec3f,frameAndID:vec4f,localPoint:vec3f,control:vec4f,camera:vec4f)->vec4f{
+@@ -10,16 +10,16 @@
+   let ray=camera.xyz-point;
+   let eye=ray/length(ray);
+   let t=control.x;
+-  let delta=vec3f(4.5*sin(t*.69),3.2,2.1+1.3*cos(t))-point;
++  let delta=vec3f(4.5f*sin(t*0.6899999976158142f),3.200000047683716f,2.0999999046325684f+1.2999999523162842f*cos(t))-point;
+   let l=unitVector(delta);
+-  let heat=smoothstep(-.35,.6,sin(frameAndID.w*.13+point.y-3.*t));
+-  let paint=mix(vec3f(.03,.55,.81),vec3f(.96,.26,.049),heat);
++  let heat=smoothstep(-0.3499999940395355f,0.6000000238418579f,sin(frameAndID.w*0.12999999523162842f+point.y-3.0f*t));
++  let paint=mix(vec3f(0.029999999329447746f,0.550000011920929f,0.8100000023841858f),vec3f(0.9599999785423279f,0.25999999046325684f,0.04899999871850014f),heat);
+   let r=reflect(-eye,n);
+-  let gain=control.w*17./(.6+dot(delta,delta));
+-  let fresnel=pow(max(1.-clamp(dot(n,eye),0.,1.),0.),5.);
+-  let spec=pow(max(0.,dot(r,l)),48.+132.*heat);
+-  let diffuse=paint*(.10+max(0.,dot(n,l))*gain*.58);
+-  let shine=studio(r)*mix(paint*.74,vec3f(1.),fresnel);
+-  let pulse=pow(max(.5+.5*cos(localPoint.x*18.849556+2.5*t+.31*frameAndID.w),0.),29.);
+-  return vec4f(diffuse+shine+vec3f(5.8,5.2,4.1)*spec*gain+paint*pulse*.52,1.);
++  let gain=control.w*17.0f/(0.6000000238418579f+dot(delta,delta));
++  let fresnel=pow(max(1.0f-clamp(dot(n,eye),0.0f,1.0f),0.0f),5.0f);
++  let spec=pow(max(0.0f,dot(r,l)),48.0f+132.0f*heat);
++  let diffuse=paint*(0.10000000149011612f+max(0.0f,dot(n,l))*gain*0.5799999833106995f);
++  let shine=studio(r)*mix(paint*0.7400000095367432f,vec3f(1.0f),fresnel);
++  let pulse=pow(max(0.5f+0.5f*cos(localPoint.x*18.84955596923828f+2.5f*t+0.3100000023841858f*frameAndID.w),0.0f),29.0f);
++  return vec4f(diffuse+shine+vec3f(5.800000190734863f,5.199999809265137f,4.099999904632568f)*spec*gain+paint*pulse*0.5199999809265137f,1.0f);
+ }
+--- a/redundant.wgsl
++++ b/redundant.wgsl
+@@ -17,7 +17,7 @@
+   let r=reflect(-eye,n);
+   let gain=control.w*17./(.6+dot(delta,delta));
+   let fresnel=pow(max(1.-clamp(dot(n,eye),0.,1.),0.),5.);
+-  let spec=pow(max(0.,dot(r,l)),48.+132.*heat);
++  let spec=pow(max(max(0.,dot(r,l)),0.),48.+132.*heat);
+   let diffuse=paint*(.10+max(0.,dot(n,l))*gain*.58);
+   let shine=studio(r)*mix(paint*.74,vec3f(1.),fresnel);
+   let pulse=pow(max(.5+.5*cos(localPoint.x*18.849556+2.5*t+.31*frameAndID.w),0.),29.);
