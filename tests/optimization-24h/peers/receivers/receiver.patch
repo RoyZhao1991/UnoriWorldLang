@@ -1,0 +1,43 @@
+--- a/src/wgsl.mjs
++++ b/src/wgsl.mjs
+@@ -490,2 +490,7 @@
+   const module = { interfaceWGSL, optical, output, mapped, samplers, patches, mats, sky, skySlots, motion, clock, labels };
++  // Every declared surface is checked, including future draws, early
++  // exits and blended layers. The particle BRDF shortcut is insufficient
++  // because suspended particles still sample shadow_at.
++  module.noSurfaceReceiver=prog.materials.every(m=>
++    m.decl.display||uses.get(m.fns.surface)?.onlyGlow===true);
+   if(reads.size){
+--- a/src/compile.mjs
++++ b/src/compile.mjs
+@@ -526,4 +526,11 @@
+   // still enable temporal controls, so keep its full control interface.
+-  const outputOnly=meta.cinema&&!meta.cloud&&!meta.materials.length&&
++  const outputTransform=meta.cinema&&!meta.cloud&&
+     Object.keys(meta.cinema).length>0&&Object.keys(meta.cinema).every(k=>['curve','gamut','headroom'].includes(k));
++  const outputOnly=outputTransform&&!meta.materials.length;
++  // Prove the cascade is unread. Keep the main depth, visibility and LOD
++  // budgets independent. New effects and indeterminate receivers fail shut.
++  if(opt&&meta.batches.length&&meta.output!=='direct'&&wgsl.noSurfaceReceiver&&
++      meta.universe?.adaptive===false&&meta.observe==null&&(!meta.cinema||outputTransform)&&
++      !meta.cloud&&!meta.patches&&!meta.shafts&&!meta.rain&&!meta.reflection&&
++      !meta.layout.fog_regions&&!meta.materials.some(m=>m.reflect||m.medium))meta.noShadowMap=true;
+   if(opt&&emptyDepth&&!meta.batches.length&&(!meta.cinema||outputOnly)&&!meta.shafts&&!meta.rain&&!meta.reflection&&
+--- a/runtime/render.js
++++ b/runtime/render.js
+@@ -314,3 +314,3 @@
+   const X = GPUTextureUsage, tex = (w, h, format, o = {}) => dev.createTexture({ size: [w, h, o.layers ?? 1], format, usage: X.RENDER_ATTACHMENT | (o.usage ?? X.TEXTURE_BINDING), sampleCount: o.ms ?? 1, mipLevelCount: o.mips ?? 1 });
+-  const shadowWidth=emptyDepth?1:SHADOW,envWidth=emptyDepth?1:224;
++  const shadowWidth=emptyDepth/*shadowless:start*/||meta.noShadowMap/*shadowless:end*/?1:SHADOW,envWidth=emptyDepth?1:224;
+   const shadow = !direct && tex(shadowWidth, shadowWidth, 'depth32float', { layers: 3 }), shadowArr = !direct && shadow.createView({ dimension: '2d-array' }), layers = (direct?[]:[0, 1, 2]).map(i => shadow.createView({ dimension: '2d', baseArrayLayer: i, arrayLayerCount: 1 })), ENV_MIPS = emptyDepth?1:7, env = !direct && tex(envWidth, envWidth, HDR, { mips: ENV_MIPS }), envViews = direct||emptyDepth?[]:Array.from({ length: ENV_MIPS }, (_, i) => env.createView({ baseMipLevel: i, mipLevelCount: 1 }));
+@@ -866,3 +866,3 @@
+       const casterMoved = castersChanged ? castersChanged() || (meta.motion.casterField && fieldChanged)/*cellmotion:start*/ || (mutations&stages?.casters)/*cellmotion:end*/ : displaced;
+-      const shadows = !direct && !emptyDepth && dirtyShadows(geometry || casterMoved);
++      const shadows = !direct && !emptyDepth && /*shadowless:start*/!meta.noShadowMap && /*shadowless:end*/dirtyShadows(geometry || casterMoved);
+       const e = dev.createCommandEncoder(), slot = (target || timingFrame++ % r.gpuSampleInterval===0) && ring.find(x => !x.busy), sky = !direct && (skyChanged() || (meta.fieldSky && fieldChanged)/*cellmotion:start*/ || (mutations&stages?.sky)/*cellmotion:end*/);
+--- a/src/web.mjs
++++ b/src/web.mjs
+@@ -195,2 +195,3 @@
+   code=runtimeSection(code,'moduleopaque',false);
++  code=runtimeSection(code,'shadowless',meta.noShadowMap);
+   code=runtimeSection(code,'opaquehdr',opaque);
