@@ -133,6 +133,7 @@ export function inferRelations(d,bad,describePolicy){
     connect(bodies[i].name,bodies[j].name,false,bodies[i].sp);
   for(const b of bodies)connect(b.name,room,true,b.sp);
   const meta={environment:room,module:mod,bodies:bodies.map(b=>b.name),candidates};
+  if(d.bodyInference)meta.bodyInference=d.bodyInference;
   if(step)meta.advance={seconds:step.name,method:'backward Euler',capacity:'capacity',previous:'previous',carry:'carry'};
   return {rows,fields,observed,prelude,validations,meta,history};
 }

@@ -3,6 +3,7 @@
 import {planNetwork,sumTerms} from './network-plan.mjs';
 import {retention,wrapRetained} from './network-retain.mjs';
 import {inferRelations} from './network-space.mjs';
+import {inferBodies} from './network-roles.mjs';
 import {factorChoice,factorProgram} from './network-factors.mjs';
 import {emitResponses} from './network-response.mjs';
 
@@ -669,7 +670,7 @@ function generate(d,model,bad){
     retx:type(struct),body:block(program),network,checked,checkedBindings:spatial&&!spatialLive?spatial.prelude:[],...(responses.length?{responses}:{})}];
 }
 
-export function lowerNetworks(decls,diags){
+export function lowerNetworks(decls,diags,owner){
   if(!decls.some(d=>d.k==='network'))return decls;
   const constants=new Map(decls.filter(d=>d.k==='const'&&['f32','vec2'].includes(d.tyx.name)).map(d=>[d.name,d]));
   constants.folded=new Map();
@@ -679,6 +680,7 @@ export function lowerNetworks(decls,diags){
   return decls.flatMap(d=>{
     if(d.k!=='network')return [d];
     try{
+      inferBodies(d,owner,bad);
       const store=retention(d,decls,bad);
       const source=store?.source??d;
       const output=generate(source,describe(source,constants,bad),bad);
@@ -729,6 +731,8 @@ export function explainNetwork(net){
     '  '+net.semantics.assumptions.join(', ')];
   if(net.spatial){
     lines.push('  bodies '+net.spatial.bodies.join(', ')+' in '+net.spatial.environment+' via '+net.spatial.module);
+    const roles=net.spatial.bodyInference;
+    if(roles)lines.push('  inferred in parameter order from '+roles.type+' via '+roles.signatures.join(', '));
     if(net.spatial.advance){
       lines.push('  advance '+net.spatial.advance.seconds+' via backward Euler, state = high + carry');
       if(net.retained){

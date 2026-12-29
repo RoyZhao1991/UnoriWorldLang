@@ -1,0 +1,242 @@
+{
+  "only": true,
+  "node": "v22.22.2",
+  "sources": {
+    "three": {
+      "inferred": "29502e0240fa8a84f79d369541121c663b0fe9bb763bfd43fd6e7084b5769068",
+      "explicit": "da752add250534493aed9dab13b1c57729c6e6cdc7349e80dcb2deb328c66b8b",
+      "bytes": [
+        1577,
+        1552
+      ]
+    },
+    "four": {
+      "inferred": "9925d396da3dc2503381443c00c02bc4ea1ddc92712b44b1f916a8813724b3ca",
+      "explicit": "79e0d734d1cf6df2d475d67cee5264f43ae8c722811ab2ae6fd7a535783ed039",
+      "bytes": [
+        1643,
+        1611
+      ]
+    },
+    "direct": {
+      "inferred": "44f62aa5a68f2809c43ba1464c3a106b863fced65aa658853cff45be93959892",
+      "explicit": "b0ae52cc9d87838d79e4ac96df4d0924d77aaddecf46dcd3a6a417b421f5de3b",
+      "bytes": [
+        1330,
+        1305
+      ]
+    }
+  },
+  "external": "c39d266df1df4226244803f4d8833b6fed0888127e9a985d605b9931b5d37c37",
+  "coating": "b680002bb893b9cbc9309e9deeb1f1d0360c6309e8f65e3c699036d7f2402e41",
+  "limits": {
+    "inlet": 0.000015,
+    "outlet": 0.000015,
+    "amps": 0.000015,
+    "reverseAmps": 0.00006,
+    "residual": 0.00009
+  },
+  "smaller": 2278,
+  "sameSupply": 767,
+  "checks": {
+    "accepted": [
+      "same-type-explicit-selection"
+    ],
+    "rejected": [
+      {
+        "id": "competing-hand",
+        "where": [
+          "check-input.wl",
+          13,
+          3,
+          "override"
+        ],
+        "message": "conflicting override on left and slider"
+      },
+      {
+        "id": "competing-rule",
+        "where": [
+          "check-input.wl",
+          13,
+          3,
+          "rule"
+        ],
+        "message": "conflicting rule on slider and left"
+      },
+      {
+        "id": "second-environment",
+        "where": [
+          "check-input.wl",
+          5,
+          9,
+          "stack"
+        ],
+        "message": "spatial inference needs bodies and exactly one environment"
+      },
+      {
+        "id": "conflicting-link",
+        "where": [
+          "check-input.wl",
+          13,
+          8,
+          "parallel"
+        ],
+        "message": "explicit link conflicts with an inferred interaction"
+      },
+      {
+        "id": "explicit-list-no-environment",
+        "where": [
+          "check-input.wl",
+          2,
+          9,
+          "testSet"
+        ],
+        "message": "spatial inference needs bodies and exactly one environment"
+      }
+    ]
+  },
+  "campaigns": [
+    {
+      "name": "three",
+      "opt": false,
+      "variants": 1,
+      "rows": 3049,
+      "counts": {
+        "0": 3042,
+        "8": 1,
+        "10": 1,
+        "11": 3,
+        "12": 2
+      },
+      "maxima": {
+        "inlet": 3.7521612483715217e-7,
+        "outlet": 4.401573772128131e-7,
+        "amps": 2.746340594939056e-7,
+        "reverseAmps": 0.000015018791552190436,
+        "residual": 0.000020742416381835938
+      },
+      "executable": "859b379f0e3eb0267cc9362977740dd5e0f90707421cdb24f5b229480bc5287a",
+      "inputs": "25eba95b2ded97ede0a8d3ce462473e379b5dec56523527b8e0922d58bd26d9d",
+      "outputs": "8c26d423b8ed39dc198cd03c23688a10ac87c7d37bb4238d22cf4bbd76d9a1a4",
+      "equations": "edfaa623b678af2353cbbba0d62c2a57ee8ddc6c097553841df2c4260927d53e"
+    },
+    {
+      "name": "three",
+      "opt": true,
+      "variants": 1,
+      "rows": 3049,
+      "counts": {
+        "0": 3042,
+        "8": 1,
+        "10": 1,
+        "11": 3,
+        "12": 2
+      },
+      "maxima": {
+        "inlet": 3.7521612483715217e-7,
+        "outlet": 4.401573772128131e-7,
+        "amps": 2.746340594939056e-7,
+        "reverseAmps": 0.000015018791552190436,
+        "residual": 0.000020742416381835938
+      },
+      "executable": "b3dcb1e572f69feae77f045734b20bb32587e26ce211742fcaaba43db4b920c8",
+      "inputs": "25eba95b2ded97ede0a8d3ce462473e379b5dec56523527b8e0922d58bd26d9d",
+      "outputs": "8c26d423b8ed39dc198cd03c23688a10ac87c7d37bb4238d22cf4bbd76d9a1a4",
+      "equations": "edfaa623b678af2353cbbba0d62c2a57ee8ddc6c097553841df2c4260927d53e"
+    },
+    {
+      "name": "four",
+      "opt": false,
+      "variants": 1,
+      "rows": 3049,
+      "counts": {
+        "0": 3042,
+        "8": 1,
+        "10": 1,
+        "11": 3,
+        "12": 2
+      },
+      "maxima": {
+        "inlet": 3.304811988513734e-7,
+        "outlet": 4.6548389232015097e-7,
+        "amps": 3.422007841535901e-7,
+        "reverseAmps": 0.00001630701282540059,
+        "residual": 0.00002193450927734375
+      },
+      "executable": "9930ceab8f91b5cd07d2bf3ac1d0ba6949dc6e387dd05e2e0dc3617379bacae5",
+      "inputs": "25eba95b2ded97ede0a8d3ce462473e379b5dec56523527b8e0922d58bd26d9d",
+      "outputs": "24e06cdd77780615bae244d4beb7315296a55b67c089096b9b572b7f618cc460",
+      "equations": "30807df5dcdb900f5cd2354e8ee1efb22fa275aaa0abc71be1e06e35cf29dd2c"
+    },
+    {
+      "name": "four",
+      "opt": true,
+      "variants": 1,
+      "rows": 3049,
+      "counts": {
+        "0": 3042,
+        "8": 1,
+        "10": 1,
+        "11": 3,
+        "12": 2
+      },
+      "maxima": {
+        "inlet": 3.304811988513734e-7,
+        "outlet": 4.6548389232015097e-7,
+        "amps": 3.422007841535901e-7,
+        "reverseAmps": 0.00001630701282540059,
+        "residual": 0.00002193450927734375
+      },
+      "executable": "bf3b0c988fceb8797bb3a5ccf05638bf4ab80deee2e981b138f624ee9dc6df32",
+      "inputs": "25eba95b2ded97ede0a8d3ce462473e379b5dec56523527b8e0922d58bd26d9d",
+      "outputs": "24e06cdd77780615bae244d4beb7315296a55b67c089096b9b572b7f618cc460",
+      "equations": "30807df5dcdb900f5cd2354e8ee1efb22fa275aaa0abc71be1e06e35cf29dd2c"
+    },
+    {
+      "name": "direct",
+      "opt": false,
+      "variants": 1,
+      "rows": 770,
+      "counts": {
+        "0": 765,
+        "8": 1,
+        "10": 1,
+        "11": 3
+      },
+      "maxima": {
+        "inlet": 3.7521612483715217e-7,
+        "outlet": 4.304193819137936e-7,
+        "amps": 2.735950908050455e-7,
+        "reverseAmps": 0.0000037118500353372497,
+        "residual": 0.00000667572021484375
+      },
+      "executable": "cec7ec9f1d83956142aecda52d9b03d1ad5fae474c28f76f013aa7fa16961448",
+      "inputs": "e992399521948411692c9344d85122ef16b7c861fac96826ae92a11d2ac4fb35",
+      "outputs": "203d984a901e709dc9866a2a62629778e58faf731f9a1d361e192c2cc95f091c",
+      "equations": "5f940f3d34f19da84b4499709221fde3654c0fc33e5817bbc08281efee75eeac"
+    },
+    {
+      "name": "direct",
+      "opt": true,
+      "variants": 1,
+      "rows": 770,
+      "counts": {
+        "0": 765,
+        "8": 1,
+        "10": 1,
+        "11": 3
+      },
+      "maxima": {
+        "inlet": 3.7521612483715217e-7,
+        "outlet": 4.304193819137936e-7,
+        "amps": 2.735950908050455e-7,
+        "reverseAmps": 0.0000037118500353372497,
+        "residual": 0.00000667572021484375
+      },
+      "executable": "cf01719cfb269a7b1bbdec7c92251f241b7be872092c6e40e54d215fe69d5d42",
+      "inputs": "e992399521948411692c9344d85122ef16b7c861fac96826ae92a11d2ac4fb35",
+      "outputs": "203d984a901e709dc9866a2a62629778e58faf731f9a1d361e192c2cc95f091c",
+      "equations": "5f940f3d34f19da84b4499709221fde3654c0fc33e5817bbc08281efee75eeac"
+    }
+  ]
+}

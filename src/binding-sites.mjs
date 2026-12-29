@@ -236,5 +236,5 @@ export function bindingSites(prog,files){
     }
     return seen;
   }
-  return {symbols,uses,owners,views,sameFile,named,bound,imports,phases};
+  return {symbols,uses,owners,views,sameFile,named,bound,imports,phases,networks};
 }

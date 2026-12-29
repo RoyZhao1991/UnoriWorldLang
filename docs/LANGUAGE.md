@@ -315,6 +315,36 @@ For both modules, `Item` defaults to `f32` and supports `i32`, `f32` and float v
 
 `timeline` tracks are pure functions of time: `film.eye(t)`. A cue is a constant, `film.sunrise`, as is `film.duration`. Keys must be in order. Before the first key and after the last, the value holds. `cut` starts a new segment at the same or a later instant, without blending. Because a track has no hidden playhead, pausing and seeking are just a change to `t`.
 
+### Selecting bodies in a spatial network
+
+An explicit `body` list selects the complete ordered set of participants.
+With exactly one `environment` and no `body` rows, a network selects all
+parameters of the law library's public object type, in parameter order.
+For a steady network this is the first argument of `exposed`. With
+`advance` the argument to both `properties` and `capacity` identifies the
+stored object, and `properties` returns the type accepted by `exposed`.
+Both object arguments to `between` must match that exposed type. A library
+with only boundary transfer may omit `between` for a single body.
+`reference` accepts the environment. Type identity includes the defining
+module instance. Equal names or fields do not establish identity.
+
+```wl
+use law from "std/thermal"
+network heat(block:law.Cell,room:law.Bath,plate:law.Cell,p:f32){
+  environment room
+  inject block=p
+  solve block
+}
+```
+
+Here the plate participates even though only the block's temperature is
+requested. Use `body block` to exclude the plate. Write an explicit list
+to keep a different order, which can affect floating-point evaluation.
+`wl inspect FILE --equations` shows membership and the signatures used.
+`wl check FILE --context NAME` reports the selection for an inferred network.
+The [spatial law contract](SPATIAL-INFERENCE.zh-CN.md) still requires the
+author to supply the physical domain, boundary conditions and desired outputs.
+
 ### Transient network elimination
 
 A [network](NETWORK.zh-CN.md) that declares `retain` can specify `@factor_reuse(auto)` or `@factor_reuse(off)` immediately before the declaration. The default is `auto`. This policy applies to the declared network only. Repeated attributes, other policy values and annotations on non-retained networks are errors.

@@ -158,6 +158,12 @@ export function describeContext(q,prog,d,indexes={}){
     }
     if(symbols.get(s)?.kind==='network'){
       risks.add('Network equations are generated. Edit the authored relations and call arguments.');
+      const space=idx.networks.get(s)?.network.spatial;
+      if(space?.bodyInference){
+        const {type}=space.bodyInference;
+        risks.add('Bodies inferred from '+type+' in parameter order: '+space.bodies.join(', ')+
+          '. An explicit body list replaces this selection.');
+      }
       related(s,'relations',1);
     }
   }

@@ -117,7 +117,7 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
         else d.e = value;
       }
     }
-    m.decls = declareEquations(lowerOpticalModels(lowerNetworks(m.decls,diags),diags),diags);
+    m.decls = declareEquations(lowerOpticalModels(m.decls,diags),diags);
     for (const d of m.decls) if (d.k === 'use') {
       const target = d.path.startsWith('std/') ? resolve(LIB, d.path.slice(4) + '.wl') : resolve(dirname(path), d.path);
       // Forward only explicit type aliases and literal-valued @options.
@@ -133,6 +133,9 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
       const dep = load(target, d.psp, [...chain, path], args, m.name + '.' + d.name, m.route + '.' + d.name);
       define(m, { k: 'module', name: d.name, target: dep, sp: d.nsp });
     }
+    // Network membership can depend on imported law signatures and on
+    // whether two aliases denote the same configured module instance.
+    m.decls=lowerNetworks(m.decls,diags,m);
     order.push(m); return m;
   }
   function define(m, s) {

@@ -1,0 +1,35 @@
+{
+  "encoding": "o200k_base",
+  "includes": "entry and local coating when present, excluding shared law library",
+  "actualModelUsage": null,
+  "costs": {
+    "three": {
+      "explicit": 1096,
+      "inferred": 1089
+    },
+    "four": {
+      "explicit": 1128,
+      "inferred": 1118
+    },
+    "direct": {
+      "explicit": 494,
+      "inferred": 487
+    }
+  },
+  "insertPlate": {
+    "explicit": {
+      "full": 1128,
+      "added": 104,
+      "deleted": 72,
+      "files": 1,
+      "hunks": 4
+    },
+    "inferred": {
+      "full": 1118,
+      "added": 94,
+      "deleted": 65,
+      "files": 1,
+      "hunks": 3
+    }
+  }
+}

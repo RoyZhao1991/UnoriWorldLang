@@ -306,3 +306,24 @@ SELECT='^(afterheat-active|heat-6|heat-8|tilt-6|moving-heat-6|moving-heat-8)$' n
 保留上次单辅助函数编译 124.5 ms 及 P99 比 0.349 的记录。2026-12-29 05:26:30 至 05:29:17 UTC，在同一历史源码和联合候选上做 64 个新进程、4,936 次完整编译和 51,200 步数值核验。每种主配置各 224 对。默认垃圾回收且每个版本独立进程时，单辅助函数编译中位耗时 19.299 → 17.537 ms，配对中位倍率 1.093，P95、P99 比分别为 1.041、1.074。共用进程默认回收的 P99 比为 0.987。每次编译前强制回收时，共用进程和独立进程的 P99 比分别为 0.928、0.994，尾部差距仍需保留。
 
 额外插桩表明，联合版本在各程序块后四次的 V8 优化编译完成记录平均每次为默认回收 4.44 条、强制回收 58.13 条。强制回收的影响延续至后续编译。另一次 133.7 ms 异常发生在原版，主线程 CPU 47.1 ms，GC 事件仅重叠 4.0 ms。不能据此将此前未插桩的慢样本归因给某个阶段。详见[实验设计与重放](../tests/optimization-24h/spatial/stability/README.zh-CN.md)、[独立分组](../evidence/optimization-24h/spatial/stability/results.json)及[所有有效试次](../evidence/optimization-24h/spatial/stability/samples.json.gz)。
+
+### 05:41 UTC · 从定律类型和参数识别物体
+
+[语义](SPATIAL-INFERENCE.zh-CN.md)与[编译过程](../src/network-roles.mjs)。不声明任何 `body` 时，按环境库公开的定律参数类型推导参与物体，涵盖投影到另一模块的瞬态属性。显式声明仍可控制子集和顺序。作者指定物理领域、环境、几何、材料、边界条件与问题。编译器在分配历史之前选择物体，再由原有机制确定实际关系、适用的定律、覆盖优先级和联立方程。没有按电极、涂层或作品名新增规则。诊断可追溯到参数、库签名或冲突语句。
+
+[独立程序](../tests/optimization-24h/spatial/roles/README.md)使用原电气库和单独编写的可组合涂层。三片变四片，仅在网络参数中增加的那一片没有出现在连接、探针或所求量中。首个稳态电流由 2 变为 24/13 A。2,278 组非零工况加片后电流均减小。独立闭式参考与 6,868 组输入对照，最大电流误差小于 3.43×10⁻⁷ A，电势误差小于 4.66×10⁻⁷ V，逆向探针误差小于 1.64×10⁻⁵ A，残差最大 2.20×10⁻⁵ A。显式和自动各开关优化，合计 27,472 步，逐值一致。另含 7 个合法组合和 22 个定位反例。详见[结果](../evidence/optimization-24h/spatial/roles/geometry.json)。
+
+[源码成本](../evidence/optimization-24h/spatial/roles/cost.json)计入口与本地涂层，排除共享定律库。加片改稿新增整行由 104 降至 94 个 o200k_base Token，删除由 72 降至 65，差异块由 4 降至 3。四片全文 1,128 → 1,118。该组是同语言的手工等价改写，未测 AI 实际用量，未达到两处修改。
+
+[整库对照](../evidence/optimization-24h/spatial/roles/compatibility.json.gz)先取 8e0188f 再仅替换六个相关文件，在相同目录分别编译。76 个入口、9 个网络，其中 7 个空间网络。含 6 条既有警告。完整 Wasm、WGSL、内存规模、网络报告与诊断均相同。动作作品的本地 GNM 输出不随仓库分发，可用 WL_MOTION_RIG 指定摘要一致的现有文件。另一次工作树非浏览器回归 1,270 项全通过。
+
+```sh
+p=tests/optimization-24h/spatial
+node wl.mjs inspect "$p/roles/four.wl" --equations
+node --test tests/network-roles24.test.mjs
+node "$p/roles/run.mjs" --explicit-only
+node "$p/roles/run.mjs"
+node "$p/roles/cost.mjs"
+# 可传入本改动的提交号，省略时取工作树六个源文件
+node "$p/roles-compare.mjs"
+```
