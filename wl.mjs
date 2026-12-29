@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { compile, defaultRead, checkOnly, drainCommands, trapMessage } from './src/compile.mjs';
 import { CompileError } from './src/diag.mjs';
 import {webPage as previewPage} from './src/web.mjs';
+import {assetBytes} from './src/presentation.mjs';
 import { dumpIr } from './src/dump.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
@@ -37,13 +38,31 @@ const USAGE = `UnoriWorldLang (wl)
 
 export function serve(entry, { port = 0, ...options } = {}) {
   const types = { html: 'text/html', js: 'text/javascript', wgsl: 'text/plain' }, files = { '/ray-cloud.js':'ray-cloud.js', '/ray-deform.js':'ray-deform.js', '/ray-geometry.js':'ray-geometry.js', '/cinema.js':'cinema.js', '/': 'index.html', '/host.js': 'host.js', '/quality.js': 'quality.js', '/vector.js': 'vector.js', '/textures.js':'textures.js', '/ink.js':'ink.js', '/ports.js':'ports.js', '/render.js': 'render.js', '/device.js':'device.js', '/rig.js':'rig.js', '/patches.js':'patches.js', '/post.wgsl': 'post.wgsl' };
-  // Keep one successful build. Compare content, including transitive
-  // imports and external meshes, even after a same-size rapid edit.
+  // A custom host may reuse a mutable buffer between calls. Keep our
+  // previous snapshot independent, and never use size or mtime as identity.
+  function binary(read=readFileSync){
+    const data=new Map();
+    function get(path){
+      if(!data.has(path)){
+        const bytes=read(path);
+        data.set(path,read===readFileSync?bytes:Buffer.from(assetBytes(bytes)));
+      }
+      return data.get(path);
+    }
+    function matches(previous){
+      for(const [path,old] of previous)if(!get(path).equals(old))return false;
+      return true;
+    }
+    return {data,get,matches};
+  }
+  // Keep one successful build. Compare all input files, including transitive
+  // imports, meshes, texture maps and embedded presentation resources.
   let cached;
   function program() {
     const opts={...options,...srv.options};
     const read=opts.readFile ?? defaultRead;
-    const source=new Map();
+    const source=new Map(),images=binary(opts.readImage);
+    const assets=opts.readImage===opts.readAsset?images:binary(opts.readAsset);
     const readFile=path=>{
       if(!source.has(path))source.set(path,read(path));
       return source.get(path);
@@ -51,11 +70,12 @@ export function serve(entry, { port = 0, ...options } = {}) {
     if(cached && Object.keys(opts).length===Object.keys(cached.opts).length &&
         Object.keys(opts).every(k=>opts[k]===cached.opts[k])) {
       try {
-        if([...cached.source].every(([p,s])=>readFile(p)===s))return cached.build;
+        if([...cached.source].every(([p,s])=>readFile(p)===s)&&
+           images.matches(cached.images)&&(images===assets||assets.matches(cached.assets)))return cached.build;
       } catch { /* removed input: compile the new import graph for diagnostics */ }
     }
-    const build=compile(entry,{stableShaderNames:true,...opts,readFile});
-    cached={build,opts,source};
+    const build=compile(entry,{stableShaderNames:true,...opts,readFile,readImage:images.get,readAsset:assets.get});
+    cached={build,opts,source,images:images.data,assets:assets.data};
     return build;
   }
   const srv = createServer((req, res) => {

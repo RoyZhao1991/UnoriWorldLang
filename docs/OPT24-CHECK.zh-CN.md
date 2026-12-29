@@ -65,3 +65,14 @@ node tests/optimization-24h/compiler/edit-time.mjs /tmp/wl-session-new.json 120
 | equation-field | 2.694 | 2.874 | 0.969 | 111/240 |
 
 对原有语义缓存的提前复用只在部分程序上获得收益。没有开启默认设置。后续重点调查一轮编译内的重复检查、特定阶段的失效传播及代码生成成本。计时使用与首轮相同的 edit-time.mjs 脚本，第二个参数为 120。
+
+## 预览里只替换字体文件
+
+`wl run` 先前只比较读取过的文本。引用不变、字体字节变了，旧编译结果仍可命中。[同路径换字库](../evidence/optimization-24h/compiler/assets.json)固定了同一份源码与两份 Unori Sans 02 字库的摘要。按 B、B、C、C、删除、C、B 请求七次。49e2d12 全部返回 B，包括文件删除时。现在每次请求逐字节比较上一次成功构建的纹理、字体、图像及媒体，删除时返回包含文件名的编译诊断，恢复同一份内容后可以安全复用。临时目录在测试结束时移除。
+
+```sh
+node tests/optimization-24h/compiler/asset-versions.mjs
+node --test tests/asset-snapshots24.test.mjs
+```
+
+预览保留一份上次构建的原始字节，请求时需要重新读文件。这是以增量预览内存和 I/O 换取正确性。单次编译内按解析后的路径共用已验证的内嵌数据，检查会话的下一条请求重新读取。浏览器须请求新构建，已打开的页面不会自动换字体。运行中的章节换字重建与这个编译缓存分开计时。

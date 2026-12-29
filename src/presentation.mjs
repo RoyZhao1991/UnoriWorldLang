@@ -9,7 +9,29 @@ const kinds='text metric image chart group control action source list comparison
 const charts='column bar line area pie donut scatter bubble radar heatmap waterfall funnel sankey tree network flow timeline map table kpi'.split(' ');
 const record=v=>v&&typeof v==='object'&&!Array.isArray(v);
 const valid=id=>typeof id==='string'&&/^[a-zA-Z_][\w-]*$/.test(id)&&!(id in Object.prototype);
-export function checkPresentation(d,m,readFile,diags,ports){
+// The in-memory compiler accepts the same byte sources as the preview.
+// Byte offsets matter when a host returns a slice of a larger allocation.
+export function assetBytes(raw){
+  if(ArrayBuffer.isView(raw))return Buffer.from(raw.buffer,raw.byteOffset,raw.byteLength);
+  if(raw instanceof ArrayBuffer)return Buffer.from(raw);
+  throw new TypeError('expected binary asset bytes');
+}
+// Bake and final layout each bind a new presentation. Use one binary
+// snapshot per compile, including aliases referring to the same path.
+export function presentationAssets(read=readFileSync){
+  const encoded=new Map();
+  return (file,ref)=>{
+    const mime={'.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.mp3':'audio/mpeg','.wav':'audio/wav','.ogg':'audio/ogg','.woff2':'font/woff2','.ttf':'font/ttf','.woff':'font/woff'}[extname(ref).toLowerCase()];
+    if(!mime)throw Error('Unsupported asset '+ref);
+    if(encoded.has(file))return encoded.get(file);
+    const bytes=assetBytes(read(file));
+    if(mime==='image/svg+xml'&&/<script|<foreignObject|(?:href\s*=\s*['"]|url\()['"]?(?:https?:|\/\/)/i.test(bytes.toString()))throw Error('SVG must be self contained');
+    const result='data:'+mime+';base64,'+bytes.toString('base64');
+    encoded.set(file,result);
+    return result;
+  };
+}
+export function checkPresentation(d,m,readFile,diags,ports,asset=presentationAssets()){
   function error(path,msg,help='Edit this presentation field'){
     let p=path;
     while(p&&!d.spans.has(p))p=p.split('.').slice(0,-1).join('.');
@@ -87,11 +109,7 @@ export function checkPresentation(d,m,readFile,diags,ports){
     const dimensions=new Set();
     const picture=(ref,path)=>{
       if(!ref||typeof ref!=='string')throw Error(path+' expects a local asset');
-      const mime={'.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.mp3':'audio/mpeg','.wav':'audio/wav','.ogg':'audio/ogg','.woff2':'font/woff2','.ttf':'font/ttf','.woff':'font/woff'}[extname(ref).toLowerCase()];
-      if(!mime)throw Error('Unsupported asset '+ref);
-      const bytes=readFileSync(local(ref));
-      if(mime==='image/svg+xml'&&/<script|<foreignObject|(?:href\s*=\s*['"]|url\()['"]?(?:https?:|\/\/)/i.test(bytes.toString()))throw Error('SVG must be self contained');
-      return 'data:'+mime+';base64,'+bytes.toString('base64');
+      return asset(local(ref),ref);
     };
     for(const item of s.fonts??[])item.src=picture(item.src,'font');
     let totals;

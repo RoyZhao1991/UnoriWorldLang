@@ -57,8 +57,8 @@ export async function frozen(run,prepare){
     const opts=text=>({readFile:p=>p===file?text:defaultRead(p)});
     const check=text=>checkOnly(file,opts(text)).json();
     const build=(text,options={})=>compile(file,{...opts(text),portable:true,...options});
-    const {instantiate}=await load('wl.mjs');
-    return await run({build,check,instantiate,webPage,compile,defaultRead});
+    const {instantiate,serve}=await load('wl.mjs');
+    return await run({build,check,instantiate,webPage,compile,defaultRead,serve});
   }finally{rmSync(folder,{recursive:true});}
 }
 if(import.meta.url===pathToFileURL(process.argv[1]).href){

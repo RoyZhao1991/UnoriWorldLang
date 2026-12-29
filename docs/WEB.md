@@ -9,6 +9,18 @@ The viewer opens one local HTML file. No account, preview server, external fonts
 - The 3D renderer adapts internal resolution after sustained load. Full size returns on a still scene. The simulation clock and pointer coordinates are independent of the quality setting.
 - `aspect` is an optional positive ratio for a stage that fits inside the available area. Existing worlds fill the viewport by default.
 
+## Local preview input changes
+
+When the browser requests a build, `wl run` compares source text and the bytes
+of referenced textures, embedded fonts, images and media with the previous
+successful build. Replacing an asset in place requires a reload of the page.
+An already open tab keeps its loaded fonts and simulation until then.
+The preview keeps the previous binary inputs in memory for exact comparison.
+Each compilation shares one encoded copy per resolved presentation asset across
+compiler passes. Embedders may supply a synchronous `readAsset(path)` returning
+an ArrayBuffer or byte view for presentation assets. The `readImage` hook for
+sampled textures is independent.
+
 ## Reproduction
 
 On this build, 112 language and headless tests and 17 browser tests passed with zero skips. The IR validator accepted 50 certificates for Binary Stars, 50 for Orrery and 88 for Skerry.

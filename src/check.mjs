@@ -60,7 +60,7 @@ const WHY = {
   geom: 'mesh-building calls belong in a `mesh` block', cpu: 'surface, displace and sky code runs on the GPU', print: 'move the `print` to CPU code',
 };
 
-export function check(entry, readFile, diags, overrides = {}, streams) {
+export function check(entry, readFile, diags, overrides = {}, streams, assets) {
   const modules = new Map(), order = [], fns = [], meshes = [], materials = [], textures=[], states = [], consts = [], uniforms = [], events = [], handlers = [], batches = new Map(), keys = new Map(), strings = [];
   const err = (code, sp, msg, help, notes) => { diags.error(code, sp, msg, help, notes); return T.err; };
   let core = null, rt = null, reflection = false, penumbra = false, shafts = false, rain = false, localFog = false;
@@ -1043,7 +1043,7 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
     if (d.k === 'presentation') {
       if(m!==main || d.pub)err('E0238',d.sp,'presentation belongs in the main file');
       once(presentation,'presentation');
-      presentation=checkPresentation(d,m,readFile,diags,states.filter(s=>s.decl.port).map(s=>({name:s.name,type:stateType(s).name,mode:s.decl.port,decl:s.decl})));
+      presentation=checkPresentation(d,m,readFile,diags,states.filter(s=>s.decl.port).map(s=>({name:s.name,type:stateType(s).name,mode:s.decl.port,decl:s.decl})),assets);
     }
     if (d.k === 'program') { if (m !== main) err('E0238', d.sp, '`program` belongs in the main file'); once(program, 'program'); program = { title: d.title }; const okF = { transparent:'bool', aspect: 'f32', tick_rate: 'f32', frame_ms: 'f32', lod_px: 'f32', triangles: 'i32', draws: 'i32' };
       for (const f of d.fields) { const t = okF[f.name]; if (!t) { err('E0206', f.sp, `unknown program setting \`${f.name}\``, suggest(f.name, Object.keys(okF)) ?? `settings are ${Object.keys(okF).join(', ')}`); continue; } const v = ceval(expect(expr0(f.value, m), T[t])); if (t==='bool' ? v===undefined : !(v > 0)) err('E0233', f.value.sp, `\`${f.name}\` must be a positive constant`); program[f.name] = v; } }

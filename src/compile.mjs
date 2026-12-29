@@ -13,6 +13,7 @@ import { drainCommands } from '../runtime/vector.js';
 export { drainCommands };
 import { Diags, CompileError } from './diag.mjs';
 import { check } from './check.mjs';
+import {presentationAssets} from './presentation.mjs';
 import { lower } from './lower.mjs';
 import { optimize, classify, irSize } from './opt.mjs';
 import { encode } from './wasm.mjs';
@@ -129,10 +130,10 @@ export function createCheckSession(entry, opts = {}) {
   };
 }
 
-function checkWithStreams(entry, { readFile = defaultRead,readImage=readFileSync } = {}, streams) {
+function checkWithStreams(entry, { readFile = defaultRead,readImage=readFileSync,readAsset } = {}, streams) {
   const diags = new Diags();
   try {
-    const prog = check(entry, readFile, diags, undefined, streams);
+    const prog = check(entry, readFile, diags, undefined, streams, presentationAssets(readAsset));
     loadImages(prog,diags,readImage);
     loadRigs(prog,readFile,diags,new Map());
     emitWgsl(prog, diags);
@@ -151,10 +152,11 @@ export const flatEye=Symbol('flatEye');
 export const separateRecords=Symbol('one output per invocation');
 // Internal comparison with archives from before explicit HDR conversion.
 export const implicitSolarStore=Symbol('implicit HDR store');
-export function compile(entry, { readFile = defaultRead, readImage=readFileSync, opt = true, [separateRecords]:scalarDispatch, stableShaderNames = false, packStatic = true, varyingDirect = true, tintColumns = true, inferVariance = false, terminalDeep = true, forkMode = 'auto', [referenceInterface]:interfaceWGSL, [generalSolarPath]:generalFocus, [solarLowering]:solar, [implicitSolarStore]:implicitStore, [flatEye]:carryEye = false, identityDirect = false, transientDepth = false, emptyDepth = true, passes, noLod = false, verify, portable = false, inspectParts = false, assetNotices = [], release = false } = {}) {
+export function compile(entry, { readFile = defaultRead, readImage=readFileSync, readAsset, opt = true, [separateRecords]:scalarDispatch, stableShaderNames = false, packStatic = true, varyingDirect = true, tintColumns = true, inferVariance = false, terminalDeep = true, forkMode = 'auto', [referenceInterface]:interfaceWGSL, [generalSolarPath]:generalFocus, [solarLowering]:solar, [implicitSolarStore]:implicitStore, [flatEye]:carryEye = false, identityDirect = false, transientDepth = false, emptyDepth = true, passes, noLod = false, verify, portable = false, inspectParts = false, assetNotices = [], release = false } = {}) {
   const T0 = performance.now(), ms = {}, lap = (k, t) => { ms[k] = +(performance.now() - t).toFixed(1); };
   const streams = [];
-  const checkPass = (diags, overrides) => check(entry, readFile, diags, overrides, streams);
+  const assets=presentationAssets(readAsset);
+  const checkPass = (diags, overrides) => check(entry, readFile, diags, overrides, streams, assets);
   let t = performance.now(); const diags = new Diags(), first = checkPass(diags); if (diags.errors.length) throw new CompileError(diags); lap('check', t);
 
   const images=loadImages(first,diags,readImage);
@@ -324,7 +326,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
     // specialization before IR verification. Rebuild the entire reference
     // target and keep the refusal and its witnesses available to callers.
     if(!proof.ok){
-      const safe=compile(entry,{readFile,readImage,opt:false,stableShaderNames,noLod,portable,inspectParts,assetNotices,release});
+      const safe=compile(entry,{readFile,readImage,readAsset,opt:false,stableShaderNames,noLod,portable,inspectParts,assetNotices,release});
       safe.proof=proof;
       safe.ms.verify=ms.verify;
       safe.ms.total=+(performance.now()-T0).toFixed(1);

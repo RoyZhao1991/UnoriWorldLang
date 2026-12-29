@@ -1,0 +1,95 @@
+{
+  "source": "c4577e6a284f32c0dc2b58d7f3f38432e1796b78db1dec9c9d2c27b89cb3cba4",
+  "fonts": [
+    "67250506a0f31e6a003dd6de8aadcea0dfb522d0f2e0ff71366c8bc934a54cb8",
+    "3bbef81c161d638cbf00d39b064d163d9ad8b183c9f8d27e26c75137251910e8"
+  ],
+  "original": [
+    {
+      "wanted": 0,
+      "status": 200,
+      "loaded": 0,
+      "reused": false
+    },
+    {
+      "wanted": 0,
+      "status": 200,
+      "loaded": 0,
+      "reused": true
+    },
+    {
+      "wanted": 1,
+      "status": 200,
+      "loaded": 0,
+      "reused": true
+    },
+    {
+      "wanted": 1,
+      "status": 200,
+      "loaded": 0,
+      "reused": true
+    },
+    {
+      "wanted": null,
+      "status": 200,
+      "loaded": 0,
+      "reused": true
+    },
+    {
+      "wanted": 1,
+      "status": 200,
+      "loaded": 0,
+      "reused": true
+    },
+    {
+      "wanted": 0,
+      "status": 200,
+      "loaded": 0,
+      "reused": true
+    }
+  ],
+  "integrated": [
+    {
+      "wanted": 0,
+      "status": 200,
+      "loaded": 0,
+      "reused": false
+    },
+    {
+      "wanted": 0,
+      "status": 200,
+      "loaded": 0,
+      "reused": true
+    },
+    {
+      "wanted": 1,
+      "status": 200,
+      "loaded": 1,
+      "reused": false
+    },
+    {
+      "wanted": 1,
+      "status": 200,
+      "loaded": 1,
+      "reused": true
+    },
+    {
+      "wanted": null,
+      "status": 500,
+      "loaded": null,
+      "reused": false
+    },
+    {
+      "wanted": 1,
+      "status": 200,
+      "loaded": 1,
+      "reused": true
+    },
+    {
+      "wanted": 0,
+      "status": 200,
+      "loaded": 0,
+      "reused": false
+    }
+  ]
+}
