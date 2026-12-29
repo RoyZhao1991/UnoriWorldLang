@@ -1,0 +1,106 @@
+--- a/runtime/ink-warm.js
++++ b/runtime/ink-warm.js
+@@ -12,8 +12,7 @@
+     worker=url=undefined;
+   }
+   signal?.addEventListener('abort',stop,{once:true});
+-  function schedule(current,previous,prepare,face,tabular=true){
+-    if(closed||inFlight||idle!==undefined)return;
++  function forecast(current,previous,tabular){
+     // Only predict the next equal-length reading. This hint cannot affect
+     // the real run's binding, transition start, particle identity or cache.
+     let guess;
+@@ -22,6 +21,11 @@
+       const value=String(n+step).padStart(current.length,'0');
+       if(n+step>=0&&value.length===current.length)guess=value;
+     }
++    return guess;
++  }
++  function schedule(current,previous,prepare,face,tabular=true){
++    if(closed||inFlight||idle!==undefined)return;
++    const guess=forecast(current,previous,tabular);
+     if(!guess&&!face)return;
+     let retries=0;
+     const onIdle=deadline=>{
+@@ -69,5 +73,9 @@
+     const hit=ready;ready=null;
+     return hit;
+   }
+-  return {schedule,run,take};
++  /*inkprime:start*/function prime(prepare,current,previous,tabular){
++    if(closed||inFlight||idle!==undefined||forecast(current,previous,tabular))return;
++    try{prepare();}catch{stop();}
++  }
++  /*inkprime:end*/return {schedule,run,take/*inkprime:start*/,prime/*inkprime:end*/};
+ }
+--- a/runtime/imprint-view.js
++++ b/runtime/imprint-view.js
+@@ -6,7 +6,8 @@
+     width:ratio,height:1,fit:prog.f32.subarray(addr/4,addr/4+4)
+   }));
+   /*layoutslots:end*//*inkbindings:start*//*inkwarm:start*/const warm=prog.meta.imprints.some(b=>b.field&&b.morph)&&inkLookahead(signal);
+-  let faceSlot=0;
++  let faceSlot=0;/*inkprime:start*/
++  let initializing=true;/*inkprime:end*/
+   /*inkwarm:end*/const sample=createImprint(stage/*inkwarm:start*/,warm/*inkwarm:end*/),doc=stage.ownerDocument,fonts=doc.fonts;
+   let fontEpoch=0;
+   fonts?.addEventListener('loadingdone',()=>{fontEpoch++;},{signal});
+@@ -151,15 +152,22 @@
+       const index=forms&&fonts?.status==='loaded'?
+         forms.findIndex(v=>v.weight===style.fontWeight&&v.font===style.fontFamily):-1;
+       const face=index>=0?{...forms[index],owner:b.owner+'.'+b.run,epoch:[fontEpoch,profileEpoch]}:null;
+-      /*inkwarm:end*/const ink=sample(el,b.count/*inkprofile:start*/,/*inkfield:start*/b.field||/*inkfield:end*/b.profile?inkProfile:null,
++      const next=face&&forms[(index+1)%forms.length];
++      const available=next&&Array.from(fonts).some(f=>f.status==='loaded'&&f.family===next.font&&f.weight===next.weight);
++      const hint=available?{...face,...next,predict:true}:null;
++      /*inkprime:start*/// One eligible lookahead producer during the first view. While
++      // the visible run computes its profile, prepare the other declared
++      // outline. A later read must still match the live layout and every
++      // coverage byte. Leave competing owners and numeric hints to idle.
++      if(initializing&&warm&&hint)
++        warm.prime(()=>sample(el,b.count,inkProfile,s.scope,b.field,undefined,hint),
++          el.textContent,s.text,style.fontVariantNumeric==='tabular-nums');
++      /*inkprime:end*//*inkwarm:end*/const ink=sample(el,b.count/*inkprofile:start*/,/*inkfield:start*/b.field||/*inkfield:end*/b.profile?inkProfile:null,
+         fonts?.status==='loading'?undefined:s.scope/*inkfield:start*/,b.field/*inkwarm:start*/,undefined,face/*inkwarm:end*//*inkfield:end*//*inkprofile:end*/);/*inkfield:start*/
+       publishField(s,ink);/*inkwarm:start*/
+       if(ink.preparedField)s.prefetched=(s.prefetched??0)+1;
+       if(warm&&s.motion&&s.field&&ink.status===1&&(face||style.fontVariantNumeric==='tabular-nums')&&fonts?.status==='loaded'){
+         const current=el.textContent,scope=s.scope;
+-        const next=face&&forms[(index+1)%forms.length];
+-        const available=next&&Array.from(fonts).some(f=>f.status==='loaded'&&f.family===next.font&&f.weight===next.weight);
+-        const hint=available?{...face,...next,predict:true}:null;
+         const tabular=style.fontVariantNumeric==='tabular-nums';
+         warm.schedule(current,s.text,guess=>{
+           if(s.el===el&&s.scope===scope&&el.textContent===current&&fonts.status==='loaded'&&
+@@ -203,7 +211,8 @@
+       refresh(slot,area);
+       if(slot.fit&&slot.status===1)place(slot,area,room??=regions(area));
+     }
+-    /*inkbindings:end*/return view(alpha,w,h);
++    /*inkprime:start*/initializing=false;
++    /*inkprime:end*//*inkbindings:end*/return view(alpha,w,h);
+   }};
+   ui.frame=prog.story.notify;
+ }
+--- a/src/web.mjs
++++ b/src/web.mjs
+@@ -151,8 +151,9 @@
+     if(meta.layoutFits||meta.imprints?.some(b=>b.placement))scripts.push(runtime('fit-ink.js'));
+     const warm=meta.imprints?.some(b=>b.field&&b.morph);
+     const ink=code=>runtimeSection(runtimeSection(runtimeSection(code,'inkwarm',warm),'inkfield',fielded),'inkprofile',profiled);
+-    if(warm)scripts.push(runtime('ink-warm.js'));
+     const variants=warm&&faceIndices(meta);
++    const prime=variants&&meta.imprints.filter(b=>b.field&&b.morph).length===1;
++    if(warm)scripts.push(runtimeSection(runtime('ink-warm.js'),'inkprime',prime));
+     if(variants){
+       scripts.push('const inkFaceIndices='+JSON.stringify(variants)+';');
+       scripts.push('const inkProgram="'+Buffer.from(inkEnvelopeKernel()).toString('base64')+'";');
+@@ -167,7 +168,7 @@
+     if(meta.imprints)scripts.push(ink(runtime('imprint.js')));
+     if(readsLayout){
+       const view=runtimeSection(runtimeSection(display('imprint-view.js'),'inkbindings',meta.imprints),'layoutslots',meta.layoutFits);
+-      scripts.push(runtimeSection(ink(view),'inkmotion',moving));
++      scripts.push(runtimeSection(runtimeSection(ink(view),'inkmotion',moving),'inkprime',prime));
+     }
+     if(s.ledger)scripts.push(runtime('ledger.js'));
+     if(s.media)scripts.push(runtime('media.js'));
