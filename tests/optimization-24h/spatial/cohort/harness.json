@@ -1,0 +1,10 @@
+{
+  "shared-plan": "sharing/plan",
+  "shared-workloads": "sharing/workloads",
+  "shared-structure": "sharing/structure",
+  "environment-pair": "environment/pair",
+  "environment-traps": "environment/traps",
+  "cohort-cold": "sharing/cold",
+  "cohort-audit": "environment/audit",
+  "cohort-bench": "environment/bench"
+}

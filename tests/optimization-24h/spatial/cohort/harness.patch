@@ -1,0 +1,171 @@
+--- a/shared-workloads.mjs
++++ b/shared-workloads.mjs
+@@ -1,2 +1,2 @@
+-import {line,drifting,tilted} from '../cases.mjs';
+-import {example,bus} from '../harness.mjs';
++import {line,drifting,tilted} from './main-roles/tests/optimization-24h/spatial/cases.mjs';
++import {example,bus} from './main-roles/tests/optimization-24h/spatial/harness.mjs';
+--- a/environment-pair.mjs
++++ b/environment-pair.mjs
+@@ -3,2 +3,2 @@
+-import {src,mem} from '../../../util.mjs';
+-import {build,same,sha,sourceId} from '../harness.mjs';
++import {src,mem} from './main-roles/tests/util.mjs';
++import {build,same,sha,sourceId} from './main-roles/tests/optimization-24h/spatial/harness.mjs';
+@@ -7 +7 @@
+-const roots=['hold','environment'].map(p=>resolve(p));
++const roots=[process.env.CONTROL??'tip',process.env.CANDIDATE??'environment'].map(p=>resolve(p));
+@@ -10 +10 @@
+-const source=name=>readFileSync(new URL('./parallel/'+name+'.wl',import.meta.url),'utf8');
++const source=name=>readFileSync(new URL('./environment-source/'+name+'.wl',import.meta.url),'utf8');
+--- a/environment-traps.mjs
++++ b/environment-traps.mjs
+@@ -2,3 +2,3 @@
+-import {src} from '../../../util.mjs';
+-import {same,sha} from '../harness.mjs';
+-import {pair,info} from './pair.mjs';
++import {src} from './main-roles/tests/util.mjs';
++import {same,sha} from './main-roles/tests/optimization-24h/spatial/harness.mjs';
++import {pair,info} from './environment-pair.mjs';
+--- a/cohort-cold.mjs
++++ b/cohort-cold.mjs
+@@ -8 +8 @@
+-const root=resolve('hold');
++const root=resolve('./main-roles');
+@@ -17 +17,2 @@
+-  const c=compile(file,{readFile:p=>p===file?spec.text:defaultRead(p)});
++  const c=compile(file,{readFile:p=>p===file?spec.text:
++    spec.law&&p===resolve(root,'mem/plate.wl')?spec.law:defaultRead(p)});
+@@ -28,0 +30,3 @@
++  const peakRssKiB=process.resourceUsage().maxRSS;
++  const guards=c.report.relationCache.filter(r=>r.cohort).map(r=>r.cohort);
++  for(const g of guards)assert.equal(g.meter,undefined);
+@@ -32 +36 @@
+-    phases:c.ms,stateSha,bytes:c.wasm.length,memory:X.memory.buffer.byteLength,peakRssKiB:process.resourceUsage().maxRSS}));
++    phases:c.ms,stateSha,guards,bytes:c.wasm.length,memory:X.memory.buffer.byteLength,peakRssKiB}));
+@@ -34,2 +38,4 @@
+-  const {hashes}=await import('./pair.mjs');
+-  const {workloads}=await import('./workloads.mjs');
++  const {hashes}=await import('./environment-pair.mjs');
++  const {workloads}=await import('./shared-workloads.mjs');
++  const {periodicCases}=await import('./cohort-period.mjs');
++  const {synthetic}=await import('./cohort-synthetic.mjs');
+@@ -41 +47 @@
+-  const projects=['hold','share'];
++  const projects=[process.env.CONTROL??'main-roles',process.env.CANDIDATE??'main-roles-group'];
+@@ -43 +49 @@
+-  for(const {label,program} of workloads()){
++  for(const {label,program} of [...synthetic,...workloads(),...periodicCases()]){
+@@ -54,0 +61 @@
++      assert.equal(raw[0][r].memory,raw[1][r].memory);
+@@ -61 +68 @@
+-  console.log(JSON.stringify({...out,utcEnd:new Date()}));
++  console.log(JSON.stringify({...out,projects,utcEnd:new Date()}));
+--- a/cohort-audit.mjs
++++ b/cohort-audit.mjs
+@@ -2,10 +2,10 @@
+-import {inspectPlan} from '../sharing/plan.mjs';
+-const {planKeySharing}=await import('../../../../../environment/src/shared-keys.mjs');
+-import {planNetwork} from '../../../../src/network-plan.mjs';
+-import {same,example,sha,bus} from '../harness.mjs';
+-import {line,tilted,drifting} from '../cases.mjs';
+-import {checkDrift,checkDynamic,checkRail,checkTilt,invalidation,invalid,weakLine} from '../audit.mjs';
+-import {moving} from '../sharing/workloads.mjs';
+-import {pair,hashes,info} from './pair.mjs';
+-import {traps} from './traps.mjs';
+-import {auditStructure} from '../sharing/structure.mjs';
++import {inspectPlan} from './shared-plan.mjs';
++const {planKeySharing}=await import('./'+(process.env.CANDIDATE??'environment')+'/src/shared-keys.mjs');
++import {planNetwork} from './main-roles/src/network-plan.mjs';
++import {same,example,sha,bus} from './main-roles/tests/optimization-24h/spatial/harness.mjs';
++import {line,tilted,drifting} from './main-roles/tests/optimization-24h/spatial/cases.mjs';
++import {checkDrift,checkDynamic,checkRail,checkTilt,invalidation,invalid,weakLine} from './main-roles/tests/optimization-24h/spatial/audit.mjs';
++import {moving} from './shared-workloads.mjs';
++import {pair,hashes,info} from './environment-pair.mjs';
++import {traps} from './environment-traps.mjs';
++import {auditStructure} from './shared-structure.mjs';
+@@ -28,0 +29,8 @@
++  const cohort=duo[1].c.report.relationCache.find(r=>r.cohort)?.cohort;
++  if(cohort){
++    assert.equal(duo[1].info.memory,duo[0].info.memory);
++    current.cohort=cohort;
++    current.hits=cohort.meter===undefined?null:duo[1].w.i32[cohort.meter>>2];
++    current.retainedWords=current.relationWords+1+(cohort.meter===undefined?0:1);
++  }
++  console.error(label,'guard',cohort?.sites??0,'unchanged',current.hits??'unmetered');
+--- a/cohort-bench.mjs
++++ b/cohort-bench.mjs
+@@ -4,3 +4,4 @@
+-import {same,sha} from '../harness.mjs';
+-import {pair,hashes,info,plate} from './pair.mjs';
+-import {workloads} from '../sharing/workloads.mjs';
++import {existsSync,readFileSync} from 'node:fs';
++import {same,sha} from './main-roles/tests/optimization-24h/spatial/harness.mjs';
++import {pair,hashes,info} from './environment-pair.mjs';
++import {workloads} from './shared-workloads.mjs';
+@@ -7,0 +9,2 @@
++import {periodicCases} from './cohort-period.mjs';
++import {synthetic} from './cohort-synthetic.mjs';
+@@ -12,0 +16,6 @@
++const projects=[process.env.CONTROL,process.env.CANDIDATE];
++const warm=Number(process.env.WARM??20000);
++const divisor=Number(process.env.DIVISOR??1);
++assert.equal(Number.isInteger(40/divisor),true,'Reset blocks must contain exactly 1,000 steps each.');
++const single=Number(process.env.SINGLE??0);
++assert.equal(single%1000,0);
+@@ -15 +24,5 @@
+-  compiler:hashes,timeUnit:'ms per batch',repeats,order:reverse?'old-new, new-old, new-old, old-new, cycle':'new-old, old-new, old-new, new-old, cycle',cases:[]};
++  compiler:hashes.map((h,i)=>{
++    const path=projects[i]+'/src/cohort.mjs';
++    return {...h,'src/cohort.mjs':existsSync(path)?sha(readFileSync(path)):null};
++  }),projects,warm,divisor,single,timeUnit:'ms per batch, ns per instrumented Wasm call',repeats,
++  order:reverse?'old-new, new-old, new-old, old-new, cycle':'new-old, old-new, old-new, new-old, cycle',cases:[]};
+@@ -22,0 +36,25 @@
++// Keep instrumented single calls out of all throughput intervals. A rounded
++// nanosecond histogram is sufficient to recover all observed empirical tails.
++function oneByOne(duo,n){
++  const raw=[new Uint32Array(single),new Uint32Array(single)];
++  const fns=duo.map(p=>p.w.X.tick),orders=[order(0),order(1),order(2),order(3)];
++  const now=performance.now.bind(performance);
++  for(let i=0;i<single;i++){
++    if(!n&&i%1000===0)for(const p of duo)p.state.set(p.reset);
++    const ix=orders[i&3];
++    for(let k=0;k<2;k++){
++      const j=ix[k],tick=fns[j];
++      const t=now();tick();const dt=now()-t;
++      raw[j][i]=Math.round(dt*1e6);
++    }
++    if((i&255)===255||i===single-1){
++      same(duo);for(const p of duo)assert.equal(p.status(),0);
++    }
++  }
++  assert.deepEqual(clock(duo[0]),clock(duo[1]));
++  return raw.map(samples=>{
++    const bins=new Map();
++    for(const ns of samples)bins.set(ns,1+(bins.get(ns)??0));
++    return {ns:stats([...samples]),bins:[...bins].sort(([a],[b])=>a-b)};
++  });
++}
+@@ -24,0 +63,2 @@
++  assert.equal(duo[0].info.memory,duo[1].info.memory);
++  for(const r of duo[1].c.report.relationCache)assert.equal(r.cohort?.meter,undefined);
+@@ -55 +94,0 @@
+-  const warm=20000;
+@@ -58 +96,0 @@
+-    const divisor=process.argv.includes('--short')?10:1;
+@@ -78,0 +117,2 @@
++    const stateSha=sha(duo[0].state);
++    const calls=single?oneByOne(duo,n):undefined;
+@@ -80,2 +120,2 @@
+-      wins:ratios.filter(x=>x>1).length,stateSha:sha(duo[0].state)});
+-    console.error(label,Object.values(controls)[0]??'',ns.map(x=>x.median.toFixed(1)).join('/'),'ratio',ratio.toFixed(3),'median',median(ratios).toFixed(3),'wins',ratios.filter(v=>v>1).length+'/'+repeats);
++      wins:ratios.filter(x=>x>1).length,stateSha,calls,finalSha:sha(duo[0].state)});
++    console.error(label,JSON.stringify(controls),ns.map(x=>x.median.toFixed(1)).join('/'),'ratio',ratio.toFixed(3),'median',median(ratios).toFixed(3),'wins',ratios.filter(v=>v>1).length+'/'+repeats);
+@@ -83 +123 @@
+-  out.cases.push({label,builds:duo.map(v=>({...info(v),ms:v.c.ms,elapsed:v.info.compileMs})),trials});
++  out.cases.push({label,builds:duo.map(v=>({...info(v),ms:v.c.ms,elapsed:v.info.compileMs,cohorts:v.c.report.relationCache.filter(r=>r.cohort).map(r=>r.cohort)})),trials});
+@@ -85,2 +125,2 @@
+-for(const item of [{label:"parallel",program:plate,n:5,modes:[{churn:false},{churn:true}]},...workloads()])if(!filter||filter.test(item.label))test(item);
+-console.log(JSON.stringify({...out,utcEnd:new Date()}));
++for(const item of [...synthetic,...workloads(),...periodicCases()])if(!filter||filter.test(item.label))test(item);
++console.log(JSON.stringify({...out,utcEnd:new Date(),peakRssKiB:process.resourceUsage().maxRSS}));

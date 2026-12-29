@@ -1,0 +1,11 @@
+--- a/src/cohort.mjs
++++ b/src/cohort.mjs
+@@ -95,7 +95,7 @@
+   const and=(a,b)=>B('i32.and','i32',a,b);
+   const valid=x=>B('i32.ne','i32',ld0(x),I(0));
+   const first=selected[0],last=selected.at(-1),prefix=[];
+-  const predicates=[eq(ld0(base),I(1))];
++  const predicates=[eq(ld0(base),I(2))];
+   for(const {g:{base:key,branch,load,epoch,site},ids,tag} of checks){
+     const prior=before.get(site.branch);
+     prior.splice(prior.indexOf(load),1);

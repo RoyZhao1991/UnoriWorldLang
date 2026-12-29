@@ -1,0 +1,205 @@
+--- /dev/null
++++ b/src/cohort.mjs
+@@ -0,0 +1,127 @@
++import {repeatable} from './opt.mjs';
++
++// Build a certificate for a straight-line region of independent relation
++// lookups. Capture only bare local copies reaching the entry. No loads,
++// computed expressions or previous relationship results can be keys here.
++export function cohortPlan(owner,sites,groups,lookup){
++  const list=sites.filter(s=>s.owner===owner&&s.relation);
++  if(!list.length||!owner.src?.decl?.network)return;
++  let n=1;
++  while(n<list.length&&list[n].callee===list[0].callee)n++;
++  const selected=list.slice(0,n),members=new Set(selected);
++  const covered=groups.filter(g=>g.uses.some(u=>members.has(u.site)));
++  // A later client can use this epoch, but no earlier site may publish it.
++  if(!covered.length||covered.some(g=>!members.has(g.site)))return;
++  const lanes=selected.reduce((a,s)=>a+s.record.inputs,0);
++  if(lanes<=2*(1+2*covered.length))return;
++  if(selected.some(s=>!s.exprs||!s.mask||s.branch.th.length))return;
++  // A checked law may throw, but cannot write state, call another network
++  // or enter this region recursively.
++  const permitted=new Map();
++  if(!repeatable(selected[0].callee,lookup,permitted,true))return;
++  const origin=new Map();
++  for(let i=0;i<owner.params;i++)origin.set(i,i);
++  const sources=new Map();
++  let next=0;
++  for(const s of owner.body){
++    if(s===selected[next].branch){
++      const site=selected[next++];
++      const ids=site.mask.map(i=>{
++        const a=site.args[i];
++        return a.o==='l'?origin.get(a.id):null;
++      });
++      if(ids.some(i=>!Number.isInteger(i)))return;
++      sources.set(site,ids);
++      if(next===selected.length)break;
++    }else if(s.o==='set'){
++      if(origin.has(s.id))return;
++      // Values defined in the prefix are available when the guard runs.
++      // Interior definitions may only carry an earlier local through.
++      const id=s.e.o==='l'?origin.get(s.e.id):next===0?s.id:null;
++      origin.set(s.id,id);
++    }else if(s.o==='call'){
++      if(next!==0&&!repeatable(s.fn,lookup,permitted,true))return;
++      for(const id of s.outs){
++        if(origin.has(id))return;
++        origin.set(id,next===0?id:null);
++      }
++    }else return;
++  }
++  if(next!==selected.length)return;
++  const checks=[];
++  for(const g of covered){
++    const {site,first}=g.uses[0];
++    const ids=sources.get(site).slice(first,first+g.input.length);
++    if(ids.length!==g.input.length)return;
++    for(const u of g.uses)if(members.has(u.site)){
++      const actual=sources.get(u.site);
++      if(ids.some((id,j)=>actual[u.first+j]!==id))return;
++    }
++    const k=site.record.sharedKeys.find(r=>r.base===g.base);
++    checks.push({g,ids,tag:site.record.base+4*(1+k.lane)});
++  }
++  const singles=new Map();
++  for(const s of selected){
++    const keys=new Map(s.record.sharedKeys?.map(r=>[r.first,r]));
++    const ids=sources.get(s);
++    for(let i=0,lane=0;i<ids.length;lane++){
++      if(keys.has(i))i+=keys.get(i).width;
++      else{
++        if(!singles.has(ids[i]))singles.set(ids[i],s.record.base+4*(1+lane));
++        i++;
++      }
++    }
++  }
++  // Per-site comparison words saved dominate the certificate's one valid
++  // bit, epoch tags and uncompressed keys. Groups without reuse fall back.
++  const extra=1+2*checks.length+singles.size;
++  if(lanes<=2*extra)return;
++  return {selected,lanes,checks,singles,extra};
++}
++
++// Keep each miss, epoch update, check and possible trap in the original
++// order. Only comparisons move earlier, using copies of immutable scalars.
++// The certificate is revoked before any changed key can be published and
++// committed only when the final relation call has returned.
++export function emitCohort(plan,owner,before,{take,I,ld0,B,match,eq}){
++  if(!plan)return;
++  const base=take();
++  if(base===null)return;
++  const {selected,lanes,checks,singles,extra}=plan;
++  const set=(x,e)=>({o:'set',id:x.id,e});
++  const local=id=>({o:'l',id,t:owner.locals[id]});
++  const word=()=>local(owner.locals.push('i32')-1);
++  const put=v=>({o:'st',t:'i32',a:I(0),off:base,e:I(v)});
++  const and=(a,b)=>B('i32.and','i32',a,b);
++  const valid=x=>B('i32.ne','i32',ld0(x),I(0));
++  const first=selected[0],last=selected.at(-1),prefix=[];
++  const predicates=[eq(ld0(base),I(1))];
++  for(const {g:{base:key,branch,load,epoch,site},ids,tag} of checks){
++    const prior=before.get(site.branch);
++    prior.splice(prior.indexOf(load),1);
++    const hit=word();
++    const compare=match(ids.map(local),i=>key+4*(1+i));
++    prefix.push(load,set(hit,and(B('i32.ne','i32',epoch,I(0)),compare)));
++    branch.c=hit;
++    predicates.push(hit,eq(epoch,ld0(tag)));
++  }
++  for(const [id,key] of singles)predicates.push(match([local(id)],()=>key));
++  const warm=word();
++  function tree(lo,hi){
++    if(hi-lo===1)return predicates[lo];
++    const mid=(lo+hi)>>1;
++    return and(tree(lo,mid),tree(mid,hi));
++  }
++  prefix.push(set(warm,tree(0,predicates.length)),{o:'if',c:warm,th:[],el:[put(0)]});
++  before.set(first.branch,prefix.concat(before.get(first.branch)??[]));
++  for(const {branch,record} of selected){
++    const slow={...branch};
++    // Keep the original per-site generation test even on a certified hit.
++    // A wrapped counter still forces exactly one extra evaluation.
++    branch.c=and(warm,valid(record.base));
++    branch.el=[slow];
++  }
++  last.branch.el.push(put(1));
++  first.record.cohort={base,through:last.record.index,sites:selected.length,
++    lanes,extra,epochs:checks.length,singles:singles.size};
++}
+--- a/src/lower.mjs
++++ b/src/lower.mjs
+@@ -545,7 +545,9 @@
+   }
+   const groups=out.relations&&planKeySharing(pendingKeys);
+   for(const site of pendingKeys)site.finish();
+-  if(groups?.length)emitKeySharing(groups,{I,ld0,match,B,eq,iadd});
++  if(groups?.length)emitKeySharing(groups,{I,ld0,match,B,eq,iadd,
++    sites:pendingKeys,lookup:f=>done.get(f),
++    take:()=>Math.ceil(top/65536)===Math.ceil((top+4)/65536)?alloc(1,4):null});
+   out.memBytes=top;
+   const walk = list => { for (const s of list) { if (s.o === 'call') s.fn = done.get(s.fn); for (const k of ['th', 'el', 'body']) if (s[k]) walk(s[k]); } };
+   for (const f of out.funcs) walk(f.body);
+--- a/src/opt.mjs
++++ b/src/opt.mjs
+@@ -103,7 +103,7 @@
+ // A projection reused across calls must depend only on its arguments.
+ // DCE purity is weaker: a load can be discarded, not generally reused.
+ // Inspect lowered IR so invisible reads through defaults are checked too.
+-export function repeatable(f, lookup, cache) {
++export function repeatable(f, lookup, cache, allowChecks=false) {
+   if (cache.has(f)) return cache.get(f);
+   cache.set(f, false); // unresolved and recursive calls keep every use
+   const ir = lookup(f);
+@@ -112,11 +112,12 @@
+   let ok = true;
+   eachS(ir.body, s => {
+     if (!ok) return;
+-    if (s.o === 'call') ok = repeatable(s.fn, lookup, cache);
+-    else if (!['ret','set','if','for','br','block'].includes(s.o)) ok = false;
++    if (s.o === 'call') ok = repeatable(s.fn, lookup, cache, allowChecks);
++    else if (!['ret','set','if','for','br','block'].includes(s.o) &&
++             !(allowChecks && ['nz','ovf','chk','trap'].includes(s.o))) ok = false;
+   });
+   if (ok) eachExpr(ir.body, e => {
+-    if (e.g || !['c','l','u','b','sel'].includes(e.o)) ok = false;
++    if ((e.g && !(allowChecks && Array.isArray(e.g) && e.g.every(Number.isInteger))) || !['c','l','u','b','sel'].includes(e.o)) ok = false;
+   });
+   cache.set(f, ok);
+   return ok;
+--- a/src/shared-keys.mjs
++++ b/src/shared-keys.mjs
+@@ -1,3 +1,4 @@
++import {cohortPlan,emitCohort} from './cohort.mjs';
+ import {repeatable} from './opt.mjs';
+
+ // Every candidate projection must be a direct, unconditional top-level
+@@ -86,11 +87,12 @@
+ // Each snapshot follows the private result slots of its first consumer.
+ // The snapshot may advance before a call traps. A later client can hit only
+ // if it saw that version itself. Never use zero as a published version.
+-export function emitKeySharing(plans,{I,ld0,match,B,eq,iadd}){
++export function emitKeySharing(plans,ops){
++  const {I,ld0,match,B,eq,iadd,sites,lookup}=ops;
+   const put=(off,e)=>({o:'st',t:e.t,a:I(0),off,e});
+   const set=(id,e)=>({o:'set',id,e});
+   for(const {owner,active} of plans){
+-    const before=new Map();
++    const before=new Map(),groups=[];
+     for(const {site,uses,input,epoch,offset} of active){
+       const r=site.record,width=input.length,id=epoch.id;
+       const base=r.base+4*(r.words-r.sharedWords+offset);
+@@ -110,8 +112,11 @@
+         {o:'if',c:eq(epoch,I(0)),th:wrap,el:[]},
+         ...input.map((v,i)=>put(key(i),v)),put(base,epoch)];
+       if(!before.has(site.branch))before.set(site.branch,[]);
+-      before.get(site.branch).push(set(id,ld0(base)),{o:'if',c:hit,th:[],el:update});
++      const load=set(id,ld0(base)),branch={o:'if',c:hit,th:[],el:update};
++      before.get(site.branch).push(load,branch);
++      groups.push({site,uses,input,epoch,base,load,branch});
+     }
++    if(sites)emitCohort(cohortPlan(owner,sites,groups,lookup),owner,before,ops);
+     owner.body=owner.body.flatMap(stmt=>before.has(stmt)?[...before.get(stmt),stmt]:[stmt]);
+   }
+ }

@@ -1,0 +1,29 @@
+--- a/src/cohort.mjs
++++ b/src/cohort.mjs
+@@ -85,8 +85,8 @@
+ // committed only when the final relation call has returned.
+ export function emitCohort(plan,owner,before,{take,I,ld0,B,match,eq}){
+   if(!plan)return;
+-  const base=take();
+-  if(base===null)return;
++  const base=take(),meter=take();
++  if(base===null||meter===null)return;
+   const {selected,lanes,checks,singles,extra}=plan;
+   const set=(x,e)=>({o:'set',id:x.id,e});
+   const local=id=>({o:'l',id,t:owner.locals[id]});
+@@ -113,6 +113,7 @@
+     return and(tree(lo,mid),tree(mid,hi));
+   }
+   prefix.push(set(warm,tree(0,predicates.length)),{o:'if',c:warm,th:[],el:[put(0)]});
++  prefix.push({o:'if',c:warm,th:[{o:'st',a:I(0),t:'i32',off:meter,e:B('i32.add','i32',ld0(meter),I(1))}],el:[]});
+   before.set(first.branch,prefix.concat(before.get(first.branch)??[]));
+   for(const {branch,record} of selected){
+     const slow={...branch};
+@@ -122,6 +123,6 @@
+     branch.el=[slow];
+   }
+   last.branch.el.push(put(1));
+-  first.record.cohort={base,through:last.record.index,sites:selected.length,
++  first.record.cohort={base,meter,through:last.record.index,sites:selected.length,
+     lanes,extra,epochs:checks.length,singles:singles.size};
+ }

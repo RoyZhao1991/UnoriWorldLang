@@ -1,0 +1,104 @@
+{
+  "actualStart": "2026-12-29T06:25:49+00:00",
+  "deadline": 1798525825.0,
+  "runs": [
+    {
+      "name": "proof",
+      "args": [
+        "node",
+        "ablate-check.mjs"
+      ],
+      "env": {
+        "CONTROL": "main-roles-forced-miss",
+        "CANDIDATE": "main-roles-group",
+        "SELECT": ".*",
+        "REPEATS": "128",
+        "DIVISOR": "4",
+        "SINGLE": "4000",
+        "WARM": "20000"
+      },
+      "launch": "2026-12-29T06:25:49+00:00",
+      "status": 0,
+      "duration": 11.567042112350464,
+      "end": "2026-12-29T06:26:00+00:00",
+      "sha": "0811a6a18503bd2ac2b5a04abb1727d9b6132a712cac71474f790936a7ba1f8d"
+    },
+    {
+      "name": "ablation-forward",
+      "args": [
+        "node",
+        "cohort-bench.mjs",
+        "--thread"
+      ],
+      "env": {
+        "CONTROL": "main-roles-forced-miss",
+        "CANDIDATE": "main-roles-group",
+        "SELECT": ".*",
+        "REPEATS": "128",
+        "DIVISOR": "4",
+        "SINGLE": "4000",
+        "WARM": "20000"
+      },
+      "launch": "2026-12-29T06:26:00+00:00",
+      "status": 0,
+      "duration": 44.89398503303528,
+      "end": "2026-12-29T06:26:45+00:00",
+      "sha": "308e75ebaaf0d088499678172d2d11021103d5bda6af0f3f1d32e202947efca9"
+    },
+    {
+      "name": "ablation-reverse",
+      "args": [
+        "node",
+        "cohort-bench.mjs",
+        "--thread",
+        "--reverse"
+      ],
+      "env": {
+        "CONTROL": "main-roles-forced-miss",
+        "CANDIDATE": "main-roles-group",
+        "SELECT": ".*",
+        "REPEATS": "128",
+        "DIVISOR": "4",
+        "SINGLE": "4000",
+        "WARM": "20000"
+      },
+      "launch": "2026-12-29T06:26:45+00:00",
+      "status": 0,
+      "duration": 45.043861865997314,
+      "end": "2026-12-29T06:27:30+00:00",
+      "sha": "6b6d715aee49515ded0035bbf70d2325c990882236d8c8f0d69c173996c76eda"
+    }
+  ],
+  "scripts": {
+    "perf.py": "9a42a577a1bb658dfc44f19274ecf1e9a44991468973e803073daa5ae2d47e70",
+    "combined.patch": "2bfc8ec2652e81eed02d3485816aa8de12684d438dd8dfeec0b4178d7dedac6e",
+    "cohort-bench.mjs": "90ffffc5fffdbf0f9a1c8f1e79ce32b90e7f245f6d178154281d0f9768038d5d",
+    "environment-pair.mjs": "7922861923a2e3bec7eea44e04a91cb39f88123313cb4c2cacb5e4c9c21b8374",
+    "shared-structure.mjs": "6d1d0fa8fabe4f11a14c1053ff0eb701a151f599ea77f339f04977c77e5d0ae4",
+    "cohort-period-check.mjs": "10fd263c91f9dcdbe26df90c2d689b3c493984f6fc48119c845342b016258cf4",
+    "cohort.patch": "5da7d7f68038d7e58133ebad6cfda1395b3dd90e0a01db13318a2cead7b01db2",
+    "perf-report.py": "9b7c6cb15cabb7a8244c1a9a3a0979ba976627b1969c0fcab46a1fcbbde1e8e4",
+    "ablate-check.mjs": "48eee6db63ccf1b79893e0597c4b64a7158522d7183c6ea1d95e1d917954f5b4",
+    "cohort-period.mjs": "54c3ec78abc61a2ee8fc33db35dbc8560b43eb5b607281489eb2719d09784787",
+    "cohort-audit.mjs": "c8a9fdb23de80d24e47b258ea81a40166ab8d4f791e8287dda6821879db8c9e6",
+    "witness.patch": "608ecd18827e9f97af3a0ee0972e96d56000f31e6c1868b1f8db0c35f9091043",
+    "cohort-proof.mjs": "27c99b7e358c1aacd85edf5d8df2f014a554a89972d3b6658fa9386ada414a39",
+    "cohort-synthetic.mjs": "d68f2c9b8f3825afb597c5d7babfe6de690171f72bbb467bf4abaf4bcd98c731",
+    "forced-miss.patch": "9f383ed96c732966cc12f68396ce35093b1327f17ed823c28f8f4a741dd8c64c",
+    "ablate.py": "73d29d21854fdc063fd22094e3f1748590ef16bc7f72860ba115bfb9517d7c50",
+    "shared-plan.mjs": "7a01d542c05a483159b10e35e4ea50817104479c9bc99da23979b69b05977b32",
+    "cohort-cold.mjs": "6362795f2a87bf34398789c19256083955d78378663f128a65657b21abb3cb87",
+    "projection.patch": "2cdb57c53c85e9c58a60550e04dedb2ed37cd26e295e9030e29d363550d6acbe",
+    "cohort-plan.mjs": "aa3687918129ee9a0309d4304c8a1f8a8d73d9d1e3e850227b96ef6acf2fd0b1",
+    "environment-traps.mjs": "a8ff72367d56622b7e58e16440651e0943a2c092e0f607f8c407978a5a44af50",
+    "cohort-fixture-check.mjs": "51a41151b8887778251104bc25b3a5ba2a06845db44ec6b9c0d478979dbd1716",
+    "cohort-owners.mjs": "2866e7d169fab18190fba9b2fcb83e9a13cdf21483b0a317d673dd1d57b6a41c",
+    "cohort-auto-audit.mjs": "21b2608ddd45d3b225521fd04351866e80675001e803dd2ad9d4e6f55b0c9842",
+    "shared-workloads.mjs": "e88c852e4a3de1d3005eda18432433ad2ad5edefa6f0646469213af9f0627eb9"
+  },
+  "files": {
+    "main-roles-forced-miss": "a3325a630643596d287622b934bff0ddd8805286875f92a1bae5e7470a13c990",
+    "main-roles-group": "b961b9847306d60ca982c41bf6571049fdc8edfda171cfe62b768e6d1de0697b"
+  },
+  "actualEnd": "2026-12-29T06:27:30+00:00"
+}

@@ -1,0 +1,46 @@
+TAP version 13
+# Subtest: a shared imported type includes even unobserved bodies, ignoring unrelated homonyms
+ok 1 - a shared imported type includes even unobserved bodies, ignoring unrelated homonyms
+  ---
+
+  type: 'test'
+  ...
+# Subtest: the same type spelling from another import instance cannot introduce a hidden contact
+ok 2 - the same type spelling from another import instance cannot introduce a hidden contact
+  ---
+
+  type: 'test'
+  ...
+# Subtest: advance takes storage objects, distinct from the projected material in another module
+ok 3 - advance takes storage objects, distinct from the projected material in another module
+  ---
+
+  type: 'test'
+  ...
+# Subtest: inferred membership reaches retained histories, overrides and publications before allocation
+ok 4 - inferred membership reaches retained histories, overrides and publications before allocation
+  ---
+
+  type: 'test'
+  ...
+# Subtest: absent or ambiguous membership is a located error before solving
+ok 5 - absent or ambiguous membership is a located error before solving
+  ---
+
+  type: 'test'
+  ...
+# Subtest: a checked session invalidates inferred membership if a dependency changes its law signature
+ok 6 - a checked session invalidates inferred membership if a dependency changes its law signature
+  ---
+
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4418.432917
