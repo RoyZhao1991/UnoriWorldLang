@@ -129,3 +129,24 @@ export WL_PEER_MODULES="$PWD/../speed-ref/node_modules"
 d=$(mktemp -d)
 sh tests/optimization-24h/peers/receivers/capture.sh "$d/run"
 ```
+
+## 使用计算着色器生成每帧共享的纯函数表
+
+原弦环的每次最近交点查询需要同一个运动参数下的一组位置和半径。此前[顶点插值接口方案](../tests/orbit-optimization/README.md)因画面差异被拒绝。这里用不同方法，保留动态索引和原来的 WGSL 函数体，由一组计算着色器线程并行写入缓冲区，片元按循环下标读取。范围和统一量来源使用已经检查的程序树分析。实验限定纯函数、从零开始的短静态循环、同一统一量和无场景几何的全屏管线。总计增加 13 × 16 字节的存储。实验脚本以断言保护特定版本的后端文本接口，只用于排查，不进语言、发布代码或作者源码。
+
+2026-12-29 02:57 UTC 在前述同一台机器上重采原版与候选。每种分辨率各 112 帧，原版和已归档的同行基准逐帧一致。候选每帧的 11 项状态和像素覆盖均相同，**两档各有 112 帧 HDR 与 112 帧显示不同**。没有执行计时。
+
+| 首帧 | HDR 差异像素 | HDR 最大通道差 | 显示差异像素 | 最大 8 位色码差 |
+|---|---:|---:|---:|---:|
+| 1920×1080 | 343 | 0.15625 | 210 | 10 |
+| 3840×2160 | 1368 | 0.46875 | 822 | 71 |
+
+[差异证据](../evidence/optimization-24h/peers/uniforms/)保存两档首帧全部差异位置与原始压缩通道字，首帧额外确认绘制遍、采样数和绘制量相同。另一次诊断在同一着色器模块中运行单独的片元入口，逐项对比用动态索引求出的结果与计算表的位模式。在 1080p 全序列 112 × 13 × 4 共 5824 项中，异或结果全为零。这个单独入口没有把函数内联进相交判别式，不能据此断言原内联路径中的舍入位置相同。跨阶段存储引入的中间舍入、指令融合和调用方重排仍需区分。生产实现没有启用该表。
+
+```sh
+d=evidence/optimization-24h/peers/uniforms
+node tests/optimization-24h/peers/uniforms/check.mjs audit "$d"
+node tests/optimization-24h/peers/uniforms/probe.mjs audit "$d"
+```
+
+重测用新目录依次执行 check.mjs record、check.mjs witness 和 probe.mjs record，均带目录参数。record 检出画面差异时按预期退出 1，audit 成功只说明拒绝依据可以重算。
