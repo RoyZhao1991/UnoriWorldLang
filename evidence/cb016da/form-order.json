@@ -1,0 +1,238 @@
+{
+  "utc": "2026-12-28T22:46:11.875Z",
+  "browser": [
+    {
+      "device": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "isFallbackAdapter": false,
+        "width": 1280,
+        "height": 720
+      },
+      "shots": [
+        {
+          "tag": "metal",
+          "beat": 72,
+          "degree": 29,
+          "coating": 0,
+          "flight": -1,
+          "excursion": 0,
+          "gold": 22967,
+          "blue": 303,
+          "glow": 18671,
+          "center": [
+            876,
+            331
+          ],
+          "sha256": "da3165f2f6c4b353059ef979b381d749a28e42fecd1f045adea08c52521b920d"
+        },
+        {
+          "tag": "drift",
+          "beat": 369,
+          "degree": 38,
+          "coating": 1,
+          "flight": 68,
+          "excursion": 3.0419905185699463,
+          "gold": 0,
+          "blue": 18278,
+          "glow": 18413,
+          "center": [
+            910,
+            345
+          ],
+          "sha256": "c4b67f6e29b1695c242ad816323a6bfebec526d4432e6c6e1dc2da9a1ca51a26"
+        },
+        {
+          "tag": "glass",
+          "beat": 584,
+          "degree": 38,
+          "coating": 1,
+          "flight": -1,
+          "excursion": 0,
+          "gold": 0,
+          "blue": 31668,
+          "glow": 28039,
+          "center": [
+            880,
+            338
+          ],
+          "sha256": "b3cd4745485c200529c5cca0d0eee075acf052d9e00f1bc77c4f392bd31da48f"
+        },
+        {
+          "tag": "ring",
+          "beat": 890,
+          "degree": 31,
+          "coating": 2,
+          "flight": -1,
+          "excursion": 0,
+          "gold": 0,
+          "blue": 23575,
+          "glow": 24142,
+          "center": [
+            887,
+            360
+          ],
+          "sha256": "245bc5db062575ed9e9c986aea9971de1793bb041df311d9f6350a1a7b7cea64"
+        },
+        {
+          "tag": "reading",
+          "beat": 1123,
+          "degree": 30,
+          "coating": 2,
+          "flight": -1,
+          "excursion": 0,
+          "gold": 0,
+          "blue": 24801,
+          "glow": 24248,
+          "center": [
+            901,
+            357
+          ],
+          "sha256": "d574da76ea4524e56a3f15e4707045a33e3d7556d5eaa142b3fe22de448340fa"
+        }
+      ],
+      "initial": 0.0023999998811632395,
+      "separated": 0,
+      "controls": 3.200000047683716
+    },
+    {
+      "device": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "isFallbackAdapter": false,
+        "width": 390,
+        "height": 844
+      },
+      "shots": [
+        {
+          "tag": "metal",
+          "beat": 72,
+          "degree": 29,
+          "coating": 0,
+          "flight": -1,
+          "excursion": 0,
+          "gold": 3594,
+          "blue": 33,
+          "glow": 2836,
+          "center": [
+            197,
+            614
+          ],
+          "sha256": "193435d1e7098b4a78f7796bd71dcd777ec7caf2af54ca2e48b1cdbc6278b7af"
+        },
+        {
+          "tag": "drift",
+          "beat": 369,
+          "degree": 38,
+          "coating": 1,
+          "flight": 68,
+          "excursion": 3.0419905185699463,
+          "gold": 2,
+          "blue": 2146,
+          "glow": 1954,
+          "center": [
+            193,
+            614
+          ],
+          "sha256": "00f5ccfbf95558f64d6bd2711aff2d786bab57068b1dd7fa146d4ac6ed143900"
+        },
+        {
+          "tag": "glass",
+          "beat": 584,
+          "degree": 38,
+          "coating": 1,
+          "flight": -1,
+          "excursion": 0,
+          "gold": 2,
+          "blue": 2606,
+          "glow": 1642,
+          "center": [
+            197,
+            611
+          ],
+          "sha256": "68d5261bb4395568f2a3c1c6942e73d644200c9807291c3f93f1aac23e764e2c"
+        },
+        {
+          "tag": "ring",
+          "beat": 890,
+          "degree": 31,
+          "coating": 2,
+          "flight": -1,
+          "excursion": 0,
+          "gold": 2,
+          "blue": 3395,
+          "glow": 3324,
+          "center": [
+            185,
+            618
+          ],
+          "sha256": "767335a096a72eff564ad33e557a8e0f6c4b22a999a7ebb1b632d5e0cf30fdb5"
+        },
+        {
+          "tag": "reading",
+          "beat": 1123,
+          "degree": 30,
+          "coating": 2,
+          "flight": -1,
+          "excursion": 0,
+          "gold": 2,
+          "blue": 4674,
+          "glow": 4521,
+          "center": [
+            180,
+            605
+          ],
+          "sha256": "693e5d37af490686d428e09aa87acbb99101b6f4defff73a464cea502ff1c692"
+        }
+      ],
+      "initial": 0.0023999998811632395,
+      "separated": 0,
+      "controls": 3.200000047683716
+    }
+  ],
+  "source": {
+    "bytes": 17128,
+    "sha256": "d94ed0399c9b5be54a3875ec18ff31edbb2ab546255d0d29d3a6c5c71a7d75c0",
+    "lines": 419,
+    "o200k_base": 6644
+  },
+  "release": {
+    "bytes": 410823,
+    "sha256": "d771398b9b5151c8fcae6a31a08b37053c227ec53d76cb4be1b824c31301c4c2",
+    "wasm": "4e347c711bcdb2e1fd597ff7c60061a3a940d8e247facd3666f0c3d446b85c2e"
+  },
+  "debug": {
+    "bytes": 476611,
+    "sha256": "6a6d4ba9b31c44c3ea383b5bf91620e414b56a316fa3b6110695cbb6ad17e515",
+    "wasm": "c05b951714d362eebbe800c2cbbc3ae5197443bd2fe54129858c7024499ba35a"
+  },
+  "cpu": [
+    {
+      "ticks": 2880,
+      "samples": 12288,
+      "err": {
+        "temperature": 0.000004046602583684944,
+        "area": 1.1883676031068657e-10,
+        "watts": 0.000003542363387509795,
+        "height": 7.583618160111882e-7
+      },
+      "scatter": 412,
+      "highest": 4.812617301940918,
+      "free": 160,
+      "restored": 36,
+      "relations": [
+        7,
+        7,
+        7
+      ]
+    },
+    {
+      "checked": 127,
+      "changed": 597,
+      "replay": [
+        "5b2d2afc",
+        "b9c048de34d844a2381155656d249036a85a52b60cb9fd06bf1600e44d7aa3ae"
+      ]
+    }
+  ]
+}

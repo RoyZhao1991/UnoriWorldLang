@@ -74,7 +74,7 @@ export function createTypography(root,spec={}) {
   function style(x,n) {
     const s=x.style;
     if(n.color)s.color=n.color;
-    if(n.font)s.fontFamily=n.font;
+    if(n.font)s.fontFamily=/*fontface:start*/spec.fonts?.some(f=>f.family===n.font)?JSON.stringify(n.font):/*fontface:end*/n.font;
     if(n.weight)s.fontWeight=n.weight;
     if(n.size)s.fontSize=em(n.size);
     if(n.spacing!=null)s.letterSpacing=em(n.spacing);

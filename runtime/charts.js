@@ -20,7 +20,7 @@ export function createChart(element, options = {}) {
   const types = 'column bar line area pie donut scatter bubble radar heatmap waterfall funnel sankey tree network flow timeline map table kpi'.split(' ');
   const PI = Math.PI, TAU = 2 * PI;
   const svg = make('svg'), plane = make('g'), base = make('g'), marks = make('g');
-  const face = 'system-ui,"PingFang SC","Microsoft YaHei",sans-serif';
+  const face = /*fontface:start*/options.font || /*fontface:end*/'system-ui,"PingFang SC","Microsoft YaHei",sans-serif';
   const measure = doc.createElement('canvas').getContext('2d');
   set(svg, 'role', 'group');
   set(svg, 'width', '100%');

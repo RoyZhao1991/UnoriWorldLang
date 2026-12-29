@@ -473,12 +473,17 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
     if(nm==='sample_field'){
       effect('sample_field',e.sp,'samples a simulation field on the GPU');
       if(arity(3)){
-        const grid=assetSym(A[0],'state');
-        const t=grid && stateType(grid);
+        const candidate=A[0].k==='name'&&lookup(mod,A[0].name);
+        const grid=candidate?.k==='imprint'?candidate:assetSym(A[0],'state');
+        const t=grid && (grid.k==='imprint'?grid.ty:stateType(grid));
         const w=ceval(expect(ex(A[1]),T.i32));
         expect(ex(A[2]),T.vec2);
         if(grid){
-          if(grid.rt || grid.decl.attrs.trace || t.k!=='array' || t.el!==T.vec4)
+          if(grid.k==='imprint'&&!grid.inkField)
+            err('E0233',A[0].sp,'sample_field requires a grid, use the generated name_field of an imprint with field N');
+          else if(grid.inkField&&w!==grid.inkField)
+            err('E0233',A[1].sp,'sample_field width must match the declared imprint field side '+grid.inkField);
+          else if(!grid.inkField&&(grid.rt || grid.decl.attrs.trace || t.k!=='array' || t.el!==T.vec4))
             err('E0233',A[0].sp,'sample_field requires a persistent [vec4; N] state array');
           else if(!Number.isInteger(w)||w<2||t.n%w!==0||t.n/w<2)
             err('E0233',A[1].sp,'field width must be constant, divide the array length and give at least two rows and columns');

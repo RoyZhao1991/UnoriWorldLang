@@ -1,0 +1,123 @@
+[
+  {
+    "beat": 72,
+    "text": "形",
+    "points": 12288,
+    "counters": 1,
+    "missingCounters": 0,
+    "counterIoU": [
+      0.9882062872406
+    ],
+    "pieces": 4,
+    "referencePieces": 4,
+    "extra": 0,
+    "extraWithZero": 0,
+    "extraArea": 0,
+    "extraFull": 0,
+    "largestExtra": null,
+    "reference": 297150,
+    "rendered": 298595,
+    "over": 1445,
+    "under": 0,
+    "deep": 0,
+    "deepFull": 0,
+    "iou": 0.9951606691337765,
+    "total": 5550,
+    "miss": 0,
+    "missTriples": 0,
+    "deviationPx": {
+      "n": 5550,
+      "mean": 0.07639534548719133,
+      "rms": 0.0880577360354789,
+      "p95": 0.16079329880023763,
+      "max": 0.22467748768434942
+    },
+    "roughnessPx": {
+      "n": 5550,
+      "mean": 0.04008148039585458,
+      "rms": 0.06993523844550892,
+      "p95": 0.16570042498308465,
+      "max": 0.3363669829843161
+    }
+  },
+  {
+    "beat": 584,
+    "text": "序",
+    "points": 12288,
+    "counters": 0,
+    "missingCounters": 0,
+    "counterIoU": [],
+    "pieces": 2,
+    "referencePieces": 2,
+    "extra": 0,
+    "extraWithZero": 0,
+    "extraArea": 0,
+    "extraFull": 0,
+    "largestExtra": null,
+    "reference": 308455,
+    "rendered": 309172,
+    "over": 717,
+    "under": 0,
+    "deep": 0,
+    "deepFull": 0,
+    "iou": 0.9976809025396867,
+    "total": 6585,
+    "miss": 0,
+    "missTriples": 6,
+    "deviationPx": {
+      "n": 6585,
+      "mean": 0.06499801339024695,
+      "rms": 0.07970671068330872,
+      "p95": 0.15504083921230258,
+      "max": 0.23685832261287948
+    },
+    "roughnessPx": {
+      "n": 6579,
+      "mean": 0.03625261530497572,
+      "rms": 0.0668141016252332,
+      "p95": 0.1659650815468893,
+      "max": 0.30836327987147333
+    }
+  },
+  {
+    "beat": 1123,
+    "text": "30",
+    "points": 12288,
+    "counters": 1,
+    "missingCounters": 0,
+    "counterIoU": [
+      0.9990242626644671
+    ],
+    "pieces": 2,
+    "referencePieces": 2,
+    "extra": 0,
+    "extraWithZero": 0,
+    "extraArea": 0,
+    "extraFull": 0,
+    "largestExtra": null,
+    "reference": 240339,
+    "rendered": 241115,
+    "over": 776,
+    "under": 0,
+    "deep": 0,
+    "deepFull": 0,
+    "iou": 0.9967816187296519,
+    "total": 4768,
+    "miss": 0,
+    "missTriples": 3,
+    "deviationPx": {
+      "n": 4768,
+      "mean": 0.0686663862554215,
+      "rms": 0.08487715533052237,
+      "p95": 0.16050728885139534,
+      "max": 0.27427296465704043
+    },
+    "roughnessPx": {
+      "n": 4765,
+      "mean": 0.05999889419872622,
+      "rms": 0.08875985740652474,
+      "p95": 0.18510414653784135,
+      "max": 0.3490198573666191
+    }
+  }
+]

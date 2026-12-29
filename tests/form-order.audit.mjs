@@ -27,7 +27,7 @@ const text=readFileSync(path,'utf8');
 const source={...sizes(text),lines:text.trimEnd().split('\n').length,
   o200k_base:recount?createRequire(import.meta.url)('js-tiktoken').getEncoding('o200k_base').encode(text).length:saved.source.o200k_base};
 function build(release){
-  const c=compile(path,{portable:true,release,verify:validate});
+  const c=compile(path,{portable:true,release,verify:validate,assetNotices:[readFileSync(join(ROOT,'examples/form-order/fonts/OFL.txt'),'utf8')]});
   assert.deepEqual(c.diags.json(),[]);assert.ok(c.proof.ok);
   const page=webPage(c);
   return {...sizes(page),wasm:digest(c.wasm)};

@@ -10,10 +10,19 @@ export function mountImprintView(stage,prog,ui){
     fonts?.addEventListener(type,()=>{profileEpoch++;},{signal});
   /*inkprofile:end*/const slots=prog.meta.imprints.map(b=>{
     const a=b.addresses,buffer=(key,n)=>prog.f32.subarray(a[key]/4,a[key]/4+n);
-    return {b,/*inkprofile:start*/profile:b.profile?buffer('profile',4*b.count):null,/*inkprofile:end*/fit:b.placement?buffer('fit',4):null,points:buffer('points',4*b.count),box:buffer('box',4),target:buffer('target',4),
+    return {b,/*inkfield:start*/field:b.field?buffer("field",4*b.field*b.field):null,/*inkfield:end*//*inkprofile:start*/profile:b.profile?buffer('profile',4*b.count):null,/*inkprofile:end*/fit:b.placement?buffer('fit',4):null,points:buffer('points',4*b.count),box:buffer('box',4),target:buffer('target',4),
       set:(k,n)=>{prog.i32[a[k]>>2]=n;},status:0,reads:0,clusters:0};
   });
-  /*inkmotion:start*/for(const s of slots)if(s.b.morph){
+  /*inkfield:start*/const versions=prog.inkVersions=new Map();
+  function publishField(s,ink){
+    if(!s.field)return;
+    const side=s.b.field;
+    if(ink?.status===1)writeInkField(s.field,ink.grid,side,ink.width/ink.height);
+    else s.field.fill(0);
+    const at=s.b.addresses.field;
+    versions.set(at,(versions.get(at)??0)+1);
+  }
+  /*inkfield:end*//*inkmotion:start*/for(const s of slots)if(s.b.morph){
     const at=s.b.addresses.progress>>2;
     s.motion=inkMotion(s.points,s.b.morph,t=>{prog.f32[at]=t;}/*inkprofile:start*/,s.profile/*inkprofile:end*/);
   }
@@ -56,7 +65,7 @@ export function mountImprintView(stage,prog,ui){
     if(!slot)return null;
     const {b,status,reads,clusters,box,target}=slot;
     return {name,owner:b.owner,run:b.run,chart:b.chart,key:b.key,path:b.text,status,reads,clusters,
-      points:b.count,/*inkprofile:start*/...(slot.profile?{profile:true,cacheHits:slot.hits??0}:{}),/*inkprofile:end*/box:[...box],target:[...target],text:slot.text??'',value:slot.value??'',
+      points:b.count,/*inkfield:start*/...(b.field?{field:b.field}:{}),/*inkfield:end*//*inkprofile:start*/...(slot.profile?{profile:true,cacheHits:slot.hits??0}:{}),/*inkprofile:end*/box:[...box],target:[...target],text:slot.text??'',value:slot.value??'',
       ...(slot.fit?{fit:[...slot.fit],solves:slot.solves??0}:{}),
       /*inkmotion:start*/...slot.motion?.info(),
       /*inkmotion:end*/selected:!!prog.i32[b.addresses.selected>>2]};
@@ -82,11 +91,12 @@ export function mountImprintView(stage,prog,ui){
   function clear(s,status){
     if(s.status!==status||s.el){
       if(s.el&&s.b.chart){s.el.setAttribute('aria-pressed','false');s.el.setAttribute('aria-disabled','true');}
-      s.box.fill(0);s.target.fill(0);s.points.fill(0);/*inkprofile:start*/s.profile?.fill(0);/*inkprofile:end*/s.fit?.fill(0);s.key=null;
+      /*inkfield:start*/publishField(s);
+      /*inkfield:end*/s.box.fill(0);s.target.fill(0);s.points.fill(0);/*inkprofile:start*/s.profile?.fill(0);/*inkprofile:end*/s.fit?.fill(0);s.key=null;
       s.set('clusters',0);s.set('selected',0);s.set('status',status);
     }
     /*inkmotion:start*/s.motion?.reset();
-    /*inkmotion:end*//*inkprofile:start*/if(s.profile)s.lastOwner=null;
+    /*inkmotion:end*//*inkprofile:start*/if(s.profile/*inkfield:start*/||s.field/*inkfield:end*/)s.lastOwner=null;
     /*inkprofile:end*/s.status=status;s.clusters=0;s.el=null;s.text=s.value='';
   }
   function refresh(s,area){
@@ -109,11 +119,11 @@ export function mountImprintView(stage,prog,ui){
     const style=doc.defaultView.getComputedStyle(el);
     const sig=[el.textContent,r.width,r.height,style.font,style.fontVariantNumeric,style.letterSpacing,
       style.visibility,style.direction,style.fontFeatureSettings,fontEpoch/*inkprofile:start*/,
-      ...(s.profile?[profileEpoch,style.fontFamily,style.fontWeight,style.fontSize,style.fontStyle,
+      ...(/*inkfield:start*/s.field||/*inkfield:end*/s.profile?[profileEpoch,style.fontFamily,style.fontWeight,style.fontSize,style.fontStyle,
         style.fontKerning,style.fontVariantCaps,style.fontStretch,style.fontVariationSettings,style.textTransform,
         style.writingMode,style.transform,style.scale,style.rotate,style.perspective,el.currentCSSZoom,
         el.isConnected,el.childNodes?.length,el.firstChild?.nodeType,el.closest?.('[lang]')?.lang]:[])/*inkprofile:end*/].join('\0');
-    /*inkprofile:start*/if(s.profile&&(s.el!==el||s.lastOwner!==owner||s.generation!==prog.story.generation||
+    /*inkprofile:start*/if(/*inkfield:start*/(s.field||/*inkfield:end*/s.profile/*inkfield:start*/)/*inkfield:end*/&&(s.el!==el||s.lastOwner!==owner||s.generation!==prog.story.generation||
        s.fontEpoch!==fontEpoch||s.profileEpoch!==profileEpoch)){
       s.scope=++nextScope;s.fontEpoch=fontEpoch;s.profileEpoch=profileEpoch;s.sig=null;
       if(!s.motion){s.generation=prog.story.generation;s.lastOwner=owner;}
@@ -127,8 +137,9 @@ export function mountImprintView(stage,prog,ui){
       s.motion.advance(s.now);
     }
     /*inkmotion:end*/if(el!==s.el||sig!==s.sig){
-      const ink=sample(el,b.count/*inkprofile:start*/,b.profile?inkProfile:null,
-        fonts?.status==='loading'?undefined:s.scope/*inkprofile:end*/);
+      const ink=sample(el,b.count/*inkprofile:start*/,/*inkfield:start*/b.field||/*inkfield:end*/b.profile?inkProfile:null,
+        fonts?.status==='loading'?undefined:s.scope/*inkfield:start*/,b.field/*inkfield:end*//*inkprofile:end*/);/*inkfield:start*/
+      publishField(s,ink);/*inkfield:end*/
       /*inkprofile:start*/if(ink.cached)s.hits=(s.hits??0)+1;
       /*inkprofile:end*/s.reads++;s.el=el;s.sig=sig;s.status=ink.status;
       /*inkmotion:start*/if(s.motion)s.motion.retarget(ink,s.now,el.textContent,r.width/r.height);else

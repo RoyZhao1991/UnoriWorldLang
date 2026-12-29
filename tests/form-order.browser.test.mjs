@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';
+import {mkdtempSync,readFileSync,writeFileSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {pathToFileURL} from 'node:url';
@@ -34,7 +34,7 @@ function check(s,w,h){
   assert.ok(s.read.includes(s.o.cold.toFixed(1)+' °C'));
   assert.equal(s.o.degree,Math.round(s.o.hot));
   assert.equal(s.o.wide,w/h>1.1);
-  for(const r of s.refs)assert.ok(r.status===1&&r.points===12288&&r.profile===true);
+  for(const r of s.refs)assert.ok(r.status===1&&r.points===12288&&r.profile===true&&r.field===768);
   assert.ok(s.refs[0].fit[3]>0);
   for(const [x,y,a,b] of s.rects)assert.ok(x>=0&&y>=0&&x+a<=w+.1&&y+b<=h,JSON.stringify(s.rects));
   if(s.o.wide){
@@ -74,6 +74,18 @@ async function offline(b,w,h,src,manual){
   await p.cdp('Page.navigate',{url:pathToFileURL(src).href+(manual?'?manual=1&quality=native':'')});
   await p.ready(45000);
   await p.ev('document.fonts.ready.then(()=>Promise.all(document.querySelector(".intro").getAnimations().map(a=>a.finished))).then(()=>true)');
+  await p.cdp('DOM.enable');
+  await p.cdp('CSS.enable');
+  const {root}=await p.cdp('DOM.getDocument');
+  const expected={'[data-run=shape]':'C','[data-run=order]':'C','[data-run=value]':'C','h1':'C','[data-id=auto]':'C',
+    '[data-id=copy] span:first-child':'B',...(w>h?{'[data-id=trace] svg text':'C'}:{})};
+  for(const [selector,weight] of Object.entries(expected)){
+    const {nodeId}=await p.cdp('DOM.querySelector',{nodeId:root.nodeId,selector});
+    assert.ok(nodeId,selector);
+    const {fonts}=await p.cdp('CSS.getPlatformFontsForNode',{nodeId});
+    const hits=fonts.filter(f=>f.glyphCount);
+    assert.ok(hits.length&&hits.every(f=>f.isCustomFont&&f.postScriptName==='UnoriSans02-'+weight),selector+' '+JSON.stringify(hits));
+  }
   return p;
 }
 test('form/order: offline moving type, readout, history, contact, appearance, motion and pause',async t=>{
@@ -81,7 +93,7 @@ test('form/order: offline moving type, readout, history, contact, appearance, mo
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
   const b=await launch({width:1280,height:720,developer:false});
   t.after(()=>b.close());
-  const make=release=>webPage(compile(file,{portable:true,release}));
+  const make=release=>webPage(compile(file,{portable:true,release,assetNotices:[readFileSync(join(ROOT,'examples/form-order/fonts/OFL.txt'),'utf8')]}));
   writeFileSync(src,make(false));writeFileSync(release,make(true));
   for(const [w,h] of [[1280,720],[390,844]]){
     const p=await offline(b,w,h,src,true);

@@ -2,13 +2,13 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {digest} from '../scatter-beam.mjs';
-import {compile} from '../../src/compile.mjs';
+import {compile,defaultRead} from '../../src/compile.mjs';
 import {webPage} from '../../src/web.mjs';
 import {fileURLToPath} from 'node:url';
 const path=p=>fileURLToPath(new URL('../../'+p,import.meta.url));
 const read=p=>JSON.parse(readFileSync(path('evidence/'+p+'.json')));
-const files={before:'tests/form-order/before.wl',after:'examples/form-order/main.wl'};
-const audit=read('form-order'),reports=['form-order.compare','form-order.reverse'].map(read);
+const files={before:'tests/form-order/before.wl',after:'evidence/cb016da/form-order.wl'};
+const audit=read('cb016da/form-order'),reports=['form-order.compare','form-order.reverse'].map(read);
 const stats=values=>{
   const a=values.slice().sort((x,y)=>x-y),n=a.length;
   assert.ok(n>0&&a.every(x=>Number.isFinite(x)&&x>=0));
@@ -16,7 +16,9 @@ const stats=values=>{
     p95:a[Math.ceil(n*.95)-1],p99:a[Math.ceil(n*.99)-1],max:a[n-1]};
 };
 for(const [label,file] of Object.entries(files)){
-  const c=compile(path(file),{portable:true});
+  // Preserve the recorded module name in the Wasm and standalone page.
+  const entry=path(label==='after'?'examples/form-order/main.wl':file);
+  const c=compile(entry,{portable:true,readFile:name=>name===entry?readFileSync(path(file),'utf8'):defaultRead(name)});
   assert.deepEqual(c.diags.json(),[]);
   const hashes={source:digest(readFileSync(path(file))),wasm:digest(c.wasm),page:digest(webPage(c))};
   for(const report of reports){
@@ -54,7 +56,7 @@ for(const width of [1920,3840]){
     pooled[version]={boot:stats(runs.map(r=>r.bootMs)),cpu:stats(rows.map(r=>r[0])),
       latency:stats(rows.map(r=>r[1])),wait:stats(rows.map(r=>r[1]-r[0]))};
   }
-  const live=read(width===1920?'sprint/playback':'sprint/playback-4k');
+  const live=read(width===1920?'cb016da/sprint/playback':'cb016da/sprint/playback-4k');
   assert.equal(live.page,audit.release.sha256);
   assert.deepEqual(live.size,[width,width*9/16]);assert.equal(live.cycles,2);
   assert.ok(live.ticks>=2880&&live.maxStep<=6);assert.deepEqual(live.issues,[]);

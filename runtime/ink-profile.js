@@ -1,7 +1,7 @@
 // Evaluate the contour once per raster, never in a per-frame particle loop.
 // XY = outward direction (+Y down), fading to zero on medial ridges.
 // Z = inward distance, W = area-equivalent point pitch, both in image heights.
-export function inkProfile(mask,w,h,points){
+export function inkProfile(mask,w,h,points/*inkfield:start*/,grid/*inkfield:end*/){
   const result=new Float32Array(points.length),count=points.length/4;
   if(!count||!w||!h)return result;
   if(!Number.isInteger(count)||!Number.isInteger(w)||!Number.isInteger(h)||
@@ -34,15 +34,19 @@ export function inkProfile(mask,w,h,points){
     const a=mask[p];
     if(a>=128)cols[x*H+nc[x]++]=H-2;
   }
-  if(!any){
+  if(!any){/*inkfield:start*/
+    grid?.fill(-1);/*inkfield:end*/
     const pitch=Math.sqrt(area/(255*count))/h;
     for(let j=3;j<result.length;j+=4)result[j]=pitch;
     return result;
   }
   // Each particle reads exactly a 4x4 bilinear Sobel stencil. Mark all
   // tiles it touches. No subsampling or decimation of the original mask.
-  const B=4,bw=Math.ceil(W/B),bh=Math.ceil(H/B),tiles=new Uint8Array(bw*bh);
-  for(let i=0;i<points.length;i+=4){
+  /*inkfield:start*/// A full field touches every tile. Use one interval per line and
+  // skip lines without crossings in the same lower envelope calculation.
+  /*inkfield:end*/const B=/*inkfield:start*/grid?limit:/*inkfield:end*/4,bw=Math.ceil(W/B),bh=Math.ceil(H/B),tiles=new Uint8Array(bw*bh);
+  /*inkfield:start*/if(grid)tiles.fill(1);else
+  /*inkfield:end*/for(let i=0;i<points.length;i+=4){
     const x=Math.floor(Math.max(0,Math.min(1,points[i]))*w+1.5)-1;
     const y=Math.floor(Math.max(0,Math.min(1,points[i+1]))*h+1.5)-1;
     const l=(x/B)|0,r=((x+3)/B)|0,t=((y/B)|0)*bw,b=(((y+3)/B)|0)*bw;
@@ -61,9 +65,11 @@ export function inkProfile(mask,w,h,points){
   for(let axis=0;axis<2;axis++){
     const m=axis?H:W,n=axis?W:H,along=axis?cols:rows,across=axis?rows:cols,blocks=axis?bw:bh;
     const sizes=axis?nc:nr,opposite=axis?nr:nc;
-    cursor.fill(0);
+    /*inkfield:start*/const active=grid?[]:null;
+    /*inkfield:end*/cursor.fill(0);
     for(let j=0;j<n;j++){
-      current[j]=sizes[j]?cross(axis,along[j*m],j):Infinity;
+      /*inkfield:start*/if(active&&sizes[j])active.push(j);
+      /*inkfield:end*/current[j]=sizes[j]?cross(axis,along[j*m],j):Infinity;
       end[j]=sizes[j]>1?cross(axis,along[j*m+1],j):Infinity;
     }
     for(let i=0;i<m;i++){
@@ -96,7 +102,12 @@ export function inkProfile(mask,w,h,points){
         // the pending range. Preserve both original f32 rounding points.
         if(last){
           let top=-1;
-          for(let j=min;j<max;j++){
+          /*inkfield:start*/let rank=0;
+          /*inkfield:end*/for(let j=min;j<max;j++){/*inkfield:start*/
+            if(active){
+              if(rank===active.length)break;
+              j=active[rank++];
+            }/*inkfield:end*/
             // Visits to each row are monotone, even across skipped tiles.
             while(i-current[j]>end[j]-i){
               current[j]=end[j];
@@ -135,7 +146,24 @@ export function inkProfile(mask,w,h,points){
       }
     }
   }
-  const pitch=Math.sqrt(area/(255*count))/h;
+  /*inkfield:start*/if(grid){
+    // A field samples both ends of the UV interval. The two pixels of
+    // transparent padding allow evaluation at u,v exactly 0 and 1.
+    const side=Math.sqrt(grid.length),dx=w/(side-1),dy=h/(side-1);
+    const columns=new Int32Array(side),weights=new Float64Array(side);
+    for(let i=0;i<side;i++){
+      const x=i*dx+1.5;
+      columns[i]=Math.floor(x);weights[i]=x-columns[i];
+    }
+    for(let j=0,k=0;j<side;j++){
+      const y=j*dy+1.5,iy=Math.floor(y),v=y-iy,at=iy*W;
+      for(let i=0;i<side;i++,k++){
+        const ix=at+columns[i],u=weights[i];
+        grid[k]=((1-v)*((1-u)*field[ix]+u*field[ix+1])+v*((1-u)*field[ix+W]+u*field[ix+W+1]))/h;
+      }
+    }
+  }
+  /*inkfield:end*/const pitch=Math.sqrt(area/(255*count))/h;
   for(let i=0;i<points.length;i+=4){
     const x=Math.max(0,Math.min(1,points[i]))*w+1.5,y=Math.max(0,Math.min(1,points[i+1]))*h+1.5;
     const ix=Math.floor(x),iy=Math.floor(y),p=iy*W+ix;

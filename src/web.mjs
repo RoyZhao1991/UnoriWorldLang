@@ -132,17 +132,20 @@ export function webPage({ wasm, meta, streaming, notices, report, inverseProgram
   if(meta.presentation){
     const s=meta.presentation;
     const moving=meta.imprints?.some(b=>b.morph);
-    const profiled=meta.imprints?.some(b=>b.profile);
+    const fielded=meta.imprints?.some(b=>b.field);
+    const profiled=fielded||meta.imprints?.some(b=>b.profile);
+    const faces=code=>runtimeSection(code,'fontface',s.font||s.fonts||Object.values(s.objects).some(o=>o.kind==='action'&&o.weight));
     const display=name=>runtimeSection(runtimeSection(runtimeSection(runtime(name),'decimalimport',false),'decimalruns',s.fixedDecimals),'callouts',s.hasCallouts);
     if(s.hasCallouts){
       const wasm=Buffer.from(calloutKernel()).toString('base64');
       scripts.push('const labelProgram="'+wasm+'";',runtime('callouts.js'));
     }
     if(s.fixedDecimals)scripts.push(runtime('decimal-display.js'));
-    scripts.push(runtime('values.js'),runtimeSection(runtime('story.js'),'inkmotion',moving||profiled),runtimeSection(runtimeSection(display('storyView.js'),'imprints',meta.imprints),'chartheight',s.cappedCharts));
+    scripts.push(runtime('values.js'),runtimeSection(runtime('story.js'),'inkmotion',moving||profiled),runtimeSection(runtimeSection(faces(display('storyView.js')),'imprints',meta.imprints),'chartheight',s.cappedCharts));
     if(meta.imprints?.some(b=>b.placement))scripts.push(runtime('fit-ink.js'));
-    const ink=code=>runtimeSection(code,'inkprofile',profiled);
-    if(profiled)scripts.push(runtime('ink-profile.js'));
+    const ink=code=>runtimeSection(runtimeSection(code,'inkfield',fielded),'inkprofile',profiled);
+    if(profiled)scripts.push(ink(runtime('ink-profile.js')));
+    if(fielded)scripts.push(runtime('ink-field.js'));
     if(moving){
       // Ship the histogram path when large, changing imprints justify its code size.
       const large=meta.imprints.some(b=>b.morph&&b.count>=8192);
@@ -152,8 +155,8 @@ export function webPage({ wasm, meta, streaming, notices, report, inverseProgram
     if(s.ledger)scripts.push(runtime('ledger.js'));
     if(s.media)scripts.push(runtime('media.js'));
     if(s.extension)scripts.push(runtime('extension.js'));
-    if(s.chartTypes)scripts.push(runtime('charts.js'));
-    if(Object.values(s.objects).some(o=>o.kind==='text')||!release)scripts.push(display('typography.js'));
+    if(s.chartTypes)scripts.push(faces(runtime('charts.js')));
+    if(Object.values(s.objects).some(o=>o.kind==='text')||!release)scripts.push(faces(display('typography.js')));
   }else src=src.replace(/\/\*story:start\*\/[\s\S]*?\/\*story:end\*\//g,'');
   const compressed = wasm.length > 65536;
   // Begin inflation before the parser reaches optional mesh pages and host.
@@ -168,6 +171,7 @@ programBytes.catch(()=>{});`;
   // Both encodings enable every sample. Keep the explicit backend for
   // coverage verification while measuring the extra cost on tile GPUs.
   code=runtimeSection(code,'viewinputs',meta.compute?.viewInputs);
+  code=runtimeSection(code,'inkupload',meta.fields?.some(f=>f.imprint));
   code=runtimeSection(code,'uniformnodes',uniformRayNodes&&uniformRayNodeCount(meta));
   code=runtimeSection(code,'solarround',meta.raySolarRound);
   // Repeated visits come from either root searches or angular integration.

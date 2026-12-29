@@ -221,7 +221,7 @@ export function catalog(search='') {
   }];
   if(['imprint','文字几何','文字粒子','字形采样'].includes(query))return [{
     id:'imprint',stage:'presentation',
-    description:'Read the ink of a named horizontal text run in on view. Each vec4 stores xy relative to its box, coverage and grapheme index. Optional chart row uses the same numeric binding. 正文、几何、图表共用同一读数。读取前检查 dots_status == 1。可在 fit 后加 morph 380ms，读取 dots_progress 获取过渡进度。末尾可加 profile，逐点读取 dots_profile[i] 的外法向 xy、内边距 z 和等效点间距 w。后两项以文字框高度为单位。',
+    description:'Read the ink of a named horizontal text run in on view. Each vec4 stores xy relative to its box, coverage and grapheme index. Optional chart row uses the same numeric binding. 正文、几何、图表共用同一读数。读取前检查 dots_status == 1。可在 fit 后加 morph 380ms，读取 dots_progress 获取过渡进度。末尾可加 profile，逐点读取 dots_profile[i] 的外法向 xy、内边距 z 和等效点间距 w。后两项以文字框高度为单位。可选 field 768 生成 768×768 目标字形场。sample_field(dots_field,768,uv) 的 xy 是外法向，z 是带符号距离（内正），w 是估算覆盖率。过渡中该场仍表示目标字形。',
     use:'imprint dots[4096] from "copy.reading" to "bars.direct" fit',
     example:'examples/photon-type/main.wl'
   }];

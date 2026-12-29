@@ -1,0 +1,47 @@
+{
+  "node": "v22.22.2",
+  "utc": "2026-12-28T22:51:43.936Z",
+  "compiler": "a6b80483abbdc583cf1c37633ab95d065605e04ea09362cf6c40404e3fa19063",
+  "cpu": {
+    "command": "node --test --test-concurrency=4 'tests/!(*.browser).test.mjs'",
+    "tests": 1099,
+    "pass": 1099,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "todo": 0,
+    "duration_ms": 107267.558125,
+    "tap": "ad0848c8e94f63586b886e73aca6f21325a3fc00a7dfe2642ca1ec48517d81fc",
+    "orderedNames": "97ce9a91b2883e13ded837e71475c1eca0738cff78d7bacc2d24c2ad77851b7b"
+  },
+  "reference": {
+    "command": "node tests/ink-profile/random.mjs 2000",
+    "points": 3218498
+  },
+  "formOrder": [
+    {
+      "file": "form-order.json",
+      "sha256": "313d106691f19b73703e2becbb40d71fe55f8bc9b5ed71a700c3df45902df552"
+    },
+    {
+      "file": "form-order.compare.json",
+      "sha256": "c40f3c514aadf75a141b6bd4d45de337ace6d791ec2d0bac95becff09bbe4ac7"
+    },
+    {
+      "file": "form-order.reverse.json",
+      "sha256": "b3ea74b69652f55506cdb7ba611387104644b64df63c148c4370be56b03703a8"
+    },
+    {
+      "file": "sprint/playback.json",
+      "sha256": "9d970d3e6136d28ac44234aa49ca8f0e20a48088563f8212439fc2a3d61dc570"
+    },
+    {
+      "file": "sprint/playback-4k.json",
+      "sha256": "9149f73b6ca36f6779a664de5ede16646bcdaa25e9ebacd9e880560ad03169e7"
+    },
+    {
+      "file": "ink-profile.json",
+      "sha256": "199f6135aebdfef70c83a24c6a9cab475ae65d3e4ba9f3af4396a4db231f5b9c"
+    }
+  ]
+}

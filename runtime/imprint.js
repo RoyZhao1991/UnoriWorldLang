@@ -23,10 +23,50 @@ export function createImprint(root){
   // The view supplies an identity scoped to the DOM source and font epoch.
   // Only raw, successful samples live here. Never retain masks, DOM nodes,
   // motion buffers, or any assignment derived from an earlier source.
-  const recent=new Map(),budget=8*1024*1024;
+  /*inkfield:start*/// Uses the original exact per-grapheme quotas and starts, but stratifies
+  // the ink in two dimensions. Keep the existing sampler for unprofiled runs.
+  function sampleBands(mask,w,h,columns,ink,points,total){
+    const count=points.length/4;
+    const rows=Math.max(1,Math.round(Math.sqrt(total/(255*count))));
+    for(let y=0;y<h;y+=rows){
+      const end=Math.min(h,y+rows);
+      for(let x=0;x<w;x++){
+        let mass=0,sy=0;
+        for(let j=y,p=4*(y*w+x)+3;j<end;j++,p+=4*w){
+          const a=mask[p];
+          mass+=a;sy+=a*j;
+        }
+        if(!mass)continue;
+        const g=ink[columns[x]],seen=g.seen;
+        g.seen+=mass;
+        while(g.written<g.quota){
+          const goal=(g.written+.5)*g.mass/g.quota-seen;
+          if(goal>=mass)break;
+          const k=4*(g.start+g.written++);
+          let u=x+goal/mass,v=.5+sy/mass;
+          let a=mask[(Math.floor(v)*w+x)*4+3];
+          // A centroid can straddle a gap. Stay on the same grapheme, in
+          // this one-pitch band, preferring an immediately adjacent ink cell.
+          if(a<128){
+            for(let j=y;j<end;j++){
+              for(let col=Math.max(0,x-1);col<=Math.min(w-1,x+1);col++){
+                const q=mask[(j*w+col)*4+3];
+                if(q>a&&ink[columns[col]]===g){a=q;u=col+.5;v=j+.5;}
+              }
+            }
+          }
+          points[k]=u/w;points[k+1]=v/h;
+          points[k+2]=a/255;points[k+3]=g.ordinal;
+        }
+      }
+    }
+    if(ink.some(g=>g.mass&&g.written!==g.quota))throw Error('Incomplete ink sampling');
+  }
+  /*inkfield:end*/const recent=new Map(),budget=8*1024*1024;
   let retained=0;
-  function remember(key,out){
-    const bytes=out.points.buffer.byteLength+out.profile.buffer.byteLength+2*key.length+256;
+  function remember(key,out){/*inkfield:start*/
+    const budget=out.grid?48*1024*1024:8*1024*1024;/*inkfield:end*/
+    const bytes=out.points.buffer.byteLength+out.profile.buffer.byteLength+2*key.length+256/*inkfield:start*/+(out.grid?.byteLength??0)/*inkfield:end*/;
     if(bytes>budget)return;
     while(recent.size>=64||retained+bytes>budget){
       const oldest=recent.keys().next().value;
@@ -34,7 +74,7 @@ export function createImprint(root){
     }
     recent.set(key,{bytes,out});retained+=bytes;
   }
-  /*inkprofile:end*/return function sample(el,count/*inkprofile:start*/,profile,scope/*inkprofile:end*/){
+  /*inkprofile:end*/return function sample(el,count/*inkprofile:start*/,profile,scope/*inkfield:start*/,side/*inkfield:end*//*inkprofile:end*/){
     const valid=Number.isInteger(count)&&count>0&&count<=1048576;
     const out={status:-3,points:new Float32Array(valid?4*count:0),clusters:0,width:0,height:0};
     const fail=status=>{out.status=status;return out;};
@@ -88,7 +128,7 @@ export function createImprint(root){
     if(profile&&scope!==undefined){
       // Compare the actual glyph boxes before skipping rasterization.
       // Equal outer bounds do not imply equal alignment or kerning.
-      key=JSON.stringify([scope,count,text.data,width,height,top-box.top,sx,sy,
+      key=JSON.stringify([scope,count,/*inkfield:start*/side,/*inkfield:end*/text.data,width,height,top-box.top,sx,sy,
         el.closest('[lang]')?.lang||'',style.font,style.fontStyle,style.fontWeight,style.fontSize,style.fontFamily,
         style.fontKerning,style.fontStretch,style.fontVariantNumeric,style.letterSpacing,
         ink.map(g=>[g.ordinal,g.left,g.right])]);
@@ -156,7 +196,9 @@ export function createImprint(root){
         g.start=at;g.quota=target-used+(reserve?1:0);g.seen=0;g.written=0;
         used=target;at+=g.quota;
       }
-      const frac=x=>x-Math.floor(x);
+      /*inkfield:start*/if(side)sampleBands(mask,w,h,columns,ink,out.points,total);
+      else{
+      /*inkfield:end*/const frac=x=>x-Math.floor(x);
       for(let y=0,p=3;y<h;y++)for(let x=0;x<w;x++,p+=4){
         const alpha=mask[p];
         if(!alpha)continue;
@@ -172,8 +214,10 @@ export function createImprint(root){
           g.written++;
         }
       }
-      /*inkprofile:start*/if(profile){
-        const attributes=profile(mask,w,h,out.points);
+      /*inkfield:start*/}
+      if(side)out.grid=new Float32Array(side*side);
+      /*inkfield:end*//*inkprofile:start*/if(profile){
+        const attributes=profile(mask,w,h,out.points/*inkfield:start*/,out.grid/*inkfield:end*/);
         if(!(attributes instanceof Float32Array)||attributes.length!==out.points.length)
           throw Error('invalid ink profile');
         out.profile=attributes;

@@ -1,0 +1,141 @@
+[
+  {
+    "beat": 72,
+    "text": "形",
+    "points": 12288,
+    "counters": 1,
+    "missingCounters": 0,
+    "counterIoU": [
+      0.9881177707676131
+    ],
+    "pieces": 4,
+    "referencePieces": 4,
+    "extra": 19,
+    "extraWithZero": 17,
+    "extraArea": 427,
+    "extraFull": 365,
+    "largestExtra": {
+      "area": 55,
+      "full": 50,
+      "box": [
+        332,
+        105,
+        8,
+        12
+      ]
+    },
+    "reference": 341656,
+    "rendered": 339568,
+    "over": 749,
+    "under": 2837,
+    "deep": 448,
+    "deepFull": 377,
+    "iou": 0.9895270220937195,
+    "total": 6032,
+    "miss": 2,
+    "missTriples": 4,
+    "deviationPx": {
+      "n": 6030,
+      "mean": 0.5156486728811815,
+      "rms": 0.7278499713354436,
+      "p95": 1.3028835573482525,
+      "max": 6.0679050426048695
+    },
+    "roughnessPx": {
+      "n": 6026,
+      "mean": 0.25495897952124447,
+      "rms": 0.36661987022972303,
+      "p95": 0.7493810408558476,
+      "max": 2.994803634494631
+    }
+  },
+  {
+    "beat": 584,
+    "text": "序",
+    "points": 12288,
+    "counters": 0,
+    "missingCounters": 0,
+    "counterIoU": [],
+    "pieces": 2,
+    "referencePieces": 2,
+    "extra": 11,
+    "extraWithZero": 11,
+    "extraArea": 135,
+    "extraFull": 97,
+    "largestExtra": {
+      "area": 63,
+      "full": 48,
+      "box": [
+        529,
+        122,
+        13,
+        18
+      ]
+    },
+    "reference": 343616,
+    "rendered": 342077,
+    "over": 583,
+    "under": 2122,
+    "deep": 142,
+    "deepFull": 102,
+    "iou": 0.9921411741463514,
+    "total": 6965,
+    "miss": 1,
+    "missTriples": 4,
+    "deviationPx": {
+      "n": 6964,
+      "mean": 0.46160691577599866,
+      "rms": 0.6322250118183916,
+      "p95": 1.1521568259093002,
+      "max": 6.382043936532462
+    },
+    "roughnessPx": {
+      "n": 6960,
+      "mean": 0.2356074734265462,
+      "rms": 0.3680774736646377,
+      "p95": 0.7465313729964895,
+      "max": 5.75043216030304
+    }
+  },
+  {
+    "beat": 1123,
+    "text": "30",
+    "points": 12288,
+    "counters": 1,
+    "missingCounters": 0,
+    "counterIoU": [
+      0.9928737449414208
+    ],
+    "pieces": 2,
+    "referencePieces": 2,
+    "extra": 0,
+    "extraWithZero": 0,
+    "extraArea": 0,
+    "extraFull": 0,
+    "largestExtra": null,
+    "reference": 201930,
+    "rendered": 199901,
+    "over": 116,
+    "under": 2145,
+    "deep": 15,
+    "deepFull": 8,
+    "iou": 0.988809479029528,
+    "total": 4519,
+    "miss": 0,
+    "missTriples": 0,
+    "deviationPx": {
+      "n": 4519,
+      "mean": 0.5522794792046726,
+      "rms": 0.7204288055986868,
+      "p95": 1.3846426349504624,
+      "max": 4.138857923941429
+    },
+    "roughnessPx": {
+      "n": 4519,
+      "mean": 0.30245556845122334,
+      "rms": 0.41868942878415694,
+      "p95": 0.832288879684466,
+      "max": 2.5850502821141537
+    }
+  }
+]

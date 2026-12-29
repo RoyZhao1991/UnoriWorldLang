@@ -16,7 +16,30 @@ export function identityOrder({data,words},nStatic) {
   return true;
 }
 
-export async function createRenderer(canvas, prog, files, onLost, onCompile, warm) {
+/*inkupload:start*/// Imprint fields are written only by the view. Each renderer owns its own
+// revision stamp so recreating a device always sends the current snapshot.
+// queue.writeBuffer copies the bytes before returning, so no mirror is needed.
+export class InkFieldSpan {
+  constructor(prog){this.prog=prog;}
+  update(src,start,n){
+    const versions=this.prog.inkVersions;
+    if(!versions){
+      // A host without the presentation runtime may still populate Wasm.
+      this.versions=null;
+      const span=this.fallback??=new WordSpan();
+      if(!span.update(src,start,n))return false;
+      this.first=span.first;this.length=span.length;this.data=span.data;
+      return true;
+    }
+    const version=versions.get(start*4);
+    if(this.versions===versions && this.version===version)return false;
+    this.versions=versions;this.version=version;this.fallback=null;
+    this.first=0;this.length=n;this.data=src.subarray(start,start+n);
+    return true;
+  }
+}
+
+/*inkupload:end*/export async function createRenderer(canvas, prog, files, onLost, onCompile, warm) {
   let bank;
   const {adapter,dev}=await (warm ?? openDevice(prog.meta.requiredLimits));
   const timing=dev.features.has('timestamp-query');
@@ -146,7 +169,7 @@ export async function createRenderer(canvas, prog, files, onLost, onCompile, war
   const S = GPUShaderStage, V = S.VERTEX | S.FRAGMENT, bgl = e => dev.createBindGroupLayout({ entries: e.map((x, binding) => ({ binding, ...x })) });
   // Read-only snapshots in a single pool. Keep the simulation authoritative
   // in Wasm, including restart, playback and device reconstruction.
-  const fields=meta.fields?.map(f=>({...f,span:new WordSpan()}));
+  const fields=meta.fields?.map(f=>({...f,span:/*inkupload:start*/f.imprint?new InkFieldSpan(prog):/*inkupload:end*/new WordSpan()}));
   const fieldBuffer=fields && buf(fields.reduce((n,f)=>n+4*f.words,0),G.STORAGE);
   /*rayfields:start*/if(meta.rayFields||meta.rayDeform?.fields)B.fields=fieldBuffer;
   /*rayfields:end*//*gridmotion:start*/const vertexFields=new Set(meta.rayDeform?.fields);

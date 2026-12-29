@@ -1,0 +1,765 @@
+{
+  "compiler": "a6b80483abbdc583cf1c37633ab95d065605e04ea09362cf6c40404e3fa19063",
+  "encoding": "o200k_base",
+  "cost": {
+    "routeFirst": {
+      "sha256": "13fb586e731250cdf66f5db5519a62e553f44680225ba9180686e13b066158c9",
+      "lines": 185,
+      "codeLines": 178,
+      "bytes": 6787,
+      "tokens": 2702
+    },
+    "route": {
+      "sha256": "503a40bf65df721f9fe1166d8b72de5aec6d22e732496ba6805eb4a934e67162",
+      "lines": 192,
+      "codeLines": 185,
+      "bytes": 7089,
+      "tokens": 2834
+    },
+    "routeRelations": {
+      "sha256": "12d7c37e4e004c14eb387c58bebd33b582e491d7787e0d10cf6fd9a0a0826ea9",
+      "lines": 9,
+      "codeLines": 9,
+      "bytes": 344,
+      "tokens": 95
+    },
+    "ink": {
+      "sha256": "324ab9ad4078ca793939137bf44c1a8294ee1d57b18863a29e9b8849fc1a0b7a",
+      "lines": 1,
+      "codeLines": 1,
+      "bytes": 74,
+      "tokens": 23
+    },
+    "cellFirst": {
+      "sha256": "f26d0d6c7ee728cf8cafe8fc9ff1816b5447f301c791eb595d7a19953154254d",
+      "lines": 77,
+      "codeLines": 73,
+      "bytes": 1729,
+      "tokens": 687
+    },
+    "cell": {
+      "sha256": "67100b96afdc91d73e15c52ede1fb3b69d5613c761c29eb3e8dbcc7bb0236649",
+      "lines": 77,
+      "codeLines": 73,
+      "bytes": 1753,
+      "tokens": 695
+    },
+    "cellRelations": {
+      "sha256": "0fd3ee5787496474a747c4ea9b1c6f2459c0a43d591a121f68e356b9ddb9349c",
+      "lines": 25,
+      "codeLines": 25,
+      "bytes": 717,
+      "tokens": 248
+    }
+  },
+  "cases": {
+    "route": {
+      "file": "examples/optical-route/main.wl",
+      "draft": "tests/optical-route.draft.wl.txt",
+      "dataOnly": false,
+      "first": {
+        "entry": 70.19731140136719,
+        "exit": 94.63701629638672,
+        "airAngle": 65.49375915527344,
+        "glassAngle": 34.17182540893555,
+        "waterAngle": 43.04775619506836,
+        "residual": 5.960464477539063e-8,
+        "status": 0,
+        "updates": 1
+      },
+      "equations": [
+        [
+          "network main.route(air, glass, water, distanceX)",
+          "  steady scalar potential, positive incremental gains, smooth strictly increasing response laws, consistent units supplied by author",
+          "  light.path(delta, index, depth) if medium",
+          "    %1 = ((depth * depth) + (delta * delta))",
+          "    %2 = (((1 * delta) + (delta * 1)) / (2 * sqrt(%1)))",
+          "    %3 = (((1 * delta) + (delta * 1)) / (2 * sqrt(%1)))",
+          "    %4 = ((((1 * 1) + (1 * 1)) - (%2 * (2 * %3))) / (2 * sqrt(%1)))",
+          "    flow = (index * %2)",
+          "    tangent = (index * %4)",
+          "  source = 0",
+          "  target = distanceX",
+          "  first = ∂₁ light.path((source - entry), air.index, air.depth)",
+          "  middle = ∂₁ light.path((entry - exit), glass.index, glass.depth)",
+          "  last = ∂₁ light.path((exit - target), water.index, water.depth)",
+          "  [entry] middle - first = 0",
+          "  [exit] last - middle = 0",
+          "  solve entry, exit",
+          "  reads distanceX, air, glass, water",
+          "  damped Newton with sparse elimination [entry, exit] via entry -> exit"
+        ]
+      ],
+      "plans": [
+        {
+          "module": "main",
+          "name": "route",
+          "result": "Network_route",
+          "inputs": [
+            "air",
+            "glass",
+            "water",
+            "distanceX"
+          ],
+          "dependencies": [
+            "distanceX",
+            "air",
+            "glass",
+            "water"
+          ],
+          "queries": [
+            "entry",
+            "exit"
+          ],
+          "fixed": [
+            {
+              "node": "source",
+              "value": 0
+            },
+            {
+              "node": "target",
+              "value": "distanceX"
+            }
+          ],
+          "relations": [
+            {
+              "name": "first",
+              "from": "source",
+              "to": "entry",
+              "law": "potential",
+              "value": {
+                "expression": "light.path(air.index, air.depth)"
+              },
+              "offset": 0
+            },
+            {
+              "name": "middle",
+              "from": "entry",
+              "to": "exit",
+              "law": "potential",
+              "value": {
+                "expression": "light.path(glass.index, glass.depth)"
+              },
+              "offset": 0
+            },
+            {
+              "name": "last",
+              "from": "exit",
+              "to": "target",
+              "law": "potential",
+              "value": {
+                "expression": "light.path(water.index, water.depth)"
+              },
+              "offset": 0
+            }
+          ],
+          "balances": [
+            {
+              "node": "entry",
+              "outgoing": [
+                "middle"
+              ],
+              "incoming": [
+                "first"
+              ],
+              "injections": []
+            },
+            {
+              "node": "exit",
+              "outgoing": [
+                "last"
+              ],
+              "incoming": [
+                "middle"
+              ],
+              "injections": []
+            }
+          ],
+          "systems": [
+            {
+              "nodes": [
+                "source",
+                "target",
+                "entry",
+                "exit"
+              ],
+              "fixed": [
+                "source",
+                "target"
+              ],
+              "unknown": [
+                "entry",
+                "exit"
+              ],
+              "links": [
+                "first",
+                "middle",
+                "last"
+              ],
+              "injections": [],
+              "outputs": [
+                "entry",
+                "exit"
+              ],
+              "steps": [
+                {
+                  "pivot": "entry",
+                  "neighbors": [
+                    "source",
+                    "exit"
+                  ]
+                },
+                {
+                  "pivot": "exit",
+                  "neighbors": [
+                    "source",
+                    "target"
+                  ]
+                }
+              ],
+              "fill": 1,
+              "strategy": "damped Newton with sparse elimination",
+              "staticGains": false,
+              "trialLimit": 64
+            }
+          ],
+          "generatedLocals": 7,
+          "constantResult": false,
+          "semantics": {
+            "balance": "outgoing - incoming = sum(injections)",
+            "flow": "specified transfer",
+            "link": "gain * (from - to - offset)",
+            "resistance": "(from - to - offset) / resistance",
+            "assumptions": [
+              "steady scalar potential",
+              "positive incremental gains, smooth strictly increasing response laws",
+              "consistent units supplied by author"
+            ],
+            "residual": "maximum absolute imbalance at solved unknowns in flow units",
+            "response": "scalar @equation evaluated at (from - to - offset) before the declared parameters",
+            "potential": "derivative of potential with respect to the signed difference"
+          },
+          "status": {
+            "0": "finite solution; check absolute node residual",
+            "1": "nonfinite input",
+            "2": "invalid parameter, law domain, gain or divisor",
+            "3": "unsupported numerical range",
+            "4": "imbalance reaches or exceeds a nonzero net load",
+            "5": "nonlinear equilibrium unresolved",
+            "6": "response has a nonpositive or nonfinite tangent"
+          },
+          "derivations": [
+            {
+              "law": "light.path",
+              "parameters": [
+                "delta",
+                "index",
+                "depth"
+              ],
+              "guard": "medium",
+              "steps": [
+                "%1 = ((depth * depth) + (delta * delta))",
+                "%2 = (((1 * delta) + (delta * 1)) / (2 * sqrt(%1)))",
+                "%3 = (((1 * delta) + (delta * 1)) / (2 * sqrt(%1)))",
+                "%4 = ((((1 * 1) + (1 * 1)) - (%2 * (2 * %3))) / (2 * sqrt(%1)))",
+                "flow = (index * %2)",
+                "tangent = (index * %4)"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "cell": {
+      "file": "tests/energy-author/cell.wl",
+      "draft": "tests/energy-author/first.wl.txt",
+      "dataOnly": true,
+      "first": {
+        "frameNo": 1,
+        "sNear": -1.2254408597946167,
+        "sFar": -2.7843077182769775,
+        "sLeft": -2.25,
+        "sPath": -2.249999761581421,
+        "sRight": 2.25,
+        "sStatus": 0,
+        "sResidual": 2.384185791015625e-7,
+        "bFilm": -2.0729312896728516,
+        "bBath": -1.4467430114746094,
+        "bFeed": -3.354137420654297,
+        "bDrain": -2.8934860229492188,
+        "bWet": -0.31729763746261597,
+        "bBack": 1.76555335521698,
+        "bLeak": -0.23482060432434082,
+        "bStatus": 0,
+        "bResidual": 1.7881393432617188e-7
+      },
+      "equations": [
+        [
+          "network cell.stack(k, q, rho, e)",
+          "  steady scalar potential, positive incremental gains, smooth strictly increasing response laws, consistent units supplied by author",
+          "  interfaceEnergy(delta, k) if positive",
+          "    %1 = ((1 * exp(delta)) + (-1 * exp(-delta)))",
+          "    %2 = ((1 * (1 * exp(delta))) + (-1 * (-1 * exp(-delta))))",
+          "    flow = (k * %1)",
+          "    tangent = (k * %2)",
+          "  base = 0",
+          "  left = ∂₁ interfaceEnergy((near - base - 0.125), k)",
+          "  path = (mid - near) / rho",
+          "  right = ∂₁ interfaceEnergy((mid - far - e), (2 * k))",
+          "  [near] left - path = 0",
+          "  [mid] path + right = 0",
+          "  [far] 0 - right = q",
+          "  solve near, far, left, path, right",
+          "  reads q, k, rho, e",
+          "  damped Newton with sparse elimination [near, far, left, path, right] via far -> mid -> near"
+        ],
+        [
+          "network cell.bridge(k, h, v, e, g, rho)",
+          "  steady scalar potential, positive incremental gains, smooth strictly increasing response laws, consistent units supplied by author",
+          "  interfaceEnergy(delta, k) if positive",
+          "    %1 = ((1 * exp(delta)) + (-1 * exp(-delta)))",
+          "    %2 = ((1 * (1 * exp(delta))) + (-1 * (-1 * exp(-delta))))",
+          "    flow = (k * %1)",
+          "    tangent = (k * %2)",
+          "  cathode = 0",
+          "  anode = v",
+          "  feed = g * (anode - film)",
+          "  drain = (bath - cathode) / rho",
+          "  bypass = 0.5 * (film - cathode)",
+          "  tap = 0.25 * (anode - bath)",
+          "  wet = ∂₁ interfaceEnergy((film - bath - e), k)",
+          "  back = ∂₁ interfaceEnergy((bath - film - e), h)",
+          "  leak = 0.375 * (film - bath)",
+          "  [film] bypass + wet + leak - feed - back = 0",
+          "  [bath] drain + back - tap - wet - leak = 0",
+          "  solve film, bath, feed, drain, wet, back, leak",
+          "  reads v, g, rho, e, k, h",
+          "  damped Newton with sparse elimination [film, bath, feed, drain, wet, back, leak] via film -> bath"
+        ]
+      ],
+      "plans": [
+        {
+          "module": "cell",
+          "name": "stack",
+          "result": "Network_stack",
+          "inputs": [
+            "k",
+            "q",
+            "rho",
+            "e"
+          ],
+          "dependencies": [
+            "q",
+            "k",
+            "rho",
+            "e"
+          ],
+          "queries": [
+            "near",
+            "far",
+            "left",
+            "path",
+            "right"
+          ],
+          "fixed": [
+            {
+              "node": "base",
+              "value": 0
+            }
+          ],
+          "relations": [
+            {
+              "name": "left",
+              "from": "near",
+              "to": "base",
+              "law": "potential",
+              "value": {
+                "expression": "interfaceEnergy(k)"
+              },
+              "offset": 0.125
+            },
+            {
+              "name": "path",
+              "from": "mid",
+              "to": "near",
+              "law": "resistance",
+              "value": "rho",
+              "offset": 0
+            },
+            {
+              "name": "right",
+              "from": "mid",
+              "to": "far",
+              "law": "potential",
+              "value": {
+                "expression": "interfaceEnergy((2 * k))"
+              },
+              "offset": "e"
+            }
+          ],
+          "balances": [
+            {
+              "node": "near",
+              "outgoing": [
+                "left"
+              ],
+              "incoming": [
+                "path"
+              ],
+              "injections": []
+            },
+            {
+              "node": "mid",
+              "outgoing": [
+                "path",
+                "right"
+              ],
+              "incoming": [],
+              "injections": []
+            },
+            {
+              "node": "far",
+              "outgoing": [],
+              "incoming": [
+                "right"
+              ],
+              "injections": [
+                "q"
+              ]
+            }
+          ],
+          "systems": [
+            {
+              "nodes": [
+                "base",
+                "near",
+                "mid",
+                "far"
+              ],
+              "fixed": [
+                "base"
+              ],
+              "unknown": [
+                "near",
+                "mid",
+                "far"
+              ],
+              "links": [
+                "left",
+                "path",
+                "right"
+              ],
+              "injections": [
+                0
+              ],
+              "outputs": [
+                "near",
+                "far",
+                "left",
+                "path",
+                "right"
+              ],
+              "steps": [
+                {
+                  "pivot": "far",
+                  "neighbors": [
+                    "mid"
+                  ]
+                },
+                {
+                  "pivot": "mid",
+                  "neighbors": [
+                    "near"
+                  ]
+                },
+                {
+                  "pivot": "near",
+                  "neighbors": [
+                    "base"
+                  ]
+                }
+              ],
+              "fill": 0,
+              "strategy": "damped Newton with sparse elimination",
+              "staticGains": false,
+              "trialLimit": 64
+            }
+          ],
+          "generatedLocals": 2,
+          "constantResult": false,
+          "semantics": {
+            "balance": "outgoing - incoming = sum(injections)",
+            "flow": "specified transfer",
+            "link": "gain * (from - to - offset)",
+            "resistance": "(from - to - offset) / resistance",
+            "assumptions": [
+              "steady scalar potential",
+              "positive incremental gains, smooth strictly increasing response laws",
+              "consistent units supplied by author"
+            ],
+            "residual": "maximum absolute imbalance at solved unknowns in flow units",
+            "response": "scalar @equation evaluated at (from - to - offset) before the declared parameters",
+            "potential": "derivative of potential with respect to the signed difference"
+          },
+          "status": {
+            "0": "finite solution; check absolute node residual",
+            "1": "nonfinite input",
+            "2": "invalid parameter, law domain, gain or divisor",
+            "3": "unsupported numerical range",
+            "4": "imbalance reaches or exceeds a nonzero net load",
+            "5": "nonlinear equilibrium unresolved",
+            "6": "response has a nonpositive or nonfinite tangent"
+          },
+          "derivations": [
+            {
+              "law": "interfaceEnergy",
+              "parameters": [
+                "delta",
+                "k"
+              ],
+              "guard": "positive",
+              "steps": [
+                "%1 = ((1 * exp(delta)) + (-1 * exp(-delta)))",
+                "%2 = ((1 * (1 * exp(delta))) + (-1 * (-1 * exp(-delta))))",
+                "flow = (k * %1)",
+                "tangent = (k * %2)"
+              ]
+            }
+          ]
+        },
+        {
+          "module": "cell",
+          "name": "bridge",
+          "result": "Network_bridge",
+          "inputs": [
+            "k",
+            "h",
+            "v",
+            "e",
+            "g",
+            "rho"
+          ],
+          "dependencies": [
+            "v",
+            "g",
+            "rho",
+            "e",
+            "k",
+            "h"
+          ],
+          "queries": [
+            "film",
+            "bath",
+            "feed",
+            "drain",
+            "wet",
+            "back",
+            "leak"
+          ],
+          "fixed": [
+            {
+              "node": "cathode",
+              "value": 0
+            },
+            {
+              "node": "anode",
+              "value": "v"
+            }
+          ],
+          "relations": [
+            {
+              "name": "feed",
+              "from": "anode",
+              "to": "film",
+              "law": "link",
+              "value": "g",
+              "offset": 0
+            },
+            {
+              "name": "drain",
+              "from": "bath",
+              "to": "cathode",
+              "law": "resistance",
+              "value": "rho",
+              "offset": 0
+            },
+            {
+              "name": "bypass",
+              "from": "film",
+              "to": "cathode",
+              "law": "link",
+              "value": 0.5,
+              "offset": 0
+            },
+            {
+              "name": "tap",
+              "from": "anode",
+              "to": "bath",
+              "law": "link",
+              "value": 0.25,
+              "offset": 0
+            },
+            {
+              "name": "wet",
+              "from": "film",
+              "to": "bath",
+              "law": "potential",
+              "value": {
+                "expression": "interfaceEnergy(k)"
+              },
+              "offset": "e"
+            },
+            {
+              "name": "back",
+              "from": "bath",
+              "to": "film",
+              "law": "potential",
+              "value": {
+                "expression": "interfaceEnergy(h)"
+              },
+              "offset": "e"
+            },
+            {
+              "name": "leak",
+              "from": "film",
+              "to": "bath",
+              "law": "link",
+              "value": 0.375,
+              "offset": 0
+            }
+          ],
+          "balances": [
+            {
+              "node": "film",
+              "outgoing": [
+                "bypass",
+                "wet",
+                "leak"
+              ],
+              "incoming": [
+                "feed",
+                "back"
+              ],
+              "injections": []
+            },
+            {
+              "node": "bath",
+              "outgoing": [
+                "drain",
+                "back"
+              ],
+              "incoming": [
+                "tap",
+                "wet",
+                "leak"
+              ],
+              "injections": []
+            }
+          ],
+          "systems": [
+            {
+              "nodes": [
+                "cathode",
+                "anode",
+                "film",
+                "bath"
+              ],
+              "fixed": [
+                "cathode",
+                "anode"
+              ],
+              "unknown": [
+                "film",
+                "bath"
+              ],
+              "links": [
+                "feed",
+                "drain",
+                "bypass",
+                "tap",
+                "wet",
+                "back",
+                "leak"
+              ],
+              "injections": [],
+              "outputs": [
+                "film",
+                "bath",
+                "feed",
+                "drain",
+                "wet",
+                "back",
+                "leak"
+              ],
+              "steps": [
+                {
+                  "pivot": "film",
+                  "neighbors": [
+                    "cathode",
+                    "anode",
+                    "bath"
+                  ]
+                },
+                {
+                  "pivot": "bath",
+                  "neighbors": [
+                    "cathode",
+                    "anode"
+                  ]
+                }
+              ],
+              "fill": 0,
+              "strategy": "damped Newton with sparse elimination",
+              "staticGains": false,
+              "trialLimit": 64
+            }
+          ],
+          "generatedLocals": 1,
+          "constantResult": false,
+          "semantics": {
+            "balance": "outgoing - incoming = sum(injections)",
+            "flow": "specified transfer",
+            "link": "gain * (from - to - offset)",
+            "resistance": "(from - to - offset) / resistance",
+            "assumptions": [
+              "steady scalar potential",
+              "positive incremental gains, smooth strictly increasing response laws",
+              "consistent units supplied by author"
+            ],
+            "residual": "maximum absolute imbalance at solved unknowns in flow units",
+            "response": "scalar @equation evaluated at (from - to - offset) before the declared parameters",
+            "potential": "derivative of potential with respect to the signed difference"
+          },
+          "status": {
+            "0": "finite solution; check absolute node residual",
+            "1": "nonfinite input",
+            "2": "invalid parameter, law domain, gain or divisor",
+            "3": "unsupported numerical range",
+            "4": "imbalance reaches or exceeds a nonzero net load",
+            "5": "nonlinear equilibrium unresolved",
+            "6": "response has a nonpositive or nonfinite tangent"
+          },
+          "derivations": [
+            {
+              "law": "interfaceEnergy",
+              "parameters": [
+                "delta",
+                "k"
+              ],
+              "guard": "positive",
+              "steps": [
+                "%1 = ((1 * exp(delta)) + (-1 * exp(-delta)))",
+                "%2 = ((1 * (1 * exp(delta))) + (-1 * (-1 * exp(-delta))))",
+                "flow = (k * %1)",
+                "tangent = (k * %2)"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "linearArchive": "0c32e6d2a07942ecf82cead65d67b91e8308fa75059e6800e1fd2028dd3ca97b",
+  "network-response-gpu": "22dfe57838dd8c8c10f11d6d05e18be31cc4d940e35aaa54da5105bb740b18ce",
+  "optical-route": "d5ff5173193bb88b34440de1b149fe528637964ed2eb513400d55e0aebb86f52"
+}

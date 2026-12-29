@@ -1,47 +1,85 @@
 {
   "node": "v22.22.2",
-  "utc": "2026-12-28T22:51:43.936Z",
-  "compiler": "a6b80483abbdc583cf1c37633ab95d065605e04ea09362cf6c40404e3fa19063",
+  "utc": "2026-12-29T00:17:41.587Z",
+  "compiler": "ef8353b21c0703acf91367fdc5447940f629761e058d6a40ba2185f946f05c2e",
   "cpu": {
     "command": "node --test --test-concurrency=4 'tests/!(*.browser).test.mjs'",
-    "tests": 1099,
-    "pass": 1099,
+    "tests": 1110,
+    "pass": 1110,
     "fail": 0,
-    "skipped": 0,
     "cancelled": 0,
+    "skipped": 0,
     "todo": 0,
-    "duration_ms": 107267.558125,
-    "tap": "ad0848c8e94f63586b886e73aca6f21325a3fc00a7dfe2642ca1ec48517d81fc",
-    "orderedNames": "97ce9a91b2883e13ded837e71475c1eca0738cff78d7bacc2d24c2ad77851b7b"
+    "duration_ms": 88032.359875,
+    "tap": "d5f93cef5aaad3e4cd55260406a134b00213555b1c15953c75bcfce63d008fef",
+    "orderedNames": "290e8976b1fab995ec5ce5ac5a5515dcebe64591e6b7bb397410acfe2eb4981c"
   },
   "reference": {
     "command": "node tests/ink-profile/random.mjs 2000",
     "points": 3218498
   },
+  "edgeTopology": {
+    "command": "node --test tests/ink-edge/topology.test.mjs",
+    "pass": 3
+  },
+  "browser": {
+    "command": "node --test tests/form-order.browser.test.mjs",
+    "pass": 1
+  },
+  "corpus": {
+    "command": "node tests/architecture-corpus.mjs",
+    "programs": 54,
+    "pages": 108,
+    "records": "0bd8d7eacb058923e49186a5a11fe14f7b9049a7e6b3c5b5d504075a51abca6f"
+  },
+  "portable": {
+    "command": "node tests/portable70.mjs --check",
+    "rebuilt": 70
+  },
   "formOrder": [
     {
       "file": "form-order.json",
-      "sha256": "313d106691f19b73703e2becbb40d71fe55f8bc9b5ed71a700c3df45902df552"
-    },
-    {
-      "file": "form-order.compare.json",
-      "sha256": "c40f3c514aadf75a141b6bd4d45de337ace6d791ec2d0bac95becff09bbe4ac7"
-    },
-    {
-      "file": "form-order.reverse.json",
-      "sha256": "b3ea74b69652f55506cdb7ba611387104644b64df63c148c4370be56b03703a8"
+      "sha256": "55d9b8decbc81dd660b4dbf47e3abe3fe28e7a03754f3a833fc02e847e6c2ccc"
     },
     {
       "file": "sprint/playback.json",
-      "sha256": "9d970d3e6136d28ac44234aa49ca8f0e20a48088563f8212439fc2a3d61dc570"
+      "sha256": "b18194341af252861f988617dfc60c0a8bee134b720a191b5283033ce6c60a51"
     },
     {
       "file": "sprint/playback-4k.json",
-      "sha256": "9149f73b6ca36f6779a664de5ede16646bcdaa25e9ebacd9e880560ad03169e7"
+      "sha256": "17faa1a2ea709a8f6019c59eba404216319ee7d9bc46243393544a4fb2808d80"
     },
     {
-      "file": "ink-profile.json",
-      "sha256": "199f6135aebdfef70c83a24c6a9cab475ae65d3e4ba9f3af4396a4db231f5b9c"
+      "file": "ink-edge/base-edge.json",
+      "sha256": "66f2beb82d4f275821f3777920c425bda492908a0536ae8f3379d7f7521fe434"
+    },
+    {
+      "file": "ink-edge/base-probe.json",
+      "sha256": "91883525fac21a4435b503148120fcd63fa43dbebce43736603ee81c10b95ef5"
+    },
+    {
+      "file": "ink-edge/final-edge.json",
+      "sha256": "4b5b9ddbb65d1e759a222581d327981d52b36e921df670a0dccac826080e1642"
+    },
+    {
+      "file": "ink-edge/final-probe.json",
+      "sha256": "74e226393da5eb0c4e225e413de7f746f4527447cbcdeb0b609d48c051e6a7ff"
+    },
+    {
+      "file": "ink-edge/hd-edge.json",
+      "sha256": "ed833ced6bf206e8532be7e1932683c6c76209362d1a0df5fe39eaef374ebb97"
+    },
+    {
+      "file": "ink-edge/hd-probe.json",
+      "sha256": "ddb76d1b20d04eb4a3d128efd745bbf2e817dc2c8a1b3872aa3a1be1fdef0f0b"
+    },
+    {
+      "file": "ink-edge/realbase-edge.json",
+      "sha256": "47463ef0091cec416477db0ffb3bcd6934a5292ef89f87671449266c0e821153"
+    },
+    {
+      "file": "ink-edge/realbase-probe.json",
+      "sha256": "249978dbeb1c71f38fd6d62a25aa0cb7c021e43513d1c9808854fc2a5bb977ee"
     }
   ]
 }

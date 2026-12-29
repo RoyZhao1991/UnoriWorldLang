@@ -1,0 +1,453 @@
+{
+  "source": "d94ed0399c9b5be54a3875ec18ff31edbb2ab546255d0d29d3a6c5c71a7d75c0",
+  "instrumented": "4914b4c704ec76933a139d1c77cd6d5ef76c7924ec3dd2c86037c999dac21aaf",
+  "wasm": "6126fcacf6032078e09ff20c74a51e6855ceae18a0ced11d53e1a60d0b695919",
+  "page": "42034a99cc34f1e90bfcfe9d67fad1cbcdfde57abef304f57224a026632b4959",
+  "width": 3840,
+  "height": 2160,
+  "coverage": null,
+  "rows": [
+    {
+      "beat": 72,
+      "width": 3840,
+      "height": 2160,
+      "scale": 1,
+      "samples": 4,
+      "vendor": "apple",
+      "architecture": "metal-3",
+      "isFallbackAdapter": false,
+      "info": {
+        "name": "shape",
+        "owner": "copy",
+        "run": "shape",
+        "chart": null,
+        "key": null,
+        "path": "形",
+        "status": 1,
+        "reads": 1,
+        "clusters": 1,
+        "points": 12288,
+        "profile": true,
+        "cacheHits": 0,
+        "box": [
+          0.06185709685087204,
+          0.37323495745658875,
+          0.006770833395421505,
+          0.017129629850387573
+        ],
+        "target": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "text": "形",
+        "value": "形",
+        "fit": [
+          0.46499431133270264,
+          0.05643807724118233,
+          0.3518088459968567,
+          0.8900462985038757
+        ],
+        "solves": 2,
+        "selected": false
+      },
+      "fit": [
+        0.46499431133270264,
+        0.05643807724118233,
+        0.3518088459968567,
+        0.8900462985038757
+      ],
+      "font": "800 26px \"Songti SC\", STSong, serif",
+      "capture": {
+        "hdr": "4934b301e3eab083045456ac4ca183019d6abef6bc1b6d1095ed941c433051c2",
+        "rgba": "d09e4c0983978b40141ec42549e80ce336a2949d048b6d5145134464959af40c",
+        "peak": 1,
+        "hdrFormat": "rg11b10ufloat",
+        "canvasFormat": "bgra8unorm",
+        "coverage": 280680
+      },
+      "levels": {
+        "832": 1847,
+        "896": 2358,
+        "928": 2161,
+        "960": 274314
+      },
+      "x0": 2131,
+      "y0": 652,
+      "x1": 3188,
+      "y1": 1514,
+      "platformFonts": [
+        {
+          "familyName": "Songti SC",
+          "postScriptName": "STSongti-SC-Black",
+          "isCustomFont": false,
+          "glyphCount": 1
+        }
+      ],
+      "geometry": {
+        "sha": "e3bf25c4708f360dafd25635fed7f21de28890b15fc8d40be983060015d28b23",
+        "w": 1058,
+        "h": 863,
+        "count": 278833,
+        "pieces": [
+          206321,
+          43144,
+          29368
+        ],
+        "holes": 21,
+        "fullHoles": 18,
+        "holeArea": 23373,
+        "empty": 23179,
+        "biggest": [
+          {
+            "area": 23274,
+            "full": 23114,
+            "box": [
+              287,
+              138,
+              113,
+              220
+            ]
+          },
+          {
+            "area": 15,
+            "full": 10,
+            "box": [
+              218,
+              591,
+              5,
+              4
+            ]
+          },
+          {
+            "area": 14,
+            "full": 11,
+            "box": [
+              459,
+              588,
+              5,
+              5
+            ]
+          },
+          {
+            "area": 13,
+            "full": 7,
+            "box": [
+              158,
+              697,
+              5,
+              6
+            ]
+          },
+          {
+            "area": 8,
+            "full": 4,
+            "box": [
+              254,
+              239,
+              5,
+              2
+            ]
+          }
+        ]
+      },
+      "reference": {
+        "sha": "3cd8650ba411025abc629d3b05aed7ca99a602bbf349b494ec25487e60864725",
+        "w": 744,
+        "h": 1058,
+        "count": 183349,
+        "pieces": [
+          135116,
+          28649,
+          19584
+        ],
+        "holes": 1,
+        "fullHoles": 1,
+        "holeArea": 14593,
+        "empty": 14176,
+        "biggest": [
+          {
+            "area": 14593,
+            "full": 14176,
+            "box": [
+              196,
+              283,
+              76,
+              193
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "beat": 584,
+      "width": 3840,
+      "height": 2160,
+      "scale": 1,
+      "samples": 4,
+      "vendor": "apple",
+      "architecture": "metal-3",
+      "isFallbackAdapter": false,
+      "info": {
+        "name": "order",
+        "owner": "copy",
+        "run": "order",
+        "chart": null,
+        "key": null,
+        "path": "序",
+        "status": 1,
+        "reads": 1,
+        "clusters": 1,
+        "points": 12288,
+        "profile": true,
+        "cacheHits": 0,
+        "box": [
+          0.11664225161075592,
+          0.37323495745658875,
+          0.0068603516556322575,
+          0.017129629850387573
+        ],
+        "target": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "text": "序",
+        "value": "序",
+        "selected": false
+      },
+      "fit": [
+        0.46499431133270264,
+        0.05643807724118233,
+        0.3518088459968567,
+        0.8900462985038757
+      ],
+      "font": "800 26px \"PingFang SC\", sans-serif",
+      "capture": {
+        "hdr": "97f9b7bb4ba26ebfec621ef54bacdd2d13667a86c4e3e3bbfc2f8c6e813d7158",
+        "rgba": "4be3caa0a1a19890f35f922057aa8612f3037dc694e542390773f9045322de5f",
+        "peak": 1,
+        "hdrFormat": "rg11b10ufloat",
+        "canvasFormat": "bgra8unorm",
+        "coverage": 326624
+      },
+      "levels": {
+        "832": 1966,
+        "896": 2471,
+        "928": 1339,
+        "960": 320848
+      },
+      "x0": 2165,
+      "y0": 646,
+      "x1": 3134,
+      "y1": 1513,
+      "platformFonts": [
+        {
+          "familyName": "蘋方-簡",
+          "postScriptName": "PingFangSC-Semibold",
+          "isCustomFont": false,
+          "glyphCount": 1
+        }
+      ],
+      "geometry": {
+        "sha": "14836cec53afe42f0bf1c62721bf42290cb45f737de3f8f7eb6b575f25ae2c0b",
+        "w": 970,
+        "h": 868,
+        "count": 324658,
+        "pieces": [
+          186098,
+          138560
+        ],
+        "holes": 0,
+        "fullHoles": 0,
+        "holeArea": 0,
+        "empty": 0,
+        "biggest": []
+      },
+      "reference": {
+        "sha": "f36fe84ab4213aa231a8c3c8dba9c612c06da0a656cddf74b5424c237c3866cd",
+        "w": 749,
+        "h": 1051,
+        "count": 216178,
+        "pieces": [
+          123476,
+          92702
+        ],
+        "holes": 0,
+        "fullHoles": 0,
+        "holeArea": 0,
+        "empty": 0,
+        "biggest": []
+      }
+    },
+    {
+      "beat": 1123,
+      "width": 3840,
+      "height": 2160,
+      "scale": 1,
+      "samples": 4,
+      "vendor": "apple",
+      "architecture": "metal-3",
+      "isFallbackAdapter": false,
+      "info": {
+        "name": "figure",
+        "owner": "reading",
+        "run": "value",
+        "chart": null,
+        "key": null,
+        "path": "{outputs.degree}",
+        "status": 1,
+        "reads": 4,
+        "clusters": 2,
+        "points": 12288,
+        "profile": true,
+        "cacheHits": 0,
+        "box": [
+          0.07170002907514572,
+          0.49081307649612427,
+          0.0075317383743822575,
+          0.020457176491618156
+        ],
+        "target": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "text": "30",
+        "value": "30",
+        "progress": 1,
+        "transitions": 3,
+        "selected": false
+      },
+      "fit": [
+        0.46499431133270264,
+        0.05643807724118233,
+        0.3518088459968567,
+        0.8900462985038757
+      ],
+      "font": "bold 26px \"Helvetica Neue\", Arial, sans-serif",
+      "capture": {
+        "hdr": "b94316466c683cd73701947b0a1ebfc07e732bb3240be75c0d585e42b2ef37be",
+        "rgba": "7919ceb39f9afefc4f745ae3b94419d1ca2d0130a4988d2281d4310b1d17988d",
+        "peak": 1,
+        "hdrFormat": "rg11b10ufloat",
+        "canvasFormat": "bgra8unorm",
+        "coverage": 291098
+      },
+      "levels": {
+        "832": 2114,
+        "896": 2713,
+        "928": 2170,
+        "960": 284101
+      },
+      "x0": 2076,
+      "y0": 792,
+      "x1": 3271,
+      "y1": 1391,
+      "platformFonts": [
+        {
+          "familyName": "Helvetica Neue",
+          "postScriptName": "HelveticaNeue-Bold",
+          "isCustomFont": false,
+          "glyphCount": 2
+        }
+      ],
+      "geometry": {
+        "sha": "832d770760a62a72b53b3eb802dff02b5ee24548736040e4a1d637c813db41ba",
+        "w": 1196,
+        "h": 600,
+        "count": 288984,
+        "pieces": [
+          148419,
+          140565
+        ],
+        "holes": 38,
+        "fullHoles": 31,
+        "holeArea": 82504,
+        "empty": 81552,
+        "biggest": [
+          {
+            "area": 75043,
+            "full": 74770,
+            "box": [
+              728,
+              122,
+              291,
+              356
+            ]
+          },
+          {
+            "area": 1772,
+            "full": 1625,
+            "box": [
+              1064,
+              176,
+              74,
+              198
+            ]
+          },
+          {
+            "area": 1705,
+            "full": 1585,
+            "box": [
+              656,
+              185,
+              62,
+              185
+            ]
+          },
+          {
+            "area": 1193,
+            "full": 1100,
+            "box": [
+              1020,
+              228,
+              60,
+              142
+            ]
+          },
+          {
+            "area": 509,
+            "full": 476,
+            "box": [
+              717,
+              300,
+              30,
+              64
+            ]
+          }
+        ]
+      },
+      "reference": {
+        "sha": "991553cbfc662a8b61ff35a15f7c2cf7addcd91a268fcb55d4e9029cf3130553",
+        "w": 718,
+        "h": 1097,
+        "count": 171416,
+        "pieces": [
+          88998,
+          82418
+        ],
+        "holes": 1,
+        "fullHoles": 1,
+        "holeArea": 40039,
+        "empty": 39592,
+        "biggest": [
+          {
+            "area": 40039,
+            "full": 39592,
+            "box": [
+              464,
+              384,
+              149,
+              319
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+}

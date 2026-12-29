@@ -1,0 +1,378 @@
+{
+  "source": "4c5eef52d5e50b343c6f5c0d0c2f748eb7ba017c576c849df45a6a121af7416c",
+  "instrumented": "a94e510f3be6710c6cc1fc40f1e79fffafa78171ca8ef12531e2b4f228db0766",
+  "wasm": "32f81f333f098a6ee2405f31a7fb662a2c8b77a4a2696fed19a0921b87bd0942",
+  "page": "036daa0b99aa115119746b5bfa046a4e1089ce0934b35052751401f1293119fc",
+  "width": 1920,
+  "height": 1080,
+  "coverage": "outline",
+  "rows": [
+    {
+      "beat": 72,
+      "width": 1920,
+      "height": 1080,
+      "scale": 1,
+      "samples": 4,
+      "vendor": "apple",
+      "architecture": "metal-3",
+      "isFallbackAdapter": false,
+      "info": {
+        "name": "shape",
+        "owner": "copy",
+        "run": "shape",
+        "chart": null,
+        "key": null,
+        "path": "形",
+        "status": 1,
+        "reads": 2,
+        "clusters": 1,
+        "points": 12288,
+        "field": 768,
+        "profile": true,
+        "cacheHits": 0,
+        "box": [
+          0.06679687649011612,
+          0.33764466643333435,
+          0.011800129897892475,
+          0.02500000037252903
+        ],
+        "target": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "text": "形",
+        "value": "形",
+        "fit": [
+          0.4649902284145355,
+          0.07026910036802292,
+          0.40483734011650085,
+          0.8576967716217041
+        ],
+        "solves": 2,
+        "selected": false
+      },
+      "fit": [
+        0.4649902284145355,
+        0.07026910036802292,
+        0.40483734011650085,
+        0.8576967716217041
+      ],
+      "font": "550 22.656px \"Unori Sans 02\"",
+      "capture": {
+        "hdr": "95f032126b20769ab101f27d74619d66b6cdfa253958788fce01c82bf69d4835",
+        "rgba": "833a8478465b0cbef66de87a2512c1e9b3facbe8a381cb2af32d263a58638ab0",
+        "peak": 1,
+        "hdrFormat": "rg11b10ufloat",
+        "canvasFormat": "bgra8unorm",
+        "coverage": 74961
+      },
+      "levels": {
+        "832": 870,
+        "896": 1193,
+        "928": 586,
+        "960": 72312
+      },
+      "x0": 1080,
+      "y0": 302,
+      "x1": 1579,
+      "y1": 795,
+      "platformFonts": [
+        {
+          "familyName": "Unori Sans 02 C",
+          "postScriptName": "UnoriSans02-C",
+          "isCustomFont": true,
+          "glyphCount": 1
+        }
+      ],
+      "geometry": {
+        "sha": "66612c9f7a0132336600d0dd3be7e06d5dda5e35d21548cae72edd27ceafcebe",
+        "w": 500,
+        "h": 494,
+        "count": 74091,
+        "pieces": [
+          49910,
+          9880,
+          7247,
+          7054
+        ],
+        "holes": 1,
+        "fullHoles": 1,
+        "holeArea": 5933,
+        "empty": 5768,
+        "biggest": [
+          {
+            "area": 5933,
+            "full": 5768,
+            "box": [
+              144,
+              100,
+              57,
+              105
+            ]
+          }
+        ]
+      },
+      "reference": {
+        "sha": "3d03e18721de7ef0d951d549f3c3412ed457619ea040165e5b5e73d55745b643",
+        "w": 725,
+        "h": 864,
+        "count": 177628,
+        "pieces": [
+          118446,
+          24182,
+          17741,
+          17259
+        ],
+        "holes": 1,
+        "fullHoles": 1,
+        "holeArea": 14151,
+        "empty": 14151,
+        "biggest": [
+          {
+            "area": 14151,
+            "full": 14151,
+            "box": [
+              191,
+              235,
+              89,
+              159
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "beat": 584,
+      "width": 1920,
+      "height": 1080,
+      "scale": 1,
+      "samples": 4,
+      "vendor": "apple",
+      "architecture": "metal-3",
+      "isFallbackAdapter": false,
+      "info": {
+        "name": "order",
+        "owner": "copy",
+        "run": "order",
+        "chart": null,
+        "key": null,
+        "path": "序",
+        "status": 1,
+        "reads": 2,
+        "clusters": 1,
+        "points": 12288,
+        "field": 768,
+        "profile": true,
+        "cacheHits": 0,
+        "box": [
+          0.15887044370174408,
+          0.33764466643333435,
+          0.011800129897892475,
+          0.02500000037252903
+        ],
+        "target": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "text": "序",
+        "value": "序",
+        "selected": false
+      },
+      "fit": [
+        0.4649902284145355,
+        0.07026910036802292,
+        0.40483734011650085,
+        0.8576967716217041
+      ],
+      "font": "550 22.656px \"Unori Sans 02\"",
+      "capture": {
+        "hdr": "8d8367f04959c6ba7001390f613c2d1522a85d38d8047b0d42304e9bd19c2f15",
+        "rgba": "4a34b1dd44fa9db9191177497d5554b18c695b25af1f13cf81b8e936c1d9d1db",
+        "peak": 1,
+        "hdrFormat": "rg11b10ufloat",
+        "canvasFormat": "bgra8unorm",
+        "coverage": 77772
+      },
+      "levels": {
+        "832": 1002,
+        "896": 954,
+        "928": 919,
+        "960": 74897
+      },
+      "x0": 1077,
+      "y0": 295,
+      "x1": 1579,
+      "y1": 797,
+      "platformFonts": [
+        {
+          "familyName": "Unori Sans 02 C",
+          "postScriptName": "UnoriSans02-C",
+          "isCustomFont": true,
+          "glyphCount": 1
+        }
+      ],
+      "geometry": {
+        "sha": "fa324675d81d1b7b9e60105f3cfbb58e21abb9cb5e26b3c3896df94aaadf4ee9",
+        "w": 503,
+        "h": 503,
+        "count": 76770,
+        "pieces": [
+          42190,
+          34580
+        ],
+        "holes": 0,
+        "fullHoles": 0,
+        "holeArea": 0,
+        "empty": 0,
+        "biggest": []
+      },
+      "reference": {
+        "sha": "9f9bc0f7bed113ca2c7d15ceb3678df2d470dd3f6426a7a25e5c3ed76968c3b2",
+        "w": 725,
+        "h": 864,
+        "count": 181171,
+        "pieces": [
+          99843,
+          81328
+        ],
+        "holes": 0,
+        "fullHoles": 0,
+        "holeArea": 0,
+        "empty": 0,
+        "biggest": []
+      }
+    },
+    {
+      "beat": 1123,
+      "width": 1920,
+      "height": 1080,
+      "scale": 1,
+      "samples": 4,
+      "vendor": "apple",
+      "architecture": "metal-3",
+      "isFallbackAdapter": false,
+      "info": {
+        "name": "figure",
+        "owner": "reading",
+        "run": "value",
+        "chart": null,
+        "key": null,
+        "path": "{outputs.degree}",
+        "status": 1,
+        "reads": 4,
+        "clusters": 2,
+        "points": 12288,
+        "field": 768,
+        "profile": true,
+        "cacheHits": 0,
+        "box": [
+          0.08330078423023224,
+          0.5269675850868225,
+          0.01589355431497097,
+          0.03566261753439903
+        ],
+        "target": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "text": "30",
+        "value": "30",
+        "progress": 1,
+        "transitions": 3,
+        "selected": false
+      },
+      "fit": [
+        0.4649902284145355,
+        0.07026910036802292,
+        0.40483734011650085,
+        0.8576967716217041
+      ],
+      "font": "550 22.656px \"Unori Sans 02\"",
+      "capture": {
+        "hdr": "d92b02a470fa01d431c06d94deba9e165a89adda54c8635ae5927a3a08c9851f",
+        "rgba": "18e74f9865c94afbb0cdd96c54273474a1b11046c68a34745ea8a2355167c89c",
+        "peak": 1,
+        "hdrFormat": "rg11b10ufloat",
+        "canvasFormat": "bgra8unorm",
+        "coverage": 60472
+      },
+      "levels": {
+        "832": 687,
+        "896": 676,
+        "928": 826,
+        "960": 58283
+      },
+      "x0": 1051,
+      "y0": 355,
+      "x1": 1624,
+      "y1": 745,
+      "platformFonts": [
+        {
+          "familyName": "Unori Sans 02 C",
+          "postScriptName": "UnoriSans02-C",
+          "isCustomFont": true,
+          "glyphCount": 2
+        }
+      ],
+      "geometry": {
+        "sha": "27101a858c3b6d5cba3b038fd13052a6ed5a7431a631ae60fa31a22193d1414d",
+        "w": 574,
+        "h": 391,
+        "count": 59785,
+        "pieces": [
+          32566,
+          27219
+        ],
+        "holes": 1,
+        "fullHoles": 1,
+        "holeArea": 24517,
+        "empty": 24412,
+        "biggest": [
+          {
+            "area": 24517,
+            "full": 24412,
+            "box": [
+              367,
+              81,
+              121,
+              228
+            ]
+          }
+        ]
+      },
+      "reference": {
+        "sha": "99fe5733181c1639be01f05d66e344299d2c781977a089f2be63413833d7f35e",
+        "w": 790,
+        "h": 997,
+        "count": 113563,
+        "pieces": [
+          60747,
+          52816
+        ],
+        "holes": 1,
+        "fullHoles": 1,
+        "holeArea": 46277,
+        "empty": 45818,
+        "biggest": [
+          {
+            "area": 46277,
+            "full": 45818,
+            "box": [
+              510,
+              346,
+              165,
+              316
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+}

@@ -2,9 +2,12 @@
 import {createLedger} from '../runtime/ledger.js';
 import {T,arrayOf} from './types.mjs';
 const limit=1048576;
+// One vec4 per texel. Keep the view-only fields within 64 MiB in Wasm
+// and the same maximum in the shared WebGPU field binding.
+const maxSide=2048,maxTexels=maxSide*maxSide;
 const path=/^([A-Za-z_][\w-]*)\.([A-Za-z_][\w-]*)$/;
 export function declareImprints(modules,main,define,constant,error){
-  let total=0;
+  let total=0,texels=0;
   const bindings=[];
   for(const m of modules)for(const d of m.decls)if(d.k==='imprint'){
     const {name,nsp:sp,source,destination}=d;
@@ -21,11 +24,25 @@ export function declareImprints(modules,main,define,constant,error){
       const id=slots[key]=name+'_'+key;
       define(m,{k:'imprint',name:id,sp,ty,pub:false});
     }
+    let field;
+    if(d.field){
+      const side=constant(d.field,m);
+      if(!Number.isInteger(side)||side<2||side>maxSide)
+        error('E0470',d.field.sp,'imprint field side must be an i32 constant from 2 to '+maxSide);
+      else if((texels+=side*side)>maxTexels)
+        error('E0470',d.field.sp,'imprint fields exceed the combined '+maxTexels+' texel (64 MiB) budget');
+      else {
+        field=side;
+        slots.field=name+'_field';
+        define(m,{k:'imprint',name:slots.field,sp,ty:arrayOf(T.vec4,side*side),inkField:side,pub:false});
+      }
+    }
     if(!path.test(source.v)||destination&&!path.test(destination.v)){
       error('E0470',d.sp,'use "textId.runId" and optionally to "chartId.rowKey"');continue;
     }
     const [owner,run]=source.v.split('.'),[chart,key]=destination?.v.split('.')??[null,null];
     const b={name,owner,run,chart,key,count,slots};
+    if(field)b.field=field;
     if(d.morph)b.morph=d.morph;
     if(d.profile)b.profile=true;
     if(d.fit)b.placement={

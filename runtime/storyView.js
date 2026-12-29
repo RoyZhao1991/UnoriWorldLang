@@ -11,9 +11,11 @@ export function mountPresentation(stage,story){
   }
   const root=el(stage,'div',spec.theme??'light');root.id='story';
   root.lang=spec.lang??'zh-CN';root.setAttribute('role','region');root.setAttribute('aria-label',document.title);
-  for(const [key,v] of Object.entries({accent:spec.accent,ink:spec.foreground,paper:spec.background,face:spec.font}))if(v)root.style.setProperty('--'+key,v);
+  /*fontface:start*/const family=name=>spec.fonts?.some(f=>f.family===name)?JSON.stringify(name):name;
+  /*fontface:end*/for(const [key,v] of Object.entries({accent:spec.accent,ink:spec.foreground,paper:spec.background,face:/*fontface:start*/family(/*fontface:end*/spec.font/*fontface:start*/)/*fontface:end*/}))if(v)root.style.setProperty('--'+key,v);
   stage.style.backgroundColor=spec.background??(spec.theme==='dark'?'#081727':'#f6f5f0');
-  const fonts=(spec.fonts??[]).map(f=>{
+  /*fontface:start*/if(spec.fonts?.some(f=>f.family===spec.font))root.style.fontSynthesis='none';
+  /*fontface:end*/const fonts=(spec.fonts??[]).map(f=>{
     const face=new FontFace(f.family,'url('+f.src+')',{weight:String(f.weight??400)});
     document.fonts.add(face);face.load();return face;
   });
@@ -86,7 +88,7 @@ export function mountPresentation(stage,story){
         if(dimension&&row?.[dimension]!=null)send('filter',{value:{...state.filter,[dimension]:row[dimension]}});
       }
     };
-    const chart=createChart(x,{/*decimalruns:start*/
+    const chart=createChart(x,{/*fontface:start*/font:family(spec.font),/*fontface:end*//*decimalruns:start*/
       format:n.format?.decimals!==undefined?v=>fixedDisplay(v,n.format):undefined,
       /*decimalruns:end*/onSelect:(key,row)=>{
       const args={key};
@@ -184,7 +186,8 @@ export function mountPresentation(stage,story){
           for(const item of n.items)live(el(ul,'li'),item);break;
         }
         case 'action':{
-          live(x,n.label);
+          /*fontface:start*/if(n.weight)x.style.fontWeight=n.weight;
+          /*fontface:end*/live(x,n.label);
           if(n.active)updates.push(()=>{const active=path(state,n.active)===n.equals;x.classList.toggle('primary',active);x.setAttribute('aria-pressed',String(active));});
           x.onclick=()=>{for(const a of n.actions??[n])if(!send(a.action,{key:a.key,value:a.value,changes:a.changes,from:a.from,at:a.at}))break;};
           break;

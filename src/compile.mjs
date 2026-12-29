@@ -426,7 +426,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
     const modules=new Map(prog.modules.map(m=>[m.id,m]));
     meta.fields=wgsl.fields.map(({moduleId,name,base})=>{
       const s=modules.get(moduleId).syms.get(name);
-      return {base,addr:s.addr,words:s.ty.words,type:s.ty.name};
+      return {base,addr:s.addr,words:s.ty.words,type:s.ty.name,...(s.inkField?{imprint:true}:{})};
     });
     meta.fieldBinding=wgsl.fieldBinding;
     if(wgsl.fieldSky)meta.fieldSky=true;
