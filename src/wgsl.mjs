@@ -140,6 +140,7 @@ export function emitWgsl(prog, diags, light, kernel=null, {stableShaderNames=fal
         return e.swz ? `${ex(e.a)}.${e.name}` : `${ex(e.a)}.${e.name}_`;
       }
       case 'index':
+        if(e.openRow)return bad(e.i.sp,'GPU indices need explicit bounds, for example clamp(i,0,len(array)-1)');
         if(e.a.ref?.k==='storage')return ex(e.a)+'[clamp('+ex(e.i)+',0i,'+(e.a.ty.n-1)+'i)]';
         return `${ex(e.a)}[${ex(e.i)}]`;
       case 'un': return `(${e.op}${ex(e.a)})`;

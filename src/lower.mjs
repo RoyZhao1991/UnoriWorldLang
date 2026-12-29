@@ -282,7 +282,11 @@ export function lower(prog, { bake = false, inspectParts = false, staticCount = 
         };
         if (!pending) start();
         for (const p of f.parts) {
-          if(p.options){
+          if(p.row){
+            const i=tmp(val(p.e)[0]);
+            emit({o:'chk',i,n:p.row.n,site:site(p.row.sp,'index out of range for row labels')});
+            send('cmd_lit',[iadd(i,I(p.row.base))]);
+          }else if(p.options){
             const i=tmp(val(p.e)[0]);
             let id=I(p.fallback);
             // Fresh labels normally occupy a contiguous run. A single checked

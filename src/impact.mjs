@@ -76,11 +76,17 @@ export function explainImpact(prog, diags, selector) {
     reached.add(from);
   }
   const { domain, port } = state.decl;
+  const projection=state.decl.domainAttrs?.choices?.args[0],rows=projection?.a?.ref;
+  const choiceSource=rows?.decl?.rowLabels&&{
+    array:qualified(rows),reference:diags.pos(projection.sp),definition:diags.pos(rows.sp),
+    labels:rows.decl.rowLabels.map(t=>diags.pos(t.sp))
+  };
   return {
     state: qualified(state), type: state.ty.name, line: line(state.sp), files: Object.fromEntries(files),
     ...(state.decl.presentationUses&&{presentation:state.decl.presentationUses.map(({id,field,sp})=>({id,field,line:line(sp)}))}),
     ...(state.decl.inputSources&&{sources:Object.fromEntries(Object.entries(state.decl.inputSources).map(([k,refs])=>
       [k,refs.map(({source,sp})=>({source,line:line(sp)}))]))}),
+    ...(choiceSource&&{choiceSource}),
     ...(port && { port }), ...(domain && { domain }), ...(restores.length&&{restores}), direct, via,
     scope: 'Static references and possible call/event paths only. Excludes host code, runtime reachability and data flow through other states.'
   };

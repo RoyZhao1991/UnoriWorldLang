@@ -56,9 +56,11 @@ export function parse(text, file, diags, streams) {
   const endStmt = () => { if (peek().k === 'nl' || isOp(';')) nls(); else if (!isOp('}') && peek().k !== 'eof') fail(`expected end of statement, found ${show(peek())}`, peek(), 'put each statement on its own line'); };
   const str = what => peek().k === 'str' ? next() : fail(`expected ${what} string, found ${show(peek())}`);
 
-  function type() {
+  function type(inferLength=false) {
     if (isOp('[')) {
-      const s = next().sp, el = type(); op(';', 'in array type `[T; N]`');
+      const s = next().sp, el = type();
+      if (inferLength && isOp(']')) return {k:'tarray',el,inferredLength:true,sp:join(s,next().sp)};
+      op(';', 'in array type `[T; N]`');
       const n = expr(); return { k: 'tarray', el, n, sp: join(s, op(']').sp) };
     }
     const a = ident('a type');
@@ -119,12 +121,47 @@ export function parse(text, file, diags, streams) {
       } else return e;
     }
   }
+  // Only the first parenthesis of a literal array element can introduce
+  // positional fields. Grouping, nested calls and all older arrays are unchanged.
+  let rowStart;
+  function constRows(tyx) {
+    const start=op('[','before constant rows').sp;
+    if (isOp(']')) fail('array literals cannot be empty');
+    const items=[],labels=[],seen=new Map();
+    const labelled=peek().k==='str'&&isOp(':',1);
+    do {
+      if (labelled) {
+        const key=str('a literal label for every row'),parts=interpolate(key);
+        op(':','after row label');
+        if (parts.some(p=>p.lit===undefined)) fail('row labels must be literal text',key);
+        const label=parts.map(p=>p.lit).join('');
+        if (!label.trim()) fail('row labels must be nonempty',key);
+        if (seen.has(label)) diags.error('E0485',key.sp,'duplicate row label '+label,
+          'use distinct labels',[{msg:'first label',sp:seen.get(label)}]);
+        else seen.set(label,key.sp);
+        labels.push({k:'str',v:key.v,parts,sp:key.sp});
+      } else if (peek().k==='str'&&isOp(':',1)) fail('label every row or none',peek());
+      rowStart=peek();
+      try { items.push(free(expr)); } finally { rowStart=undefined; }
+    } while (eatOp(',')&&!isOp(']'));
+    const sp=join(start,op(']','after constant rows').sp);
+    if (tyx.inferredLength) tyx.n={k:'int',v:items.length,sp:tyx.sp};
+    return {e:{k:'array',items,sp},...(labelled?{rowLabels:labels}:{})};
+  }
   function primary() {
     const t = peek();
     if (t.k === 'int' || t.k === 'float' || t.k === 'color') { next(); return { k: t.k, v: t.v, sp: t.sp }; }
     if (t.k === 'str') { next(); return { k: 'str', v: t.v, parts: interpolate(t), sp: t.sp }; }
     if (isId('true') || isId('false')) { next(); return { k: 'bool', v: t.v === 'true', sp: t.sp }; }
-    if (eatOp('(')) { const e = free(expr); op(')', 'to close the parenthesis'); return e; }
+    if (eatOp('(')) {
+      const e=free(expr);
+      if (t===rowStart && eatOp(',')) {
+        const values=[e];
+        while (!isOp(')')) { values.push(free(expr)); if (!eatOp(',')) break; }
+        return {k:'recordRow',values,sp:join(t.sp,op(')','after record fields').sp)};
+      }
+      op(')', 'to close the parenthesis'); return e;
+    }
     if (isId('if')) {
       next(); const c = header(expr); op('{'); nls(); const a = free(expr); nls(); op('}'); kw('else', 'because an `if` expression needs both values');
       if (isId('if')) { const b = primary(); return { k: 'ifx', c, a, b, sp: join(t.sp, b.sp) }; }
@@ -415,8 +452,12 @@ export function parse(text, file, diags, streams) {
       }
       case 'input': case 'output':
       case 'const': case 'state': case 'uniform': {
-        const n = ident(`a ${t.v} name`), explicit = eatOp(':') ? type() : null;
+        const n = ident(`a ${t.v} name`), explicit = eatOp(':') ? type(t.v==='const') : null;
         op('=', `(every ${t.v} needs an explicit initial value)`);
+        if (t.v==='const' && explicit?.k==='tarray' && (explicit.inferredLength ||
+            isOp('[')&&peek(1).k==='str'&&isOp(':',2))) {
+          return D({k:'const',port:null,name:n.v,nsp:n.sp,tyx:explicit,...constRows(explicit)});
+        }
         const e = expr(), tyx = explicit ?? declaredValueType(e);
         if (!tyx) fail(`cannot infer the type of \`${n.v}\` from this initializer`, e,
           `write \`${n.v}: Type = ...\` for expressions other than a numeric or boolean literal, colour or vec2, vec3 or vec4 constructor`);

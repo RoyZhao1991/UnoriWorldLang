@@ -44,7 +44,7 @@ function halfGap(min,max){
   new Uint32Array(cell.buffer)[0]--;
   return (x-cell[0])/2;
 }
-export function declareDomains(order,states,constant,error){
+export function declareDomains(order,states,constant,error,labelsOf){
   const owned=new Map(),used=new Map(),out=[];
   for(const m of order)for(const d of m.decls)
     if(d.k==='on'&&d.name==='key'&&d.sub==='down')used.set(d.arg,d.nsp);
@@ -66,7 +66,11 @@ export function declareDomains(order,states,constant,error){
     }
     const strings=(attr,min,max)=>{
       if(!attr)return [];
-      const args=attr.args;
+      let args=attr.args;
+      if(attr===a.choices&&args.length===1&&args[0].k==='member'&&args[0].name==='labels'){
+        args=labelsOf(args[0],s);
+        if(!args)return [];
+      }
       if(args.length<min||args.length>max||args.some(x=>x.k!=='str'||x.parts.some(p=>!p.lit))){
         fail(attr,'expected '+(min===max?min:min+' to '+max)+' literal strings');return [];
       }

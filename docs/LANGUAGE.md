@@ -90,7 +90,7 @@ Comments start with `//`. A newline or `;` ends a statement. A line continues in
 - Integers: `12`, `0xff`, `1_000`. Floats need a dot or exponent: `1.0`, `2e-3`.
 - Units produce `f32`: `2s`, `250ms` (seconds), `90deg` (radians), `60hz`, `3m`.
 - Colours: `#rrggbb` is an sRGB colour converted to a linear `vec3`.
-- Strings: `"score {score} time {t:.1}"`. They exist only as arguments of `text`, `print` and `key`.
+- Strings: `"score {score} time {t:.1}"`. String literals can supply compile-time metadata and labels, and arguments of `text`, `print` and `key`.
 
 ```ebnf
 module    = { decl } ;
@@ -107,7 +107,10 @@ observe   = "observe" NAME ;
 reside    = "reside" NAME "when" NAME "->" NAME ;
 use       = "use" NAME "from" STRING [ "with" "{" { NAME ":" expr sep } "}" ] ;
 typeDef   = "type" NAME "=" NAME ;
-const     = "const" NAME [ ":" type ] "=" expr ;            state = "state" … ;   uniform = "uniform" … ;   (* same shape *)
+const     = "const" NAME ( [ ":" type ] "=" expr | ":" "[" type [ ";" expr ] "]" "=" rows ) ;
+rows      = "[" row { "," row } [ "," ] "]" ;
+row       = [ STRING ":" ] ( expr | "(" expr "," [ expr { "," expr } [ "," ] ] ")" ) ;
+state     = "state" NAME [ ":" type ] "=" expr ;    uniform = "uniform" … ;   (* same shape as state *)
 struct    = "struct" NAME "{" { NAME ":" type [ "=" expr ] sep } "}" ;
 fn        = "fn" NAME "(" [ parameter { "," parameter } ] ")" [ "->" type ] block ;
 parameter = NAME ":" type [ "=" expr ] ;
@@ -202,6 +205,32 @@ Functions can return an element. A function cannot return an entire array,
 and a conditional expression must select individual elements. GPU constant
 array initializers must expand without user function calls, including calls
 in record fields and indices. A GPU use of `len(reference)` needs no values.
+
+### Constant rows and labels
+
+A nonempty array literal on a `const` declaration can infer its fixed length from its rows. Plain values such as `const levels:[i32]=[2,5,8,]` work without labels. Each row may also have a distinct, nonblank literal label. Label every row or none. For a labelled table you can write `[T; N]` to check a specific length.
+
+```wl
+struct Station { delay:f32, tint:vec3 }
+const stops:[Station]=[
+  "北港":(0.5,#6bd7c2),
+  "南港":Station{delay:1.0,tint:#ffbf7d},
+]
+@choices(stops.labels) @keys("KeyN") state current=0
+uniform shown=0
+on tick(dt){print("{current.label} {stops[current].delay:.1}")}
+on view(a){
+  shown=current
+  camera {eye:vec3(0.0,1.0,5.0),look:vec3(0.0)}
+}
+sky(d){return stops[clamp(shown,0,len(stops)-1)].tint}
+```
+
+- In a labelled or length-inferred literal, `(a,b)` supplies every struct field in declaration order. A single field needs `(a,)`. Parentheses without a comma group an expression. Named constructors retain their defaults. Both a row and the array may have a trailing comma.
+- Row values must be finite compile-time scalars, colours, vector constructors or records of these values. Runtime calls and reads of array storage are rejected in these initializers. Ordinary `[T; N]` arrays and repetitions retain their existing rules.
+- Labels are compile-time text. `@choices(stops.labels)` shares their order with the existing choice domain. Values are zero-based positions, so reordering rows changes their meaning. Bool choices use two rows and i32 choices use 2 to 256. `wl inspect file.wl --impact current` shows which source rows supplied the choices. Use `"{stops.labels[i]}"` to format a row label directly. A normal field, variable or imported array named `labels` keeps its meaning.
+- Direct CPU indexing, including label lookup, traps outside `0..len(stops)-1`. The existing `"{current.label}"` domain hint retains its `?` fallback for an explicitly assigned invalid position. Inputs retain their author-declared bounds and host ownership.
+- GPU indexing of these new arrays needs a proven bound. Accepted forms include an in-range constant, a loop bounded by the length and an explicit `clamp` with constant endpoints, also through immutable locals. The compiler inserts no clipping. Choose the desired out-of-range policy in the program.
 
 ## Scope and modules
 

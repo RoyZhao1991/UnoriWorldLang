@@ -1,0 +1,170 @@
+{
+  "keys": [
+    "",
+    "KeyP",
+    "KeyP",
+    "KeyP",
+    "KeyT",
+    "KeyP",
+    "ArrowUp",
+    "KeyL",
+    "KeyP",
+    "KeyM",
+    "Space",
+    "Digit0"
+  ],
+  "cases": [
+    {
+      "source": "submitted",
+      "width": 1920,
+      "height": 1080,
+      "count": 12,
+      "adapter": {
+        "device": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "device": "",
+          "description": "",
+          "isFallbackAdapter": false
+        },
+        "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+      },
+      "samples": 4,
+      "hdrFormat": "rg11b10ufloat",
+      "canvasFormat": "bgra8unorm",
+      "peakMax": 5.75,
+      "minCoverage": 2073600,
+      "variants": [
+        {
+          "id": "branches",
+          "source": "c0d1d0349f4328e6ec698dfa997793418b7b95509319e450c7508000c1ddb096",
+          "shader": "38d728b81fb5ff46a278d2bed8a0887db1a9909dece8c59902eb4d79f88de0f4"
+        },
+        {
+          "id": "rows",
+          "source": "134c4579fc7408f29206b9d7bd5a1d663301067dfd17bfabb2105af12e5d4ffa",
+          "shader": "ae21ac92efe3b3a0f2a6dd70d7173b17b9b91635e9453daff237f0485409301e"
+        }
+      ],
+      "hdr": "35ae6de1f7a407f04217433c583fd3f28e437a2039296be891ebb08d6f5c5608",
+      "rgba": "b23620c2c7a3ae72f3b701b85d4385e6073f287ba69b0a8ed94e5f0774b34410",
+      "hud": "2e3764ba6130309e93e6bccecaf156f46ba2945aed4e6cece1f797cfab7b7fd6",
+      "state": "6c1c2117bb0993992f1d93d24acac6c7cfbb12c5bfb808891e04afa2b6df48b7",
+      "frames": "d0611a9563b11511def384ba46852296191f6fc5e346224260afea69fe6c9ad2"
+    },
+    {
+      "source": "authored fourth row",
+      "width": 1920,
+      "height": 1080,
+      "count": 12,
+      "adapter": {
+        "device": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "device": "",
+          "description": "",
+          "isFallbackAdapter": false
+        },
+        "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+      },
+      "samples": 4,
+      "hdrFormat": "rg11b10ufloat",
+      "canvasFormat": "bgra8unorm",
+      "peakMax": 5.75,
+      "minCoverage": 2073600,
+      "variants": [
+        {
+          "id": "branches",
+          "source": "24580737174f8ce924f7a6981dc095b0237cf84e2a8581d49c4942cec95b5c24",
+          "shader": "d8331ad2c7241eb161f8b58a5788fe8d82df09cb29ef180217faa16421369973"
+        },
+        {
+          "id": "rows",
+          "source": "3c9aeec90b0fef1768fe49c20ecd24e1f1a7db8a973de43d888e1df3b866ca93",
+          "shader": "04b9d31bc975b6dfef8489c3483e9b3b3f9ff2f678d9f4cdcc42b87a4d53d282"
+        }
+      ],
+      "hdr": "98da7f517ba8bb52d8f303cbccc93d9da1a1e34c19b9b330845f8edc23f09149",
+      "rgba": "9bf4ca428ca1e12253f52e08b7ae593abb53eef144c757ecf1e43d24318df0b1",
+      "hud": "c52bb986d46245d7c2e19d135ddf8d43e5a187f4252d48b3c6e9ee0a2c6d47b0",
+      "state": "a26b30bb69e3be7bc4b77c6c53de62f9d0c77e31a0e7442f904da42dc38ec096",
+      "frames": "bc8c3fd38dd937c17147ffa4194e51a3d427653261a615ec47624aaba3fd5cae"
+    },
+    {
+      "source": "submitted",
+      "width": 3840,
+      "height": 2160,
+      "count": 12,
+      "adapter": {
+        "device": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "device": "",
+          "description": "",
+          "isFallbackAdapter": false
+        },
+        "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+      },
+      "samples": 4,
+      "hdrFormat": "rg11b10ufloat",
+      "canvasFormat": "bgra8unorm",
+      "peakMax": 5.8125,
+      "minCoverage": 8294400,
+      "variants": [
+        {
+          "id": "branches",
+          "source": "c0d1d0349f4328e6ec698dfa997793418b7b95509319e450c7508000c1ddb096",
+          "shader": "38d728b81fb5ff46a278d2bed8a0887db1a9909dece8c59902eb4d79f88de0f4"
+        },
+        {
+          "id": "rows",
+          "source": "134c4579fc7408f29206b9d7bd5a1d663301067dfd17bfabb2105af12e5d4ffa",
+          "shader": "ae21ac92efe3b3a0f2a6dd70d7173b17b9b91635e9453daff237f0485409301e"
+        }
+      ],
+      "hdr": "b64e39aae59a4d756047604ed49576fe942efaa1f4a924e372df3eae51e9c3b3",
+      "rgba": "9c4fac120664b5f7559fd5022b2fbed864c527c2f3e7769e3cf06fd562f6efce",
+      "hud": "2e3764ba6130309e93e6bccecaf156f46ba2945aed4e6cece1f797cfab7b7fd6",
+      "state": "6c1c2117bb0993992f1d93d24acac6c7cfbb12c5bfb808891e04afa2b6df48b7",
+      "frames": "27fd2c28e2e6ec9fc27049b01f5debc9df737e1fd864be2c50cec902fa3cdf3a"
+    },
+    {
+      "source": "authored fourth row",
+      "width": 3840,
+      "height": 2160,
+      "count": 12,
+      "adapter": {
+        "device": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "device": "",
+          "description": "",
+          "isFallbackAdapter": false
+        },
+        "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+      },
+      "samples": 4,
+      "hdrFormat": "rg11b10ufloat",
+      "canvasFormat": "bgra8unorm",
+      "peakMax": 5.8125,
+      "minCoverage": 8294400,
+      "variants": [
+        {
+          "id": "branches",
+          "source": "24580737174f8ce924f7a6981dc095b0237cf84e2a8581d49c4942cec95b5c24",
+          "shader": "d8331ad2c7241eb161f8b58a5788fe8d82df09cb29ef180217faa16421369973"
+        },
+        {
+          "id": "rows",
+          "source": "3c9aeec90b0fef1768fe49c20ecd24e1f1a7db8a973de43d888e1df3b866ca93",
+          "shader": "04b9d31bc975b6dfef8489c3483e9b3b3f9ff2f678d9f4cdcc42b87a4d53d282"
+        }
+      ],
+      "hdr": "50e2aa0aca4ac9841620c0c3d086e85c6fdabadaf2a2ced7970b9f32e83a40c1",
+      "rgba": "f0a8c9b969ba64c3566b17737098bc0df0a19eda2172ba3bec66887bc4330ff6",
+      "hud": "c52bb986d46245d7c2e19d135ddf8d43e5a187f4252d48b3c6e9ee0a2c6d47b0",
+      "state": "a26b30bb69e3be7bc4b77c6c53de62f9d0c77e31a0e7442f904da42dc38ec096",
+      "frames": "19022a82763d4fa57c9a75107c4cfea53c0400c04549af5dc7af08127501eea9"
+    }
+  ]
+}
