@@ -1,0 +1,35 @@
+{
+  "signal": {
+    "steps": 210,
+    "initAndReset": 2,
+    "words": 3,
+    "slots": 3,
+    "equalByteRanges": true,
+    "flatMetadata": true
+  },
+  "thermal": {
+    "steps": 1024,
+    "initAndReset": 2,
+    "words": 16,
+    "slots": 8,
+    "equalByteRanges": true,
+    "flatMetadata": true
+  },
+  "switches": {
+    "steps": 48,
+    "initAndReset": 2,
+    "words": 3,
+    "slots": 3,
+    "equalByteRanges": true,
+    "flatMetadata": true
+  },
+  "materialPermutations": 3,
+  "waterIndices": [
+    2,
+    1,
+    2
+  ],
+  "fieldRows": 3,
+  "historyRows": 8,
+  "rejected": 8
+}
