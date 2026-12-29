@@ -1,0 +1,48 @@
+--- a/ink-profile.js
++++ b/ink-profile.js
+@@ -13,7 +13,6 @@
+     const memory=inkSweep.memory.buffer;
+     const field=new Float32Array(memory,0,cells),sign=new Uint8Array(memory,field.byteLength,cells);
+     const current=new Float64Array(memory,at,limit),indices=new Int32Array(memory,slots,limit);
+-    sign.fill(0);
+     function row(axis,active,n){
+       indices.set(active);
+       const line=axis?inkSweep.y:inkSweep.x;
+@@ -63,16 +62,15 @@
+       lo=Math.min(bounds[k],y===2?w:bounds[k-2]);
+       hi=Math.min(w,Math.max(bounds[k+1]+1,y===2?0:bounds[k-1]));
+     }
+-    /*inkfield:end*/const row=collect(y,lo,hi,w,W,H,mask,nr,nc/*inkfield:start*/,!!bounds,accelerated?.sign/*inkfield:end*/);
++    /*inkfield:end*/const row=collect(y,lo,hi,w,W,H,mask,nr,nc/*inkfield:start*/,!!bounds/*inkfield:end*/);
+     area+=row;
+     if(nr[y])any=true;
+   }
+-  function collect(y,lo,hi,w,W,H,mask,nr,nc/*inkfield:start*/,known,sign/*inkfield:end*/){
++  function collect(y,lo,hi,w,W,H,mask,nr,nc/*inkfield:start*/,known/*inkfield:end*/){
+     let prev=0,mass=0;
+     for(let x=lo+2,p=((y-2)*w+lo)*4+3;x<hi+2;x++,p+=4){
+       const a=mask[p],above=y>2?mask[p-4*w]:0;
+-      /*inkfield:start*/if(sign)sign[y*W+x]=a;
+-      if(!known)/*inkfield:end*/mass+=a;
++      /*inkfield:start*/if(!known)/*inkfield:end*/mass+=a;
+       if((prev^a)&128){
+         if(nr[y]===rx){rows=widen(rows,rx,W,nr);rx=W;}
+         rows[y*rx+nr[y]++]=x;
+@@ -196,6 +194,17 @@
+     /*inkfield:start*/if(active){
+       if(sparse)for(const j of active)schedule(j);
+       const row=sparse&&accelerated&&active.length&&accelerated.row(axis,active,n);
++      if(row&&axis){
++        // Only the vertical accelerated sweep consumes a thresholded sign.
++        // Every recorded horizontal crossing toggles occupancy, from outside.
++        let after=0;
++        const sign=accelerated.sign;
++        for(let y=2;y<H-2;y++)for(let r=0;r<nr[y];r+=2){
++          const i=y*rx+r,l=y*W+rows[i],h=y*W+rows[i+1];
++          sign.fill(0,after,l);sign.fill(255,l,h);after=h;
++        }
++        sign.fill(0,after);
++      }
+       for(let i=0;i<m;i++){
+         if(sparse)for(let k=events[i];k;){
+           const j=k-1;k=link[j];

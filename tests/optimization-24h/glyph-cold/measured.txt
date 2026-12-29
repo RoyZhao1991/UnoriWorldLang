@@ -1,0 +1,178 @@
+import assert from 'node:assert/strict';
+import {readFileSync,writeFileSync,appendFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {inkEnvelopeKernel} from '../../../worldlang-dev/src/ink-wasm.mjs';
+const [action,out,arm,ordinal]=process.argv.slice(2);
+const read=name=>readFileSync(new URL(name,import.meta.url));
+const current=fileURLToPath(import.meta.url);
+const hash=data=>createHash('sha256').update(data).digest('hex');
+const asBytes=a=>Buffer.from(a.buffer,a.byteOffset,a.byteLength);
+const inkProgram=Buffer.from(inkEnvelopeKernel()).toString('base64');
+const original=read('../../../worldlang-dev/runtime/ink-profile.js').toString();
+const narrow=read('./profile.mjs').toString();
+const both=read('./signs.mjs').toString();
+const at='      const row=sparse&&accelerated&&active.length&&accelerated.row(axis,active,n);\n';
+const block=both.slice(both.indexOf(at)+at.length,both.indexOf('      for(let i=0;i<m;i++){',both.indexOf(at)));
+function signPatch(text,pitch){
+  return text.replace('    sign.fill(0);\n','').replace('!!bounds,accelerated?.sign','!!bounds')
+    .replace('known,sign/*inkfield:end*/','known/*inkfield:end*/')
+    .replace('if(sign)sign[y*W+x]=a;\n      if(!known)','if(!known)')
+    .replace(at,at+block.replace('y*rx+r','y*'+pitch+'+r'));
+}
+assert.equal(signPatch(narrow,'rx'),both);
+const variants={A:original,N:narrow,S:signPatch(original,'W'),NS:both,AA:original};
+const names=Object.keys(variants);
+const programs=Object.fromEntries(names.map(id=>[id,hash(variants[id])]));
+const stage=(name,index)=>name==='mask'?'mask'+index:name;
+const raw=read('../../glyph/sample.json.gz');
+const corpusId=hash(raw);
+function targets(){
+  const samples=JSON.parse(gunzipSync(raw)),cases=[];
+  function add(id,w,h,alpha,points){
+    const mask=new Uint8ClampedArray(w*h*4),bounds=new Uint16Array(2*h);
+    let coverage=0;
+    for(let y=0;y<h;y++){
+      let left=w,right=0;
+      for(let x=0;x<w;x++){
+        const i=y*w+x,a=alpha[i];
+        mask[4*i+3]=a;
+        if(a){if(left===w)left=x;right=x+1;coverage+=a;}
+      }
+      bounds[2*y]=left;bounds[2*y+1]=right;
+    }
+    const grid=new Float32Array(768*768);
+    cases.push({id,w,h,points:points.length/4,args:[mask,w,h,points,grid,bounds,coverage,true]});
+  }
+  for(const [i,s] of samples.entries()){
+    const a=Buffer.from(s.points,'base64');
+    add(stage('mask',i),s.w,s.h,Buffer.from(s.alpha,'base64'),new Float32Array(a.buffer,a.byteOffset,a.length/4));
+  }
+  assert.equal(cases.length,6);
+  for(const [id,w,h,f] of [
+    ['checker',384,256,(x,y)=>127+((x+y)&1)],
+    ['vertical',512,384,x=>255*(x&1)],
+    ['horizontal',512,384,(x,y)=>255*(y&1)],
+    ['late',768,448,(x,y)=>y===447?(x&1)*255:x>=181&&x<591?255:0]
+  ]){
+    const alpha=Uint8Array.from({length:w*h},(_,i)=>f(i%w,Math.floor(i/w)));
+    add(id,w,h,alpha,cases[0].args[3]);
+  }
+  return cases;
+}
+const source=name=>Function('inkProgram',variants[name].replace('export function','function')+';return inkProfile;')(inkProgram);
+function schedule(block){
+  // Every ten matched blocks positions and immediate neighbors are balanced.
+  const order=[0,1,4,2,3].map(j=>names[(j+Math.floor(block/2))%5]);
+  return block%2?order.reverse():order;
+}
+function sequence(block){
+  const seq=[],rotation=(n,start,step)=>Array.from({length:n},(_,k)=>(n+start+step*k)%n);
+  for(let pass=0;pass<4;pass++){
+    for(const i of rotation(6,(block+pass)%6,(Math.floor(block/6)+pass)%2?-1:1))seq.push(i);
+  }
+  for(let pass=0;pass<3;pass++){
+    for(const i of rotation(4,(block+pass)%4,(Math.floor(block/4)+pass)%2?-1:1))seq.push(6+i);
+  }
+  return seq;
+}
+const digest=(result,c)=>createHash('sha256').update(asBytes(result)).update(asBytes(c.args[4])).digest('hex');
+function test(){
+  const cases=targets(),ref=source('A');
+  const proof=cases.map(c=>digest(ref(...c.args),c));
+  for(const id of names){
+    const fn=source(id);
+    for(const index of sequence(0)){
+      const c=cases[index];
+      assert.equal(digest(fn(...c.args),c),proof[index],id+' '+c.id);
+    }
+  }
+  return {proof,info:cases.map(({args,...r})=>r),corpusId,programs,kernel:hash(inkProgram)};
+}
+if(action==='proof'){
+  console.log(JSON.stringify(test()));
+}else if(action==='child'){
+  const cases=targets(),fn=source(arm);
+  const wall=[],cpu=[],proof=[],seq=sequence(Number(ordinal));
+  for(const index of seq){
+    const c=cases[index];
+    const begin=process.threadCpuUsage(),t=performance.now(),result=fn(...c.args);
+    wall.push(performance.now()-t);
+    const {user,system}=process.threadCpuUsage(begin);
+    cpu.push((user+system)/1000);
+    const actual=digest(result,c);
+    if(proof[index])assert.equal(actual,proof[index],arm+' '+index);
+    proof[index]=actual;
+  }
+  console.log(JSON.stringify({wall,cpu,proof,corpusId,kernel:hash(inkProgram),source:programs[arm]}));
+}else if(action==='measure'){
+  assert.ok(out);
+  const rounds=Number(process.env.BLOCKS??30),until=process.env.LIMIT_MS?Date.now()+Number(process.env.LIMIT_MS):Date.parse(process.env.UNTIL??'');
+  assert.ok(Number.isInteger(rounds)&&rounds>=1&&rounds<=60);
+  const proof=test(),started=new Date().toISOString();
+  const header={...proof,node:process.version,rounds,started,script:hash(read('./contest.mjs'))};
+  writeFileSync(out,JSON.stringify(header)+'\n',{flag:'wx'});
+  const expired=()=>Number.isFinite(until)&&Date.now()+3000>=until;
+  for(let i=0;i<rounds;i++){
+    if(expired())break;
+    const order=schedule(i),samples={};
+    for(const id of order){
+      if(expired())break;
+      const child=JSON.parse(execFileSync(process.execPath,[current,'child','-',id,String(i)],{
+        encoding:'utf8',timeout:Number.isFinite(until)?Math.max(900,until-Date.now()):30000}));
+      assert.equal(child.source,programs[id]);
+      assert.equal(child.corpusId,corpusId);
+      assert.equal(child.kernel,proof.kernel);
+      assert.deepEqual(child.proof,proof.proof);
+      samples[id]={wall:child.wall,cpu:child.cpu};
+    }
+    const row={i,order,samples,sequence:sequence(i),completed:new Date().toISOString()};
+    appendFileSync(out,JSON.stringify(row)+'\n');
+    console.log(row.completed,i+1,order.join(' '));
+  }
+}else if(action==='audit'){
+  const [header,...all]=readFileSync(out,'utf8').trim().split('\n').map(s=>JSON.parse(s));
+  assert.deepEqual(header.programs,programs);
+  assert.equal(header.kernel,hash(inkProgram));
+  assert.equal(header.corpusId,corpusId);
+  const rounds=all.filter(r=>Object.keys(r.samples).length===names.length);
+  for(const [i,{order,samples,sequence:seq}] of rounds.entries()){
+    assert.deepEqual(order,schedule(i));assert.deepEqual(seq,sequence(i));
+    assert.deepEqual(Object.keys(samples),order);
+    for(const id of names)for(const metric of ['cpu','wall']){
+      assert.equal(samples[id][metric].length,seq.length);
+      assert.ok(samples[id][metric].every(x=>Number.isFinite(x)&&x>=0));
+    }
+  }
+  const sorted=arr=>[...arr].sort((a,b)=>a-b);
+  const med=arr=>{const s=sorted(arr);return (s[Math.floor((s.length-1)/2)]+s[Math.floor(s.length/2)])/2;};
+  const quant=(a,q)=>sorted(a)[Math.ceil(a.length*q)-1];
+  const stats=a=>({p50:med(a),p95:quant(a,.95),p99:quant(a,.99),max:Math.max(...a)});
+  const sum=a=>a.reduce((a,b)=>a+b,0);
+  const groups={cold:(i)=>i===0,first:i=>i<6,warm:i=>i>=12&&i<24,real:i=>i<24,dense:i=>i>=24};
+  for(const [i,c] of header.info.entries())groups[c.id]=(_,which)=>which===i;
+  const table={};
+  for(const [label,test] of Object.entries(groups)){
+    for(const metric of ['cpu','wall']){
+      const scores={};
+      for(const id of names){
+        const batches=rounds.map(r=>r.samples[id][metric].filter((v,i)=>test(i,r.sequence[i])));
+        const total=batches.map(sum),peak=batches.map(b=>Math.max(...b));
+        const entries=batches.flat();
+        scores[id]={n:entries.length,...stats(entries),sum:med(total),peak:med(peak),total,peaks:peak};
+      }
+      for(const id of names){
+        const a=scores[id];
+        for(const k of ['total','peaks']){
+          const dif=a[k].map((v,i)=>v-(id==='A'||id==='AA'?scores.A[k][i]:(scores.A[k][i]+scores.AA[k][i])*.5));
+          a[k+'Diff']=med(dif);a[k+'Wins']=dif.filter(x=>x<0).length;
+        }
+      }
+      for(const id of names){delete scores[id].total;delete scores[id].peaks;}
+      table[label+'-'+metric]=scores;
+    }
+  }
+  console.log(JSON.stringify({rounds:rounds.length,requested:header.rounds,table},(k,v)=>typeof v==='number'?Math.round(v*1000)/1000:v,2));
+}else throw Error('Use proof, measure OUT, or audit FILE');

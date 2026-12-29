@@ -1,0 +1,49 @@
+{
+  "cases": 202,
+  "compared": 4052298,
+  "widened": 45,
+  "summary": [
+    {
+      "w": 725,
+      "h": 864,
+      "bytesBefore": 2531088,
+      "bytesAfter": 204416,
+      "widened": 0
+    },
+    {
+      "w": 725,
+      "h": 864,
+      "bytesBefore": 2531088,
+      "bytesAfter": 204416,
+      "widened": 0
+    },
+    {
+      "w": 1789,
+      "h": 440,
+      "bytesBefore": 3184368,
+      "bytesAfter": 286336,
+      "widened": 0
+    },
+    {
+      "w": 813,
+      "h": 969,
+      "bytesBefore": 3179764,
+      "bytesAfter": 229120,
+      "widened": 0
+    },
+    {
+      "w": 813,
+      "h": 969,
+      "bytesBefore": 3179764,
+      "bytesAfter": 229120,
+      "widened": 0
+    },
+    {
+      "w": 1789,
+      "h": 440,
+      "bytesBefore": 3184368,
+      "bytesAfter": 286336,
+      "widened": 0
+    }
+  ]
+}

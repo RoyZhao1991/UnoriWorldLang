@@ -1,0 +1,100 @@
+--- a/ink-profile.js
++++ b/ink-profile.js
+@@ -41,8 +41,17 @@
+   // Each line has at most its padded length in crossings, even on a
+   // checkerboard. Reconstruct the subpixel coordinate in binary64 below.
+   const Index=limit<=65535?Uint16Array:Uint32Array;
+-  const rows=new Index(length),cols=new Index(length);
++  // Start with a narrow table per axis for grids. On the first unusually
++  // dense line, widen only that axis without another alpha pass.
++  let rx=/*inkfield:start*/grid?Math.min(W,64):/*inkfield:end*/W;
++  let cy=/*inkfield:start*/grid?Math.min(H,64):/*inkfield:end*/H;
++  let rows=new Index(rx*H),cols=new Index(cy*W);
+   const nr=new Int32Array(H),nc=new Int32Array(W);
++  function widen(data,pitch,full,counts){
++    const dense=new Index(length);
++    for(let k=0;k<counts.length;k++)for(let j=0;j<counts[k];j++)dense[k*full+j]=data[k*pitch+j];
++    return dense;
++  }
+   let any=false;
+   for(let y=2;y<H-2;y++){
+     let lo=0,hi=w;
+@@ -54,26 +63,38 @@
+       lo=Math.min(bounds[k],y===2?w:bounds[k-2]);
+       hi=Math.min(w,Math.max(bounds[k+1]+1,y===2?0:bounds[k-1]));
+     }
+-    /*inkfield:end*/const row=collect(y,lo,hi,w,W,H,mask,rows,cols,nr,nc/*inkfield:start*/,!!bounds,accelerated?.sign/*inkfield:end*/);
++    /*inkfield:end*/const row=collect(y,lo,hi,w,W,H,mask,nr,nc/*inkfield:start*/,!!bounds,accelerated?.sign/*inkfield:end*/);
+     area+=row;
+     if(nr[y])any=true;
+   }
+-  function collect(y,lo,hi,w,W,H,mask,rows,cols,nr,nc/*inkfield:start*/,known,sign/*inkfield:end*/){
++  function collect(y,lo,hi,w,W,H,mask,nr,nc/*inkfield:start*/,known,sign/*inkfield:end*/){
+     let prev=0,mass=0;
+     for(let x=lo+2,p=((y-2)*w+lo)*4+3;x<hi+2;x++,p+=4){
+       const a=mask[p],above=y>2?mask[p-4*w]:0;
+       /*inkfield:start*/if(sign)sign[y*W+x]=a;
+       if(!known)/*inkfield:end*/mass+=a;
+-      if((prev^a)&128)rows[y*W+nr[y]++]=x;
+-      if((above^a)&128)cols[x*H+nc[x]++]=y;
++      if((prev^a)&128){
++        if(nr[y]===rx){rows=widen(rows,rx,W,nr);rx=W;}
++        rows[y*rx+nr[y]++]=x;
++      }
++      if((above^a)&128){
++        if(nc[x]===cy){cols=widen(cols,cy,H,nc);cy=H;}
++        cols[x*cy+nc[x]++]=y;
++      }
+       prev=a;
+     }
+-    if(prev>=128)rows[y*W+nr[y]++]=W-2;
++    if(prev>=128){
++      if(nr[y]===rx){rows=widen(rows,rx,W,nr);rx=W;}
++      rows[y*rx+nr[y]++]=W-2;
++    }
+     return mass;
+   }
+   for(let x=2,p=(h-1)*4*w+3;x<W-2;x++,p+=4){
+     const a=mask[p];
+-    if(a>=128)cols[x*H+nc[x]++]=H-2;
++    if(a>=128){
++      if(nc[x]===cy){cols=widen(cols,cy,H,nc);cy=H;}
++      cols[x*cy+nc[x]++]=H-2;
++    }
+   }
+   if(!any){/*inkfield:start*/
+     grid?.fill(-1);/*inkfield:end*/
+@@ -105,7 +126,7 @@
+   // base is the squared distance to its nearest crossing along that row.
+   for(let axis=0;axis<2;axis++){
+     const m=axis?H:W,n=axis?W:H,along=axis?cols:rows,across=axis?rows:cols,blocks=axis?bw:bh;
+-    const sizes=axis?nc:nr,opposite=axis?nr:nc;
++    const sizes=axis?nc:nr,opposite=axis?nr:nc,stride=axis?cy:rx;
+     /*inkfield:start*/const active=grid?[]:null;
+     // In a full field each crossing owns one contiguous interval. Rather
+     // than rechecking every site at each advance, enqueue the next change
+@@ -126,8 +147,8 @@
+     /*inkfield:end*/cursor.fill(0);
+     for(let j=0;j<n;j++){
+       /*inkfield:start*/if(active&&sizes[j])active.push(j);
+-      /*inkfield:end*/current[j]=sizes[j]?cross(axis,along[j*m],j,w,W,H,mask):Infinity;
+-      end[j]=sizes[j]>1?cross(axis,along[j*m+1],j,w,W,H,mask):Infinity;
++      /*inkfield:end*/current[j]=sizes[j]?cross(axis,along[j*stride],j,w,W,H,mask):Infinity;
++      end[j]=sizes[j]>1?cross(axis,along[j*stride+1],j,w,W,H,mask):Infinity;
+     }
+     // A full field visits every pixel and every nonempty crossing row.
+     // The tile search then gives one interval spanning the entire line.
+@@ -181,11 +202,11 @@
+           do{
+             current[j]=end[j];
+             const t=++cursor[j]+1;
+-            end[j]=t<sizes[j]?cross(axis,along[j*m+t],j,w,W,H,mask):Infinity;
++            end[j]=t<sizes[j]?cross(axis,along[j*stride+t],j,w,W,H,mask):Infinity;
+           }while(i-current[j]>end[j]-i);
+           schedule(j);
+         }
+-        if(row)row(i);else evaluate(i,0,n,0,n,Infinity,axis,current,end,cursor,site,base,start,field,mask,w,W,H,sizes,along,m,active,sparse);
++        if(row)row(i);else evaluate(i,0,n,0,n,Infinity,axis,current,end,cursor,site,base,start,field,mask,w,W,H,sizes,along,stride,active,sparse);
+       }
+       continue;
+     }

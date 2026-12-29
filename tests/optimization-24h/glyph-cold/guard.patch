@@ -1,0 +1,15 @@
+--- a/ink-profile.js
++++ b/ink-profile.js
+@@ -194,7 +194,11 @@
+     /*inkfield:start*/if(active){
+       if(sparse)for(const j of active)schedule(j);
+       const row=sparse&&accelerated&&active.length&&accelerated.row(axis,active,n);
+-      if(row&&axis){
++      if(row&&axis&&rx>64){
++        const sign=accelerated.sign;
++        sign.fill(0);
++        for(let y=2,p=3;y<H-2;y++)for(let x=2,j=y*W+2;x<W-2;x++,j++,p+=4)sign[j]=mask[p];
++      }else if(row&&axis){
+         // Only the vertical accelerated sweep consumes a thresholded sign.
+         // Every recorded horizontal crossing toggles occupancy, from outside.
+         let after=0;

@@ -1,0 +1,58 @@
+import {readFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+import {strict as assert} from 'node:assert';
+import {inkEnvelopeKernel} from '../../../worldlang-dev/src/ink-wasm.mjs';
+const read=path=>readFileSync(new URL(path,import.meta.url));
+const program=Buffer.from(inkEnvelopeKernel()).toString('base64');
+function load(path){
+  const text=read(path).toString().replace('export function','function');
+  const alloc=[];
+  function Count(n){alloc.push(n*2);return new Uint16Array(n);}
+  const fn=Function('inkProgram','Uint16Array',text+';return inkProfile;')(program,Count);
+  return (...args)=>{
+    alloc.length=0;
+    const result=fn(...args);
+    return {bytes:alloc.reduce((n,v)=>n+v,0),result,widened:alloc.length-2};
+  };
+}
+const old=load('../../../worldlang-dev/runtime/ink-profile.js'),candidate=load(process.argv[2]||'./profile.mjs');
+let cases=0,compared=0,widened=0;
+function verify(w,h,alpha,points,side,accelerated,bounded){
+  const mask=new Uint8ClampedArray(w*h*4),bounds=new Uint16Array(h*2);
+  let coverage=0;
+  for(let y=0;y<h;y++){
+    let lo=w,hi=0;
+    for(let x=0;x<w;x++){
+      const a=alpha[y*w+x];mask[(y*w+x)*4+3]=a;
+      if(a){if(lo===w)lo=x;hi=x+1;coverage+=a;}
+    }
+    bounds[y*2]=lo;bounds[y*2+1]=hi;
+  }
+  function run(fn){
+    const grid=side?new Float32Array(side*side):undefined;
+    return {...fn(mask,w,h,points,grid,bounded?bounds:undefined,coverage,accelerated),grid};
+  }
+  const a=run(old),b=run(candidate);
+  for(const k of side?['result','grid']:['result']){
+    assert.ok(Buffer.from(a[k].buffer).equals(Buffer.from(b[k].buffer)),[w,h,side,k].join(','));
+    compared+=a[k].length;
+  }
+  cases++;widened+=b.widened;
+  return {w,h,bytesBefore:a.bytes,bytesAfter:b.bytes,widened:b.widened};
+}
+const samples=JSON.parse(gunzipSync(read('../../glyph/sample.json.gz')));
+const summary=[];
+for(const {w,h,alpha,points} of samples){
+  const raw=Buffer.from(points,'base64');
+  const values=new Float32Array(raw.buffer,raw.byteOffset,raw.length/4);
+  summary.push(verify(w,h,Buffer.from(alpha,'base64'),values,768,true,true));
+}
+for(const [w,h] of [[1,1],[64,64],[65,65],[73,32],[32,73],[180,191],[322,188]]){
+  const points=new Float32Array([0,0,1,0,.25,.75,.51,0,1,1,1,1]);
+  for(const f of [()=>0,()=>127,()=>128,(x,y)=>((x+y)&1)*255,(x,y)=>x%2*255,(x,y)=>y%2*255,(x,y)=>(x*41+y*23)%256]){
+    const alpha=Uint8Array.from({length:w*h},(_,i)=>f(i%w,i/w|0));
+    for(const [side,native,bounded] of [[0,false,false],[19,false,true],[32,true,true],[55,true,false]])
+      verify(w,h,alpha,points,side,native,bounded);
+  }
+}
+console.log(JSON.stringify({cases,compared,widened,summary},null,2));
