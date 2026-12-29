@@ -1,5 +1,11 @@
 # UnoriWorldLang
 
+## 0.12.0-alpha.1 跨设备测试
+
+[下载离线测试包](https://raw.githubusercontent.com/RoyZhao1991/UnoriWorldLang/refs/heads/test/v0.12.0-alpha.1/releases/WorldLang-0.12.0-alpha.1.zip) · [SHA-256](releases/WorldLang-0.12.0-alpha.1.zip.sha256) · [使用说明](toolkits/cross-device/README.md) · [构建与复核](releases/README.md)
+
+完整解压后，用支持 WebGPU 的 Chrome 或 Edge 打开 `index.html`。六份交互演示与三引擎对照均可离线使用。先跑快速测试，导出 JSON，再选标准测试复测。这是独立测试分支，基于 `42a053a`，跨设备与多光路仍待验。
+
 [增量开发与同改验收](docs/INCREMENTAL.zh-CN.md) · [《弦环》](examples/orbit-domains/world/main.wl) · [频段均衡实验](examples/signal-gain/main.wl) · [方程追溯](docs/EQUATION-TRACE.zh-CN.md) · [三方实测](docs/PEERS-NEXT.zh-CN.md)
 
 [百万三角形拾取实测](docs/PICK-ENGINES.zh-CN.md) · [独立 WL 程序](acceptance/09/09.01.wl) · [计数诊断与修复](docs/COUNT-REPAIR.zh-CN.md)

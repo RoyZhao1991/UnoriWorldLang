@@ -1,5 +1,11 @@
 # UnoriWorldLang
 
+## Cross-device preview · 0.12.0-alpha.1
+
+[下载离线测试包 / Download the offline kit](https://raw.githubusercontent.com/RoyZhao1991/UnoriWorldLang/refs/heads/test/v0.12.0-alpha.1/releases/WorldLang-0.12.0-alpha.1.zip) · [SHA-256](releases/WorldLang-0.12.0-alpha.1.zip.sha256) · [测试说明](toolkits/cross-device/README.md) · [Build and verify](releases/README.md)
+
+Extract the entire ZIP and open `index.html` in Chrome or Edge with hardware WebGPU enabled. The kit includes six demos, the WorldLang, Three.js and Babylon.js comparison, and the Unori type replay. Export JSON after each run. This branch freezes engine commit `42a053a` for testing. Cross-device validation and multi-path optics remain open.
+
 [百万三角形拾取实测](docs/PICK-ENGINES.zh-CN.md) · [独立 WL 程序](acceptance/09/09.01.wl) · [计数诊断与修复](docs/COUNT-REPAIR.zh-CN.md)
 
 [Grazing-angle candidate](docs/GRAZING.zh-CN.md) · [场景反射简写](examples/breakwater-intent/main.wl) · [参数推导](docs/CINEMA-INTENT.zh-CN.md) · [光路选择](docs/RAY-PLAN.zh-CN.md) · [光学公式复用](docs/SHARED-OPTICS.zh-CN.md) · [架构与同画质复核](docs/ARCHITECTURE.zh-CN.md)
