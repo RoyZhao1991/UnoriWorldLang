@@ -81,7 +81,7 @@ function records(type,fields,name,rows,named){
   return header+rows.map(r=>named?'  '+type+'{'+r.map((v,i)=>keys[i]+':'+v).join(',')+'},\n':
     '  ('+r.join(',')+'),\n').join('')+']';
 }
-function metals(n){
+export function metals(n){
   let text=source(mechanism);
   if(n===4){
     text=replace(text,'finish:{min:0,max:2,choices:[0,1,2]}','finish:{min:0,max:3,choices:[0,1,2,3]}');
@@ -166,7 +166,7 @@ function replay(path,variants,n){
 function cost(path,before,after){
   return {...measure({[path]:before},{[path]:after}),from:sha(before),to:sha(after)};
 }
-function sample(path,n,before,after){
+export function sample(path,n,before,after){
   const input=source(path),initial={},extension={};
   for(const key of Object.keys(before)){
     const a=before[key],b=after[key];

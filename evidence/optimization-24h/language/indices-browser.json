@@ -1,0 +1,876 @@
+{
+  "base": "49e2d12dd58f2a5606138c0f94a3bc5f717f6255",
+  "model": "examples/mechanism/main.wl",
+  "cases": [
+    {
+      "width": 1920,
+      "height": 1080,
+      "n": 3,
+      "actions": [
+        [
+          "set",
+          {
+            "changes": {
+              "finish": 0,
+              "rpm": 18
+            }
+          }
+        ],
+        [
+          "save",
+          {
+            "key": "original"
+          }
+        ],
+        [
+          "jump",
+          {
+            "key": "service"
+          }
+        ],
+        [
+          "set",
+          {
+            "changes": {
+              "finish": 0,
+              "rpm": 12,
+              "travel": 0
+            }
+          }
+        ],
+        [
+          "set",
+          {
+            "changes": {
+              "finish": 1,
+              "rpm": 17,
+              "travel": 0.3333333333333333
+            }
+          }
+        ],
+        [
+          "set",
+          {
+            "changes": {
+              "finish": 2,
+              "rpm": 22,
+              "travel": 0.6666666666666666
+            }
+          }
+        ],
+        [
+          "restore",
+          {
+            "key": "original"
+          }
+        ],
+        [
+          "set",
+          {
+            "changes": {
+              "finish": 2,
+              "rpm": 22
+            }
+          }
+        ],
+        [
+          "set",
+          {
+            "changes": {
+              "finish": 3,
+              "rpm": 40
+            }
+          }
+        ]
+      ],
+      "inputs": [
+        {
+          "key": "columns",
+          "source": "1f3f2343fde2e3362e291236cd1c1ff617e6e24aab5d88eae5c3b1a1e6568b6d",
+          "shader": "cbd74e274136f592762de1631493190bd9c5c03ba9c3f3bcf4cc4e559f54ebe1",
+          "controls": "ac20a8650352d270dd66f44998bccc8f9137cb03586bce20d2e03abc1c1c97ac"
+        },
+        {
+          "key": "projected",
+          "source": "7858cad7f14a4d5e00cb614259af88ccff7ecb3e0c189155f324a02098642300",
+          "shader": "cbd74e274136f592762de1631493190bd9c5c03ba9c3f3bcf4cc4e559f54ebe1",
+          "controls": "ac20a8650352d270dd66f44998bccc8f9137cb03586bce20d2e03abc1c1c97ac"
+        }
+      ],
+      "device": {
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "device": "",
+          "description": "",
+          "isFallbackAdapter": false
+        },
+        "chrome": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+      },
+      "frames": [
+        {
+          "hdr": "2cdf3cafb04679e2b65bc30bb864756dc83f6fafaa80a3526683d485f9c1b696",
+          "rgba": "ac23a72b35b352eb5f289898acb20eccc656e47f8878af0ce223dddc127067a5",
+          "coverage": 2073600,
+          "peak": 3,
+          "hud": "2387c0437bb3d2a2d97c2328b9a5e7bdc5f803da5d1f4f690c884546fab2fd0f",
+          "state": "770f1a08dda75b529fe1f73a19ff14cf639c105bf558018431118321df3829cd",
+          "finish": 0,
+          "mass": 1.530750036239624,
+          "status": "applied"
+        },
+        {
+          "hdr": "f5435526e8ab1492a21a10f67e88efe2b2fcdb287b016fd2457eb477a7aeb7d9",
+          "rgba": "0c8e79524387863fb6a84a40be6f3cdc4012d34a638d16c3b243e89658a51cf2",
+          "coverage": 2073600,
+          "peak": 3,
+          "hud": "2387c0437bb3d2a2d97c2328b9a5e7bdc5f803da5d1f4f690c884546fab2fd0f",
+          "state": "2f8fb8e5f78ea9995f3641953bc5c9e4eebed361e8ef435a7ca58e13e4c15ba3",
+          "finish": 0,
+          "mass": 1.530750036239624,
+          "status": "applied"
+        },
+        {
+          "hdr": "ae82f0e30210ff87856a6190eaa395bf2f5c76f4e58b8e2206bb1c6ea9ef71f4",
+          "rgba": "1b965911fa33b317c811fe9423d9a2f8ccdebae6ee19d6a4f8af8d736eaa2fbd",
+          "coverage": 2073600,
+          "peak": 3.75,
+          "hud": "1ec6d88138456b652ee14cbc57ea07f8b0da60bc5299dd49566fc5feed211e68",
+          "state": "1c5c67e70e866111d99e99b4176f9849de611cef05b06a328d306ee6b602452a",
+          "finish": 0,
+          "mass": 1.530750036239624,
+          "status": "applied"
+        },
+        {
+          "hdr": "5b3994b1a4710ffaa7e930eac6b5a36e94f0472986ed0fca707a3fb1352ab88f",
+          "rgba": "6c79d506dc6f75b3aebd75e63d3e4bfe50505dab05da9ea11e7955cd4604b10d",
+          "coverage": 2073600,
+          "peak": 3.75,
+          "hud": "9aeda30e653c3c312981a7a7577fc5e892b2536759b6548c78db606f1007a5b4",
+          "state": "a11377444c5091afa33c35555018350ebbd3f6991f3dcd332b1cef9470b5b196",
+          "finish": 0,
+          "mass": 1.530750036239624,
+          "status": "applied"
+        },
+        {
+          "hdr": "06a7bff54b9b7e14c386418e18f50ac6fc7480ae54e41c6d9282d84f2a2ea591",
+          "rgba": "1b4a7c179d88de54dbfaacb68e9a124915e0cac107ed6147e360b8da98394b3c",
+          "coverage": 2073600,
+          "peak": 3.78125,
+          "hud": "9aeda30e653c3c312981a7a7577fc5e892b2536759b6548c78db606f1007a5b4",
+          "state": "a54926b822778dde16f770de3354001a706b819a5fcd86f650a010e3270f9393",
+          "finish": 1,
+          "mass": 1.7472000122070312,
+          "status": "applied"
+        },
+        {
+          "hdr": "8350386d4b7868ef1a3a44016c382bac1aafa4c635a35797081098574d5bde23",
+          "rgba": "28e46ce5a54c971ea02ff6494c4cc337276e9f539645effb8a81f16249012a78",
+          "coverage": 2073600,
+          "peak": 3.96875,
+          "hud": "9aeda30e653c3c312981a7a7577fc5e892b2536759b6548c78db606f1007a5b4",
+          "state": "a0b7b63c1d757d409b413ba1099308dc0a38f8a8c928f1ece26e50355abdee2f",
+          "finish": 2,
+          "mass": 0.5264999866485596,
+          "status": "applied"
+        },
+        {
+          "hdr": "f5435526e8ab1492a21a10f67e88efe2b2fcdb287b016fd2457eb477a7aeb7d9",
+          "rgba": "0c8e79524387863fb6a84a40be6f3cdc4012d34a638d16c3b243e89658a51cf2",
+          "coverage": 2073600,
+          "peak": 3,
+          "hud": "2387c0437bb3d2a2d97c2328b9a5e7bdc5f803da5d1f4f690c884546fab2fd0f",
+          "state": "2f8fb8e5f78ea9995f3641953bc5c9e4eebed361e8ef435a7ca58e13e4c15ba3",
+          "finish": 0,
+          "mass": 1.530750036239624,
+          "status": "applied"
+        },
+        {
+          "hdr": "67bb73038dab36dd00228a7edc7d14b3ebaf628af29959954cae7f014dcab6ad",
+          "rgba": "6148fcc94299ae6abd2239fbec7516d40484a3d3332d115003e0c63f36eafaaf",
+          "coverage": 2073600,
+          "peak": 3.21875,
+          "hud": "8656613f20dc489a3ac99cb184823f8ab65d25c8ceb39914f26023d3435e0d1f",
+          "state": "24f5836df07dc7576072b74feacc08275a02459c34265f4bee73994085be60d8",
+          "finish": 2,
+          "mass": 0.5264999866485596,
+          "status": "applied"
+        },
+        {
+          "hdr": "a979d18cd6de1dd7ab03debf53c7059ad33ad874525efb2ac65d53d8af809890",
+          "rgba": "1e48cb19dffd007727f86005d63fbe9fa847a73d6413a74ffc8be65c75440c8f",
+          "coverage": 2073600,
+          "peak": 3.09375,
+          "hud": "8656613f20dc489a3ac99cb184823f8ab65d25c8ceb39914f26023d3435e0d1f",
+          "state": "4cb982ad33ac65066613ef02872e88102460784b3d59c805a38fc040d4873b03",
+          "finish": 2,
+          "mass": 0.5264999866485596,
+          "status": "rejected"
+        }
+      ]
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "n": 4,
+      "actions": [
+        [
+          "set",
+          {
+            "changes": {
+              "finish": 0,
+              "rpm": 18
+            }
+          }
+        ],
+        [
+          "save",
+          {
+            "key": "original"
+          }
+        ],
+        [
+          "jump",
+          {
+            "key": "service"
+          }
+        ],
+        [
+          "set",
+          {
+            "changes": {
+              "finish": 0,
+              "rpm": 12,
+              "travel": 0
+            }
+          }
+        ],
+        [
+          "set",
+          {
+            "changes": {
+              "finish": 1,
+              "rpm": 17,
+              "travel": 0.25
+            }
+          }
+        ],
+        [
+          "set",
+          {
+            "changes": {
+              "finish": 2,
+              "rpm": 22,
+              "travel": 0.5
+            }
+          }
+        ],
+        [
+          "set",
+          {
+            "changes": {
+              "finish": 3,
+              "rpm": 27,
+              "travel": 0.75
+            }
+          }
+        ],
+        [
+          "restore",
+          {
+            "key": "original"
+          }
+        ],
+        [
+          "set",
+          {
+            "changes": {
+              "finish": 3,
+              "rpm": 22
+            }
+          }
+        ],
+        [
+          "set",
+          {
+            "changes": {
+              "finish": 4,
+              "rpm": 40
+            }
+          }
+        ]
+      ],
+      "inputs": [
+        {
+          "key": "columns",
+          "source": "b05dec8257dc624f3823b6ff73151c598eb79b56c8ea20ccc975dc85dc75b5dd",
+          "shader": "cbd74e274136f592762de1631493190bd9c5c03ba9c3f3bcf4cc4e559f54ebe1",
+          "controls": "9c4b7feb78f0ace794b1fd06dfe9696c2b72480c3135c51d1639bb9e94e2b5de"
+        },
+        {
+          "key": "projected",
+          "source": "8c31fa96f36e7050e625463fc48c35fda1f328908d357d9bfa8eeab7e55e8a0e",
+          "shader": "cbd74e274136f592762de1631493190bd9c5c03ba9c3f3bcf4cc4e559f54ebe1",
+          "controls": "9c4b7feb78f0ace794b1fd06dfe9696c2b72480c3135c51d1639bb9e94e2b5de"
+        }
+      ],
+      "device": {
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "device": "",
+          "description": "",
+          "isFallbackAdapter": false
+        },
+        "chrome": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+      },
+      "frames": [
+        {
+          "hdr": "2cdf3cafb04679e2b65bc30bb864756dc83f6fafaa80a3526683d485f9c1b696",
+          "rgba": "ac23a72b35b352eb5f289898acb20eccc656e47f8878af0ce223dddc127067a5",
+          "coverage": 2073600,
+          "peak": 3,
+          "hud": "2387c0437bb3d2a2d97c2328b9a5e7bdc5f803da5d1f4f690c884546fab2fd0f",
+          "state": "770f1a08dda75b529fe1f73a19ff14cf639c105bf558018431118321df3829cd",
+          "finish": 0,
+          "mass": 1.530750036239624,
+          "status": "applied"
+        },
+        {
+          "hdr": "f5435526e8ab1492a21a10f67e88efe2b2fcdb287b016fd2457eb477a7aeb7d9",
+          "rgba": "0c8e79524387863fb6a84a40be6f3cdc4012d34a638d16c3b243e89658a51cf2",
+          "coverage": 2073600,
+          "peak": 3,
+          "hud": "2387c0437bb3d2a2d97c2328b9a5e7bdc5f803da5d1f4f690c884546fab2fd0f",
+          "state": "2f8fb8e5f78ea9995f3641953bc5c9e4eebed361e8ef435a7ca58e13e4c15ba3",
+          "finish": 0,
+          "mass": 1.530750036239624,
+          "status": "applied"
+        },
+        {
+          "hdr": "ae82f0e30210ff87856a6190eaa395bf2f5c76f4e58b8e2206bb1c6ea9ef71f4",
+          "rgba": "1b965911fa33b317c811fe9423d9a2f8ccdebae6ee19d6a4f8af8d736eaa2fbd",
+          "coverage": 2073600,
+          "peak": 3.75,
+          "hud": "1ec6d88138456b652ee14cbc57ea07f8b0da60bc5299dd49566fc5feed211e68",
+          "state": "1c5c67e70e866111d99e99b4176f9849de611cef05b06a328d306ee6b602452a",
+          "finish": 0,
+          "mass": 1.530750036239624,
+          "status": "applied"
+        },
+        {
+          "hdr": "5b3994b1a4710ffaa7e930eac6b5a36e94f0472986ed0fca707a3fb1352ab88f",
+          "rgba": "6c79d506dc6f75b3aebd75e63d3e4bfe50505dab05da9ea11e7955cd4604b10d",
+          "coverage": 2073600,
+          "peak": 3.75,
+          "hud": "9aeda30e653c3c312981a7a7577fc5e892b2536759b6548c78db606f1007a5b4",
+          "state": "a11377444c5091afa33c35555018350ebbd3f6991f3dcd332b1cef9470b5b196",
+          "finish": 0,
+          "mass": 1.530750036239624,
+          "status": "applied"
+        },
+        {
+          "hdr": "06a7bff54b9b7e14c386418e18f50ac6fc7480ae54e41c6d9282d84f2a2ea591",
+          "rgba": "1b4a7c179d88de54dbfaacb68e9a124915e0cac107ed6147e360b8da98394b3c",
+          "coverage": 2073600,
+          "peak": 3.78125,
+          "hud": "9aeda30e653c3c312981a7a7577fc5e892b2536759b6548c78db606f1007a5b4",
+          "state": "959629fa19e77f8991f1073bb1cf1fa4335f8ae2a96d03777a28bdd0b7bc672a",
+          "finish": 1,
+          "mass": 1.7472000122070312,
+          "status": "applied"
+        },
+        {
+          "hdr": "8350386d4b7868ef1a3a44016c382bac1aafa4c635a35797081098574d5bde23",
+          "rgba": "28e46ce5a54c971ea02ff6494c4cc337276e9f539645effb8a81f16249012a78",
+          "coverage": 2073600,
+          "peak": 3.96875,
+          "hud": "9aeda30e653c3c312981a7a7577fc5e892b2536759b6548c78db606f1007a5b4",
+          "state": "ebba301934ec8e89a9e1f4fe574abb5174f1dbf4cc8d0f46a0f06a114bf4326e",
+          "finish": 2,
+          "mass": 0.5264999866485596,
+          "status": "applied"
+        },
+        {
+          "hdr": "197a56839e16bbd2ab98e3e71e801926986dd24ff0b46b40355f26db51a26dc4",
+          "rgba": "dd9d9fbff4e6377d7758c38c7c523e073cc89d8c9972215a6f417d4a6280014c",
+          "coverage": 2073600,
+          "peak": 2.6875,
+          "hud": "9aeda30e653c3c312981a7a7577fc5e892b2536759b6548c78db606f1007a5b4",
+          "state": "732dafbf84fc33912c3005b627a760f028a4409ab57e6b19c3b4af5149f556bb",
+          "finish": 3,
+          "mass": 0.8872500061988831,
+          "status": "applied"
+        },
+        {
+          "hdr": "f5435526e8ab1492a21a10f67e88efe2b2fcdb287b016fd2457eb477a7aeb7d9",
+          "rgba": "0c8e79524387863fb6a84a40be6f3cdc4012d34a638d16c3b243e89658a51cf2",
+          "coverage": 2073600,
+          "peak": 3,
+          "hud": "2387c0437bb3d2a2d97c2328b9a5e7bdc5f803da5d1f4f690c884546fab2fd0f",
+          "state": "2f8fb8e5f78ea9995f3641953bc5c9e4eebed361e8ef435a7ca58e13e4c15ba3",
+          "finish": 0,
+          "mass": 1.530750036239624,
+          "status": "applied"
+        },
+        {
+          "hdr": "70ed0aab534f4c564c1c0526e72dea61b2bf0b3e4988fce2388867c63eab9dcd",
+          "rgba": "3ff62d7ff43118ca575018d51d9efe7c53480338fe1459b2e6546e2d1a5448cd",
+          "coverage": 2073600,
+          "peak": 3,
+          "hud": "8656613f20dc489a3ac99cb184823f8ab65d25c8ceb39914f26023d3435e0d1f",
+          "state": "c651542101400914ce960dbafb5506445b818e92e57417f0f9c0695e34e99414",
+          "finish": 3,
+          "mass": 0.8872500061988831,
+          "status": "applied"
+        },
+        {
+          "hdr": "1fff131beed32cbeb53fd707fcf1f578d24449fa0e8345a1ab15d9e540477801",
+          "rgba": "97a0005056446da4a221a50a7a95e492f7f08bad89aa0770c8374a30f98334a4",
+          "coverage": 2073600,
+          "peak": 3,
+          "hud": "8656613f20dc489a3ac99cb184823f8ab65d25c8ceb39914f26023d3435e0d1f",
+          "state": "0887ee4fe19bb75ed97c53576bf8779d452abf2f9811b58d4fb1f5e35744b252",
+          "finish": 3,
+          "mass": 0.8872500061988831,
+          "status": "rejected"
+        }
+      ]
+    },
+    {
+      "width": 3840,
+      "height": 2160,
+      "n": 3,
+      "actions": [
+        [
+          "set",
+          {
+            "changes": {
+              "finish": 0,
+              "rpm": 18
+            }
+          }
+        ],
+        [
+          "save",
+          {
+            "key": "original"
+          }
+        ],
+        [
+          "jump",
+          {
+            "key": "service"
+          }
+        ],
+        [
+          "set",
+          {
+            "changes": {
+              "finish": 0,
+              "rpm": 12,
+              "travel": 0
+            }
+          }
+        ],
+        [
+          "set",
+          {
+            "changes": {
+              "finish": 1,
+              "rpm": 17,
+              "travel": 0.3333333333333333
+            }
+          }
+        ],
+        [
+          "set",
+          {
+            "changes": {
+              "finish": 2,
+              "rpm": 22,
+              "travel": 0.6666666666666666
+            }
+          }
+        ],
+        [
+          "restore",
+          {
+            "key": "original"
+          }
+        ],
+        [
+          "set",
+          {
+            "changes": {
+              "finish": 2,
+              "rpm": 22
+            }
+          }
+        ],
+        [
+          "set",
+          {
+            "changes": {
+              "finish": 3,
+              "rpm": 40
+            }
+          }
+        ]
+      ],
+      "inputs": [
+        {
+          "key": "columns",
+          "source": "1f3f2343fde2e3362e291236cd1c1ff617e6e24aab5d88eae5c3b1a1e6568b6d",
+          "shader": "cbd74e274136f592762de1631493190bd9c5c03ba9c3f3bcf4cc4e559f54ebe1",
+          "controls": "ac20a8650352d270dd66f44998bccc8f9137cb03586bce20d2e03abc1c1c97ac"
+        },
+        {
+          "key": "projected",
+          "source": "7858cad7f14a4d5e00cb614259af88ccff7ecb3e0c189155f324a02098642300",
+          "shader": "cbd74e274136f592762de1631493190bd9c5c03ba9c3f3bcf4cc4e559f54ebe1",
+          "controls": "ac20a8650352d270dd66f44998bccc8f9137cb03586bce20d2e03abc1c1c97ac"
+        }
+      ],
+      "device": {
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "device": "",
+          "description": "",
+          "isFallbackAdapter": false
+        },
+        "chrome": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+      },
+      "frames": [
+        {
+          "hdr": "81d2ef54228aa8bc9b0fceab2bc9863588da7c4474a4ca1839191a8dbfbba45f",
+          "rgba": "485513fe02d9bce251c620314ae3262d2031faf9e77c465b24e8791c86a8488e",
+          "coverage": 8294400,
+          "peak": 3.125,
+          "hud": "2387c0437bb3d2a2d97c2328b9a5e7bdc5f803da5d1f4f690c884546fab2fd0f",
+          "state": "cf5659647199c40ad2e6a25c988401ecacc9b6a79ed31daec541f09b29de66cc",
+          "finish": 0,
+          "mass": 1.530750036239624,
+          "status": "applied"
+        },
+        {
+          "hdr": "da52c8f30daffa84a66a588b933c82b409993934d5cefd070f36193b778433a4",
+          "rgba": "7d69c0a573d2eb5694c78e19ef585cbb88bd39c3aefcccf0b9fed6dfa96fbb86",
+          "coverage": 8294400,
+          "peak": 3.125,
+          "hud": "2387c0437bb3d2a2d97c2328b9a5e7bdc5f803da5d1f4f690c884546fab2fd0f",
+          "state": "99c9e5b05bc32e446c84ab836fe979be289c3bbb197db727f7b030af14d416b7",
+          "finish": 0,
+          "mass": 1.530750036239624,
+          "status": "applied"
+        },
+        {
+          "hdr": "da708f9e3cf680d8ef9df5ae1165d4d369a9519e673e34412e23928b500fa11a",
+          "rgba": "ae792ac152a6b448f0f535238455916dc86fc8a1bd501e75c124b8d5e39bbfc5",
+          "coverage": 8294400,
+          "peak": 4.0625,
+          "hud": "1ec6d88138456b652ee14cbc57ea07f8b0da60bc5299dd49566fc5feed211e68",
+          "state": "818056a7d28e367aaa56c07984c216452261a2aedce45eba3113d2e81dc6cb16",
+          "finish": 0,
+          "mass": 1.530750036239624,
+          "status": "applied"
+        },
+        {
+          "hdr": "b4f1040ac3658bd5369936c9949510872ebb6e37a47336858ad863aa02a11ee9",
+          "rgba": "a50ef1c1eb85eca1e30c01ccef8d06b434ce37c7ebf8c59abea11ed1ffa98ce9",
+          "coverage": 8294400,
+          "peak": 4,
+          "hud": "9aeda30e653c3c312981a7a7577fc5e892b2536759b6548c78db606f1007a5b4",
+          "state": "aa457a84c72f3debc976912d93d1967bb780cc817f2915754ab8c6d180ff50c8",
+          "finish": 0,
+          "mass": 1.530750036239624,
+          "status": "applied"
+        },
+        {
+          "hdr": "947385cdf8b744c754fe20ff285831e6705c764053e697e25b2a253e641247a8",
+          "rgba": "76ab52e24263b02859afee00db8e078b4e9faf23afbdff56e6e7cc7c3f6503b1",
+          "coverage": 8294400,
+          "peak": 3.8125,
+          "hud": "9aeda30e653c3c312981a7a7577fc5e892b2536759b6548c78db606f1007a5b4",
+          "state": "a9b4337d23953a88f1faa80da59a276c4ad9c6e50452a419f76b831e5b81902c",
+          "finish": 1,
+          "mass": 1.7472000122070312,
+          "status": "applied"
+        },
+        {
+          "hdr": "5a8f94d189d7a3b568e3c34a7c277bb6a2aa166470bc43b4777733c1977d6667",
+          "rgba": "51a59013b111505bc98d21eb2344fe852c83f7bf9f5f840d5dd24f64034afe9b",
+          "coverage": 8294400,
+          "peak": 4.0625,
+          "hud": "9aeda30e653c3c312981a7a7577fc5e892b2536759b6548c78db606f1007a5b4",
+          "state": "ac8b465fbc2f165fd0fcaab5dcbbcb3e92eb7656e0a3edb3a748231667f9e25c",
+          "finish": 2,
+          "mass": 0.5264999866485596,
+          "status": "applied"
+        },
+        {
+          "hdr": "da52c8f30daffa84a66a588b933c82b409993934d5cefd070f36193b778433a4",
+          "rgba": "7d69c0a573d2eb5694c78e19ef585cbb88bd39c3aefcccf0b9fed6dfa96fbb86",
+          "coverage": 8294400,
+          "peak": 3.125,
+          "hud": "2387c0437bb3d2a2d97c2328b9a5e7bdc5f803da5d1f4f690c884546fab2fd0f",
+          "state": "99c9e5b05bc32e446c84ab836fe979be289c3bbb197db727f7b030af14d416b7",
+          "finish": 0,
+          "mass": 1.530750036239624,
+          "status": "applied"
+        },
+        {
+          "hdr": "b2fc738edd997d655bfb211d36cd45ec27ec189fc01f5aa39bf63b0762804f73",
+          "rgba": "fe918e4495930eb8d0cd07e9ca9fc090582d62aec6fd0ca7c269205445653e0a",
+          "coverage": 8294400,
+          "peak": 3.28125,
+          "hud": "8656613f20dc489a3ac99cb184823f8ab65d25c8ceb39914f26023d3435e0d1f",
+          "state": "4861bd2122695521f2ea29f2124c094414df5493ecba452cc69e10fa704e2e40",
+          "finish": 2,
+          "mass": 0.5264999866485596,
+          "status": "applied"
+        },
+        {
+          "hdr": "b343d4febf23ce72b9b4a7cff3b177c0bf3bffac50480bca23925056600f9f8d",
+          "rgba": "3acb9f581e64b0c35aca21b8b72e6103ac358e5ce882cb3041a245aec0fe00a8",
+          "coverage": 8294400,
+          "peak": 3.125,
+          "hud": "8656613f20dc489a3ac99cb184823f8ab65d25c8ceb39914f26023d3435e0d1f",
+          "state": "22fb3c5d9ac76f80b710fcce9fa13b0ec4c09b8807df3f1f5b317bd61a243d74",
+          "finish": 2,
+          "mass": 0.5264999866485596,
+          "status": "rejected"
+        }
+      ]
+    },
+    {
+      "width": 3840,
+      "height": 2160,
+      "n": 4,
+      "actions": [
+        [
+          "set",
+          {
+            "changes": {
+              "finish": 0,
+              "rpm": 18
+            }
+          }
+        ],
+        [
+          "save",
+          {
+            "key": "original"
+          }
+        ],
+        [
+          "jump",
+          {
+            "key": "service"
+          }
+        ],
+        [
+          "set",
+          {
+            "changes": {
+              "finish": 0,
+              "rpm": 12,
+              "travel": 0
+            }
+          }
+        ],
+        [
+          "set",
+          {
+            "changes": {
+              "finish": 1,
+              "rpm": 17,
+              "travel": 0.25
+            }
+          }
+        ],
+        [
+          "set",
+          {
+            "changes": {
+              "finish": 2,
+              "rpm": 22,
+              "travel": 0.5
+            }
+          }
+        ],
+        [
+          "set",
+          {
+            "changes": {
+              "finish": 3,
+              "rpm": 27,
+              "travel": 0.75
+            }
+          }
+        ],
+        [
+          "restore",
+          {
+            "key": "original"
+          }
+        ],
+        [
+          "set",
+          {
+            "changes": {
+              "finish": 3,
+              "rpm": 22
+            }
+          }
+        ],
+        [
+          "set",
+          {
+            "changes": {
+              "finish": 4,
+              "rpm": 40
+            }
+          }
+        ]
+      ],
+      "inputs": [
+        {
+          "key": "columns",
+          "source": "b05dec8257dc624f3823b6ff73151c598eb79b56c8ea20ccc975dc85dc75b5dd",
+          "shader": "cbd74e274136f592762de1631493190bd9c5c03ba9c3f3bcf4cc4e559f54ebe1",
+          "controls": "9c4b7feb78f0ace794b1fd06dfe9696c2b72480c3135c51d1639bb9e94e2b5de"
+        },
+        {
+          "key": "projected",
+          "source": "8c31fa96f36e7050e625463fc48c35fda1f328908d357d9bfa8eeab7e55e8a0e",
+          "shader": "cbd74e274136f592762de1631493190bd9c5c03ba9c3f3bcf4cc4e559f54ebe1",
+          "controls": "9c4b7feb78f0ace794b1fd06dfe9696c2b72480c3135c51d1639bb9e94e2b5de"
+        }
+      ],
+      "device": {
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "device": "",
+          "description": "",
+          "isFallbackAdapter": false
+        },
+        "chrome": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+      },
+      "frames": [
+        {
+          "hdr": "81d2ef54228aa8bc9b0fceab2bc9863588da7c4474a4ca1839191a8dbfbba45f",
+          "rgba": "485513fe02d9bce251c620314ae3262d2031faf9e77c465b24e8791c86a8488e",
+          "coverage": 8294400,
+          "peak": 3.125,
+          "hud": "2387c0437bb3d2a2d97c2328b9a5e7bdc5f803da5d1f4f690c884546fab2fd0f",
+          "state": "cf5659647199c40ad2e6a25c988401ecacc9b6a79ed31daec541f09b29de66cc",
+          "finish": 0,
+          "mass": 1.530750036239624,
+          "status": "applied"
+        },
+        {
+          "hdr": "da52c8f30daffa84a66a588b933c82b409993934d5cefd070f36193b778433a4",
+          "rgba": "7d69c0a573d2eb5694c78e19ef585cbb88bd39c3aefcccf0b9fed6dfa96fbb86",
+          "coverage": 8294400,
+          "peak": 3.125,
+          "hud": "2387c0437bb3d2a2d97c2328b9a5e7bdc5f803da5d1f4f690c884546fab2fd0f",
+          "state": "99c9e5b05bc32e446c84ab836fe979be289c3bbb197db727f7b030af14d416b7",
+          "finish": 0,
+          "mass": 1.530750036239624,
+          "status": "applied"
+        },
+        {
+          "hdr": "da708f9e3cf680d8ef9df5ae1165d4d369a9519e673e34412e23928b500fa11a",
+          "rgba": "ae792ac152a6b448f0f535238455916dc86fc8a1bd501e75c124b8d5e39bbfc5",
+          "coverage": 8294400,
+          "peak": 4.0625,
+          "hud": "1ec6d88138456b652ee14cbc57ea07f8b0da60bc5299dd49566fc5feed211e68",
+          "state": "818056a7d28e367aaa56c07984c216452261a2aedce45eba3113d2e81dc6cb16",
+          "finish": 0,
+          "mass": 1.530750036239624,
+          "status": "applied"
+        },
+        {
+          "hdr": "b4f1040ac3658bd5369936c9949510872ebb6e37a47336858ad863aa02a11ee9",
+          "rgba": "a50ef1c1eb85eca1e30c01ccef8d06b434ce37c7ebf8c59abea11ed1ffa98ce9",
+          "coverage": 8294400,
+          "peak": 4,
+          "hud": "9aeda30e653c3c312981a7a7577fc5e892b2536759b6548c78db606f1007a5b4",
+          "state": "aa457a84c72f3debc976912d93d1967bb780cc817f2915754ab8c6d180ff50c8",
+          "finish": 0,
+          "mass": 1.530750036239624,
+          "status": "applied"
+        },
+        {
+          "hdr": "947385cdf8b744c754fe20ff285831e6705c764053e697e25b2a253e641247a8",
+          "rgba": "76ab52e24263b02859afee00db8e078b4e9faf23afbdff56e6e7cc7c3f6503b1",
+          "coverage": 8294400,
+          "peak": 3.8125,
+          "hud": "9aeda30e653c3c312981a7a7577fc5e892b2536759b6548c78db606f1007a5b4",
+          "state": "d11f8826b50ffc84e66f3798f2d34f1b5803b47c88e091920f4372c846c04402",
+          "finish": 1,
+          "mass": 1.7472000122070312,
+          "status": "applied"
+        },
+        {
+          "hdr": "5a8f94d189d7a3b568e3c34a7c277bb6a2aa166470bc43b4777733c1977d6667",
+          "rgba": "51a59013b111505bc98d21eb2344fe852c83f7bf9f5f840d5dd24f64034afe9b",
+          "coverage": 8294400,
+          "peak": 4.0625,
+          "hud": "9aeda30e653c3c312981a7a7577fc5e892b2536759b6548c78db606f1007a5b4",
+          "state": "3622fdbdcd619852d2d5586f5ed3e449883d39040e3a1a4d6e69b61076fb1b1a",
+          "finish": 2,
+          "mass": 0.5264999866485596,
+          "status": "applied"
+        },
+        {
+          "hdr": "f800e815c0ed3a8deb6a87aadc730dc1cf4f220e8221cac36fed05453a55789d",
+          "rgba": "213509c44b591cce78310f170719ecabe1aef6d23698f3647472de92a3b5e358",
+          "coverage": 8294400,
+          "peak": 2.84375,
+          "hud": "9aeda30e653c3c312981a7a7577fc5e892b2536759b6548c78db606f1007a5b4",
+          "state": "344c0fadb93abf7050e98a154686b7c51f920d2bfecc14c60783382e25f6f695",
+          "finish": 3,
+          "mass": 0.8872500061988831,
+          "status": "applied"
+        },
+        {
+          "hdr": "da52c8f30daffa84a66a588b933c82b409993934d5cefd070f36193b778433a4",
+          "rgba": "7d69c0a573d2eb5694c78e19ef585cbb88bd39c3aefcccf0b9fed6dfa96fbb86",
+          "coverage": 8294400,
+          "peak": 3.125,
+          "hud": "2387c0437bb3d2a2d97c2328b9a5e7bdc5f803da5d1f4f690c884546fab2fd0f",
+          "state": "99c9e5b05bc32e446c84ab836fe979be289c3bbb197db727f7b030af14d416b7",
+          "finish": 0,
+          "mass": 1.530750036239624,
+          "status": "applied"
+        },
+        {
+          "hdr": "d30d7ba5f0a6459c28c8d249bef3f47b682d8399e5b68ecd34a2c5e29d4535c0",
+          "rgba": "70fa71bef9b5f0d8e2747b05005dea9bb7136344e5b223cd3750ac7f8a82f593",
+          "coverage": 8294400,
+          "peak": 3.125,
+          "hud": "8656613f20dc489a3ac99cb184823f8ab65d25c8ceb39914f26023d3435e0d1f",
+          "state": "0d25462fbdb057c77ac3220590cc6777a71c9c663c8ee185c9e7baebe57b2573",
+          "finish": 3,
+          "mass": 0.8872500061988831,
+          "status": "applied"
+        },
+        {
+          "hdr": "ea862b125d10735d4f5235065a539d2a9eb0acb806b03c18781004853abd3cf2",
+          "rgba": "6ec223a6f0e02658a57c3ee59505032bf2bc55c0551e170e843cb1906218059e",
+          "coverage": 8294400,
+          "peak": 3.125,
+          "hud": "8656613f20dc489a3ac99cb184823f8ab65d25c8ceb39914f26023d3435e0d1f",
+          "state": "69607a513f04f404788b85e81516b7705e77be41551d0a6d4695c0a256c9d3f3",
+          "finish": 3,
+          "mass": 0.8872500061988831,
+          "status": "rejected"
+        }
+      ]
+    }
+  ]
+}

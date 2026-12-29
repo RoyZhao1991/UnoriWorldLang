@@ -51,6 +51,54 @@ function merge(d,type,fields,at,source,error){
     catch(e){error('E0483',d.e.sp,'input initial value '+e.message);}
   }
 }
+// An array projection is a finite description of host input choices. The
+// program may still receive any well-typed raw port value. Never substitute
+// a control range for a bounds proof in Wasm or in a shader.
+export function projectChoices(s,array,indices,ceval,error){
+  const d=s.decl,{value,spans}=d.control,sp=spans.get('choices');
+  const fail=(message,help,at=sp)=>error('E0483',at,message,help);
+  if(array?.k!=='const'||array.ty.k!=='array')
+    return fail('input choices need a constant array','use a scalar array or array.indices');
+  const type=s.ty.name;
+  if(indices?type!=='i32':array.ty.el!==s.ty)
+    return fail(indices?'array indices require an i32 input':
+      'expected an array of '+type+' choices, found '+array.ty.name,'use array.indices to select a row');
+  // Require an explicit list to bound the size of the expanded metadata
+  // by source data, even for extremely large repeat counts.
+  const seen=new Set();
+  let e=array.decl.e;
+  while(e?.ref?.k==='const'&&!seen.has(e.ref)){
+    seen.add(e.ref);
+    e=e.ref.decl.e;
+  }
+  if(e?.k!=='array')return fail('input choices need a list of explicit elements');
+  if(indices){
+    value.choices=e.items.map((_,i)=>i);
+    for(const [key,v] of [['min',0],['max',e.items.length-1]])if(!Object.hasOwn(value,key)){
+      value[key]=v;spans.set(key,sp);
+    }
+  }else{
+    const choices=[];
+    for(const item of e.items){
+      let v=ceval(item);
+      if(type==='f32'){
+        // Literal host metadata keeps the authored decimal until it is
+        // written to the f32 port. Preserve that contract through aliases
+        // and unary minus. Computed values have only their WL result.
+        let src=item,sign=1;
+        while(src.ref?.k==='const'||src.k==='un'&&src.op==='-'){
+          if(src.ref)src=src.ref.decl.e;
+          else{src=src.a;sign=-sign;}
+        }
+        if(src.k==='float'&&Object.is(Math.fround(sign*src.v),v))v=sign*src.v;
+      }
+      if(type==='bool'?typeof v!=='boolean':!Number.isFinite(v))
+        return fail('input choices need finite compile-time values','use literals or scalar constants',item.sp);
+      choices.push(v);
+    }
+    value.choices=choices;
+  }
+}
 export function declareInput(s,initial,error){
   const d=s.decl,{value,spans}=d.control;
   if(!['bool','i32','f32'].includes(s.ty.name)||d.name in Object.prototype){

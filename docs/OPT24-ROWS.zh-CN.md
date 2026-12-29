@@ -39,3 +39,33 @@ node --test tests/constant-rows24.test.mjs tests/array-init24.test.mjs
 node tests/optimization-24h/language/rows.mjs --preview
 node tests/optimization-24h/language/rows-browser.mjs --preview
 ```
+
+## 从行表推导输入选项
+
+把允许的选择与提供数值的表绑定，能进一步减少修改位置。以下写法只描述输入和数据的关系。原作品的滑轨、章节、材质计算、夹取边界和灯光仍由作者编写。
+
+```wl
+input finish=0 with {choices:metals.indices}
+struct Metal{color:vec3,density:f32,bounce:f32}
+const metals:[Metal]=[
+  (#b3c8db,7850.0,0.19),
+  (#f3ad6c,8960.0,0.11),
+  (#f0f1ed,2700.0,0.32),
+]
+```
+
+| 写法 | 起始全文 | 首次迁移新增 / 删除 / 变更块 | 增加第四种材料的新增 / 删除 / 变更块 | 最终全文 |
+|---|---:|---:|---:|---:|
+| 原分列数组 | 4474 | 0 / 0 / 0 | 169 / 155 / 4 | 4488 |
+| 行表，手写控件 | 4486 | 205 / 193 / 5 | 47 / 31 / 2 | 4502 |
+| 行表，输入引用下标 | 4474 | 231 / 231 / 7 | 14 / 0 / 1 | 4488 |
+
+[增量记录](../evidence/optimization-24h/language/indices.json)沿用前文的计量方法。原版每列排成一行，增加一个元素就会记整行开销。与同样逐行排版的行表相比，新增仍减少 33 个源码 Token，少改一处。完整源码持平。此次只测语言内改写，未使用新一轮独立模型或跨框架盲测。
+
+三种写法在两个表长下分别回放 96 步，检查状态位、输入、uniform、绘图命令、按密度计算的质量和着色器。原版与引用下标版另有[浏览器对照](../evidence/optimization-24h/language/indices-browser.json)。在原生 1080p、4K、四倍采样下，各做 9 和 10 步，38 对线性 HDR、显示缓冲、HUD 文字、公开状态和命令结果一致，涵盖选材、保存、跳章、复位和非法提案。没有测量吞吐量。该结论不涉及用户字体资源或跨设备实测。
+
+```sh
+node --test tests/input-projection24.test.mjs
+node tests/optimization-24h/language/indices.mjs
+node tests/optimization-24h/language/indices-browser.mjs
+```

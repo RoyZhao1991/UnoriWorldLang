@@ -1,0 +1,269 @@
+{
+  "base": "49e2d12dd58f2a5606138c0f94a3bc5f717f6255",
+  "encoding": "o200k_base",
+  "modelTokenUsage": null,
+  "method": "Authored variants and paired one-option extension, same rendering, controls and physics.",
+  "path": "examples/mechanism/main.wl",
+  "initial": {
+    "columns": {
+      "full": 4474,
+      "added": 0,
+      "deleted": 0,
+      "files": 0,
+      "hunks": 0,
+      "changes": [],
+      "from": "1f3f2343fde2e3362e291236cd1c1ff617e6e24aab5d88eae5c3b1a1e6568b6d",
+      "to": "1f3f2343fde2e3362e291236cd1c1ff617e6e24aab5d88eae5c3b1a1e6568b6d"
+    },
+    "rows": {
+      "full": 4486,
+      "added": 205,
+      "deleted": 193,
+      "files": 1,
+      "hunks": 5,
+      "changes": [
+        {
+          "file": "examples/mechanism/main.wl",
+          "added": 205,
+          "deleted": 193,
+          "ranges": [
+            {
+              "old": 47,
+              "del": 3,
+              "line": 47,
+              "add": 6
+            },
+            {
+              "old": 189,
+              "del": 1,
+              "line": 192,
+              "add": 1
+            },
+            {
+              "old": 192,
+              "del": 1,
+              "line": 195,
+              "add": 1
+            },
+            {
+              "old": 205,
+              "del": 1,
+              "line": 208,
+              "add": 1
+            },
+            {
+              "old": 278,
+              "del": 1,
+              "line": 281,
+              "add": 1
+            }
+          ]
+        }
+      ],
+      "from": "1f3f2343fde2e3362e291236cd1c1ff617e6e24aab5d88eae5c3b1a1e6568b6d",
+      "to": "d4ee991da80f4a3ff881ba728758937fdb1bcf381dc52d15c0e49c0f6b166e6d"
+    },
+    "projected": {
+      "full": 4474,
+      "added": 231,
+      "deleted": 231,
+      "files": 1,
+      "hunks": 7,
+      "changes": [
+        {
+          "file": "examples/mechanism/main.wl",
+          "added": 231,
+          "deleted": 231,
+          "ranges": [
+            {
+              "old": 14,
+              "del": 1,
+              "line": 14,
+              "add": 1
+            },
+            {
+              "old": 23,
+              "del": 1,
+              "line": 23,
+              "add": 1
+            },
+            {
+              "old": 47,
+              "del": 3,
+              "line": 47,
+              "add": 6
+            },
+            {
+              "old": 189,
+              "del": 1,
+              "line": 192,
+              "add": 1
+            },
+            {
+              "old": 192,
+              "del": 1,
+              "line": 195,
+              "add": 1
+            },
+            {
+              "old": 205,
+              "del": 1,
+              "line": 208,
+              "add": 1
+            },
+            {
+              "old": 278,
+              "del": 1,
+              "line": 281,
+              "add": 1
+            }
+          ]
+        }
+      ],
+      "from": "1f3f2343fde2e3362e291236cd1c1ff617e6e24aab5d88eae5c3b1a1e6568b6d",
+      "to": "7858cad7f14a4d5e00cb614259af88ccff7ecb3e0c189155f324a02098642300"
+    }
+  },
+  "extension": {
+    "columns": {
+      "full": 4488,
+      "added": 169,
+      "deleted": 155,
+      "files": 1,
+      "hunks": 4,
+      "changes": [
+        {
+          "file": "examples/mechanism/main.wl",
+          "added": 169,
+          "deleted": 155,
+          "ranges": [
+            {
+              "old": 23,
+              "del": 1,
+              "line": 23,
+              "add": 1
+            },
+            {
+              "old": 47,
+              "del": 3,
+              "line": 47,
+              "add": 3
+            },
+            {
+              "old": 189,
+              "del": 1,
+              "line": 189,
+              "add": 1
+            },
+            {
+              "old": 278,
+              "del": 1,
+              "line": 278,
+              "add": 1
+            }
+          ]
+        }
+      ],
+      "from": "1f3f2343fde2e3362e291236cd1c1ff617e6e24aab5d88eae5c3b1a1e6568b6d",
+      "to": "b05dec8257dc624f3823b6ff73151c598eb79b56c8ea20ccc975dc85dc75b5dd"
+    },
+    "rows": {
+      "full": 4502,
+      "added": 47,
+      "deleted": 31,
+      "files": 1,
+      "hunks": 2,
+      "changes": [
+        {
+          "file": "examples/mechanism/main.wl",
+          "added": 47,
+          "deleted": 31,
+          "ranges": [
+            {
+              "old": 23,
+              "del": 1,
+              "line": 23,
+              "add": 1
+            },
+            {
+              "old": 51,
+              "del": 0,
+              "line": 52,
+              "add": 1
+            }
+          ]
+        }
+      ],
+      "from": "d4ee991da80f4a3ff881ba728758937fdb1bcf381dc52d15c0e49c0f6b166e6d",
+      "to": "91e18fe257b0eebd07241bcc4ad06b1223bf5f3acd246e2fb6c6afc35fd6bebb"
+    },
+    "projected": {
+      "full": 4488,
+      "added": 14,
+      "deleted": 0,
+      "files": 1,
+      "hunks": 1,
+      "changes": [
+        {
+          "file": "examples/mechanism/main.wl",
+          "added": 14,
+          "deleted": 0,
+          "ranges": [
+            {
+              "old": 51,
+              "del": 0,
+              "line": 52,
+              "add": 1
+            }
+          ]
+        }
+      ],
+      "from": "7858cad7f14a4d5e00cb614259af88ccff7ecb3e0c189155f324a02098642300",
+      "to": "8c31fa96f36e7050e625463fc48c35fda1f328908d357d9bfa8eeab7e55e8a0e"
+    }
+  },
+  "replay": [
+    {
+      "steps": 96,
+      "trace": "5a929f031d04e15f015a6e248a82eff169a733a466d1fd1f2608531e4f556516",
+      "variants": {
+        "columns": {
+          "wasmBytes": 884274,
+          "shader": "cbd74e274136f592762de1631493190bd9c5c03ba9c3f3bcf4cc4e559f54ebe1",
+          "uniformWords": 4
+        },
+        "rows": {
+          "wasmBytes": 884190,
+          "shader": "cbd74e274136f592762de1631493190bd9c5c03ba9c3f3bcf4cc4e559f54ebe1",
+          "uniformWords": 4
+        },
+        "projected": {
+          "wasmBytes": 884190,
+          "shader": "cbd74e274136f592762de1631493190bd9c5c03ba9c3f3bcf4cc4e559f54ebe1",
+          "uniformWords": 4
+        }
+      }
+    },
+    {
+      "steps": 96,
+      "trace": "6b786e7000781fd74b70ed1c5b9d2d4053a5cab36a8d31998c0d542159f75171",
+      "variants": {
+        "columns": {
+          "wasmBytes": 884336,
+          "shader": "cbd74e274136f592762de1631493190bd9c5c03ba9c3f3bcf4cc4e559f54ebe1",
+          "uniformWords": 4
+        },
+        "rows": {
+          "wasmBytes": 884252,
+          "shader": "cbd74e274136f592762de1631493190bd9c5c03ba9c3f3bcf4cc4e559f54ebe1",
+          "uniformWords": 4
+        },
+        "projected": {
+          "wasmBytes": 884252,
+          "shader": "cbd74e274136f592762de1631493190bd9c5c03ba9c3f3bcf4cc4e559f54ebe1",
+          "uniformWords": 4
+        }
+      }
+    }
+  ]
+}

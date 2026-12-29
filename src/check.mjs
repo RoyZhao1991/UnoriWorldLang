@@ -3,6 +3,7 @@ import { dirname, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { controls, mediumControls } from './surface.mjs';
 import {initialArrays} from './initial-arrays.mjs';
+import {projectChoices} from './input-controls.mjs';
 import {sampleDeclarations} from './sample-types.mjs';
 import {SCENE} from './scene.mjs';
 import {checkInverse} from './inverse-operator.mjs';
@@ -995,6 +996,16 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
   for (const f of fns) if (f.minimumArgs !== undefined)
     for (const p of f.params.slice(f.minimumArgs)) checkedDefault(f,p);
   for (const s of [...states, ...uniforms]) arrayInit(s, s.k === 'state' ? stateType(s) : s.ty);
+  if(!diags.errors.length)for(const s of states){
+    const projection=s.decl.control?.projections?.get('choices');
+    if(!projection)continue;
+    // An imported array can itself be named "indices". Respect its
+    // qualified name before interpreting a final property as a projection.
+    const indices=projection.k==='member'&&projection.name==='indices'&&
+      !(projection.a.k==='name'&&lookup(s.mod,projection.a.name)?.k==='module');
+    const source=expr0(indices?projection.a:projection,s.mod);
+    if(source.ty!==T.err)projectChoices(s,source.ref,indices,ceval,err);
+  }
   const initializersValid=!diags.errors.length;
   if(initializersValid&&states.some(s=>s.decl.domainAttrs||s.decl.control))
     options.domains=declareDomains(order,states,(e,s)=>{

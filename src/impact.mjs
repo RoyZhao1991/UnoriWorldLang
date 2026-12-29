@@ -77,7 +77,11 @@ export function explainImpact(prog, diags, selector) {
   }
   const { domain, port } = state.decl;
   const projection=state.decl.domainAttrs?.choices?.args[0],rows=projection?.a?.ref;
-  const choiceSource=rows?.decl?.rowLabels&&{
+  const input=state.decl.control?.projections?.get('choices'),table=input?.ref??input?.a?.ref;
+  const choiceSource=table?{
+    array:qualified(table),reference:diags.pos(input.sp),definition:diags.pos(table.sp),
+    projection:input.ref?'values':'indices',count:table.ty.n
+  }:rows?.decl?.rowLabels&&{
     array:qualified(rows),reference:diags.pos(projection.sp),definition:diags.pos(rows.sp),
     labels:rows.decl.rowLabels.map(t=>diags.pos(t.sp))
   };

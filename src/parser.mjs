@@ -307,9 +307,11 @@ export function parse(text, file, diags, streams) {
     return { k: 'if', c, a, b, sp: join(t.sp, c.sp) };
   }
 
-  function literalData(file=null){
-    // Only literal values. Keep spans in the compiler for targeted edits and diagnostics.
+  function literalData(file=null,input=false){
+    // Data remains literal. Input declarations can additionally project a
+    // typed constant array. Keep the binding out of the serialized record.
     const spans=new Map(),units=new Map(),intFields=new Set();
+    let projections;
     function literal(path){
       const start=peek();
       function read(){
@@ -327,6 +329,10 @@ export function parse(text, file, diags, streams) {
         if(eatId('true'))return true;
         if(eatId('false'))return false;
         if(eatId('null'))return null;
+        if(input&&path==='choices'&&start.k==='id'){
+          projections=new Map([[path,expr()]]);
+          return null;
+        }
         const sign=eatOp('-')?-1:1,a=next();
         if(a.k==='int'||a.k==='float'){
           if(!Number.isFinite(a.v))fail('expected a finite number',a);
@@ -344,7 +350,8 @@ export function parse(text, file, diags, streams) {
       }
       const v=read();spans.set(path,join(start.sp,toks[p-1].sp));return v;
     }
-    return {value:file?null:literal(''),spans,units,intFields};
+    const value=file?null:literal('');
+    return {value,spans,units,intFields,...(projections&&{projections})};
   }
 
   function decl() {
@@ -465,7 +472,7 @@ export function parse(text, file, diags, streams) {
         let control;
         if(port==='input'&&eatId('with')){
           if(!isOp('{'))fail('expected a record of input properties after with');
-          control=literalData();
+          control=literalData(null,true);
         }
         return D({ k: port ? 'state' : t.v, port, name: n.v, nsp: n.sp, tyx, e, ...(control?{control}:{}) });
       }

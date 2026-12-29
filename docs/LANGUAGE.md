@@ -97,7 +97,8 @@ module    = { decl } ;
 decl      = [ "pub" ] ( use | typeDef | const | state | uniform | struct | fn | event | on | mesh | patch | material | sky | timeline | world | program | spline | part | texture | port | presentation | storage | compute | readback | checkpoint | observe | reside | cloud | universe | cinema ) ;
 port      = "input" NAME [ ":" type ] "=" expr [ "with" properties ]
           | "output" NAME [ ":" type ] "=" expr ;
-properties = "{" NAME ":" literal { "," NAME ":" literal } "}" ;
+properties = "{" property { "," property } "}" ;
+property   = NAME ":" literal | "choices" ":" [ NAME "." ] NAME [ "." "indices" ] ;
 storage   = "storage" NAME ":" type [ "from" NAME ] ;
 compute   = "compute" NAME ( names rate "->" NAME block | rate "->" NAME "=" "argsort" "(" NAME [ "." NAME ] [ "," ( "ascending" | "descending" ) ] ")" ) ;
 rate      = "start" | "tick" | "frame" | "manual" ;
@@ -560,7 +561,7 @@ In the main module an `input gain:f32=1.0` or `output value:f32=0.0` declaration
 
 ### Input properties and interaction
 
-A scalar input may supply literal control properties next to its initial value. Its type and current value still belong to the port. The declaration creates no visible node. Place a control or read the value wherever the work needs it.
+A scalar input may supply control properties next to its initial value. Its type and current value still belong to the port. The declaration creates no visible node. Place a control or read the value wherever the work needs it.
 
 ```wl
 input gain=0.5 with {label:"增益",min:0,max:1,step:0.1,unit:" dB"}
@@ -572,6 +573,29 @@ presentation {
   ]}]
 }
 ```
+
+A port can derive permitted choices from the same constant table used by
+the simulation, including a public constant of an imported module.
+
+```wl
+input alloy=0 with {choices:metals.indices}
+input speed=60 with {choices:rates,unit:" rpm"}
+const metals:[f32]=["Steel":7850.0,"Aluminium":2700.0]
+const rates:[i32]=[30,60,120]
+```
+
+- `table.indices` provides every valid zero-based index for an i32 input.
+  Missing min and max are derived. Existing bounds, actions, defaults and
+  any other presentation declaration are checked against the same choices.
+  Use `metals.labels[alloy]` in formatted text to show the selected name.
+- `choices:rates` provides the actual scalar values. Their type must match
+  the port. They must be finite compile-time values, distinct in storage.
+  Decimal literals preserve their original host values through constant
+  aliases and negation. Arithmetic uses the resulting WorldLang value.
+- Both forms require an explicit list of elements. A repeat count cannot
+  generate an unbounded list of control options. `inspect --impact` reports
+  the declaration, reference, projection and count. Low-level writes remain
+  type checked independently. Use explicit bounds in calculations where needed.
 
 - `label` and `unit` are strings, `readonly` a boolean. A unit also supplies the existing command check for matching units. Unit strings carry no dimensional algebra or conversion. Use `{gain.label}` or `{gain.unit}` in formatted WorldLang text. The equivalent presentation references work in binding-aware text, including rich text and metric captions. They resolve to literal strings. Explicit text and per-node labels remain local.
 - `min` and `max` are inclusive. `step` is a positive control increment. A control can choose its own increment or narrower bounds. `choices` lists actual permitted scalar values. A bounded or enumerated input needs a constant initializer, checked at its stored precision. Host-facing properties preserve the entered decimals. Keyboard and reset actions remain on writable states and outputs.
