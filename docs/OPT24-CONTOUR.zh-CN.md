@@ -249,3 +249,27 @@ export WL_GLYPH_SIGNALS="$scratch/portable/signals.json.gz"
 node "$d/endpoints.mjs" "$WL_GLYPH_SIGNALS"
 WL_GLYPH_DIR="$scratch/assigned" WL_ROUNDS=24 node "$d/kernel.mjs" measure "$scratch/cpu.json.gz"
 ```
+
+### 06:34 UTC · 主线程独立复测与选择
+
+已合入 `a1acc67`。主线程保留原有可移植实现。对照临时区复用、一次统计三段基数位及两者叠加，先对每版分别核验 29 组真实输入和 49 组边界数据。每组再用五个独立进程，循环移动运行顺序并反向，20 组共 100 进程。下表为墙钟毫秒，最后一列为同组配对时热态最大值小于可移植版的组数。每个进程包含 70 次调用，最后两遍的 28 次为热态。原始数据和次序完整保留。
+
+| 实施方式 | 首次中位 | 首遍合计中位 | 热态 P50 / P95 / P99 | 较优组数 |
+| --- | ---: | ---: | ---: | ---: |
+| 可移植 | 22.175 | 66.280 | 2.279 / 3.222 / 3.584 | — |
+| 已合入 | 14.791 | 42.290 | 1.668 / 2.267 / 2.607 | 20 |
+| 复用暂存区 | 15.239 | 45.813 | 1.724 / 2.871 / 3.638 | 15 |
+| 合并直方图 | 14.331 | 41.213 | 1.590 / 2.782 / 3.317 | 11 |
+| 两者组合 | 14.632 | 46.062 | 1.548 / 2.670 / 3.079 | 13 |
+
+已合入版和可移植版在三次独立比较中，各进程热态峰值逐组胜出 23/24、19/24、20/20。合并样本 P99 的方向随轮次变化，第一轮极端慢调用原因仍未确定。最终选择依据为真实作品整帧、四轮切换尾部和三轮逐组结果。另三种改动有较高尾延迟，暂不合入。这个比较不能代替跨引擎性能验收。
+
+```sh
+d=tests/optimization-24h/contour
+node "$d/contest.mjs" audit evidence/optimization-24h/contour/assignment/refine.json.gz
+# 重新采集时接上节端点采集后的目录与环境
+export WL_GLYPH_DIR="$scratch/assigned" WL_VARIANTS="$scratch/variants"
+node "$d/refine.mjs" "$WL_VARIANTS"
+node "$d/contest.mjs" proof
+node "$d/contest.mjs" measure "$scratch/refine.json.gz"
+```
