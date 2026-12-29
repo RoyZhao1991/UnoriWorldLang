@@ -230,13 +230,22 @@ export function dependencies(prog,diags){
       if(s?.k==='storage')link(s,register({},'cloud.'+ch,'cloud',where),{kind:'cloud',...position(where)});
     }
   }
-  presentationEdges(prog,register,link,position);
+  const outputs=new Map();
+  for(const port of prog.ports)if(port.mode==='output'){
+    const {state,name,sp,index}=port;
+    if(index===undefined){outputs.set(name,state);continue;}
+    const row=register(port,state.mod.name+'.'+name,'output row',sp);
+    link(state,row,{kind:'projection',...position(sp)});
+    outputs.set(name,row);
+  }
+  presentationEdges(prog,register,link,position,outputs);
   const lookup=name=>{
     if(named.has(name))return named.get(name);
     const matches=sources.filter(s=>s.name===name);
+    if(outputs.get(name)?.index!==undefined)matches.push(outputs.get(name));
     if(matches.length===1)return matches[0];
     if(!matches.length)throw Error('unknown dependency '+name);
-    throw Error('ambiguous dependency '+name+': '+matches.map(qualify).join(', '));
+    throw Error('ambiguous dependency '+name+': '+matches.map(s=>nodes.get(s).name).join(', '));
   };
   function through(source,target){
     const root=lookup(source),goal=target?lookup(target):null;
@@ -263,7 +272,7 @@ export function dependencies(prog,diags){
   return {through,adjacent,nodes,summaries};
 }
 
-function presentationEdges(prog,register,link,pos){
+function presentationEdges(prog,register,link,pos,outputs){
   const deck=prog.presentation;
   if(!deck)return;
   const decl=prog.main.decls.find(d=>d.k==='presentation');
@@ -281,11 +290,13 @@ function presentationEdges(prog,register,link,pos){
     const reason=field=>({kind,fn:id,...pos(location(field))});
     function read(ref,at,dest=node){
       const [namespace,key,field]=ref.split('.');
+      if(field==='keys'||field==='reset')return;
+      if(namespace==='outputs')return link(outputs.get(key),dest,reason(at));
       const sym=prog.main.syms.get(key);
-      if(sym?.k!=='state'||field==='keys'||field==='reset')return;
+      if(sym?.k!=='state')return;
       // Input labels and units are literal metadata, independent of live values.
       if(namespace==='values'&&(field==='label'||field==='unit'))return;
-      if(namespace==='outputs'&&sym.decl.port==='output'||namespace==='values'&&sym.decl.port==='input')
+      if(namespace==='values'&&sym.decl.port==='input')
         link(sym,dest,reason(at));
     }
     function visit(value,at,field,dest=node){

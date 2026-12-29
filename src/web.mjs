@@ -211,6 +211,7 @@ programBytes.catch(()=>{});`;
   let code = scripts.concat(release ? releaseHost(src) : src).join('\n');
   // Both encodings enable every sample. Keep the explicit backend for
   // coverage verification while measuring the extra cost on tile GPUs.
+  code=runtimeSection(code,'portlayout',meta.ports);
   code=runtimeSection(code,'viewinputs',meta.compute?.viewInputs);
   code=runtimeSection(code,'inkupload',meta.fields?.some(f=>f.imprint));
   code=runtimeSection(code,'uniformnodes',uniformRayNodes&&uniformRayNodeCount(meta));

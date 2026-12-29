@@ -142,11 +142,11 @@ export function createStory(spec,{io,ledger,bridge,validate}){
     sync();
   }
   function capture(){
-    return {version:1,branch,chapter,elapsed,sim,speed,paused,blocked,step,baseline,
+    return {version:1,/*portlayout:start*/layout:io.layout,/*portlayout:end*/branch,chapter,elapsed,sim,speed,paused,blocked,step,baseline,
       view:clone({values,focus,selected,filter,overrides,events,issue}),data:ledger?.snapshot(),inputs:io.save(),machine:bridge?.save()};
   }
   function load(s,target=s.branch){
-    if(s.version!==1)fail('VERSION','Incompatible snapshot');
+    if(s.version!==1/*portlayout:start*/||s.layout!==io.layout/*portlayout:end*/)fail('VERSION','Incompatible snapshot');
     const v=clone(s.view);
     if(ledger){
       if(target===ledger.branch)ledger.restore(s.data);

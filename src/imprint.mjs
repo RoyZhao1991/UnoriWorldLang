@@ -81,7 +81,7 @@ export function faceIndices({presentation:spec,imprints}){
   if(plans.some(a=>a.length>1))return plans.map(a=>a.length>1?a:null);
 }
 
-export function checkImprints(bindings,main,presentation,error){
+export function checkImprints(bindings,main,presentation,error,ports){
   const chapters=presentation?.chapters.map(c=>gather(c.nodes))??[];
   const used=new Set();
   let totals;
@@ -118,9 +118,9 @@ export function checkImprints(bindings,main,presentation,error){
         bad('target row and source run need the same data binding and a unique row key',true);break;
       }
       const [kind,field]=r.text.slice(1,-1).split('.');
-      const port=main.syms.get(field);
+      const port=ports.find(p=>p.name===field&&p.mode==='output');
       if(kind==='totals'&&!totals)totals=presentation.ledger?createLedger(presentation.ledger).totals():{};
-      if(kind==='outputs'&&(!port?.decl||port.decl.port!=='output'||![T.i32,T.f32].includes(port.ty))||
+      if(kind==='outputs'&&!['i32','f32'].includes(port?.type)||
           kind==='values'&&!['f32','i32','integer','decimal','percent'].includes(presentation.controls?.[field]?.type)||
           kind==='totals'&&!Object.hasOwn(totals,field))bad('unknown or nonnumeric reading '+r.text);
     }

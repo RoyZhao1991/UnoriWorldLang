@@ -3,6 +3,7 @@ import {dynamicCapacity} from './dynamic-capacity.mjs';
 import {bakeSamples} from './mesh-samples.mjs';
 import {readRig} from './rig.mjs';
 import { releaseMetadata, releaseShader } from './release.mjs';
+import {bindPorts} from './host-ports.mjs';
 import {dfg} from './dfg.mjs';
 import {png,packPbr} from './image.mjs';
 // Driver: check -> bake (compile-time Wasm run of mesh and world blocks) -> assets -> final module with embedded data.
@@ -546,8 +547,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
   if(prog.imprints)meta.imprints=prog.imprints.map(({slots,...item})=>({
     ...item,addresses:Object.fromEntries(Object.entries(slots).map(([key,name])=>[key,L['imprint:'+name].addr]))
   }));
-  const ports=prog.states.filter(s=>s.decl.port);
-  if(ports.length)meta.ports=ports.map(s=>({name:s.name,key:s.mod.name+'.'+s.name,mode:s.decl.port}));
+  bindPorts(meta,prog.ports);
   for(const {mesh,mat} of batchMesh){
     const refs=wgsl.mats[mat].textures;
     if(plans[mesh].m && refs?.some(i=>first.textures[i].paint && first.textures[i].decl.filter!=='nearest'))

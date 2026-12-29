@@ -3,6 +3,7 @@ import { dirname, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { controls, mediumControls } from './surface.mjs';
 import {initialArrays} from './initial-arrays.mjs';
+import {hostPorts} from './host-ports.mjs';
 import {projectChoices} from './input-controls.mjs';
 import {sampleDeclarations} from './sample-types.mjs';
 import {SCENE} from './scene.mjs';
@@ -1049,8 +1050,6 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
       if (s.params.at(-1)?.defaultValue) s.minimumArgs = s.params.findIndex(p=>p.defaultValue);
       for (const p of s.params) if (p.ty.k === 'array') err('E0218', p.sp, 'arrays cannot be passed as parameters', 'pass an index into a `state` or `const` array'); }
     if (s.k === 'event') { s.params = d.params.map(p => ({ ...p, ty: type(p.tyx, m) })); s.id = events.push(s) - 1; s.handlers = []; for (const p of s.params) if (p.ty.k === 'array') err('E0218', p.sp, 'events cannot carry arrays'); }
-    if (d?.port && (m!==main || ![T.f32,T.i32,T.bool,T.vec2,T.vec3,T.vec4].includes(stateType(s))))
-      err('E0232',s.sp,'host ports need a scalar or vector in the main module');
     if(s.k==='storage'){
       if(m!==main||s.pub)err('E0260',d.sp,'storage belongs in the main module');
       s.ty=type(d.tyx,m);
@@ -1064,6 +1063,7 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
   }
   const historyCalls=declareChartHistories(main,diags,{define,mkFn,states,constant:e=>ceval(expr0(e,main,T.f32))});
   options.imprints=declareImprints(order,main,define,(n,m)=>{expr0(n,m,T.i32);expect(n,T.i32);return ceval(n);},err);
+  const ports=options.ports=hostPorts(main,states,stateType,err);
   for(const d of main.decls)if(d.k==='reside'){
     const s=main.syms.get(d.status.v);
     if(s?.k==='state')s.residentStatus=true;
@@ -1283,7 +1283,7 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
     if (d.k === 'presentation') {
       if(m!==main || d.pub)err('E0238',d.sp,'presentation belongs in the main file');
       once(presentation,'presentation');
-      presentation=checkPresentation(d,m,readFile,diags,states.filter(s=>s.decl.port).map(s=>({name:s.name,type:stateType(s).name,mode:s.decl.port,decl:s.decl})),assets);
+      presentation=checkPresentation(d,m,readFile,diags,ports,assets);
     }
     if (d.k === 'program') { if (m !== main) err('E0238', d.sp, '`program` belongs in the main file'); once(program, 'program'); program = { title: d.title }; const okF = { transparent:'bool', aspect: 'f32', tick_rate: 'f32', frame_ms: 'f32', lod_px: 'f32', triangles: 'i32', draws: 'i32' };
       for (const f of d.fields) { const t = okF[f.name]; if (!t) { err('E0206', f.sp, `unknown program setting \`${f.name}\``, suggest(f.name, Object.keys(okF)) ?? `settings are ${Object.keys(okF).join(', ')}`); continue; } const v = ceval(expect(expr0(f.value, m), T[t])); if (t==='bool' ? v===undefined : !(v > 0)) err('E0233', f.value.sp, `\`${f.name}\` must be a positive constant`); program[f.name] = v; } }
@@ -1436,7 +1436,7 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
     for(const m of order)for(const d of m.decls)if(d.derived&&d.arg===code)
       err('E0482',d.sp,'conflicting universe pauseKey '+code);
   }
-  if(!diags.errors.length)checkImprints(options.imprints,main,presentation,err);
+  if(!diags.errors.length)checkImprints(options.imprints,main,presentation,err,ports);
   if(!diags.errors.length&&options.layoutFits&&!presentation)
     err('E0470',options.layoutFits[0].sp,'layout_fit requires a presentation to measure');
   if(!diags.errors.length)checkChanges(fns,options,readbacks,diags);

@@ -470,23 +470,23 @@ export function parse(text, file, diags, streams) {
       }
       case 'input': case 'output':
       case 'const': case 'state': case 'uniform': {
-        const canInferRows=t.v==='const'||t.v==='state';
+        const port = ['input','output'].includes(t.v) ? t.v : null;
+        const kind=port?'state':t.v,canInferRows=kind==='const'||kind==='state'&&port!=='input';
         const n = ident(`a ${t.v} name`), explicit = eatOp(':') ? type(canInferRows) : null;
         op('=', `(every ${t.v} needs an explicit initial value)`);
         if (canInferRows && explicit?.k==='tarray' && (explicit.inferredLength ||
             isOp('[')&&(rowLabelAt(1)||namedRow(1)))) {
-          return D({k:t.v,port:null,name:n.v,nsp:n.sp,tyx:explicit,...dataRows(explicit)});
+          return D({k:kind,port,name:n.v,nsp:n.sp,tyx:explicit,...dataRows(explicit)});
         }
         const e = expr(), tyx = explicit ?? declaredValueType(e);
         if (!tyx) fail(`cannot infer the type of \`${n.v}\` from this initializer`, e,
           `write \`${n.v}: Type = ...\` for expressions other than a numeric or boolean literal, colour or vec2, vec3 or vec4 constructor`);
-        const port = ['input','output'].includes(t.v) ? t.v : null;
         let control;
         if(port==='input'&&eatId('with')){
           if(!isOp('{'))fail('expected a record of input properties after with');
           control=literalData(null,true);
         }
-        return D({ k: port ? 'state' : t.v, port, name: n.v, nsp: n.sp, tyx, e, ...(control?{control}:{}) });
+        return D({ k:kind, port, name: n.v, nsp: n.sp, tyx, e, ...(control?{control}:{}) });
       }
       case 'struct': { const n = ident('a struct name'); if (!/^[A-Z]/.test(n.v)) diags.error('E0111', n.sp, 'struct names start with a capital letter'); op('{');
         const [fs] = list('}', () => { const f = ident('a field name'); op(':'); const tyx = type(); return { name: f.v, sp: f.sp, tyx, def: eatOp('=') ? expr() : null }; });

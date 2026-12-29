@@ -52,7 +52,7 @@ export async function mountWorld(prog,R,canvas,bridge,adaptive) {
   let paused=false,track=null,refreshing=false,request=0,panel=null;
   const opt=prog.meta.layout.opts.addr/4,base=prog.f32[opt];
   const history=[],measure={ticks:0,frames:0,cpu:0,interval:0,gpu:null};
-  const schema=JSON.stringify([m.title,m.tick,m.rewind,m.cloud,m.compute,m.universe,m.cinema,m.ports,m.checkpoint,m.observe]);
+  const schema=JSON.stringify([m.title,m.tick,m.rewind,m.cloud,m.compute,m.universe,m.cinema,/*portlayout:start*/prog.inputs?.layout??/*portlayout:end*/m.ports,m.checkpoint,m.observe]);
   let previousField,computeCPU=0,cloudCPU=0;
   function sync(){
     if(origin)cloud.bindPositions(compute.buffer(origin));
@@ -229,6 +229,8 @@ export async function mountWorld(prog,R,canvas,bridge,adaptive) {
     budget.validate(s.budget);
     if(!Number.isFinite(s.lod))throw Error('Invalid detail threshold');
     if(s.checkpoint&&s.checkpoint.schema!==schema)throw Error('Invalid saved checkpoint');
+    /*portlayout:start*/for(const slot of [s,s.checkpoint])if(slot?.story&&slot.story.layout!==prog.inputs?.layout)
+      throw Error('Incompatible snapshot');/*portlayout:end*/
     compute?.validate(s.compute);
     validateCinema(s);
     if(s.checkpoint)validateCinema(s.checkpoint);

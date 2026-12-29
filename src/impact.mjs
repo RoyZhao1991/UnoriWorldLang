@@ -5,6 +5,8 @@ const qualified = s => s.mod.name + '.' + s.name;
 export function explainImpact(prog, diags, selector) {
   if (typeof selector !== 'string' || !selector.trim()) throw Error('expected a state name or module.name');
   const matches = prog.states.filter(s => !s.rt && (s.name === selector || qualified(s) === selector));
+  const row=prog.ports.find(p=>p.index!==undefined&&(p.name===selector||p.state.mod.name+'.'+p.name===selector));
+  if(row)matches.push(row.state);
   if (!matches.length) throw Error('unknown state ' + selector);
   if (matches.length > 1) throw Error('ambiguous state ' + selector + ': ' + matches.map(qualified).join(', '));
   const state = matches[0], line = sp => diags.pos(sp).line;
@@ -87,6 +89,8 @@ export function explainImpact(prog, diags, selector) {
   };
   return {
     state: qualified(state), type: state.ty.name, line: line(state.sp), files: Object.fromEntries(files),
+    ...(row&&{outputRow:{name:row.name,index:row.index,type:row.type,at:diags.pos(row.sp),
+      scope:'Reads and writes apply conservatively to the containing array.'}}),
     ...(state.decl.rowKeys&&{rows:{
       keys:state.decl.rowKeys.map(({name,sp},index)=>({name,index,at:diags.pos(sp)})),
       staticUses:(state.decl.rowReferences??[]).map(({sp,...r})=>({...r,at:diags.pos(sp)}))

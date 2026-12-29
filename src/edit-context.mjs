@@ -245,9 +245,10 @@ export function describeContext(q,prog,d,indexes={}){
   // binding can still be selected together with a value to connect them.
   if(selected.some(r=>['state','input','output','uniform','storage','imprint','presentation'].includes(r.kind))){
     const graph=indexes.graph??=dependencies(prog,d);
-    const item=s=>symbols.get(s)??views.get(graph.nodes.get(s)?.name);
+    const item=s=>symbols.get(s)??symbols.get(s.state)??views.get(graph.nodes.get(s)?.name);
     for(const [s,edges]of graph.adjacent)for(const t of edges.keys()){
       const from=item(s),to=item(t);
+      if(from===to&&s!==t)continue;
       if(from&&selected.includes(from)&&to){
         if(to.kind==='presentation')offer(to.sp,'display',2);
         else related(to.s,'consumer',5);

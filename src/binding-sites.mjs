@@ -205,6 +205,7 @@ export function bindingSites(prog,files){
       expression(p.def,at);
     }
     if(s.k!=='state')continue;
+    if(d.port==='output')for(const {sp} of d.rowKeys??[])link(s,'output row',site(sp),sp);
     const control=s.mod===prog.main&&deck?.spans.get('controls.'+s.name);
     if(control)link(s,'control',site(control),control,'enclosing');
     for(const {sp}of d.presentationUses??[])link(s,'hint',site(sp),sp);
@@ -215,6 +216,7 @@ export function bindingSites(prog,files){
     const hits=[];
     for(const r of symbols.values()){
       if(r.name===name||r.name===prog.main.name+'.'+name||
+          r.s.decl?.port==='output'&&r.s.decl.rowKeys?.some(k=>k.name===name||r.mod.name+'.'+k.name===name)||
           r.s.name===name||r.s.pub&&aliases.get(r.mod)?.some(a=>a+'.'+r.s.name===name))hits.push(r);
     }
     return hits;

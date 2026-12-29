@@ -692,6 +692,30 @@ texture Live[640,360] linear nearest repeat
 
 In the main module an `input gain:f32=1.0` or `output value:f32=0.0` declaration defines a typed port with a required initial value. Supported types are `f32`, `i32`, `bool`, `vec2`, `vec3` and `vec4`. The host writes inputs. WorldLang may read them and update outputs using the normal state rules. The host can read output snapshots. See [the interactive example](../examples/tides/main.wl) and [the port and timeline tests](../tests/targets.test.mjs).
 
+### Named output rows
+
+An output array in the main module exports one read-only host port per named row. Its elements must be supported port types. Each row name is unique across main-module declarations and output ports. Names inherited from the host object prototype are reserved. Labels are optional. An ordinary input or output declaration continues to expose a single port.
+
+```wl
+input trim=0
+@choices(gains.labels) @keys("ArrowRight","ArrowLeft") @reset("Digit0")
+output band:i32=gains.index.voice
+output gains:[i32]=[
+  bass "低频":0,
+  voice "中频":0,
+  treble "高频":0,
+]
+on tick(dt){
+  for i in 0..len(gains){gains[i]=trim+if band==i {3} else {0}}
+}
+```
+
+WL code reads and writes the array. The host sees `bass`, `voice` and `treble` at their existing addresses within that array. For example, `{outputs.voice}` in a presentation and `wl.io.read("voice")` refer to the same cell as `gains[gains.index.voice]`. These public names also appear in the debugger's state listing. There is no extra host port for the whole array and no implicit variable named `voice`.
+
+Use `--impact voice` to locate the row and inspect conservative reads and writes of its array. The dependency graph includes the individual output views and their consumers. Resolve an ambiguous short name with its module qualifier.
+
+Snapshots are for replay within a build. A change to a port's name, order, mode, type, storage width or address invalidates the saved port layout. A build that expects a layout rejects snapshots lacking it. Matching port layouts alone do not provide state migration between different programs.
+
 ### Input properties and interaction
 
 A scalar input may supply control properties next to its initial value. Its type and current value still belong to the port. The declaration creates no visible node. Place a control or read the value wherever the work needs it.
