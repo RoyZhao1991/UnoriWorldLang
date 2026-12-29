@@ -239,6 +239,14 @@ For both modules, `Item` defaults to `f32` and supports `i32`, `f32` and float v
 
 `timeline` tracks are pure functions of time: `film.eye(t)`. A cue is a constant, `film.sunrise`, as is `film.duration`. Keys must be in order. Before the first key and after the last, the value holds. `cut` starts a new segment at the same or a later instant, without blending. Because a track has no hidden playhead, pausing and seeking are just a change to `t`.
 
+### Transient network elimination
+
+A [network](NETWORK.zh-CN.md) that declares `retain` can specify `@factor_reuse(auto)` or `@factor_reuse(off)` immediately before the declaration. The default is `auto`. This policy applies to the declared network only. Repeated attributes, other policy values and annotations on non-retained networks are errors.
+
+In automatic mode the compiler can retain an independent part of the elimination when all free nodes have validated positive storage and the linear coefficient operations are safe to extract. It compares coefficient inputs by their exact bit patterns. A changed load can reuse the elimination when the coefficients stay fixed. A change to any key forces recomputation. The original arithmetic order, checks, time step and author-visible history are preserved. The cache is scratch space and has no role in the stored simulation state. `off` keeps the original elimination and leaves relation and whole-solution reuse in place.
+
+Run `node wl.mjs inspect tests/optimization-24h/spatial/bus.wl --equations` to see the inferred equations. The compiler report exposes the plan or reason for declining reuse in `networks[].factorReuse`. See the [working example](../tests/optimization-24h/spatial/bus.wl) and [verification conditions](OPT24-SPATIAL.zh-CN.md).
+
 ## Geometry, detail and visibility
 
 In a `mesh` block: `vert(p)`, `vert_full(p, normal, uv)` (both return the index), `tri(a, b, c)`, `quad(a, b, c, d)` with counter-clockwise fronts, `crease(angle)` for hard edges, and `seal()` to keep open borders exact so tiles meet without cracks. `mesh Rock[4](k)` builds four variants. `mesh Finial from "finial.obj"` imports a Wavefront OBJ.

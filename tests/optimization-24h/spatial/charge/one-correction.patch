@@ -1,0 +1,195 @@
+--- a/src/network.mjs
++++ b/src/network.mjs
+@@ -307,7 +307,7 @@
+     responses.push({fn,guard,args:structuredClone(args),origin:edge});
+     return guard;
+   }
+-  let residual=0,stage,choice;
++  let residual=0,stage,choice,retry;
+   const unresolved=[];
+   for(const group of components){
+     const {unknown,steps}=group;
+@@ -515,65 +515,102 @@
+       }
+       if(internal.has(n))rounded(potential);
+       values.set(n,potential);outputs.set(n,potential);
+-    }
+-    const net=new Map(unknown.map(n=>[n,[]]));
+-    // Keep the two contributions separate through cancellation in
+-    // the physical balance, including the applied source.
+-    const extra=new Map(unknown.map(n=>[n,[]]));
+-    for(const [n,g] of storage){
+-      net.get(n).push(requireValue(rounded(mul(g,roundSub(values.get(n),previous.get(n)))),3));
+-      extra.get(n).push(requireValue(rounded(mul(g,roundSub(corrections.get(n),low.get(n)))),3));
+     }
+-    for(const {name,a,b} of edges){
+-      // Use the recovered drop for queried flows, but independently
+-      // reconstruct the residual from the rounded absolute potentials.
+-      const gain=physical.get(name),shift=bias.get(name);
+-      const delta=sub(values.get(a),values.get(b));
+-      const current=requireValue(mul(gain,sub(delta,shift)),3);
+-      if(evolving){
+-        const tail=requireValue(rounded(mul(gain,roundSub(corrections.get(a)??0,corrections.get(b)??0))),3);
+-        if(internal.has(a))extra.get(a).push(tail);
+-        if(internal.has(b))extra.get(b).push(sub(0,tail));
+-        if(queries.includes(name))outputs.set(name,requireValue(roundAdd(current,tail),3));
++    const differences=new Map();
++    const inspectBalance=()=>{
++      const net=new Map(unknown.map(n=>[n,[]]));
++      // Keep the two contributions separate through cancellation in
++      // the physical balance, including the applied source.
++      const extra=new Map(unknown.map(n=>[n,[]]));
++      for(const [n,g] of storage){
++        net.get(n).push(requireValue(rounded(mul(g,roundSub(values.get(n),previous.get(n)))),3));
++        extra.get(n).push(requireValue(rounded(mul(g,roundSub(corrections.get(n),low.get(n)))),3));
++      }
++      for(const {name,a,b} of edges){
++        // Use the recovered drop for queried flows, but independently
++        // reconstruct the residual from the rounded absolute potentials.
++        const gain=physical.get(name),shift=bias.get(name);
++        const delta=sub(values.get(a),values.get(b));
++        const current=requireValue(mul(gain,sub(delta,shift)),3);
++        if(evolving){
++          const tail=requireValue(rounded(mul(gain,roundSub(corrections.get(a)??0,corrections.get(b)??0))),3);
++          if(internal.has(a))extra.get(a).push(tail);
++          if(internal.has(b))extra.get(b).push(sub(0,tail));
++          if(queries.includes(name))outputs.set(name,requireValue(roundAdd(current,tail),3));
++          if(internal.has(a))net.get(a).push(current);
++          if(internal.has(b))net.get(b).push(sub(0,current));
++          continue;
++        }
++        const drop=drops.get(directed(a,b));
++        if(queries.includes(name)&&drop){
++          const d=drop.pivot===a?drop.delta:sub(0,drop.delta);
++          outputs.set(name,requireValue(mul(gain,sub(d,shift)),3));
++        }else if(centered&&queries.includes(name)){
++          const d=sub(centered.get(a),centered.get(b));
++          outputs.set(name,requireValue(mul(gain,sub(d,shift)),3));
++        }else outputs.set(name,current);
+         if(internal.has(a))net.get(a).push(current);
+         if(internal.has(b))net.get(b).push(sub(0,current));
+-        continue;
+       }
+-      const drop=drops.get(directed(a,b));
+-      if(queries.includes(name)&&drop){
+-        const d=drop.pivot===a?drop.delta:sub(0,drop.delta);
+-        outputs.set(name,requireValue(mul(gain,sub(d,shift)),3));
+-      }else if(centered&&queries.includes(name)){
+-        const d=sub(centered.get(a),centered.get(b));
+-        outputs.set(name,requireValue(mul(gain,sub(d,shift)),3));
+-      }else outputs.set(name,current);
+-      if(internal.has(a))net.get(a).push(current);
+-      if(internal.has(b))net.get(b).push(sub(0,current));
+-    }
+-    for(const n of unknown){
+-      const difference=requireValue(evolving?
+-        sumTerms([...net.get(n),sub(0,loads.get(n)),...extra.get(n)],roundAdd,roundSub):
+-        sub(accumulate(net.get(n)),loads.get(n)),3);
+-      const error=abs(difference);
+-      residual=max(residual,error);
+-      if(conditional){
+-        // A rounded absolute temperature may no longer represent the
+-        // conducted heat. Check the actual row, including unloaded cells.
+-        const flux=add(abs(loads.get(n)),accumulate([...net.get(n),...extra.get(n)].map(abs)));
+-        unresolved.push(bin('>',error,mul(Math.fround(Math.sqrt(2**-23)),flux)));
+-      }
+-      // A finite potential can lose the entire applied load at a large
+-      // common offset. Preserve the residual and refuse that solution.
+-      const load=evolving?loads.get(n):effective.get(n);
+-      if(load!==0&&error!==0){
+-        const magnitude=abs(load);
+-        if(num(error)&&num(magnitude)){
+-          if(error>=magnitude)bad(sp,'f32 cannot resolve the applied load at '+n,'express potentials relative to a nearer reference');
+-        }else{
+-          const lost=bin('>=',error,magnitude);
+-          unresolved.push(num(load)?lost:{k:'bin',op:'&&',a:bin('!=',load,0),b:lost,sp});
++      for(const n of unknown){
++        const difference=requireValue(evolving?
++          sumTerms([...net.get(n),sub(0,loads.get(n)),...extra.get(n)],roundAdd,roundSub):
++          sub(accumulate(net.get(n)),loads.get(n)),3);
++        differences.set(n,difference);
++        const error=abs(difference);
++        residual=max(residual,error);
++        if(conditional){
++          // A rounded absolute temperature may no longer represent the
++          // conducted heat. Check the actual row, including unloaded cells.
++          const flux=add(abs(loads.get(n)),accumulate([...net.get(n),...extra.get(n)].map(abs)));
++          unresolved.push(bin('>',error,mul(Math.fround(Math.sqrt(2**-23)),flux)));
+         }
++        // A finite potential can lose the entire applied load at a large
++        // common offset. Preserve the residual and refuse that solution.
++        const load=evolving?loads.get(n):effective.get(n);
++        if(load!==0&&error!==0){
++          const magnitude=abs(load);
++          if(num(error)&&num(magnitude)){
++            if(error>=magnitude)bad(sp,'f32 cannot resolve the applied load at '+n,'express potentials relative to a nearer reference');
++          }else{
++            const lost=bin('>=',error,magnitude);
++            unresolved.push(num(load)?lost:{k:'bin',op:'&&',a:bin('!=',load,0),b:lost,sp});
++          }
++        }
+       }
++    };
++    inspectBalance();
++    if(retained&&components.length===1&&unknown.every(n=>storage.has(n))){
++      retry=()=>{
++        const rhs=new Map(unknown.map(n=>[n,[sub(0,differences.get(n))]]));
++        const forward=new Map();
++        for(const {pivot,neighbors,incident,sum} of reverse){
++          const load=accumulate(rhs.get(pivot));
++          forward.set(pivot,load);
++          for(let j=0;j<neighbors.length;j++){
++            const terms=rhs.get(neighbors[j]);
++            if(terms)terms.push(mul(div(incident[j],sum),load));
++          }
++        }
++        const solution=new Map();
++        for(let k=reverse.length-1;k>=0;k--){
++          const {pivot,neighbors,incident,sum}=reverse[k];
++          const terms=[div(forward.get(pivot),sum)];
++          for(let j=0;j<neighbors.length;j++){
++            const n=neighbors[j];
++            if(solution.has(n))terms.push(mul(div(incident[j],sum),solution.get(n)));
++          }
++          const delta=requireValue(accumulate(terms),3);
++          solution.set(pivot,delta);
++          const [base,lost]=twoSum(values.get(pivot),delta);
++          const [hi,lo]=twoSum(base,roundAdd(lost,corrections.get(pivot)));
++          values.set(pivot,requireValue(hi,3));
++          corrections.set(pivot,requireValue(lo,3));
++          outputs.set(pivot,hi);
++          if(queries.includes(pivot))outputs.set(pivot+'_carry',lo);
++        }
++        inspectBalance();
++      };
+     }
+     systems.push({...group,links:edges.map(e=>e.name),
+       strategy:!steps.length?'direct':steps.length===1?'scalar balance':'sparse elimination',
+@@ -659,8 +696,25 @@
+     network.semantics.residual='largest absolute component of the imbalance over all solved unknowns';
+     network.status[6]='nonfinite, nonsymmetric or nonpositive local tangent';
+   }
+-  for(const c of unresolved)program.push({k:'if',sp,c,a:block([ret(4,residual)]),b:null});
+-  program.push(ret(0,residual));
++  const accepted=ret(0,residual);
++  if(retry&&unresolved.length){
++    const rejected=ret(4,residual),first=unresolved.splice(0);
++    const either=(l,r)=>l+1===r?first[l]:{k:'bin',op:'||',sp,a:either(l,(l+r)>>1),b:either((l+r)>>1,r)};
++    const begin=program.length;
++    residual=0;
++    retry();
++    const cold=program.splice(begin);
++    for(const s of cold)if(s.k==='if'){
++      if(s.b||s.a.body.length!==1||s.a.body[0].k!=='return')throw Error('unexpected guard');
++      s.a.body[0]=structuredClone(rejected);
++    }
++    for(const c of unresolved)cold.push({k:'if',sp,c,a:block([structuredClone(rejected)]),b:null});
++    cold.push(ret(0,residual));
++    program.push({k:'if',sp,c:either(0,first.length),a:block(cold),b:null});
++    network.generatedLocals=serial;
++    network.refinement={trigger:'status 4',attempts:1};
++  }else for(const c of unresolved)program.push({k:'if',sp,c,a:block([ret(4,residual)]),b:null});
++  program.push(accepted);
+   if(choice){
+     const reuse=stage&&factorProgram({stage,program,helpers,ret,name,sp});
+     network.factorReuse=reuse?{...choice,...reuse}:{...choice,skip:choice.skip??'unsupported factor subgraph'};
