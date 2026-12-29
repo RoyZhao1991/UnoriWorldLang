@@ -1,0 +1,63 @@
+{
+  "base": "49e2d12dd58f2a5606138c0f94a3bc5f717f6255",
+  "frozenUTC": "2026-12-29T01:42:11.712Z",
+  "input": {
+    "world": "examples/orbit-domains/world",
+    "three": "examples/orbit-edit/three"
+  },
+  "sha256": {
+    "examples/orbit-domains/world/main.wl": "d441d04e133c9285a1a1b4e9e645e78fd385ef739e4a15c349cd4626d5166e2a",
+    "examples/orbit-edit/three/controls.mjs": "68aea99eb31301b89ad6239aab492b8f6742eaf23c14ff266bd896bc1726e405",
+    "examples/orbit-edit/three/drive.mjs": "2a707540c2b0fd6da830b1d13811e970fcd805dc0e773449af615eed7dfa6717",
+    "examples/orbit-edit/three/gallery.wgsl": "d9501b95807989b48a251ab8d29e2e7bd05f2c22a202829ca07f2c7c7c8ee52d",
+    "examples/orbit-edit/three/index.html": "c9a12a305b2c6c5863d85efc4ef3ff1560a9c8b9178794a16717607188322eb6",
+    "examples/orbit-edit/three/three.mjs": "ca02238cb281eb36d732ba9bcc795219cb0d577e83d9626b3174bfc1b8086541",
+    "tests/optimization-24h/trials/ACCEPTANCE.md": "27baa8a63d96fc31e9b590503944bdb16d663afe52f5c1736fe139f3b03f68e1",
+    "tests/optimization-24h/trials/PROTOCOL.md": "d5aa769e653363cdb2f561005ad4b736edcbaeccda31570737fbb827115ae19f",
+    "tests/optimization-24h/trials/briefs/01-instrument.md": "bb3f918c80e0f21736fcaeb3dae7c0b03e51bcd52dd8d55fc371c9e54fc895dd",
+    "tests/optimization-24h/trials/briefs/02-adjust.md": "014e4701c7e3aadd8532b5352818ab407f740a97e019452f7ba4cd6159d393b7",
+    "tests/optimization-24h/trials/briefs/03-finish.md": "6d8d9aae6ba9c1f66b6a2f2b5caef680ecc6d9853af9db2caf70c1d77982a363",
+    "tests/optimization-24h/trials/briefs/04-graph.md": "f60237eb88cf8da69e7e0d209e6321cc352c9f47abf51e2d92be2e546da11678",
+    "tests/optimization-24h/trials/briefs/05-parallel.md": "d2cee4b5109edb5442fd9d4d57ecd34f00d231d651027133646735ec191e259e",
+    "tests/optimization-24h/trials/briefs/06-reflow.md": "cdef244dcf09e431cefcad9101c2e9856d5e630746e1ef0327ec5b89d6c2f331",
+    "tests/optimization-24h/trials/oracle.mjs": "112b342e90136fe1ed4a6d46c99ac766f88564894c8c996574650ecbfa1b183e"
+  },
+  "records": [
+    {
+      "name": "01-instrument",
+      "kind": "feature",
+      "steps": 1040,
+      "sequenceSHA256": "7be9aeb7278984095a3100bdb2d8315478506c878a2025ed070f223e77e77f6a"
+    },
+    {
+      "name": "02-adjust",
+      "kind": "revision",
+      "steps": 766,
+      "sequenceSHA256": "e95dae7d50b9fe0fd595f8717f67d1d7f6a475cf7ae249d28bdba84f5aaa117c"
+    },
+    {
+      "name": "03-finish",
+      "kind": "revision",
+      "steps": 746,
+      "sequenceSHA256": "e36cabb3576a962b0a0e9b25abbfc6bf80034d0a42f9a4db6b8b31c29264df48"
+    },
+    {
+      "name": "04-graph",
+      "kind": "revision",
+      "steps": 949,
+      "sequenceSHA256": "34389532ef5c756b84cfb6dcb59da0eb316aadb7d1097b6288a09e8dfcee6fd6"
+    },
+    {
+      "name": "05-parallel",
+      "kind": "revision",
+      "steps": 1131,
+      "sequenceSHA256": "ee882bdf9a66215279567b078dab186a7b8a7d5ed7efbe80448677fa5e1724e9"
+    },
+    {
+      "name": "06-reflow",
+      "kind": "revision",
+      "steps": 741,
+      "sequenceSHA256": "e6f3aced3773abdd0defb93590dd9d9f8227fc0105c9800f587ee25ff077efa8"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "startUTC": "2026-12-29T01:37:09Z",
+  "deadlineUTC": "2026-12-30T01:37:09Z",
+  "startSource": "Codex goal creation timestamp",
+  "objectiveSha256": "d278f339b25421cfe67ef3d5ff7644b00bb9d92d49b8696b624ad53cd0e0883c",
+  "base": "49e2d12dd58f2a5606138c0f94a3bc5f717f6255",
+  "tree": "5b12da8f6d770b2974f308b3f0f91a01dfd3ccd5",
+  "branch": "feature/worldlang-compute-world",
+  "initialStatus": "",
+  "machine": "Apple M4",
+  "node": "v22.22.2"
+}
