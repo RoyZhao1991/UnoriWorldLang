@@ -21,14 +21,14 @@ function closed(fn,core,math){
       case 'call':
         if(e.call?.k==='intr'&&math.has(e.call.name))intrinsics.add(e.call.name);
         else if(e.call?.k!=='ctor'&&e.call?.k!=='conv')return false;
-        return e.f.k==='name'&&e.args.every(expr);
+        return e.f.k==='name'&&(e.call.k==='intr'||Object.hasOwn(BUILTIN_TYPES,e.f.name))&&e.args.every(expr);
       default:return false;
     }
   }
   function stmt(s){
     switch(s.k){
       case 'block':return s.body.every(stmt);
-      case 'let':return primitive(s.v.ty)&&expr(s.e);
+      case 'let':return (!s.tyx||!s.tyx.mod&&s.tyx.name===s.v.ty.name)&&primitive(s.v.ty)&&expr(s.e);
       case 'assign':return !s.opfn&&expr(s.target)&&expr(s.e);
       case 'if':return expr(s.c)&&stmt(s.a)&&(!s.b||stmt(s.b));
       case 'for':return expr(s.lo)&&expr(s.hi)&&stmt(s.body);
@@ -61,7 +61,8 @@ export function functionChecks(previous,files,detail){
     const reject=reason=>{body(fn);report(fn,path,reason);};
     if(!lex||lex.file!==file||lex.text!==text)return reject('outside-cache');
     if(d.equation||d.part||Object.keys(fn.attrs).length||!primitive(fn.ret)||
-       fn.params.some(p=>p.defaultValue||!primitive(p.ty)))return reject('signature');
+       d.retx&&(d.retx.mod||d.retx.name!==fn.ret.name)||
+       fn.params.some(p=>p.defaultValue||!primitive(p.ty)||p.tyx.mod||p.tyx.name!==p.ty.name))return reject('signature');
     const before=diags.list.length,begin=d.sp[1],end=fn.body.sp[2];
     const old=previous.get(path)?.get(fn.name);
     let reason='cold';

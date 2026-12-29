@@ -1,24 +1,12 @@
 // Fixed-capacity history of vec3 observations. Age advances only on push.
 @option(1)
 pub const CAPACITY:i32=32
-state points:[vec3;CAPACITY]=[vec3(0.0);CAPACITY]
-state next:i32=0
-state used:i32=0
-
-pub fn size()->i32{return used}
-pub fn clear(){next=0;used=0}
-pub fn push(point:vec3){
-  points[next]=point
-  next+=1
-  if next==CAPACITY{next=0}
-  if used<CAPACITY{used+=1}
-}
+use samples from "std/window" with {Item:vec3,CAPACITY:CAPACITY}
+pub fn size()->i32{return samples.size()}
+pub fn clear(){samples.clear()}
+pub fn push(point:vec3){samples.push(point)}
 /// Newest is age zero. Outside [0,size()) return zero, never stale data.
-pub fn recent(age:i32)->vec3{
-  if age<0 || age>=used{return vec3(0.0)}
-  let slot=next-1-age
-  return points[if slot<0{slot+CAPACITY}else{slot}]
-}
+pub fn recent(age:i32)->vec3{return samples.recent(age)}
 
 pub struct Result {
   count:i32=0, mean:vec3=vec3(0.0), nearest:vec3=vec3(0.0),
@@ -27,6 +15,7 @@ pub struct Result {
 /// One read-only scan. Equal squared distances prefer the newest sample.
 /// Empty histories report age and distance2 as -1.
 pub fn query(target:vec3)->Result{
+  let used=size()
   var result=Result{count:used}
   if used==0{return result}
   var sum=vec3(0.0)

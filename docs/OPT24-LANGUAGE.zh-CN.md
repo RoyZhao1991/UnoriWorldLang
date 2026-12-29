@@ -89,3 +89,16 @@ node tests/optimization-24h/language/toggles.mjs
 该规则覆盖导出函数、配置模块、CPU、GPU、用户方程及其自动生成的求解函数。定义模块决定名称和配置值，不捕获调用处变量或函数形参，生成的求解函数仍显式接收未知量或初值、精度等必需参数。检查器在普通调用处补入独立的字面量。事件、部件和入口的签名不变。详见[规范](LANGUAGE.md#function-parameter-defaults)。
 
 `node --test tests/parameter-defaults24.test.mjs` 覆盖默认值被覆盖、单位、不同模块实例、负零、逐步 f32 舍入、手写与自动微分、循环引用、溢出、未使用声明和错误参数数量。简单字面量显式传参与省略时，测试验证优化开关两组 Wasm 和 WGSL 分别相同。复杂常量会折叠，未对所有显式表达式承诺相同字节码。旧八份作品可用 `node tests/optimization-24h/language/differential.mjs --historical --frozen` 校对先前留存的摘要。此命令用冻结工具链应用首轮推导补丁并检查解析器摘要。无参数命令使用当前工具链，比较同版本内的两组产物。后续网络优化改变了两件作品的 Wasm，保留旧摘要供独立复验。
+
+### 可配置类型和有界历史
+
+新增[模块类型参数、窗口和定期采样](LANGUAGE.md#type-parameters-of-modules)。同一份 `std/window` 可实例化为向量轨迹、标量采样或整数事件历史。`std/window3` 的最近点查询使用同一套写入、越界及回卷规则。公开调用保留，检查器看到的内部历史路径从 `points` 变为 `samples.entries`，依赖私有调试路径的工具需更新。用 `node --test tests/module-types24.test.mjs tests/window3-sphere.test.mjs` 检查跨类型、跨实例、清空、暂停、索引越界、类型诊断和语义缓存的边界。
+
+[曲线程序](../tests/optimization-24h/language/window/main.wl)是盲测结束后的改写。保留 16 点、每 6 个运行步采样、原坐标和最新标记。[对照](../evidence/optimization-24h/language/window.json)中完整源码 2610 → 2550，新增 379 → 319。优化与未优化各 949 步，每步 3 个显示时刻，原版与改版的状态、绘制命令、参数和开发预览 WGSL 一致。优化版 Wasm 从 68695 增至 68708 字节，状态区都为 1208 字节。该记录不计入首次盲测成绩，也不表示运行耗时已降低。
+
+```sh
+node tests/optimization-24h/language/window.mjs --frozen
+node --test tests/shader-names24.test.mjs
+```
+
+开发预览按着色器依赖访问顺序生成标识符。增加一个仅在 CPU 上使用的函数或模块时，材质和计算着色器的无关函数、类型和数组名保持稳定。实际依赖变化仍会更新代码。常规发布使用原先的编号方式，保留相同源码的历史制品摘要。

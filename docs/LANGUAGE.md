@@ -94,7 +94,7 @@ Comments start with `//`. A newline or `;` ends a statement. A line continues in
 
 ```ebnf
 module    = { decl } ;
-decl      = [ "pub" ] ( use | const | state | uniform | struct | fn | event | on | mesh | patch | material | sky | timeline | world | program | spline | part | texture | port | presentation | storage | compute | readback | checkpoint | observe | reside | cloud | universe | cinema ) ;
+decl      = [ "pub" ] ( use | typeDef | const | state | uniform | struct | fn | event | on | mesh | patch | material | sky | timeline | world | program | spline | part | texture | port | presentation | storage | compute | readback | checkpoint | observe | reside | cloud | universe | cinema ) ;
 port      = ( "input" | "output" ) NAME [ ":" type ] "=" expr ;
 storage   = "storage" NAME ":" type [ "from" NAME ] ;
 compute   = "compute" NAME ( names rate "->" NAME block | rate "->" NAME "=" "argsort" "(" NAME [ "." NAME ] [ "," ( "ascending" | "descending" ) ] ")" ) ;
@@ -103,7 +103,8 @@ readback  = "readback" ( "start" | "tick" ) "->" NAME "=" NAME "[" ( INT | NAME 
 checkpoint = "checkpoint" "when" NAME "restore" "when" NAME ;
 observe   = "observe" NAME ;
 reside    = "reside" NAME "when" NAME "->" NAME ;
-use       = "use" NAME "from" STRING ;
+use       = "use" NAME "from" STRING [ "with" "{" { NAME ":" expr sep } "}" ] ;
+typeDef   = "type" NAME "=" NAME ;
 const     = "const" NAME [ ":" type ] "=" expr ;            state = "state" … ;   uniform = "uniform" … ;   (* same shape *)
 struct    = "struct" NAME "{" { NAME ":" type [ "=" expr ] sep } "}" ;
 fn        = "fn" NAME "(" [ parameter { "," parameter } ] ")" [ "->" type ] block ;
@@ -184,6 +185,49 @@ Blocks nest lexically and **shadowing is an error**. Module-level names may be u
 A plain import shares its state across callers. A configured import such as `use tank from "std/basin" with {NX:81,NZ:49,DX:0.1}` creates an independent instance at compile time. Use `with {}` to instantiate defaults. A module opts in with declarations such as `@option(2) pub const NX:i32=65`. The attribute sets the inclusive lower bound, defaulting to zero. The importer supplies nonnegative i32 or f32 literals of matching type. Ordinary dependencies remain shared. See [fields and particles](FLOW.md).
 
 Standard modules: `std/noise` (hash, value, fbm, cells) and `std/random` (a seeded generator held in state, so runs repeat).
+
+### Type parameters of modules
+
+A type alias names one built-in type. `type Colour = vec3` defines a private alias. Use `pub type` to export it. A public alias marked `@option` also accepts a type argument at a configured import. Each instance is checked against the selected type before lowering. Aliases add no runtime tag or dynamic dispatch. Normal operations, type errors and effect restrictions still apply. A function returning the chosen type must be valid for that type.
+
+```wl
+// blend.wl
+@option pub type Value=f32
+pub fn midpoint(a:Value,b:Value)->Value{return mix(a,b,0.5)}
+```
+
+```wl
+// main.wl
+use colour from "./blend.wl" with {Value:vec3}
+use number from "./blend.wl" with {}
+state mid:colour.Value=vec3(0.0)
+on start{mid=colour.midpoint(vec3(0.0),vec3(1.0,0.0,0.5))}
+on view(a){rect(vec2(0.0),vec2(100.0),vec4(mid,number.midpoint(0.5,1.0)))}
+```
+
+Aliases can name `i32`, `f32`, `bool`, `vec2`, `vec3`, `vec4` or `quat`. They preserve the corresponding constructors, including the absence of a boolean conversion. Type arguments can use a built-in name or an unqualified alias in the importing module, including a type option forwarded to a child module. Use explicit annotations for top-level alias types. Type definitions cannot refer to another alias, user structure or array in this version. Keep the literal signature types required by generated declarations such as `@equation`.
+
+### Bounded histories
+
+`std/window` keeps the most recent `CAPACITY` values. `push(value)` appends a sample. `std/series` uses the same window and `record(value)` appends only on every `EVERY`-th call, starting with call number `EVERY`. Arguments are evaluated on every call. The author decides when to record, including how to handle pause, reverse, rejected steps and reset.
+
+```wl
+use signal from "std/series" with {CAPACITY:16,EVERY:6}
+use trail from "std/window" with {Item:vec2,CAPACITY:120}
+input running=true
+input level=0.0
+input p=vec2(0.0)
+output latest=0.0
+on tick(dt){
+  if running{signal.record(level);trail.push(p)}
+  latest=signal.recent(0)
+}
+on view(alpha){
+  for i in 0..trail.size(){circle(trail.recent(i),2.0,vec4(1.0))}
+}
+```
+
+For both modules, `Item` defaults to `f32` and supports `i32`, `f32` and float vectors. `CAPACITY` defaults to 32 and `EVERY` defaults to 1. Both must be positive integers. `size()` reports the current count, `recent(0)` the newest value and `recent(size()-1)` the oldest. Unavailable ages return zero. `clear()` resets the sample count and the sampling interval. The storage and time per insertion are bounded. Configured instances have independent history. The 3D nearest-point API of `std/window3` remains available. See the [complete chart program](../tests/optimization-24h/language/window/main.wl).
 
 ## Time, events and determinism
 

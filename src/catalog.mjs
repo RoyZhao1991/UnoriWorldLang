@@ -11,6 +11,8 @@ const modules = {
   labels: ['labels','Constrain up to 16 labels along an axis · 标注避让 标签布局 空间约束','pure / view','examples/light-lab/main.wl'],
   bounds: ['bounds','Cull ray segments outside an enclosing ball · 运动包围球 线段求交 粗筛','pure / sky / compute','examples/equation-orbit/main.wl'],
   sphere: ['sphere','Indexed latitude-longitude sphere with shared seam and poles · 球面 网格 球体','mesh','trials/telemetry/stdlib.wl'],
+  window: ['window','Typed circular history, age zero is newest · 定长历史 最近采样','tick / view','docs/LANGUAGE.md'],
+  series: ['series','Typed history with explicit sampling cadence · 按调用次数采样','tick / view','docs/LANGUAGE.md'],
   window3: ['window3','Circular 3D sample window and nearest-point queries · 环形窗口 三维采样 最近点','tick / view','trials/telemetry/stdlib.wl'],
   contacts: ['contacts','Particle pair response and bounded contact forces · 外接数组 碰撞 接触力','pure / compute','tests/collision-wl-external.wl'],
   budget: ['budget','Time shares, pressure and recovery · 预算 分配 负载 滞回','pure / tick','acceptance/10/10.02.wl'],
@@ -434,7 +436,7 @@ export function catalog(search='') {
       let i=line-2;
       while(i>=0 && lines[i].trimStart().startsWith('@'))i--;
       const help=lines[i]?.trim().match(/^\/\/\/\s+(.+)/)?.[1];
-      return {name:d.name,...(help?{help}:{}),...(d.k==='struct'?{fields:fieldsOf(d,text)}:{}),kind:d.part?'part':d.k,signature,line,...(d.attrs.option!==undefined?{minimum:d.attrs.option===true?0:d.attrs.option}:{})};
+      return {name:d.name,...(help?{help}:{}),...(d.k==='struct'?{fields:fieldsOf(d,text)}:{}),kind:d.part?'part':d.k,signature,line,...(d.attrs.option!==undefined?d.k==='type'?{configurable:true}:{minimum:d.attrs.option===true?0:d.attrs.option}:{})};
     });
     if(exports.length)rows.push({...item,exports});
   }

@@ -82,8 +82,15 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
     m.decls = lowerRecipes(parse(text, file, diags, streams), text, diags);
     for(const d of m.decls)if(d.attrs?.on_change!==undefined&&d.k!=='fn')
       err('E0465',d.sp,'@on_change must annotate a CPU function');
+    for (const d of m.decls) if (d.k==='type') {
+      const t=d.tyx;
+      if (t.k!=='tname'||t.mod||!Object.hasOwn(BUILTIN_TYPES,t.name))
+        err('E0212',t.sp,'type aliases require a built-in scalar, vector or quaternion type');
+      if (d.attrs.option!==undefined&&(!d.pub||d.attrs.option!==true))
+        err('E0211',d.nsp,'a type option needs `@option pub type` without a numeric minimum');
+    }
     if (options) {
-      const params = new Map(m.decls.filter(d => d.k === 'const' && d.pub && d.attrs.option !== undefined).map(d => [d.name, d]));
+      const params = new Map(m.decls.filter(d => (d.k === 'const'||d.k === 'type') && d.pub && d.attrs.option !== undefined).map(d => [d.name, d]));
       if (!params.size) { err('E0211', sp, 'this module exports no configurable constants'); return null; }
       const seen = new Set();
       for (const {name, value, sp} of options) {
@@ -91,6 +98,16 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
         if (!d) { err('E0211', sp, 'unknown module option ' + name, suggest(name, [...params.keys()])); continue; }
         if (seen.has(name)) { err('E0202', sp, 'duplicate module option ' + name); continue; }
         seen.add(name);
+        if (d.k==='type') {
+          if (value.k!=='name'||!Object.hasOwn(BUILTIN_TYPES,value.name))
+            err('E0211',value.sp,name+' needs a built-in type, such as f32 or vec3');
+          else {
+            d.tyx={k:'tname',name:value.name,sp:value.sp};
+            d.typeOrigin=[{msg:`${m.name} binds ${name} to ${value.name}`,sp:value.sp},...(value.typeOrigin??[])];
+            (m.typeBindings??=[]).push(...d.typeOrigin);
+          }
+          continue;
+        }
         const integer = d.tyx.name === 'i32', min = d.attrs.option === true ? 0 : d.attrs.option;
         const n = integer ? value.v | 0 : Math.fround(value.v);
         if (value.k !== (integer ? 'int' : 'float') || !Number.isFinite(n) || n < min)
@@ -101,11 +118,13 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
     m.decls = declareEquations(lowerOpticalModels(lowerNetworks(m.decls,diags),diags),diags);
     for (const d of m.decls) if (d.k === 'use') {
       const target = d.path.startsWith('std/') ? resolve(LIB, d.path.slice(4) + '.wl') : resolve(dirname(path), d.path);
-      // A configured module may pass its own numeric options to a child.
-      // Resolve only literal-valued @options, never state or arbitrary expressions.
+      // Forward only explicit type aliases and literal-valued @options.
+      // No state reads or caller expressions enter the child's type environment.
       const args = d.options?.map(a => {
         if (a.value.k !== 'name') return a;
-        const src = m.decls.find(x=>x.k==='const' && x.pub && x.attrs.option!==undefined && x.name===a.value.name);
+        const src = m.decls.find(x=>x.name===a.value.name&&
+          (x.k==='type'||x.k==='const'&&x.pub&&x.attrs.option!==undefined));
+        if(src?.k==='type')return {...a,value:{...a.value,name:src.tyx.name,typeOrigin:src.typeOrigin}};
         return src ? {...a, value:{...src.e, sp:a.value.sp}} : a;
       });
       const dep = load(target, d.psp, [...chain, path], args, m.name + '.' + d.name, m.route + '.' + d.name);
@@ -146,6 +165,7 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
     let s;
     if (x.mod) { const a = m.syms.get(x.mod); if (a?.k !== 'module') return err('E0212', x.sp, `\`${x.mod}\` is not an imported module`); s = a.target?.syms.get(x.name); if (s && !s.pub) return err('E0204', x.sp, `\`${x.name}\` is private to module \`${x.mod}\``, 'mark it `pub` to export it'); }
     else s = lookup(m, x.name);
+    if (s?.k==='type') return Object.hasOwn(BUILTIN_TYPES,s.decl.tyx.name)?BUILTIN_TYPES[s.decl.tyx.name]:T.err;
     if (s?.k !== 'struct') return err('E0212', x.sp, `unknown type \`${x.name}\``, suggest(x.name, [...Object.keys(BUILTIN_TYPES), ...globalNames(m)]));
     return struct(s);
   }
@@ -420,6 +440,12 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
         A.forEach(a => a.k === 'str' || ex(a));
         return err('E0206', f.sp, `unknown function \`${nm}\``, suggest(nm, [...globalNames(mod), ...INTRINSICS, ...Object.keys(BUILTIN_TYPES)]));
       }
+    }
+    if (s.k==='type'&&!e.mount) {
+      const target=s.decl.tyx.name;
+      if(!Object.hasOwn(BUILTIN_TYPES,target)||target==='bool')
+        return err('E0223',f.sp,'this type has no value constructor');
+      return ctor(e,target);
     }
     if (!!e.mount !== !!s.decl?.part) return err('E0222',f.sp,e.mount ? 'only a part can be mounted' : 'use `mount` to position this part');
     if (e.mount) {
@@ -777,7 +803,7 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
   for (const m of order) for (const s of [...m.syms.values()]) {
     const d = s.decl;
     if (d && !m.lib && Object.keys(d.attrs).some(a => a !== 'option' && a !== 'on_change')) err('E0231', s.sp, 'attributes are reserved for the standard library');
-    if (d?.attrs.option !== undefined && !(d.k === 'const' && d.pub && ['f32','i32'].includes(d.tyx.name) && (d.attrs.option === true || Number.isFinite(d.attrs.option))))
+    if (d?.attrs.option !== undefined && d.k!=='type' && !(d.k === 'const' && d.pub && ['f32','i32'].includes(d.tyx.name) && (d.attrs.option === true || Number.isFinite(d.attrs.option))))
       err('E0211', s.sp, '@option requires a public numeric constant and an optional numeric minimum');
     if (d?.network) (options.networks??=[]).push({module:m.name,...d.network});
     if (d?.opticalModel) (options.opticalModels??=[]).push({module:m.name,...d.opticalModel});
@@ -1166,6 +1192,15 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
     else err('E0239',[main.file,0,1],'this program has no view or observable simulation result',
       'assign an output in on tick or on start, or add `on view(a){camera{eye:vec3(0.0,0.0,2.0),look:vec3(0.0)}}`');
   }
-  if (diags.errors.length) throw new CompileError(diags);
+  if (diags.errors.length) {
+    // A generic body may be correct for only some element types. Keep the
+    // failing operation as primary and show the caller's type argument too.
+    const origins=new Map(order.filter(m=>m.typeBindings).map(m=>[m.file,m.typeBindings]));
+    for (const d of diags.errors) {
+      const notes=origins.get(d.sp[0]);
+      if (notes) d.notes=[...(d.notes??[]),...notes];
+    }
+    throw new CompileError(diags);
+  }
   return { main, ...options, storage, kernels, readbacks, residency, presentation, modules: order, core, rt, fns, parts, meshes, meshCount: meshId, materials, textures,states, consts, uniforms, events, handlers, batches: [...batches.values()], keys, strings, program: { title: main.name, tick_rate: 60, frame_ms: 16.6, lod_px: 1, triangles: 2000000, draws: 1000, ...program }, sky, world, reflection, penumbra, shafts, rain, localFog };
 }

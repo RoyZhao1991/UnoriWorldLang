@@ -1,0 +1,101 @@
+{
+  "comparison": "post-trial",
+  "before": {
+    "full": 2610,
+    "added": 379,
+    "deleted": 0,
+    "files": 1,
+    "hunks": 3,
+    "changes": [
+      {
+        "file": "main.wl",
+        "added": 379,
+        "deleted": 0,
+        "ranges": [
+          {
+            "old": 23,
+            "del": 0,
+            "line": 24,
+            "add": 5
+          },
+          {
+            "old": 40,
+            "del": 0,
+            "line": 46,
+            "add": 9
+          },
+          {
+            "old": 148,
+            "del": 0,
+            "line": 163,
+            "add": 18
+          }
+        ]
+      }
+    ]
+  },
+  "after": {
+    "full": 2550,
+    "added": 319,
+    "deleted": 0,
+    "files": 1,
+    "hunks": 3,
+    "changes": [
+      {
+        "file": "main.wl",
+        "added": 319,
+        "deleted": 0,
+        "ranges": [
+          {
+            "old": 23,
+            "del": 0,
+            "line": 24,
+            "add": 2
+          },
+          {
+            "old": 40,
+            "del": 0,
+            "line": 43,
+            "add": 1
+          },
+          {
+            "old": 148,
+            "del": 0,
+            "line": 152,
+            "add": 18
+          }
+        ]
+      }
+    ]
+  },
+  "runs": [
+    {
+      "opt": false,
+      "steps": 949,
+      "views": 2847,
+      "digest": "8d0de0ff5d7061c7129af254d9a5fdaf23c7d4db1f35c6b67f7bdbb0f40e9d88",
+      "wasmBytes": [
+        66447,
+        66602
+      ],
+      "stateBytes": [
+        1208,
+        1208
+      ]
+    },
+    {
+      "opt": true,
+      "steps": 949,
+      "views": 2847,
+      "digest": "8d0de0ff5d7061c7129af254d9a5fdaf23c7d4db1f35c6b67f7bdbb0f40e9d88",
+      "wasmBytes": [
+        68695,
+        68708
+      ],
+      "stateBytes": [
+        1208,
+        1208
+      ]
+    }
+  ]
+}
