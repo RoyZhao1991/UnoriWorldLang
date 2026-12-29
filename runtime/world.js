@@ -228,8 +228,8 @@ export async function mountWorld(prog,R,canvas,bridge,adaptive) {
     if(!s||s.schema!==schema)throw Error('Snapshot belongs to another world');
     budget.validate(s.budget);
     if(!Number.isFinite(s.lod))throw Error('Invalid detail threshold');
-    if(s.checkpoint&&s.checkpoint.schema!==schema)throw Error('Invalid saved checkpoint');
-    /*portlayout:start*/for(const slot of [s,s.checkpoint])if(slot?.story&&slot.story.layout!==prog.inputs?.layout)
+    if(s.checkpoint&&s.checkpoint.schema!==schema)throw Error('Invalid saved checkpoint');/*portlayout:start*/
+    for(const slot of [s,s.checkpoint])if(slot?.story&&slot.story.layout!==prog.inputs?.layout)
       throw Error('Incompatible snapshot');/*portlayout:end*/
     compute?.validate(s.compute);
     validateCinema(s);

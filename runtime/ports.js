@@ -122,8 +122,8 @@ export function ports(prog) {
         }));
       }
     });
-  return {
-    /*portlayout:start*/layout:prog.meta.ports&&JSON.stringify(prog.meta.ports.map(({name,mode,key})=>{
+  return {/*portlayout:start*/
+    layout:prog.meta.ports&&JSON.stringify(prog.meta.ports.map(({name,mode,key})=>{
       const {type,addr,words}=prog.meta.state[key];
       return [name,mode,key,type,addr,words];
     })),/*portlayout:end*/

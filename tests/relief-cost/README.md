@@ -67,7 +67,7 @@ WorldLang 和 Babylon.js 各一次队列提交，Three.js 四次。1080p 两组�
 
 ## 复核
 
-旧页面使用 `evidence/relief-cost/90cd57d` 的四个发布前源文件，包含 `src/web.mjs`、`runtime/render.js`、`runtime/cinema.js`、`runtime/post.wgsl`。还原到临时副本前后核对 SHA-256，结束后自动清理。离线运行需要 Node 22、Git 可执行文件和相应的依赖包，无需仓库元数据。
+旧页面使用 `evidence/relief-cost/90cd57d` 的六个发布前源文件，包含 `src/web.mjs`、`runtime/host.js`、`runtime/render.js`、`runtime/cinema.js`、`runtime/post.wgsl` 和 `runtime/world.js`。最后一份固定了当时的快照恢复代码，避免新版本的端口布局检查改写历史页面。还原到临时副本前后核对 SHA-256，结束后自动清理。离线运行需要 Node 22、Git 可执行文件和相应的依赖包，无需仓库元数据。
 
 `current.mjs` 核对生产编译输出与独立复测候选的页面、Wasm 和帧记录。`history.mjs` 复核旧《频谱浮雕》、`sprint-orbit-base` 和 `orbit-edit/first`。`package-check.mjs` 在无 `.git` 的临时打包目录重复下列离线复核。`api.patch` 在临时测试副本导出同一计时函数，`gate.patch` 要求符合候选声明的精确通道序列和遥测间隔。新旧计时函数、输入及访问方法的摘要逐一比对，原有审计未放宽。
 

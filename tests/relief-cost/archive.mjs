@@ -12,6 +12,7 @@ import {fileURLToPath} from 'node:url';
 const root=resolve(fileURLToPath(new URL('../../',import.meta.url)));
 export const revision='90cd57d1afb2d07ee00f84cb29a64e0133b6f2b8';
 const checks={
+  'runtime/world.js':'32874545f8f2755096ec0fd462e9fd92aea226c9cd4f8ad96ff9adc037fcce08',
   'runtime/host.js':'927f3f508fd73f4949224a8e8197e12c99b60c048e2c7db9d00f31691a124503',
   'src/web.mjs':'4e869dd1421878b3375dccdc34cdbb4a687604956e1188ee3545c367c2b12bda',
   'runtime/render.js':'d2d25044e5170a65c015bd13d68c7f8b827ee198998bd117e5f361100ec55e47',
