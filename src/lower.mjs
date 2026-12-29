@@ -34,6 +34,10 @@ export function lower(prog, { bake = false, inspectParts = false, staticCount = 
     s.addr=alloc(s.ty.words,4);
     out.layout['imprint:'+name]={addr:s.addr,words:s.ty.words};
   }
+  // Measured in CSS pixels and normalized by the host before the view.
+  // Separate from user state, asset data and all rewindable memory.
+  for(const [i] of (prog.layoutFits??[]).entries())
+    out.layout['fit:'+i]={addr:alloc(4,16),words:4};
   const uniBase = alloc(4 * Math.max(1, prog.uniforms.length)); prog.uniforms.forEach((u, i) => { u.addr = uniBase + i * 16; });
   out.layout.uniforms = { addr: uniBase, words: 4 * Math.max(1, prog.uniforms.length) };
   const stateBase = alloc(0, 16), TICKS = alloc(1, 4), RESTART = alloc(1, 4), HEAD = alloc(1, 4), TAIL = alloc(1, 4), KEYS = alloc(nk, 4), QUEUE = alloc(EVQ * evWords, 4);
@@ -247,6 +251,7 @@ export function lower(prog, { bake = false, inspectParts = false, staticCount = 
     if (c.k === 'conv') { const a = val(e.args[0])[0], from = e.args[0].ty; return [e.ty === T.i32 ? (from === T.f32 ? U('i32.trunc_sat_f32_s', 'i32', a) : a) : from === T.f32 ? a : U('f32.convert_i32_s', 'f32', a)]; }
     if (c.k === 'ctor') { const v = multi(e.args).flat(); if (v.length === 1 && e.ty.words > 1) { const s = tmp(v[0]); return Array(e.ty.words).fill(s); } return v; }
     const n = c.name;
+    if(n==='layout_fit')return load({a:I(0),off:out.layout['fit:'+c.index].addr,ty:T.vec4});
     if (n === 'require') {
       emit({ o:'if', c:U('i32.eqz','i32',val(e.args[0])[0]), th:[{o:'trap',site:site(e.sp,e.args[1].v)}], el:[] });
       return [];

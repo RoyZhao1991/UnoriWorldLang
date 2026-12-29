@@ -434,6 +434,10 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
       const nm = f.name;
       if (!e.mount && BUILTIN_TYPES[nm] && nm !== 'bool') return ctor(e, nm);
       s = lookup(mod, nm);
+      // Layout queries are contextual. Existing modules can still declare
+      // a function of the same name. As with imprints, simulation code
+      // cannot observe browser geometry, even through another function.
+      if (!s && !e.mount && nm === 'layout_fit') return intrinsic(e,nm,arity);
       if (!s || (mod.lib && INTRINSICS.includes(nm) && s.k !== 'fn')) {
         if (e.mount) return err('E0222', f.sp, 'expected the name of a declared part');
         if (INTRINSICS.includes(nm)) return intrinsic(e, nm, arity);
@@ -518,6 +522,21 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
   function intrinsic(e, nm, arity) {
     const A = e.args; e.call = { k: 'intr', name: nm };
     const typed = (...ts) => { if (!arity(ts.length)) return false; ts.forEach((t, i) => expect(ex(A[i]), t)); return true; };
+    if(nm==='layout_fit'){
+      effect('imprint.read',e.sp,'reads free presentation space');
+      if(!arity(1))return T.err;
+      const type=ex(A[0]).ty;
+      if(type===T.err)return T.err;
+      const ratio=type===T.f32?ceval(A[0]):undefined;
+      if(!(ratio>0&&Number.isFinite(ratio)))
+        return err('E0470',A[0].sp,'layout_fit needs a positive finite f32 constant aspect ratio',
+          'use width divided by height, for example layout_fit(16.0/9.0)');
+      const slots=options.layoutFits??=[];
+      let index=slots.findIndex(v=>v.ratio===ratio);
+      if(index<0)index=slots.push({ratio,sp:e.sp})-1;
+      e.call.index=index;
+      return T.vec4;
+    }
     if (nm === 'require') {
       effect('require', e.sp, 'checks a build-time constraint');
       if (arity(2)) {
@@ -1197,6 +1216,8 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
       err('E0482',d.sp,'conflicting universe pauseKey '+code);
   }
   if(!diags.errors.length)checkImprints(options.imprints,main,presentation,err);
+  if(!diags.errors.length&&options.layoutFits&&!presentation)
+    err('E0470',options.layoutFits[0].sp,'layout_fit requires a presentation to measure');
   if(!diags.errors.length)checkChanges(fns,options,readbacks,diags);
   for (const [f, c] of entries) checkContext(f, c);
   if(!diags.errors.length)historyCalls?.(handlers,events);

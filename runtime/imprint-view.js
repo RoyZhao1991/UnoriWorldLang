@@ -2,7 +2,10 @@
 // layout stream lives outside simulation snapshots and GPU storage.
 export function mountImprintView(stage,prog,ui){
   const {layout}=ui,{node,bind,selected,select,signal}=layout;
-  /*inkwarm:start*/const warm=prog.meta.imprints.some(b=>b.field&&b.morph)&&inkLookahead(signal);
+  /*layoutslots:start*/const spaces=prog.meta.layoutFits?.map(({ratio,addr})=>({
+    width:ratio,height:1,fit:prog.f32.subarray(addr/4,addr/4+4)
+  }));
+  /*layoutslots:end*//*inkbindings:start*//*inkwarm:start*/const warm=prog.meta.imprints.some(b=>b.field&&b.morph)&&inkLookahead(signal);
   /*inkwarm:end*/const sample=createImprint(stage/*inkwarm:start*/,warm/*inkwarm:end*/),doc=stage.ownerDocument,fonts=doc.fonts;
   let fontEpoch=0;
   fonts?.addEventListener('loadingdone',()=>{fontEpoch++;},{signal});
@@ -28,7 +31,7 @@ export function mountImprintView(stage,prog,ui){
     const at=s.b.addresses.progress>>2;
     s.motion=inkMotion(s.points,s.b.morph,t=>{prog.f32[at]=t;}/*inkprofile:start*/,s.profile/*inkprofile:end*/);
   }
-  /*inkmotion:end*/// Measure once per view, shared by every fit declaration. Ratios and
+  /*inkmotion:end*//*inkbindings:end*/// Measure once per view, shared by every fit declaration. Ratios and
   // positions are in CSS pixels until the final conversion to stage UV.
   function regions(area){
     const {head,nav,screen}=layout;
@@ -54,7 +57,7 @@ export function mountImprintView(stage,prog,ui){
     if(!f){s.fit.fill(0);return;}
     rect(s.fit,{left:f[0],top:f[1],width:f[2],height:f[3]},area);
   }
-  const warned=ui.api.diagnose;
+  /*inkbindings:start*/const warned=ui.api.diagnose;
   ui.api.diagnose=()=>[...warned(),...slots.filter(s=>s.status<0).map(({b,status})=>({
     code:'IMPRINT',object:b.owner,run:b.run,status,
     reason:['','文字不可见或无墨迹','需要横排单行文字','采样资源不足','数据和图表不同步'][-status],
@@ -84,13 +87,13 @@ export function mountImprintView(stage,prog,ui){
       if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();if(!e.repeat)activate();}
     },{signal});
   }
-  function rect(dst,r,stageBox){
+  /*inkbindings:end*/function rect(dst,r,stageBox){
     dst[0]=(r.left-stageBox.left)/stageBox.width;
     dst[1]=(r.top-stageBox.top)/stageBox.height;
     dst[2]=r.width/stageBox.width;
     dst[3]=r.height/stageBox.height;
   }
-  function clear(s,status){
+  /*inkbindings:start*/function clear(s,status){
     if(s.status!==status||s.el){
       if(s.el&&s.b.chart){s.el.setAttribute('aria-pressed','false');s.el.setAttribute('aria-disabled','true');}
       /*inkfield:start*/publishField(s);
@@ -172,18 +175,22 @@ export function mountImprintView(stage,prog,ui){
       if(t)rect(s.target,t,area);
     }else{s.box.fill(0);s.target.fill(0);s.fit?.fill(0);s.key=null;}
   }
-  const draw=ui.frame,view=prog.X.view;
+  /*inkbindings:end*/const draw=ui.frame,view=prog.X.view;
   // The same hook is used for normal rendering, manual frames, view-dependent
   // compute and readback. Never increment the story clock in a view.
   prog.X={...prog.X,view(alpha,w,h){
     draw(true);
     const area=stage.getBoundingClientRect();
     let room;
-    for(const slot of slots){
+    /*layoutslots:start*/if(spaces)for(const s of spaces){
+      if(area.width>0&&area.height>0)place(s,area,room??=regions(area));
+      else{s.fit.fill(0);s.key=null;}
+    }
+    /*layoutslots:end*//*inkbindings:start*/for(const slot of slots){
       refresh(slot,area);
       if(slot.fit&&slot.status===1)place(slot,area,room??=regions(area));
     }
-    return view(alpha,w,h);
+    /*inkbindings:end*/return view(alpha,w,h);
   }};
   ui.frame=prog.story.notify;
 }

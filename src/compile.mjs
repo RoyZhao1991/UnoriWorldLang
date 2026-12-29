@@ -498,6 +498,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
     const keys=prog.domains?.flatMap(d=>d.reset?[...d.keys,d.reset]:d.keys);
     if(keys?.length)meta.presentation={...meta.presentation,boundKeys:[...new Set(keys)]};
   }
+  if(prog.layoutFits)meta.layoutFits=prog.layoutFits.map(({ratio},i)=>({ratio,addr:L['fit:'+i].addr}));
   if(prog.imprints)meta.imprints=prog.imprints.map(({slots,...item})=>({
     ...item,addresses:Object.fromEntries(Object.entries(slots).map(([key,name])=>[key,L['imprint:'+name].addr]))
   }));
@@ -614,6 +615,8 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
       ...(wgsl.jobs?.some(j=>j.records)?{sharedRecords:wgsl.jobs.filter(j=>j.records).map(
         ({name,records,groups})=>({name,records,groups}))}:{}),
       ...(prog.imprints?{imprints:prog.imprints.map(({slots,...item})=>({...item,slots:Object.values(slots)}))}:{}),
+      ...(prog.layoutFits?{layoutFits:prog.layoutFits.map(({ratio})=>({ratio,objective:'maximize uniform scale',
+        inside:'presentation body',exclude:['intro','content','callout zones'],whenEmpty:'zero rectangle'}))}:{}),
       ...(prog.dataOnly?{dataOnly:true}:{}),
       ...(capacity?{dynamicCapacity:capacity}:{}),
       ...(ir.relations?{relationCache:ir.relations}:{}),

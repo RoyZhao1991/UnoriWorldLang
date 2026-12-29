@@ -253,7 +253,7 @@ async function boot() { // fresh memory; also the recovery path after a trap
     };
     const story=prog.story=createStory(spec,{io:prog.inputs,ledger:spec.ledger?createLedger(spec.ledger):null,bridge,validate:checkValue});
     const ui=prog.storyView=mountPresentation($('stage'),story);
-    /*imprints:start*/if(prog.meta.imprints)mountImprintView($('stage'),prog,ui);
+    /*imprints:start*/if(prog.meta.imprints/*layoutslots:start*/||prog.meta.layoutFits/*layoutslots:end*/)mountImprintView($('stage'),prog,ui);
     /*imprints:end*/wl.io=Object.freeze({...story.api,...ui.api});
   }
   /*story:end*/

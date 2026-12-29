@@ -43,3 +43,20 @@ node tests/photon-cost.mjs
 ```
 
 用 `WL_TYPE_REPORT` 指向新文件可记录浏览器证据。`node tests/photon-cost.mjs --tokens` 使用本地 js-tiktoken 的 o200k_base 重新计数，默认只核对源码指纹和规模。
+
+## 独立查询演示中的可用空间
+
+```wl
+on view(_alpha){
+  let box=layout_fit(16.0/9.0)
+  if box.w>0.0{
+    rect(box.xy*hud_size(),box.zw*hud_size(),vec4(#316071,1.0))
+  }
+}
+```
+
+有 `presentation` 的程序可直接查询空位，无需声明印迹或提供文字。参数是正且有限的 f32 常量表达式，表示目标在 CSS 像素中的宽高比。结果依次为左、上、宽、高，横向相对舞台宽、纵向相对舞台高，原点在左上角。无可用面积返回零向量。仍可用 `imprint … fit` 要求按字形自身比例求解。
+
+版面变化时重算，标题、内容块和标注区域共同参与避让。同一程序的相同比例共享一个只读位置，`wl inspect` 的 `layoutFits` 项列出比例、目标和排除区域。每个比例是独立查询，多次查询可能给出重叠的矩形。若要放置多件物体，可先求一块共同空间，再自行分配。矩形只约束投影范围，作者仍负责三维物体的尺度、运动和透视。无浏览器的模拟测试没有版面输入，默认读取零。此查询不能用于初值、模拟、材质或求解条件。
+
+[岸电接点](../examples/shore-power/main.wl)按仪表整体比例取空位，另用真实读数的字形绘制表盘。[纯矢量试验](../tests/layout-fit24.browser.test.mjs)用同一查询按交互状态在横向和纵向图形之间切换。

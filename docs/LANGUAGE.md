@@ -386,6 +386,17 @@ The compiler checks fog assignments across scene helpers. If `shafts` is always 
 
 ## Drawing vector content
 
+In a presentation, `layout_fit(width / height)` returns a read-only `vec4`
+with the left, top, width and height of the largest available rectangle.
+The argument is a positive finite constant of type `f32`, expressed in CSS
+pixel proportions. The result uses stage fractions with a top-left origin.
+Zero extent indicates no available space. The browser measures the body,
+excludes the intro, content and callout zones, and reuses the result until
+their geometry changes. Equal ratios share a slot across modules. Each
+ratio is an independent query. Use the result in `on view` or a helper
+reachable only from views. See [layout geometry](IMPRINT.zh-CN.md) and
+[Shore Power](../examples/shore-power/main.wl).
+
 `on view` can draw a retained SVG overlay. Use `hud_size()` for its logical width and height. The height is 720 units. The origin is the upper left, positive y points down, and the width follows the stage. Set `aspect: 1.7777778` in `program` for a fixed 16:9 stage that fits inside the window. Without it the stage fills the viewport.
 
 | Operation | Geometry |
