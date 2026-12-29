@@ -121,8 +121,8 @@ export function parse(text, file, diags, streams) {
       } else return e;
     }
   }
-  // Only the first parenthesis of a literal array element can introduce
-  // positional fields. Grouping, nested calls and all older arrays are unchanged.
+  // Only a top-level constant row may contain positional record fields.
+  // A comma group elsewhere needs an expected vector type from the checker.
   let rowStart;
   function constRows(tyx) {
     const start=op('[','before constant rows').sp;
@@ -155,10 +155,10 @@ export function parse(text, file, diags, streams) {
     if (isId('true') || isId('false')) { next(); return { k: 'bool', v: t.v === 'true', sp: t.sp }; }
     if (eatOp('(')) {
       const e=free(expr);
-      if (t===rowStart && eatOp(',')) {
+      if (eatOp(',')) {
         const values=[e];
         while (!isOp(')')) { values.push(free(expr)); if (!eatOp(',')) break; }
-        return {k:'recordRow',values,sp:join(t.sp,op(')','after record fields').sp)};
+        return {k:t===rowStart?'recordRow':'vectorLiteral',values,sp:join(t.sp,op(')','after components').sp)};
       }
       op(')', 'to close the parenthesis'); return e;
     }

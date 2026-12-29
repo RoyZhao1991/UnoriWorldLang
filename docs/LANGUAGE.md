@@ -138,9 +138,10 @@ stmt      = ( "let" | "var" ) NAME [ ":" type ] "=" expr
           | ( "draw" | "place" ) NAME [ "[" expr "]" ] "with" NAME "at" expr [ "tint" expr ] [ "radiance" expr ]
           | ( "camera" | "sun" | "light" | "fog" | "grade" ) "{" fields "}" | call ;
 expr      = binary operators, loosest first:  ||  &&  == !=  < <= > >=  |  ^  &  << >>  + -  * / %  then unary - !
-primary   = literal | NAME | "(" expr ")" | expr "." NAME | expr "[" expr "]" | expr "(" args ")"
+primary   = literal | NAME | "(" expr ")" | components | expr "." NAME | expr "[" expr "]" | expr "(" args ")"
           | TYPE "{" fields "}" | "if" expr "{" expr "}" "else" ( "{" expr "}" | if-expr )
           | "[" expr { "," expr } "]" | "[" expr ";" expr "]" ;
+components = "(" expr "," expr { "," expr } [ "," ] ")" ;
 fields    = { NAME ":" expr sep } ;   sep = "," | NEWLINE ;   end = NEWLINE | ";" ;
 ```
 
@@ -180,6 +181,27 @@ uniform accent=#6bd7c2
 - `i32` arithmetic wraps modulo 2^32. `/` truncates toward zero and stops the program for a zero divisor and for `-2147483648 / -1`; `-2147483648 % -1` is 0. `f32` is IEEE single precision: no trap, division by zero gives an infinity or NaN.
 - Every `const`, `state`, `uniform` and local needs an initial value. Nothing is uninitialised.
 - `let` is immutable, `var` is mutable, parameters and loop variables are immutable.
+
+### Vector components in a known type
+
+When a target supplies a specific `vec2`, `vec3` or `vec4`, a parenthesized list can supply one scalar per component. A trailing comma is optional. The same vector constructor is used for CPU and GPU evaluation, with each component evaluated once in order.
+
+```wl
+type Point=vec2
+const anchors:[Point]=[(28,26),(72,54)]
+fn shift(p:Point,delta:Point=(0,1))->Point {
+  return (p.x+delta.x,p.y+delta.y)
+}
+on view(a){
+  let target:Point=if a>0.5 {(72,54)} else {anchors[0]}
+  text(shift(target),20.0,(1,1,1,a),LEFT,"Axis")
+  camera{eye:(1,2,5),look:(0,0,0)}
+}
+```
+
+The expected type can come from an explicit declaration, a record or scene field, a typed array element, a resolved function parameter, an assignment or a return value. Both branches of a conditional inherit it. An integer literal of magnitude at most 16,777,216 inside the list is a direct `f32` component. Unary minus preserves negative zero. Existing typed expressions keep their types, so `(i,0)` with an `i32` variable requires `(f32(i),0)`. Integer division stays integer division.
+
+Grouping `(x)` is unchanged. Use an explicit constructor where no vector type is known, for broadcasting, for concatenating vectors or to resolve a polymorphic operation. For example, write `let p=vec2(1.0,2.0)` or `let p:vec2=(1,2)`. A positional record row in a constant table keeps its declared field types. Diagnostic `E0486` locates a missing vector context, width mismatch, inexact literal or incompatible component.
 
 Operators work on equal types, plus vector with `f32`. `quat * vec3` rotates; `quat * quat` composes.
 

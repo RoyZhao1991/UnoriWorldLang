@@ -369,7 +369,9 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
         if (e.k === 'repeat') { ex(e.a, el); const n = ceval(expect(ex(e.n), T.i32)); if (!Number.isInteger(n) || n < 1) return err('E0211', e.n.sp, 'repeat count must be a positive i32 constant'); return arrayOf(e.a.ty, n); }
         e.items.forEach(x => ex(x, el)); e.items.slice(1).forEach(x => expect(x, e.items[0].ty)); return arrayOf(e.items[0].ty, e.items.length);
       }
+      case 'vectorLiteral': return vectorLiteral(e,want);
       case 'recordRow': {
+        if(want?.k==='vec')return vectorLiteral(e,want);
         if(want?.k!=='struct')return err('E0485',e.sp,'positional fields need a struct element type');
         if(e.values.length!==want.fields.length)return err('E0485',e.sp,
           'expected '+want.fields.length+' fields for '+want.name+', got '+e.values.length,
@@ -544,8 +546,38 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
     if(s.mod===rt && (s.name==='draw_inst'||s.name==='place_inst'))rt.rawInstances=true;
     e.call = { k: 'fn', fn: s }; callee(s, e.sp); return s.ret;
   }
-  function ctor(e, nm) {
+  // No tuple ABI. Resolve only a known vector, then use the ordinary
+  // constructor so effects, evaluation order and both backends agree.
+  function vectorLiteral(e,want){
+    if(want===T.err)return T.err;
+    if(want?.k!=='vec')return err('E0486',e.sp,'a component list needs an expected vector type',
+      'declare the target as vec2, vec3 or vec4, or use an explicit vector constructor');
+    const args=e.values;
+    if(args.length!==want.n)return err('E0486',e.sp,
+      'expected '+want.n+' components for '+want.name+', got '+args.length,
+      'write one scalar per component or use '+want.name+'(...) to concatenate vectors or broadcast');
+    for(const a of args){
+      // Only literal magnitudes in the consecutive exact f32 range.
+      // Keep unary minus in the tree, including for negative zero.
+      const v=a.k==='un'&&a.op==='-'?a.a:a;
+      if(v.k==='int'){
+        if(v.v>16777216)return err('E0486',v.sp,'integer component is outside the exact literal range',
+          'use a floating literal or an explicit conversion to specify rounding');
+        v.k='float';
+      }
+    }
+    e.k='call';e.args=args;delete e.values;
+    e.f={k:'name',name:want.name,sp:[e.sp[0],e.sp[1],e.sp[1]+1]};
+    return ctor(e,want.name,true);
+  }
+  function ctor(e, nm, componentsOnly=false) {
     const A = e.args, t = BUILTIN_TYPES[nm]; A.forEach(a => ex(a)); if (A.some(a => a.ty === T.err)) return t;
+    if(componentsOnly){
+      const i=A.findIndex(a=>a.ty!==T.f32);
+      if(i>=0)return err('E0486',A[i].sp,'component '+(i+1)+' of '+nm+' needs f32, found '+A[i].ty.name,
+        A[i].ty===T.i32?'convert the integer expression with f32(...)':
+          'write one f32 per component, or use '+nm+'(...) to concatenate vectors');
+    }
     if (nm === 'f32' || nm === 'i32') {
       if (A.length !== 1 || ![T.f32, T.i32, T.bool].includes(A[0].ty)) return err('E0223', e.sp, `\`${nm}(...)\` converts one f32, i32 or bool`);
       e.call = { k: 'conv' }; return t;
@@ -620,7 +652,7 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
   }
   function intrinsic(e, nm, arity) {
     const A = e.args; e.call = { k: 'intr', name: nm };
-    const typed = (...ts) => { if (!arity(ts.length)) return false; ts.forEach((t, i) => expect(ex(A[i]), t)); return true; };
+    const typed = (...ts) => { if (!arity(ts.length)) return false; ts.forEach((t, i) => expect(ex(A[i],t), t)); return true; };
     if(nm==='layout_fit'){
       effect('imprint.read',e.sp,'reads free presentation space');
       if(!arity(1))return T.err;
@@ -668,7 +700,7 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
         const grid=candidate?.k==='imprint'?candidate:assetSym(A[0],'state');
         const t=grid && (grid.k==='imprint'?grid.ty:stateType(grid));
         const w=ceval(expect(ex(A[1]),T.i32));
-        expect(ex(A[2]),T.vec2);
+        expect(ex(A[2],T.vec2),T.vec2);
         if(grid){
           if(grid.k==='imprint'&&!grid.inkField)
             err('E0233',A[0].sp,'sample_field requires a grid, use the generated name_field of an imprint with field N');
@@ -689,7 +721,7 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
         e.image=assetSym(A[0],'texture');
         if(e.image && !e.image.decl.convention)err('E0233',A[0].sp,'sample_pbr requires a texture with normal_gl or normal_dx and orm');
         expect(ex(A[1]),struct(core.syms.get('Fragment')));
-        expect(ex(A[2]),T.vec2);
+        expect(ex(A[2],T.vec2),T.vec2);
         expect(ex(A[3]),T.f32);
       }
       return struct(core.syms.get('Surface'));
@@ -699,7 +731,7 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
       if(arity(2)){
         e.image=assetSym(A[0],'texture');
         if(e.image?.decl.convention)err('E0233',A[0].sp,'use sample_pbr(set, f, uv, strength) for a PBR texture set');
-        expect(ex(A[1]),T.vec2);
+        expect(ex(A[1],T.vec2),T.vec2);
       }
       return T.vec4;
     }
@@ -708,7 +740,7 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
       if (!arity(4)) return T.f32;
       if (A[0].k !== 'str' || A[0].parts.some(p => p.labels) || A[0].v.split('|').some(t => !t.trim() || t.length > 64))
         err('E0209', A[0].sp, 'label_mask needs literal labels of 1–64 characters separated by |');
-      expect(ex(A[1]), T.i32); expect(ex(A[2]), T.vec2); expect(ex(A[3]), T.f32);
+      expect(ex(A[1]), T.i32); expect(ex(A[2],T.vec2), T.vec2); expect(ex(A[3]), T.f32);
       return T.f32;
     }
     if (nm === 'key') {
@@ -720,7 +752,7 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
     if (nm === 'print') { effect('print', e.sp, 'prints'); if (arity(1)) format(A[0]); useRt('cmd_print', 'cmd_lit', 'cmd_i32', 'cmd_f32', 'cmd_end'); return T.void; }
     if (nm === 'text') {
       effect('ink', e.sp, 'draws text'); if (!arity(5, 'text(position, size, colour, align, "...")')) return T.void;
-      [T.vec2, T.f32, T.vec4, T.f32].forEach((t, i) => expect(ex(A[i]), t)); format(A[4]); useRt('cmd_text', 'cmd_lit', 'cmd_i32', 'cmd_f32', 'cmd_end'); return T.void;
+      [T.vec2, T.f32, T.vec4, T.f32].forEach((t, i) => expect(ex(A[i],t), t)); format(A[4]); useRt('cmd_text', 'cmd_lit', 'cmd_i32', 'cmd_f32', 'cmd_end'); return T.void;
     }
     const need = { clamp: 3, mix: 3, smoothstep: 3, dot: 2, length: 1, distance: 2, normalize: 1, cross: 2, reflect: 2 }[nm] ?? (GEN1.has(nm) ? 1 : 2);
     if (!arity(need)) return A[0]?.ty ?? T.err;
@@ -829,7 +861,7 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
         let me = s.mesh, idx = null; if (me.k === 'index') { idx = expect(ex(me.i), T.i32); me = me.a; }
         const mesh = assetSym(me, 'mesh'), mat = assetSym(s.mat, 'material');
         if (mesh && !!mesh.decl.count !== !!idx) err('E0229', s.mesh.sp, mesh.decl.count ? `\`${mesh.name}\` is a mesh array; pick one with \`${mesh.name}[i]\`` : `\`${mesh.name}\` is a single mesh, not an array`);
-        expect(ex(s.at), struct(core.syms.get('Transform'))); if (s.tint) expect(ex(s.tint), T.vec4);
+        expect(ex(s.at), struct(core.syms.get('Transform'))); if (s.tint) expect(ex(s.tint,T.vec4), T.vec4);
         if (mesh && mat) {
           const key = mesh.id + ':' + mat.id;
           if (!batches.has(key)) batches.set(key, { mesh, mat });
@@ -847,7 +879,7 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
           }
         }
         if(s.radiance){
-          expect(ex(s.radiance),T.vec3);
+          expect(ex(s.radiance,T.vec3),T.vec3);
           if(!options.cinema||options.cinema.rayTriangles===0)
             err('E0266',s.sp,'radiance needs cinema with nonzero rayTriangles capacity');
           if(mat?.fns.displace)
