@@ -3,25 +3,29 @@
 import assert from 'node:assert/strict';
 import {analyze,withShader} from '../../../orbit-optimization/lift.mjs';
 import {webPage} from '../../../../src/web.mjs';
+import {projection} from './projection.mjs';
 
 function edit(src,tag,to){
   const index=src.indexOf(tag);
   assert.ok(index>=0&&index===src.lastIndexOf(tag),'Unexpected backend ABI at '+tag);
   return src.slice(0,index)+to+src.slice(index+tag.length);
 }
-export function variant(c,probe=false){
+export function variant(c,probe=false,stage='full'){
   const plan=analyze(c,65),m=c.meta;
   if(!plan||m.cells?.length||m.fields?.length||m.rigs||m.labels||m.textures?.length||
      m.texturePages?.length||m.samplers?.length||m.compute||m.reflection)return;
   const {size,symbol,index,argument,local,slot}=plan;
+  assert.ok(stage==='full'||(stage==='transcendental'&&!probe));
+  const cut=stage==='full'?{row:'vec4f',make:symbol,source:'',call:'wl_samples['+index+']',stride:16}:projection(c,plan);
+  if(stage!=='full')Object.assign(plan,{stage,stride:cut.stride});
   const first='let '+local+': vec4f = ';
-  const body=edit(c.wgsl,first+symbol+'('+index+', '+argument+');',first+'wl_samples['+index+'];');
-  const wgsl=body+`
-@group(0) @binding(6) var<storage,read_write> wl_output:array<vec4f,${size}>;
-@group(2) @binding(1) var<storage,read> wl_samples:array<vec4f,${size}>;
+  const body=edit(c.wgsl,first+symbol+'('+index+', '+argument+');',first+cut.call+';');
+  const wgsl=body+cut.source+`
+@group(0) @binding(6) var<storage,read_write> wl_output:array<${cut.row},${size}>;
+@group(2) @binding(1) var<storage,read> wl_samples:array<${cut.row},${size}>;
 @compute @workgroup_size(64)
 fn wl_build(@builtin(global_invocation_id) id:vec3u) {
-  if(id.x<${size}u){wl_output[id.x]=${symbol}(i32(id.x),U[${slot}]);}
+  if(id.x<${size}u){wl_output[id.x]=${cut.make}(i32(id.x),U[${slot}]);}
 }
 `;
   const diagnostics=probe?`
@@ -34,7 +38,7 @@ fn wl_build(@builtin(global_invocation_id) id:vec3u) {
   let html=webPage(compiled);
   function before(tag,statement){html=edit(html,tag,statement+'\n  '+tag);}
   before('const skyJob = !direct && P(',`
-  const tableBuffer=buf(${16*size},G.STORAGE);
+  const tableBuffer=buf(${cut.stride*size},G.STORAGE);
   const tableLayout=bgl([{binding:1,visibility:S.FRAGMENT,buffer:{type:'read-only-storage'}}]);
   const tableGroup=dev.createBindGroup({layout:tableLayout,entries:[{binding:1,resource:{buffer:tableBuffer}}]});
   const tablePipe=dev.createComputePipeline({layout:'auto',compute:{module:mod,entryPoint:'wl_build'}});

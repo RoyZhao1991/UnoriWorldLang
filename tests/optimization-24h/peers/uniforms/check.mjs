@@ -1,7 +1,7 @@
 import {compare,summarize} from '../../../orbit-visibility/pixel-diff.mjs';
 import assert from 'node:assert/strict';
 import {join} from 'node:path';
-import {readFileSync,mkdirSync,writeFileSync} from 'node:fs';
+import {existsSync,readFileSync,mkdirSync,writeFileSync} from 'node:fs';
 import {variant} from './candidate.mjs';
 import {compile} from '../../../../src/compile.mjs';
 import {validate} from '../../../../verify/index.mjs';
@@ -15,8 +15,8 @@ import {capture} from '../../../orbit-peer/build.mjs';
 const f=join(ROOT,'examples/equation-orbit/main.wl');
 const c=compile(f,{portable:true,verify:validate}),stock=webPage(c);
 assert.ok(c.proof.ok);
-const {plan,html,wgsl}=variant(c);
-const [mode,directory]=process.argv.slice(2);
+const [mode,directory,stage]=process.argv.slice(2);
+const {plan,html,wgsl}=variant(c,false,stage);
 assert.ok(['record','audit','witness'].includes(mode)&&directory);
 if(mode==='record')mkdirSync(directory,{recursive:true});
 for(const w of [1920,3840]){
@@ -56,7 +56,7 @@ for(const w of [1920,3840]){
   assert.equal(b.samples,4);
   assert.deepEqual(a.errors,[]);
   assert.deepEqual(b.errors,[]);
-  assert.equal(b.bytes.liveBytes-a.bytes.liveBytes,plan.size*16);
+  assert.equal(b.bytes.liveBytes-a.bytes.liveBytes,plan.size*(plan.stride??16));
   assert.deepEqual(a.setup.device,b.setup.device);
   const old=JSON.parse(readFileSync(join(ROOT,'evidence/industry-current/three/quality-'+w+'.json'))).world;
   assert.equal(a.frames.length,sequence.length);
@@ -71,15 +71,23 @@ for(const w of [1920,3840]){
     display+=+(v.rgba!==r.rgba);
   }
   console.log({w,frames:sequence.length,hdr,display});
+  const original=stage===undefined||stage==='full';
+  if(mode!=='record'&&original){
+    assert.equal(hdr,sequence.length);
+    assert.equal(display,sequence.length);
+  }
+  const changed=b.frames.findIndex((f,i)=>f.hdr!==a.frames[i].hdr||f.rgba!==a.frames[i].rgba);
   const proof=join(directory,'witness-'+w+'.json');
-  if(mode==='witness'){
+  if(mode==='witness'&&changed>=0&&!existsSync(proof)){
     await session(w,{stock:pages.world,world:proposed},open=>open('world',async(left,t)=>{
       await bind('world',left,w,t);
       await open('stock',async(right,r)=>{
         await bind('world',right,w,r);
         for(const p of [left,right])await p.ev('globalThis.bus=new BroadcastChannel("proof");orbitPasses();true');
-        assert.deepEqual(await capture(left,w,sequence[0]),b.frames[0]);
-        assert.deepEqual(await capture(right,w,sequence[0]),a.frames[0]);
+        for(let i=0;i<=changed;i++){
+          assert.deepEqual(await capture(left,w,sequence[i]),b.frames[i]);
+          assert.deepEqual(await capture(right,w,sequence[i]),a.frames[i]);
+        }
         const passes=await left.ev('orbitPasses()');
         assert.deepEqual(passes,await right.ev('orbitPasses()'));
         await right.ev('globalThis.incoming=new Promise(res=>bus.onmessage=e=>res(e.data));true');
@@ -89,13 +97,11 @@ for(const w of [1920,3840]){
       });
     }));
   }
-  if(mode!=='record'){
+  if(mode!=='record'&&(hdr||display)){
     const {passes,pixels,stats}=JSON.parse(readFileSync(proof));
     assert.deepEqual(stats,summarize(w,pixels));
-    assert.deepEqual(passes,old.passes);
+    assert.deepEqual(passes,Array.from({length:changed+1},()=>old.passes).flat());
     assert.ok(pixels.length>0);
-    assert.equal(hdr,sequence.length);
-    assert.equal(display,sequence.length);
     console.log(stats);
   }
   if((hdr||display)&&mode==='record')process.exitCode=1;

@@ -150,3 +150,19 @@ node tests/optimization-24h/peers/uniforms/probe.mjs audit "$d"
 ```
 
 重测用新目录依次执行 check.mjs record、check.mjs witness 和 probe.mjs record，均带目录参数。record 检出画面差异时按预期退出 1，audit 成功只说明拒绝依据可以重算。
+
+### 只把三角函数的结果跨阶段传递
+
+03:32 UTC 的[第二个实验](../tests/optimization-24h/peers/uniforms/projection.mjs)沿检查后的函数树拆出五个标量，每帧每个索引占 20 字节。计算入口求正弦与余弦，位置、半径的乘加和相交测试仍由片元入口求值。这个受限的测试发射器只处理不可变局部量、提前返回、基本算术和标量三角函数。未在作者程序中抄写公式。原版两档均再次逐帧匹配同行基准，GPU 采样、绘制、状态和覆盖未变。新候选在每档 112 帧中的第 6、16、38、48、70、80、102 帧出现差异，按 0 起算。
+
+| 第一处不同帧 | HDR 差异像素 | HDR 最大通道差 | 显示差异像素 | 最大 8 位色码差 |
+|---|---:|---:|---:|---:|
+| 1920×1080 | 312 | 0.267578125 | 189 | 69 |
+| 3840×2160 | 1278 | 0.484375 | 765 | 87 |
+
+差异帧数减少，极端误差反而增大。不能把这几帧归入可忽略误差。没有计时，也没有选为产品路径。下一步从着色器实际数据依赖或其它通道入手，停止继续切分这组表达式。[原始记录](../evidence/optimization-24h/peers/transcendental/)包含全部输入、帧摘要和首次差异帧逐像素记录。重采依次以新目录执行 record、witness，使用相同末尾参数。
+
+```sh
+d=evidence/optimization-24h/peers/transcendental
+node tests/optimization-24h/peers/uniforms/check.mjs audit "$d" transcendental
+```
