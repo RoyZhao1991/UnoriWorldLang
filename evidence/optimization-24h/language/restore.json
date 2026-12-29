@@ -1,0 +1,1340 @@
+{
+  "encoding": "o200k_base",
+  "base": "49e2d12dd58f2a5606138c0f94a3bc5f717f6255",
+  "rows": [
+    {
+      "path": "examples/breakwater-intent/main.wl",
+      "original": "c4b78cdc0c29e90160cb51a29408f98287f414e48534eb7ed74b31f96abfc575",
+      "candidate": "9eb62a402d30c25e7c624dfd40fc35085d5368bbc27e36ff5012acaa136c25c5",
+      "before": 4968,
+      "after": 4956,
+      "groups": [
+        {
+          "code": "KeyR",
+          "line": 40,
+          "complete": false,
+          "targets": [
+            "frame",
+            "active",
+            "hud",
+            "whitecaps",
+            "direct",
+            "lightOn",
+            "heavy",
+            "strength"
+          ],
+          "blocks": 1,
+          "before": 43,
+          "after": 31
+        }
+      ],
+      "tests": [
+        {
+          "opt": true,
+          "steps": 16,
+          "targetsChecked": 8,
+          "wordsChecked": 8,
+          "sameStandard": true,
+          "trace": "bc398a2e3744fdfce85a031116e0d2c1af1c6cd5cf270ede473280bbd4b8b2a9",
+          "sameWasm": false,
+          "wgsl": "cc6da0dd17ab46ba3ea95991ca93f83541a401084d30d669bba08c888647d32e",
+          "gpuWork": false
+        },
+        {
+          "opt": false,
+          "steps": 16,
+          "targetsChecked": 8,
+          "wordsChecked": 8,
+          "sameStandard": true,
+          "trace": "bc398a2e3744fdfce85a031116e0d2c1af1c6cd5cf270ede473280bbd4b8b2a9",
+          "sameWasm": false,
+          "wgsl": "cc6da0dd17ab46ba3ea95991ca93f83541a401084d30d669bba08c888647d32e",
+          "gpuWork": false
+        }
+      ]
+    },
+    {
+      "path": "examples/breakwater/main.wl",
+      "original": "4296285c2d4526b82f557795b1b296629946a4a4f73bac65cf15d26bd20559e4",
+      "candidate": "06a5adbf320b24167d566275b7cd0edf57ca664ca0440aae9dab014fd3251803",
+      "before": 4978,
+      "after": 4966,
+      "groups": [
+        {
+          "code": "KeyR",
+          "line": 40,
+          "complete": false,
+          "targets": [
+            "frame",
+            "active",
+            "hud",
+            "whitecaps",
+            "direct",
+            "lightOn",
+            "heavy",
+            "strength"
+          ],
+          "blocks": 1,
+          "before": 43,
+          "after": 31
+        }
+      ],
+      "tests": [
+        {
+          "opt": true,
+          "steps": 16,
+          "targetsChecked": 8,
+          "wordsChecked": 8,
+          "sameStandard": true,
+          "trace": "bc398a2e3744fdfce85a031116e0d2c1af1c6cd5cf270ede473280bbd4b8b2a9",
+          "sameWasm": false,
+          "wgsl": "cc6da0dd17ab46ba3ea95991ca93f83541a401084d30d669bba08c888647d32e",
+          "gpuWork": false
+        },
+        {
+          "opt": false,
+          "steps": 16,
+          "targetsChecked": 8,
+          "wordsChecked": 8,
+          "sameStandard": true,
+          "trace": "bc398a2e3744fdfce85a031116e0d2c1af1c6cd5cf270ede473280bbd4b8b2a9",
+          "sameWasm": false,
+          "wgsl": "cc6da0dd17ab46ba3ea95991ca93f83541a401084d30d669bba08c888647d32e",
+          "gpuWork": false
+        }
+      ]
+    },
+    {
+      "path": "examples/callout/main.wl",
+      "original": "8d58bc674fc8cc79e15bcadb277aca63f7c8a16be6b99d57571de1622690d082",
+      "candidate": "d3e0f5c0946bb6c506f3615de4acffc80171228d504d0b909a2e918452c8cd26",
+      "before": 1729,
+      "after": 1722,
+      "groups": [
+        {
+          "code": "KeyR",
+          "line": 34,
+          "complete": true,
+          "targets": [
+            "scale",
+            "offset"
+          ],
+          "blocks": 1,
+          "before": 20,
+          "after": 13
+        }
+      ],
+      "tests": [
+        {
+          "opt": true,
+          "steps": 16,
+          "targetsChecked": 2,
+          "wordsChecked": 2,
+          "sameStandard": true,
+          "trace": "9e06f0fcbbc5b9529cd280a77228023e87c6a11eb30c45ac620d9cd0935a5f28",
+          "sameWasm": true,
+          "wgsl": "7c21120bfc1883d8dfc345d40a4fc4ddcfe8579af9c35fe3c24679890bd59449",
+          "gpuWork": false
+        },
+        {
+          "opt": false,
+          "steps": 16,
+          "targetsChecked": 2,
+          "wordsChecked": 2,
+          "sameStandard": true,
+          "trace": "9e06f0fcbbc5b9529cd280a77228023e87c6a11eb30c45ac620d9cd0935a5f28",
+          "sameWasm": true,
+          "wgsl": "7c21120bfc1883d8dfc345d40a4fc4ddcfe8579af9c35fe3c24679890bd59449",
+          "gpuWork": false
+        }
+      ]
+    },
+    {
+      "path": "examples/cinema/main.wl",
+      "original": "138846ca8dfc95d3f7e5d3570591d693ab4be46d0c376a5ff7983164ceed95aa",
+      "candidate": "31e1240179bad6c5687e157b29d372a360afccd39da8884d870f0406c4c48b4c",
+      "before": 1887,
+      "after": 1875,
+      "groups": [
+        {
+          "code": "KeyR",
+          "line": 61,
+          "complete": true,
+          "targets": [
+            "elapsed",
+            "orbit",
+            "zoom",
+            "hold"
+          ],
+          "blocks": 1,
+          "before": 29,
+          "after": 17
+        }
+      ],
+      "tests": [
+        {
+          "opt": true,
+          "steps": 16,
+          "targetsChecked": 4,
+          "wordsChecked": 4,
+          "sameStandard": true,
+          "trace": "5d516ec82a8ecba2543138c5f8193a3027e55dca16d5269f772d5aacb6e1c685",
+          "sameWasm": true,
+          "wgsl": "4e5f8ed77c0957ddefc65d72ded06bdad905caf9469bc7cdcc3e8f7de2ab81ff",
+          "gpuWork": false
+        },
+        {
+          "opt": false,
+          "steps": 16,
+          "targetsChecked": 4,
+          "wordsChecked": 4,
+          "sameStandard": true,
+          "trace": "5d516ec82a8ecba2543138c5f8193a3027e55dca16d5269f772d5aacb6e1c685",
+          "sameWasm": true,
+          "wgsl": "4e5f8ed77c0957ddefc65d72ded06bdad905caf9469bc7cdcc3e8f7de2ab81ff",
+          "gpuWork": false
+        }
+      ]
+    },
+    {
+      "path": "examples/district/main.wl",
+      "original": "2870d66ac203c664aa9320e35069c5fea3813532352589cd7dc134e64ad73e94",
+      "candidate": "3a9ed8c07c40bbcdffb17317974b858dd6280d88652c458498b192458f6d47ad",
+      "before": 8550,
+      "after": 8522,
+      "groups": [
+        {
+          "code": "KeyR",
+          "line": 274,
+          "complete": true,
+          "targets": [
+            "localFloors",
+            "localRise",
+            "alternate",
+            "localHour",
+            "localFinish",
+            "hidden",
+            "orbit",
+            "incline",
+            "lens"
+          ],
+          "blocks": 1,
+          "before": 62,
+          "after": 34
+        }
+      ],
+      "tests": [
+        {
+          "opt": true,
+          "steps": 16,
+          "targetsChecked": 9,
+          "wordsChecked": 9,
+          "sameStandard": true,
+          "trace": "79a657a8190f850b3483e1acb1126ef07f0e4378484244a2f0a2098f97b23ca8",
+          "sameWasm": false,
+          "wgsl": "34f5acbd35c414ac2ad3bfb577acb570745ac8db4fdc3f93122cd1bd5a4ad344",
+          "gpuWork": false
+        },
+        {
+          "opt": false,
+          "steps": 16,
+          "targetsChecked": 9,
+          "wordsChecked": 9,
+          "sameStandard": true,
+          "trace": "79a657a8190f850b3483e1acb1126ef07f0e4378484244a2f0a2098f97b23ca8",
+          "sameWasm": false,
+          "wgsl": "34f5acbd35c414ac2ad3bfb577acb570745ac8db4fdc3f93122cd1bd5a4ad344",
+          "gpuWork": false
+        }
+      ]
+    },
+    {
+      "path": "examples/equation-field/main.wl",
+      "original": "f86aa1182eddc3ab6faff1a247da633ca6983ff63e90b34e1154c299f464cad6",
+      "candidate": "2cfdd3da8a8770785c6f1829215fcc2155484cdb9327a6f09a7931fdfaff57c5",
+      "before": 2753,
+      "after": 2726,
+      "groups": [
+        {
+          "code": "KeyR",
+          "line": 87,
+          "complete": false,
+          "targets": [
+            "zoom",
+            "wind",
+            "pole",
+            "live",
+            "hud"
+          ],
+          "blocks": 1,
+          "before": 54,
+          "after": 27
+        }
+      ],
+      "tests": [
+        {
+          "opt": true,
+          "steps": 16,
+          "targetsChecked": 5,
+          "wordsChecked": 9,
+          "sameStandard": true,
+          "trace": "7f1770810c7fbe490de77d36e44eabaf6352ab80f16c3adfcbb67a9215c57591",
+          "sameWasm": true,
+          "wgsl": "7986480b2986586c67738c73cf0ee6eac3754a0559ec1c5f05b211ed3380dfa9",
+          "gpuWork": true
+        },
+        {
+          "opt": false,
+          "steps": 16,
+          "targetsChecked": 5,
+          "wordsChecked": 9,
+          "sameStandard": true,
+          "trace": "7f1770810c7fbe490de77d36e44eabaf6352ab80f16c3adfcbb67a9215c57591",
+          "sameWasm": true,
+          "wgsl": "7986480b2986586c67738c73cf0ee6eac3754a0559ec1c5f05b211ed3380dfa9",
+          "gpuWork": true
+        }
+      ]
+    },
+    {
+      "path": "examples/filament/main.wl",
+      "original": "48cb336d110cdff4ba80047b2b97fe0d73e058141aef72855467797ceaf1c273",
+      "candidate": "3755d191ed82e702899e7d82ddccdd4de7692ccf733b38c11db8dfa6ff200176",
+      "before": 2217,
+      "after": 2200,
+      "groups": [
+        {
+          "code": "KeyR",
+          "line": 34,
+          "complete": true,
+          "targets": [
+            "clock",
+            "heading",
+            "tilt",
+            "zoom",
+            "scheme"
+          ],
+          "blocks": 1,
+          "before": 37,
+          "after": 20
+        }
+      ],
+      "tests": [
+        {
+          "opt": true,
+          "steps": 16,
+          "targetsChecked": 5,
+          "wordsChecked": 5,
+          "sameStandard": true,
+          "trace": "a4796ed0ccb0e860a160795328d11fc4e86aca70a28a3fd44b6b05c0e35109ee",
+          "sameWasm": true,
+          "wgsl": "f281945121959f9890296245700b0d7b1179d409f02dfde9fd8127ea90817a49",
+          "gpuWork": false
+        },
+        {
+          "opt": false,
+          "steps": 16,
+          "targetsChecked": 5,
+          "wordsChecked": 5,
+          "sameStandard": true,
+          "trace": "a4796ed0ccb0e860a160795328d11fc4e86aca70a28a3fd44b6b05c0e35109ee",
+          "sameWasm": true,
+          "wgsl": "f281945121959f9890296245700b0d7b1179d409f02dfde9fd8127ea90817a49",
+          "gpuWork": false
+        }
+      ]
+    },
+    {
+      "path": "examples/flux/main.wl",
+      "original": "6ebd0272899560ac43f2f70f09cfe874d4f32cdf00134097825e015971767075",
+      "candidate": "599cd770aab9cae70f51e5b4150f4c4cdb2d510c276babce0ebe41fd75a87362",
+      "before": 1817,
+      "after": 1806,
+      "groups": [
+        {
+          "code": "KeyR",
+          "line": 84,
+          "complete": true,
+          "targets": [
+            "zoom",
+            "lift",
+            "angle"
+          ],
+          "blocks": 1,
+          "before": 26,
+          "after": 15
+        }
+      ],
+      "tests": [
+        {
+          "opt": true,
+          "steps": 16,
+          "targetsChecked": 3,
+          "wordsChecked": 3,
+          "sameStandard": true,
+          "trace": "57568f4a77a1e5e1e273b3e0017d18ac147da9c663cd0a64611d6c640d22cbdb",
+          "sameWasm": true,
+          "wgsl": "2c679e8cd451b784da618dd8efcabc0ecd3f51570dd61094c802a48d16293ab9",
+          "gpuWork": true
+        },
+        {
+          "opt": false,
+          "steps": 16,
+          "targetsChecked": 3,
+          "wordsChecked": 3,
+          "sameStandard": true,
+          "trace": "57568f4a77a1e5e1e273b3e0017d18ac147da9c663cd0a64611d6c640d22cbdb",
+          "sameWasm": true,
+          "wgsl": "2c679e8cd451b784da618dd8efcabc0ecd3f51570dd61094c802a48d16293ab9",
+          "gpuWork": true
+        }
+      ]
+    },
+    {
+      "path": "examples/fold-inverse/main.wl",
+      "original": "4be233f58d4364227836c2573cb969a7b0a426f75cd04642f1cde622f6bb7a0c",
+      "candidate": "1fe6caf3eb1a2a7592bd1f5f6107e2726f2ec6cf0504e80d0c464ff70218ed34",
+      "before": 1055,
+      "after": 1054,
+      "groups": [
+        {
+          "code": "KeyR",
+          "line": 27,
+          "complete": true,
+          "targets": [
+            "held",
+            "manual"
+          ],
+          "blocks": 1,
+          "before": 14,
+          "after": 13
+        }
+      ],
+      "tests": [
+        {
+          "opt": true,
+          "steps": 16,
+          "targetsChecked": 2,
+          "wordsChecked": 2,
+          "sameStandard": true,
+          "trace": "d666f89c36855bb6ebe7b7a2a203a95e2f8b8b74c1129f0481d7268ba8192473",
+          "sameWasm": true,
+          "wgsl": "8c049d75e3b6402d035c9f57e31f59df741ae3c6b072533f698f2f16f8817868",
+          "gpuWork": false
+        },
+        {
+          "opt": false,
+          "steps": 16,
+          "targetsChecked": 2,
+          "wordsChecked": 2,
+          "sameStandard": true,
+          "trace": "d666f89c36855bb6ebe7b7a2a203a95e2f8b8b74c1129f0481d7268ba8192473",
+          "sameWasm": true,
+          "wgsl": "8c049d75e3b6402d035c9f57e31f59df741ae3c6b072533f698f2f16f8817868",
+          "gpuWork": false
+        }
+      ]
+    },
+    {
+      "path": "examples/gyre/main.wl",
+      "original": "0083f0471554f0217561a8cc29cb61a1944df1068b268277bd0a10717d189210",
+      "candidate": "7819647468e60df08cf86514f355dec27cbcd0369b04acfa498af9b5c0a222b1",
+      "before": 2397,
+      "after": 2379,
+      "groups": [
+        {
+          "code": "KeyR",
+          "line": 44,
+          "complete": true,
+          "targets": [
+            "outer",
+            "core",
+            "spin",
+            "number",
+            "clock",
+            "drag"
+          ],
+          "blocks": 1,
+          "before": 39,
+          "after": 21
+        }
+      ],
+      "tests": [
+        {
+          "opt": true,
+          "steps": 16,
+          "targetsChecked": 6,
+          "wordsChecked": 7,
+          "sameStandard": true,
+          "trace": "2543bbfdf6c5de5279609d340a19bed36e56d3f8c5a6c2dc909f3ffb64f0f83c",
+          "sameWasm": true,
+          "wgsl": "8ce3043b6f470435a26096a7fd996f79359c5bf0d7a1df71eec9a7ab24483f60",
+          "gpuWork": false
+        },
+        {
+          "opt": false,
+          "steps": 16,
+          "targetsChecked": 6,
+          "wordsChecked": 7,
+          "sameStandard": true,
+          "trace": "2543bbfdf6c5de5279609d340a19bed36e56d3f8c5a6c2dc909f3ffb64f0f83c",
+          "sameWasm": true,
+          "wgsl": "8ce3043b6f470435a26096a7fd996f79359c5bf0d7a1df71eec9a7ab24483f60",
+          "gpuWork": false
+        }
+      ]
+    },
+    {
+      "path": "examples/inlet/main.wl",
+      "original": "073974cca259928e0657bebeaf854484dfe449a0a67a0831beb5b2c23ac0ff42",
+      "candidate": "d04b7d384fa27a6a98fc5c3b68678b7e5bf74c54fc05ec6eba92096ea0491097",
+      "before": 4545,
+      "after": 4518,
+      "groups": [
+        {
+          "code": "Digit1",
+          "line": 201,
+          "complete": true,
+          "targets": [
+            "center",
+            "elev",
+            "heading",
+            "radius"
+          ],
+          "blocks": 1,
+          "before": 44,
+          "after": 17
+        }
+      ],
+      "tests": [
+        {
+          "opt": true,
+          "steps": 16,
+          "targetsChecked": 4,
+          "wordsChecked": 6,
+          "sameStandard": true,
+          "trace": "06477456d3a229ad1de695d706f1586b6fa7fda6f414e690e668223c0d22f53a",
+          "sameWasm": true,
+          "wgsl": "f62c243062565b2140b92e93ad29e3e2e0b03ec2e04ce2820c3c9fee83c131d6",
+          "gpuWork": false
+        },
+        {
+          "opt": false,
+          "steps": 16,
+          "targetsChecked": 4,
+          "wordsChecked": 6,
+          "sameStandard": true,
+          "trace": "06477456d3a229ad1de695d706f1586b6fa7fda6f414e690e668223c0d22f53a",
+          "sameWasm": true,
+          "wgsl": "f62c243062565b2140b92e93ad29e3e2e0b03ec2e04ce2820c3c9fee83c131d6",
+          "gpuWork": false
+        }
+      ]
+    },
+    {
+      "path": "examples/lantern/main.wl",
+      "original": "b3808d90fa3aba4f918c3e11ac9e4946de91c4413eee73080105b4db4da485d0",
+      "candidate": "c30e71079a7c72c3607ac1d9c58c4082cb7358c5723ad8bc31b31e8a865d427c",
+      "before": 2490,
+      "after": 2478,
+      "groups": [
+        {
+          "code": "KeyR",
+          "line": 28,
+          "complete": true,
+          "targets": [
+            "time_",
+            "turn",
+            "play",
+            "fogOn",
+            "shutters",
+            "hud",
+            "dragging"
+          ],
+          "blocks": 1,
+          "before": 38,
+          "after": 26
+        }
+      ],
+      "tests": [
+        {
+          "opt": true,
+          "steps": 16,
+          "targetsChecked": 7,
+          "wordsChecked": 7,
+          "sameStandard": true,
+          "trace": "971c4f442dd8d73e6d3981eda6bc4bd8155ae5817f790c1ba974a08fc6443c1f",
+          "sameWasm": true,
+          "wgsl": "6a8cf23059747defc6fc7f745ef9d80e5187b88b421e638d71be32c7f86cb22e",
+          "gpuWork": false
+        },
+        {
+          "opt": false,
+          "steps": 16,
+          "targetsChecked": 7,
+          "wordsChecked": 7,
+          "sameStandard": true,
+          "trace": "971c4f442dd8d73e6d3981eda6bc4bd8155ae5817f790c1ba974a08fc6443c1f",
+          "sameWasm": true,
+          "wgsl": "6a8cf23059747defc6fc7f745ef9d80e5187b88b421e638d71be32c7f86cb22e",
+          "gpuWork": false
+        }
+      ]
+    },
+    {
+      "path": "examples/lattice/main.wl",
+      "original": "2317475bf7e838fb54b89084f516bf053315ed2387e7f6b391ff045a49493b7f",
+      "candidate": "81b1e6a3004cb0adf9e064e8156b633b9d015d31f5f040de614fc33331923841",
+      "before": 4131,
+      "after": 4109,
+      "groups": [
+        {
+          "code": "KeyR",
+          "line": 33,
+          "complete": true,
+          "targets": [
+            "frame",
+            "playing",
+            "sunlit",
+            "gleam",
+            "glass",
+            "pierced",
+            "gilded",
+            "hud",
+            "drag",
+            "tilt",
+            "opening"
+          ],
+          "blocks": 1,
+          "before": 60,
+          "after": 38
+        }
+      ],
+      "tests": [
+        {
+          "opt": true,
+          "steps": 16,
+          "targetsChecked": 11,
+          "wordsChecked": 12,
+          "sameStandard": true,
+          "trace": "952e7dc8808c6257dcec0f6b14f9b12c81f618b3d20cfce23395e37b542d16c8",
+          "sameWasm": false,
+          "wgsl": "a6371403f3d130edcd2080730680d3ff80ca0e9e5778a83afde5269b6f1732d8",
+          "gpuWork": false
+        },
+        {
+          "opt": false,
+          "steps": 16,
+          "targetsChecked": 11,
+          "wordsChecked": 12,
+          "sameStandard": true,
+          "trace": "952e7dc8808c6257dcec0f6b14f9b12c81f618b3d20cfce23395e37b542d16c8",
+          "sameWasm": false,
+          "wgsl": "a6371403f3d130edcd2080730680d3ff80ca0e9e5778a83afde5269b6f1732d8",
+          "gpuWork": false
+        }
+      ]
+    },
+    {
+      "path": "examples/launch/main.wl",
+      "original": "e32c134edea74c0a982ac85a0e90467f4ec225220bfac0a28f2c588b0d25cb7d",
+      "candidate": "342e63fe6bc668869222afdf176df37454ab08f14b36b221ff9c5cbc2e79a525",
+      "before": 4903,
+      "after": 4885,
+      "groups": [
+        {
+          "code": "Digit0",
+          "line": 91,
+          "complete": true,
+          "targets": [
+            "spin",
+            "pitch",
+            "zoom",
+            "adjustment"
+          ],
+          "blocks": 1,
+          "before": 36,
+          "after": 18
+        }
+      ],
+      "tests": [
+        {
+          "opt": true,
+          "steps": 16,
+          "targetsChecked": 4,
+          "wordsChecked": 6,
+          "sameStandard": true,
+          "trace": "73b9717bc74c9e6a23f741f01a8ec8d495e113b006f3d89e228386c160fdfe36",
+          "sameWasm": true,
+          "wgsl": "839dd00aa7f95c2d6f62a02c31897447f71cff66d71cdb03da11a8d380133615",
+          "gpuWork": false
+        },
+        {
+          "opt": false,
+          "steps": 16,
+          "targetsChecked": 4,
+          "wordsChecked": 6,
+          "sameStandard": true,
+          "trace": "73b9717bc74c9e6a23f741f01a8ec8d495e113b006f3d89e228386c160fdfe36",
+          "sameWasm": true,
+          "wgsl": "839dd00aa7f95c2d6f62a02c31897447f71cff66d71cdb03da11a8d380133615",
+          "gpuWork": false
+        }
+      ]
+    },
+    {
+      "path": "examples/lucid/main.wl",
+      "original": "09d44e5820fba2d34806a121cc91d54b9042d47748b1b12999a3f93b0f0e68c4",
+      "candidate": "19b58b6fdf5bdbf5c43c8b71506ecec3b8e769a112e54fec9ad2940f6d997561",
+      "before": 2331,
+      "after": 2300,
+      "groups": [
+        {
+          "code": "KeyR",
+          "line": 37,
+          "complete": true,
+          "targets": [
+            "shell",
+            "heart",
+            "tinted",
+            "spin",
+            "index",
+            "size",
+            "elapsed",
+            "studio"
+          ],
+          "blocks": 1,
+          "before": 56,
+          "after": 25
+        }
+      ],
+      "tests": [
+        {
+          "opt": true,
+          "steps": 16,
+          "targetsChecked": 8,
+          "wordsChecked": 9,
+          "sameStandard": true,
+          "trace": "499197f8d6ecfab96f9094eecb85c402d73a134fd30eca4f4ef03d4c153c6b46",
+          "sameWasm": false,
+          "wgsl": "10037e718fd5df6b36fc31b82d862899e99d0d4c31d34b16fe1decac1846f304",
+          "gpuWork": false
+        },
+        {
+          "opt": false,
+          "steps": 16,
+          "targetsChecked": 8,
+          "wordsChecked": 9,
+          "sameStandard": true,
+          "trace": "499197f8d6ecfab96f9094eecb85c402d73a134fd30eca4f4ef03d4c153c6b46",
+          "sameWasm": false,
+          "wgsl": "10037e718fd5df6b36fc31b82d862899e99d0d4c31d34b16fe1decac1846f304",
+          "gpuWork": false
+        }
+      ]
+    },
+    {
+      "path": "examples/matter/src/inlet/main.wl",
+      "original": "708a43367f297aa6e75a410cf5d78516283f3f4e31ebc21fe63286e7b4b59dd8",
+      "candidate": "4d100d38f6ac3ed83f9cdf83d4f5cecbad059acbe04491a05792c66c70c35be2",
+      "before": 7251,
+      "after": 7224,
+      "groups": [
+        {
+          "code": "Digit1",
+          "line": 281,
+          "complete": true,
+          "targets": [
+            "center",
+            "elev",
+            "heading",
+            "radius"
+          ],
+          "blocks": 1,
+          "before": 44,
+          "after": 17
+        }
+      ],
+      "tests": [
+        {
+          "opt": true,
+          "steps": 16,
+          "targetsChecked": 4,
+          "wordsChecked": 6,
+          "sameStandard": true,
+          "trace": "22f4b2c32a2b65dec272fc0273ff5a2d5b420ff3bd5517728fbef2b7c551b6db",
+          "sameWasm": true,
+          "wgsl": "2905df72e93a55bceae4fffd5324aa159259fe19cb69f381c1a7fcd7b3ce7b80",
+          "gpuWork": false
+        },
+        {
+          "opt": false,
+          "steps": 16,
+          "targetsChecked": 4,
+          "wordsChecked": 6,
+          "sameStandard": true,
+          "trace": "22f4b2c32a2b65dec272fc0273ff5a2d5b420ff3bd5517728fbef2b7c551b6db",
+          "sameWasm": true,
+          "wgsl": "2905df72e93a55bceae4fffd5324aa159259fe19cb69f381c1a7fcd7b3ce7b80",
+          "gpuWork": false
+        }
+      ]
+    },
+    {
+      "path": "examples/mechanism/main.wl",
+      "original": "1f3f2343fde2e3362e291236cd1c1ff617e6e24aab5d88eae5c3b1a1e6568b6d",
+      "candidate": "d932f8a46fcf66d2d06bcbd65f6d1c6f74ddf0c1951258b0f6818983fc19095d",
+      "before": 4474,
+      "after": 4446,
+      "groups": [
+        {
+          "code": "KeyR",
+          "line": 182,
+          "complete": true,
+          "targets": [
+            "yawOffset",
+            "incline",
+            "dolly",
+            "paused",
+            "manual",
+            "keyboardSplit",
+            "captured",
+            "hover",
+            "picked",
+            "held",
+            "prevClick"
+          ],
+          "blocks": 1,
+          "before": 64,
+          "after": 36
+        }
+      ],
+      "tests": [
+        {
+          "opt": true,
+          "steps": 16,
+          "targetsChecked": 11,
+          "wordsChecked": 11,
+          "sameStandard": true,
+          "trace": "4bf7a5222664514d6da975861e0444b860c6da23aaa146cd202a9d14753b2acb",
+          "sameWasm": false,
+          "wgsl": "cbd74e274136f592762de1631493190bd9c5c03ba9c3f3bcf4cc4e559f54ebe1",
+          "gpuWork": false
+        },
+        {
+          "opt": false,
+          "steps": 16,
+          "targetsChecked": 11,
+          "wordsChecked": 11,
+          "sameStandard": true,
+          "trace": "4bf7a5222664514d6da975861e0444b860c6da23aaa146cd202a9d14753b2acb",
+          "sameWasm": false,
+          "wgsl": "cbd74e274136f592762de1631493190bd9c5c03ba9c3f3bcf4cc4e559f54ebe1",
+          "gpuWork": false
+        }
+      ]
+    },
+    {
+      "path": "examples/motes/main.wl",
+      "original": "edd6e43d7be6fd657809a220c5792b2978ddab20cabf3b6b6b0fdf8dac491080",
+      "candidate": "706160b41f1dd8a8d80a249d79cf8faad7dcc607b3ab98f3fbe01db27646ca1c",
+      "before": 3477,
+      "after": 3462,
+      "groups": [
+        {
+          "code": "KeyR",
+          "line": 32,
+          "complete": true,
+          "targets": [
+            "frame",
+            "run",
+            "lamps",
+            "ambient",
+            "shutter",
+            "hud",
+            "held",
+            "g",
+            "beam"
+          ],
+          "blocks": 1,
+          "before": 45,
+          "after": 30
+        }
+      ],
+      "tests": [
+        {
+          "opt": true,
+          "steps": 16,
+          "targetsChecked": 9,
+          "wordsChecked": 10,
+          "sameStandard": true,
+          "trace": "d9cd4fa54d6265d97d22900dc6ea317223fbc02da27d321f39556e340cdc9704",
+          "sameWasm": false,
+          "wgsl": "c5b209386720d6d1ed6eae320f8bcb4457406dfbd81829115fdfe09b2e983c1a",
+          "gpuWork": false
+        },
+        {
+          "opt": false,
+          "steps": 16,
+          "targetsChecked": 9,
+          "wordsChecked": 10,
+          "sameStandard": true,
+          "trace": "d9cd4fa54d6265d97d22900dc6ea317223fbc02da27d321f39556e340cdc9704",
+          "sameWasm": false,
+          "wgsl": "c5b209386720d6d1ed6eae320f8bcb4457406dfbd81829115fdfe09b2e983c1a",
+          "gpuWork": false
+        }
+      ]
+    },
+    {
+      "path": "examples/motion/main.wl",
+      "original": "ba02ecc09ecb718b8b7929fa457b977e010ceeabb646d47795bbbe762b85520d",
+      "candidate": "f30a3c10de0bae38f043b9dbde7ab7098dd6304acd815430dcba2bae358485b3",
+      "before": 3872,
+      "after": 3865,
+      "groups": [
+        {
+          "code": "Digit1",
+          "line": 28,
+          "complete": true,
+          "targets": [
+            "mode",
+            "playing"
+          ],
+          "blocks": 1,
+          "before": 15,
+          "after": 13
+        },
+        {
+          "code": "KeyB",
+          "line": 32,
+          "complete": false,
+          "targets": [
+            "view",
+            "zoom"
+          ],
+          "blocks": 1,
+          "before": 30,
+          "after": 25
+        }
+      ],
+      "tests": [
+        {
+          "opt": true,
+          "steps": 16,
+          "targetsChecked": 4,
+          "wordsChecked": 4,
+          "sameStandard": true,
+          "trace": "81a2808af35a6f69d9b46ddce493f446cd452c4e96b92e37c9797cc95f6c7fc0",
+          "sameWasm": true,
+          "wgsl": "a79fd0b8032c37cb9f7ec94babee4ed24f0abed21c2d5b096e7946dab3fb3a26",
+          "gpuWork": false
+        },
+        {
+          "opt": false,
+          "steps": 16,
+          "targetsChecked": 4,
+          "wordsChecked": 4,
+          "sameStandard": true,
+          "trace": "81a2808af35a6f69d9b46ddce493f446cd452c4e96b92e37c9797cc95f6c7fc0",
+          "sameWasm": true,
+          "wgsl": "a79fd0b8032c37cb9f7ec94babee4ed24f0abed21c2d5b096e7946dab3fb3a26",
+          "gpuWork": false
+        }
+      ]
+    },
+    {
+      "path": "examples/orbit-edit/world/main.wl",
+      "original": "d3300de48aa72b008fed45d321fa2aaa6fc3997678e10762bc877ff0ed7e942e",
+      "candidate": "dedbe38470fb94b976796a90c9f919bff146b1c78e768f879a7615286e84f17a",
+      "before": 2327,
+      "after": 2321,
+      "groups": [
+        {
+          "code": "Digit0",
+          "line": 47,
+          "complete": true,
+          "targets": [
+            "fifth",
+            "k"
+          ],
+          "blocks": 1,
+          "before": 20,
+          "after": 14
+        }
+      ],
+      "tests": [
+        {
+          "opt": true,
+          "steps": 16,
+          "targetsChecked": 2,
+          "wordsChecked": 2,
+          "sameStandard": true,
+          "trace": "accfbb80e7e37a1ab25e068d02b0ce70f970530985b952566b3124b0ba91d319",
+          "sameWasm": true,
+          "wgsl": "c6364eeb66946446c6c2835dd9371da6f757c325affac0b6ae49e5cc07154fba",
+          "gpuWork": false
+        },
+        {
+          "opt": false,
+          "steps": 16,
+          "targetsChecked": 2,
+          "wordsChecked": 2,
+          "sameStandard": true,
+          "trace": "accfbb80e7e37a1ab25e068d02b0ce70f970530985b952566b3124b0ba91d319",
+          "sameWasm": true,
+          "wgsl": "c6364eeb66946446c6c2835dd9371da6f757c325affac0b6ae49e5cc07154fba",
+          "gpuWork": false
+        }
+      ]
+    },
+    {
+      "path": "examples/orbits/main.wl",
+      "original": "e58688a496a70010ec4269cd6b44e98d1e755c07956f452ea96ec82bb33318c1",
+      "candidate": "42d82d543face096600331ff39b46323c05ee72ce1da7b64cd0a06098a12f906",
+      "before": 3032,
+      "after": 3016,
+      "groups": [
+        {
+          "code": "KeyR",
+          "line": 49,
+          "complete": true,
+          "targets": [
+            "axis",
+            "expand",
+            "frame",
+            "active",
+            "held",
+            "direct",
+            "planet",
+            "hud"
+          ],
+          "blocks": 1,
+          "before": 43,
+          "after": 27
+        }
+      ],
+      "tests": [
+        {
+          "opt": true,
+          "steps": 16,
+          "targetsChecked": 8,
+          "wordsChecked": 11,
+          "sameStandard": true,
+          "trace": "ef233650e157bc2939a2fc095716a1ac4550b8b4e1411f04a8b25e26d965ba82",
+          "sameWasm": false,
+          "wgsl": "b2e099220bbd005e93dd7574f0139156a526ddac75fb186f1766d3ea65a7d8de",
+          "gpuWork": true
+        },
+        {
+          "opt": false,
+          "steps": 16,
+          "targetsChecked": 8,
+          "wordsChecked": 11,
+          "sameStandard": true,
+          "trace": "ef233650e157bc2939a2fc095716a1ac4550b8b4e1411f04a8b25e26d965ba82",
+          "sameWasm": false,
+          "wgsl": "b2e099220bbd005e93dd7574f0139156a526ddac75fb186f1766d3ea65a7d8de",
+          "gpuWork": true
+        }
+      ]
+    },
+    {
+      "path": "examples/periscope/main.wl",
+      "original": "571d9615be0b7cc64fd555dc58ef53ec2288ae85e0402b151d49f9df22314c49",
+      "candidate": "d4801d5772a28cc3bece2e1345fe44c13cd6c49bba1d50f8a17e09daee00d5ed",
+      "before": 3015,
+      "after": 2997,
+      "groups": [
+        {
+          "code": "KeyR",
+          "line": 26,
+          "complete": true,
+          "targets": [
+            "angle",
+            "bank",
+            "zoom",
+            "elapsed",
+            "dial",
+            "inner",
+            "outer"
+          ],
+          "blocks": 1,
+          "before": 41,
+          "after": 23
+        }
+      ],
+      "tests": [
+        {
+          "opt": true,
+          "steps": 16,
+          "targetsChecked": 7,
+          "wordsChecked": 7,
+          "sameStandard": true,
+          "trace": "29a6d42b7bfc7fea2f44cae82e8b4e762e942e527c4f41a1040c2c38fbb5c8bb",
+          "sameWasm": true,
+          "wgsl": "470e8649b762fd95a51cc21623866426b479e76e150eb040cecaf0ad9f09e8cd",
+          "gpuWork": false
+        },
+        {
+          "opt": false,
+          "steps": 16,
+          "targetsChecked": 7,
+          "wordsChecked": 7,
+          "sameStandard": true,
+          "trace": "29a6d42b7bfc7fea2f44cae82e8b4e762e942e527c4f41a1040c2c38fbb5c8bb",
+          "sameWasm": true,
+          "wgsl": "470e8649b762fd95a51cc21623866426b479e76e150eb040cecaf0ad9f09e8cd",
+          "gpuWork": false
+        }
+      ]
+    },
+    {
+      "path": "examples/silkfall/main.wl",
+      "original": "1eac876e37ec7eff103c0eb85cf8786638933ddfd5b513762d7e256b8b7b1626",
+      "candidate": "b8549ef7c24623d8704e8ba5199a5b2a7f31f32931f235811a670fd6dc1f4cf0",
+      "before": 3375,
+      "after": 3352,
+      "groups": [
+        {
+          "code": "KeyR",
+          "line": 28,
+          "complete": false,
+          "targets": [
+            "held",
+            "live",
+            "hud",
+            "breeze",
+            "cool",
+            "cursor",
+            "grip"
+          ],
+          "blocks": 1,
+          "before": 54,
+          "after": 31
+        }
+      ],
+      "tests": [
+        {
+          "opt": true,
+          "steps": 16,
+          "targetsChecked": 7,
+          "wordsChecked": 9,
+          "sameStandard": true,
+          "trace": "c01f13ef630c5b7774682120444fdbba6bd9ca19b47d2d20ae450cad980c71e5",
+          "sameWasm": true,
+          "wgsl": "1c6b7fe802390067630723917c758e5ee17597bcd21f64d42b812fec94eff752",
+          "gpuWork": true
+        },
+        {
+          "opt": false,
+          "steps": 16,
+          "targetsChecked": 7,
+          "wordsChecked": 9,
+          "sameStandard": true,
+          "trace": "c01f13ef630c5b7774682120444fdbba6bd9ca19b47d2d20ae450cad980c71e5",
+          "sameWasm": true,
+          "wgsl": "1c6b7fe802390067630723917c758e5ee17597bcd21f64d42b812fec94eff752",
+          "gpuWork": true
+        }
+      ]
+    },
+    {
+      "path": "examples/solstice/main.wl",
+      "original": "a1b3bd62d3907bac0f47d9ce9d6e737ae5c35680d2c0b8c538caa4348a0fe8fc",
+      "candidate": "a994f26fbdd659f6f24fb44ec01e09e87c7054105cd08c13a5bc727ec6da2ba2",
+      "before": 2365,
+      "after": 2347,
+      "groups": [
+        {
+          "code": "KeyR",
+          "line": 23,
+          "complete": true,
+          "targets": [
+            "angle",
+            "tilt",
+            "depth",
+            "t",
+            "glass",
+            "studio",
+            "amber"
+          ],
+          "blocks": 1,
+          "before": 41,
+          "after": 23
+        }
+      ],
+      "tests": [
+        {
+          "opt": true,
+          "steps": 16,
+          "targetsChecked": 7,
+          "wordsChecked": 7,
+          "sameStandard": true,
+          "trace": "ed505a26ca111eb2870801f1ca4140dd5e8c57fd65187fe3885e34939f55bd53",
+          "sameWasm": true,
+          "wgsl": "bf24a9d03fb070d6b184e5c21f19a9a9091dc053740dd62bcb7c89a829c1d996",
+          "gpuWork": false
+        },
+        {
+          "opt": false,
+          "steps": 16,
+          "targetsChecked": 7,
+          "wordsChecked": 7,
+          "sameStandard": true,
+          "trace": "ed505a26ca111eb2870801f1ca4140dd5e8c57fd65187fe3885e34939f55bd53",
+          "sameWasm": true,
+          "wgsl": "bf24a9d03fb070d6b184e5c21f19a9a9091dc053740dd62bcb7c89a829c1d996",
+          "gpuWork": false
+        }
+      ]
+    },
+    {
+      "path": "examples/syzygy/main.wl",
+      "original": "1bf6dbbee4cc852d2fffb49a1eb1b221902b42925ff87201cf937d83de3d4c4c",
+      "candidate": "d6cb8918ca0740922b7694e2a8cdce80c0b2fa2ef946c1ad624c80b0abfe5d10",
+      "before": 3350,
+      "after": 3318,
+      "groups": [
+        {
+          "code": "KeyR",
+          "line": 40,
+          "complete": true,
+          "targets": [
+            "time_",
+            "yaw_",
+            "pitch",
+            "magnify",
+            "instrument",
+            "halo",
+            "dial",
+            "night",
+            "index"
+          ],
+          "blocks": 1,
+          "before": 61,
+          "after": 29
+        }
+      ],
+      "tests": [
+        {
+          "opt": true,
+          "steps": 16,
+          "targetsChecked": 9,
+          "wordsChecked": 9,
+          "sameStandard": true,
+          "trace": "cb5175ade14bc28e73a80642710d212ba0ad1aaa75cb05ff9b5636939f59951d",
+          "sameWasm": false,
+          "wgsl": "45a622ed95a9b0a2ff2abe7837faf680aac9d43a03c6481f21ca378a4e1268a6",
+          "gpuWork": false
+        },
+        {
+          "opt": false,
+          "steps": 16,
+          "targetsChecked": 9,
+          "wordsChecked": 9,
+          "sameStandard": true,
+          "trace": "cb5175ade14bc28e73a80642710d212ba0ad1aaa75cb05ff9b5636939f59951d",
+          "sameWasm": false,
+          "wgsl": "45a622ed95a9b0a2ff2abe7837faf680aac9d43a03c6481f21ca378a4e1268a6",
+          "gpuWork": false
+        }
+      ]
+    },
+    {
+      "path": "examples/veil/main.wl",
+      "original": "f46668030b0f3711b35d7a15740d4703e3aa0a1915f70a28cae84b931574a70b",
+      "candidate": "7349bb74e6899712831955cbcc25153840db2369b4ee434d0d8ab9dac0423848",
+      "before": 2615,
+      "after": 2601,
+      "groups": [
+        {
+          "code": "KeyR",
+          "line": 45,
+          "complete": true,
+          "targets": [
+            "elapsed",
+            "drag",
+            "slide",
+            "finish",
+            "pane"
+          ],
+          "blocks": 1,
+          "before": 33,
+          "after": 19
+        }
+      ],
+      "tests": [
+        {
+          "opt": true,
+          "steps": 16,
+          "targetsChecked": 5,
+          "wordsChecked": 5,
+          "sameStandard": true,
+          "trace": "a26983e9ad8916d16f3e3ac3c8e5458c9bdacbb79be683b02d931a902a38c81f",
+          "sameWasm": true,
+          "wgsl": "d99876d33b7bf4ff5b601e0585d790558616790b99c5a154d2fa1d29afebc72e",
+          "gpuWork": false
+        },
+        {
+          "opt": false,
+          "steps": 16,
+          "targetsChecked": 5,
+          "wordsChecked": 5,
+          "sameStandard": true,
+          "trace": "a26983e9ad8916d16f3e3ac3c8e5458c9bdacbb79be683b02d931a902a38c81f",
+          "sameWasm": true,
+          "wgsl": "d99876d33b7bf4ff5b601e0585d790558616790b99c5a154d2fa1d29afebc72e",
+          "gpuWork": false
+        }
+      ]
+    },
+    {
+      "path": "examples/water/main.wl",
+      "original": "954a6abef16388432d4785cfdd0829413f6c3d63159cd053efbefac756716341",
+      "candidate": "3d57000dd4df505850887058b80028471c285aa6721fae914786c486fa174217",
+      "before": 7783,
+      "after": 7756,
+      "groups": [
+        {
+          "code": "Digit6",
+          "line": 388,
+          "complete": true,
+          "targets": [
+            "center",
+            "elev",
+            "heading",
+            "radius"
+          ],
+          "blocks": 1,
+          "before": 44,
+          "after": 17
+        }
+      ],
+      "tests": [
+        {
+          "opt": true,
+          "steps": 16,
+          "targetsChecked": 4,
+          "wordsChecked": 6,
+          "sameStandard": true,
+          "trace": "fd934d97c9e26b1a704d69ee19a95671bf80b9d0c58ba95f70efe3eeaf12b274",
+          "sameWasm": true,
+          "wgsl": "d41c2c1efb35647ea60c3669bef50ecf9ab8b8e63cedca0a104b0a03dc05e22f",
+          "gpuWork": false
+        },
+        {
+          "opt": false,
+          "steps": 16,
+          "targetsChecked": 4,
+          "wordsChecked": 6,
+          "sameStandard": true,
+          "trace": "fd934d97c9e26b1a704d69ee19a95671bf80b9d0c58ba95f70efe3eeaf12b274",
+          "sameWasm": true,
+          "wgsl": "d41c2c1efb35647ea60c3669bef50ecf9ab8b8e63cedca0a104b0a03dc05e22f",
+          "gpuWork": false
+        }
+      ]
+    }
+  ]
+}

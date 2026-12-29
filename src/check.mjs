@@ -621,6 +621,27 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
     if (!keys.has(code)) keys.set(code, keys.size); return keys.get(code);
   }
 
+  // Reuse the initializer's already resolved symbols, not names from the
+  // calling scope. Only accept finite compile-time values. Never re-run
+  // user functions, look up host state or introduce an implicit snapshot.
+  function restoreValue(v,sp) {
+    const fail=(msg,at=v.sp)=>err('E0484',sp,msg,'use an explicit assignment for a different value',
+      [{msg:'declared here',sp:at}]);
+    if (v.k!=='state'||v.rt||v.mod!==mod||v.decl.port==='input'||v.decl.observe||v.residentStatus)
+      return fail('restore requires a writable state or output in this module');
+    const init=v.decl.e;
+    function constant(e) {
+      if (!e?.ty||e.ty===T.err) return false;
+      if (e.k==='color') return e.v.every(Number.isFinite);
+      if (e.call?.k==='ctor') return e.args.every(constant);
+      if (e.ref?.k==='const'&&e.ty.words>1&&!e.ref.meshSample) return constant(e.ref.decl.e);
+      if (![T.i32,T.bool,T.f32].includes(e.ty)) return false;
+      const x=ceval(e);
+      return e.ty===T.bool ? typeof x==='boolean' : Number.isFinite(x);
+    }
+    if (!constant(init)) return fail('restore needs a verified constant scalar, color or vector initializer',init?.sp);
+    return {...init,sp};
+  }
   // ---- statements; returns true when the block always returns
   function block(b) {
     scopes.push(new Map()); let done = false, warned = false;
@@ -636,13 +657,19 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
       case 'assign': {
         const t = ex(s.target).ty; let r = s.target;
         while ((r.k === 'member' && !r.ref) || r.k === 'index') { if (r.swz?.length > 1) err('E0226', r.sp, 'cannot assign to a swizzle', 'assign components one at a time'); r = r.a; }
-        const v = r.ref; if (v === null) { ex(s.e); return false; }
+        const v = r.ref;
+        if (s.restore) {
+          if (!v||t===T.err||!initializersValid) return false;
+          s.e=restoreValue(v,r.sp);
+          if (s.e===T.err) return false;
+        } else if (v === null) { ex(s.e); return false; }
         if (r.k !== 'name' && r.k !== 'member') err('E0226', s.target.sp, 'cannot assign to this expression');
         else if (v?.k === 'local') { if (!v.mut) err('E0226', s.target.sp, `cannot assign to \`${v.name}\` because it is immutable`, v.loop ? 'loop variables cannot be changed' : v.param ? 'parameters are immutable; copy it into a `var`' : 'declare it with `var` instead of `let`', [{ msg: 'declared here', sp: v.sp }]); }
         else if (v?.k === 'state') { if(v.residentStatus)err('E0226',s.sp,'mesh residency is read-only'); if(v.decl.observe)err('E0226',s.sp,'frame statistics are read-only'); if(v.decl.port==='input')err('E0226',s.sp,'host inputs are read-only'); if (v.mod !== mod) err('E0226', s.target.sp, `state \`${v.name}\` can only be changed inside its own module`, 'export a function that changes it'); if (!v.rt) effect('state.write', s.sp, `writes state \`${v.name}\``,v); }
         else if (v?.k === 'uniform') effect('uniform.write', s.sp, `sets uniform \`${v.name}\``);
         else if (v) err('E0226', s.target.sp, `cannot assign to ${v.k} \`${v.name ?? ''}\``);
-        ex(s.e, t); if (s.op === '=') expect(s.e, t); else { s.sp0 = s.sp; const r2 = bin(s, s.op[0], s.target, s.e); if (!same(r2, t)) err('E0203', s.sp, `\`${s.op}\` would change the type from ${t.name} to ${r2.name}`); }
+        if (!s.restore) ex(s.e, t);
+        if (s.op === '=') expect(s.e, t); else { s.sp0 = s.sp; const r2 = bin(s, s.op[0], s.target, s.e); if (!same(r2, t)) err('E0203', s.sp, `\`${s.op}\` would change the type from ${t.name} to ${r2.name}`); }
         if (s.op==='=' && s.target.k==='member')checkSurface(s.target.a.ty,s.target.name,s.e);
         if (t.k === 'array') err('E0218', s.sp, 'arrays cannot be assigned as a whole', 'loop over the elements');
         return false;
@@ -836,7 +863,8 @@ export function check(entry, readFile, diags, overrides = {}, streams) {
   for (const f of fns) if (f.minimumArgs !== undefined)
     for (const p of f.params.slice(f.minimumArgs)) checkedDefault(f,p);
   for (const s of [...states, ...uniforms]) arrayInit(s, s.k === 'state' ? stateType(s) : s.ty);
-  if(!diags.errors.length&&states.some(s=>s.decl.domainAttrs||s.decl.control))
+  const initializersValid=!diags.errors.length;
+  if(initializersValid&&states.some(s=>s.decl.domainAttrs||s.decl.control))
     options.domains=declareDomains(order,states,(e,s)=>{
       if(e!==s.decl.e){expr0(e,s.mod,s.ty);expect(e,s.ty);}
       return ceval(e);

@@ -130,6 +130,7 @@ stmt      = ( "let" | "var" ) NAME [ ":" type ] "=" expr
           | expr ( "=" | "+=" | "-=" | "*=" | "/=" ) expr
           | "if" expr block [ "else" ( block | if-stmt ) ] | "while" expr block | "for" NAME "in" expr ".." expr block
           | "break" | "continue" | "return" [ expr ] | "emit" call
+          | "restore" NAME { "," NAME }
           | ( "draw" | "place" ) NAME [ "[" expr "]" ] "with" NAME "at" expr [ "tint" expr ] [ "radiance" expr ]
           | ( "camera" | "sun" | "light" | "fog" | "grade" ) "{" fields "}" | call ;
 expr      = binary operators, loosest first:  ||  &&  == !=  < <= > >=  |  ^  &  << >>  + -  * / %  then unary - !
@@ -248,6 +249,22 @@ A [network](NETWORK.zh-CN.md) that declares `retain` can specify `@factor_reuse(
 In automatic mode the compiler can retain an independent part of the elimination when all free nodes have validated positive storage and the linear coefficient operations are safe to extract. It compares coefficient inputs by their exact bit patterns. A changed load can reuse the elimination when the coefficients stay fixed. A change to any key forces recomputation. The original arithmetic order, checks, time step and author-visible history are preserved. The cache is scratch space and has no role in the stored simulation state. `off` keeps the original elimination and leaves relation and whole-solution reuse in place.
 
 Run `node wl.mjs inspect tests/optimization-24h/spatial/bus.wl --equations` to see the inferred equations. The compiler report exposes the plan or reason for declining reuse in `networks[].factorReuse`. See the [working example](../tests/optimization-24h/spatial/bus.wl) and [verification conditions](OPT24-SPATIAL.zh-CN.md).
+
+### Restoring declaration values
+
+Inside a simulation function or handler, `restore a,b` assigns each named state or output its checked declaration value, in order. It leaves every unlisted target untouched. Use it alongside ordinary writes and function calls.
+
+```wl
+@range(0.125,1.0,0.125) @keys("ArrowUp","ArrowDown") output gain=0.5
+@choices("低","高") @keys("KeyM") output high=false
+state count=0
+on start {gain=0.75}
+on key "KeyR" down {count+=1;restore gain,high}
+```
+
+The key restores gain to 0.5, retains the updated count and leaves the simulation clock running. It does not execute `on start`, trigger another key handler or load a checkpoint. Existing `@reset` bindings continue to use the declaration value. An explicit binding on the same key still conflicts.
+
+Use distinct, whole, writable states or outputs of the current module. The compiler accepts verified finite scalar constants, colours and constant vector constructors, including configured constants. Arrays, structures, fields, locals, inputs, uniforms and user-function initializers need explicit handling. The normal effect checks prohibit view or shader writes. Use `wl inspect file.wl --impact gain` for the target sites and the initializer locations. A function named `restore(...)`, a member or variable named `restore` and `checkpoint when ... restore when ...` retain their meaning.
 
 ## Geometry, detail and visibility
 

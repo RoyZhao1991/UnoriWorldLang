@@ -25,7 +25,7 @@ export function explainImpact(prog, diags, selector) {
     return id + '@' + pos.line + ':' + pos.col;
   }
   record(state);
-  const direct = [], via = [], reached = new Set(), incoming = new Map();
+  const restores = [], direct = [], via = [], reached = new Set(), incoming = new Map();
   function edge(from, to, sp, event) {
     if (!incoming.has(to)) incoming.set(to, []);
     incoming.get(to).push({ from, sp, event });
@@ -41,7 +41,13 @@ export function explainImpact(prog, diags, selector) {
         if (s.k === 'assign' && s.op === '=') {
           let root = s.target;
           while (root.k === 'index' || (root.k === 'member' && !root.ref)) root = root.a;
-          if (root.ref === state) targets.add(root.sp);
+          if (root.ref === state) {
+            targets.add(root.sp);
+            if (s.restore) {
+              const {line,col}=diags.pos(root.sp);
+              restores.push({fn:name(f),line,col,initial:diags.pos(state.decl.e.sp)});
+            }
+          }
         } else if (s.k === 'emit') {
           for (const h of s.ev.handlers) edge(f, h.fn, s.sp, qualified(s.ev));
         } else if (s.k === 'if') { visit(s.a); visit(s.b); }
@@ -75,7 +81,7 @@ export function explainImpact(prog, diags, selector) {
     ...(state.decl.presentationUses&&{presentation:state.decl.presentationUses.map(({id,field,sp})=>({id,field,line:line(sp)}))}),
     ...(state.decl.inputSources&&{sources:Object.fromEntries(Object.entries(state.decl.inputSources).map(([k,refs])=>
       [k,refs.map(({source,sp})=>({source,line:line(sp)}))]))}),
-    ...(port && { port }), ...(domain && { domain }), direct, via,
+    ...(port && { port }), ...(domain && { domain }), ...(restores.length&&{restores}), direct, via,
     scope: 'Static references and possible call/event paths only. Excludes host code, runtime reachability and data flow through other states.'
   };
 }

@@ -192,7 +192,24 @@ export function parse(text, file, diags, streams) {
 
   function block() {
     const s = op('{').sp, body = []; nls();
-    while (!isOp('}')) { if (peek().k === 'eof') fail('unclosed block', { sp: s }); body.push(free(stmt)); endStmt(); }
+    while (!isOp('}')) {
+      const t=peek();
+      if (t.k === 'eof') fail('unclosed block', { sp: s });
+      // A contextual statement. restore(...), restore.x and restore = ...
+      // retain their usual meaning. Keep the span of every written name.
+      if (t.k==='id' && t.v==='restore' && peek(1).k==='id') {
+        const keyword=next(),seen=new Map();
+        do {
+          const {v:name,sp}=ident('a state or output name after restore');
+          if (isOp('.') || isOp('[')) fail('restore needs a whole state or output in this module',peek());
+          if (seen.has(name)) diags.error('E0484',sp,'duplicate restore target '+name,
+            'list each target once',[{msg:'first target',sp:seen.get(name)}]);
+          else seen.set(name,sp);
+          body.push({k:'assign',op:'=',target:{k:'name',name,sp},e:{k:'initial',sp},restore:keyword.sp,sp});
+        } while (eatOp(','));
+      } else body.push(free(stmt));
+      endStmt();
+    }
     return { k: 'block', body, sp: join(s, next().sp) };
   }
   // Re-enter the ordinary parser when a provisional semantic hit fails
