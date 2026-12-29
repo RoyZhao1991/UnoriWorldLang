@@ -19,6 +19,7 @@ const USAGE = `UnoriWorldLang (wl)
   wl isolate <file.wl> --equation NAME --domain '[xmin,xmax,ymin,ymax]' [--parameters '[]'] [--target '[0,0]'] [--limit N]
   wl invert  <file.wl> --equation NAME --domain '[xmin,xmax,ymin,ymax]' [--parameters '[]'] --targets '[[x,y],...]' [--grid '[16,16]'] [--capacity 8] [--verify]
   wl check   <file.wl> [--json|--session]             check once or read in-memory edits as JSON lines
+  wl check   <file.wl> --context NAME|JSON            bound source sites or current diagnostics
   wl check   <file.wl> --session [--semantic-cache|--explain]   try typed reuse or explain each function check
   wl fix     <file.wl> [-o NEW_FILE.wl] [--json]      preview exact count repairs or write a checked copy
   wl web     <file.wl> [-o page.html] [--verify] [--gpu-check] [--stream] offline HTML or HTTP detail pages
@@ -301,15 +302,25 @@ async function main([cmd, file, ...rest]) {
     if(!out.endsWith('.wl')||dirname(out)!==dirname(resolve(file)))throw Error('Output must be an adjacent .wl file to preserve imports');
     writeFileSync(out,text,{flag:'wx'});console.log(JSON.stringify(info));return;
   }
-  if(cmd==='check'&&flag('--session')){
+  if(cmd==='check'&&(flag('--session')||flag('--context'))){
     const {createInterface}=await import('node:readline');
     const {editSession}=await import('./src/edit-session.mjs');
     const check=editSession(file,{semantic:flag('--semantic-cache')||flag('--explain'),explain:flag('--explain')});
+    if(flag('--context')){
+      if(flag('--session'))throw Error('send a context request on a separate session line');
+      try{
+        const raw=required('--context').trim();
+        const {context}=check({context:raw.startsWith('{')||raw.startsWith('[')?JSON.parse(raw):raw});
+        console.log(JSON.stringify(context));
+        if(!context.ok)process.exitCode=1;
+      }catch(error){console.log(JSON.stringify({ok:false,error:error.message}));process.exitCode=1;}
+      return;
+    }
     for await(const line of createInterface({input:process.stdin,crlfDelay:Infinity})){
       if(!line.trim())continue;
       try{
         const d=check(JSON.parse(line));
-        console.log(JSON.stringify({ok:!d.errors.length,diagnostics:d.json(),...d.incremental}));
+        console.log(JSON.stringify(d.context??{ok:!d.errors.length,diagnostics:d.json(),...d.incremental}));
       }catch(error){console.log(JSON.stringify({ok:false,error:error.message}));}
     }
     return;

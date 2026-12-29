@@ -22,6 +22,7 @@ import {staticFields} from './static-fields.mjs';
 import {specializeDirect,emitDirect,directReport} from './direct.mjs';
 import { emitWgsl } from './wgsl.mjs';
 import {functionChecks} from './check-functions.mjs';
+import {contextQuery,describeContext} from './edit-context.mjs';
 import {generalSolarPath,solarLowering} from './ray-focus.mjs';
 import {referenceInterface} from './medium-optics.mjs';
 import { bakeLight } from './light.mjs';
@@ -90,7 +91,7 @@ export function createCheckSession(entry, opts = {}) {
   for (const [key, n] of Object.entries({ maxCachedFiles, maxCachedChars }))
     if (!Number.isSafeInteger(n) || n < 0) throw new RangeError(key + ' must be a nonnegative safe integer');
   let previous = new Map(), functions = new Map();
-  return function run() {
+  function run(request) {
     const next = new Map(), lexed = [], reused = [];
     let cachedChars = 0;
     const streams = (text, file, diagnostics, lex) => {
@@ -116,6 +117,7 @@ export function createCheckSession(entry, opts = {}) {
       return tokens;
     };
     if (opts.semantic ?? opts.explain) streams.functions = functionChecks(functions, next, opts.explain);
+    if(request)streams.context=request;
     const diags = checkWithStreams(entry, opts, streams);
     // Diagnostics may reference token spans. Do not expose mutable cache
     // entries to the caller, even for syntax errors or diagnostic notes.
@@ -127,13 +129,17 @@ export function createCheckSession(entry, opts = {}) {
       diags.incremental.semantic = streams.functions.stats;
     }
     return diags;
-  };
+  }
+  const check=()=>run();
+  check.context=value=>run(contextQuery(value,entry));
+  return check;
 }
 
 function checkWithStreams(entry, { readFile = defaultRead,readImage=readFileSync,readAsset } = {}, streams) {
   const diags = new Diags();
+  let prog;
   try {
-    const prog = check(entry, readFile, diags, undefined, streams, presentationAssets(readAsset));
+    prog = check(entry, readFile, diags, undefined, streams, presentationAssets(readAsset));
     loadImages(prog,diags,readImage);
     loadRigs(prog,readFile,diags,new Map());
     emitWgsl(prog, diags);
@@ -142,6 +148,7 @@ function checkWithStreams(entry, { readFile = defaultRead,readImage=readFileSync
     if(!diags.errors.length&&(prog.batches.some(b=>b.dynamic)||prog.rt.rawInstances))
       dynamicCapacity(prog,{N_STATIC:0,VIEWS:1},diags);
   } catch (e) { if (!(e instanceof CompileError)) throw e; }
+  if(streams?.context)diags.context=describeContext(streams.context,diags.errors.length?null:prog,diags);
   return diags;
 }
 export function trapMessage(sites, id, fallback) { const s = sites[id - 1]; return s ? `${s.msg} at ${s.path}:${s.line}:${s.col}` : fallback; }

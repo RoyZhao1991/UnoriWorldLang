@@ -30,6 +30,10 @@ export function editSession(entry,opts={}){
   const readFile=path=>edits.get(path)??(opts.readFile??defaultRead)(path);
   const check=createCheckSession(main,{...opts,readFile});
   return edit=>{
+    if(record(edit)&&Object.hasOwn(edit,'context')){
+      if(Object.keys(edit).length!==1)throw Error('context is read-only, query after editing');
+      return check.context(edit.context);
+    }
     if(!record(edit)||Object.keys(edit).some(k=>!['file','text','replace'].includes(k))||
       ('file' in edit&&(typeof edit.file!=='string'||!edit.file||!('text' in edit||'replace' in edit)))||
       ('text' in edit&&('replace' in edit||typeof edit.text!=='string'&&edit.text!==null)))

@@ -76,3 +76,41 @@ node --test tests/asset-snapshots24.test.mjs
 ```
 
 预览保留一份上次构建的原始字节，请求时需要重新读文件。这是以增量预览内存和 I/O 换取正确性。单次编译内按解析后的路径共用已验证的内嵌数据，检查会话的下一条请求重新读取。浏览器须请求新构建，已打开的页面不会自动换字体。运行中的章节换字重建与这个编译缓存分开计时。
+
+## 只取与改动相关的源码
+
+在认识目标名称或位置后，先向检查会话查询。例中入口同样有一个名叫 `height` 的输出，查询采用导入别名以区分函数。下列命令在内存中公开一个默认参数，读取修改后的定义，最后恢复原件。
+
+```sh
+node wl.mjs check examples/gauge/main.wl --session --semantic-cache <<'END'
+{"context":"dial.height"}
+{"file":"dial.wl","replace":[["height(t:f32)","height(t:f32,amplitude:f32=0.52)"],["0.52*sin","amplitude*sin"]]}
+{"context":{"at":["dial.wl",2,8]}}
+{"file":"dial.wl","text":null}
+END
+```
+
+单次使用可以执行 `node wl.mjs check examples/press/main.wl --context '{"at":["main.wl",31,5]}'`。位置从一开始，列按 UTF-16 码元计。选择器还可以是声明名、多个名字或当前诊断序号。位置命中声明、引用、外层容器时分别报告 `definition`、`reference`、`enclosing`。同一模块被配置多次时，同一坐标可能指向多个实例，使用实例限定名。源码有错时给出本次诊断、注释和相关位置，避免拿上次编译成功的绑定修改当前文本。
+
+检查器按解析后的绑定身份追踪读写、调用、守卫条件、可见结果和模块选项的转发位置。按需生成索引，使用检查会话现有的函数缓存。查询仍做一次前端检查。需要逐级追索跨函数影响时使用[传递依赖](OPT24-DEPENDENCIES.zh-CN.md)。同一函数内的定律假设是核验提示，不能据此断定特定变量会改变求解结果。
+
+每页按完整源码片段返回，默认预算为 2600 个 UTF-16 码元，包括序列化元数据。下一页沿用相同查询与源码版本，将 `next` 作为 `offset`。单条过长时给出 `required`，有余量时附函数签名。加大预算可从原偏移重读。出现 `repeated` 时需另找唯一的上下文。回复可以包含路径、注释和原文，限本地核对，转发前应检查内容。具体字段见[语言说明](LANGUAGE.md#read-only-edit-context)。
+
+### 检查范围与成本
+
+[8 组查询](../tests/optimization-24h/language/context.mjs)使用 `o200k_base` 重算[记录](../evidence/optimization-24h/language/context.json)。设计者读过程序并知道第一处查询的位置或名称。基线计作者文件，查询组计请求与返回的完整 JSON。两边都不含系统指令、发现入口的探索成本或真实模型账单。
+
+| 题组 | 完整作者文件 | 查询往返 | 减少 |
+| --- | ---: | ---: | ---: |
+| 仪表、接触、电量读数、纹理选择、振子、材质、印刷定位、折射共八题 | 18,035 | 4,358 | 75.84% |
+| 只计能直接编辑的五题 | 10,389 | 2,607 | 74.91% |
+
+五题从答复中找到九段修改原文，另付编辑请求 561 Token 与检查回复 538 Token。分别核对独立冷检查诊断、无编译错误和撤销后的查询摘要。其余三题还需作者选定接触覆盖关系、复核非绑定提示或确认掠射边界。此组未计盲测成功率、画面等价或相对 Three.js 的开发成本。
+
+另用[所有示例](../tests/optimization-24h/compiler/context-coverage.mjs)交替查询。76 份入口各取一处声明或无匹配对照，75 份定位成功，1 份没有指定种类的声明。检查 936 段返回原文及坐标，独立冷查询与复用检查结果一致。
+
+```sh
+node --test tests/edit-context24.test.mjs tests/semantic-session24.test.mjs
+node tests/optimization-24h/compiler/context-coverage.mjs
+node tests/optimization-24h/language/context.mjs
+```

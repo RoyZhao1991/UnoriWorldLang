@@ -243,6 +243,25 @@ A plain import shares its state across callers. A configured import such as `use
 
 Standard modules: `std/noise` (hash, value, fbm, cells) and `std/random` (a seeded generator held in state, so runs repeat).
 
+### Read-only edit context
+
+Ask for a binding before changing it. `wl check examples/gauge/main.wl --context dial.height` returns the authored definition and both bound calls. The output named `height` is a different symbol. With `--session` send a separate JSON line for each query or edit. For example, to expose an amplitude parameter and then undo the change in memory, send the following lines.
+
+```jsonl
+{"context":"dial.height"}
+{"file":"dial.wl","replace":[["height(t:f32)","height(t:f32,amplitude:f32=0.52)"],["0.52*sin","amplitude*sin"]]}
+{"context":{"at":["dial.wl",2,8]}}
+{"file":"dial.wl","text":null}
+```
+
+The one-shot `--context` argument also accepts a JSON array or object. A string names a symbol, a list selects multiple independent bindings, and an object selects by `symbol` (name or list), `at` (file, line, column), or `diagnostic` (zero-based index in the current check). Paths are relative to the entry's directory. Line and UTF-16 column numbers start at one. A position can only select a site in the checked graph. Ambiguous names or positions report candidates. Qualify with the module, an imported public alias, a containing function, or `presentation.` for an inline node.
+
+`focus` identifies the target. Position queries label the match as `definition`, `reference` or `enclosing`. The last means the position lies within a declaration or control and has no more specific binding. `sites` give exact source fragments with a role and start position. A `repeated` fragment needs more context before `replace`. Sites may overlap. Recheck after edits. A query never changes the in-memory source. On a failed check, the response shows a current diagnostic and notes. If the requested position matches no diagnostic, `match` is `first error` and the returned diagnostic can be in another file.
+
+The response is paged by whole sites. Set `limit` on the query object to bound a serialized page in UTF-16 code units (default 2600). For another page send `next` as `offset` on the same query and source version. A site too large for an empty page reports `required` and, when it fits, a function `signature`. Repeat from that offset with the larger limit. The ordered list of sites stays the same across page sizes. A summary too large for the budget reports `minimum`. Error messages may exceed a small limit.
+
+This local output includes original source text. Diagnostics and imports can contain absolute paths. Review the result before sharing it. It shows checked references, guards, nearby producers and direct effects. The `risks` list includes assumptions of models called in the same scope. Sharing a scope alone does not establish data flow. Review host inputs, unbound prose, outside callers and rendered results separately. For transitive influence use `inspect --impact ... --through --to ...`.
+
 ### Type parameters of modules
 
 A type alias names one built-in type. `type Colour = vec3` defines a private alias. Use `pub type` to export it. A public alias marked `@option` also accepts a type argument at a configured import. Each instance is checked against the selected type before lowering. Aliases add no runtime tag or dynamic dispatch. Normal operations, type errors and effect restrictions still apply. A function returning the chosen type must be valid for that type.

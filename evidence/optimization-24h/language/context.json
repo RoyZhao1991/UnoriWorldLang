@@ -1,0 +1,177 @@
+{
+  "method": "Manual, previously untried edits. Full authored files vs serialized context requests plus replies in o200k_base. Standard library excluded from full files. Separate session edit traffic. No AI billing, blind pass-rate, rendered output or timing claim.",
+  "records": [
+    {
+      "id": "A",
+      "example": "gauge",
+      "sources": {
+        "main.wl": "b3f59c78a4550c0c0d0d028f0947f0c3d54c36a3537ec2318ead4ec68355f0e7",
+        "dial.wl": "9253563e81df25d4cc074bee34abb508cba17c45667e3fda317f70d98f036321"
+      },
+      "fullSource": 566,
+      "pages": [
+        {
+          "request": 6,
+          "reply": 283,
+          "hash": "fd2b0d85e5baadd60faa46ce9158d05153cb0a3ea6a656d79f51c0b1499baeb5"
+        }
+      ],
+      "context": 289,
+      "edit": {
+        "request": 42,
+        "reply": 121,
+        "pairs": 2,
+        "source": "ef906262396450047a6e952187ba5ad824b74e5c1cec3e8d97ad8c33406fa12e",
+        "freshEqual": true,
+        "undo": true
+      }
+    },
+    {
+      "id": "B",
+      "example": "charge-relay",
+      "sources": {
+        "main.wl": "a29272fb5eb18293b41e6e543f4776cdb8e15a7f32d206776a35bc39a5b91cab"
+      },
+      "fullSource": 3893,
+      "pages": [
+        {
+          "request": 6,
+          "reply": 522,
+          "hash": "0700423917d17f84598b1f6d54264ef59a90a178231d0915ca412c995843c28d"
+        }
+      ],
+      "context": 528,
+      "hold": "choose relation and law"
+    },
+    {
+      "id": "C",
+      "example": "linked",
+      "sources": {
+        "main.wl": "9c34044ae0f65791e9c673618d0e5e4ba51d90d7a2aa6a9789b6386b32ad4ff7"
+      },
+      "fullSource": 792,
+      "pages": [
+        {
+          "request": 12,
+          "reply": 348,
+          "hash": "eb77e28ffcba7886cdad42c110d09ca8c31471dad8a2a757e1af5abfdf0fa7b5"
+        }
+      ],
+      "context": 360,
+      "edit": {
+        "request": 70,
+        "reply": 120,
+        "pairs": 1,
+        "source": "082f42cdb0705a36c3e6e6a7642d9f3ba86ccea0e1653299dc8225a9326ac68f",
+        "freshEqual": true,
+        "undo": true
+      }
+    },
+    {
+      "id": "D",
+      "example": "grain",
+      "sources": {
+        "main.wl": "922ce33a63a3ee2b577c3e12f81c21052419301fefa0254ef4b4ce6e0870ed54"
+      },
+      "fullSource": 1012,
+      "pages": [
+        {
+          "request": 6,
+          "reply": 371,
+          "hash": "856c1b2f31d5d2cad0b21895a1d787b360f84b61b01fe8dec506c122fe6ea37e"
+        }
+      ],
+      "context": 377,
+      "hold": "identify the action and review free text"
+    },
+    {
+      "id": "E",
+      "example": "oscillator",
+      "sources": {
+        "main.wl": "9731670e61a608f5d38170a7e45133ef4f3ad2056302b59d1c74a1d009989f95"
+      },
+      "fullSource": 4855,
+      "pages": [
+        {
+          "request": 8,
+          "reply": 723,
+          "hash": "983a4af7a1069df493bb7cfb76b3b224e9bd2d17fb1a2150c6dac11537bf1d02"
+        }
+      ],
+      "context": 731,
+      "edit": {
+        "request": 63,
+        "reply": 93,
+        "pairs": 1,
+        "source": "a503f3b6435ae6de15682305672a1883e3c0489dc20be740d5c4764d2490d822",
+        "freshEqual": true,
+        "undo": true
+      }
+    },
+    {
+      "id": "F",
+      "example": "filament",
+      "sources": {
+        "main.wl": "48cb336d110cdff4ba80047b2b97fe0d73e058141aef72855467797ceaf1c273"
+      },
+      "fullSource": 2217,
+      "pages": [
+        {
+          "request": 8,
+          "reply": 675,
+          "hash": "83740d0ba8f4747c1b13bf498bef423b27caa779ed047c10029494819f7d7348"
+        }
+      ],
+      "context": 683,
+      "edit": {
+        "request": 80,
+        "reply": 119,
+        "pairs": 3,
+        "source": "2a8b3e9c480f82794f03e949fbd8a3504ce99f9c0c9a560bac0423adff19ec0a",
+        "freshEqual": true,
+        "undo": true
+      }
+    },
+    {
+      "id": "G",
+      "example": "press",
+      "sources": {
+        "main.wl": "7431791eca7a9b979ebb8029b1cb38dac7aba98fa793a186c72cfb5fb1cd6a6e"
+      },
+      "fullSource": 1959,
+      "pages": [
+        {
+          "request": 14,
+          "reply": 530,
+          "hash": "192afcecf888082c264ceb20dc339f42210ee5aa3a5275ab31a1a8ba7838db7b"
+        }
+      ],
+      "context": 544,
+      "edit": {
+        "request": 306,
+        "reply": 85,
+        "pairs": 2,
+        "source": "1489d706da0d4a39497d2c8cf752c2eea524120b3f8820d4904e2caa3cc78935",
+        "freshEqual": true,
+        "undo": true
+      }
+    },
+    {
+      "id": "H",
+      "example": "light-lab",
+      "sources": {
+        "main.wl": "dd53fd2fb69eb71639136398f14d9304979b24924a21b608650459fa0acce2d4"
+      },
+      "fullSource": 2741,
+      "pages": [
+        {
+          "request": 6,
+          "reply": 840,
+          "hash": "1c7bd879bfc327e1e67b9976b651cb2df4cb1b3126e5f6231a2c1dcd16bc119e"
+        }
+      ],
+      "context": 846,
+      "hold": "define the grazing-incidence policy"
+    }
+  ]
+}

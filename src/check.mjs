@@ -126,6 +126,7 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
         if (a.value.k !== 'name') return a;
         const src = m.decls.find(x=>x.name===a.value.name&&
           (x.k==='type'||x.k==='const'&&x.pub&&x.attrs.option!==undefined));
+        if(src&&streams?.context)a.forwarded=src.name;
         if(src?.k==='type')return {...a,value:{...a.value,name:src.tyx.name,typeOrigin:src.typeOrigin}};
         return src ? {...a, value:{...src.e, sp:a.value.sp}} : a;
       });
@@ -584,6 +585,7 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
       }
     }
     part.row={base:source.labelBase,n,sp:e.sp};
+    if(streams?.context)part.row.ref=source;
     part.e=index;
     return true;
   }
