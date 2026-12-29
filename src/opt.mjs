@@ -65,6 +65,41 @@ function propagate(f, dead) {
   for (const [k, v0] of env) { let v = v0; while (v.o === 'l' && env.has(v.id)) v = env.get(v.id); env.set(k, v); }
   f.body = fold(f.body, env, dead);
 }
+// Use the same scalar IR walk as DCE. Examine operands before any
+// optimization, including checks, guards, call arguments and every exit.
+// A new IR form needs a known traversal before we may omit a key word.
+export function parameterReads(f, lookup = () => null, cache = new Map()) {
+  if (!f) return null;
+  if (cache.has(f)) return cache.get(f);
+  cache.set(f, null); // recursive and unresolved calls retain every lane
+  let known = true;
+  const used = new Set();
+  const read = e => {
+    if (e.o === 'l') used.add(e.id);
+    else if (!['c','u','b','ld','sel'].includes(e.o)) known = false;
+  };
+  eachS(f.body, s => {
+    if (!Object.hasOwn(exprsOf, s.o) && !['call','ret','trap','br','loop','block'].includes(s.o)) known = false;
+    for (const k of exprsOf[s.o] ?? []) eachE(s[k], read);
+    s.es?.forEach(e => eachE(e, read));
+    if (s.args) {
+      const target = s.o === 'call' && lookup(s.fn);
+      const lanes = target && target.params === s.args.length ? parameterReads(target, lookup, cache) : null;
+      // Only a bare local can be forwarded unchanged. Inspect the whole
+      // expression otherwise, including any checks on the way to the call.
+      let next = 0;
+      s.args.forEach((arg,i) => {
+        const needed = lanes?.[next] === i;
+        if (needed) next++;
+        if (!lanes || arg.o !== 'l' || needed) eachE(arg, read);
+      });
+    }
+  });
+  const lanes = known ? Array.from({length:f.params}, (_,i)=>i).filter(i=>used.has(i)) : null;
+  cache.set(f, lanes);
+  return lanes;
+}
+
 function dce(f) {
   for (;;) {
     const used = new Set(); eachExpr(f.body, e => { if (e.o === 'l') used.add(e.id); }); let hit = false;

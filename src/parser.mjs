@@ -258,10 +258,14 @@ export function parse(text, file, diags, streams) {
         op('(');
         const [args,end]=list(')',()=>free(expr));
         domainAttrs[n.v]={args,sp:join(n.sp,end.sp)};
+      }else if(n.v==='factor_reuse'){
+        if(Object.hasOwn(attrs,n.v))fail('duplicate @'+n.v,n);
+        op('(');attrs[n.v]=ident('a factor reuse policy').v;op(')');
       }else attrs[n.v]=eatOp('(')?[next().v,op(')')][0]:true;
       nls();
     }
     const pub = !!eatId('pub'), t = peek(), D = o => ({ pub, attrs, ...(domainAttrs?{domainAttrs}:{}), sp: join(s, toks[p - 1].sp), ...o });
+    if(Object.hasOwn(attrs,'factor_reuse')&&t.v!=='network')fail('@factor_reuse requires a network declaration',t);
     if(domainAttrs&&t.v!=='state'&&t.v!=='output')fail('state domain attributes require a state or output declaration',t);
     if (t.k !== 'id' || !DECLS.has(t.v)) fail(`expected a declaration, found ${show(t)}`, t, 'top level allows use, const, state, uniform, struct, fn, event, on, mesh, patch, spline, part, material, optics, sky, timeline, world, program and presentation');
     next();

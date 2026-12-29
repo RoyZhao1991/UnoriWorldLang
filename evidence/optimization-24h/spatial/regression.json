@@ -1,0 +1,43 @@
+{
+  "utcStart": "2026-12-29T02:32:10.041448+00:00",
+  "utcEnd": "2026-12-29T02:33:09.543768+00:00",
+  "node": "v22.22.2",
+  "concurrency": 1,
+  "tests": {
+    "tests": 108,
+    "pass": 108,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "duration_ms": 29479.172167
+  },
+  "sources": {
+    "src/network.mjs": "eee7efa0bd18f054ab7952cacd2fef06a97f830bac43b22bb89aeb74e1f8e395",
+    "src/network-factors.mjs": "1bd298ad8ce09c9754908fa833365be3a75699f90698d5640e0e308c00fbedbf",
+    "src/lower.mjs": "b958f397913d9a35caf19c810f628f5357aea5357bf29b72b4eeb24fe4e46398",
+    "src/opt.mjs": "d6d1b77ad037851e98063061e61436ac65d94fb0e2ff89282f1d249b8daae810",
+    "src/parser.mjs": "e3f56dac619e52dae538b0b929d30117dc7268e753784cc949947183d0ca14c4",
+    "src/compile.mjs": "cfb4a92fb9fdcd4aed0a2fbbceebabe71b4be8a9fbd4fc117ed9fab68cce6864",
+    "src/check.mjs": "559843f6b44fc1956d08e2e44f5a019b8f2e45b4db6f2f0dfe9644c52819e927"
+  },
+  "changedDuringRun": {},
+  "files": {
+    "tests/optimization-24h/spatial/factors.test.mjs": "1c2c06dd08262b66eef1aec1ae082e9968c75fb9beab1a54629c7488e35cf0a5",
+    "tests/optimization-24h/spatial/key.test.mjs": "9600040682700248f64a5377f1259292ba3046cd81b3d7152fed5baeb5c66b23",
+    "tests/retain-circuit.test.mjs": "5bbee5e7c04f6b303dc578f3d2bc31db466ea20a4ce4cc31216568d798cd06e6",
+    "tests/retained-scope.test.mjs": "ad63796aeb1362e1c0586fbab3096c4f97f5a82d4597a32892249a5c30e53a48",
+    "tests/transient-charge.test.mjs": "298a83d19a988d1eec3ebea60e0c6f363ba97f0a397e8453bed43a1a5e2ab275",
+    "tests/afterheat-active.test.mjs": "9d6af058e7e195fef67fa7750f2b231e228a3adea7c2d90d51a21b30d111988e",
+    "tests/charge-relay.test.mjs": "6ea622f8d773aea024cd2bdb9fbf3e5b601c87361e2851f92095d8eab556aaab",
+    "tests/form-order.test.mjs": "806102204a1a1d63b069b916db4b773a4005141045b8e370c0917037fad66f19",
+    "tests/network.test.mjs": "e504d07998a28a166be58695662b2bd860756dfd8cf274557d18a7d3c7f30559",
+    "tests/network-composition.test.mjs": "e0a86b943ceadbe7b7456ed49877eded3adf3b1a65d460c80edc22b7229d4339",
+    "tests/network-plan.test.mjs": "ee4d3d52418ec7355fd5c00186a17745d89c975e359fba5a073cf7621e95fbed",
+    "tests/spatial-inference.test.mjs": "e0cce405d7330b94c4fbb5f07d0d42b6d6bcc152761dabcedb4b9da29526ef0e",
+    "tests/spatial.test.mjs": "e97cfc9773c437e328d0ad1956813b36d46a14d4dbb90395ea79b6ec015e48de",
+    "tests/network-block.test.mjs": "836d222ecff6009fc3607988de371e708919bcb487ca73bd1add13d2b3aae3bb",
+    "tests/network-response.test.mjs": "abe6dab6b492611e25f3c4a6be83f5b66be9dd3bf23d177735efacb5e4aa47ae",
+    "tests/spatial-library/dc.test.mjs": "8101486ae05bae8394c362e121c35832b03f2404307fd09a39e9324ccbc55b2f"
+  }
+}

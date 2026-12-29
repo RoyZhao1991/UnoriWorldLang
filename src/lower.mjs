@@ -2,6 +2,7 @@
 // Expressions: {o:'c',t,v} const, {o:'l',t,id} local, {o:'u',op,t,a}, {o:'b',op,t,a,b}, {o:'ld',t,a,off} load, {o:'sel',t,c,a,b}.
 // Statements: set, st(ore), if, for, loop, block, br, ret, call, chk (index obligation), nz (non-zero obligation), trap.
 import { T, scalars, fieldOffset } from './types.mjs';
+import {parameterReads} from './opt.mjs';
 
 const I = v => ({ o: 'c', t: 'i32', v: v | 0 }), F = v => ({ o: 'c', t: 'f32', v: Math.fround(v) });
 const U = (op, t, a) => ({ o: 'u', op, t, a }), B = (op, t, a, b) => ({ o: 'b', op, t, a, b });
@@ -57,35 +58,75 @@ export function lower(prog, { bake = false, inspectParts = false, staticCount = 
   const label = () => fn.labels++;
   const ref = f => { if (!done.has(f)) { done.set(f, null); queue.push(f); } return f; };
   const callFn = (f, args) => { ref(f); const outs = scalars(f.ret).map(newLocal); emit({ o: 'call', fn: f, args, outs }); return outs.map(id => ({ ...L(id), tmp: true })); };
-  // Compiler-generated pure spatial relations are independent of time
-  // and hidden state. Cache each site by the bits of its exact operands.
-  // Scratch lies outside semantic state, so rewind cannot change a result.
+  // The queue can lower a caller before its callee. Defer only scratch
+  // layout and the key comparison until every original function is known.
+  // Argument evaluation and cold calls keep their original order.
+  const pendingKeys=[],readMasks=new Map();
   function memoize(e,callee,values){
     const args=values.map(tmp),ts=scalars(callee.ret);
-    const words=1+args.length+ts.length,base=alloc(words,4);
-    out.memBytes=top;
     const table=e.relation?(out.relations??=[]):(out.solutions??=[]);
-    table.push({...(e.relation??e.memo),owner:fn.name,base,words,inputs:args.length});
-    const key=i=>base+4*(1+i);
-    const slots=ts.map((t,i)=>({o:'ld',t,a:I(0),off:key(args.length+i)}));
-    const bit=a=>a.t==='f32'?U('i32.reinterpret_f32','i32',a):a;
-    function same(from,to){
-      if(to-from===1)return eq(bit(args[from]),ld0(key(from)));
-      const mid=(from+to)>>1;
-      return B('i32.and','i32',same(from,mid),same(mid,to));
+    const record={...(e.relation??e.memo),owner:fn.name};
+    table.push(record);
+    const slots=ts.map(t=>({o:'ld',t,a:I(0),off:0}));
+    // Only compiler-generated straight-line kernels can request inlining.
+    // Keep immutable scalar arguments pinned. Both branches then assign
+    // the same result locals, avoiding a many-result call and an immediate
+    // read-back of each newly cached value on the cold path.
+    const list=e.memo?.inline&&callee.body?.body;
+    const inline=list&&args.length===callee.params.length&&callee.params.every(p=>p.ty.words===1&&p.v)&&
+      list.at(-1)?.k==='return'&&list.slice(0,-1).every(s=>s.k==='let'&&!s.mut);
+    const ids=inline&&ts.map(newLocal);
+    const bind=vs=>vs.forEach((e,i)=>emit({o:'set',id:ids[i],e}));
+    function evaluate(){
+      if(!inline)return callFn(callee,args);
+      for(let i=0;i<args.length;i++){
+        const arg=args[i],id=arg.o==='l'?arg.id:newLocal(arg.t);
+        if(arg.o!=='l')emit({o:'set',id,e:arg});
+        callee.params[i].v.ids=[id];
+      }
+      for(let i=0;i<list.length-1;i++)stmt(list[i]);
+      return val(list.at(-1).e);
     }
-    const valid=cmp('i32.ne',ld0(base),I(0));
-    const hit=args.length?B('i32.and','i32',valid,same(0,args.length)):valid;
+    let result;
     const miss=into(()=>{
-      const result=callFn(callee,args);
+      result=evaluate();
+      if(inline)bind(result);
+    });
+    const branch={o:'if',c:I(0),th:inline?into(()=>bind(slots)):[],el:miss};
+    emit(branch);
+    const results=inline?ids.map(L):result;
+    pendingKeys.push(()=>{
+      let input=args;
+      if(e.relation){
+        const f=done.get(callee);
+        if(f&&f.params===args.length){
+          const mask=parameterReads(f,target=>done.get(target),readMasks);
+          if(mask&&mask.length<args.length){
+            input=mask.map(i=>args[i]);
+            record.operands=args.length;
+            record.keyLanes=mask;
+          }
+        }
+      }
+      const words=1+input.length+ts.length,base=alloc(words,4);
+      Object.assign(record,{base,words,inputs:input.length});
+      const key=i=>base+4*(1+i);
+      slots.forEach((s,i)=>{s.off=key(input.length+i);});
+      const bit=a=>a.t==='f32'?U('i32.reinterpret_f32','i32',a):a;
+      function same(from,to){
+        if(to-from===1)return eq(bit(input[from]),ld0(key(from)));
+        const mid=(from+to)>>1;
+        return B('i32.and','i32',same(from,mid),same(mid,to));
+      }
+      const valid=cmp('i32.ne',ld0(base),I(0));
+      branch.c=input.length?B('i32.and','i32',valid,same(0,input.length)):valid;
       // No cache mutation is visible on a trapped call. Write the
       // generation last. On wrap, zero simply causes one extra miss.
-      args.forEach((a,i)=>emit({o:'st',t:a.t,a:I(0),off:key(i),e:a}));
-      result.forEach((v,i)=>emit({...slots[i],o:'st',e:v}));
-      emit({o:'st',t:'i32',a:I(0),off:base,e:iadd(ld0(base),I(1))});
+      input.forEach((a,i)=>miss.push({o:'st',t:a.t,a:I(0),off:key(i),e:a}));
+      results.forEach((v,i)=>miss.push({...slots[i],o:'st',e:v}));
+      miss.push({o:'st',t:'i32',a:I(0),off:base,e:iadd(ld0(base),I(1))});
     });
-    emit({o:'if',c:hit,th:[],el:miss});
-    return slots.map(tmp);
+    return inline?ids.map(id=>({...L(id),tmp:true})):slots.map(tmp);
   }
   const coreFn = n => core.syms.get(n), rtFn = n => rt.syms.get(n);
   const hasCall = list => list.some(s => s.o === 'call' || ['th', 'el', 'body'].some(k => s[k] && hasCall(s[k])));
@@ -471,6 +512,8 @@ export function lower(prog, { bake = false, inspectParts = false, staticCount = 
       while(queue.length)user(queue.shift());
     }
   }
+  for(const finish of pendingKeys)finish();
+  out.memBytes=top;
   const walk = list => { for (const s of list) { if (s.o === 'call') s.fn = done.get(s.fn); for (const k of ['th', 'el', 'body']) if (s[k]) walk(s[k]); } };
   for (const f of out.funcs) walk(f.body);
   out.tickSeconds = DT; return out;

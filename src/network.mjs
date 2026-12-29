@@ -3,6 +3,7 @@
 import {planNetwork,sumTerms} from './network-plan.mjs';
 import {retention,wrapRetained} from './network-retain.mjs';
 import {inferRelations} from './network-space.mjs';
+import {factorChoice,factorProgram} from './network-factors.mjs';
 import {emitResponses} from './network-response.mjs';
 
 const fail=Symbol('invalid network');
@@ -73,7 +74,11 @@ function nativeTerm(e,params,constants,bad){
 }
 
 function describe(d,constants,bad){
-  if(Object.keys(d.attrs).length)bad(d.sp,'a network derives its equations without attributes');
+  if(Object.keys(d.attrs).some(k=>k!=='factor_reuse'))bad(d.sp,'only @factor_reuse is supported on a retained network');
+  if(Object.hasOwn(d.attrs,'factor_reuse')){
+    if(!d.retaining)bad(d.sp,'@factor_reuse requires a retained network');
+    if(!['auto','off'].includes(d.attrs.factor_reuse))bad(d.sp,'@factor_reuse expects auto or off');
+  }
   if(d.valueType&&(d.valueType.mod||!['f32','vec2'].includes(d.valueType.name)))
     bad(d.valueType.sp,'network unknowns must be f32 or vec2');
   const vector=d.valueType?.name==='vec2';
@@ -302,7 +307,7 @@ function generate(d,model,bad){
     responses.push({fn,guard,args:structuredClone(args),origin:edge});
     return guard;
   }
-  let residual=0;
+  let residual=0,stage,choice;
   const unresolved=[];
   for(const group of components){
     const {unknown,steps}=group;
@@ -313,9 +318,10 @@ function generate(d,model,bad){
     const terms=new Map(unknown.map(n=>[n,[]]));
     const inject=(n,x)=>{if(internal.has(n))terms.get(n).push(x);};
     const totals=()=>new Map(unknown.map(n=>[n,accumulate(terms.get(n))]));
-    const join=(a,b,g)=>{
+    const join=(a,b,g,defer=false)=>{
       const key=directed(a,b);
-      gains.set(key,requireValue(add(gains.get(key)??0,g),3,!conditional));
+      const joined=add(gains.get(key)??0,g);
+      gains.set(key,defer?joined:requireValue(joined,3,!conditional));
     };
     for(const n of group.fixed)values.set(n,read(fixed.get(n)));
     for(const i of group.injections){
@@ -397,12 +403,20 @@ function generate(d,model,bad){
     // Eliminate one free potential. Star-mesh updates use only additions
     // of positive gains. There is no difference of near-equal pivots.
     const reverse=[],drops=new Map(),effective=totals();
+    // All spatial bodies form one structural component. If every unknown
+    // has positive storage, every pivot retains a positive edge to the
+    // environment. A change to either history word affects only the RHS.
+    const retained=d.retaining&&evolving;
+    if(retained)choice=factorChoice({steps,unknown:internal,storage,gains,policy:d.attrs.factor_reuse});
+    const factored=retained&&!choice.skip;
+    if(factored)stage={start:program.length,roots:[...gains.values()].filter(v=>!num(v))};
     for(const {pivot,neighbors} of steps){
       const incident=neighbors.map(n=>gains.get(directed(pivot,n)));
       // A zero candidate removes only that edge. A zero pivot after
       // elimination means an actual component has lost its reference.
       const sum=requireValue(incident.reduce(add,0),3,!conditional);
-      if(conditional)program.push({k:'if',sp,c:bin('<=',sum,0),a:block([ret(11)]),b:null});
+      if(conditional&&!factored)program.push({k:'if',sp,c:bin('<=',sum,0),a:block([ret(11)]),b:null});
+      const ratios=factored&&incident.map(g=>div(g,sum));
       const source=accumulate(terms.get(pivot));
       const tail=evolving?accumulate(tailTerms.get(pivot)):0;
       reverse.push({pivot,neighbors,incident,sum,source,tail});
@@ -429,15 +443,24 @@ function generate(d,model,bad){
           const b=neighbors[j];
           if(!internal.has(a)&&!internal.has(b))continue;
           const ga=incident[i],gb=incident[j];
-          const high=max(ga,gb),low=num(ga)&&num(gb)?Math.min(ga,gb):
+          // Select the precomputed quotient using the original operands,
+          // never the rounded quotients. This preserves ties and signed zero.
+          const high=ratios?save({k:'ifx',c:bin('>',ga,gb),a:expression(ratios[i]),b:expression(ratios[j]),sp}):max(ga,gb);
+          const low=num(ga)&&num(gb)?Math.min(ga,gb):
             save({k:'ifx',c:bin('<',ga,gb),a:expression(ga),b:expression(gb),sp});
-          const combined=requireValue(mul(low,div(high,sum)),3,!conditional);
+          // With nonnegative incident gains, high/sum <= 1. The product
+          // cannot overflow. Underflow still needs its original check.
+          const combined=ratios?mul(low,high):requireValue(mul(low,div(high,sum)),3,!conditional);
           if(conditional)program.push({k:'if',sp,c:{k:'bin',op:'&&',sp,a:bin('>',low,0),b:bin('==',combined,0)},
             a:block([ret(3)]),b:null});
-          join(a,b,combined);
+          // At least one endpoint is a future pivot. An overflow in this
+          // nonnegative sum must reach the checked sum of that pivot. Only
+          // the retained positive-storage path has identical failure codes.
+          join(a,b,combined,factored);
         }
       }
     }
+    if(factored)stage.end=program.length;
     // A single reservoir supplies a natural zero. Recover differences
     // before adding it, even when the probe direction is reversed.
     const anchor=conditional&&group.fixed.length===1?values.get(group.fixed[0]):0;
@@ -638,6 +661,10 @@ function generate(d,model,bad){
   }
   for(const c of unresolved)program.push({k:'if',sp,c,a:block([ret(4,residual)]),b:null});
   program.push(ret(0,residual));
+  if(choice){
+    const reuse=stage&&factorProgram({stage,program,helpers,ret,name,sp});
+    network.factorReuse=reuse?{...choice,...reuse}:{...choice,skip:choice.skip??'unsupported factor subgraph'};
+  }
   return [...helpers,result,{k:'fn',name,pub,attrs:{},sp:d.sp,nsp:sp,params:d.params,
     retx:type(struct),body:block(program),network,checked,checkedBindings:spatial&&!spatialLive?spatial.prelude:[],...(responses.length?{responses}:{})}];
 }
@@ -709,6 +736,9 @@ export function explainNetwork(net){
         lines.push('  retain '+r.bodies.join(', ')+' per module instance, commit on status == 0, reset via '+r.reset+'()',
           '  time step from '+r.clock+', replace via '+r.from+'(..., '+r.seedOrder.join(', ')+')',
           '  reuse solution only on bit-identical inputs including both state words');
+        const reuse=net.factorReuse;
+        if(reuse)lines.push('  factor reuse '+reuse.policy+' ('+reuse.updates+' pair updates, '+reuse.assembled+' gains): '+
+          (reuse.skip?'skipped, '+reuse.skip:reuse.key));
         for(const [target,path] of Object.entries(r.publish))lines.push('  publish '+target+' = '+path+' on success');
       }
       for(const node of net.spatial.bodies)if(net.queries.includes(node))
