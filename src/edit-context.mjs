@@ -79,7 +79,7 @@ export function describeContext(q,prog,d,indexes={}){
       files.set(name,text);
     }
     const errors=d.errors.length;
-    return sourceSites(q.source,files,{ok:!errors,...(errors&&{errors})});
+    return sourceSites(q.source,files,{ok:!errors,...(errors&&{errors})},q.compact);
   }
   const loc=locations(q,d);
   if(!prog||q.diagnostic!==undefined)return diagnostics(q,d,loc);

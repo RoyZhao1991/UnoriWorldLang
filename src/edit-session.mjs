@@ -4,6 +4,7 @@ import {dirname,resolve} from 'node:path';
 import {createCheckSession,defaultRead} from './compile.mjs';
 import {manual} from './manual-query.mjs';
 import {revision} from './source-query.mjs';
+import {compactPages} from './compact-pages.mjs';
 
 const record=v=>v&&typeof v==='object'&&!Array.isArray(v);
 
@@ -83,11 +84,14 @@ export function replaceAnchors(source,replacements,version){
 export function editSession(entry,opts={}){
   const edits=new Map(),main=resolve(entry);
   const readFile=path=>edits.get(path)??(opts.readFile??defaultRead)(path);
-  const check=createCheckSession(main,{...opts,readFile});
+  // One dictionary per connection. A manual and an entry file may have
+  // the same name, so their version ids must not be issued independently.
+  const pages=opts.compact||opts.reuseLines?compactPages(!!opts.reuseLines):undefined;
+  const check=createCheckSession(main,{...opts,readFile,sourcePages:pages});
   return edit=>{
     if(record(edit)&&Object.hasOwn(edit,'docs')){
       if(Object.keys(edit).length!==1)throw Error('docs is read-only, query after editing');
-      return {context:manual(edit.docs)};
+      return {context:manual(edit.docs,pages)};
     }
     if(record(edit)&&('find'in edit||'lines'in edit))return check.context(edit);
     if(record(edit)&&Object.hasOwn(edit,'context')){

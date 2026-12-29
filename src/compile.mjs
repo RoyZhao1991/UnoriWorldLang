@@ -160,7 +160,11 @@ export function createCheckSession(entry, opts = {}) {
     return diags;
   }
   const check=()=>run();
-  check.context=value=>run(contextQuery(value,entry));
+  check.context=value=>{
+    const q=contextQuery(value,entry);
+    if(q.source)q.compact=opts.sourcePages;
+    return run(q);
+  };
   return check;
 }
 

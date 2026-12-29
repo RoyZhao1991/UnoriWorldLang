@@ -5,20 +5,20 @@ import {createHash} from 'node:crypto';
 const positive=n=>Number.isSafeInteger(n)&&n>=1;
 const singleLine=s=>typeof s==='string'&&s.length>0&&!/[\r\n]/.test(s)&&s.isWellFormed();
 export function sourceQuery(q,around){
-  const {find,lines,limit=2600,offset=0,file}=q;
+  const {find,lines,limit=2600,offset=0,file,take=Number.MAX_SAFE_INTEGER,full=false}=q;
   const bad=()=>{throw Error('expected {find: literal or list, file?, around?} or {lines:[file,first,last]}, with optional limit and offset');};
-  if(!positive(limit)||!Number.isSafeInteger(offset)||offset<0)bad();
+  if(!positive(limit)||!Number.isSafeInteger(offset)||offset<0||!positive(take)||typeof full!=='boolean')bad();
   if(lines!==undefined){
-    if(Object.keys(q).some(k=>!['lines','limit','offset'].includes(k))||
+    if(Object.keys(q).some(k=>!['lines','limit','offset','take','full'].includes(k))||
       !Array.isArray(lines)||lines.length!==3||!singleLine(lines[0])||!positive(lines[1])||
       !positive(lines[2])||lines[1]>lines[2])bad();
-    return {file:lines[0],first:lines[1],last:lines[2],limit,offset};
+    return {file:lines[0],first:lines[1],last:lines[2],limit,offset,take,full};
   }
   const terms=Array.isArray(find)?find:[find];
-  if(Object.keys(q).some(k=>!['find','file','around','limit','offset'].includes(k))||
+  if(Object.keys(q).some(k=>!['find','file','around','limit','offset','take','full'].includes(k))||
      !terms.length||!terms.every(singleLine)||file!==undefined&&!singleLine(file)||
-     q.around!==undefined&&(!Number.isSafeInteger(q.around)||q.around<0))bad();
-  return {terms:[...new Set(terms)],file,around:q.around??around,limit,offset};
+     q.around!==undefined&&(full||!Number.isSafeInteger(q.around)||q.around<0))bad();
+  return {terms:[...new Set(terms)],file,around:full?undefined:q.around??around,limit,offset,take,full};
 }
 
 // Hash code units directly, including ill-formed input in a live buffer.
@@ -28,12 +28,12 @@ export const revision=text=>createHash('sha256').update(text,'utf16le').digest('
 // that cannot fit on its own reports its required size at this offset.
 export function page(q,summary,records,toSite,signature,version){
   const sites=[],length=o=>JSON.stringify(o).length;
-  const result={...summary,total:records.length,sites,next:records.length};
+  const result={...summary,total:records.length,sites};
   const versions=version&&(result.versions={});
   const minimum=length(result);
   if(minimum>q.limit)return {ok:false,reason:'context limit',minimum};
   let i=q.offset,used=minimum;
-  for(;i<records.length;i++){
+  for(;i<records.length&&i-q.offset<(q.take??Infinity);i++){
     const item=toSite(records[i]);
     const name=versions&&item.at[0];
     let extra=0,digest;
@@ -41,19 +41,20 @@ export function page(q,summary,records,toSite,signature,version){
       digest=version(name);
       extra=length({[name]:digest})-2+Number(sites.length>0);
     }
-    const required=used+extra+length(item)+Number(sites.length>0);
+    const cursor=i+1<records.length?8+String(i+1).length:0;
+    const required=used+extra+length(item)+Number(sites.length>0)+cursor;
     if(required>q.limit&&sites.length)break;
     if(digest)Object.defineProperty(versions,name,{value:digest,enumerable:true});
-    if(required<=q.limit){sites.push(item);used=required;continue;}
+    if(required<=q.limit){sites.push(item);used=required-cursor;continue;}
     const notice={role:item.role,at:item.at,required};
     const header=signature?.(records[i]);
-    if(header&&used+extra+length({...notice,signature:header})<=q.limit)notice.signature=header;
+    if(header&&used+extra+length({...notice,signature:header})+cursor<=q.limit)notice.signature=header;
     sites.push(notice);
     used+=extra+length(notice);
-    if(used>q.limit)return {ok:false,reason:'context limit',minimum:required};
+    if(used+cursor>q.limit)return {ok:false,reason:'context limit',minimum:required};
+    i++;break;
   }
   if(i<records.length)result.next=i;
-  else delete result.next;
   return result;
 }
 
@@ -71,7 +72,7 @@ function snippet({name,line,text,start,end},around){
   return {at,text:text.slice(left,stop),...(left||stop<text.length?{from:left+1,length:text.length}:{})};
 }
 
-export function sourceSites(q,files,summary={ok:true}){
+export function sourceSites(q,files,summary={ok:true},compact){
   const records=[];
   if(q.file!==undefined&&!files.has(q.file))return {ok:false,reason:'unknown source file'};
   for(const [name,source] of files){
@@ -81,7 +82,7 @@ export function sourceSites(q,files,summary={ok:true}){
       let stop=source.indexOf('\n',pos);
       if(stop<0)stop=source.length;
       if(line>=(q.first??1)){
-        const text=source.slice(pos,stop>pos&&source[stop-1]==='\r'?stop-1:stop);
+        const text=source.slice(pos,stop<source.length&&stop>pos&&source[stop-1]==='\r'?stop-1:stop);
         let start=0,end=text.length;
         if(q.terms){
           start=Infinity;end=0;
@@ -98,5 +99,6 @@ export function sourceSites(q,files,summary={ok:true}){
       line++;pos=stop+1;
     }
   }
-  return page(q,summary,records,r=>snippet(r,q.around),undefined,name=>revision(files.get(name)));
+  const site=r=>snippet(r,q.around),digest=name=>revision(files.get(name));
+  return compact?compact(q,summary,records,site,digest):page(q,summary,records,site,undefined,digest);
 }

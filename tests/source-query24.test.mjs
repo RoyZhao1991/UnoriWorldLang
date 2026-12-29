@@ -180,3 +180,11 @@ test('invalid ranges, overlaps and ambiguous insertions leave the entire buffer 
   assert.throws(()=>run({version,replace:[[[1,1,1,1],'a'],[[1,1,1,1],'b']]}),/overlaps/);
   assert.deepEqual(run({find:'value'}).context,before);
 });
+
+test('only CR before LF is stripped, so the last column agrees with whole-line replacement',()=>{
+  const src='a\r\nb\r',version=revision(src);
+  const {sites}=sourceSites(sourceQuery({lines:['f',1,2]}),new Map([['f',src]]));
+  assert.deepEqual(sites.map(s=>s.text),['a','b\r']);
+  const edit=range=>replaceAnchors(src,[[range,'c']],version);
+  assert.equal(edit([2,1,2,sites[1].text.length+1]),edit([2,2]));
+});

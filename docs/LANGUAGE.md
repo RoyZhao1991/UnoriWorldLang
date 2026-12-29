@@ -261,6 +261,21 @@ Source matches show complete lines without the line ending. Manuals default to p
 
 The `versions` object maps each returned filename to a digest of its entire current buffer. Copy the corresponding string into the optional `version` field of a session edit with `replace` or `text`. If that file has changed the check refuses the edit without touching the buffer. Other files may have changed independently. Recheck affected bindings after an edit.
 
+For literal or range queries, `take` limits the number of matching lines on one page. A positive `take` and the serialized `limit` both apply. `full:true` requests unabridged lines with a fresh digest and cannot be combined with `around`. Line endings are LF or CRLF. A lone CR at the end of the buffer is part of the source line.
+
+Add `--compact` to `wl docs`, `wl check --find`, `wl check --context` or `wl check --session` to group literal and range replies by file. Each `files` entry is `[name,digest,rows]`. Symbol and position queries keep their normal format. A row has one of the following forms.
+
+| Row | Meaning |
+| --- | --- |
+| `[line,text]` | One or more complete consecutive lines, separated by LF, all at column 1 |
+| `[line,column,text]` | A complete line with a match at this column |
+| `[line,column,text,from,length]` | Preview beginning at `from` in a line of the given length |
+| `[line,column,null,required]` | Retry this offset with at least the indicated limit |
+
+For a sequential live client, `--session --reuse-lines` adds references to previously sent complete lines. A fresh file entry is `[name,digest,rows,id]` with a numeric dictionary id. A repeat is `[name,id,rows]`. Only a string digest can guard an edit. Keep one dictionary per connection, shared by source and manual reads. Each fresh entry replaces the old dictionary for that name. The server tracks at most 32 names and 4,096 complete line numbers per name. A row `[line,count]` refers to that many consecutive cached lines at column 1. A row `[line,column,0]` refers to a single cached line. Never cache a preview or a size notice.
+
+Decode every reply with file entries in order, including replies with `ok:false` during editing. Reject an unknown id or referenced line. After a missed reply, discard uncertain state and request the affected file again with `full:true`. Clear the entire cache on reconnect. The [independent test reader](../tests/compact-reader.mjs) shows the wire format.
+
 A version is required when referring to a range instead of a unique string. The following edit changes the first line's initializer and wraps existing lines 3 through 5. Supply the digest from your own buffer.
 
 ```json

@@ -16,12 +16,13 @@ const USAGE = `UnoriWorldLang (wl)
   node toolkits/assets/import.mjs model.glb -o NEW_DIRECTORY    after npm ci --prefix toolkits/assets --ignore-scripts
   wl matter "轻微氧化的拉丝铜" [--with JSON]               resolve and explain a physical material
   wl catalog [module or term] [--json]                find standard modules, signatures and source examples
-  wl docs    [TERM|JSON]                             search the installed language reference or list its files
+  wl docs    [TERM|JSON] [--compact]                 search the installed language reference or list its files
   wl isolate <file.wl> --equation NAME --domain '[xmin,xmax,ymin,ymax]' [--parameters '[]'] [--target '[0,0]'] [--limit N]
   wl invert  <file.wl> --equation NAME --domain '[xmin,xmax,ymin,ymax]' [--parameters '[]'] --targets '[[x,y],...]' [--grid '[16,16]'] [--capacity 8] [--verify]
   wl check   <file.wl> [--json|--session]             check once or read in-memory edits as JSON lines
   wl check   <file.wl> --context NAME|JSON            bound source sites or current diagnostics
   wl check   <file.wl> --find TERM                    locate literal source matches for position queries
+  wl check   <file.wl> --session [--compact|--reuse-lines]    group source matches or reuse earlier full lines
   wl check   <file.wl> --session [--semantic-cache|--explain]   try typed reuse or explain each function check
   wl fix     <file.wl> [-o NEW_FILE.wl] [--json]      preview exact count repairs or write a checked copy
   wl web     <file.wl> [-o page.html] [--verify] [--gpu-check] [--stream] offline HTML or HTTP detail pages
@@ -251,9 +252,11 @@ async function main([cmd, file, ...rest]) {
   if(cmd==='docs'){
     const {manual}=await import('./src/manual-query.mjs');
     try{
-      if(rest.length)throw Error('quote the search text or pass one JSON query');
-      const value=file&&/^[{[]/.test(file.trimStart())?JSON.parse(file):file;
-      const result=manual(value);
+      if(rest.length>Number(flag('--compact')))throw Error('quote the search text or pass one JSON query');
+      const raw=file?.trimStart();
+      const value=raw?.startsWith('{')||raw?.startsWith('[')?JSON.parse(raw):file;
+      const compact=flag('--compact')?(await import('./src/compact-pages.mjs')).compactPages():undefined;
+      const result=manual(value,compact);
       console.log(JSON.stringify(result));
       if(!result.ok)process.exitCode=1;
     }catch(error){console.log(JSON.stringify({ok:false,error:error.message}));process.exitCode=1;}
@@ -318,7 +321,9 @@ async function main([cmd, file, ...rest]) {
   if(cmd==='check'&&(flag('--session')||flag('--context')||flag('--find'))){
     const {createInterface}=await import('node:readline');
     const {editSession}=await import('./src/edit-session.mjs');
-    const check=editSession(file,{semantic:flag('--semantic-cache')||flag('--explain'),explain:flag('--explain')});
+    if(flag('--reuse-lines')&&!flag('--session'))throw Error('--reuse-lines requires --session');
+    const check=editSession(file,{semantic:flag('--semantic-cache')||flag('--explain'),explain:flag('--explain'),
+      compact:flag('--compact'),reuseLines:flag('--reuse-lines')});
     if(flag('--context')||flag('--find')){
       if(flag('--session')||flag('--context')&&flag('--find'))throw Error('send one query at a time');
       try{
