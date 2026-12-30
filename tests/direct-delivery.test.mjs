@@ -1,20 +1,19 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {registerHooks} from 'node:module';
-import {readFileSync} from 'node:fs';
-import {runtimeSection} from '../src/web.mjs';
-import {deliveryVariant} from './direct-delivery.mjs';
+import {geometryPages as current} from '../runtime/render.js';
+import {deliveryVariant,historicalRenderer} from './direct-delivery.mjs';
 
 const render=new URL('../runtime/render.js',import.meta.url);
-// Match the direct-output specialization used by webPage before applying
-// the frozen pitch experiment. Its hunk contexts stay exact.
-const direct=runtimeSection(runtimeSection(readFileSync(render,'utf8'),'residerays',false),'patchrays',false);
+// Apply the frozen patch only to its exact source revision. Exercise the
+// live allocator independently with the same inputs and bitwise checks.
+const direct=historicalRenderer();
 const url=render.href+'?delivery=pitch';
 const hook=registerHooks({load(path,ctx,next){
   return path===url?{format:'module',source:deliveryVariant(direct,'pitch'),shortCircuit:true}:next(path,ctx);
 }});
-let geometryPages;
-try{({geometryPages}=await import(url));}finally{hook.deregister();}
+let candidate;
+try{({geometryPages:candidate}=await import(url));}finally{hook.deregister();}
 
 function device(t) {
   const before=globalThis.GPUBufferUsage;
@@ -26,8 +25,8 @@ function device(t) {
   },queue:{writeBuffer:(target,k,src,i,n)=>new Uint8Array(target.data).set(new Uint8Array(src,i,n),k)}};
 }
 
-for(const Index of [Uint16Array,Uint32Array]){
-  test('position-only pages preserve all XYZ bits across camera cuts, mixed materials and odd index offsets '+Index.name,t=>{
+for(const [label,geometryPages] of Object.entries({current,candidate}))for(const Index of [Uint16Array,Uint32Array]){
+  test(label+' position-only pages preserve all XYZ bits across camera cuts, mixed materials and odd index offsets '+Index.name,t=>{
     const dev=device(t),w=Index.BYTES_PER_ELEMENT;
     const xy=[0x80000000,0,0x3f800001,0x7f7fffff,0x00000001,0x80000001];
     const points=51, index=[1,2,0,3,2,1,4,2,0];
@@ -41,7 +40,7 @@ for(const Index of [Uint16Array,Uint32Array]){
       raw[i*8+4]=0x3f800000;
     }
     const sections={vertices:raw.buffer,indices:new Index(meshes.flatMap(()=>index)).buffer};
-    for(const [output,full,pitch] of [['direct',false,12],['direct',true,48],['mixed',false,48]]){
+    for(const [output,full,pitch] of [['direct',false,geometryPages===candidate?12:48],['direct',true,48],['mixed',false,48]]){
       materials[1].positionOnly=!full;
       const meta={output,vertices,indexFormat:w===2?'uint16':'uint32',batches,lodLevels:1,materials,meshes};
       const pool=geometryPages(dev,meta,sections,counts);

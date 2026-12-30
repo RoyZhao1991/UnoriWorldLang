@@ -1,9 +1,11 @@
 // Replay the direct-display geometry and command-bundle experiment. Only
 // --run opens Chrome. Patches are never applied to files on disk.
 import assert from 'node:assert/strict';
-import {readFileSync,realpathSync} from 'node:fs';
+import {mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
 import {createServer} from 'node:http';
-import {registerHooks} from 'node:module';
 import {pathToFileURL} from 'node:url';
 import {gunzipSync} from 'node:zlib';
 import {launch} from './browser.mjs';
@@ -11,6 +13,10 @@ import {aggregate,root,sha} from './engine-queue.mjs';
 
 const read=file=>readFileSync(new URL(file,root));
 const evidence='evidence/direct-delivery/';
+const revision='d0427e16953f11d90392c0c3db48673efdea870d';
+export function historicalRenderer(){
+  return execFileSync('git',['show',revision+':runtime/render.js'],{cwd:root,encoding:'utf8'});
+}
 const methods=['base','pitch','bundle','both'];
 const order='base pitch both bundle pitch bundle base both bundle both pitch base both base bundle pitch'.split(' ');
 
@@ -37,27 +43,37 @@ export function deliveryVariant(source,k){
 
 async function build(h){
   assert.ok([1080,2160].includes(h));
-  const driver=pathToFileURL(realpathSync(new URL('./compare-engines.mjs',import.meta.url)));
+  // Historical hashes cover the entire player, down to the JS source.
+  // Never substitute current compiler output into the old measurement.
+  const dir=mkdtempSync(join(tmpdir(),'wl-direct-history-'));
+  try{
+    const input=execFileSync('git',['archive',revision,'--',
+      'src','runtime','lib','verify','wl.mjs','package.json','LICENSE','LICENSE-EXCEPTION','NOTICE','TRADEMARKS.md',
+      'tests/compare-engines.mjs','tests/browser.mjs','tests/engine-probe.mjs','tests/util.mjs','tests/fixtures/direct-grid.wl'],
+      {cwd:root,maxBuffer:32<<20});
+    execFileSync('tar',['-xf','-'],{cwd:dir,input});
+    return await archived(h,pathToFileURL(join(dir,'tests/compare-engines.mjs')));
+  }finally{rmSync(dir,{recursive:true,force:true});}
+}
+
+async function archived(h,driver){
   const chunks=readFileSync(driver,'utf8').split('const setup=async function');
   assert.equal(chunks.length,2);
   for(const k of ['PROFILE','WL_OPT','WL_IDENTITY','WL_TRANSIENT','WL_VARYING','WL_PACK_STATIC','SAMPLES'])
     delete process.env[k];
   process.env.WL_CHROMA='1';
   process.env.DENSE=String(h/540);
-  const script=driver.href+'?height='+h;
-  const hook=registerHooks({load(url,ctx,next){
-    return url===script?{format:'module',source:chunks[0]+'\nexport {wlGPU,count};',shortCircuit:true}:next(url,ctx);
-  }});
-  try{
-    const {wlGPU,count}=await import(script);
-    const ref=JSON.parse(read('evidence/chroma/'+(h===1080?'1080e':'4ke')+'.json'));
-    assert.equal(ref.rounds.length,6);
-    for(const round of ref.rounds)assert.equal(sha(wlGPU),round.builds.worldGPU);
-    assert.equal(count,3840*(h/540)**2);
-    const pages=Object.fromEntries(methods.map(k=>[k,deliveryVariant(wlGPU,k)]));
-    assert.equal(new Set(Object.values(pages).map(sha)).size,4);
-    return {count,pages};
-  }finally{hook.deregister();}
+  const script=new URL('build-only.mjs',driver);
+  assert.ok(!chunks[0].includes('await launch('));
+  writeFileSync(script,chunks[0]+'\nexport {wlGPU,count};',{flag:'wx'});
+  const {wlGPU,count}=await import(script);
+  const ref=JSON.parse(read('evidence/chroma/'+(h===1080?'1080e':'4ke')+'.json'));
+  assert.equal(ref.rounds.length,6);
+  for(const round of ref.rounds)assert.equal(sha(wlGPU),round.builds.worldGPU);
+  assert.equal(count,3840*(h/540)**2);
+  const pages=Object.fromEntries(methods.map(k=>[k,deliveryVariant(wlGPU,k)]));
+  assert.equal(new Set(Object.values(pages).map(sha)).size,4);
+  return {count,pages};
 }
 
 function tick(t){

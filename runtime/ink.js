@@ -1,3 +1,4 @@
+import {gpuPrograms} from './programs.js';
 import {WordSpan} from './vector.js';
 // Composite in sRGB code space when the foreground has an opaque backing.
 // Keep system font shaping. Upload only the changed area of the glyph atlas.
@@ -108,9 +109,10 @@ struct Shape {
 }`;
 
 function inkPipeline(dev){
-  const module=dev.createShaderModule({code:inkShader});
+  const programs=gpuPrograms(dev);
+  const module=programs.createShaderModule({code:inkShader});
   const attributes=Array.from({length:4},(_,i)=>({shaderLocation:i,format:'float32x4',offset:16*i}));
-  return dev.createRenderPipelineAsync({layout:'auto',primitive:{topology:'triangle-strip'},
+  return programs.createRenderPipelineAsync({layout:'auto',primitive:{topology:'triangle-strip'},
     vertex:{module,entryPoint:'paint',buffers:[{arrayStride:64,stepMode:'instance',attributes}]},
     fragment:{module,entryPoint:'color',targets:[{format:'rgba8unorm',blend:{
       color:{srcFactor:'one',dstFactor:'one-minus-src-alpha'},

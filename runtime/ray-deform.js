@@ -1,7 +1,9 @@
+import {gpuPrograms} from './programs.js';
 // Every moved triangle starts from the last authored placement, after skinning.
 // Refit only its ancestors. Each depth is a separate dispatch so children
 // written by different workgroups are visible before a parent reads them.
 export async function rayDeformer(dev,B,plan,capacity,nodes,faces,faceType,stats,endpoints=false){
+  const programs=gpuPrograms(dev);
   const G=GPUBufferUsage;
   const size=Math.max(1,capacity);
   const depth=Math.ceil(Math.log2(size));
@@ -19,7 +21,7 @@ export async function rayDeformer(dev,B,plan,capacity,nodes,faces,faceType,stats
     {binding:6,resource:{buffer:ranges,size:16}}/*rayfields:start*/,
     ...(plan.fields?[{binding:7,resource:{buffer:B.fields}}]:[])/*rayfields:end*/
   ]});
-  const module=dev.createShaderModule({code:plan.code+'\n'+faceType+deformation(plan.varying,endpoints)});
+  const module=programs.createShaderModule({code:plan.code+'\n'+faceType+deformation(plan.varying,endpoints)});
   /*vertexcells:start*/const slots=plan.cells,cache=slots&&[];
   const inputs=slots&&dev.createBindGroupLayout({entries:slots.map((_,binding)=>({
     binding,visibility:GPUShaderStage.COMPUTE,buffer:{type:'read-only-storage'}
@@ -27,8 +29,15 @@ export async function rayDeformer(dev,B,plan,capacity,nodes,faces,faceType,stats
   let active;
   if(slots)stats.rayVertexStorageBindings=0;
   /*vertexcells:end*/const layout=dev.createPipelineLayout({bindGroupLayouts:/*vertexcells:start*/slots?[bgl,inputs]:/*vertexcells:end*/[bgl]});
-  const [move,refit]=await Promise.all(['moveFaces','fitParents'].map(entryPoint=>
-    dev.createComputePipelineAsync({layout,compute:{module,entryPoint}})));
+  const compile=entryPoint=>programs.createComputePipelineAsync({layout,compute:{module,entryPoint}});
+  const motion=compile('moveFaces');
+  let bounds;
+  // A synchronous failure on the second call leaves the first in flight.
+  // Observe its eventual rejection without waiting or masking the cause.
+  try{bounds=compile('fitParents');}
+  catch(error){motion.catch(()=>{});throw error;}
+  const [move,refit]=await Promise.all([motion,bounds]);
+  if(programs.closed)throw Error('Device lost during cinema setup (ray deformation)');
   const movers=new Set(plan.ids),shifters=new Set(plan.displaced);
   let jobs=[];
   stats.rayRefits=stats.rayVertexPasses=0;

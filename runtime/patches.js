@@ -1,6 +1,8 @@
+import {gpuPrograms} from './programs.js';
 /*patchrays:start*/import {decodeOct} from './ray-geometry.js';
 /*patchrays:end*/export async function patchCache(dev, module, meta, counts/*patchrays:start*/,reserveGeometry/*patchrays:end*/) {
-  const pipeline = await dev.createComputePipelineAsync({layout:'auto',compute:{module,entryPoint:'grid_vertices'}});
+  const programs=gpuPrograms(dev);
+  const pipeline = await programs.createComputePipelineAsync({layout:'auto',compute:{module,entryPoint:'grid_vertices'}});
   const layout = pipeline.getBindGroupLayout(0), G = GPUBufferUsage;
   const indices = new Map(), resident = new Map(), slots = [];
   const batchStride = meta.batches.length * meta.lodLevels;

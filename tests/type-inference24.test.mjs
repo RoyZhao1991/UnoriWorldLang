@@ -71,10 +71,13 @@ on tick(dt){print("{sunlit.label} {shift}")}`,0);
   }
 });
 test('ambiguous initializers require an annotation with the initializer as the diagnostic site',()=>{
-  for(const expr of ['value','f(3)','a.vec3(1.0)','a[1]','[0.0;2]','[1,2]','1.0+2.0','if true {1} else {0}','Thing{field:2}','"a"']){
+  for(const expr of ['value','f(3)','a.vec3(1.0)','a[1]','[0.0;2]','[1,2]','1.0+2.0','if true {1} else {0}','"a"']){
     const ds=diagnose('state x='+expr+VIEW);
     assert.ok(ds.some(d=>d.code==='E0110'&&d.line===1&&d.col===9&&d.help.includes('x: Type')),JSON.stringify(ds));
   }
+  const [unknown]=diagnose('state x=Thing{field:2}'+VIEW);
+  assert.deepEqual([unknown.code,unknown.line,unknown.col],['E0212',1,9]);
+  assert.match(unknown.message,/unknown type .*Thing/);
   assert.deepEqual(diagnose('const k:i32=1+2\nstate x:i32=k\nstate y:[i32;2]=[0;2]'+VIEW),[]);
 });
 test('omission never changes numeric coercion, mutability or effects',()=>{

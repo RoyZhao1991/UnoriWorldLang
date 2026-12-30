@@ -46,7 +46,7 @@ function tangent({name,sp,edges,group,number,helpers,generate,bad}){
   };
   const nodes=fixed.map(name=>({name,fixed:true,expr:0,sp}));
   nodes.push(...unknown.map(name=>({name,fixed:false,sp})));
-  const links=edges.map(({name,a,b})=>({name,a,b,kind:'link',expr:input(),sp}));
+  const links=edges.map(({name,a,b,allowZero})=>({name,a,b,kind:'link',expr:input(),sp,allowZero}));
   const injections=unknown.map(node=>({node,expr:input(),sp}));
   const fn='$tangent'+number+'_'+name;
   const model={nodes,links,injections,flows:[],queries:unknown,components:[{...group,
@@ -59,7 +59,7 @@ function tangent({name,sp,edges,group,number,helpers,generate,bad}){
 }
 
 export function emitResponses(ctx){
-  const {edges,group,loads,values,queries,program,outputs,read,evalValue,requireValue,expression,lowerLaw,number,sp,ret}=ctx;
+  const {edges,group,loads,values,queries,program,outputs,coefficient,conditional,evalValue,requireValue,expression,lowerLaw,number,sp,ret}=ctx;
   const {fixed,unknown}=group;
   const {vector,pair}=ctx;
   const steps=64;
@@ -104,7 +104,7 @@ export function emitResponses(ctx){
       fn.name+=e.potential?'_gradient$sample':'$sample';
       inputs.set(name,{args,fn,shift});
     }else{
-      const gain=requireValue(read(e),2,true);
+      const gain=coefficient(e);
       const slope=kind==='link'?gain:requireValue(save(program,binary('/',f(1),expression(gain))),3,true);
       inputs.set(name,{slope,shift});
     }
@@ -131,6 +131,8 @@ export function emitResponses(ctx){
   }
   const net=new Map(unknown.map(n=>[n,[]]));
   const slopes=[];
+  const activeExtent=(allowZero,gain,value)=>allowZero?
+    {k:'ifx',c:binary('>',gain,f(0)),a:value,b:f(0),sp}:value;
   const lowDifference=(x,y)=>{
     const d=sub(x,y),z=sub(x,d);
     return add(sub(x,add(d,z)),sub(z,y));
@@ -177,7 +179,10 @@ export function emitResponses(ctx){
     const current=save(loop,q);
     loop.push(iff(invalid(validQuantity(id(current))),ret(3)));
     if(observed.has(name))loop.push(set(observed.get(name),id(current)));
-    for(const [n,sign] of [[a,'-'],[b,'+']])net.get(n)?.push({current,lower,upper,delta,sign,a,b,shift:input.shift});
+    // An inactive edge contributes no distance to the inverse sensitivity
+    // check. Keep its checked flow, including its sign for a reversed probe.
+    const span=activeExtent(e.allowZero,lower,delta);
+    for(const [n,sign] of [[a,'-'],[b,'+']])net.get(n)?.push({current,lower,upper,delta:span,sign,a,b,shift:input.shift,allowZero:e.allowZero});
   }
   const plan={strategy:direct?'direct response':vector?'damped Newton with coupled sparse elimination':'damped Newton with sparse elimination',
     staticGains:false,trialLimit:direct?1:steps};
@@ -237,26 +242,51 @@ export function emitResponses(ctx){
   loop.push(iff(binary('&&',binary('==',id(finish),i(1)),rejectLast),
     ...unknown.map(n=>set(point.get(n).name,id(base.get(n)))),
     set(finish,i(2)),{k:'continue',sp}));
-  loop.push(iff(binary('||',binary('!=',id(finish),i(0)),binary('==',id(norm),f(0))),
-    iff(invalid(binary('&&',id(valid),id(balanced))),ret(5,norm)),
-    set(solved,{k:'bool',v:true,sp}),{k:'break',sp}));
+  // A floating component can start at exactly zero residual. Require
+  // the first tangent factorization even then. Inferred gains are fixed
+  // for this solve and every nonlinear tangent is strictly positive, so
+  // a later iterate cannot lose a structural path to a reference.
+  const trial=conditional?fresh():null;
+  const done=binary('||',binary('!=',id(finish),i(0)),binary('==',id(norm),f(0)));
+  const finishStep=()=>[iff(invalid(binary('&&',id(valid),id(balanced))),ret(5,norm)),
+    set(solved,{k:'bool',v:true,sp}),{k:'break',sp}];
+  loop.push(iff(conditional?and(binary('!=',id(trial),i(0)),done):done,...finishStep()));
   const retry=unknown.map(n=>set(point.get(n).name,add(mul(f(.5),id(base.get(n))),mul(f(.5),point.get(n)))));
   loop.push(iff(binary('>',id(norm),id(best)),...retry,{k:'continue',sp}));
   const update=save(loop,call(vector?blockTangent(ctx):tangent(ctx),...slopes,...rhs));
+  if(conditional){
+    loop.push(iff(binary('==',member(update,'status'),i(11)),ret(11)),
+      iff(binary('==',member(update,'status'),i(3)),ret(3)));
+    plan.anchoring='first tangent, including zero initial imbalance';
+  }
   loop.push(iff(binary('!=',member(update,'status'),i(0)),ret(5,norm)));
+  if(conditional)loop.push(iff(binary('==',id(norm),f(0)),...finishStep()));
   let small={k:'bool',v:true,sp};
   for(const axis of vector?['x','y']:[null]){
     const component=a=>abs(axis?lane(a,axis):a);
-    const scale=[...point.values()].map(component).reduce(max);
-    const tolerance=save(loop,mul(f(8*unit),scale));
-    for(const n of unknown)small=and(small,binary('<=',component(member(update,n)),id(tolerance)));
+    const allowance=s=>save(loop,mul(f(8*unit),s));
+    const common=conditional?null:allowance([...point.values()].map(component).reduce(max));
+    for(const n of unknown){
+      let tolerance=common;
+      if(conditional){
+        // A disabled or separated neighbor must not coarsen the stopping
+        // criterion just because it sits at a large unrelated potential.
+        let scale=component(point.get(n));
+        for(const {a,b,lower,allowZero} of net.get(n)){
+          const value=component(point.get(a===n?b:a));
+          scale=max(scale,activeExtent(allowZero,lower,value));
+        }
+        tolerance=allowance(scale);
+      }
+      small=and(small,binary('<=',component(member(update,n)),id(tolerance)));
+    }
   }
   loop.push(iff(binary('&&',id(balanced),small),set(finish,i(1))));
   loop.push(set(best,id(norm)));
   for(const n of unknown){
     loop.push(set(base.get(n),point.get(n)),set(point.get(n).name,add(point.get(n),member(update,n))));
   }
-  program.push({k:'for',name:fresh(),nsp:sp,lo:i(0),hi:i(steps),body:block(loop),sp});
+  program.push({k:'for',name:trial??fresh(),nsp:sp,lo:i(0),hi:i(steps),body:block(loop),sp});
   program.push(iff(invalid(id(solved)),ret(5,norm)));
   return {residual:norm,plan};
 }

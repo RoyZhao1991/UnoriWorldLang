@@ -97,14 +97,16 @@ test('editing binary assets, shader, program or notices invalidates the Wasm sig
   assert.equal(status(Buffer.from([0,97,115,109,1,0,0,0,0,255,255,255,255,255])),'INVALID');
 });
 
-test('each external detail file is required and checked before trusted status', t => {
+for(const [kind,entry] of [['detail',file('nightport')],['scene',join(ROOT,'tests','scene-routing','root.wl')]])
+test('each external '+kind+' file is required and checked before trusted status', t => {
   const dir = temp(t), path = join(dir,'view.html'), chunks = new Map();
-  const html = webPage(compile(file('nightport'),{release:true,portable:true}), bytes => {
+  const html = webPage(compile(entry,{release:true,portable:true}), bytes => {
     const name = createHash('sha256').update(bytes).digest('hex')+'.wlp';
     chunks.set(name,bytes);
     return name;
   });
-  assert.ok(chunks.size>1);
+  if(kind==='detail')assert.ok(chunks.size>1);
+  else assert.equal(chunks.size,1);
   assert.throws(()=>signArtifact(html,privateKey),/Missing detail files/);
   const data = signArtifact(html,privateKey,chunks);
   writeFileSync(path,data);

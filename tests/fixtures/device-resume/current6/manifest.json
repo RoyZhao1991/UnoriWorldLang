@@ -1,0 +1,25 @@
+{
+  "base": "f9279fa3723b58f29f273aff95c420172d565545",
+  "implementation": "9cadd5fb1fac9e78a6fcc3c4e770c319991956a3",
+  "overlay": {
+    "runtime/host.js": "6d287e1493c9c151ae24b98ed675c1d40a588202",
+    "runtime/render.js": "e967984f810d18a24cc0821cbeca2bfc81f21502",
+    "runtime/programs.js": "5a175514cc72bdb96c511b8349352ce932c6f24c",
+    "runtime/compute.js": "62d7ee1cf1d28376613ae44a5bdcba73371cf17c"
+  },
+  "sha256": {
+    "driver.m": "36010b34bc320cb03931eb96e7877bc131e87052bd62b0a241a7dc6301d27d73",
+    "afterRun.mjs": "6b21f5c0c84abf42f5e33fea8f2251fc7e86e03faac235999ffe4a9abb95ebd2",
+    "pages/current.html": "bb091067f1782cc2bfd9fc80190eafd07071acf0b3c9ec790b404932f16d5ee1"
+  },
+  "source": {
+    "runtime/host.js": "ce73230dbbd2ad544153326653cd72f89524397f92d3d734a45407087f2340d4",
+    "runtime/render.js": "3fe8f7fb56bd11258b4b194eed65427cd966890982b40842ae8064fac4a8d384",
+    "runtime/programs.js": "5972363f7ce814eddab36dbc2d1571651517e26a8c5fc790fd0a320067b47732",
+    "runtime/compute.js": "e0f14e348c84624296ad1ff7ff82bbce999d86bdc629075326d31ee10bb1b24f",
+    "runtime/world.js": "103e048c4b975b7a515615cb8f19b8955cbf61b3484699b8743ac83519b4398b",
+    "runtime/device.js": "a4ff353b09d42ceaf7aee3f2b9998862d6e3240e12959017745d210af7900dfe",
+    "src/web.mjs": "9b2f59dda5cb1c96643da7bf6556633065a7fec6dac281d38cb1bf032013ef6b",
+    "tests/optimization-24h/device-resume/late.wl": "9c498258e6a002a2a0506db2d63921aabfd0ac5fc1462a5f49ed601d7e8ab52a"
+  }
+}

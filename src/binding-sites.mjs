@@ -90,6 +90,8 @@ export function bindingSites(prog,files){
   function expression(e,at,write){
     if(!e||!within(e.sp,at.sp))return;
     if(e.ref)link(e.ref,e===write?at.assignment:'read',at,e.sp);
+    if(e.k==='struct'&&e.ty?.k==='struct'&&e.name?.sp)
+      link(e.ty.mod.syms.get(e.ty.name),'constructor',at,e.name.sp);
     if(e.rowIndex)link(e.rowIndex.ref,'row index',at,e.sp);
     if(e.call?.fn)link(e.call.fn,'call',at,e.f?.sp);
     if(e.call?.k==='intr'&&e.call.name==='key')at.keyboard=true;
@@ -101,7 +103,7 @@ export function bindingSites(prog,files){
       for(const p of e.parts){
         if(p.row){
           at.labels=true;
-          link(p.row.ref,'label',at,p.row.sp);
+          if(p.row.ref)link(p.row.ref,'label',at,p.row.sp);
         }
         expression(p.e,at);
       }
@@ -115,7 +117,7 @@ export function bindingSites(prog,files){
   // Value types erase aliases. Keep the written annotation in the checked
   // module scope instead of matching unrelated types by representation.
   function annotation(t,m,at){
-    if(!t||!within(t.sp,at.sp))return;
+    if(!t||t.inferred||!within(t.sp,at.sp))return;
     if(t.k==='tarray'){
       annotation(t.el,m,at);
       expression(t.n,at);
@@ -174,7 +176,7 @@ export function bindingSites(prog,files){
       define(p.v,owner.name+'.'+p.name,'parameter',p.sp,p.sp,owner);
     if(networks.has(f)||f.decl?.network||f.decl?.opticalModel)continue;
     walk(f.body,owner,[]);
-    for(const hint of f.hints??[])link(hint.state,'hint',site(hint.sp,owner),hint.sp);
+    for(const hint of f.hints??[])link(hint.state,hint.field?'domain '+hint.field:'hint',site(hint.sp,owner),hint.sp);
   }
   const deck=prog.main.decls.find(d=>d.k==='presentation');
   if(deck&&!deck.file){
@@ -191,7 +193,14 @@ export function bindingSites(prog,files){
   for(const [s,r]of symbols){
     const d=s.decl;
     if(!d)continue;
-    const at=r.site=site(d.sp);
+    const owner=s.k==='uniform'&&s.binding?
+      {f:s.binding,mod:s.mod,d,kind:'view',name:s.mod.name+'.@view '+s.name}:undefined;
+    if(owner){
+      owners.set(s.binding,owner);
+      for(const p of s.binding.params)
+        define(p.v,owner.name+'.'+p.name,'parameter',p.sp,p.sp,owner);
+    }
+    const at=r.site=site(d.sp,owner);
     expression(d.e,at);
     for(const e of d.control?.projections?.values()??[])expression(e,at);
     for(const a of Object.values(d.domainAttrs??{}))for(const e of a.args)expression(e,at);

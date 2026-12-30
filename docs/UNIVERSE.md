@@ -75,6 +75,14 @@ w.resume()
 
 For language-controlled transfers and checkpoints, see [Execution](EXECUTION.md). The snapshot covers simulation state, budget hysteresis, inputs and clock, story when present, storage, cloud, selection, records and cinema controls. The most recent matching temporal history and camera or rigid poses are restored on the same viewport. Size changes invalidate those samples. See [temporal replay](TEMPORAL-REPLAY.md). Keep snapshots in memory with the same build. Caller-owned tile resources, event handlers, external media and driver state are outside the snapshot. Pausing stops simulation, leaving the view and interaction available.
 
+### Compatibility across instances
+
+The same build can synchronize two independent instances by restoring a trusted in-memory snapshot, including a `structuredClone` of that snapshot. After a device rebuild, use the newly mounted `wl.world` to restore the saved progress. The device and Wasm instance may change. The snapshot ABI, build identity and original layout checks still apply. Equal titles, public ports and memory lengths alone cannot establish compatibility, since the same bytes can represent different private fields.
+
+The [build identity](../src/build-identity.mjs) covers the full Wasm payload before optional page separation, any live inverse program code linked separately, and the snapshot ABI version. The world checks the identity on the outer snapshot, clock, stored language checkpoint and embedded story before writing state. An incompatible build must use an explicit transfer of compatible public inputs. Check each field's type, units, range and authorization before transferring it. A build identifier is compatibility metadata for trusted snapshots. It does not authenticate untrusted input.
+
+Custom hosts should supply the same nonempty `buildIdentity` on the program and in the options passed to `createStory`. Only two untagged legacy endpoints retain the earlier structural checks. A tagged endpoint rejects untagged snapshots and vice versa. Keep legacy snapshots local to their original build. See the [cross-instance regression](../tests/build-identity.test.mjs).
+
 ## Quality and timing
 
 World scenes use fixed quality by default. `adaptive:true` opts into gradual changes to pixel scale, LOD threshold and particle density. A fixed viewport or `?quality=native` suppresses adaptation. Do not mix adaptive runs with native-quality comparisons. An automatic device rebuild remounts the world. Its local `w.metrics().ticks` counter starts at zero, while the host simulation clock and Wasm state continue. Explicitly restoring a compatible world snapshot also reinstates the saved tick count. For a tested sequence with both operations see [solar recovery](../tests/solar-chart.browser.test.mjs).

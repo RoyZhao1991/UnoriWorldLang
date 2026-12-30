@@ -196,6 +196,10 @@ export function dependencies(prog,diags){
   for(const [f,r] of summaries){
     for(const [at,refs] of r.effects)for(const sym of refs)link(sym,at.to,at);
   }
+  for(const u of prog.viewBindings??[]){
+    const why={kind:'view binding',fn:qualify(u),...position(u.decl.e.sp)};
+    for(const s of summaries.get(u.binding).returns)link(s,u,why);
+  }
   function shader(f,kind){
     if(!summaries.has(f))return;
     const out=register({},'shader.'+fnName(f),kind,f.sp);
@@ -290,6 +294,9 @@ function presentationEdges(prog,register,link,pos,outputs){
     const reason=field=>({kind,fn:id,...pos(location(field))});
     function read(ref,at,dest=node){
       const [namespace,key,field]=ref.split('.');
+      // Static annotations use the declaration only. Choice label tables
+      // still select a row using the live output.
+      if(deck.outputHints&&Object.hasOwn(deck.outputHints,ref)&&!Array.isArray(deck.outputHints[ref]))return;
       if(field==='keys'||field==='reset')return;
       if(namespace==='outputs')return link(outputs.get(key),dest,reason(at));
       const sym=prog.main.syms.get(key);

@@ -4,6 +4,7 @@ import {parse} from './parser.mjs';
 import {check} from './check.mjs';
 import {Diags} from './diag.mjs';
 import {compile,checkOnly,defaultRead} from './compile.mjs';
+import {buildIdentity} from './build-identity.mjs';
 import {ports} from '../runtime/ports.js';
 import {createStory} from '../runtime/story.js';
 import {createLedger} from '../runtime/ledger.js';
@@ -14,8 +15,10 @@ export function headless(c){
   X.init();
   const {meta}=c,buf=X.memory.buffer,io=ports({meta,i32:new Int32Array(buf),f32:new Float32Array(buf)});
   const spec=meta.presentation,[from,to]=meta.rewind,mem=new Uint8Array(buf,from,to-from);
+  // Headless bookmarks have no browser event queue, clock or pointer capture.
   const story=createStory(spec,{io,validate:checkValue,ledger:spec.ledger?createLedger(spec.ledger):null,
-    bridge:{save:()=>mem.slice(),restore:bytes=>mem.set(bytes)}});
+    buildIdentity:buildIdentity(c.wasm,c.inversePrograms),
+    bridge:{snapshotFormat:'headless-v1',save:()=>({state:mem.slice()}),restore:s=>mem.set(s.state)}});
   return {story,step(n){for(let i=0;i<n;i++){story.advance(meta.tick);X.tick();story.notify();}}};
 }
 export function author(file,{read=defaultRead}={}){

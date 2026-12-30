@@ -13,6 +13,14 @@ const digest=file=>createHash('sha256').update(file).digest('hex');
 function historicalInput(read){
   return path=>{
     const source=read(path);
+    // Immutable storage fingerprints include the complete transitive
+    // source. Reproduce the old required radius argument only for audits.
+    if(path.endsWith('/lib/rt.wl')){
+      const signature='@eff(ink) pub fn rect(pos: vec2, size: vec2, color: vec4, radius: f32';
+      const file=source.replace(signature+' = 0.0)',signature+')');
+      assert.equal(digest(file),'64ea766ed6c7e8e84655d61785eb0613fa791cd322c14fac06336173ebba81ed');
+      return file;
+    }
     if(!path.endsWith('/lib/core.wl'))return source;
     const coefficients=['0.6931472','0.24022651','0.05550411','0.00961813','0.00133336','0.00015404','0.0000152527'];
     const file=source.replace(/(pub fn m_exp2\([^}]*?let p = 1\.0)([^\n]*)/,(_,prefix,rest)=>

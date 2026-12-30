@@ -1,5 +1,6 @@
 import {validClock,mergeInput,checkProposal} from './input-controls.mjs';
-import {domainHint} from './domains.mjs';
+import {domainHint,domainScalar,scalarField} from './domains.mjs';
+import {decimalF32} from './types.mjs';
 import {readFileSync} from 'node:fs';
 import {dirname,resolve,extname} from 'node:path';
 import {createLedger} from '../runtime/ledger.js';
@@ -19,18 +20,50 @@ export function assetBytes(raw){
 // Bake and final layout each bind a new presentation. Use one binary
 // snapshot per compile, including aliases referring to the same path.
 export function presentationAssets(read=readFileSync){
-  const encoded=new Map();
-  return (file,ref)=>{
+  const encoded=new Map(),fonts=new Map();
+  function font(file){
+    if(!fonts.has(file)){
+      const uri=encoded.get(file);
+      fonts.set(file,uri?Buffer.from(uri.slice(uri.indexOf(',')+1),'base64'):Buffer.from(assetBytes(read(file))));
+    }
+    return fonts.get(file);
+  }
+  function asset(file,ref){
     const mime={'.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.mp3':'audio/mpeg','.wav':'audio/wav','.ogg':'audio/ogg','.woff2':'font/woff2','.ttf':'font/ttf','.woff':'font/woff'}[extname(ref).toLowerCase()];
     if(!mime)throw Error('Unsupported asset '+ref);
     if(encoded.has(file))return encoded.get(file);
-    const bytes=assetBytes(read(file));
+    const bytes=fonts.get(file)??assetBytes(read(file));
     if(mime==='image/svg+xml'&&/<script|<foreignObject|(?:href\s*=\s*['"]|url\()['"]?(?:https?:|\/\/)/i.test(bytes.toString()))throw Error('SVG must be self contained');
     const result='data:'+mime+';base64,'+bytes.toString('base64');
     encoded.set(file,result);
     return result;
-  };
+  }
+  asset.font=font;
+  return asset;
 }
+// A program's vector labels are independent of any chapter or toolbar.
+// Use the normal asset reader so preview, watch and the two compile passes
+// observe one binary snapshot, including virtual input byte slices.
+export function checkVectorFont(value,m,asset=presentationAssets(),diags){
+  const fail=message=>diags.error('E0496',value.sp,message,
+    'set the program font to a literal local .woff2, .woff or .ttf file');
+  const ref=value.k==='str'&&value.parts.length===1&&value.parts[0].lit;
+  if(!ref||value.v.includes('\\')||/[\0\r\n\\?#]|^(?:[\w+.-]+:|\/)/.test(ref)||!/\.(woff2?|ttf)$/i.test(ref))
+    return fail('expected a local font path');
+  try{
+    const format=extname(ref).slice(1).toLowerCase();
+    const bytes=asset.font(resolve(dirname(m.path),ref));
+    const [tag,size,minEntry]={
+      woff2:[0x774f4632,48,2],woff:[0x774f4646,44,20],ttf:[0x00010000,12,16]
+    }[format]??[];
+    const count=size&&bytes.length>=size?bytes.readUInt16BE(format==='ttf'?4:12):0;
+    if(!count||count>4095||size+count*minEntry>bytes.length||bytes.readUInt32BE(0)!==tag||
+       (format!=='ttf'&&bytes.readUInt32BE(8)!==bytes.length))
+      return fail('invalid '+format+' font header in '+ref);
+    return {bytes,format};
+  }catch(e){return fail('cannot read program font '+value.v+' ('+e.message+')');}
+}
+
 export function checkPresentation(d,m,readFile,diags,ports,asset=presentationAssets()){
   function error(path,msg,help='Edit this presentation field'){
     let p=path;
@@ -62,10 +95,22 @@ export function checkPresentation(d,m,readFile,diags,ports,asset=presentationAss
       function scan(v,suffix){
         if(typeof v!=='string'||!v.includes('{'))return;
         const path=key+'.'+suffix;
-        for(const [,ref] of v.matchAll(/\{(outputs\.\w+\.(?:keys|label|reset)|values\.\w+\.(?:label|unit))\}/g)){
+        for(const [,ref] of v.matchAll(/\{((?:outputs|values)\.\w+\.\w+)\}/g)){
           const [from,name,field]=ref.split('.');
           const decl=(from==='values'?inputs:outputs).get(name);
-          const value=domainHint(decl?.domain??decl?.inputHints,field);
+          let value;
+          if(scalarField(field)){
+            const raw=domainScalar(decl,field);
+            if(raw===undefined){
+              error(path,'cannot derive '+ref,'check the field on the '+(from==='values'?'input':'output')+' declaration');
+              continue;
+            }
+            const number=field!=='count'&&decl.e.ty?.name==='f32'?decimalF32(raw):raw;
+            value=String(number);
+          }else{
+            if(!(from==='values'?['label','unit']:['keys','label','reset']).includes(field))continue;
+            value=domainHint(decl?.domain??decl?.inputHints,field);
+          }
           if(value===undefined){
             error(path,'cannot derive '+ref,from==='values'?'declare '+field+' on input '+name:'check output and domain attributes');continue;
           }

@@ -6,6 +6,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compile, defaultRead, checkOnly, drainCommands, trapMessage } from './src/compile.mjs';
 import { CompileError } from './src/diag.mjs';
+import {requireVerification} from './src/scene-link.mjs';
 import {webPage as previewPage} from './src/web.mjs';
 import {assetBytes} from './src/presentation.mjs';
 import { dumpIr } from './src/dump.mjs';
@@ -16,18 +17,20 @@ const USAGE = `UnoriWorldLang (wl)
   node toolkits/assets/import.mjs model.glb -o NEW_DIRECTORY    after npm ci --prefix toolkits/assets --ignore-scripts
   wl matter "轻微氧化的拉丝铜" [--with JSON]               resolve and explain a physical material
   wl catalog [module or term] [--json]                find standard modules, signatures and source examples
-  wl docs    [TERM|JSON] [--compact]                 search the installed language reference or list its files
+  wl docs    [TERM|JSON] [--compact]                 search manuals, query {"api":"rect"} or {"lookup":["for","round","@keys"]}
   wl isolate <file.wl> --equation NAME --domain '[xmin,xmax,ymin,ymax]' [--parameters '[]'] [--target '[0,0]'] [--limit N]
   wl invert  <file.wl> --equation NAME --domain '[xmin,xmax,ymin,ymax]' [--parameters '[]'] --targets '[[x,y],...]' [--grid '[16,16]'] [--capacity 8] [--verify]
-  wl check   <file.wl> [--json|--session]             check once or read in-memory edits as JSON lines
+  wl check   <file.wl> [--json|--session]             check once or read JSON lines, group files with {"edits":[...]}
   wl check   <file.wl> --context NAME|JSON            bound source sites or current diagnostics
   wl check   <file.wl> --find TERM                    locate literal source matches for position queries
   wl check   <file.wl> --session [--compact|--reuse-lines]    group source matches or reuse earlier full lines
   wl check   <file.wl> --session [--semantic-cache|--explain]   try typed reuse or explain each function check
+  wl check   <file.wl> --session --semantic-cache=checks        keep a successful check for follow-up queries
   wl fix     <file.wl> [-o NEW_FILE.wl] [--json]      preview exact count repairs or write a checked copy
-  wl web     <file.wl> [-o page.html] [--verify] [--gpu-check] [--stream] offline HTML or HTTP detail pages
+  wl web     <file.wl> [-o page.html] [--verify] [--gpu-check] [--stream] offline HTML or HTTP detail/scene pages
   wl build   <file.wl> [-o out.wasm] [-O0] [--verify] one self-contained .wasm (code, shaders, meshes, spatial index)
   --notice <file>   append author-provided legal text to web/build (repeatable)
+  --cache-visibility          permit an exact 4-byte/pixel visibility cache when eligible
   --release [--sign NAME]     compact web/build, optionally sign the final artifact
   --minify                    optional Terser identifier mangling for web --release
   wl keygen --name NAME [--import encrypted.pem]     create or import a local P-256 key
@@ -38,10 +41,14 @@ const USAGE = `UnoriWorldLang (wl)
   wl contract <file.wl>                               run presentation behaviour checks separately
   wl refs     <file.wl> --id NAME                      find references in presentation literals
   wl edit     <file.wl> --id ID --field title --value JSON -o NEW_FILE.wl
-  wl inspect <file.wl> [--equations [--focus name]|--impact name [--through [--to target]]|--domains|--ir|--wgsl|--proofs|--meta|--parts] [-O0]   compiler output (default: build report)`;
+  wl inspect <file.wl> --render-plan [--viewport WxH] [--compact|--focus material]
+  wl inspect <file.wl> [--equations [--focus name [--observe JSON]]|--impact name [--through [--to target]]|--domains|--ir|--wgsl|--proofs|--meta|--parts] [-O0]   compiler output (default: build report)`;
 
 export function serve(entry, { port = 0, ...options } = {}) {
-  const types = { html: 'text/html', js: 'text/javascript', wgsl: 'text/plain' }, files = { '/ray-cloud.js':'ray-cloud.js', '/ray-deform.js':'ray-deform.js', '/ray-geometry.js':'ray-geometry.js', '/cinema.js':'cinema.js', '/': 'index.html', '/host.js': 'host.js', '/quality.js': 'quality.js', '/vector.js': 'vector.js', '/textures.js':'textures.js', '/ink.js':'ink.js', '/ports.js':'ports.js', '/render.js': 'render.js', '/device.js':'device.js', '/rig.js':'rig.js', '/patches.js':'patches.js', '/post.wgsl': 'post.wgsl' };
+  const types = { html: 'text/html', js: 'text/javascript', wgsl: 'text/plain' }, files = { '/ray-cloud.js':'ray-cloud.js', '/ray-deform.js':'ray-deform.js', '/ray-geometry.js':'ray-geometry.js', '/cinema.js':'cinema.js', '/': 'index.html', '/host.js': 'host.js', '/quality.js': 'quality.js', '/vector.js': 'vector.js', '/textures.js':'textures.js', '/ink.js':'ink.js', '/ports.js':'ports.js', '/scene-switch.js':'scene-switch.js', '/scene-preload.js':'scene-preload.js', '/scene-plan.js':'scene-plan.js', '/scene-pool.js':'scene-pool.js', '/scene-device.js':'scene-device.js', '/render.js': 'render.js', '/device.js':'device.js', '/rig.js':'rig.js', '/patches.js':'patches.js', '/post.wgsl': 'post.wgsl' };
+  files['/programs.js']='programs.js';
+  files['/diagnostics.js']='diagnostics.js';
+  files['/mesh.js']='mesh.js';
   // A custom host may reuse a mutable buffer between calls. Keep our
   // previous snapshot independent, and never use size or mtime as identity.
   function binary(read=readFileSync){
@@ -100,7 +107,7 @@ export function serve(entry, { port = 0, ...options } = {}) {
 export function instantiate(c) {
   const { exports: X } = new WebAssembly.Instance(new WebAssembly.Module(c.wasm)), i32 = new Int32Array(X.memory.buffer), f32 = new Float32Array(X.memory.buffer), M = c.meta;
   const guard = f => { try { return f(); } catch (e) { throw new Error('trap: ' + trapMessage(M.sites, i32[0], e.message)); } };
-  return { X, i32, f32, meta: M, init: () => guard(X.init), tick: () => guard(X.tick), view: (a = 0, w = 1280, h = 720) => guard(() => X.view(a, w, h)), key: (k, d) => guard(() => X.key(M.keys[k], d)), pointer: (...a) => guard(() => X.pointer(...a)), drain: () => drainCommands(i32, f32, M.layout, M.strings),
+  return { X, i32, f32, meta: M, init: () => guard(X.init), tick: () => guard(X.tick), view: (a = 0, w = 1280, h = 720) => guard(() => X.view(a, w, h)), key: (k, d) => guard(() => X.key(M.keys[k], d)), pointer: (...a) => guard(() => X.pointer(...a)), ...(X.touch?{touch:(...a)=>guard(()=>X.touch(...a))}:{}), drain: () => drainCommands(i32, f32, M.layout, M.strings),
     state(n) { const s = M.state[n], v = Array.from((/i32|bool/.test(s.type) ? i32 : f32).subarray(s.addr >> 2, (s.addr >> 2) + s.words)); return v.length === 1 ? v[0] : v; },
     hash() { const [a, b] = M.stateRange; let h = 2166136261; for (let i = a >> 2; i < b >> 2; i++) h = Math.imul(h ^ i32[i], 16777619); return (h >>> 0).toString(16); } };
 }
@@ -181,6 +188,23 @@ async function main([cmd, file, ...rest]) {
       throw Error(name+' requires exactly one value');
     return value;
   };
+  if(cmd!=='inspect'&&flag('--observe')){
+    console.error('--observe requires inspect');process.exitCode=1;return;
+  }
+  if(flag('--viewport')&&!flag('--render-plan'))throw Error('--viewport requires --render-plan');
+  if(flag('--render-plan')){
+    if(cmd!=='inspect')throw Error('--render-plan requires inspect');
+    const viewport=flag('--viewport')?required('--viewport'):undefined;
+    const focus=flag('--focus')?required('--focus'):undefined,compact=flag('--compact');
+    const allowed=new Set(['--render-plan','-O0','--viewport',viewport,'--compact','--focus',focus]);
+    if(rest.some(x=>!allowed.has(x))||new Set(rest).size!==rest.length||(compact&&focus!==undefined))
+      throw Error('Use inspect --render-plan [--viewport WIDTHxHEIGHT] [--compact|--focus material] [-O0]');
+    const {inspectRender,selectRender}=await import('./src/render-plan.mjs');
+    const c=compile(file,{opt,portable:true});
+    if(c.diags.list.length)console.error(c.diags.render());
+    console.log(JSON.stringify(selectRender(inspectRender(c,viewport,instantiate),{focus,compact})));
+    return;
+  }
   if (cmd === 'matter' || (cmd === 'catalog' && file==='matter')) {
     const {resolveMatter,searchMatter,pack,declaration,units,limits,lawUnits} = await import('./src/matter.mjs');
     if (cmd === 'catalog') {
@@ -226,7 +250,7 @@ async function main([cmd, file, ...rest]) {
   }
   // A misspelled signing option must never silently produce an unsigned artifact.
   if (['build','web'].includes(cmd)) {
-    const flags = ['--release','--verify','-O0'];
+    const flags = ['--release','--verify','-O0','--cache-visibility'];
     if (cmd === 'web') flags.push('--gpu-check','--stream','--minify');
     for (let i=0; i<rest.length; i++) {
       const name = rest[i];
@@ -318,11 +342,14 @@ async function main([cmd, file, ...rest]) {
     if(!out.endsWith('.wl')||dirname(out)!==dirname(resolve(file)))throw Error('Output must be an adjacent .wl file to preserve imports');
     writeFileSync(out,text,{flag:'wx'});console.log(JSON.stringify(info));return;
   }
-  if(cmd==='check'&&(flag('--session')||flag('--context')||flag('--find'))){
+  if(cmd==='check'&&(flag('--session')||flag('--context')||flag('--find')||flag('--semantic-cache=checks'))){
     const {createInterface}=await import('node:readline');
     const {editSession}=await import('./src/edit-session.mjs');
     if(flag('--reuse-lines')&&!flag('--session'))throw Error('--reuse-lines requires --session');
-    const check=editSession(file,{semantic:flag('--semantic-cache')||flag('--explain'),explain:flag('--explain'),
+    const retain=flag('--semantic-cache=checks');
+    if(retain&&!flag('--session'))throw Error('--semantic-cache=checks requires --session');
+    const check=editSession(file,{semantic:retain||flag('--semantic-cache')||flag('--explain'),explain:flag('--explain'),
+      contextCache:retain?'checks':undefined,
       compact:flag('--compact'),reuseLines:flag('--reuse-lines')});
     if(flag('--context')||flag('--find')){
       if(flag('--session')||flag('--context')&&flag('--find'))throw Error('send one query at a time');
@@ -346,6 +373,18 @@ async function main([cmd, file, ...rest]) {
   if (cmd === 'check') { const d = checkOnly(file); if (flag('--json')) console.log(JSON.stringify(d.json(), null, 2)); else console.log(d.list.length ? d.render() + `\n\n${d.errors.length} error(s), ${d.list.length - d.errors.length} warning(s)` : 'ok'); process.exit(d.errors.length ? 1 : 0); }
   if (cmd === 'run') { const s = await serve(file, { port: +arg('--port', 8420), opt }); console.log(`${file} at ${s.url}  (edit the source and reload; Ctrl+C stops)`); return; }
   if (!['web', 'build', 'exec', 'inspect', 'verify'].includes(cmd)) { console.error(`unknown command ${cmd}\n${USAGE}`); process.exit(2); }
+  if(cmd==='inspect'&&flag('--observe')){
+    const {observationOptions,observeTicks}=await import('./src/relation-trace.mjs');
+    try{
+      const options=observationOptions(rest);
+      const c=compile(file,{opt:false});
+      if(c.diags.list.length)console.error(c.diags.render());
+      const observation=observeTicks(c,options,instantiate);
+      console.log(JSON.stringify(observation));
+      if(!observation.ok)process.exitCode=1;
+    }catch(e){console.error(e.message);process.exitCode=1;}
+    return;
+  }
   const ticks=cmd==='exec'?execTicks(rest):0;
   const assetNotices=[];
   for(let i=0;i<rest.length;i++)if(rest[i]==='--notice'){
@@ -354,9 +393,12 @@ async function main([cmd, file, ...rest]) {
     if(!note.trim())throw Error('Empty notice');
     assetNotices.push(note);
   }
-  const proof = cmd === 'verify' || flag('--verify') ? await import('./verify/index.mjs') : null, c = compile(file, { opt, release, assetNotices, verify: proof?.validate, portable: cmd === 'web', inspectParts: cmd === 'inspect' && flag('--parts') }); if (c.diags.list.length) console.error(c.diags.render() + '\n');
+  const proof = cmd === 'verify' || flag('--verify') ? await import('./verify/index.mjs') : null;
+  const c=compile(file,{opt,release,assetNotices,verify:proof?.validate,portable:cmd==='web',
+    cacheVisibility:flag('--cache-visibility'),inspectParts:cmd==='inspect'&&flag('--parts')});
+  if (c.diags.list.length) console.error(c.diags.render() + '\n');
   if (cmd === 'web') {
-    if (proof && !c.proof?.ok) throw new Error('Verification failed. No web page written.');
+    if(proof)requireVerification(c.proof,'web page');
     const out = resolve(arg('-o', file.replace(/\.wl$/, '') + '.html'));
     if (!/\.html?$/i.test(out) || out === resolve(file)) throw new Error('Choose a separate .html file');
     const { webPage } = await import('./src/web.mjs');
@@ -382,23 +424,41 @@ async function main([cmd, file, ...rest]) {
     const result = await output(page, chunks);
     for(const [name,bytes] of chunks) writeFileSync(join(dirname(out),name),bytes);
     writeFileSync(out, result);
-    console.log(`${out}  ${(Buffer.byteLength(result) / 1024).toFixed(0)} KiB ${chunks.size ? `HTTP HTML + ${chunks.size} detail pages` : 'offline HTML'}`);
+    const kind=c.meta.scenes?'scene':'detail';
+    console.log(`${out}  ${(Buffer.byteLength(result) / 1024).toFixed(0)} KiB ${chunks.size ? `HTTP HTML + ${chunks.size} ${kind} pages` : 'offline HTML'}`);
   }
   if (cmd === 'build') {
     const out = resolve(arg('-o', file.replace(/\.wl$/, '') + '.wasm'));
     if (out === resolve(file) || (alias && !/\.wasm$/i.test(out))) throw Error('Choose a separate .wasm file');
-    if (proof && !c.proof?.ok) throw Error('Verification failed. No module written.');
+    if(proof)requireVerification(c.proof,'module');
     const result = await output(c.wasm);
     writeFileSync(out, result);
     console.log(`${out}  ${(result.length / 1024).toFixed(0)} KiB in ${c.ms.total} ms`);
   }
   if (proof && c.proof) { // stderr keeps `verify --json` clean
-    const { ok, errors, kept, stats: s } = c.proof; for (const e of errors) console.error(`refused: ${e.message}${e.site ? ` (${c.meta.sites[e.site - 1].msg})` : ''}${e.witness ? `\n  witness: ${e.witness}` : ''}`);
-    console.error(ok ? `verified: ${s.functions} functions, ${s.certificates} certificates (${s.clauses} clauses, ${s.steps} steps) in ${c.ms.verify.toFixed(0)} ms${kept.length ? `; ${kept.length} check(s) kept because their proof failed` : ''}` : 'not verified: the unoptimized code is used instead'); if (!ok) process.exitCode = 1;
+    const { ok, errors, kept, keptCount=kept.length, stats: s } = c.proof; for (const e of errors) console.error(`refused: ${e.message}${e.site ? ` (${c.meta.sites[e.site - 1].msg})` : ''}${e.witness ? `\n  witness: ${e.witness}` : ''}`);
+    console.error(ok ? `verified: ${s.functions} functions, ${s.certificates} certificates (${s.clauses} clauses, ${s.steps} steps) in ${c.ms.verify.toFixed(0)} ms${keptCount ? `; ${keptCount} check(s) kept because their proof failed` : ''}` : 'not verified: the unoptimized code is used instead'); if (!ok) process.exitCode = 1;
   }
   if (cmd === 'verify') {
-    const sites = proof.siteReport(c); if (flag('--json')) return console.log(JSON.stringify({ ok: c.proof.ok, kept: c.proof.kept, stats: c.proof.stats, sites }, null, 1));
-    for (const s of sites) console.log(`${s.status.padEnd(11)}  ${s.path}:${s.line}:${s.col}  ${s.msg}${s.agrees ? '' : `  (the validator says ${s.checked})`}`); return console.log(Object.entries(c.report.sites).map(([k, n]) => `${n} ${k}`).join(', ')); }
+    if(!c.proof)throw Error('No verification result. Omit -O0 when verifying.');
+    const sites=proof.siteReport(c),entries=c.proof.entries?.map(entry=>({
+      id:entry.id,file:entry.file,ok:entry.proof.ok,kept:entry.proof.kept,
+      stats:entry.proof.stats,sites:proof.siteReport(entry)
+    }));
+    if(flag('--json'))return console.log(JSON.stringify({ok:c.proof.ok,kept:c.proof.kept,
+      keptCount:c.proof.keptCount,stats:c.proof.stats,sites,entries},null,1));
+    const totals={...c.report.sites};
+    function show(rows){
+      for(const s of rows)console.log(`${s.status.padEnd(11)}  ${s.path}:${s.line}:${s.col}  ${s.msg}${s.agrees?'':`  (the validator says ${s.checked})`}`);
+    }
+    show(sites);
+    for(const row of entries??[]){
+      console.log(row.file);
+      show(row.sites);
+      for(const s of row.sites)totals[s.status]=(totals[s.status]??0)+1;
+    }
+    return console.log(Object.entries(totals).map(([k,n])=>`${n} ${k}`).join(', '));
+  }
   if (cmd === 'exec') {
     const {lines,hash}=await execute(c,ticks,flag('--gpu'));
     for(const line of lines)console.log(line);

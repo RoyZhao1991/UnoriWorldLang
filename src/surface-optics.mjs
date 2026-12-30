@@ -36,7 +36,7 @@ export function solarScope(enabled){
   }:{solarBegin:'',solarEnd:''};
 }
 
-export function surfaceModules(view,{spots=false,variableSun=false,resolvedSolar=false}={}){
+export function surfaceModules(view,{spots=false,variableSun=false,resolvedSolar=false,spectral=true}={}){
   if(view!=='raster'&&view!=='ray')throw TypeError('Unknown surface stage '+view);
   const ray=view==='ray';
   const X=ray?'rayWorldX':'dpdx(p)',Y=ray?'rayWorldY':'dpdy(p)';
@@ -80,11 +80,11 @@ fn lobe(nv:f32,nl:f32,nh:f32,a:f32)->f32 {
 }
 `;
   const response=`struct Liquid { n:vec3f, nv:f32, coverage:f32, rough:f32, depth:vec3f }
-fn measured(index:f32,mu:f32)->vec3f{
+${spectral?`fn measured(index:f32,mu:f32)->vec3f{
   let a=clamp(mu,0.0,1.0)*16.0;
   let i=17u*(u32(clamp(index,1.0,6.0))-1u)+u32(floor(a));
   return mix(materialSpectra[i],materialSpectra[min(i+1u,101u)],fract(a));
-}
+}`:''}
 struct LayersBRDF { response:vec2f, water:Liquid, top:vec3f, tv:f32, u:vec3f, b:vec3f, view:vec2f, scale:vec2f, v2:f32, extinction:vec3f, grazing:vec3f, view5:f32 }
 fn brushed_lobe(a:f32,l:vec3f,invH:f32,nv:f32,nl:f32,nh:f32,m:LayersBRDF)->f32 {${variableSun?'\n  if(nl<=0.){return 0.;}':''}
   let a2=a*a;
@@ -115,11 +115,11 @@ fn brdf(n:vec3f,v:vec3f,l:vec3f,nv:f32,cosine:f32,diffuse:vec3f,f0:vec3f,rough:f
   let nh=saturate(dot(n,sum)*invLen); let vh=saturate(dot(v,sum)*invLen);
   let grazing=pow5(1.0-vh);
   var f=fma(layers.grazing,vec3f(grazing),f0);
-  if(layers.response.x>0.0 && layers.response.y>0.0){
+  ${spectral?`if(layers.response.x>0.0 && layers.response.y>0.0){
     let baseline=measured(layers.response.x,1.0);
     let schlick=mix(baseline,vec3f(1.0),grazing);
     f=saturate(f+(measured(layers.response.x,vh)-schlick)*layers.response.y);
-  }
+  }`:''}
   // Per-channel diffuse wrap only. Specular never leaks behind the light.
   let projected=max(vec3f(cosine)+wrap,vec3f(0.0));
   let edge=2.0*vh*vh*rough-0.5;
@@ -205,7 +205,7 @@ fn map_normal(f:S_core_Fragment, uv:vec2f, rg:vec2f, strength:f32)->vec3f {
   let rough=filtered_width(s.rough_,variance+scatter+extra);
   let metal=saturate(s.metal_);
   var spec=s.albedo_;
-  if(s.spectrum_>0.0 && metal>0.0){spec=mix(spec,measured(s.spectrum_,1.0),0.78);}
+  ${spectral?'if(s.spectrum_>0.0 && metal>0.0){spec=mix(spec,measured(s.spectrum_,1.0),0.78);}':''}
   let f0 = mix(vec3f(dielectric), spec, metal); ${ray?'':'let ng = normalize(o.normal);'}
   let wrap=select(vec3f(0.0),saturate(s.scatter_)*(1.0-metal),TRANSLUCENT); let fringe=max(wrap.x,max(wrap.y,wrap.z));
   let fuzz=select(0.0,saturate(s.sheen_)*(1.0-metal),FIBRES); let diffuse=s.albedo_*(1.0-metal); let lambert=diffuse*0.318309886/((1.0+wrap)*(1.0+wrap));

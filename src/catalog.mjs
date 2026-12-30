@@ -2,6 +2,7 @@
 // wl build. This index is a CLI feature and adds nothing to the player.
 import {readFileSync} from 'node:fs';
 import {parse} from './parser.mjs';
+import {parsedLibrary,declarationHead} from './library-api.mjs';
 import {controls,mediumControls} from './surface.mjs';
 import {SCENE} from './scene.mjs';
 import {solarNodes} from './solar-disk.mjs';
@@ -424,14 +425,13 @@ export function catalog(search='') {
     const item={id,description,stage,use:`use ${alias} from "${id}"`,example};
     if (!query) { rows.push(item); continue; }
     const text=readFileSync(new URL('../lib/'+name+'.wl',import.meta.url),'utf8');
-    const diags=new Diags();
-    const defs=parse(text,diags.addFile(id,text),diags);
-    if(diags.errors.length)throw new Error(diags.render());
+    const {defs,diags}=parsedLibrary(id,text);
     const all=name===query || alias===query || description.toLowerCase().includes(query);
     const symbol=query.startsWith(alias+'.')?query.slice(alias.length+1):query;
     const lines=text.split('\n');
     const exports=defs.filter(d=>d.pub && (all || (name+'.'+d.name).toLowerCase().includes(symbol))).map(d=>{
-      const signature=text.slice(d.sp[1],d.sp[2]).split('{',1)[0].replace(/^.*?\bpub /s,'').trim();
+      const header=declarationHead(text,d);
+      const signature=(d.k==='struct'?header.split('{',1)[0]:header).replace(/^.*?\bpub /s,'').trim();
       const line=diags.pos(d.nsp).line;
       let i=line-2;
       while(i>=0 && lines[i].trimStart().startsWith('@'))i--;

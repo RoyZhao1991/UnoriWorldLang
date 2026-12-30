@@ -94,6 +94,16 @@ export async function launch({ width = 1280, height = 720, software = false, dev
     await cdp('Runtime.enable'); await cdp('Page.enable'); await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }); await cdp('Page.bringToFront'); await cdp('Page.navigate', { url });
     const ev = async (expression, limit) => { const r = await cdp('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, limit); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text); return r.result.value; };
     const P = {
+      // Optional diagnostics on this disposable test page only.
+      onTrace(receive){
+        const listen=({data})=>{
+          if(!data.includes('Tracing.'))return;
+          const {method,params}=JSON.parse(data);
+          if(method?.startsWith('Tracing.'))receive(method,params);
+        };
+        ws.addEventListener('message',listen);
+        return ()=>ws.removeEventListener('message',listen);
+      },
       log, cdp, ev, errors: () => log.filter(l => l.type === 'error' || l.type === 'exception'),
       async ready(ms = 20000) { for (const t0 = Date.now(); Date.now() - t0 < ms; await wait(50)) { const x = log.find(l => l.type === 'exception'); if (x) throw new Error('page exception: ' + x.text); if (await ev('!!window.wl?.ready')) return P; const e = await ev('document.getElementById("boot")?.className === "err" && document.getElementById("boot").textContent'); if (e) throw new Error(e); } throw new Error('timed out loading: ' + JSON.stringify(log)); },
       async shot(path) { const { data } = await cdp('Page.captureScreenshot', { format: 'png' }); const b = Buffer.from(data, 'base64'); if (path) writeFileSync(path, b); return b; },
@@ -159,6 +169,9 @@ export async function withManualPage(html,run,{chunks,releasePage}={}) {
 export function checkPage(html,chunks,releasePage) {
   return withManualPage(html,async p=>{
     if(await p.ev('wl.prog.sections.detail?.all().then(()=>wl.prog.sections.detail.stats.failed)'))throw Error('Invalid detail pages');
+    const scenes=await p.ev('wl.prog.meta.scenes?.rows.length ?? 0');
+    for(let id=1;id<scenes;id++)if(!await p.ev('wl.checkScene('+id+')'))
+      throw Error('Scene preflight failed for '+id);
     await p.ev('(async()=>{await wl.step(1);wl.frame(0.5)})()');
   },{chunks,releasePage});
 }

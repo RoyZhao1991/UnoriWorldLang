@@ -1,9 +1,16 @@
+import {indexMath as planIndexMath} from './index-math.mjs';
+import {linkMaskPlans} from './mask-motion.mjs';
+import {frameProjection} from './frame-projection.mjs';
+import {seedSpecializer} from './seed-jet.mjs';
+import {frameMath,framePairs} from './frame-math.mjs';
+import {checkSceneEntry,visitScenes,linkScenes,collectSceneDiagnostics,sceneNotices,sceneProof} from './scene-link.mjs';
 import {expandRegions,placementBounds,orderPlacements} from './bake-layout.mjs';
 import {dynamicCapacity} from './dynamic-capacity.mjs';
 import {bakeSamples} from './mesh-samples.mjs';
 import {readRig} from './rig.mjs';
 import { releaseMetadata, releaseShader } from './release.mjs';
 import {bindPorts} from './host-ports.mjs';
+import {vectorCoverage} from './vector-font.mjs';
 import {dfg} from './dfg.mjs';
 import {png,packPbr} from './image.mjs';
 // Driver: check -> bake (compile-time Wasm run of mesh and world blocks) -> assets -> final module with embedded data.
@@ -21,7 +28,7 @@ import { encode } from './wasm.mjs';
 import {usesWorld} from './link.mjs';
 import {staticFields} from './static-fields.mjs';
 import {specializeDirect,emitDirect,directReport} from './direct.mjs';
-import { emitWgsl } from './wgsl.mjs';
+import { emitWgsl, rasterUniformSlots } from './wgsl.mjs';
 import {functionChecks} from './check-functions.mjs';
 import {contextQuery,describeContext} from './edit-context.mjs';
 import {contextInputs} from './context-inputs.mjs';
@@ -34,6 +41,10 @@ import { parseObj, finish, surfaceSpan, regions, buildLods, meshBounds, buildBvh
 const BAKE = { BAKE_V: 262144, BAKE_T: 1572864, BAKE_P: 65536, FIELD_BOXES: 1025 };
 const terms=['NOTICE','LICENSE'].map(f=>readFileSync(new URL('../'+f,import.meta.url),'utf8')).join('\n');
 export const defaultRead = p => readFileSync(p, 'utf8');
+// A virtual filesystem can change either the Grade defaults or the ABI
+// that writes them. Check the exact sources used by the final lowering.
+const coreSource=defaultRead(resolve(LIB,'core.wl'));
+const runtimeSource=defaultRead(resolve(LIB,'rt.wl'));
 
 // Unchanged meshes keep their LODs while this process lives, so `wl run` recompiles logic edits quickly.
 const cache = new Map();
@@ -103,10 +114,11 @@ export function createCheckSession(entry, opts = {}) {
   function run(request) {
     const prior=lastQuery;
     lastQuery=undefined;
-    // Only consecutive, read-only queries may reuse an entire front end.
-    // A normal check/edit keeps the usual token and closed-function rules.
-    const inputs=request&&(opts.semantic??opts.explain)&&opts.contextCache!==false?
-      contextInputs(opts,defaultRead,prior?.inputs,maxCachedFiles,maxCachedChars):null;
+    // Only a read-only request can consume a retained check. A normal
+    // check always runs in full, even for an edit that changed no text.
+    const track=(request||opts.contextCache==='checks')&&(opts.semantic??opts.explain);
+    const inputs=track&&opts.contextCache!==false?
+      contextInputs(opts,defaultRead,request?prior?.inputs:undefined,maxCachedFiles,maxCachedChars):null;
     if(inputs?.hit){
       const d=copySources(prior.sources);
       d.context=describeContext(request,prior.prog,d,prior.indexes);
@@ -142,6 +154,7 @@ export function createCheckSession(entry, opts = {}) {
     };
     if (opts.semantic ?? opts.explain) streams.functions = functionChecks(functions, next, opts.explain);
     if(request)streams.context=request;
+    if(request||inputs)streams.captureBindings=true;
     if(inputs||request?.source)streams.contextIndexes={authored:[]};
     const diags = checkWithStreams(entry, inputs?.loaders??opts, streams);
     if(inputs&&streams.contextProgram){
@@ -170,21 +183,35 @@ export function createCheckSession(entry, opts = {}) {
 }
 
 function checkWithStreams(entry, { readFile = defaultRead,readImage=readFileSync,readAsset } = {}, streams) {
-  const diags = new Diags();
+  const diags = new Diags(),assets=presentationAssets(readAsset);
   let prog;
   try {
-    prog = check(entry, readFile, diags, undefined, streams, presentationAssets(readAsset));
+    prog = check(entry, readFile, diags, undefined, streams, assets);
     loadImages(prog,diags,readImage);
     loadRigs(prog,readFile,diags,new Map());
-    emitWgsl(prog, diags);
+    const shader=emitWgsl(prog, diags);
+    if(prog.universe?.scenes&&!diags.errors.length){
+      checkSceneEntry(prog,shader,diags);
+      visitScenes(prog,diags,readFile,(path,readChild,selector)=>{
+        const child=check(path,readChild,diags,undefined,undefined,assets,selector);
+        loadImages(child,diags,readImage);
+        loadRigs(child,readChild,diags,new Map());
+        const shader=emitWgsl(child,diags);
+        if(!diags.errors.length)checkSceneEntry(child,shader,diags);
+        if(!diags.errors.length&&(child.batches.some(b=>b.dynamic)||child.rt.rawInstances))
+          dynamicCapacity(child,{N_STATIC:0,VIEWS:1},diags);
+        if(diags.errors.length)throw new CompileError(diags);
+        return {prog:child};
+      });
+    }
     // Before baking we know neither the number of static regions nor
     // whether the direct output path will be selected. Check the minimum.
     if(!diags.errors.length&&(prog.batches.some(b=>b.dynamic)||prog.rt.rawInstances))
       dynamicCapacity(prog,{N_STATIC:0,VIEWS:1},diags);
   } catch (e) { if (!(e instanceof CompileError)) throw e; }
-  if(streams?.context){
+  if(streams?.captureBindings){
     const valid=diags.errors.length?null:prog;
-    diags.context=describeContext(streams.context,valid,diags,streams.contextIndexes);
+    if(streams.context)diags.context=describeContext(streams.context,valid,diags,streams.contextIndexes);
     if(streams.contextIndexes)streams.contextProgram=valid;
   }
   return diags;
@@ -197,14 +224,18 @@ export const flatEye=Symbol('flatEye');
 export const separateRecords=Symbol('one output per invocation');
 // Internal comparison with archives from before explicit HDR conversion.
 export const implicitSolarStore=Symbol('implicit HDR store');
-export function compile(entry, { readFile = defaultRead, readImage=readFileSync, readAsset, opt = true, [separateRecords]:scalarDispatch, stableShaderNames = false, packStatic = true, varyingDirect = true, tintColumns = true, inferVariance = false, terminalDeep = true, forkMode = 'auto', [referenceInterface]:interfaceWGSL, [generalSolarPath]:generalFocus, [solarLowering]:solar, [implicitSolarStore]:implicitStore, [flatEye]:carryEye = false, identityDirect = false, transientDepth = false, emptyDepth = true, passes, noLod = false, verify, portable = false, inspectParts = false, assetNotices = [], release = false } = {}) {
+export function compile(entry,options={}){
+  return compileEntry(entry,options);
+}
+function compileEntry(entry,options,selector,parentNotices,assets=presentationAssets(options.readAsset)){
+  const { readFile = defaultRead, readImage=readFileSync, readAsset, opt = true, [separateRecords]:scalarDispatch, stableShaderNames = false, packStatic = true, varyingDirect = true, tintColumns = true, inferVariance = false, terminalDeep = true, forkMode = 'auto', [referenceInterface]:interfaceWGSL, [generalSolarPath]:generalFocus, [solarLowering]:solar, [implicitSolarStore]:implicitStore, [flatEye]:carryEye = false, identityDirect = false, transientDepth = false, emptyDepth = true, passes, noLod = false, verify, portable = false, inspectParts = false, assetNotices = [], release = false } = options;
   const T0 = performance.now(), ms = {}, lap = (k, t) => { ms[k] = +(performance.now() - t).toFixed(1); };
   const streams = [];
-  const assets=presentationAssets(readAsset);
-  const checkPass = (diags, overrides) => check(entry, readFile, diags, overrides, streams, assets);
+  const checkPass = (diags, overrides) => check(entry, readFile, diags, overrides, streams, assets,selector);
   let t = performance.now(); const diags = new Diags(), first = checkPass(diags); if (diags.errors.length) throw new CompileError(diags); lap('check', t);
 
   const images=loadImages(first,diags,readImage);
+  const bakeLocals=[],runtimeLocals=[];
   // ---- stage 1: run `mesh` and `world` blocks at compile time
   t = performance.now();
   const needBake = first.meshes.some(m => m.fn || m.patch) || first.world.length; const baked = { placed: new Int32Array(0) }; const raw = new Map();
@@ -212,7 +243,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
   for (const m of first.meshes) if (m.file && !raw.has(m.id)) { let txt; try { txt = readFile(m.file); } catch { diags.error('E0250', m.decl.psp, `cannot read mesh file \`${relative(process.cwd(), m.file)}\``, 'the path is relative to this source file'); throw new CompileError(diags); } try { raw.set(m.id, { ...parseObj(txt), crease: 0.6981317, seal: 0, pad: 0, loss: 0 }); } catch (e) { diags.error('E0251', m.decl.psp, `cannot import mesh: ${e.message}`); throw new CompileError(diags); } }
   if (needBake) {
     const d2 = new Diags(), p2 = checkPass(d2, { ...BAKE, TRACE_SIZE:inspectParts ? BAKE.BAKE_P : 1, N_MESH: Math.max(1, first.meshCount), N_BATCH: 1 }), ir = lower(p2, { bake: true, inspectParts }); optimize(ir);
-    const { exports: X } = new WebAssembly.Instance(new WebAssembly.Module(encode(ir, { memBytes: ir.memBytes }))), L = ir.layout, sites = siteInfo(ir, d2);
+    const { exports: X } = new WebAssembly.Instance(new WebAssembly.Module(encode(ir, { memBytes: ir.memBytes, localPlans:bakeLocals }))), L = ir.layout, sites = siteInfo(ir, d2);
     const i32 = new Int32Array(X.memory.buffer), f32 = new Float32Array(X.memory.buffer), at = n => L[n].addr >> 2;
     const guard = (sp, what, f) => { try { f(); } catch (e) { const s = ir.sites[i32[0] - 1]; diags.error('E0252', s && diags.files[s.sp[0]] && !diags.files[s.sp[0]].path.includes('lib/') ? s.sp : sp, `${what} failed at compile time: ${s ? trapMessage(sites, i32[0]) : e.message}`); throw new CompileError(diags); } };
     X.init();
@@ -259,7 +290,7 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
     }
     baked.log = drainCommands(i32, f32, L, p2.strings).prints;
   }
-  const wgsl = emitWgsl(first, diags, baked.light, null, {stableShaderNames,inferVariance,terminalDeep,forkMode,interfaceWGSL,generalFocus,solar,carryEye,groupRecords:opt&&!scalarDispatch&&(scalarDispatch===false?'force':'auto')});
+  const wgsl = emitWgsl(first, diags, baked.light, null, {stableShaderNames,inferVariance,terminalDeep,forkMode,interfaceWGSL,generalFocus,solar,carryEye,shareSurfaces:opt,pixelShare:opt&&options.pixelShare!==false,pixelLift:opt&&options.pixelLift===true,groupRecords:opt&&!scalarDispatch&&(scalarDispatch===false?'force':'auto')});
   if (diags.errors.length) throw new CompileError(diags);
   lap('bake', t);
 
@@ -360,18 +391,27 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
     prog=checkPass(d3,over);
     ir=fresh();
   }
-  lap('lower', t); t = performance.now(); if (opt) optimize(ir, passes); else { ir.stats = { irAfter: irSize(ir) }; classify(ir); } lap('optimize', t); t = performance.now();
+  const loopMath=options.loopMath!==false;
+  lap('lower', t); t = performance.now(); if (opt) optimize(ir, passes, undefined, loopMath); else { ir.stats = { irAfter: irSize(ir) }; classify(ir); } lap('optimize', t); t = performance.now();
   if (opt && verify) { // `verify` is supplied by verify/index.mjs; a check it cannot justify is kept, and any other refusal ships the unoptimized code
     const keep = new Set(); for (;;) {
-      proof = verify(fresh(), ir); if (proof.ok) break; const n = keep.size; proof.refusedSites.forEach(s => keep.add(s));
-      ir = fresh(); if (keep.size === n) { ir.stats = { irAfter: irSize(ir) }; classify(ir); break; } optimize(ir, passes, keep);
+      proof = verify(fresh(), ir); if (proof.ok) break;
+      if(ir.stats.loopMath){
+        // A verifier may not support conditional precomputation. Try the
+        // existing optimized program, with all its original proof obligations.
+        ir=fresh();optimize(ir,passes,keep,false);
+        proof=verify(fresh(),ir);
+        if(proof.ok)break;
+      }
+      const n = keep.size; proof.refusedSites.forEach(s => keep.add(s));
+      ir = fresh(); if (keep.size === n) { ir.stats = { irAfter: irSize(ir) }; classify(ir); break; } optimize(ir, passes, keep, loopMath);
     }
     proof.kept = [...keep]; lap('verify', t);
     // A refused optimizer can affect geometry, runtime layout and shader
     // specialization before IR verification. Rebuild the entire reference
     // target and keep the refusal and its witnesses available to callers.
     if(!proof.ok){
-      const safe=compile(entry,{readFile,readImage,readAsset,opt:false,stableShaderNames,noLod,portable,inspectParts,assetNotices,release});
+      const safe=compileEntry(entry,{readFile,readImage,readAsset,opt:false,stableShaderNames,noLod,portable,inspectParts,assetNotices,release},selector,parentNotices,assets);
       safe.proof=proof;
       safe.ms.verify=ms.verify;
       safe.ms.total=+(performance.now()-T0).toFixed(1);
@@ -404,8 +444,22 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
   if(first.localFog)pick.fog_regions=L.fog_regions;
   if(first.rt.spots)pick.cones=L.cones;
   const cat = (C, list, len) => { const o = new C(len); let p = 0; for (const x of list) { o.set(x, p); p += x.length; } return new Uint8Array(o.buffer); };
+  let framePlan;
   const meta = { title: prog.program.title, aspect: prog.program.aspect, tick: ir.tickSeconds, budget: { frame_ms: prog.program.frame_ms, triangles: prog.program.triangles, draws: prog.program.draws }, lodPx: prog.program.lod_px, keys: Object.fromEntries(prog.keys), strings: prog.strings, materials: wgsl.mats, sky: wgsl.sky, skySlots: wgsl.skySlots, motion: wgsl.motion, clock: wgsl.clock,
     sourceInstances, clusters, nStatic: order.length, nodes: nodes.length, lodLevels: LODS, batches: batchMesh, meshes: table, vertices: nv, layout: pick, state: Object.fromEntries(Object.entries(L).filter(([k]) => k.startsWith('state:')).map(([k, v]) => [k.slice(6), v])), stateRange: ir.stateRange, sites: siteInfo(ir, d3) };
+  if(opt&&wgsl.uniformReads){
+    const slots=rasterUniformSlots(wgsl,prog);
+    if(slots)meta.rasterUniforms=slots;
+  }
+  if(ir.touch)meta.touch=ir.touch;
+  if(ir.sceneCarry)meta.sceneCarry=ir.sceneCarry;
+  // A linked leaf can explicitly repeat the root declaration. Compare
+  // the full snapshot, so different files and paths may share the face.
+  if(prog.vectorFont&&!selector?.parentFont?.bytes.equals(prog.vectorFont.bytes)){
+    const {bytes,format}=prog.vectorFont;
+    images['world.font']=bytes;
+    meta.vectorFont={format,bytes:bytes.length,id:createHash('sha256').update(bytes).digest('hex')};
+  }
   if(prog.rayGeometry){
     pick.ray_colors=L.ray_colors;
     for(const b of first.batches)if(b.ray){
@@ -504,6 +558,41 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
         meta.compute.buffers.push({name,type:'vec4',count:atlas.length/4,width:4,immutable:true,addr});
       }
     }
+    if(opt&&options.frameReuse!==false&&wgsl.jobs?.length){
+      framePlan=frameMath(meta.compute,meta.clockFree);
+      for(const p of framePlan){
+        if(p.reason)continue;
+        (meta.frameReuse??=[]).push(p.index);
+        const range=options.frameRanges!==false&&wgsl.frameRanges?.[p.index];
+        if(range){
+          p.range=range;
+          (meta.frameRanges??={})[p.index]=range;
+        }
+      }
+      if(meta.frameReuse&&options.frameEncoder===false)meta.separateFrame=true;
+      if(meta.frameRanges&&options.frameShare!==false){
+        let used=-1;
+        for(const {a,b} of framePairs(framePlan,meta.frameRanges,meta.compute)){
+          if(a.index===used)continue;
+          const start=first.kernels[a.index],next=first.kernels[b.index];
+          const projection=frameProjection(start,next);
+          const calls=[],proofs=[];
+          const seed=options.seedStep!==false&&seedSpecializer(first,calls,options.seedGuards!==false,proofs);
+          if(!projection.size&&!seed)continue;
+          const merged=emitWgsl(first,diags,baked.light,start,{stableShaderNames,pair:{next,projection,seed}});
+          if(diags.errors.length)throw new CompileError(diags);
+          if(!projection.size&&!calls.length)continue;
+          if(merged.reads.length!==a.reads.length||merged.reads.some((v,i)=>v!==a.reads[i]))continue;
+          // Keep both original jobs and their checkpoint identity. Only
+          // runtimes that understand the optional execution plan use it.
+          meta.frameRanges[a.index]={...a.range,joined:merged.code};
+          used=b.index;
+          const ops=new Set([...projection.values()].map(x=>x.op));
+          a.shared={with:b.index,...(ops.size?{op:[...ops].join(','),eliminated:projection.size}:{}),
+            ...(calls.length?{initial:calls}:{}),...(proofs.length?{invariantChecks:proofs}:{})};
+        }
+      }
+    }
     if(wgsl.inverseTables||prog.storage.some(b=>b.immutable)){
       const hash=createHash('sha256');
       for(const f of d3.files)hash.update(f.text).update('\0');
@@ -572,6 +661,10 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
   if (prog.reflection) meta.reflection = true;
   if (prog.shafts) meta.shafts = true;
   if (prog.rt.dof) meta.dof = true;
+  const neutral=opt&&meta.output!=='direct'&&!prog.rt.dynamicBalance&&
+      d3.files[prog.core.file].text===coreSource&&d3.files[prog.rt.file].text===runtimeSource&&
+      !prog.states.some(s=>s.rt&&s.name==='frame'&&s.mod!==prog.rt);
+  if(neutral&&options.gradeFacts!==false)meta.neutralBalance=true;
   if (prog.rain) meta.rain = true;
   // Sky and non-writing particle draws cannot alter view distance or
   // cast shadows. Leave actual depth testing, MSAA, bloom and grading on.
@@ -581,6 +674,28 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
     Object.keys(meta.cinema).length>0&&Object.keys(meta.cinema).every(k=>['curve','gamut','headroom'].includes(k));
   if(opt&&emptyDepth&&!meta.batches.length&&(!meta.cinema||outputOnly)&&!meta.shafts&&!meta.rain&&!meta.reflection&&
       !meta.dof&&!meta.layout.fog_regions&&!meta.materials.some(m=>m.reflect||m.medium))meta.emptyDepth=true;
+  // A view-stable projection and fixed coverage make full-resolution
+  // bilateral reconstruction reusable. Treat this as a cost hint only.
+  // The runtime still invalidates on every change to resolved depth/AO.
+  if(opt&&options.cacheVisibility===true&&meta.compute&&meta.batches.length&&
+     !meta.cinema&&!meta.shafts&&!meta.reflection&&!meta.rigs&&!meta.patches&&
+     !meta.layout.fog_regions&&!meta.dof&&!meta.rain&&!meta.emptyDepth&&
+     meta.motion.fixedCasters&&!meta.motion.clock&&!meta.motion.slots.length&&
+     !first.batches.some(b=>b.dynamic)&&!meta.materials.some(m=>m.reflect||m.medium||m.blend)){
+    const literal=e=>['int','float','bool'].includes(e.k)||
+      (e.k==='un'&&literal(e.a))||
+      (e.k==='call'&&['ctor','conv'].includes(e.call?.k)&&e.args.every(literal));
+    const cameras=prog.handlers.filter(h=>h.on==='view').flatMap(h=>h.fn.body.body)
+      .filter(s=>s.k==='scene'&&s.name==='camera');
+    if(cameras.length===1&&cameras[0].fields.every(f=>literal(f.value))){
+      meta.cacheVisibility=true;
+      // The cached AO is already at pixel resolution. Without any camera
+      // immersion there is no remaining consumer for the depth sample.
+      // On Metal, specializing out immersion can change rounding by one
+      // display code when a non-neutral balance follows the bloom mix.
+      if(neutral&&!prog.rt.mayImmerse&&options.depthDemand!==false)meta.dryGrade=true;
+    }
+  }
   if (portable) for (const site of meta.sites) site.path = basename(site.path);
   // Indices are local to a mesh. The union of the scene may have many
   // more than 65536 vertices and still fit. Queue writes need 4-byte alignment.
@@ -605,7 +720,29 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
     return out;
   }
   const enc = new TextEncoder();
-  const notices=[...new Set([...pack.notices,...assetNotices,terms])].join('\n\n');
+  const masks=[wgsl.maskMotion??null];
+  const fontReports=[];
+  const font=prog.vectorFont??selector?.parentFont;
+  if(font)fontReports.push({entry:0,inherited:!prog.vectorFont,...vectorCoverage(prog,font)});
+  if(prog.universe?.scenes){
+    const mergeDiagnostics=collectSceneDiagnostics(diags);
+    const children=visitScenes(prog,diags,readFile,(path,readFile,key,fontEntry)=>{
+      // Keep the transport and link information. Discard each child's IR,
+      // mesh bake scratch and diagnostic context before compiling the next.
+      const child=compileEntry(path,{...options,readFile},key,pack.notices,assets);
+      const {meta,wasm,proof,prog:entry,inversePrograms}=child;
+      for(const row of child.report.vectorFonts??[])fontReports.push({...row,entry:fontEntry});
+      mergeDiagnostics(child.diags);
+      masks.push(child.maskPlans?.[0]??null);
+      return {meta,wasm,proof,sceneRanges:child.sceneRanges,prog:{program:entry.program},inversePrograms,verifyMs:child.ms.verify,
+        obligations:proof&&child.obligations.map(({id,lib,status})=>({id,lib,status}))};
+    });
+    meta.scenes=linkScenes(prog,meta,children,images,diags);
+    meta.universe={...meta.universe};
+    delete meta.universe.scenes;
+    if(proof)proof=sceneProof(proof,ms,meta.scenes.rows,children);
+  }
+  const notices=sceneNotices(pack.notices,assetNotices,terms,parentNotices);
   // An HTML transport has one readable copy in the enclosing page.
   if (!portable) images['world.notices']=enc.encode(notices);
   if (meta.batches.length && meta.output!=='direct') images['world.dfg']=dfg();
@@ -613,8 +750,15 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
   // Do not strip source information used by the compiler's own diagnostics or proof.
   const packedMeta = enc.encode(JSON.stringify(release ? releaseMetadata(meta) : meta));
   const shader = enc.encode(release ? releaseShader(wgsl.code) : wgsl.code);
-  function moduleWith(v,i,p,mask,assets=images) {
-    return encode(ir,{memBytes:ir.memBytes,data,names:!release,custom:{
+  const indexMath=opt&&options.indexMath!==false?planIndexMath(ir,verify,{
+    lattice:options.indexLattice!==false,packets:options.indexPackets!==false
+  }):undefined;
+  if(indexMath){
+    ir.memBytes=indexMath.memBytes;
+    if(proof)proof.indexPartitions=indexMath.report.reduce((sum,x)=>sum+x.groups.reduce((n,g)=>n+g.arguments,0),0);
+  }
+  function moduleWith(v,i,p,mask,assets=images,localPlans,customRanges) {
+    return encode(ir,{memBytes:ir.memBytes,data,indexMath,names:!release,localPlans,customRanges,custom:{
       ...(mask?{'world.cold':mask}:{}),
       ...assets,'world.meta':packedMeta, 'world.wgsl':shader,
       'world.parents':wire(p,4), 'world.vertices':wire(v,32), 'world.indices':wire(i,short?2:4),
@@ -622,7 +766,8 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
       ...(meta.transport ? {'world.transfer':wire(baked.light.transfer,4)} : {})
     }});
   }
-  const wasm=moduleWith(vertices,indices,packedParents);
+  const sceneRanges=(meta.scenes&&portable||selector!==undefined&&meta.textures)?new Map():undefined;
+  const wasm=moduleWith(vertices,indices,packedParents,undefined,images,runtimeLocals,sceneRanges);
   // Only the browser target separates detail. The stand-alone module
   // remains a complete reproducible reference for byte-for-byte tests.
   // Preserve the self-contained Wasm ABI. In HTML, large immutable maps
@@ -653,8 +798,15 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
   lap('encode', t); ms.total = +(performance.now() - T0).toFixed(1);
   const user = ir.sites.map((s, i) => ({ ...s, id: i + 1, status: ir.status.get(i + 1), lib: d3.files[s.sp[0]].path.includes('lib/') }));
   const inversePrograms=wgsl.inverseTables?.filter(t=>t.live).map(t=>t.source);
-  return { wasm, streaming, notices, release, meta, ir, proof, prog, inversePrograms, parts:baked.parts ?? [], wgsl: wgsl.code, diags, bakeLog: baked.log ?? [], obligations: user, ms,
-    report: { ...(prog.presentation?{presentation:{chapters:prog.presentation.chapters.map(c=>c.id),controls:prog.presentation.controls,objects:prog.presentation.objects}}:{}),source: diags.files.filter(f => !/(^|\/)lib\//.test(f.path)).map(f => f.path), ms, wasmBytes: wasm.length, codeBytes: codeSize(wasm), ir: ir.stats, sites: Object.fromEntries(['retained', 'proved', 'eliminated', 'unreachable'].map(k => [k, user.filter(o => o.status === k).length])), meshes: first.meshCount, vertices: nv, trianglesLod0: table.reduce((s, r) => s + r.lods[0][1] / 3, 0), lodTriangles: Array.from({ length: LODS }, (_, k) => table.reduce((s, r) => s + (r.lods[k]?.[1] ?? 0) / 3, 0)), staticInstances: sourceInstances, regionalInstances: order.length, bvhNodes: nodes.length, memoryBytes: ir.memBytes,
+  const maskPlans=linkMaskPlans(wasm,meta,masks);
+  return { wasm, ...(maskPlans?{maskPlans}:{}), streaming, ...(sceneRanges?{sceneRanges}:{}), notices, release, meta, ir, proof, prog, inversePrograms, parts:baked.parts ?? [], wgsl: wgsl.code, diags, bakeLog: baked.log ?? [], obligations: user, ms,
+    report: { ...(meta.scenes?{scenes:meta.sceneCarry?{...meta.scenes,carry:meta.sceneCarry.fields}:meta.scenes}:{}),...(prog.presentation?{presentation:{chapters:prog.presentation.chapters.map(c=>c.id),controls:prog.presentation.controls,objects:prog.presentation.objects}}:{}),source: diags.files.filter(f => !/(^|\/)lib\//.test(f.path)).map(f => f.path), ms, wasmBytes: wasm.length, codeBytes: codeSize(wasm), ir: ir.stats, sites: Object.fromEntries(['retained', 'proved', 'eliminated', 'unreachable'].map(k => [k, user.filter(o => o.status === k).length])), meshes: first.meshCount, vertices: nv, trianglesLod0: table.reduce((s, r) => s + r.lods[0][1] / 3, 0), lodTriangles: Array.from({ length: LODS }, (_, k) => table.reduce((s, r) => s + (r.lods[k]?.[1] ?? 0) / 3, 0)), staticInstances: sourceInstances, regionalInstances: order.length, bvhNodes: nodes.length, memoryBytes: ir.memBytes,
+      ...(fontReports.length?{vectorFonts:fontReports}:{}),
+      ...(framePlan?.length?{frameMath:framePlan}:{}),
+      ...(options.cacheVisibility?{visibilityCache:{enabled:!!meta.cacheVisibility,
+        bytesPerPixel:meta.cacheVisibility?4:0,gradeDepthEliminated:!!meta.dryGrade}}:{}),
+      ...(indexMath?{indexMath:indexMath.report}:{}),
+      ...(bakeLocals.length||runtimeLocals.length?{wasmLocals:{bake:bakeLocals,runtime:runtimeLocals}}:{}),
       ...(opt&&wgsl.rayUnlit?{rayUnlit:true}:{}),
       ...(wgsl.jobs?.some(j=>j.records)?{sharedRecords:wgsl.jobs.filter(j=>j.records).map(
         ({name,records,groups})=>({name,records,groups}))}:{}),
@@ -667,6 +819,11 @@ export function compile(entry, { readFile = defaultRead, readImage=readFileSync,
       ...(ir.solutions?{solutionCache:ir.solutions}:{}),
       ...(prog.networks?.length?{networks:prog.networks}:{}),
       ...(prog.domains?.length?{domains:prog.domains}:{}),
+      ...(prog.viewBindings?.length?{viewBindings:prog.viewBindings.map(u=>({
+        name:u.mod.name+'.'+u.name,slot:u.slot,type:u.ty.name,
+        ...(u.binding.params.length?{interpolation:u.binding.params[0].name}:{}),
+        after:[...u.binding.reads.keys()].map(v=>v.mod.name+'.'+v.name)
+      }))}:{}),
       ...(prog.staticLists?{staticLists:prog.staticLists.map(({sp,...range})=>({...range,at:diags.pos(sp)}))}:{}),
       ...(prog.opticalModels?.length?{opticalModels:prog.opticalModels}:{}),
       ...(prog.onChange?{onChange:prog.onChange}:{}),

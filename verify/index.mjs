@@ -1,6 +1,8 @@
 // Entry points of the verifier. Nothing in src/ or runtime/ imports this folder: `compile` only calls the `verify` function it is given.
 import { validate } from './validate.mjs';
 import { checkRules, folderRewrites, LEMMAS, UNSOUND } from './rules.mjs';
+import {checkIndexMath} from './index-math.mjs';
+validate.indexMath=checkIndexMath;
 export { validate };
 export async function verifyRules() {
   const f = folderRewrites(), rules = [...f.rules, ...LEMMAS], r = await checkRules([...rules, ...UNSOUND]), sound = r.slice(0, rules.length), wrong = r.slice(rules.length);

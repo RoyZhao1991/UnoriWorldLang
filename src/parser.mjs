@@ -20,10 +20,19 @@ function tokensFor(text, file, diags, streams) {
   return tokens;
 }
 
+// The constructor syntax admits exactly Name{...} and module.Name{...}.
+// Keep the qualifier and the written name span through type resolution.
+export function recordTypeName(n){
+  return n.k==='name'?{k:'tname',name:n.name,sp:n.sp}:
+    {k:'tname',mod:n.a.name,name:n.name,sp:n.sp};
+}
+
 // Infer only a type fixed by WL syntax, before configured imports can
 // replace a constant's value. Keep constructors in the normal checker so
 // invalid arguments, visibility, effects and resource limits still apply.
-function declaredValueType(e) {
+function declaredValueType(e,kind) {
+  if(e.k==='struct'&&(kind==='const'||kind==='state'))
+    return {...recordTypeName(e.name),inferred:true};
   let name;
   const v = e.k === 'un' && e.op === '-' ? e.a : e;
   if (v.k === 'int') name = 'i32';
@@ -406,6 +415,13 @@ export function parse(text, file, diags, streams) {
         op('(');
         const [args,end]=list(')',()=>free(expr));
         domainAttrs[n.v]={args,sp:join(n.sp,end.sp)};
+      }else if(n.v==='view'){
+        if(Object.hasOwn(attrs,n.v))fail('duplicate @view',n);
+        if(eatOp('(')){
+          const param=ident('the view interpolation parameter');
+          op(')');
+          attrs.view={name:param.v,sp:param.sp};
+        }else attrs.view=true;
       }else if(n.v==='factor_reuse'){
         if(Object.hasOwn(attrs,n.v))fail('duplicate @'+n.v,n);
         op('(');attrs[n.v]=ident('a factor reuse policy').v;op(')');
@@ -414,6 +430,7 @@ export function parse(text, file, diags, streams) {
     }
     const pub = !!eatId('pub'), t = peek(), D = o => ({ pub, attrs, ...(domainAttrs?{domainAttrs}:{}), sp: join(s, toks[p - 1].sp), ...o });
     if(Object.hasOwn(attrs,'factor_reuse')&&t.v!=='network')fail('@factor_reuse requires a network declaration',t);
+    if(attrs.view&&t.v!=='uniform')fail('@view requires a uniform declaration',t);
     if(domainAttrs&&t.v!=='state'&&t.v!=='output')fail('state domain attributes require a state or output declaration',t);
     if (t.k !== 'id' || !DECLS.has(t.v)) fail(`expected a declaration, found ${show(t)}`, t, 'top level allows use, const, state, uniform, struct, fn, event, on, mesh, patch, spline, part, material, optics, sky, timeline, world, program and presentation');
     next();
@@ -508,9 +525,10 @@ export function parse(text, file, diags, streams) {
             isOp('[')&&(rowLabelAt(1)||namedRow(1)))) {
           return D({k:kind,port,name:n.v,nsp:n.sp,tyx:explicit,...dataRows(explicit)});
         }
-        const e = expr(), tyx = explicit ?? declaredValueType(e);
+        const e = expr(), tyx = explicit ?? declaredValueType(e,t.v);
         if (!tyx) fail(`cannot infer the type of \`${n.v}\` from this initializer`, e,
-          `write \`${n.v}: Type = ...\` for expressions other than a numeric or boolean literal, colour or vec2, vec3 or vec4 constructor`);
+          `write \`${n.v}: Type = ...\` or use a literal or vector constructor`+
+          (t.v==='const'||t.v==='state'?' or a named struct initializer':''));
         let control;
         if(port==='input'&&eatId('with')){
           if(!isOp('{'))fail('expected a record of input properties after with');
@@ -563,6 +581,12 @@ export function parse(text, file, diags, streams) {
         name = n.v;
         if (name === 'key') { arg = str('a key code').v; sub = isId('down') || isId('up') ? next().v : fail('expected `down` or `up` after the key code'); }
         if (name === 'pointer') sub = next().v;
+        // A lone touch or touch.name is still a user event or module.
+        if (name === 'touch' && peek().k === 'id') {
+          const phase = next();
+          if (!['down','move','up','cancel'].includes(phase.v)) fail('expected `down`, `move`, `up` or `cancel` after `touch`',phase);
+          sub = phase.v;
+        }
         let mod = null; if (eatOp('.')) { mod = name; name = ident('an event name').v; }
         const ps = isOp('(') ? params(false) : []; const d = D({ k: 'on', name, mod, arg, sub, params: ps, nsp: n.sp }); d.body = block(); return d;
       }
@@ -679,5 +703,12 @@ export function parse(text, file, diags, streams) {
       while (peek().k !== 'eof' && !(DECLS.has(peek().v) && (text[peek().sp[1] - 1] ?? '\n') === '\n')) p++;
     }
   }
+  // Context snapshots can serve a later outline without a second parse.
+  // Freeze ranges before lowering inserts helpers and consumes attributes.
+  const indexes=streams?.contextIndexes;
+  if(indexes?.authored&&indexes.authored.at(-1)===file)
+    (indexes.declarations??=new Map()).set(file,decls.map(d=>({
+      sp:d.sp,block:d.body?.sp,foldable:d.k==='fn'&&!d.part&&!Object.keys(d.attrs??{}).length
+    })));
   return decls;
 }

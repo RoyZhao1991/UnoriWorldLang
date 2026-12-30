@@ -34,8 +34,11 @@ export function inferRelations(d,bad,describePolicy){
   if(!mod)bad(env[0].sp,'environment requires a type from a law module','use an imported environment type with reference, between and exposed functions');
   const policies=new Map(),observed=[];
   for(const r of d.rows){
-    if(r.kind==='response'||r.kind==='potential')
-      bad(r.sp,'nonlinear and spatial connections require separate networks');
+    if(r.kind==='response'||r.kind==='potential'){
+      if(step)bad(r.sp,'nonlinear spatial connections require a steady network','remove advance or separate the nonlinear response');
+      if(names.has(r.a)&&names.has(r.b))
+        bad(r.sp,'explicit '+r.kind+' conflicts with an inferred interaction','do not define a second transfer on the same spatial pair');
+    }
     if(r.kind==='probe'||r.kind==='rule'||r.kind==='override'){
       if(r.a===r.b||!names.has(r.a)||!names.has(r.b))
         bad(r.sp,r.kind+' needs two different declared spatial objects');
@@ -124,7 +127,7 @@ export function inferRelations(d,bad,describePolicy){
     const automatic=boundary?'exposed('+props(a)+', surfaceProperties('+room+'), covered('+a+'))':
       'between('+props(a)+', '+props(b)+', jointProperties('+room+'))';
     const label=(rule||override?'resolve('+automatic+', '+policy(rule)+', '+policy(override)+')':automatic)+'.gain';
-    rows.push({kind:'link',name,a:x,b:y,sp:at,asp:at,bsp:at,value:gain,
+    rows.push({kind:'link',name,a:x,b:y,sp:at,asp:at,bsp:at,value:gain,allowZero:true,
       spatial:{native:gain,label,reads:[...reads]}});
     candidates.push({a,b,from:x,to:y,name,boundary,probe:probe?.name??null,
       priority:[...(override?['override']:[]),...(rule?['rule']:[]),'inferred','default']});

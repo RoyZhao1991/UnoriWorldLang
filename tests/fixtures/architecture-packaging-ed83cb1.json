@@ -1,0 +1,546 @@
+{
+  "priorHash": "81316458304915fd8524d26bfe8b16600fa4c110baf37e07065594277b613edc",
+  "records": "a5e1d9707e9aea6ad33f1bce7d1db3718cb3cfda5617c66139d18e9d535d8af3",
+  "pages": {
+    "acceptance/07/07.05.wl": {
+      "debug": {
+        "page": "acdac3ec3ef06cced895f21eb90336c7802e70bc2396eed1ad877e4bacd30160",
+        "bytes": 198541
+      },
+      "release": {
+        "page": "f15d2ce5baca70147b86c54c18ce1fc0e74bebbffc7cff66747b9fe610c75691",
+        "bytes": 161724
+      }
+    },
+    "acceptance/07/displaced-reflection.wl": {
+      "debug": {
+        "page": "be61e1612300d0a5e896b2efc1bbaac23d89599792f65fa627966827db072d61",
+        "bytes": 315110
+      },
+      "release": {
+        "page": "a1da2e1dc9a66aeb0e112e1a3905d49b33f9679cee5d63dd270bbc876baf753f",
+        "bytes": 262152
+      }
+    },
+    "acceptance/07/lighting-reflection.wl": {
+      "debug": {
+        "page": "13cca6e1c45c493e5c931957b6af9960825ac26b5f5d4150e4d491392fcdd20e",
+        "bytes": 311546
+      },
+      "release": {
+        "page": "6a0e255554a46dc79ef40544c9d5fe63bd88f69bd9117908f92bf58c01b9ff1f",
+        "bytes": 259165
+      }
+    },
+    "acceptance/07/mirror-branches.wl": {
+      "debug": {
+        "page": "9d9d76786775f38de1253ea70af0b8eb35301e7b746a77752c0f9703c2f70ad4",
+        "bytes": 326100
+      },
+      "release": {
+        "page": "c98897fcc17cb523afb92f12d915934dcc3bbc991b0e40d7ae0b190e81a37fe2",
+        "bytes": 269607
+      }
+    },
+    "acceptance/07/mirror-cache.wl": {
+      "debug": {
+        "page": "3c534c9ec0699062b951ff1bbbc22f1571b9bbadcc4b0baa2af337dc07f0d26e",
+        "bytes": 309532
+      },
+      "release": {
+        "page": "7fede64dd19cbdb52df35866de140c9f28ac9a4126e209f5cece7bb73d0718cb",
+        "bytes": 256825
+      }
+    },
+    "acceptance/07/mirror-chain.wl": {
+      "debug": {
+        "page": "cecc8ad32a47935ca01a836840db48a6389befacb1eda30d33dad8d6da926cd4",
+        "bytes": 312812
+      },
+      "release": {
+        "page": "9ef4dae22af8d5c0969c9e6143474fa89762d56ca2821d67ea4cb12b3ae7111f",
+        "bytes": 260171
+      }
+    },
+    "acceptance/07/mirror-cloud.wl": {
+      "debug": {
+        "page": "79c3953180a700eac27f7e50cf6b8a4f9ab067270c44bbe1d9b1a74cfcdf3db4",
+        "bytes": 379143
+      },
+      "release": {
+        "page": "183e13a6b385935b12272dc3ed06d8454d96dd0c6b4ef96aff2bb040f2a6f4fa",
+        "bytes": 319851
+      }
+    },
+    "acceptance/07/mirror-deep.wl": {
+      "debug": {
+        "page": "79273eb7a1ad19702435ea551ab3dbcd03f9967239851d34829802da89075774",
+        "bytes": 324623
+      },
+      "release": {
+        "page": "eb7a59e7b29867dfdef80915db51f0d7d7f4c16fdb9c9de69966ffeaf7e744f6",
+        "bytes": 268886
+      }
+    },
+    "acceptance/07/mirror-environment.wl": {
+      "debug": {
+        "page": "721beb6bce3c30f3a008ec1c760d15c7f1e4aa959b595acb3d010f87c16644b8",
+        "bytes": 361236
+      },
+      "release": {
+        "page": "507617a7eb2a272ecc4714d166e5725f2b931ec26c44d489b3a0546134dcb8cd",
+        "bytes": 308039
+      }
+    },
+    "acceptance/07/mirror-field.wl": {
+      "debug": {
+        "page": "a0b622b08ee4976b2d3e9df1d008e5780331a6f0aba99c77ad895ffc3b1e5fb2",
+        "bytes": 321101
+      },
+      "release": {
+        "page": "18d8dd17731522d84dea591b788da8b5ffe170ecc196f011d99721dd197d6488",
+        "bytes": 264245
+      }
+    },
+    "acceptance/07/mirror-frost.wl": {
+      "debug": {
+        "page": "ac3d1790b9cc9a5cc496272261348666d49a1d587974e91477a2cb71a56b903b",
+        "bytes": 333070
+      },
+      "release": {
+        "page": "68b104375bc4f3fd6c8af8a001ebffe8249f97415b75e9b44f9cbf63c5eee27a",
+        "bytes": 274213
+      }
+    },
+    "acceptance/07/mirror-label.wl": {
+      "debug": {
+        "page": "f11ae22fe068d6b1a2a96adaf0da3db1768da652f8794f158854aed7d36ccd65",
+        "bytes": 308832
+      },
+      "release": {
+        "page": "f2143155a7da741db3fb14673eb04cb27cf38f7916d0d61b235777d97d7115aa",
+        "bytes": 257077
+      }
+    },
+    "acceptance/07/mirror-layers.wl": {
+      "debug": {
+        "page": "f634bd1e0e1015fd32fbb905526f0356de4710afd2772d73daf52efe919d54ce",
+        "bytes": 311984
+      },
+      "release": {
+        "page": "0c4382f11ef3c2a1ddfe3e17621dfcde96b7acfbfdad732971010e9fff3cfdef",
+        "bytes": 259295
+      }
+    },
+    "acceptance/07/mirror-masks.wl": {
+      "debug": {
+        "page": "d510bad181a9c4ec8528833be9fbbfeed5d5932e6178ccac6f47a574478fa82e",
+        "bytes": 313120
+      },
+      "release": {
+        "page": "d47a11e27bb9d81d0956490de3584d5b7ecbd81333e0a155a0378111f197c161",
+        "bytes": 260215
+      }
+    },
+    "acceptance/07/mirror-medium.wl": {
+      "debug": {
+        "page": "baa29e70f849e372f775578e0e0623aae9d378e6513d8a459064cc12e6199d5a",
+        "bytes": 325044
+      },
+      "release": {
+        "page": "df832661c6eb19d1f60a6c97c30080ea9cf09923e818321a64b8768d615b813c",
+        "bytes": 268635
+      }
+    },
+    "acceptance/07/mirror-origin.wl": {
+      "debug": {
+        "page": "237535e60e7d9d820273e7a47f036a763b42a8b584892d701429b04db6539e83",
+        "bytes": 329392
+      },
+      "release": {
+        "page": "fe6de0370a7254485a6590264b689ddf063c34b79b17a2675edbbb3f595f2ad1",
+        "bytes": 271466
+      }
+    },
+    "acceptance/07/mirror-overlap.wl": {
+      "debug": {
+        "page": "51f3afadb20b94f5f46a66c9a04609d90ae1fa8372a21538b41cbb3ca01b25ee",
+        "bytes": 328814
+      },
+      "release": {
+        "page": "a6eb9bdebd500ce52db09a010f272bf7c4120c4287fd06b01420ba6b5dafd3be",
+        "bytes": 271100
+      }
+    },
+    "acceptance/07/mirror-particle-table.wl": {
+      "debug": {
+        "page": "821234a476fd89ed7dc323fe1037abdc59df463c06242682fb899894b4485b32",
+        "bytes": 348650
+      },
+      "release": {
+        "page": "97e8bc929b78051b18c197bca26d7cc380ee370294a2b5c73d375640e383673b",
+        "bytes": 286604
+      }
+    },
+    "acceptance/07/mirror-particle.wl": {
+      "debug": {
+        "page": "7072992408004ae6aca58e85ad414d011a41820db65a87dc407f20d3ecad0301",
+        "bytes": 315614
+      },
+      "release": {
+        "page": "b720707ae1854854993764093c61c599017e14455c3d33123d1e7303fb365c91",
+        "bytes": 262515
+      }
+    },
+    "acceptance/07/mirror-perforated.wl": {
+      "debug": {
+        "page": "089ec06c3a1395726a4dd8680bdf401ee3b0695764e92f0815b0c11142f207a9",
+        "bytes": 327056
+      },
+      "release": {
+        "page": "cef0ca18554d5e76f381295a73b14107bff877dd69b773c9f769d36614b787ca",
+        "bytes": 270247
+      }
+    },
+    "acceptance/07/mirror-prism.wl": {
+      "debug": {
+        "page": "50eb2d51d638d4fc9b052110d9a683167aed34989515f6a2aafa70e242beab7c",
+        "bytes": 328783
+      },
+      "release": {
+        "page": "32033e9ad7427395b8ea24e7b9b5361355b0b50d837d1e15d15b59ffc8382de7",
+        "bytes": 271001
+      }
+    },
+    "acceptance/07/mirror-scatter.wl": {
+      "debug": {
+        "page": "8f36d8f1f20b4f83c805128e5385e332225d86facfefa28ce54bc1769370b695",
+        "bytes": 326467
+      },
+      "release": {
+        "page": "28354ea9ae7f925cf238ed8bde405027cb5270a16801f4693b962a1d155a9605",
+        "bytes": 268032
+      }
+    },
+    "acceptance/07/mirror-seam.wl": {
+      "debug": {
+        "page": "e741106654c6065ee76b9733c2ff55fcd4fd0b38f464485dc4efe6b8dc70a717",
+        "bytes": 301340
+      },
+      "release": {
+        "page": "d54860ebb002c9fe1e029678b444b0a36b4505bd6dea239cf00090c3ab414f73",
+        "bytes": 250226
+      }
+    },
+    "acceptance/07/mirror-shutter.wl": {
+      "debug": {
+        "page": "39b646e8f9b18d42223cd2b9bdbe51924cb46fecf81b9ebdf5a0506a53c40dcd",
+        "bytes": 335122
+      },
+      "release": {
+        "page": "84710c8f432996fd7993f28d8556fd0956612038aa5df94387e4f7a2a234541e",
+        "bytes": 274468
+      }
+    },
+    "acceptance/07/mirror-storage-motion.wl": {
+      "debug": {
+        "page": "45e17972abe26fc6ca1b7f6784de25741fdb513f4972aa8c6a6c2604a65bc8fa",
+        "bytes": 337016
+      },
+      "release": {
+        "page": "3b8f7cc68a68fbf20333b7c10b90f6f4b4bb2f33981b666f234a86e718b94073",
+        "bytes": 280174
+      }
+    },
+    "acceptance/07/mirror-storage.wl": {
+      "debug": {
+        "page": "fcc45375e15e056cfc7e8d90917ba2baa5f485f47e975465242234a9202b19d3",
+        "bytes": 341597
+      },
+      "release": {
+        "page": "e7fa613c70a9343afeadba1dd1390e55df538e7454d87d87be71810134bb0e4c",
+        "bytes": 281338
+      }
+    },
+    "acceptance/07/mirror-volumes.wl": {
+      "debug": {
+        "page": "721b010afaa704eafec7eb71fbe86b96629e80a0caec22f43656d9ce15b06969",
+        "bytes": 328466
+      },
+      "release": {
+        "page": "b1322fe89220366fe9dce934e994e4551eefc0199016401c9c11f416876a262b",
+        "bytes": 270892
+      }
+    },
+    "acceptance/07/moving-mesh.wl": {
+      "debug": {
+        "page": "e81ae33447d784bbeb80eb4404abd6e9d3d05e3df01483c418a3d4dd4e776394",
+        "bytes": 320614
+      },
+      "release": {
+        "page": "bbef15fb7235df1255178df0cd84315b6b2baf0ca601c2246c9741c5b104a496",
+        "bytes": 268205
+      }
+    },
+    "acceptance/07/order.wl": {
+      "debug": {
+        "page": "7f6b21b9de7035f9c527b219352660019c47dbde1ab6c6f26ed019705e2735b6",
+        "bytes": 378570
+      },
+      "release": {
+        "page": "925e6abf56bdbb5b422835007e0e7f414f777397654cbe8a5d861e436ff9b045",
+        "bytes": 319011
+      }
+    },
+    "acceptance/07/relay-indirect.wl": {
+      "debug": {
+        "page": "ccfe95e2a25395f46c125a2913530d34eb0f037a4a1293e6bf539d1663de1771",
+        "bytes": 310050
+      },
+      "release": {
+        "page": "6d2e73e0bb2fe666058f04600225bd0b867ca2b09ffa232af88044022a7fa6e1",
+        "bytes": 257933
+      }
+    },
+    "acceptance/07/skinned-reflection.wl": {
+      "debug": {
+        "page": "6587a4b34be2057f1d350bc4dae3ab63fd6af706cf1a36b2bb32d044618dd4d9",
+        "bytes": 315456
+      },
+      "release": {
+        "page": "d3e00b89ba04f3cbbec9e32fb43b6f15508694c43e74f3ab9996bbd1da7d7049",
+        "bytes": 262487
+      }
+    },
+    "acceptance/07/surface-reflection.wl": {
+      "debug": {
+        "page": "ab4ffec0bc40f85c4f30d326e7752a7831fbb9ea1b75917c0bb58b5d139bdf9d",
+        "bytes": 310070
+      },
+      "release": {
+        "page": "8bf6f9057d01c70001284e18fa9c17bd05ce6ee438b9d73e782df4fb1ae1eeb5",
+        "bytes": 257941
+      }
+    },
+    "acceptance/07/texture-reflection.wl": {
+      "debug": {
+        "page": "282feb9e514afda5da685c91ea257fd3575385b55855201d90cdaba31d59259b",
+        "bytes": 346843
+      },
+      "release": {
+        "page": "56f509197d5bb48a5ee003abfcdda7c57e5354af74f99d28aef7c46d4bd6b50e",
+        "bytes": 287052
+      }
+    },
+    "examples/breakwater/main.wl": {
+      "debug": {
+        "page": "52ac9e89ab4ebcdcf2f15e3bc08c48d24f2e93859fa7a214622e265a70eac982",
+        "bytes": 466290
+      },
+      "release": {
+        "page": "9a95874bdd61c2b3ea22370a5fdbc1fdd313e33cea8da678a87008db4fb33209",
+        "bytes": 407400
+      }
+    },
+    "examples/cinema/main.wl": {
+      "debug": {
+        "page": "d3df659f43db9636a62365b6be1f41499c75a9b9d386b4da9c5d4e5ad26a5a3d",
+        "bytes": 401058
+      },
+      "release": {
+        "page": "9277fac201435fb3eea345bd6b7baff99197f8b22d004d3548f3b07357658e00",
+        "bytes": 348511
+      }
+    },
+    "examples/confluence/main.wl": {
+      "debug": {
+        "page": "f16d6781733b1f92e82a861c4502f5deca60d0ca8cb28215757c6accc8c5770f",
+        "bytes": 646590
+      },
+      "release": {
+        "page": "613d8a1af6e04a64c7b62cf9a6d06c78d5139fca966a9d2f8f75b8281637b508",
+        "bytes": 604196
+      }
+    },
+    "examples/district/main.wl": {
+      "debug": {
+        "page": "054ba2b2593ac098b2c0b2d153da3ffb7865442592d3c49b535cadd8d46c5059",
+        "bytes": 567335
+      },
+      "release": {
+        "page": "44b4862921ee2656e0234daf7667d7b215a615d346409c022af0b4e06efb6da3",
+        "bytes": 519482
+      }
+    },
+    "examples/filament/main.wl": {
+      "debug": {
+        "page": "24f1971d7bc027a0a87a79ca12683d62cc4d8e7e35e41eb46c8e6b9e7c1b36a4",
+        "bytes": 486412
+      },
+      "release": {
+        "page": "1415ad2b7b817b3cb85620326b80cc42a1b60d3018327cd8cc83d5b43a31a59f",
+        "bytes": 427204
+      }
+    },
+    "examples/gyre/main.wl": {
+      "debug": {
+        "page": "1dd95d557e4486f4a27a845c6396aef414a0880fc3ff65d302e4ef007c772274",
+        "bytes": 334325
+      },
+      "release": {
+        "page": "76fb2e424ca8582ab574c5c45d4b63c4d76ded56179da5ea42d2678e7de45db7",
+        "bytes": 277854
+      }
+    },
+    "examples/inlet/main.wl": {
+      "debug": {
+        "page": "b73c4fe0ad54c512089fbe33566fb8101f7729bf7054b1e16d4c8417f890c340",
+        "bytes": 7516426
+      },
+      "release": {
+        "page": "acd156eec72f9b5a27d91f3cafcb5fc97ec8dc2887c3e48f90bf4080167d9ddf",
+        "bytes": 7472727
+      }
+    },
+    "examples/lantern/main.wl": {
+      "debug": {
+        "page": "e46547b51be7b319ec7414d614a63529f2e42ce9ffa37f64f3f3bb42ea5b7d4c",
+        "bytes": 331552
+      },
+      "release": {
+        "page": "ce55045b08fb5449db7be96577e76bdd685d164cb502d8f4ac207ea22c979197",
+        "bytes": 273037
+      }
+    },
+    "examples/lattice/main.wl": {
+      "debug": {
+        "page": "dff324061e59f7fc1a9422bd115a12f0a5c08e2ea40a1abd5974739fbc0a8203",
+        "bytes": 356001
+      },
+      "release": {
+        "page": "25d46d54e6f2fad374924d7854c7159606a06f3bdac3de01d6e45b97ed1be84c",
+        "bytes": 299703
+      }
+    },
+    "examples/lucid/main.wl": {
+      "debug": {
+        "page": "a046b5eaea943b92314e2d9052bd88805269ef593abea06936effe8bb4f81c3d",
+        "bytes": 333644
+      },
+      "release": {
+        "page": "46029ee9d64649414c3489229432ce3e25553290ee96cb1b52907fe86884d227",
+        "bytes": 275457
+      }
+    },
+    "examples/motes/main.wl": {
+      "debug": {
+        "page": "8a936c40898c0ac1829d44c6f915452db129db83197b9704b1cc2c9363fa44db",
+        "bytes": 320479
+      },
+      "release": {
+        "page": "c1757a92e79f32062af752333ecd9026c452a5c56e4bdf36ed9d41efc3767e9b",
+        "bytes": 267575
+      }
+    },
+    "examples/optics/main.wl": {
+      "debug": {
+        "page": "49f5a5434c60b6ef16401c522cb03ebbb457916869323bb69aae97b4b2b5c3e7",
+        "bytes": 305753
+      },
+      "release": {
+        "page": "c7c5f9bfb7a16d0136cc58ca7b52467d89abe9250983436d10b6f919f221da77",
+        "bytes": 269091
+      }
+    },
+    "examples/orbits/main.wl": {
+      "debug": {
+        "page": "9039f5e34bfd55c8ad681250817cc08d39803ef7a426d2507e32bdfd02d81927",
+        "bytes": 413683
+      },
+      "release": {
+        "page": "95f16406b8caef0d067edcf839fc9f032765852931097ef72823a5347b64e61f",
+        "bytes": 353987
+      }
+    },
+    "examples/periscope/main.wl": {
+      "debug": {
+        "page": "bfb93ea8d641f9854280cee286d4746f8fdea5bed610dc50398d7fbda5585733",
+        "bytes": 344717
+      },
+      "release": {
+        "page": "9317dddc97fa97b72b11754b8d700767428e8a9e5e3716f8daea3006f7cc1deb",
+        "bytes": 292183
+      }
+    },
+    "examples/silkfall/main.wl": {
+      "debug": {
+        "page": "bcbe1b5bd1e955c4df1a23c600d850b3ffbe10615b5b182c3afb0cfb0b481405",
+        "bytes": 330509
+      },
+      "release": {
+        "page": "ecf796861ef7834db19c06c0c0e05c10276581a9a20ca05fee7bb2226997e3b6",
+        "bytes": 275015
+      }
+    },
+    "examples/solstice/main.wl": {
+      "debug": {
+        "page": "49a0f03d71af178cec601a17b0a60e054a07738d0edfe8c8845bfa8d09d40197",
+        "bytes": 344501
+      },
+      "release": {
+        "page": "3c2f037d7fa39e058d3781293e5527f0e46a191df37eac9a9efc44d82885f8d9",
+        "bytes": 289179
+      }
+    },
+    "examples/syzygy/main.wl": {
+      "debug": {
+        "page": "af0e66188319e4e4553366af876f3cd5c63cbaf5e638a9c868c1faa6ee6d9610",
+        "bytes": 366309
+      },
+      "release": {
+        "page": "c5438ce4ae6c4ff8f86efe617156e3760915f12d67fd614dd4f1667b7c0b82f6",
+        "bytes": 309635
+      }
+    },
+    "examples/tideglass/main.wl": {
+      "debug": {
+        "page": "6522a7207b01bcf55c16696729abde47bfdff5a20767c2f7afb37999a976021c",
+        "bytes": 315943
+      },
+      "release": {
+        "page": "9d95fa7508dd0f951d5f08ce0a74d481d091e4eefcc3b93b67c5ea00841e42a4",
+        "bytes": 262916
+      }
+    },
+    "examples/veil/main.wl": {
+      "debug": {
+        "page": "c05623d3e1b617d4dc2be9f1fc68ca3034237bb418c04c9ee19b263550875611",
+        "bytes": 333935
+      },
+      "release": {
+        "page": "4bcceb94c4d795424acbe84902c1dd1311970f72fa79636f5b0deef7cc516e36",
+        "bytes": 276293
+      }
+    },
+    "examples/wake/main.wl": {
+      "debug": {
+        "page": "b6a950a1301ef2d1ed9ffd4d5e2c58ad0b08a66765961a100eaac5a77aa6aa33",
+        "bytes": 4234706
+      },
+      "release": {
+        "page": "a9d3cd6634a1116742d45e553b0ca8a067d667a3285cc6c1b2412699b46a52ae",
+        "bytes": 4190435
+      }
+    },
+    "examples/water/main.wl": {
+      "debug": {
+        "page": "68a50041fd0a5f944be6c256bb1f62091660eee735a83833bad53f698f90bfef",
+        "bytes": 8078092
+      },
+      "release": {
+        "page": "2baeaacfe90559f991de67d16d62b8da831a077100c783d10e7f9fc1f46eacea",
+        "bytes": 8031505
+      }
+    }
+  }
+}

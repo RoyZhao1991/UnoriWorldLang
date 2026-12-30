@@ -1,8 +1,10 @@
+import {sceneBoundary} from './scene-link.mjs';
 // Module loading, name resolution, type checking, effect checking. Annotates the AST in place (node.ty, node.ref, node.call ...).
 import { dirname, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { controls, mediumControls } from './surface.mjs';
 import {initialArrays} from './initial-arrays.mjs';
+import {planViewBindings} from './view-bindings.mjs';
 import {hostPorts} from './host-ports.mjs';
 import {expandLists} from './static-lists.mjs';
 import {projectChoices} from './input-controls.mjs';
@@ -11,7 +13,7 @@ import {SCENE} from './scene.mjs';
 import {checkInverse} from './inverse-operator.mjs';
 import { rankShape } from './rank.mjs';
 import { sceneReflection, worldOptions } from './universe.mjs';
-import { checkPresentation } from './presentation.mjs';
+import { checkPresentation, checkVectorFont } from './presentation.mjs';
 import {declareChartHistories} from './chart-history.mjs';
 import {declareEquations,declareResponseSamples,lowerEquation} from './equation.mjs';
 import {lowerNetworks} from './network.mjs';
@@ -20,24 +22,24 @@ import {lowerOpticalModels} from './optical-model.mjs';
 import {declareImprints,checkImprints} from './imprint.mjs';
 import {checkChanges} from './on-change.mjs';
 import { lowerRecipes } from './recipes.mjs';
-import { parse } from './parser.mjs';
-import {declareDomains,domainText} from './domains.mjs';
+import { parse, recordTypeName } from './parser.mjs';
+import {declareDomains,domainText,domainScalar,scalarField} from './domains.mjs';
+import {textCall,printCall} from './format-calls.mjs';
+import {mathNames,genericNames,mathCall,LIBM} from './math-calls.mjs';
+export {LIBM};
 import { CompileError, suggest } from './diag.mjs';
 import { T, BUILTIN_TYPES, vecOf, arrayOf, same, isNum, isFloaty, truncSatI32 } from './types.mjs';
 
 export const LIB = resolve(dirname(fileURLToPath(import.meta.url)), '../lib');
-const GEN1 = new Set(['abs', 'floor', 'ceil', 'round', 'trunc', 'sqrt', 'fract', 'sign', 'saturate', 'sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'exp', 'exp2', 'log', 'log2']);
-const GEN2 = new Set(['min', 'max', 'step', 'pow', 'atan2']);
-export const LIBM = new Set(['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'exp', 'exp2', 'log', 'log2', 'pow', 'atan2']);
-const INT_OK = new Set(['abs', 'sign', 'min', 'max', 'clamp']);
-const MATH_NAMES = [...GEN1, ...GEN2, 'clamp', 'mix', 'smoothstep', 'dot', 'length', 'distance', 'normalize', 'cross', 'reflect'];
-const VALUE_MATH = new Set([...MATH_NAMES, 'bits', 'from_bits']);
-const INTRINSICS = [...MATH_NAMES, 'len', 'key', 'require', 'sample_field', 'sample_pbr', 'with_solar', 'tangent_normal', 'sample2d', 'label_mask', '$tick_seconds', 'now', 'restart', 'print', 'text', 'bits', 'from_bits'];
+const VALUE_MATH = new Set(mathNames);
+const INTRINSICS = [...genericNames, 'len', 'key', 'require', 'sample_field', 'sample_pbr', 'with_solar', 'tangent_normal', 'sample2d', 'label_mask', '$tick_seconds', 'now', 'restart', 'print', 'text', ...mathNames.slice(genericNames.length)];
 const KEYS = new Set(['Space', 'Enter', 'Escape', 'Tab', 'Backspace', 'ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight', 'AltLeft', 'AltRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End',
   'Minus', 'Equal', 'Comma', 'Period', 'Slash', 'BracketLeft', 'BracketRight', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(c => 'Key' + c), ...'0123456789'.split('').map(c => 'Digit' + c)]);
-const HANDLERS = { start: [], tick: ['f32'], view: ['f32'], key: [], 'pointer move': ['vec2', 'vec2'], 'pointer down': ['vec2', 'i32'], 'pointer up': ['vec2', 'i32'], 'pointer wheel': ['f32'] };
+const HANDLERS = { start: [], tick: ['f32'], view: ['f32'], key: [], 'pointer move': ['vec2', 'vec2'], 'pointer down': ['vec2', 'i32'], 'pointer up': ['vec2', 'i32'], 'pointer wheel': ['f32'],
+  'touch down':['i32','vec2'], 'touch move':['i32','vec2','vec2'], 'touch up':['i32','vec2'], 'touch cancel':['i32','vec2'] };
 const CTX = {
   pure: { what: 'a constant or initial value', ok: ['cpu'] },
+  binding: { what: 'an @view binding', ok: ['cpu','state.read','uniform.read','sample.read','imprint.read'] },
   sim: { what: 'simulation code', ok: ['sample.read', 'cpu', 'state.read', 'state.write', 'print'] },
   view: { what: '`on view`', ok: ['imprint.read', 'sample.read', 'cpu', 'state.read', 'uniform.read', 'uniform.write', 'draw', 'ink', 'assemble', 'print'] },
   world: { what: 'a `world` block', ok: ['cpu', 'place', 'assemble', 'require', 'print'] },
@@ -64,7 +66,7 @@ const WHY = {
   geom: 'mesh-building calls belong in a `mesh` block', cpu: 'surface, displace and sky code runs on the GPU', print: 'move the `print` to CPU code',
 };
 
-export function check(entry, readFile, diags, overrides = {}, streams, assets) {
+export function check(entry, readFile, diags, overrides = {}, streams, assets, sceneSelector) {
   const modules = new Map(), order = [], fns = [], meshes = [], materials = [], textures=[], states = [], consts = [], uniforms = [], events = [], handlers = [], batches = new Map(), keys = new Map(), strings = [];
   const err = (code, sp, msg, help, notes) => { diags.error(code, sp, msg, help, notes); return T.err; };
   let core = null, rt = null, reflection = false, penumbra = false, shafts = false, rain = false, localFog = false;
@@ -128,7 +130,7 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
         if (a.value.k !== 'name') return a;
         const src = m.decls.find(x=>x.name===a.value.name&&
           (x.k==='type'||x.k==='const'&&x.pub&&x.attrs.option!==undefined));
-        if(src&&streams?.context)a.forwarded=src.name;
+        if(src&&streams?.captureBindings)a.forwarded=src.name;
         if(src?.k==='type')return {...a,value:{...a.value,name:src.tyx.name,typeOrigin:src.typeOrigin}};
         return src ? {...a, value:{...src.e, sp:a.value.sp}} : a;
       });
@@ -285,7 +287,7 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
     }
     if (s.k === 'cue') { e.cv = s.value; return T.f32; }
     if (s.k === 'state') { if (!s.rt) effect('state.read', e.sp, `reads state \`${s.name}\``,s); else if(cur)cur.rtAccess=true; return stateType(s,e.sp); }
-    if (s.k === 'uniform') { effect('uniform.read', e.sp, `reads uniform \`${s.name}\``); return s.ty; }
+    if (s.k === 'uniform') { effect('uniform.read', e.sp, `reads uniform \`${s.name}\``,s); return s.ty; }
     return err('E0207', e.sp, `\`${s.name}\` is a ${s.k}, not a value`, s.k === 'fn' ? `call it: \`${s.name}(...)\`` : s.k === 'track' ? `sample it at a time: \`${s.tl.name}.${s.name}(t)\`` : null);
   }
   const constType = s => {
@@ -341,6 +343,22 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
     return false;
   }
   const rowPositions=new WeakMap();
+  function metadata(e){
+    const s=e.a.ref;
+    if(!s)return T.err;
+    const field=e.name,v=domainScalar(s.decl,field);
+    if(v===undefined)return err('E0481',e.nsp,'no declared '+field+' for '+s.name,
+      field==='count'?'use @choices or a finite input choice list':
+      field==='initial'?'use a finite constant scalar initial value':'declare the bound on @range or the input itself',
+      [{msg:'declared here',sp:s.sp}]);
+    const ty=field==='count'?T.i32:s.ty;
+    (cur.hints??=[]).push({state:s,sp:e.sp,field});
+    e.k=ty===T.bool?'bool':ty===T.i32?'int':'float';
+    e.v=v;
+    e.domainField=field;
+    delete e.a;delete e.name;delete e.nsp;
+    return ty;
+  }
   function rowIndex(e,root){
     const s=root.ref;
     if(!s)return T.err;
@@ -350,22 +368,27 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
       suggest(e.name,[...keys.keys()])??'use a row name from this array',[{msg:'array declared here',sp:s.sp}]);
     rowReference(s,'index',e.sp,e.name);
     e.k='int';e.v=keys.get(e.name);
-    e.rowIndex=streams?.context?{ref:s}:true;
+    e.rowIndex=streams?.captureBindings?{ref:s}:true;
     delete e.a;delete e.name;delete e.nsp;
     return T.i32;
   }
   // Shader indexing must be provably safe. No implicit clipping and no
   // assumptions about host inputs, state domains or mutable local values.
-  const rowBounds=new WeakMap();
+  // Keep the identity of the binding, never its spelling. The same immutable
+  // definition can supply an array index and an exact numeric component.
+  const integerBindings=new WeakMap();
   function indexBounds(e) {
-    while(e?.ref&&rowBounds.has(e.ref)){
-      const entry=rowBounds.get(e.ref);
+    while(e?.ref&&integerBindings.has(e.ref)){
+      const entry=integerBindings.get(e.ref);
       if(Array.isArray(entry))return entry;
       e=entry;
     }
     if(e.call?.k==='intr'&&e.call.name==='clamp')
       return [ceval(e.args[1]),ceval(e.args[2])];
     const n=ceval(e);
+    // A range of possible values is still usable when the exact value
+    // isn't a compile-time constant. Do not evaluate the condition here.
+    if(n===undefined&&e.ty===T.i32)return exactIntegerRange(e)??[n,n];
     return [n,n];
   }
   function indexedRow(e) {
@@ -388,6 +411,13 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
         if (resolveMember(e)) return useSym(e, e.ref);
         if(e.a.k==='member'&&e.a.name==='index'&&rowSource(e.a.a,'rowKeys'))
           return rowIndex(e,e.a.a);
+        if(cur&&scalarField(e.name)){
+          if(!cur.pureOnly&&rowSource(e.a,'domain'))return metadata(e);
+          if(cur.pureOnly&&(rowSource(e.a,'domainAttrs')||rowSource(e.a,'control')))
+            return e.a.ref?err('E0481',e.nsp,'domain fields are unavailable in declaration expressions',
+              'read the field in a function body or share an independent constant',
+              [{msg:'declared here',sp:e.a.ref.sp}]):T.err;
+        }
         const t = ex(e.a).ty; if (t === T.err) return t;
         if (t.k === 'struct') { const f = t.fields.find(f => f.name === e.name); return f ? f.ty : err('E0206', e.nsp, `\`${t.name}\` has no field \`${e.name}\``, suggest(e.name, t.fields.map(f => f.name)) ?? `fields are ${t.fields.map(f => f.name).join(', ')}`); }
         if ((t.k === 'vec' || t.k === 'quat') && /^[xyzw]{1,4}$/.test(e.name)) {
@@ -396,6 +426,8 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
         }
         if(e.name==='labels'&&e.a.ref?.decl?.rowLabels)
           return err('E0485',e.nsp,'labels are compile-time text','use @choices(array.labels) or "{array.labels[i]}"');
+        if(e.name==='labels'&&e.a.ref?.decl?.domain?.choices)
+          return err('E0485',e.nsp,'choice labels are compile-time text','use "{selection.labels[i]}" in a format');
         return err('E0206', e.nsp, `${t.name} has no component \`${e.name}\``);
       }
       case 'index': {
@@ -433,8 +465,13 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
         return fieldsOf(e,want,e.sp);
       }
       case 'struct': {
-        const nm = e.name; const t = type(nm.k === 'name' ? { k: 'tname', name: nm.name, sp: nm.sp } : { k: 'tname', mod: nm.a.name, name: nm.name, sp: nm.sp }, mod);
-        if (t === T.err) { e.fields.forEach(f => ex(f.value)); return t; }
+        const nm=e.name,t=type(recordTypeName(nm),mod);
+        if (t.k!=='struct') {
+          e.fields.forEach(f=>ex(f.value));
+          if(t===T.err)return t;
+          return err('E0212',nm.sp,'a record initializer requires a struct, found '+t.name,
+            'initialize the underlying value directly or use its constructor');
+        }
         return fieldsOf(e, t, e.sp);
       }
       case 'call': return call(e);
@@ -504,13 +541,30 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
     }
     return bad(mixHelp);
   }
-  // Both the view statement and set_sun(Sun{...}) reach the same
-  // frame slot. A value passed through a function or mutable local may
-  // carry a nonzero diameter even when no literal appears at the call.
-  function mayHaveSolarDisk(value) {
-    if(value.k==='ifx')return mayHaveSolarDisk(value.a)||mayHaveSolarDisk(value.b);
+  // Statements and direct setters write the same frame slots. These
+  // channels default to zero in core.wl. An opaque argument may enable
+  // any of them, including a camera medium returned by a helper.
+  function mayEnable(value,field) {
+    if(value.k==='ifx')return mayEnable(value.a,field)||mayEnable(value.b,field);
     if(value.k!=='scene'&&value.k!=='struct')return true;
-    return value.fields.some(f=>f.name==='source_angle'&&ceval(f.value)!==0);
+    return value.fields.some(f=>f.name===field&&(field==='immersion'||ceval(f.value)!==0));
+  }
+  function viewChannels(kind,value){
+    if(kind==='grade'&&mayChangeBalance(value))rt.dynamicBalance=true;
+    if(kind==='sun'&&mayEnable(value,'source_angle'))penumbra=true;
+    if(kind==='camera'&&mayEnable(value,'immersion'))rt.mayImmerse=true;
+    if(kind==='grade'&&mayEnable(value,'blur'))rt.dof=true;
+    if(kind==='fog'){
+      if(mayEnable(value,'shafts'))shafts=true;
+      if(mayEnable(value,'rain'))rain=true;
+    }
+  }
+  // Keep the defaults only if every possible writer leaves the stock
+  // exposure, tint, saturation and fade in place. Other controls may vary.
+  function mayChangeBalance(e){
+    if(e.k==='ifx')return mayChangeBalance(e.a)||mayChangeBalance(e.b);
+    if(e.k!=='scene'&&e.k!=='struct')return true;
+    return e.fields.some(f=>['exposure','tint','saturation','fade'].includes(f.name));
   }
   // Freeze defaults in the declaring module. Only literal values cross the
   // module boundary, never names, effects, or typed nodes shared with a caller.
@@ -593,7 +647,7 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
     A.forEach((a, i) => { ex(a, s.params[i].ty); if (!same(a.ty, s.params[i].ty)) { expect(a, s.params[i].ty); } });
     // A direct runtime call selects a batch by number. Ordinary draw and
     // place statements have their own checked batch references below.
-    if(s.mod===rt&&s.name==='set_sun'&&mayHaveSolarDisk(A[0]))penumbra=true;
+    if(s.mod===rt&&s.name.startsWith('set_'))viewChannels(s.name.slice(4),A[0]);
     if(s.mod===rt && (s.name==='draw_inst'||s.name==='place_inst'))rt.rawInstances=true;
     e.call = { k: 'fn', fn: s }; callee(s, e.sp); return s.ret;
   }
@@ -621,9 +675,55 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
     e.f={k:'name',name:want.name,sp:[e.sp[0],e.sp[1],e.sp[1]+1]};
     return ctor(e,want.name,true);
   }
+  // Closed integer intervals. No division, shifts, runtime domain
+  // assumptions or reinterpretation of a typed operand. All products of
+  // admitted endpoints fit in 48 bits and are exact in binary64. Reject
+  // every intermediate outside [-2^24,2^24] before it can wrap in i32.
+  // Compute on demand for a component or an unresolved row subscript.
+  let exactRanges;
+  function exactIntegerRange(root){
+    const known=exactRanges??=new WeakMap(),pending=[root];
+    while(pending.length){
+      const e=pending.at(-1);
+      if(known.has(e)){pending.pop();continue;}
+      let range=null;
+      if(e.k==='int')range=[e.v,e.v];
+      else if(e.k==='name'||e.k==='un'&&e.op==='-'){
+        const child=e.k==='name'?integerBindings.get(e.ref):e.a;
+        // A loop induction range belongs to the indexing proof alone.
+        if(child?.ty===T.i32){
+          if(!known.has(child)){pending.push(child);continue;}
+          const a=known.get(child);
+          if(a)range=e.k==='name'?a:[-a[1],-a[0]];
+        }
+      }else if(e.k==='ifx'||e.k==='bin'&&(e.op==='+'||e.op==='-'||e.op==='*')){
+        if(!known.has(e.a)){pending.push(e.a);continue;}
+        if(!known.has(e.b)){pending.push(e.b);continue;}
+        const a=known.get(e.a),b=known.get(e.b);
+        if(a&&b){
+          const [x,y]=a,[u,v]=b;
+          if(e.k==='ifx')range=[Math.min(x,u),Math.max(y,v)];
+          else if(e.op==='+')range=[x+u,y+v];
+          else if(e.op==='-')range=[x-v,y-u];
+          else range=[Math.min(x*u,x*v,y*u,y*v),Math.max(x*u,x*v,y*u,y*v)];
+        }
+      }
+      if(range&&(range[0]<-16777216||range[1]>16777216))range=null;
+      known.set(e,range);
+      pending.pop();
+    }
+    return known.get(root);
+  }
   function ctor(e, nm, componentsOnly=false) {
     const A = e.args, t = BUILTIN_TYPES[nm]; A.forEach(a => ex(a)); if (A.some(a => a.ty === T.err)) return t;
     if(componentsOnly){
+      for(let i=0;i<A.length;i++){
+        const a=A[i];
+        if(a.ty!==T.i32||!exactIntegerRange(a))continue;
+        // Retain integer evaluation (including conditions with effects).
+        // Insert one checked conversion, identical to an explicit f32(a).
+        A[i]={k:'call',f:{k:'name',name:'f32',sp:a.sp},args:[a],sp:a.sp,ty:T.f32,call:{k:'conv'}};
+      }
       const i=A.findIndex(a=>a.ty!==T.f32);
       if(i>=0)return err('E0486',A[i].sp,'component '+(i+1)+' of '+nm+' needs f32, found '+A[i].ty.name,
         A[i].ty===T.i32?'convert the integer expression with f32(...)':
@@ -647,17 +747,26 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
     // Do not reserve "labels": an import may itself export an ordinary
     // array with that name. Respect lexical scope before module lookup.
     const root=ref.a;
-    if(!rowSource(root,'rowLabels'))return;
+    // A saved position can refer to the labels of a choice declaration
+    // even when the live selection has moved. No read of that cell occurs.
+    const rows=rowSource(root,'rowLabels');
+    if(!rows&&!rowSource(root,'domainAttrs'))return;
     const source=root.ref;
     if(!source)return true; // name or visibility diagnostic already emitted
-    rowReference(source,'label',e.sp);
+    const choices=rows?null:source.decl.domain?.choices;
+    if(!rows&&!choices){
+      err('E0481',ref.nsp,'state '+source.name+' has no @choices');
+      return true;
+    }
+    if(rows)rowReference(source,'label',e.sp);
+    else (cur.hints??=[]).push({state:source,sp:ref.sp,field:'labels'});
     if(part.labels||part.precision)err('E0485',e.sp,'a row label cannot take boolean alternatives or precision');
-    const n=source.decl.rowLabels.length,index=expect(ex(e.i),T.i32),c=ceval(index);
+    const n=(choices??source.decl.rowLabels).length,index=expect(ex(e.i),T.i32),c=ceval(index);
     if(c!==undefined&&(c<0||c>=n))err('E0216',index.sp,'index '+c+' is outside this array of '+n);
     // Reserve one contiguous run per array even if other text was interned
     // earlier. Direct indexing can then use the normal bounds check + add.
     if(source.labelBase===undefined){
-      const labels=source.decl.rowLabels.map(label=>label.parts.map(x=>x.lit).join(''));
+      const labels=choices??source.decl.rowLabels.map(label=>label.parts.map(x=>x.lit).join(''));
       const first=strings.indexOf(labels[0]);
       if(first>=0&&labels.every((x,i)=>x===strings[first+i]))source.labelBase=first;
       else{
@@ -666,7 +775,7 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
       }
     }
     part.row={base:source.labelBase,n,sp:e.sp};
-    if(streams?.context)part.row.ref=source;
+    if(rows&&streams?.captureBindings)part.row.ref=source;
     part.e=index;
     return true;
   }
@@ -725,8 +834,6 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
     if (nm === 'restart') { typed(); effect('state.write', e.sp, 'restarts the program'); return T.void; }
     if (nm === '$tick_seconds') { typed(); return T.f32; }
     if (nm === 'now') { typed(); effect('state.read', e.sp, 'reads the simulation clock'); return T.f32; }
-    if (nm === 'bits') { typed(T.f32); return T.i32; }
-    if (nm === 'from_bits') { typed(T.i32); return T.f32; }
     if(nm==='with_solar'){
       const surface=struct(core.syms.get('Surface'));
       effect('solar',e.sp,'sets the directional light response of a surface');
@@ -803,21 +910,29 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
       cur.direct = cur.direct.filter(d => d.sp !== A[0].sp);
       return T.i32;
     }
-    if (nm === 'print') { effect('print', e.sp, 'prints'); if (arity(1)) format(A[0]); useRt('cmd_print', 'cmd_lit', 'cmd_i32', 'cmd_f32', 'cmd_end'); return T.void; }
+    if (nm === 'print') { effect('print', e.sp, 'prints'); if (arity(printCall.arity)) format(A[0]); useRt('cmd_print', 'cmd_lit', 'cmd_i32', 'cmd_f32', 'cmd_end'); return T.void; }
     if (nm === 'text') {
-      effect('ink', e.sp, 'draws text'); if (!arity(5, 'text(position, size, colour, align, "...")')) return T.void;
-      [T.vec2, T.f32, T.vec4, T.f32].forEach((t, i) => expect(ex(A[i],t), t)); format(A[4]); useRt('cmd_text', 'cmd_lit', 'cmd_i32', 'cmd_f32', 'cmd_end'); return T.void;
+      effect('ink', e.sp, 'draws text'); if (!arity(textCall.arity,textCall.usage)) return T.void;
+      textCall.args.forEach((t, i) => expect(ex(A[i],t), t));
+      const value=A[textCall.args.length];format(value);
+      if(options.vectorFont||sceneSelector?.parentFont)(cur.vectorLabels??=[]).push(value);
+      useRt('cmd_text', 'cmd_lit', 'cmd_i32', 'cmd_f32', 'cmd_end'); return T.void;
     }
-    const need = { clamp: 3, mix: 3, smoothstep: 3, dot: 2, length: 1, distance: 2, normalize: 1, cross: 2, reflect: 2 }[nm] ?? (GEN1.has(nm) ? 1 : 2);
-    if (!arity(need)) return A[0]?.ty ?? T.err;
-    A.forEach(a => ex(a)); const t = nm === 'smoothstep' ? A[2].ty : A[0].ty; if (A.some(a => a.ty === T.err)) return ['dot', 'length', 'distance'].includes(nm) ? T.f32 : t;
-    const okT = nm === 'cross' ? t === T.vec3 : ['dot', 'length', 'distance', 'normalize', 'reflect'].includes(nm) ? t.k === 'vec' : isFloaty(t) || (t === T.i32 && INT_OK.has(nm));
-    if (!okT) return err('E0217', A[0].sp, `\`${nm}\` cannot be applied to ${t.name}`, t === T.i32 ? 'convert with `f32(...)`' : null);
+    const {params,driver,domain,result}=mathCall(nm);
+    if(!domain){typed(...params);return result;}
+    if(!arity(params.length))return A[0]?.ty??T.err;
+    A.forEach(a=>ex(a));
+    const t=A[driver].ty;
+    if(A.some(a=>a.ty===T.err))return result??t;
+    if(!domain.includes(t))return err('E0217',A[driver].sp,`\`${nm}\` cannot be applied to ${t.name}`, t === T.i32 ? 'convert with `f32(...)`' : null);
     if (LIBM.has(nm)) callee(core.syms.get('m_' + nm), e.sp);
-    if (nm === 'mix') { expect(A[1], t); if (A[2].ty !== T.f32) expect(A[2], t); return t; }
-    if (nm === 'smoothstep') { expect(A[0], T.f32); expect(A[1], T.f32); return t; }
-    A.slice(1).forEach(a => expect(a, t));
-    return ['dot', 'length', 'distance'].includes(nm) ? T.f32 : t;
+    for(let i=0;i<params.length;i++){
+      if(i===driver)continue;
+      const role=params[i];
+      if(role==='T|f32'&&A[i].ty===T.f32)continue;
+      expect(A[i],typeof role==='string'?t:role);
+    }
+    return result??t;
   }
   const useRt = (...names) => names.forEach(n => cur.calls.push({ fn: rt.syms.get(n), sp: rt.syms.get(n)?.sp, internal: true }));
   function keySlot(code, sp) {
@@ -862,7 +977,7 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
         if (ty === T.void) ty = err('E0203', s.e.sp, 'this call returns nothing');
         if (ty.k === 'array') ty = err('E0218', s.sp, 'arrays cannot be copied into locals', 'index the state or const array directly');
         s.v = declare(s.name, ty, s.mut, s.nsp);
-        if(hasRows&&!s.mut&&ty===T.i32)rowBounds.set(s.v,s.e);
+        if(!s.mut&&ty===T.i32)integerBindings.set(s.v,s.e);
         return false; }
       case 'assign': {
         const t = ex(s.target).ty; let r = s.target;
@@ -876,7 +991,11 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
         if (r.k !== 'name' && r.k !== 'member') err('E0226', s.target.sp, 'cannot assign to this expression');
         else if (v?.k === 'local') { if (!v.mut) err('E0226', s.target.sp, `cannot assign to \`${v.name}\` because it is immutable`, v.loop ? 'loop variables cannot be changed' : v.param ? 'parameters are immutable; copy it into a `var`' : 'declare it with `var` instead of `let`', [{ msg: 'declared here', sp: v.sp }]); }
         else if (v?.k === 'state') { if(v.residentStatus)err('E0226',s.sp,'mesh residency is read-only'); if(v.decl.observe)err('E0226',s.sp,'frame statistics are read-only'); if(v.decl.port==='input')err('E0226',s.sp,'host inputs are read-only'); if (v.mod !== mod) err('E0226', s.target.sp, `state \`${v.name}\` can only be changed inside its own module`, 'export a function that changes it'); if (!v.rt) effect('state.write', s.sp, `writes state \`${v.name}\``,v); }
-        else if (v?.k === 'uniform') effect('uniform.write', s.sp, `sets uniform \`${v.name}\``);
+        else if (v?.k === 'uniform') {
+          if(v.binding)err('E0226',s.target.sp,'cannot write a derived uniform '+v.name,
+            'change its @view expression or use an ordinary uniform',[{sp:v.sp,msg:'bound here'}]);
+          effect('uniform.write', s.sp, `sets uniform \`${v.name}\``);
+        }
         else if (v) err('E0226', s.target.sp, `cannot assign to ${v.k} \`${v.name ?? ''}\``);
         if (!s.restore) ex(s.e, t);
         if (s.op === '=') expect(s.e, t); else { s.sp0 = s.sp; const r2 = bin(s, s.op[0], s.target, s.e); if (!same(r2, t)) err('E0203', s.sp, `\`${s.op}\` would change the type from ${t.name} to ${r2.name}`); }
@@ -888,7 +1007,7 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
       case 'if': { expect(ex(s.c), T.bool); const a = block(s.a), b = s.b ? block(s.b) : false; return a && b; }
       case 'while': { effect('cpu', s.sp, 'uses `while`'); expect(ex(s.c), T.bool); loops++; block(s.body); loops--; return false; }
       case 'for': { expect(ex(s.lo), T.i32); expect(ex(s.hi), T.i32); scopes.push(new Map()); s.v = declare(s.name, T.i32, false, s.nsp, { loop: true, param: true });
-        if(hasRows)rowBounds.set(s.v,[ceval(s.lo),ceval(s.hi)-1]);
+        if(hasRows)integerBindings.set(s.v,[ceval(s.lo),ceval(s.hi)-1]);
         loops++; block(s.body); loops--; popScope(); return false; }
       case 'break': case 'continue': if (!loops) err('E0227', s.sp, `\`${s.k}\` outside a loop`); return false;
       case 'return': { if (s.e) ex(s.e, cur.ret); const got = s.e ? s.e.ty : T.void; if (!same(got, cur.ret)) s.e ? (cur.ret === T.void ? err('E0203', s.sp, 'this block does not return a value') : expect(s.e, cur.ret)) : err('E0203', s.sp, `expected a ${cur.ret.name} return value`); return true; }
@@ -899,13 +1018,8 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
         effect('draw', s.sp, `sets the ${s.name}`); s.ty = fieldsOf(s, struct(core.syms.get(sn)), s.nsp);
         // A scene helper or a later branch can enable a channel. Only
         // remove it when every assignment is provably zero.
-        if(s.name==='sun'&&mayHaveSolarDisk(s))penumbra=true;
+        viewChannels(s.name,s);
         if(s.name==='light' && s.fields.some(f=>f.name==='cone' && ceval(f.value)!==0))rt.spots=true;
-        if(s.name==='grade' && s.fields.some(f=>f.name==='blur' && ceval(f.value)!==0))rt.dof=true;
-        if (s.name === 'fog') for (const {name,value} of s.fields) {
-          if (name === 'shafts' && ceval(value) !== 0) shafts = true;
-          if (name === 'rain' && ceval(value) !== 0) rain = true;
-        }
         s.fn = rt.syms.get('set_' + s.name); callee(s.fn, s.sp); return false;
       }
       case 'draw': {
@@ -987,6 +1101,12 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
         return;
       }
       if(ctx==='view' && f===rt.syms.get('emit_volume'))localFog=true;
+      // Texture paint has its own rasterizer. Only labels reachable from
+      // on view can use the program face, even in a shared helper.
+      if(ctx==='view'&&f.vectorLabels){
+        const labels=options.vectorLabels??=new Set();
+        for(const value of f.vectorLabels)labels.add(value);
+      }
       if(ctx==='view'||ctx==='world')for(const [b,autoRay] of f.draws??[]){
         b.reachable=true;
         if(autoRay)b.autoRay??=autoRay;
@@ -1003,6 +1123,13 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
         return;
       }
       const effects=f.fixed ?? f.direct;
+      if(ctx==='binding')for(const d of effects)if(d.eff==='uniform.read'){
+        const u=d.state;
+        if(!u?.binding)err('E0490',path[0]?.sp??d.sp,'@view cannot depend on a manually assigned uniform',
+          'read state, another @view binding, or assign both explicitly inside on view',
+          [{sp:d.sp,msg:d.what}]);
+        else if(!fn.reads.has(u))fn.reads.set(u,d.sp);
+      }
       // The same walk visits imported helpers. Pure arithmetic and 2D
       // commands have no frame inputs. Camera queries are view-dependent.
       if(ctx==='paint'&&effects.some(d=>d.eff!=='ink'&&d.eff!=='cpu'))fn.dynamicPaint=true;
@@ -1041,7 +1168,7 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
   for (const m of order) for (const s of m.syms.values()) if (s.k === 'struct') struct(s);
   for (const m of order) for (const s of [...m.syms.values()]) {
     const d = s.decl;
-    if (d && !m.lib && Object.keys(d.attrs).some(a => a !== 'option' && a !== 'on_change')) err('E0231', s.sp, 'attributes are reserved for the standard library');
+    if (d && !m.lib && Object.keys(d.attrs).some(a => a !== 'option' && a !== 'on_change' && a !== 'view')) err('E0231', s.sp, 'attributes are reserved for the standard library');
     if (d?.attrs.option !== undefined && d.k!=='type' && !(d.k === 'const' && d.pub && ['f32','i32'].includes(d.tyx.name) && (d.attrs.option === true || Number.isFinite(d.attrs.option))))
       err('E0211', s.sp, '@option requires a public numeric constant and an optional numeric minimum');
     if (d?.network) (options.networks??=[]).push({module:m.name,...d.network});
@@ -1085,7 +1212,13 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
   }
   for (const f of fns) if (f.minimumArgs !== undefined)
     for (const p of f.params.slice(f.minimumArgs)) checkedDefault(f,p);
-  for (const s of [...states, ...uniforms]) arrayInit(s, s.k === 'state' ? stateType(s) : s.ty);
+  const bindings=[];
+  for (const s of [...states, ...uniforms]) {
+    if(s.k!=='uniform'||!s.decl.attrs.view){arrayInit(s,s.k==='state'?stateType(s):s.ty);continue;}
+    if(s.ty.k==='array'||s.ty.k==='struct')
+      err('E0232',s.sp,'@view uniforms must be scalars, vectors or quaternions');
+    bindings.push(s);
+  }
   if(!diags.errors.length)for(const s of states){
     const projection=s.decl.control?.projections?.get('choices');
     if(!projection)continue;
@@ -1301,8 +1434,14 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
       }
       presentation=checkPresentation(d,m,readFile,diags,ports,assets);
     }
-    if (d.k === 'program') { if (m !== main) err('E0238', d.sp, '`program` belongs in the main file'); once(program, 'program'); program = { title: d.title }; const okF = { transparent:'bool', aspect: 'f32', tick_rate: 'f32', frame_ms: 'f32', lod_px: 'f32', triangles: 'i32', draws: 'i32' };
-      for (const f of d.fields) { const t = okF[f.name]; if (!t) { err('E0206', f.sp, `unknown program setting \`${f.name}\``, suggest(f.name, Object.keys(okF)) ?? `settings are ${Object.keys(okF).join(', ')}`); continue; } const v = ceval(expect(expr0(f.value, m), T[t])); if (t==='bool' ? v===undefined : !(v > 0)) err('E0233', f.value.sp, `\`${f.name}\` must be a positive constant`); program[f.name] = v; } }
+    if (d.k === 'program') { if (m !== main) err('E0238', d.sp, '`program` belongs in the main file'); once(program, 'program'); program = { title: d.title }; const okF = { font:'font', transparent:'bool', aspect: 'f32', tick_rate: 'f32', frame_ms: 'f32', lod_px: 'f32', triangles: 'i32', draws: 'i32' };
+      for(const f of d.fields){
+        if(f.name==='font'){
+          if('vectorFont' in options)err('E0202',f.sp,'only one program font is allowed');
+          else options.vectorFont=checkVectorFont(f.value,m,assets,diags);
+          continue;
+        }
+        const t = okF[f.name]; if (!t) { err('E0206', f.sp, `unknown program setting \`${f.name}\``, suggest(f.name, Object.keys(okF)) ?? `settings are ${Object.keys(okF).join(', ')}`); continue; } const v = ceval(expect(expr0(f.value, m), T[t])); if (t==='bool' ? v===undefined : !(v > 0)) err('E0233', f.value.sp, `\`${f.name}\` must be a positive constant`); program[f.name] = v; } }
     if (d.k === 'sky') {
       once(sky,'sky');
       if (d.params.length < 1 || d.params.length > 2) err('E0221',d.sp,'`sky` takes a view direction and optionally an environment flag');
@@ -1311,7 +1450,7 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
     }
     if (d.k === 'world') { const f = mkFn(m, 'world', d.sp, [], T.void, d.body); world.push(f); entries.push([f, 'world']); }
     if (d.k === 'on') {
-      const nm = d.name === 'pointer' ? `pointer ${d.sub}` : d.name; let tys = d.mod ? null : HANDLERS[nm]?.map(n => T[n]), ev = null;
+      const nm = (d.name === 'pointer' || d.name === 'touch' && d.sub) ? `${d.name} ${d.sub}` : d.name; let tys = d.mod ? null : HANDLERS[nm]?.map(n => T[n]), ev = null;
       if (!tys) { const src = d.mod ? m.syms.get(d.mod)?.target?.syms : m.syms; ev = src?.get(d.name); if (ev?.k !== 'event') { err('E0206', d.nsp, `unknown event \`${nm}\``, suggest(nm, [...Object.keys(HANDLERS), ...events.map(e => e.name)])); continue; } if (d.mod && !ev.pub) err('E0204', d.nsp, `event \`${d.name}\` is private to module \`${d.mod}\``); tys = ev.params.map(p => p.ty); }
       if (tys.length !== d.params.length) { err('E0221', d.nsp, `\`on ${nm}\` provides ${tys.length} value${tys.length === 1 ? '' : 's'}, found ${d.params.length} name${d.params.length === 1 ? '' : 's'}`, tys.length ? `types are (${tys.map(t => t.name).join(', ')}); prefix a name with _ if unused` : null); continue; }
       const fn = mkFn(m, 'on_' + nm.replace(' ', '_'), d.nsp, d.params.map((p, i) => ({ ...p, ty: tys[i] })), T.void, d.body);
@@ -1390,6 +1529,16 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
         err('E0460',f.sp,'@parameters requires a visible bool function taking all parameters after the unknown');
     }
   }
+  // Register after the authored stages so equivalent manual assignments and
+  // bindings keep identical shader IDs. The CPU expression is emitted inline.
+  for(const s of bindings){
+    const {e,sp}=s.decl;
+    const block={k:'block',sp,body:[{k:'return',e,sp:e.sp}]};
+    const arg=s.decl.attrs.view;
+    const params=arg===true?[]:[{...arg,ty:T.f32}];
+    s.binding=mkFn(s.mod,'$view_'+s.name,s.sp,params,s.ty,block);
+    s.binding.reads=new Map();
+  }
   for (const f of fns) if (f.body&&!f.decl?.generatedEquation&&!f.decl?.generatedGradient) {
     if (streams?.functions) streams.functions.check(f,diags,body,VALUE_MATH,core,lookup);
     else body(f);
@@ -1452,11 +1601,17 @@ export function check(entry, readFile, diags, overrides = {}, streams, assets) {
     for(const m of order)for(const d of m.decls)if(d.derived&&d.arg===code)
       err('E0482',d.sp,'conflicting universe pauseKey '+code);
   }
+  if((options.universe?.scenes||sceneSelector!==undefined)&&!diags.errors.length)
+    sceneBoundary(main,options,sceneSelector,ports,diags,ceval,handlers);
   if(!diags.errors.length)checkImprints(options.imprints,main,presentation,err,ports);
   if(!diags.errors.length&&options.layoutFits&&!presentation)
     err('E0470',options.layoutFits[0].sp,'layout_fit requires a presentation to measure');
   if(!diags.errors.length)checkChanges(fns,options,readbacks,diags);
   for (const [f, c] of entries) checkContext(f, c);
+  if(bindings.length&&!diags.errors.length){
+    for(const u of bindings)checkContext(u.binding,'binding');
+    if(!diags.errors.length)options.viewBindings=planViewBindings(bindings,err);
+  }
   if(!diags.errors.length)historyCalls?.(handlers,events);
   for(const b of batches.values())if(b.reachable&&b.autoRay){
     if(b.mat.decl.medium)reflectedMedium??=b.mat;

@@ -2,7 +2,7 @@
 // checkpoint payload. Compare the exact input words immediately before
 // each consumer rate, including manual jobs after a restore.
 export function liveCompute(create,build){
-  return async function start(device,plan,cpu,observe,clockFree){
+  return async function start(device,plan,cpu,observe,clockFree,frameReuse,frameRanges){
     const state=new Float32Array(cpu.buffer,cpu.byteOffset,cpu.length);
     const tables=plan.live.map(({name,domain,config,inputs,values},i)=>{
       const buffer=plan.buffers.find(b=>b.name===name);
@@ -43,7 +43,7 @@ export function liveCompute(create,build){
     for(const table of tables)table.update('start',(b,atlas)=>{
       state.set(atlas,b.addr/4);builds++;
     });
-    const g=await create(device,plan,cpu,observe,clockFree);
+    const g=await create(device,plan,cpu,observe,clockFree,frameReuse,frameRanges);
     // The base allocator accounts for immutable buffers at full capacity.
     // A deferred table reserves its capacity but has no initial payload.
     for(const {name} of plan.live){

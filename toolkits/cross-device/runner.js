@@ -19,10 +19,7 @@
      state=()=>letters?['beat','degree','flight'].map(k=>wl.state('main.'+k)):names.map(k=>wl.state('main.'+k));
      wl.frame(0);wl.frame(0);
    }else{
-     const scene=await makePeer(w,h),tick=controls();
-     ({device,hdr}=scene);
-     let data;
-     draw=k=>scene.draw(data=tick(k));state=()=>[...data,...scene.motion];
+     ({device,hdr,draw,state}=await makePeer(w,h));
    }
    const q=device.queue,canvas=document.querySelector('canvas');
    await q.onSubmittedWorkDone();
@@ -38,25 +35,24 @@
      if(document.hidden)throw Error('测试窗口进入后台，请保持前台后重试');
    };
    if(job==='check'){
-     const proof=[],values=[],points=n===64?[0,3,9]:[0,1,3,5,9,15];
-     for(let i=0;i<16;i++){
-       draw(inputKeys[i]);values.push(state());
-       if(points.includes(i)){
-         const shot=await readOrbit(device,w,h,hdr);
-         if(!shot.coverage||shot.hdrFormat!=='rg11b10ufloat'||globalThis.orbitSamples!==4)throw Error('HDR 输出为空或采样规格不符');
-         proof.push({i,...shot});globalThis.orbitPixels=null;
-       }
+     const proof=[],values=[],steps=32+3*n;
+     for(let i=0;i<steps;i++){
+       draw(inputKeys[i%inputKeys.length]);values.push(state());
+       const shot=await readOrbit(device,w,h,hdr);
+       if(!shot.coverage||shot.hdrFormat!=='rg11b10ufloat'||globalThis.orbitSamples!==4)throw Error('HDR 输出为空或采样规格不符');
+       proof.push({i,...shot});globalThis.orbitPixels=null;
+       if((i+1)%16===0)send('progress',[i+1,steps]);
      }
      await q.onSubmittedWorkDone();Object.assign(report,{proof,values,samples:orbitSamples});
    }else{
-     if(!letters){for(let i=0;i<32;i++)draw(inputKeys[i%16]);await q.onSubmittedWorkDone()}
+     if(!letters){for(let i=0;i<32;i++)draw(inputKeys[i%inputKeys.length]);await q.onSubmittedWorkDone()}
      const run=async(count,animate)=>{
        let outstanding=0,last=0,previous=letters?state()[1]:null;
        const rows=[],pending=[],changes=[],marks=[];
        for(let i=0;i<count;i++){
          if(animate)await raf();
          const prior=outstanding++;
-         const a=now();draw(letters?'':inputKeys[i%16]);const b=now();
+         const a=now();draw(letters?'':inputKeys[i%inputKeys.length]);const b=now();
          const row=[b-a,0,prior,last?a-last:null];
          const promise=q.onSubmittedWorkDone().then(()=>{row[1]=now()-a;outstanding--});
          last=a;
@@ -75,7 +71,7 @@
        send('phase','持续吞吐');
        const batches=[],batchSize=8;
        for(let i=0;i<n;i+=batchSize){
-         const t=now();for(let k=i;k<i+batchSize;k++)draw(inputKeys[k%16]);
+         const t=now();for(let k=i;k<i+batchSize;k++)draw(inputKeys[k%inputKeys.length]);
          await q.onSubmittedWorkDone();batches.push(now()-t);
        }
        report.throughput={batches,batchSize,final:state()};

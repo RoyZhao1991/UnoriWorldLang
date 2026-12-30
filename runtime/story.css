@@ -59,7 +59,8 @@
 #story .control input{accent-color:var(--accent);max-width:100%}
 #story .control input[type=range]{width:clamp(120px,20vw,340px);flex:1}
 #story .control output{font-weight:650;color:var(--accent);min-width:3em}
-#story .action{font-size:.96em;align-self:flex-start;border:1px solid color-mix(in srgb,currentColor 32%,transparent);padding:.68em 1.2em}
+/*inlinevalue:start*/#story .control output:empty{display:none}
+/*inlinevalue:end*/#story .action{font-size:.96em;align-self:flex-start;border:1px solid color-mix(in srgb,currentColor 32%,transparent);padding:.68em 1.2em}
 /* A pressed action changes ink and fill together. Fading only the
    background leaves dark text briefly unreadable on a dark page. */
 #story .action[aria-pressed]{transition:none}

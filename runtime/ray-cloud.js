@@ -1,3 +1,4 @@
+import {gpuPrograms} from './programs.js';
 // The primary and reflected passes share cloud slots and their generation
 // checks. A second view needs spatial bounds independent of the main camera.
 // The tree keeps draw order, including ordinary noncommutative alpha.
@@ -100,9 +101,10 @@ fn refitCloud(@builtin(global_invocation_id) gid:vec3u){
 }
 
 export function cloudBuilder(dev,shape,tree,common,allocate){
+  const programs=gpuPrograms(dev);
   const code=common+buildShader(shape);
-  const module=dev.createShaderModule({code});
-  const pipeline=entryPoint=>dev.createComputePipeline({layout:'auto',compute:{module,entryPoint}});
+  const module=programs.createShaderModule({code});
+  const pipeline=entryPoint=>programs.createComputePipeline({layout:'auto',compute:{module,entryPoint}});
   const build=pipeline('buildCloud');
   const reduce=shape.leaf>1&&pipeline('refitCloud');
   const levels=[];

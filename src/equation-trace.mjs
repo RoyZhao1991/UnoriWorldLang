@@ -40,7 +40,7 @@ function targets(net){
   return entries;
 }
 
-function resolveFocus(networks,selector){
+export function resolveFocus(networks,selector){
   if(typeof selector!=='string'||!selector.trim())throw Error('Expected a quantity, probe, publication or spatial pair');
   const matches=[],hints=[];
   for(const net of networks){

@@ -39,27 +39,89 @@ export function worldBudget(target=16.67,limitMB=512){
   return {update,status,save,validate,restore};
 }
 
-export async function mountWorld(prog,R,canvas,bridge,adaptive) {
+export async function mountWorld(prog,R,canvas,bridge,adaptive,prior) {
+  const {buildIdentity}=prog;
+  if(buildIdentity!==undefined&&(typeof buildIdentity!=='string'||!buildIdentity))
+    throw TypeError('Invalid world build identity');
+  if(prog.story&&prog.story.buildIdentity!==buildIdentity)throw Error('Incompatible story build');
   const m=prog.meta, config=m.universe, step=m.tick, origin=m.cloud?.positions;
+  const schema=JSON.stringify([m.title,m.tick,m.rewind,m.cloud,m.compute,m.universe,m.cinema,/*portlayout:start*/prog.inputs?.layout??/*portlayout:end*/m.ports,m.checkpoint,m.observe]);
+  if(prior&&(prior.memory!==prog.mem||prior.buildIdentity!==buildIdentity||prior.schema!==schema))
+    throw Error('Device handoff belongs to another world');
   const lineage=createLineage(config.records),spatial=createSpatial();
-  const compute=m.compute?await createCompute(R.device,m.compute,prog.i32,!!m.observe/*jobclocks:start*/,m.clockFree/*jobclocks:end*/):null;
-  R.compute=compute;
+  /*framemath:start*/const pair=!m.separateFrame&&m.frameReuse&&m.cells?.some(c=>m.compute.jobs.some(j=>j.target===c.name))&&
+    m.frameReuse.length===m.compute.jobs.length&&!m.observe&&!m.cloud&&!m.cinema&&!m.scenes&&
+    !m.compute.readbacks?.length&&!m.patches&&!m.rigs&&!m.residency&&!m.fields&&
+    !m.compute.live&&!m.compute.viewInputs&&!m.textures&&!m.presentation&&config.adaptive===false?{}:null;
+  /*framemath:end*/const compute=m.compute?await createCompute(R.device,m.compute,prog.i32,!!m.observe/*jobclocks:start*/,m.clockFree/*jobclocks:end*//*framemath:start*/,m.frameReuse/*framemath:end*//*jobranges:start*/,m.frameRanges,prog.mem/*jobranges:end*//*framemath:start*/,pair/*framemath:end*/):null;
+  R.compute=compute;/*framemath:start*/R.takeFrame=pair?.take;R.commitFrame=pair?.commit;/*framemath:end*/
   const {field,dims,fieldOrigin,fieldExtent,fieldGain,...cloudConfig}=m.cloud??{};
-  const cloud=m.cloud?createCloud(R.device,cloudConfig):null;
+  const cloud=m.cloud?createCloud(R.device,prior?.cloud??cloudConfig):null;
   if(cloud)R.clouds.push(cloud);
   const controls=new AbortController(),budget=worldBudget(m.budget.frame_ms,config.budgetMB);
-  let pending=null,checkpoint=null;
+  let pending=null,checkpoint=null,recovery=null,pendingStage=null,exportsPending=0;
   let paused=false,track=null,refreshing=false,request=0,panel=null;
-  const opt=prog.meta.layout.opts.addr/4,base=prog.f32[opt];
+  const opt=prog.meta.layout.opts.addr/4,base=prior?.base??prog.f32[opt];
   const history=[],measure={ticks:0,frames:0,cpu:0,interval:0,gpu:null};
-  const schema=JSON.stringify([m.title,m.tick,m.rewind,m.cloud,m.compute,m.universe,m.cinema,/*portlayout:start*/prog.inputs?.layout??/*portlayout:end*/m.ports,m.checkpoint,m.observe]);
   let previousField,computeCPU=0,cloudCPU=0;
+  // Retain CPU metadata and the last completed checkpoint by reference.
+  // No GPU work or implicit time rewind is permitted during handoff.
+  function handoff(reset=[]){
+    const cinema=R.cinema?.save();
+    return {memory:prog.mem,buildIdentity,schema,checkpoint,ticks:measure.ticks,reset,base,cinema,
+      temporal:!!((cinema?.patch.taa||cinema?.patch.shutter)&&(R.cinema.stats.history||R.cinema.stats.restoredHistory)),
+      budget:budget.save(),lineage:cloud?null:lineage.snapshot(),cloud:cloud?.settings(),
+      selected:cloud?.stats.selected,cloudSteps:cloud?.stats.steps,pendingStage,exportsPending};
+  }
+  if(prior){
+    checkpoint=prior.checkpoint;
+    budget.restore(prior.budget);
+    if(prior.cinema)R.cinema.load(prior.cinema);
+    // A regenerated particle may reuse the ID of an unrelated older
+    // generation. Never reattach an old selection to that new particle.
+    if(prior.lineage)lineage.restore(prior.lineage);
+    const buffers=m.compute?.buffers??[],jobs=m.compute?.jobs??[];
+    const cpu=[],immutable=[],derived=[],independent=[],feedback=[],manual=[];
+    const start=(m.compute?.readbacks??[]).filter(r=>r.rate==='start');
+    const targets=start.map(r=>({source:r.source,addr:r.addr,words:r.words,
+      name:Array.isArray(m.state)?undefined:Object.keys(m.state??{}).find(k=>m.state[k].addr===r.addr)}));
+    for(const b of buffers){
+      if(b.immutable){
+        (m.compute.live?.some(t=>t.name===b.name)?derived:immutable).push(b.name);
+        continue;
+      }
+      if(!b.source){
+        independent.push(b.name);
+        if(jobs.some(j=>j.target===b.name&&j.reads.includes(b.name)))feedback.push(b.name);
+        if(jobs.some(j=>j.target===b.name&&j.rate==='manual'))manual.push(b.name);
+        continue;
+      }
+      const changed=start.some(r=>r.addr<b.addr+b.count*b.width*4&&b.addr<r.addr+r.words*4);
+      cpu.push({name:b.name,source:b.source,refreshAfterStart:changed});
+    }
+    const reset=prior.reset.slice();
+    if(prior.temporal)reset.push('temporal-history');
+    if(independent.length)reset.push('gpu-storage');
+    if(jobs.length)reset.push('dispatch-counters');
+    if(cloud){
+      reset.push('particles','selection','particle-links');
+      if(prior.cloud.trail>0)reset.push('trail');
+    }
+    if(targets.length)reset.push('start-readbacks');
+    if(prior.pendingStage||prior.exportsPending)reset.push('in-flight');
+    recovery={partial:!!reset.length,reset,clock:'retained',checkpoint:checkpoint?'available':'none',
+      previousTicks:prior.ticks,newTicks:0,cpu,immutable,derived,independent,feedback,manual,start:targets,pending:prior.pendingStage,
+      cinema:prior.cinema?{controls:'retained',historyLost:prior.temporal}:null,
+      snapshotsInterrupted:prior.exportsPending,
+      cloud:cloud?{settings:'retained',previousSteps:prior.cloudSteps,previousSelection:prior.selected}:null};
+    prior=null;
+  }
   function sync(){
-    if(origin)cloud.bindPositions(compute.buffer(origin));
-    if(m.cloud?.colors)cloud.bindColors(compute.buffer(m.cloud.colors));
+    if(origin)cloud.bindPositions(compute.buffer(origin,true));
+    if(m.cloud?.colors)cloud.bindColors(compute.buffer(m.cloud.colors,true));
     if(m.cloud)cloud.bindChannels(compute);
-    if(field&&previousField!==compute.buffer(field)){
-      previousField=compute.buffer(field);
+    if(field&&previousField!==compute.buffer(field,true)){
+      previousField=compute.buffer(field,true);
       cloud.bindField(previousField,{dims,origin:fieldOrigin,extent:fieldExtent,gain:fieldGain});
     }
   }
@@ -157,14 +219,15 @@ export async function mountWorld(prog,R,canvas,bridge,adaptive) {
     const mid=performance.now();computeCPU+=mid-start;
     cloud?.step(step);cloudCPU+=performance.now()-mid;measure.ticks++;
     if(saving||result){
-      const save=()=>capture().then(s=>{checkpoint=s;});
+      pendingStage=saving?(result?'readback+checkpoint':'checkpoint'):'readback';
+      const save=()=>capture().then(s=>{if(!controls.signal.aborted)checkpoint=s;});
       const work=saving?(result?result.then(save):save()):result;
-      pending=work.finally(()=>{pending=null;});
+      pending=work.finally(()=>{pending=null;pendingStage=null;});
     }
   }
-  function before(){
+  function before(/*framemath:start*/drawing/*framemath:end*/){
     const start=performance.now();
-    compute?.upload();if(!paused/*viewinputs:start*/||m.compute?.viewInputs/*viewinputs:end*/)compute?.frame(step);
+    compute?.upload();if(!paused/*viewinputs:start*/||m.compute?.viewInputs/*viewinputs:end*/)compute?.frame(step/*framemath:start*/,drawing&&pair/*framemath:end*/);
     sync();computeCPU+=performance.now()-start;
   }
   function after(){
@@ -205,16 +268,42 @@ export async function mountWorld(prog,R,canvas,bridge,adaptive) {
     cloud?.configure({density:b.density*(m.cloud.density??1)});
     R.redraw();return true;
   }
-  async function snapshot(){
-    if(pending)await pending;
-    const slot=checkpoint;
-    const saved=await capture();
-    if(slot)saved.checkpoint=structuredClone(slot);
-    return saved;
+  const snapshot=()=>capture(true);
+  const inactive=()=>Object.assign(Error('Inactive world'),{code:'E_GPU_NOT_READY'});
+  // Component snapshots share the retirement barrier. Retain their raw
+  // collectors for a single atomic whole-world capture without nested races.
+  function protect(part,name){
+    if(!part?.snapshot)return;
+    const read=part.snapshot.bind(part);
+    part.snapshot=()=>capture(true,name,read);
+    return read;
   }
-  async function capture(){
+  const saveCompute=protect(compute,'compute'),saveCloud=protect(cloud,'cloud'),saveCinema=protect(R.cinema,'cinema');
+  async function capture(external=false,stage=external?'snapshot':'checkpoint',read){
+    const signal=controls.signal;
+    const interrupted=()=>({ok:false,code:'E_GPU_NOT_READY',message:'Snapshot interrupted by device replacement',
+      details:{stage}});
+    if(signal.aborted){if(external)throw inactive();return interrupted();}
+    let cancel;
+    const stopped=new Promise(ok=>{cancel=()=>ok();signal.addEventListener('abort',cancel,{once:true});});
+    if(external)exportsPending++;
+    try{
+      const saved=await Promise.race([read?read():collect(external),stopped]);
+      return signal.aborted?interrupted():saved;
+    }catch(e){if(signal.aborted)return interrupted();throw e;}
+    finally{if(external)exportsPending--;signal.removeEventListener('abort',cancel);}
+  }
+  async function collect(external){
+    if(external&&pending)await pending;
+    if(controls.signal.aborted)return;
+    const slot=checkpoint;
     const saved={schema,budget:budget.save(),lod:prog.f32[opt],story:prog.story?.capture(),paused,track,clock:bridge.save(),ports:prog.inputs?.save(),lineage:lineage.snapshot(),ticks:measure.ticks};
-    [saved.compute,saved.cloud,saved.cinema]=await Promise.all([compute?.snapshot(),cloud?.snapshot(),R.cinema?.snapshot()]);
+    if(buildIdentity!==undefined){
+      saved.buildIdentity=buildIdentity;
+      saved.clock={...saved.clock,buildIdentity};
+    }
+    [saved.compute,saved.cloud,saved.cinema]=await Promise.all([saveCompute?.(),saveCloud?.(),saveCinema?.()]);
+    if(external&&slot&&!controls.signal.aborted)saved.checkpoint=structuredClone(slot);
     return saved;
   }
   function validateCinema(saved){
@@ -223,19 +312,27 @@ export async function mountWorld(prog,R,canvas,bridge,adaptive) {
     if(R.cinema)R.cinema.validate(saved.cinema);
     else if(saved.cinema!=null)throw Error('Unexpected cinema checkpoint');
   }
+  // Equal public ports and memory lengths can hide different private states.
+  // Check the whole build and each embedded CPU image before any writes.
+  function compatible(s){
+    return s&&s.schema===schema&&s.buildIdentity===buildIdentity&&s.clock?.buildIdentity===buildIdentity;
+  }
   function restore(s,internal=false){
+    if(controls.signal.aborted)throw inactive();
     if(pending)throw Error('Wait for the current GPU tick before restoring');
-    if(!s||s.schema!==schema)throw Error('Snapshot belongs to another world');
+    if(!compatible(s))throw Error('Snapshot belongs to another world or scene entry');
+    if(s.checkpoint&&(!compatible(s.checkpoint)||s.checkpoint.checkpoint))throw Error('Invalid saved checkpoint');
+    for(const slot of [s,s.checkpoint])if(slot){
+      if(!!slot.story!==!!prog.story)throw Error('Incompatible snapshot');
+      if(slot.story)prog.story.validateSnapshot(slot.story);
+      bridge.validate(slot.clock);
+    }
     budget.validate(s.budget);
     if(!Number.isFinite(s.lod))throw Error('Invalid detail threshold');
-    if(s.checkpoint&&s.checkpoint.schema!==schema)throw Error('Invalid saved checkpoint');/*portlayout:start*/
-    for(const slot of [s,s.checkpoint])if(slot?.story&&slot.story.layout!==prog.inputs?.layout)
-      throw Error('Incompatible snapshot');/*portlayout:end*/
     compute?.validate(s.compute);
     validateCinema(s);
     if(s.checkpoint)validateCinema(s.checkpoint);
     const checked=createLineage();checked.restore(s.lineage);
-    bridge.validate(s.clock);
     cloud?.restore(s.cloud);compute?.restore(s.compute);sync();
     if(s.story)prog.story.load(s.story);else if(s.ports)prog.inputs.restore(s.ports);
     bridge.restore(s.clock,internal);lineage.restore(s.lineage);
@@ -245,7 +342,7 @@ export async function mountWorld(prog,R,canvas,bridge,adaptive) {
     show(null);R.cinema?.load(s.cinema);R.redraw();
   }
   const api=Object.freeze({lineage,spatial,compute,cloud,cinema:R.cinema,pick,identify,pause,resume:()=>pause(false),
-    get paused(){return paused;},snapshot,restore:s=>restore(s),metrics});
-  return {api,tick,before,after,report,get pending(){return pending;},get scale(){return budget.status().scale;},
-    destroy(){controls.abort();request++;track=null;panel?.remove();compute?.destroy();cloud?.destroy();}};
+    get paused(){return paused;},get recovery(){return structuredClone(recovery);},snapshot,restore:s=>restore(s),metrics});
+  return {api,tick,before,after,report,handoff,get pending(){return pending;},get scale(){return budget.status().scale;},
+    destroy(){controls.abort();checkpoint=null;request++;track=null;panel?.remove();compute?.destroy();cloud?.destroy();}};
 }

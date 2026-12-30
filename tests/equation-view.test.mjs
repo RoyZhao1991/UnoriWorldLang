@@ -67,7 +67,8 @@ async function player(c){
   };
   const js=webPage(c).split('<script type="module">')[1].split('</script>')[0];
   const control=runInNewContext(js.replace(/^export /gm,'')+`
-    prog=program;world=stage;R={alive:true,frame:()=>true,readback(){}};
+    prog=program;world=stage;R={alive:true,frame:()=>true,
+      readback(prepare){return prepare(()=>this.alive);}};
     density=1;running=true;
     ({frame,wl,step:(a)=>{acc=a*prog.meta.tick;last=0;return loop(0);}})
   `,globals);
@@ -93,7 +94,7 @@ test('each interpolated view feeds the mirror and inverse with the exact same f3
     control.frame(.5);
     expect(.5,['view','upload','frame']);
     if(!release){
-      await control.wl.pixels(.25);
+      assert.equal(await control.wl.pixels(.25),.25*c.meta.tick);
       expect(.25,['view','upload','frame']);
     }
     stage.api.paused=true;

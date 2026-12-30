@@ -12,6 +12,20 @@ export function domainHint(d,field){
   if(field==='reset'&&d.reset)return display(d.reset);
   if(field==='label')return d.choices;
 }
+
+// A declared limit is a scalar literal. It says nothing about the current
+// contents of a writable cell or a raw host port. Only the port declaration
+// contributes input data here, never the later presentation's local bounds.
+export const scalarField=field=>field==='initial'||field==='min'||field==='max'||field==='step'||field==='count';
+export function domainScalar(decl,field){
+  const d=decl?.domain,control=decl?.control?.value;
+  if(!d)return;
+  if(field==='count')return (d.choices??control?.choices)?.length;
+  const value=field==='initial'?d.initial:(d.range??control)?.[field];
+  if(typeof value==='boolean')return value;
+  if(!Number.isFinite(value))return;
+  return decl.e.ty?.name==='f32'?Math.fround(value):value;
+}
 export function domainText(part,sym,cur,error){
   const e=part.e,d=sym?.decl?.domain??sym?.decl?.inputHints;
   if(!d||e?.k!=='member'||part.labels)return false;

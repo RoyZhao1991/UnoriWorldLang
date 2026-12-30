@@ -1,3 +1,4 @@
+import {gpuPrograms} from './programs.js';
 import {cloudTree,cloudBuilder} from './ray-cloud.js';
 import {topologyCache} from './ray-geometry.js';
 import {rayDeformer} from './ray-deform.js';
@@ -132,7 +133,12 @@ export function opaqueCinema(meta){
 
 /*opaquehdr:end*/// Optional HDR pipeline, inserted before the stock bloom, atmospheric
 // volumes, display surfaces and output transfer function.
+export function cinemaMaterialPass(m,i,oit){
+  if(m.display||m.medium||!m.entry.fs||(m.blend&&!oit))return null;
+  return {vertex:m.blend?m.entry.vs:'motion_vs_'+i,fragment:(m.blend?'translucent_':'motion_fs_')+i};
+}
 export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,rays,smp,black,tex,environment,dirty,foldGrade=false}){
+  const programs=gpuPrograms(dev);
   const cfg={gi:0,reflection:0,contact:0,scatter:0,shutter:0,focus:5,aperture:0,flare:0,taa:0,
     exposure:0,contrast:1,saturation:1,oit:false,...meta.cinema};
   /*solarround:start*/cfg.roundSolar=meta.raySolarRound;
@@ -165,28 +171,37 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
   const sum={srcFactor:'one',dstFactor:'one',operation:'add'};
   const add={color:sum,alpha:sum};
   let hasOIT=!!(cfg.oit&&meta.cloud),hasSolid=false;
-  const ready=Array.from(needed,async i=>{
+  // Observe each root before post validation can suspend or a later call
+  // can throw synchronously. Join the original promises below so source
+  // diagnostics still take priority and pipeline failures still propagate.
+  const ready=[],observe=()=>{};
+  function track(job){job.catch(observe);ready.push(job);}
+  function ensureOpen(){if(programs.closed)throw Error('Device lost during cinema setup');}
+  for(const i of needed)track(material(i));
+  async function material(i){
     const m=meta.materials[i];
-    if(m.display||m.medium||!m.entry.fs||(m.blend&&!cfg.oit))return;
+    const pass=cinemaMaterialPass(m,i,cfg.oit);
+    if(!pass)return;
     const oit=!!m.blend;
     if(oit)hasOIT=true;else hasSolid=true;
     const targets=oit?[{format:hdr,blend:add},{format:'r16float',blend:add}]:
       [{format:hdr},{format:hdr},{format:'rgba8unorm'}];
-    pipes[i].cinema=await dev.createRenderPipelineAsync({
+    pipes[i].cinema=await programs.createRenderPipelineAsync({
       layout:oit?sceneLayout:auxLayout,
-      vertex:{module:mod,entryPoint:oit?m.entry.vs:'motion_vs_'+i,buffers:vbl},
-      fragment:{module:mod,entryPoint:(oit?'translucent_':'motion_fs_')+i,targets},
+      vertex:{module:mod,entryPoint:pass.vertex,buffers:vbl},
+      fragment:{module:mod,entryPoint:pass.fragment,targets},
       primitive:{cullMode:m.twoSided?'none':'back'},multisample:{count:4},
       depthStencil:{format:'depth32float',depthWriteEnabled:false,depthCompare:oit?'greater':'greater-equal'}
     });
-  });
+  }
   const varying=!!meta.rayDeform?.varying;
 /*seam:start*/  // Keep shared endpoints bit-identical at every ray depth. Changing the
   // intersection test must not change the screen-space fallback order.
 /*seam:end*/  const endpoints=!!(cfg.reflectionBounces>1||cfg.reflectionLayers/*cloudrays:start*/||cfg.rayCloud/*cloudrays:end*//*seam:start*/||meta.layout.ray_colors/*seam:end*/);
-  const post=dev.createShaderModule({code:'const packedRays='+rays+';\n'+cinemaShader(meta.rayShader,meta.rayGradients,varying,cfg,meta.rayMedia,meta.rayDeferred/*raydust:start*/,meta.rayParticle/*raydust:end*//*seam:start*/,endpoints/*seam:end*/)});
-  const e=(await post.getCompilationInfo()).messages.filter(w=>w.type==='error');
+  const post=programs.createShaderModule({code:'const packedRays='+rays+';\n'+cinemaShader(meta.rayShader,meta.rayGradients,varying,cfg,meta.rayMedia,meta.rayDeferred/*raydust:start*/,meta.rayParticle/*raydust:end*//*seam:start*/,endpoints/*seam:end*/)});
+  const e=(await programs.compilationInfo(post)).messages.filter(w=>w.type==='error');
   if(e.length)throw Error('cinema WGSL: '+e.map(w=>w.lineNum+' '+w.message).join('\n'));
+  ensureOpen();
   const schedule=['sources','bounce','transport','temporal','lens'];
   if(meta.rayShader)schedule.push('relay');
   // Identical layouts for all full-screen passes. Distinct read and write
@@ -249,21 +264,21 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
     if(screen)for(const item of screen.cellStages)item[cellSlot]=next;
   }
   /*raycells:end*/const effects={};
-  for(const name of schedule)ready.push(dev.createRenderPipelineAsync({
+  for(const name of schedule)track(programs.createRenderPipelineAsync({
     layout:/*raycells:start*/rayStage(name)?cellPipeline:/*raycells:end*/pipelineLayout,vertex:{module:post,entryPoint:'full'},fragment:{module:post,entryPoint:name,targets:[{format:hdr}]}
   }).then(p=>{effects[name]=p;}));
   /*sundisk:start*/// One shader, two constant-folded pipelines. With a zero angular
   // diameter the disk estimator, including its extra differential probes,
   // must not affect rounding in the original directional solution.
   if(meta.raySolarDisk)for(const name of ['transport','relay','bounce']){
-    ready.push(dev.createRenderPipelineAsync({
+    track(programs.createRenderPipelineAsync({
       layout:/*raycells:start*/rayStage(name)?cellPipeline:/*raycells:end*/pipelineLayout,
       vertex:{module:post,entryPoint:'full'},
       fragment:{module:post,entryPoint:name,constants:{solarDiskActive:0},targets:[{format:hdr}]}
     }).then(p=>{effects[name+'Point']=p;}));/*sunchart:start*/
     // The normal variant handles every orientation. Outside the overlap
     // a constant-folded pipeline removes the blend and extra iterations.
-    if(meta.raySolarCharts)ready.push(dev.createRenderPipelineAsync({
+    if(meta.raySolarCharts)track(programs.createRenderPipelineAsync({
       layout:/*raycells:start*/rayStage(name)?cellPipeline:/*raycells:end*/pipelineLayout,
       vertex:{module:post,entryPoint:'full'},
       fragment:{module:post,entryPoint:name,constants:{solarChartActive:0},targets:[{format:hdr}]}
@@ -285,14 +300,16 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
       const groups=[hitLayout];
       if(refs)groups.push(imageLayout);
       /*raycells:start*/if(cells)groups.push(cellLayout);
-      /*raycells:end*/const module=dev.createShaderModule({code:'const packedRays='+rays+';\n'+cinemaShader(meta.rayShader,
+      /*raycells:end*/const module=programs.createShaderModule({code:'const packedRays='+rays+';\n'+cinemaShader(meta.rayShader,
         meta.rayGradients,varying,{...cfg,cacheVariant:true},meta.rayMedia,meta.rayDeferred/*raydust:start*/,meta.rayParticle/*raydust:end*//*seam:start*/,endpoints/*seam:end*/)});
-      ready.push(dev.createRenderPipelineAsync({layout:dev.createPipelineLayout({bindGroupLayouts:groups}),
+      track(programs.createRenderPipelineAsync({layout:dev.createPipelineLayout({bindGroupLayouts:groups}),
         vertex:{module,entryPoint:'full'},fragment:{module,entryPoint:'transport',targets:[{format:hdr}]}
       }).then(p=>{hitPipeline=p;}));
     }
   }
   /*hitcache:end*/await Promise.all(ready);
+  ready.length=0;
+  ensureOpen();
   const stats={history:0,restoredHistory:0,historyDownloads:0,historyBytes:0,historyDrops:0,frames:0,extraLights:0,droppedEntries:0,peakTile:0,bytes:0,passes:0,oit:hasOIT};
   /*raycells:start*/if(cells)stats.rayStorageBindings=stats.rayStorageSwitches=0;
   /*raycells:end*/const maxLights=4096,planes=8;
@@ -387,6 +404,7 @@ export async function createCinema({dev,meta,mod,B,pipes,needed,g0,gMain,vbl,ray
   const faceWords=varying?40:28;
   const attributesBuffer=meta.rayShader&&storage(capacity*faceWords*4);
   const deform=meta.rayDeform&&await rayDeformer(dev,B,meta.rayDeform,capacity,geometryBuffer,attributesBuffer,rayFaceType(varying),stats,endpoints);
+  ensureOpen();
   const reuseTopology=true;/*pageplans:start*/
   const partitions=reuseTopology&&meta.rayResidency&&!meta.rigs&&!meta.rayDeform?residentPartitions(stats,endpoints):null;/*pageplans:end*/
   let objects=[],cached,geometryReady=false;

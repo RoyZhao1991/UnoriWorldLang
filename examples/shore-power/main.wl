@@ -119,7 +119,7 @@ presentation {
         {text:"    电流 "},{text:"{outputs.amperes}",format:{decimals:2,suffix:" A"},color:#8ceade,weight:550},
         {text:"    发热 "},{text:"{outputs.loss}",format:{decimals:2,suffix:" W"},color:#ffb373,weight:550}]},
       {id:"move",kind:"control",control:"slide"},
-      {id:"sourceV",kind:"control",control:"voltage"},
+      {id:"sourceV",kind:"control",control:"voltage",label:"{values.voltage.label}  {values.voltage.min}–{values.voltage.max}{values.voltage.unit}"},
       {id:"actions",kind:"group",layout:"row",nodes:[
         {id:"gap",kind:"control",control:"release"},
         {id:"coating",kind:"control",control:"isolate"},

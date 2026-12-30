@@ -1,6 +1,8 @@
 // One controller per Wasm instance. Commands apply between fixed steps, never during drawing.
 // All mutable simulation memory and queued key/pointer messages stay inside the host.
-export function createStory(spec,{io,ledger,bridge,validate}){
+export function createStory(spec,{io,ledger,bridge,validate,buildIdentity}){
+  if(buildIdentity!==undefined&&(typeof buildIdentity!=='string'||!buildIdentity))
+    throw TypeError('Invalid story build identity');
   const {controls,chapters,objects}=spec;
   const clone=structuredClone, entries=Object.entries;
   const marks=new Map(), branches=new Map(),claims=new Map(),grants=new Set();
@@ -142,11 +144,25 @@ export function createStory(spec,{io,ledger,bridge,validate}){
     sync();
   }
   function capture(){
-    return {version:1,/*portlayout:start*/layout:io.layout,/*portlayout:end*/branch,chapter,elapsed,sim,speed,paused,blocked,step,baseline,
+    const saved={version:1,/*portlayout:start*/layout:io.layout,/*portlayout:end*/branch,chapter,elapsed,sim,speed,paused,blocked,step,baseline,
       view:clone({values,focus,selected,filter,overrides,events,issue}),data:ledger?.snapshot(),inputs:io.save(),machine:bridge?.save()};
+    if(buildIdentity!==undefined){
+      saved.buildIdentity=buildIdentity;
+      if(bridge)saved.machine={...saved.machine,buildIdentity,snapshotFormat:bridge.snapshotFormat};
+    }
+    return saved;
   }
-  function load(s,target=s.branch){
-    if(s.version!==1/*portlayout:start*/||s.layout!==io.layout/*portlayout:end*/)fail('VERSION','Incompatible snapshot');
+  // The world preflights embedded bookmarks before restoring any GPU state.
+  function validateSnapshot(s){
+    if(!s||s.version!==1||s.buildIdentity!==buildIdentity||
+       (buildIdentity!==undefined&&!!bridge!==!!s.machine)||
+       ((bridge||s.machine)&&s.machine?.buildIdentity!==buildIdentity)||
+       s.machine?.snapshotFormat!==bridge?.snapshotFormat
+       /*portlayout:start*/||s.layout!==io.layout/*portlayout:end*/)fail('VERSION','Incompatible snapshot');/*touch:start*/
+    bridge?.validateTouches?.(s.machine);/*touch:end*/
+  }
+  function load(s,target=s?.branch){
+    validateSnapshot(s);
     const v=clone(s.view);
     if(ledger){
       if(target===ledger.branch)ledger.restore(s.data);
@@ -349,7 +365,7 @@ export function createStory(spec,{io,ledger,bridge,validate}){
     }
   }
   enter(0);mark('start');
-  return {api,send,spec,clock,advance,capture,load,/*inkmotion:start*/get generation(){return generation;},/*inkmotion:end*/get ledger(){return ledger;},get revision(){return revision;},
+  return {api,send,spec,clock,advance,capture,load,buildIdentity,validateSnapshot,/*inkmotion:start*/get generation(){return generation;},/*inkmotion:end*/get ledger(){return ledger;},get revision(){return revision;},
     get chapter(){return chapters[chapter];},get rate(){return speed;},
     readInputs(keys){const v=io.inputs();return keys.map(k=>v[k]);},
     accepts:t=>alive&&t.generation===generation&&t.revision===revision&&t.branch===branch,

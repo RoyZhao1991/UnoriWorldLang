@@ -448,7 +448,7 @@ export function lowerEquation(fn,diags,prepare){
     if(max===1){
       ss.push(local('_step',at(start,int(0))),done(step),local('_point',member(step,'point')));
     }else{
-      ss.push(local('_point',start,true),{k:'for',name:'_iteration',nsp:sp,lo:int(0),hi:int(max),sp,
+      ss.push(local('_point',start,true),{k:'for',equationLoop:true,name:'_iteration',nsp:sp,lo:int(0),hi:int(max),sp,
         body:block(sp,[local('_step',at(point,name('_iteration'))),done(step),
           {k:'assign',op:'=',target:point,e:member(step,'point'),sp}])});
     }

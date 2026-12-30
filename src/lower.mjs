@@ -50,6 +50,14 @@ export function lower(prog, { bake = false, inspectParts = false, staticCount = 
     changes.set(f,{words,base:alloc(words.length+1,4)});
   }
   out.stateRange = [stateBase, top]; out.memBytes = top;
+  // One-use input to init, never a second copy in the rewindable world.
+  // All entries share the checked public order, not their internal offsets.
+  const carry=!bake&&prog.sceneCarry;
+  if(carry?.length){
+    const words=1+carry.reduce((n,p)=>n+p.words,0);
+    out.sceneCarry={addr:alloc(words,4),words,
+      fields:carry.map(({name,type,words})=>({name,type,words}))};
+  }
 
   // ---- function lowering
   let fn, cur, labels;
@@ -463,8 +471,31 @@ export function lower(prog, { bake = false, inspectParts = false, staticCount = 
   const reset = internal('reset', [], () => { [TICKS, RESTART, HEAD, TAIL].forEach(a => st0(a, 0));
     if (prog.events.length) { const i = newLocal('i32'); emit({ o: 'for', v: i, lo: I(0), hi: I(EVQ * evWords), brk: label(), cont: label(), body: into(() => emit({ o: 'st', t: 'i32', a: tmp(imul(L(i), I(4))), off: QUEUE, e: I(0) })) }); } // so a restart restores the state byte for byte
     for(const {words,base} of changes.values())for(let i=0;i<=words.length;i++)st0(base+4*i,0);
-    for (const s of states) if (!isRt(s)) initStorage(s); for (const h of on('start')) callFn(h.fn, []); });
-  exp('init', [], () => { for (const s of states) if (isRt(s)) initStorage(s); for (const s of prog.initialArrays) initStorage(s); for (const u of prog.uniforms) store({ a: I(0), off: u.addr }, val(u.decl.e)); if (!bake) invoke(reset); });
+    for (const s of states) if (!isRt(s)) initStorage(s);
+    if(out.sceneCarry){
+      // Apply at the entry boundary, after defaults and before author code.
+      // Raw word transfer preserves signed zero, bool and all 32 integer bits.
+      const base=out.sceneCarry.addr;
+      emit({o:'if',c:ld0(base),th:into(()=>{
+        let src=base+4;
+        st0(base,0);
+        for(const {state,index=0,words} of carry)for(let k=0;k<words;k++){
+          const off=state.addr+4*(index*words+k);
+          emit({o:'st',t:'i32',a:I(0),off,e:ld0(src)});
+          st0(src,0);
+          src+=4;
+        }
+      }),el:[]});
+    }
+    for (const h of on('start')) callFn(h.fn, []); });
+  exp('init', [], () => {
+    for (const s of states) if (isRt(s)) initStorage(s);
+    for (const s of prog.initialArrays) initStorage(s);
+    // The view has not run yet. Never read simulation inputs during bake.
+    for (const u of prog.uniforms) store({ a:I(0),off:u.addr },
+      u.binding ? scalars(u.ty).map(t=>t==='f32'?F(0):I(0)) : val(u.decl.e));
+    if (!bake) invoke(reset);
+  });
   if (bake) {
     exp('bake_mesh', ['i32'], ([id]) => { callFn(rtFn('mesh_begin'), []); for (const m of prog.meshes) if (m.fn) emit({ o: 'if', c: B('i32.and', 'i32', cmp('i32.ge_s', id, I(m.id)), cmp('i32.lt_s', id, I(m.id + m.count))), th: into(() => callFn(m.fn, m.fn.params.length ? [B('i32.sub', 'i32', id, I(m.id))] : [])), el: [] }); });
     // The first 64 bytes are reserved. Return three scalars in scratch
@@ -485,11 +516,29 @@ export function lower(prog, { bake = false, inspectParts = false, staticCount = 
         for (const ev of prog.events) if (ev.handlers.length) emit({ o: 'if', c: eq(id, I(ev.id)), th: into(() => { const ts = ev.params.flatMap(p => scalars(p.ty)), v = ts.map((t, k) => tmp({ o: 'ld', t, a, off: QUEUE + 4 + k * 4 })); ev.handlers.forEach(x => callFn(x.fn, v)); }), el: [] });
       }) }); st0(HEAD, 0); st0(TAIL, 0);
     });
-    exp('tick', [], () => { for (const h of on('tick')) callFn(h.fn, [F(DT)]); if (prog.events.length) invoke(drain); emit({ o: 'st', t: 'i32', a: I(0), off: TICKS, e: iadd(ld0(TICKS), I(1)) }); emit({ o: 'if', c: ld0(RESTART), th: into(() => invoke(reset)), el: [] }); });
+    // Report a language-level restart to the owner of any native captures.
+    // The transient signal is outside rewindable simulation memory.
+    if(prog.handlers.some(h=>h.on.startsWith('touch ')))out.touch={reset:alloc(1,4)};
+    exp('tick', [], () => { for (const h of on('tick')) callFn(h.fn, [F(DT)]); if (prog.events.length) invoke(drain); emit({ o: 'st', t: 'i32', a: I(0), off: TICKS, e: iadd(ld0(TICKS), I(1)) }); emit({ o: 'if', c: ld0(RESTART), th: into(() => { if(out.touch)st0(out.touch.reset,1);invoke(reset); }), el: [] }); });
     exp('key', ['i32', 'i32'], ([k, d]) => { emit({ o: 'chk', i: k, n: nk, site: site([0, 0, 1], 'key slot') }); const a = tmp(imul(k, I(4))); emit({ o: 'if', c: eq({ o: 'ld', t: 'i32', a, off: KEYS }, d), th: [{ o: 'ret', es: [] }], el: [] }); emit({ o: 'st', t: 'i32', a, off: KEYS, e: d }); for (const h of on('key')) emit({ o: 'if', c: B('i32.and', 'i32', eq(k, I(h.slot)), eq(d, I(+h.down))), th: into(() => callFn(h.fn, [])), el: [] }); });
     exp('pointer', ['i32', 'f32', 'f32', 'f32', 'f32', 'i32'], ([k, x, y, dx, dy, b]) => ['move', 'down', 'up', 'wheel'].forEach((n, i) => { for (const h of on('pointer ' + n)) emit({ o: 'if', c: eq(k, I(i)), th: into(() => callFn(h.fn, i === 0 ? [x, y, dx, dy] : i === 3 ? [dy] : [x, y, b])), el: [] }); }));
+    if(out.touch)exp('touch',['i32','i32','f32','f32','f32','f32'],([k,id,x,y,dx,dy])=>{
+      ['move','down','up','cancel'].forEach((phase,i)=>{
+        for(const h of on('touch '+phase))
+          emit({o:'if',c:eq(k,I(i)),th:into(()=>callFn(h.fn,i===0?[id,x,y,dx,dy]:[id,x,y])),el:[]});
+      });
+    });
     for(const t of prog.textures)if(t.paint)exp('paint_'+t.id,[],()=>callFn(t.paint,[]));
-    exp('view', ['f32', 'f32', 'f32'], ([alpha, w, h]) => { callFn(rtFn('view_begin'), [w, h]); for (const v of on('view')) callFn(v.fn, [alpha]); callFn(rtFn('view_end'), []); });
+    exp('view', ['f32', 'f32', 'f32'], ([alpha, w, h]) => {
+      callFn(rtFn('view_begin'), [w, h]);
+      for(const u of prog.viewBindings??[]){
+        const [param]=u.binding.params;
+        if(param)param.v.ids=[alpha.id];
+        store({a:I(0),off:u.addr},val(u.decl.e));
+      }
+      for (const v of on('view')) callFn(v.fn, [alpha]);
+      callFn(rtFn('view_end'), []);
+    });
   }
   while (queue.length) user(queue.shift());
   // Meet all draw sites before inlining. A single disagreement (including

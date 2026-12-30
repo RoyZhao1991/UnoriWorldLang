@@ -1,10 +1,10 @@
 # UnoriWorldLang
 
-## Cross-device preview · 0.12.0-alpha.1
+## WorldLang v0.12.0-alpha.2 · Developer preview
 
-[下载离线测试包 / Download the offline kit](https://raw.githubusercontent.com/RoyZhao1991/UnoriWorldLang/refs/heads/test/v0.12.0-alpha.1/releases/WorldLang-0.12.0-alpha.1.zip) · [SHA-256](releases/WorldLang-0.12.0-alpha.1.zip.sha256) · [测试说明](toolkits/cross-device/README.md) · [Build and verify](releases/README.md)
+[Download the SDK](https://github.com/RoyZhao1991/UnoriWorldLang/releases/download/v0.12.0-alpha.2/WorldLang-0.12.0-alpha.2-SDK.zip) · [Offline demos](https://github.com/RoyZhao1991/UnoriWorldLang/releases/download/v0.12.0-alpha.2/WorldLang-0.12.0-alpha.2.zip) · [Release notes](releases/README.md) · [Checksums](https://github.com/RoyZhao1991/UnoriWorldLang/releases/tag/v0.12.0-alpha.2)
 
-Extract the entire ZIP and open `index.html` in Chrome or Edge with hardware WebGPU enabled. The kit includes six demos, the WorldLang, Three.js and Babylon.js comparison, and the Unori type replay. Export JSON after each run. This branch freezes engine commit `42a053a` for testing. Cross-device validation and multi-path optics remain open.
+Extract the SDK and run `node wl.mjs web examples/equation-orbit/main.wl --verify --release -o orbit.html` with Node.js 22+. To try six interactive demos without Node.js, extract the offline kit and open `index.html` in Chrome or Edge with hardware WebGPU. This preview tracks engine `a7e98f4`. Cross-device validation, multi-path caustics and consistent 4K frame times remain open.
 
 [百万三角形拾取实测](docs/PICK-ENGINES.zh-CN.md) · [独立 WL 程序](acceptance/09/09.01.wl) · [计数诊断与修复](docs/COUNT-REPAIR.zh-CN.md)
 

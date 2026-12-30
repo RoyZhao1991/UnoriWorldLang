@@ -10,7 +10,7 @@ new ResizeObserver(preview).observe($('stage'));
 function hint(){
  const letters=$('scene').value==='letters';
  $('hint').textContent=letters?'每轮回放 1,300 帧，记录温度读数改变时的延迟、字体加载和排版诊断。':
- '先比对线性 HDR、显示像素和状态，再分别测量单帧、吞吐与动画。标准测试会轮换引擎顺序。';
+ '三端独立渲染。先逐帧核对线性 HDR、显示画面和状态。仅通过的分辨率进入计时。';
 }
 $('scene').onchange=hint;hint();
 const support=!!navigator.gpu&&window.isSecureContext&&!!window.DecompressionStream;
@@ -88,13 +88,20 @@ function record(note,ok){
  if(!ok){report.mismatch=true;$('quality').classList.add('warning')}
 }
 function groupCheck(width,items){
- const ref=items.world;
+ const ref=items.world,expected=32+3*report.framesPerPhase;
+ const complete=Object.keys(engineNames).every(id=>{
+   const r=items[id];
+   return r&&r.proof.length===expected&&r.values.length===expected&&
+     r.proof.every((p,i)=>p.i===i&&p.hdr&&p.rgba&&p.coverage>0)&&
+     r.values.every(v=>v.length===11&&v.every(Number.isFinite));
+ });
  const devices=Object.values(items).every(r=>eq(r.adapter,ref.adapter)&&r.format===ref.format&&r.samples===4);
  const checks=Object.values(items).map(r=>({hdr:r.proof.map(v=>v.hdr),rgba:r.proof.map(v=>v.rgba),values:r.values}));
  const same=k=>checks.every(r=>eq(r[k],checks[0][k]));
- const g={width,devices,hdr:same('hdr'),rgba:same('rgba'),state:same('values')};report.verification.push(g);
- const diff=['devices','hdr','rgba','state'].filter(k=>!g[k]).map(k=>({devices:'设备或格式',hdr:'线性 HDR',rgba:'显示画面',state:'动态状态'}[k]));
- record(width+' px · '+(diff.length?diff.join('、')+'有差异，计时仅供诊断。':ref.proof.length+' 帧 HDR 与显示像素、16 步状态一致。'),!diff.length);
+ const g={width,complete,devices,hdr:same('hdr'),rgba:same('rgba'),state:same('values')};report.verification.push(g);
+ const diff=['complete','devices','hdr','rgba','state'].filter(k=>!g[k]).map(k=>({complete:'校验记录',devices:'设备或格式',hdr:'线性 HDR',rgba:'显示画面',state:'动态状态'}[k]));
+ record(width+' px · '+(diff.length?diff.join('、')+'有差异，已跳过这档计时。':ref.proof.length+' 帧 HDR、显示像素与状态一致。'),!diff.length);
+ return !diff.length;
 }
 function drawTable(){
  const body=$('results');body.replaceChildren();report.summary=[];
@@ -114,9 +121,9 @@ async function start(){
  const scene=$('scene').value,letters=scene==='letters',full=$('length').value==='full';
  const widths=$('size').value==='both'?[1920,3840]:[Number($('size').value)];
  const rounds=full?3:1,frames=full?128:64;
- report={version:kit.version,source:kit.base,peers:kit.versions,stamp:new Date().toISOString(),scene,widths,rounds,
+ report={version:kit.version,source:kit.base,peers:kit.versions,comparison:letters?undefined:kit.comparison,stamp:new Date().toISOString(),scene,widths,rounds,
     framesPerPhase:letters?1300:frames,environment:{userAgent:navigator.userAgent,devicePixelRatio,screen:[screen.width,screen.height],logicalCores:navigator.hardwareConcurrency},
-    units:'ms',rowFields:['submitMs','inputToCallbackMs','priorPending','intervalMs'],checks:[],verification:[],runs:[],summary:[],mismatch:false,status:'running'};
+    units:'ms',rowFields:['submitMs','inputToCallbackMs','priorPending','intervalMs'],checks:[],verification:[],runs:[],rejectedRuns:[],summary:[],mismatch:false,status:'running'};
  window.testReport=report;
  qualityNotes.length=0;$('quality').textContent='';$('quality').classList.remove('warning');$('results').replaceChildren();
  for(const k of ['scene','size','length','start','export'])$(k).disabled=true;
@@ -135,14 +142,14 @@ async function start(){
      if(!letters){
        const items={};
        for(const id of ids){const r=await measure('check',id,0);items[id]=r;report.checks.push(r)}
-       groupCheck(width,items);
+       if(!groupCheck(width,items)){progress.value+=3*rounds;continue}
      }
      for(let round=1;round<=rounds;round++){
        const set=[];
        for(let i=0;i<ids.length;i++){
          const id=ids[(i+round-1)%ids.length];
          const r=await measure(letters?'letters':'timing',id,round);
-         report.runs.push(r);set.push(r);drawTable();
+         set.push(r);
          if(letters){
            const n=r.paced.changes.length,issues=r.glyphs.issues;
            const ok=r.glyphs.customFonts.some(x=>/Unori/i.test(x))&&Array.isArray(issues)&&issues.length===0;
@@ -150,11 +157,21 @@ async function start(){
          }
        }
        if(!letters){
-         const states=r=>[r.serial.marks,r.throughput.final,r.paced.marks,r.adapter,r.format];
-         const consistent=set.every(x=>eq(states(x),states(set[0]))&&eq(x.adapter,report.checks.find(t=>t.width===width&&t.engine===x.engine).adapter));
-         if(!consistent)record(tag+' · 第 '+round+' 轮计时状态或设备有差异。',false);
+         const consistent=set.every(r=>{
+           const checked=report.checks.find(t=>t.width===width&&t.engine===r.engine);
+           const phase=k=>checked.values.slice(32+k*frames,32+(k+1)*frames).filter((_,i)=>i%16===15);
+           return eq(r.adapter,checked.adapter)&&r.format===checked.format&&
+             eq(r.serial.marks,phase(0))&&eq(r.throughput.final,phase(1).at(-1))&&eq(r.paced.marks,phase(2));
+         });
          report.verification.push({width,round,timedStatesAndDevice:consistent});
+         if(!consistent){
+           record(tag+' · 第 '+round+' 轮计时状态或设备有差异，已撤下这档结果。',false);
+           report.rejectedRuns.push(...report.runs.filter(r=>r.width===width),...set);
+           report.runs=report.runs.filter(r=>r.width!==width);
+           progress.value+=ids.length*(rounds-round);drawTable();break;
+         }
        }
+       report.runs.push(...set);drawTable();
      }
    }
    report.status='complete';status(report.mismatch?'测试完成 · 有差异，请导出完整记录。':'测试完成 · 请导出 JSON 留存结果。',report.mismatch);

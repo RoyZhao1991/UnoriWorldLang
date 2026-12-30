@@ -43,7 +43,7 @@ function recordingDevice(t,available=true){
       const q={closed:false,destroy(){assert.equal(q.closed,false);q.closed=true}};
       queries.push(q);return q;
     },
-    createShaderModule(){},createBindGroupLayout(){},createPipelineLayout(){},createBindGroup(){},
+    createShaderModule(){return {};},createBindGroupLayout(){},createPipelineLayout(){},createBindGroup(){},
     async createComputePipelineAsync(){return {getBindGroupLayout(){}}},
     createCommandEncoder(){
       const cmd=[];

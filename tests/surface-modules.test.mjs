@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
 import {instantiate} from '../wl.mjs';
@@ -85,19 +86,33 @@ function compareIntent(build,release=false,options={}){
 test('historical reflection intent reproduces the frozen debug and release programs',async()=>{
   const expected=read('compiled').records[breakwater];
   const packaging=read('packaging').pages[breakwater];
+  // Prepared independently from the development tree at a7e98f4.
+  // Compare both historical packagers to their own records above and
+  // the current optimizer to the source revision exported for this build.
+  const snapshot=JSON.parse(readFileSync(new URL('fixtures/breakwater-a7e98f4.json',import.meta.url)));
   const {build}=await toolchain();
-  await withBaseline(async ({src})=>{
+  const projects=['examples/breakwater','examples/breakwater-intent','examples/shared'];
+  for(const packed of [false,true])await withBaseline(async ({src})=>{
     // The historical optical interface uses a module-local Symbol.
     const copy=await import(pathToFileURL(src+'/tests/architecture-build.mjs'));
     const old=await copy.toolchain();
     for(const release of [false,true]){
       const key=release?'release':'debug';
-      assert.deepEqual(compareIntent(old.build,release).info,expected[key]);
-      const current=compareIntent(build,release);
       assert.deepEqual(Object.keys(packaging[key]).sort(),['bytes','page']);
-      assert.deepEqual(current.info,{...expected[key],...packaging[key]});
+      assert.deepEqual(compareIntent(old.build,release).info,
+        packed?{...expected[key],...packaging[key]}:expected[key]);
     }
-  },['examples/breakwater','examples/breakwater-intent','examples/shared']);
+  },projects,packed);
+  for(const release of [false,true]){
+    const current=compareIntent(build,release),key=release?'release':'debug';
+    const {page,bytes}=current.info;
+    assert.equal(page,digest(current.page));
+    assert.equal(bytes,Buffer.byteLength(current.page));
+    assert.equal(snapshot[key].source,expected[key].source);
+    assert.deepEqual(current.info,snapshot[key]);
+    assert.equal(current.page.match(/function gpuPrograms\(/g)?.length,1);
+    assert.doesNotMatch(current.page,/^import |GPUDevice\.prototype/m);
+  }
 });
 
 test('inspection separates inferred dependencies from explicit limits without modifying the program',async()=>{

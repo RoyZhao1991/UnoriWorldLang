@@ -1,0 +1,98 @@
+{
+  "version": "0.12.0-alpha.2",
+  "engine": "a7e98f4bfd03fe55bb4ff70d1fb162c2ff0784d1",
+  "assets": {
+    "WorldLang-0.12.0-alpha.2-SDK.zip": {
+      "bytes": 20513970,
+      "sha256": "51d2a36b505d8a192bf15709a96fc36ebc7267f9df0c76f6d9424f06ea0ddfae"
+    },
+    "WorldLang-0.12.0-alpha.2.zip": {
+      "bytes": 2165972,
+      "sha256": "d2827694008593b86f7bfcab0e392d3328b9355963c48e6a6ba506af11ac17f6"
+    }
+  },
+  "environment": {
+    "os": "macOS 26.2",
+    "cpu": "Apple M4",
+    "node": "22.22.2",
+    "browser": "Chrome 159 headless",
+    "graphics": "WebGPU Metal",
+    "fallbackAdapter": false,
+    "physicalDevices": 1
+  },
+  "sdk": {
+    "npmTestVerified": 10,
+    "checkWithoutOptionalAssets": 78,
+    "checkWithOptionalRig": 1,
+    "optionalAssetNotBundled": "examples/motion/performer.wlrig",
+    "browserOpened": [
+      "equation-orbit",
+      "nightport"
+    ]
+  },
+  "source": {
+    "headless": {
+      "cmd": "node --test --test-concurrency=4 \"tests/!(*.browser).test.mjs\"",
+      "pass": 1678,
+      "skip": 1,
+      "fail": 0,
+      "skippedRigTestPassedSeparately": true
+    },
+    "browser": {
+      "scope": "selected",
+      "files": [
+        "tests/multitouch.browser.test.mjs",
+        "tests/render-plan.browser.test.mjs",
+        "tests/runtime-diagnostics.browser.test.mjs",
+        "tests/runtime-diagnostics-linked.browser.test.mjs",
+        "tests/vector-font.browser.test.mjs",
+        "tests/frame-math.browser.test.mjs",
+        "tests/scene-routing.browser.test.mjs"
+      ],
+      "pass": 10,
+      "fail": 0
+    },
+    "historicalMathAndOptics": {
+      "cmd": "node tests/architecture-corpus.mjs --current",
+      "programs": 54,
+      "debugAndReleasePages": 108,
+      "reference": "tests/fixtures/architecture-a7e98f4.json",
+      "match": "source, Wasm, raster, reflected, vertex, HTML and byte count"
+    }
+  },
+  "offline": {
+    "demosOpened": 6,
+    "resolutions": [
+      [
+        1920,
+        1080
+      ],
+      [
+        3840,
+        2160
+      ]
+    ],
+    "orbit": {
+      "engines": [
+        "WorldLang",
+        "Three.js 0.180.0",
+        "Babylon.js 8.30.0"
+      ],
+      "quickFramesPerEnginePerResolution": 224,
+      "standardFramesPerEnginePerResolution": 416,
+      "matches": [
+        "linear HDR",
+        "display",
+        "11 state values"
+      ],
+      "standardRoundsPerResolution": 3,
+      "timedStateChecksPassed": true,
+      "performanceRanking": null
+    },
+    "letters": {
+      "framesPerResolution": 1300,
+      "readingChangesPerResolution": 29
+    }
+  },
+  "crossDeviceVerified": false
+}

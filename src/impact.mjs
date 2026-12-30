@@ -14,6 +14,7 @@ export function explainImpact(prog, diags, selector) {
   const triggers = new Map(prog.handlers.map(h => [h.fn, 'on ' + h.on +
     (h.on === 'key' ? ' ' + keys.get(h.slot) + (h.down ? ' down' : ' up') : '')]));
   for (const ev of prog.events) for (const h of ev.handlers) triggers.set(h.fn, 'on ' + qualified(ev));
+  for(const u of prog.viewBindings??[])triggers.set(u.binding,'@view '+u.name);
   const label = f => triggers.has(f) ? f.mod.name + '.' + triggers.get(f) : qualified(f);
   const counts = new Map();
   for (const f of prog.fns) counts.set(label(f), (counts.get(label(f)) ?? 0) + 1);
@@ -65,7 +66,7 @@ export function explainImpact(prog, diags, selector) {
       if (e.eff === 'state.write') add('write', e.sp);
       if (e.eff === 'state.read' && !targets.delete(e.sp)) add('read', e.sp);
     }
-    for (const h of f.hints ?? []) if (h.state === state) add('hint', h.sp);
+    for (const h of f.hints ?? []) if (h.state === state) add(h.field?'domain':'hint', h.sp);
     if (!Object.keys(sites).length) continue;
     for (const kind of Object.keys(sites)) sites[kind] = [...sites[kind]].sort((a, b) => a - b);
     direct.push({ fn: name(f), ...sites });

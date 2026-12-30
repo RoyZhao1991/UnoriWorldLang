@@ -5,12 +5,13 @@ import {dirname,relative,resolve} from 'node:path';
 import {dependencies} from './dependency-graph.mjs';
 import {bindingSites} from './binding-sites.mjs';
 import {page,sourceQuery,sourceSites} from './source-query.mjs';
+import {outlineSpans} from './source-outline.mjs';
 
 const positive=n=>Number.isSafeInteger(n)&&n>=1;
 const string=s=>typeof s==='string'&&!!s.trim();
 export function contextQuery(value,entry){
   const q=typeof value==='string'||Array.isArray(value)?{symbol:value}:value;
-  if(q&&typeof q==='object'&&('find'in q||'lines'in q))return {source:sourceQuery(q),dir:dirname(entry)};
+  if(q&&typeof q==='object'&&('find'in q||'lines'in q))return {source:sourceQuery(q,undefined,true),dir:dirname(entry)};
   const bad=()=>{throw Error('context expects a symbol, list of symbols, or {symbol | at:[file,line,column] | diagnostic, limit?, offset?}');};
   if(!q||typeof q!=='object'||Object.keys(q).some(k=>!['symbol','at','limit','offset','diagnostic'].includes(k)))bad();
   const {symbol,at,limit=2600,offset=0,diagnostic}=q;
@@ -73,19 +74,31 @@ function diagnostics(q,d,loc){
 export function describeContext(q,prog,d,indexes={}){
   if(q.source){
     const files=new Map();
+    let file;
     for(const i of indexes.authored){
       const {path,text}=d.files[i],name=relative(q.dir,resolve(path));
       if(files.has(name)&&files.get(name)!==text)return {ok:false,reason:'inconsistent module inputs',file:name};
+      if(q.source.file===name)file=i;
       files.set(name,text);
     }
     const errors=d.errors.length;
-    return sourceSites(q.source,files,{ok:!errors,...(errors&&{errors})},q.compact);
+    // An error anywhere in this dependency snapshot can make declarations
+    // ambiguous. Leave all original lines visible until the program checks.
+    let spans;
+    if(q.source.outline&&prog&&!errors&&indexes.declarations?.has(file)){
+      const cache=indexes.outlines??=new Map();
+      if(!cache.has(file))cache.set(file,outlineSpans(d.files[file].text,indexes.declarations.get(file)));
+      spans=cache.get(file);
+    }
+    return sourceSites(q.source,files,{ok:!errors,...(errors&&{errors}),
+      ...(q.source.outline&&!spans&&{outline:false})},q.compact,spans);
   }
   const loc=locations(q,d);
   if(!prog||q.diagnostic!==undefined)return diagnostics(q,d,loc);
   const idx=indexes.bindings??=bindingSites(prog,d.files);
   const {symbols,uses,owners,views,sameFile}=idx;
   const describe=r=>({name:r.name,kind:r.kind,...(r.s.ty?.name&&{type:r.s.ty.name}),
+    ...(r.s.k==='uniform'&&r.s.binding&&{binding:'@view',readOnly:true}),
     ...(r.s.pub&&{public:true}),at:loc.position(r.token)});
   const selected=[],point=loc.offset();
   let match;

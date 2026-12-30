@@ -6,6 +6,7 @@ import {inferRelations} from './network-space.mjs';
 import {inferBodies} from './network-roles.mjs';
 import {factorChoice,factorProgram} from './network-factors.mjs';
 import {emitResponses} from './network-response.mjs';
+import {decimalF32} from './types.mjs';
 
 const fail=Symbol('invalid network');
 const f=Math.fround;
@@ -299,6 +300,11 @@ function generate(d,model,bad){
     if(!known.has(r))known.set(r,evalValue(r.expr,r.sp));
     return known.get(r);
   }
+  function coefficient(edge){
+    const v=requireValue(read(edge),2,!edge.allowZero);
+    if(edge.allowZero)program.push({k:'if',sp,c:bin('<',v,0),a:block([ret(2)]),b:null});
+    return v;
+  }
   const directed=(a,b)=>a<b?a+'|'+b:b+'|'+a;
   const systems=[],helpers=[],responses=[];
   const nonlinear=links.some(l=>l.kind==='response');
@@ -314,7 +320,7 @@ function generate(d,model,bad){
     const {unknown,steps}=group;
     const internal=new Set(unknown);
     const edges=group.links.filter(x=>internal.size||queries.includes(x)).map(n=>edgeMap.get(n));
-    const conditional=edges.some(edge=>edge.spatial);
+    const conditional=edges.some(edge=>edge.allowZero);
     const values=new Map(),gains=new Map(),physical=new Map(),bias=new Map();
     const terms=new Map(unknown.map(n=>[n,[]]));
     const inject=(n,x)=>{if(internal.has(n))terms.get(n).push(x);};
@@ -331,7 +337,7 @@ function generate(d,model,bad){
     }
     const loads=totals();
     if(vector||edges.some(r=>r.kind==='response')){
-      const system=emitResponses({name,sp,edges,group,loads,values,queries,program,outputs,read,evalValue,requireValue,
+      const system=emitResponses({name,sp,edges,group,loads,values,queries,program,outputs,coefficient,conditional,evalValue,requireValue,
         vector,pair,expression,lowerLaw,helpers,generate,bad,ret,number:systems.length});
       residual=max(residual,system.residual);
       systems.push({...group,links:edges.map(e=>e.name),...system.plan});
@@ -376,8 +382,7 @@ function generate(d,model,bad){
     }
     for(const edge of edges){
       const {name,a,b,kind}=edge;
-      const v=requireValue(read(edge),2,!edge.spatial);
-      if(edge.spatial)program.push({k:'if',sp,c:bin('<',v,0),a:block([ret(2)]),b:null});
+      const v=coefficient(edge);
       const g=kind==='resistance'?requireValue(div(1,v),3,true):v;
       const offset=edge.offset?evalValue(edge.shift,edge.offset.sp):0;
       bias.set(name,offset);physical.set(name,g);
@@ -648,6 +653,7 @@ function generate(d,model,bad){
     network.semantics.response='scalar @equation evaluated at (from - to - offset) before the declared parameters';
     if(links.some(r=>r.potential))network.semantics.potential='derivative of potential with respect to the signed difference';
     network.semantics.assumptions[1]='positive incremental gains, smooth strictly increasing response laws';
+    if(spatial)network.semantics.assumptions[1]+=', zero gain allowed only for inferred links';
     network.status[2]='invalid parameter, law domain, gain or divisor';
     network.status[5]='nonlinear equilibrium unresolved';
     network.status[6]='response has a nonpositive or nonfinite tangent';
@@ -695,12 +701,9 @@ export function networkNotation(net){
   const term=x=>{
     if(Array.isArray(x))return '('+term(x[1])+' '+x[0]+' '+term(x[2])+')';
     if(typeof x==='object')return x.expression;
-    if(typeof x==='number'){
-      // Shortest significant decimal representation with the same f32 bits.
-      for(let i=1;i<=9;i++){
-        const y=Number(x.toPrecision(i));
-        if(f(y)===x)return y<0?'('+y+')':String(y);
-      }
+    if(typeof x==='number'&&f(x)===x){
+      const y=decimalF32(x);
+      return y<0?'('+y+')':String(y);
     }
     return x;
   };
@@ -759,6 +762,7 @@ export function explainNetwork(net){
   for(const r of net.balances)lines.push('  '+balance(r));
   lines.push('  solve '+(net.retained?.queries??net.queries).join(', '),'  reads '+(net.dependencies.join(', ')||'no inputs'));
   for(const s of net.systems)lines.push('  '+s.strategy+' ['+s.outputs.join(', ')+']'+
-    (s.steps.length?' via '+s.steps.map(x=>x.pivot).join(' -> '):''));
+    (s.steps.length?' via '+s.steps.map(x=>x.pivot).join(' -> '):'')+
+    (s.anchoring?' (anchor check at '+s.anchoring+')':''));
   return lines.join('\n');
 }

@@ -1,0 +1,13 @@
+{
+  "baseline": "5ba14e903a23bed5fac597f07aec06304d3e0a42",
+  "sha256": {
+    "lossRun.mjs": "c70f937a987d81932858c9cf21b965e8a42a748db027224494c2132030a319f6",
+    "lossReq.mjs": "d26514952ea383981a188f2b641e50f031fa7cbe681771b0eae013ef983b4184",
+    "driver.m": "36010b34bc320cb03931eb96e7877bc131e87052bd62b0a241a7dc6301d27d73",
+    "surface.wl": "796f3f1effb79de3a4610ead72cd27317b7b0a1dc4e5a7793d9c61534c77b0ed",
+    "pages/base.html": "5392d727ef945d6acafc68df5468a2f4642ff918dfef0b88e7a202a14520b456",
+    "pages/trial.html": "9e887f469e564c35e5e2e18562fdd86f3dc06630cea5ac4c852018083afe0d2b",
+    "pages/base-release.html": "24781d6b85a22b3437826e202acfffef260efc586914ff4ae6713f98c7cb8a6a",
+    "pages/trial-release.html": "1d181e479115ec93203d4e5c0a010336e499be4308dd2773b6b0fcb093ea86db"
+  }
+}

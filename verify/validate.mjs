@@ -15,9 +15,10 @@ export function validate(A, B, { budget } = {}) {
   const must = (s, goal, msg, site) => { const r = prove(goal, s.pc); if (!r.proved) throw new Mismatch(msg, site, r.witness && [...r.witness].map(([x, v]) => `${x.op === 'ld' ? `load@${x.args[0].op === 'c' ? x.off : '?+' + x.off}` : x.name || 'v' + x.id} = ${x.t === 'i32' ? v | 0 : '0x' + v.toString(16)}`).join(', ')); };
 
   // ---- facts about A's code
-  const memo = (f, m = new Map()) => x => { if (!m.has(x)) { m.set(x, false); m.set(x, f(x)); } return m.get(x); };
+  const memo = (f, pending = false, m = new Map()) => x => { if (!m.has(x)) { m.set(x, pending); m.set(x, f(x)); } return m.get(x); };
   const some = (list, p) => { let r = false; each(list, s => { r ||= p(s); }); return r; };
-  const writes = memo(f => some(f.body, writesS)), writesS = s => s.o === 'st' || (s.o === 'call' && writes(s.fn));
+  // A back edge to an unfinished summary must not hide a later store.
+  const writes = memo(f => some(f.body, writesS),true), writesS = s => s.o === 'st' || (s.o === 'call' && writes(s.fn));
   const quiet = memo(f => !some(f.body, loud)), loud = s => ['st', 'trap', 'loop'].includes(s.o) || (s.o === 'call' && !quiet(s.fn));
   const assigned = list => { const s = new Set(); each(list, x => { if (x.o === 'set') s.add(x.id); if (x.o === 'for') s.add(x.v); x.outs?.forEach(o => s.add(o)); }); return s; };
   const skip = memo(f => { skipList(f.body); return true; }), skipList = list => each(list, s => { if (CHECKS.includes(s.o) || s.o === 'trap') note(s.site, 'unreachable'); });
@@ -38,11 +39,50 @@ export function validate(A, B, { budget } = {}) {
   }
 
   // ---- symbolic states: s.a and s.b hold the value of every local, s.pc what is known to be true, s.mem the version of memory
+  // For the duration of a loop, a direct word below every possible store
+  // still has its entry version. Derive this only from A, including callees.
+  // Wasm adds its unsigned address and immediate offset without wrapping.
+  let prefix;
+  const unchangedBytes=memo(list=>{
+    const pending=[list],seen=new Set();
+    let end=A.memBytes??0;
+    while(pending.length)each(pending.pop(),x=>{
+      if(x.o==='st')end=Math.min(end,x.off);
+      if(x.o==='call'&&!seen.has(x.fn)){
+        seen.add(x.fn);
+        pending.push(x.fn.body);
+      }
+    });
+    return end;
+  });
   const zero = t => con(t, 0), copyS = s => ({ a: s.a.slice(), b: s.b.slice(), pc: s.pc.slice(), mem: s.mem }), withPc = (s, c) => { const n = copyS(s); n.pc.push(truth(c)); return n; };
   function value(e, s, env, types) {
     const go = x => value(x, s, env, types);
     switch (e.o) {
-      case 'c': return con(e.t, bitsOf(e.t, e.v)); case 'l': return env[e.id] ?? zero(types[e.id]); case 'ld': return ld(e.t, s.mem, go(e.a), e.off); case 'sel': return mk('sel', e.t, go(e.c), go(e.a), go(e.b)); case 'u': return mk(e.op, e.t, go(e.a));
+      case 'c': return con(e.t, bitsOf(e.t, e.v));
+      case 'l': {
+        let r=env[e.id]??zero(types[e.id]);
+        // Interned predicates only. Never infer a condition from e.g.
+        // equal-looking comparisons on different versions of memory.
+        while(r.op==='sel'){
+          const [c,y,n]=r.args;
+          if(s.pc.includes(truth(c)))r=y;
+          else if(s.pc.includes(not(c)))r=n;
+          else break;
+        }
+        return r;
+      }
+      case 'ld': {
+        const addr=go(e.a);
+        let version=s.mem;
+        if(addr.op==='c'&&addr.v===0&&(e.t==='i32'||e.t==='f32')&&e.off>=0){
+          // An inner loop may leave more bytes unchanged than its parent.
+          // Use the oldest entry that covers the complete word.
+          for(let p=prefix;p&&e.off+4<=p.end;p=p.outer)version=p.mem;
+        }
+        return ld(e.t,version,addr,e.off);
+      }
+      case 'sel': return mk('sel', e.t, go(e.c), go(e.a), go(e.b)); case 'u': return mk(e.op, e.t, go(e.a));
       case 'b': { const a = go(e.a), b = go(e.b); if (e.op === 'i32.div_s' || e.op === 'i32.rem_s') { must(s, nonzero(b), 'a division is evaluated where its divisor may be zero', e.g?.[0]); if (e.op === 'i32.div_s') must(s, fits(a, b), 'a division is evaluated where it may overflow', e.g?.[1]); } return mk(e.op, e.t, a, b); }
     }
     throw new Mismatch('unknown expression ' + e.o);
@@ -65,12 +105,41 @@ export function validate(A, B, { budget } = {}) {
     if (!exits.length) return null; if (exits.length === 1) return { ...copyS(exits[0]), pc: exits[0].pc.slice() }; const m = copyS(s); if (wrote) m.mem = ++mems; return havoc(m, group(vars, v => typeAt(v, tb) + exits.map(e => at(e, v, tb).id).join()), tb);
   }
 
+  // A pure conditional preparation can be represented as a sequence of
+  // local selects. Admit no stores, calls, checks or control flow other
+  // than ifs. Check both arms without assuming a particular input.
+  function total(e){
+    if(!['l','c','u','b','sel'].includes(e.o)||e.g?.length||e.op==='i32.div_s'||e.op==='i32.rem_s')
+      throw new Mismatch('nonlocal or guarded conditional preparation');
+    for(const arg of [e.a,e.b,e.c])if(arg?.o)total(arg);
+  }
+  function beforeLoop(q,s,tb) {
+    const t=copyS(s), el=copyS(s);
+    total(q.c);
+    const c=value(q.c,s,s.b,tb);
+    for(const [body,branch] of [[q.th,t],[q.el,el]]){
+      for(const x of body){
+        if(x.o==='set'){
+          total(x.e);
+          branch.b[x.id]=value(x.e,branch,branch.b,tb);
+        }
+        else if(x.o==='if')beforeLoop(x,branch,tb);
+        else throw new Mismatch('effectful conditional preparation');
+      }
+    }
+    for(let i=0;i<Math.max(t.b.length,el.b.length);i++){
+      if(t.b[i]!==el.b[i])s.b[i]=mk('sel',tb[i],c,t.b[i]??zero(tb[i]),el.b[i]??zero(tb[i]));
+    }
+  }
   // Runs both lists from s; `b === null` means B has no counterpart, so A may not do anything observable. Returns the state at the end, or null.
   function walk(a0, b0, s, ctx) {
     const a = a0.slice(), b = b0?.slice(), tb = ctx.tb; let i = 0, j = 0; const VA = e => value(e, s, s.a, typesA), VB = e => value(e, s, s.b, tb), here = x => `${ctx.name}: ${x}`;
     for (;;) {
       for (let q; (q = b?.[j]);) {
         if (q.o === 'set') { s.b[q.id] = VB(q.e); j++; continue; } // constant branches and loops that never run disappear on both sides alike
+        if(q.o==='if'&&a[i]?.o==='for'&&b[j+1]?.o==='for'){
+          beforeLoop(q,s,tb);j++;continue;
+        }
         if (q.o === 'for') { const none = i32('ge_s', VB(q.lo), VB(q.hi)); if (none.op !== 'c' || !none.v) break; j++; continue; }
         const c = q.o === 'if' ? VB(q.c) : null; if (c?.op !== 'c') break; b.splice(j, 1, ...(c.v ? q.th : q.el));
       }
@@ -137,7 +206,16 @@ export function validate(A, B, { budget } = {}) {
         v = sym('i32', 'loop variable'); head.a[x.v] = body.a[x.v] = v; if (y) head.b[y.v] = body.b[y.v] = v;
         const hi = value(x.hi, head, head.a, typesA); if (y && !equal(hi, value(y.hi, head, head.b, tb), head)) throw new Mismatch(`${ctx.name}: a loop has a different bound`); body.pc.push(i32('ge_s', v, start), i32('lt_s', v, hi));
       }
-      const end = walk(x.body, y ? y.body : null, body, { ...ctx, labels: new Map(ctx.labels).set(x.brk, brk).set(x.cont, cont) }), back = [...cont.exits, ...(end ? [end] : [])];
+      const outer=prefix;
+      let end;
+      try{
+        if(isFor&&wrote){
+          const end=unchangedBytes(x.body);
+          if(end>(outer?.end??0))prefix={mem:s.mem,end,outer};
+        }
+        end=walk(x.body,y?y.body:null,body,{...ctx,labels:new Map(ctx.labels).set(x.brk,brk).set(x.cont,cont)});
+      }finally{prefix=outer;}
+      const back = [...cont.exits, ...(end ? [end] : [])];
       const next = classes.flatMap(c => group(c, w => back.map(e => at(e, w, tb).id).join()));
       if (next.length > classes.length) { classes = next; log.length = mark; continue; }
       if (isFor && !brk.exits.length) { head.pc = s.pc.slice(); return head; }

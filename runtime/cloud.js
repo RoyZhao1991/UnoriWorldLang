@@ -1,3 +1,4 @@
+import {gpuPrograms} from './programs.js';
 // Particle slots stay on the GPU. A handle is (baseId + slot, generation).
 // The data word is application owned and survives an emitter recycling a slot.
 import {cloudRecord} from './cloud-kernels.js';
@@ -592,7 +593,7 @@ export function createCloud(device,options={}) {
   function bindChannels(compute){
     guard();
     for(const s of streams){
-      const b=compute.buffer(config[s.key]);
+      const b=compute.buffer(config[s.key],true);
       if(!b||!(b.usage&G.STORAGE)||!(b.usage&G.COPY_SRC)||b.size<n*s.width*4||b.size>d.limits.maxStorageBufferBindingSize)
         throw RangeError('invalid cloud storage for '+s.key);
       s.buffer=b;
@@ -664,8 +665,9 @@ export function createCloud(device,options={}) {
   resizeRibbon();
   resizeGrid();
   const dynamics=bounded?cloudDynamics.replace('/*validated-contact-step*/',pressure?'&& atomicLoad(&pressure[0])==0u':'')+orderedContacts:cloudDynamics;
-  const mod=d.createShaderModule({code:dynamics}),drawModule=d.createShaderModule({code:cloudShader(cloudDisplay,drawing,false)});
-  const compute=(module,entryPoint)=>d.createComputePipeline({layout:'auto',compute:{module,entryPoint}});
+  const programs=gpuPrograms(d);
+  const mod=programs.createShaderModule({code:dynamics}),drawModule=programs.createShaderModule({code:cloudShader(cloudDisplay,drawing,false)});
+  const compute=(module,entryPoint)=>programs.createComputePipeline({layout:'auto',compute:{module,entryPoint}});
   const init=compute(mod,'init'),advance=compute(mod,'advance');
   let insert,contacts,order,find,reduce;
   const bind=(pipe,resources)=>d.createBindGroup({
@@ -855,7 +857,7 @@ export function createCloud(device,options={}) {
       const sum={operation:'add',srcFactor:'one',dstFactor:'one'};
       const targets=formats.map((format,i)=>oit?{format,blend:{color:sum,alpha:sum}}:
           i?{format,writeMask:0}:{format,blend:{color,alpha}});
-      const pipe=d.createRenderPipeline({layout:'auto',vertex:{module:drawModule,entryPoint:strip?'quad':'draw'},
+      const pipe=programs.createRenderPipeline({layout:'auto',vertex:{module:drawModule,entryPoint:strip?'quad':'draw'},
         fragment:{module:drawModule,entryPoint:oit?'weighted':'shade',targets},
         primitive:{topology:strip?'triangle-strip':'triangle-list'},multisample:{count:samples},
         depthStencil:{format:'depth32float',depthWriteEnabled:false,depthCompare:'greater'}});
@@ -951,7 +953,7 @@ export function createCloud(device,options={}) {
     if(!count)return {hits:[],total:0,truncated:false};
     a.set([polygon.length,count,nearest?1:0],12);
     if(!find){
-      const searchModule=d.createShaderModule({code:cloudShader(cloudSearch,streams,true)});
+      const searchModule=programs.createShaderModule({code:cloudShader(cloudSearch,streams,true)});
       find=compute(searchModule,'search');reduce=compute(searchModule,'reduce');
     }
     const params=buf(a.byteLength,G.UNIFORM);
@@ -977,9 +979,10 @@ export function createCloud(device,options={}) {
       return {hits,total,truncated:total>limit};
     }finally{drop(out);drop(winners);drop(params);}
   }
+  const controls=()=>structuredClone(config);
   async function snapshot(){
     guard();
-    const snap={count:n,baseId:base,config:structuredClone(config),selected:selected&&{...selected},steps:stats.steps,elapsed};
+    const snap={count:n,baseId:base,config:controls(),selected:selected&&{...selected},steps:stats.steps,elapsed};
     let flag;
     [snap.particles,snap.history,flag]=await Promise.all([
       download(d.createCommandEncoder(),items,0,n*stride),
@@ -1027,5 +1030,5 @@ export function createCloud(device,options={}) {
     select,track,annotate,query:(o={})=>search(o,null,false),
     layers:(x,y,o={})=>search(o,[x,y],false),
     async pick(x,y,o={}){return (await search(o,[x,y],true)).hits[0]??null;},
-    snapshot,restore,destroy};
+    settings:controls,snapshot,restore,destroy};
 }

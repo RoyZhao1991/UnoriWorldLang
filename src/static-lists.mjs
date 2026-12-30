@@ -46,6 +46,32 @@ export function expandLists(d,{source,scalar,ceval,record,ports,error}){
     record(s,kind,site.sp);
     return s;
   }
+  // Follow only direct constant aliases and type-checked record values.
+  // vals is in declaration order, with omitted fields already filled in.
+  function column(s,ref,fields){
+    if(s.k!=='const'||!s.decl.e.items)
+      bad(ref,'a static list cannot read a live value','use binding(output[index]) or an explicit constant array');
+    let type=s.ty.el;
+    const indices=fields.map(field=>{
+      const index=type.k==='struct'?type.fields.findIndex(f=>f.name===field.name):-1;
+      if(index<0)bad(field,'no record field '+field.name+' on '+type.name);
+      type=type.fields[index].ty;
+      return index;
+    });
+    if(![T.bool,T.i32,T.f32].includes(type))
+      bad(fields.at(-1)??ref,'expected a scalar constant, found '+type.name);
+    return i=>{
+      let item=s.decl.e.items[i];
+      for(const index of indices){
+        while(item?.ref?.k==='const')item=item.ref.decl.e;
+        if(item?.k!=='struct')bad(item??ref,'expected a constant record initializer at index '+i);
+        item=item.vals[index];
+      }
+      const v=ceval(item);
+      if(typeof v!=='boolean'&&!Number.isFinite(v))bad(item??ref,'expected a finite compile-time value at index '+i);
+      return v;
+    };
+  }
   function project(e,loop){
     const call=e.k==='call'&&e.f.k==='name'&&e.args.length===1?e.f.name:null;
     if(call==='format'&&e.args[0].k==='str'){
@@ -59,7 +85,12 @@ export function expandLists(d,{source,scalar,ceval,record,ports,error}){
     }
     const binding=call==='binding',arg=binding?e.args[0]:e;
     const component=binding&&arg.k==='member'?arg:null;
-    const x=component?component.a:arg;
+    let x=component?component.a:arg;
+    const fields=[];
+    if(!binding){
+      while(x.k==='member'){fields.push(x);x=x.a;}
+      fields.reverse();
+    }
     if(x.k!=='index'){
       if(binding)bad(arg,'binding needs an indexed output, optionally with one vector component');
       const expr=integer(e,loop);
@@ -67,8 +98,10 @@ export function expandLists(d,{source,scalar,ceval,record,ports,error}){
     }
     const ref=x.a;
     const property=!binding&&ref.k==='member'&&['labels','names','paths'].includes(ref.name)&&!source(ref);
+    if(property&&fields.length)bad(fields[0],'a projected name, label or path has no record fields');
     const kind=binding?'binding':property?ref.name:'values';
-    const s=table(property?ref.a:ref,loop,kind,e);
+    const usage=fields.length?'values.'+fields.map(f=>f.name).join('.'):kind;
+    const s=table(property?ref.a:ref,loop,usage,e);
     const {rowKeys,rowLabels}=s.decl;
     const names=views.get(s);
     let get;
@@ -84,15 +117,8 @@ export function expandLists(d,{source,scalar,ceval,record,ports,error}){
       get=binding?i=>'{outputs.'+names[i]+suffix+'}':i=>'outputs.'+names[i];
     }else if(kind==='names'&&rowKeys)get=i=>rowKeys[i].name;
     else if(kind==='labels'&&rowLabels)get=i=>rowLabels[i].parts.map(p=>p.lit).join('');
-    else if(kind==='values'){
-      if(s.k!=='const'||!s.decl.e.items||![T.bool,T.i32,T.f32].includes(s.ty.el))
-        bad(ref,'a static list cannot read a live value','use binding(output[index]) or a literal array of scalar constants');
-      get=i=>{
-        const v=ceval(s.decl.e.items[i]);
-        if(typeof v!=='boolean'&&!Number.isFinite(v))bad(e,'expected a finite compile-time value');
-        return v;
-      };
-    }else bad(ref,'array '+s.name+' has no '+kind);
+    else if(kind==='values')get=column(s,ref,fields);
+    else bad(ref,'array '+s.name+' has no '+kind);
     const ordinal=integer(x.i,loop);
     return ()=>{
       const i=value(ordinal,x.i);

@@ -3,6 +3,58 @@
 This is the contract between `src/lower.mjs` (which produces the IR), `src/opt.mjs` (which rewrites it), `src/wasm.mjs` (which encodes it) and
 `verify/` (which checks the rewriting). [`verify/sem.mjs`](../verify/sem.mjs) is the executable form of the operator tables below.
 
+## Exact index partitions in the Wasm backend
+
+After canonical IR checks, [index-math.mjs](../src/index-math.mjs) can lower a pure
+map into a guarded fast path plus the original loop. This is a backend plan,
+so re-encoding the returned IR alone runs the scalar path. Use the shipped
+Wasm for timings. [index-count.mjs](../tests/optimization-24h/wave-native/index-count.mjs)
+instruments both plans separately. Pass `indexMath:false` to disable the plan.
+
+For an index-only expression K and stable live inputs U, two indices share a
+computation of H(K(i), U) only when their K values have identical 32-bit
+representations. Each call recomputes H with the current U. No floating-point
+reassociation, tolerance, or reuse of results from a previous call is involved.
+Each representative is evaluated before the ordered output stores. Loads from
+the output range, loop-carried values, calls, extra writes and potentially
+trapping arithmetic disqualify the map. K may be a tuple of up to four static
+expressions. Each stage of partition refinement packs two 16-bit ordinals
+without collisions and the compiler compares all reconstructed columns.
+
+The full path requires a zero base and exactly the output length. A separate
+guarded packet path can use cheap partitions for valid contiguous subranges.
+It checks the unsigned start, signed length and remaining capacity before
+loading any precomputed entry. The position used for each argument must be
+exclusively the loop counter or exclusively the absolute output index. Mixed
+origins keep scalar evaluation for that term. All paths preserve the original
+store order and bounds diagnostics. Set `indexPackets:false` to suppress this
+specialization.
+
+For large eligible tables the compiler attempts to reconstruct the index
+argument from a dyadic lattice. It infers separate integer polynomials along
+two axes, evaluates every resulting address and checks the recovered f32
+argument bits with a temporary Wasm module. Only occupied slots are visited
+at run time. There is a tradeoff between smaller passive segments, scratch
+capacity and replay of short, previously static expressions. The original
+table strategy remains available with `indexLattice:false`. When the fit
+fails, no extrapolation or rounding tolerance is allowed.
+
+The [independent checker](../verify/index-math.mjs) evaluates each static DAG
+for every index and checks the dense table, including the sign of zero. It
+rejects nonfinite intermediates. The backend separately executes each proposed
+compressed lookup over the entire domain and compares every returned ID.
+The checker does not formally prove the dynamic rewrite, the guards, or the
+emitter. These have differential tests. When verification is requested,
+a checker without partition support or a refusal keeps the scalar code.
+`proof.indexPartitions` counts accepted static columns, including each
+member of a tuple.
+
+Passive Wasm data segments hold immutable arguments and maps or the occupancy mask. The backend
+copies each into scratch with `memory.init` before any use, since exported
+memory is writable by the host. No call can reenter a fast map. Scratch is
+outside the state range and reused sequentially. The state ABI is unchanged.
+Read `report.indexMath` for class counts, lookup forms and scratch size.
+
 ## Program and values
 
 A module is a list of functions over one memory. Values are 32-bit patterns of type `i32` or `f32`. A function has typed locals; parameters come
@@ -91,8 +143,11 @@ reads the optimizer's labels.
    certificate there is no "proved".
 4. A failed goal yields a **witness**: concrete values which `sem.mjs` evaluates to different results. Running out of budget counts as "not proved".
 
-**If a proof fails, the safe operation stays**: the refused check is put back, the program is compiled and checked again, and the command names the check. If anything other than
-a check is refused, the unoptimized IR ships and the command exits with 1.
+For a conditional computation preceding a counted loop, the validator independently evaluates both branches on copies of the local environment. Only local assignments, pure expressions and nested conditions are admitted there. It joins differing values with selects and uses the matching path predicate when the original call reaches the corresponding branch. No memory access or integer division is admitted in this extra conditional.
+
+For a straight-line loop, a direct load of a complete 32-bit word can use the entry version of memory if all four bytes precede every possible write. The validator derives the first possible write independently from the original loop and its transitive callees. The unsigned base in `u32(a) + off` gives a lower bound of `off` even for dynamic stores. Nested loops retain the oldest entry version that still covers the word. This fact expires on leaving the loop. An unresolved call cycle conservatively counts as a possible write. [Tests](../tests/straight-math.test.mjs) cover a one-byte overlap, a write in a callee, recursion and updates between inner loops.
+
+If the program includes lifted loop expressions and verification refuses the result, the compiler first rebuilds the ordinary optimized program without those lifts and verifies it from fresh IR. A refused check is put back and checked again. If validation still fails, the unoptimized IR ships and the command exits with 1.
 
 [`rules.mjs`](../verify/rules.mjs) checks the folding rules for **all** inputs. It feeds `foldE` every operator with variables and boundary constants and proves
 whatever comes back. Integer rules use certificates. Rules over one float, and the constant multiplications behind `lib/noise.wl`, are run over all 2^32 inputs in real Wasm.

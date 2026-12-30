@@ -45,7 +45,10 @@ async function shot(steps,inputs){
     const {x,y,width,height}=get(id).getBoundingClientRect();
     return [x,y,width,height];
   });
+  const voltage=get('sourceV').querySelector('label');
+  const bounds=voltage.getBoundingClientRect(),slider=get('sourceV').querySelector('input').getBoundingClientRect();
   return {v,o,ref,rects,fit,issues:wl.io.diagnose(),chart:wl.io.chart('temps')?.points,
+    voltageLabel:voltage.textContent,overlap:bounds.right>slider.x+.1&&bounds.bottom>slider.y+.1,
     meter:meter.textContent,reading:get('power').textContent,stable:source===meter,
     width:canvas.width,height:canvas.height,image,samples:orbitSamples,
     fallback:device.adapterInfo.isFallbackAdapter};
@@ -65,7 +68,8 @@ async function checkFonts(p){
   await p.cdp('DOM.enable');
   await p.cdp('CSS.enable');
   const {root}=await p.cdp('DOM.getDocument');
-  for(const [selector,face] of [['[data-run=hot]','C'],['[data-id=hint]','B'],['h1','C']]){
+  // The control uses weight 520, which selects the available 550 face.
+  for(const [selector,face] of [['[data-run=hot]','C'],['[data-id=hint]','B'],['[data-id=sourceV] label','C'],['h1','C']]){
     const {nodeId}=await p.cdp('DOM.querySelector',{nodeId:root.nodeId,selector});
     assert.ok(nodeId,selector);
     const {fonts}=await p.cdp('CSS.getPlatformFontsForNode',{nodeId});
@@ -74,6 +78,8 @@ async function checkFonts(p){
   }
 }
 function check(r,w,h,changes){
+  assert.equal(r.voltageLabel,'电源  0–36 V');
+  assert.equal(r.overlap,false);
   assert.equal(r.stable,true);
   assert.deepEqual([r.width,r.height,r.fallback,r.samples],[w,h,false,4]);
   assert.deepEqual(r.issues,[]);

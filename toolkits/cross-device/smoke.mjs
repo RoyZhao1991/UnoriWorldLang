@@ -4,7 +4,7 @@ import {resolve,dirname,join} from 'node:path';
 import {pathToFileURL,fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
-const root=resolve(process.env.KIT_DIR||join(dirname(fileURLToPath(import.meta.url)),'build/WorldLang-0.12.0-alpha.1'));
+const root=resolve(process.env.KIT_DIR||join(dirname(fileURLToPath(import.meta.url)),'build/WorldLang-0.12.0-alpha.2'));
 const url=file=>pathToFileURL(join(root,file)).href;
 const manifest=JSON.parse(readFileSync(join(root,'manifest.json')));
 for(let [key,{sha256}] of Object.entries(manifest.files))assert.equal(createHash('sha256').update(readFileSync(join(root,key))).digest('hex'),sha256);
@@ -49,6 +49,16 @@ try{
      const res=await p.ev('window.testReport');
      console.log('result',res.status,res.runs.length,res.verification,JSON.stringify(p.errors()).slice(0,300));
      assert.equal(res.status,'complete',res.error);
+     assert.equal(res.mismatch,false);
+     if(job==='orbit'){
+       assert.deepEqual(res.comparison,manifest.comparison);
+       assert.equal(res.checks.length,res.widths.length*3);
+       for(const check of res.checks){
+         assert.equal(check.proof.length,32+3*res.framesPerPhase);
+         assert.equal(check.values.length,check.proof.length);
+         assert.equal(new Set(check.values.map(v=>v[1])).size,check.values.length);
+       }
+     }
      assert.equal(res.runs.length,(size==='both'?2:1)*(job==='letters'?1:3)*(length==='quick'?1:3));
      assert.equal(res.summary.length,res.widths.length*(job==='letters'?1:3));
      const measured=res.framesPerPhase*res.rounds;
@@ -61,7 +71,34 @@ try{
      const exported=await p.ev('(async()=>{let b;const orig=URL.createObjectURL,click=HTMLAnchorElement.prototype.click;URL.createObjectURL=x=>{b=x;return orig(x)};HTMLAnchorElement.prototype.click=function(){};document.getElementById("export").click();URL.createObjectURL=orig;HTMLAnchorElement.prototype.click=click;return JSON.stringify(JSON.parse(await b.text()))===JSON.stringify(testReport)})()');
      assert.ok(exported);assert.equal(p.errors().length,0);
      if(process.env.END_SHOT)await p.shot(process.env.END_SHOT);
-     if(res.mismatch)console.log('Check differences before comparing.',JSON.stringify(res.runs.map(r=>r.glyphs)).slice(0,550));
+     if(job==='orbit'){
+       // Exercise both failure paths without another GPU pass. Keep the
+       // actual download check above independent of any fabricated data.
+       const rejected=await p.ev(`(async()=>{
+         const {checks,runs,widths}=testReport;
+         const find=(rows,spec)=>structuredClone(rows.find(t=>t.width===spec.width&&t.engine===spec.engine));
+         visit=async spec=>{
+           if(spec.job!=='check')throw Error('Unexpected timing run');
+           const result=find(checks,spec);
+           if(spec.engine==='babylon')result.proof.at(-1).hdr='altered';
+           return result;
+         };
+         const withheld=()=>testReport.status==='complete'&&testReport.mismatch&&
+           testReport.runs.length===0&&testReport.summary.length===0&&
+           document.getElementById('results').children.length===0;
+         await start();
+         if(!withheld()||testReport.rejectedRuns.length)return false;
+         visit=async spec=>{
+           if(spec.job==='check')return find(checks,spec);
+           const result=find(runs,spec);
+           if(spec.engine==='three')result.serial.marks[0][1]+=1;
+           return result;
+         };
+         await start();
+         return withheld()&&testReport.rejectedRuns.length===widths.length*3;
+       })()`);
+       assert.ok(rejected);
+     }
    }finally{if(p.errors().length)console.log(JSON.stringify(p.errors()).slice(0,480));await p.close()}
  }
 }finally{await browser.close()}

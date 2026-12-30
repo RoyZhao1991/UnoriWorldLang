@@ -479,13 +479,35 @@ fn mist_at(uv:vec2f,z:f32)->vec4f {
 // high-end clamp needs to reproduce rounding through the half-float image.
 @fragment fn stored_limit()->@location(0) vec4f{return vec4f(62000.0);}
 override packed_transport:bool=false;
-@fragment fn grade_fs(i: Full) -> @location(0) vec4f {return encode_output(i,false);}
-@fragment fn preview_fs(i: Full) -> @location(0) vec4f {return encode_output(i,true);}
-fn encode_output(i: Full, preview:bool) -> vec4f {
-  let z = view_z(vec2i(i.pos.xy));
+override allow_immersion:bool=true;
+override neutral_balance:bool=false;
+fn visibility_at(i:Full,z:f32)->vec2f {
+  if(SHAFTS || z<150.0){return half_at(i.uv,min(z,6e4));}
+  return vec2f(1.0,0.0);
+}
+/*cached-visibility*/
+@group(1) @binding(5) var visibilityMap:texture_2d<f32>;
+@fragment fn visibility_fs(i:Full)->@location(0) f32 {
+  return visibility_at(i,view_z(vec2i(i.pos.xy))).x;
+}
+@fragment fn cached_grade_fs(i:Full)->@location(0) vec4f {
+  let pixel=vec2i(i.pos.xy);
+  let h=vec2f(textureLoad(visibilityMap,pixel,0).x,0.0);
+  var z=0.0;
+  if (allow_immersion) {z=view_z(pixel);}
+  return encode_output(i,false,z,h);
+}
+/*end-cached-visibility*/
+@fragment fn grade_fs(i: Full) -> @location(0) vec4f {
+  let z=view_z(vec2i(i.pos.xy));
+  return encode_output(i,false,z,visibility_at(i,z));
+}
+@fragment fn preview_fs(i: Full) -> @location(0) vec4f {
+  let z=view_z(vec2i(i.pos.xy));
+  return encode_output(i,true,z,visibility_at(i,z));
+}
+fn encode_output(i: Full, preview:bool, z:f32, h:vec2f) -> vec4f {
   /*coverage*/
-  var h=vec2f(1.0,0.0);
-  if(SHAFTS || z<150.0){h=half_at(i.uv,min(z,6e4));}
   var c=textureLoad(src,vec2i(i.pos.xy),0).rgb;
   if(packed_transport){
     c=min(c,textureLoad(bloomTex,vec2i(0),0).rgb);
@@ -519,7 +541,7 @@ fn encode_output(i: Full, preview:bool) -> vec4f {
   }
   // Beer attenuation and integrated in-scatter on the eye segment.
   // The resolved depth includes the exit surface. Never fog the HUD.
-  if(F[26].w>0.0){
+  if(allow_immersion && F[26].w>0.0){
     let dir=ray_dir(i.uv);
     let range=length(dir)*z;
     let extinction=F[26].xyz;
@@ -542,12 +564,15 @@ fn encode_output(i: Full, preview:bool) -> vec4f {
     c=c*transmit+air.rgb*((1.0-transmit)/max(air.a,1e-8));
   }
   /*end-local-fog*/
-  c = c * F[12].x * F[13].xyz; c = mix(vec3f(dot(c, vec3f(0.2126, 0.7152, 0.0722))), c, F[12].w);
+  if(!neutral_balance){
+    c = c * F[12].x * F[13].xyz; c = mix(vec3f(dot(c, vec3f(0.2126, 0.7152, 0.0722))), c, F[12].w);
+  }
   c = max(c, vec3f(0.0));
   if (CURVE == 0) { c = aces(c * (1.4 / HEADROOM)) * HEADROOM; }
   else if (CURVE == 1) { c = min(c, vec3f(HEADROOM)); }
   else { c = c / (1.0 + c / HEADROOM); }
-  let q = i.uv - 0.5; c *= 1.0 - F[12].z * smoothstep(0.15, 0.95, dot(q, q) * 2.4); c *= 1.0 - F[13].w;
+  let q = i.uv - 0.5; c *= 1.0 - F[12].z * smoothstep(0.15, 0.95, dot(q, q) * 2.4);
+  if(!neutral_balance){c *= 1.0 - F[13].w;}
   c=display.rgb+(1.0-display.a)*c;
   // The scene and display overlays share linear sRGB primaries. Change
   // primaries once, before the common extended sRGB transfer function.

@@ -2,6 +2,7 @@
 // Contract: expressions never trap or write, because every trap is an explicit statement (chk, nz, ovf, trap), so a pass may drop, fold
 // or move an unused expression, but may drop a check only if it is proved or unreachable. docs/IR.md defines the semantics; verify/ checks the output.
 import {truncSatI32} from './types.mjs';
+import {splitCalls} from './loop-math.mjs';
 const f32 = Math.fround;
 const kids = ['a', 'b', 'c'];
 const mapE = (e, f) => { let n = e; for (const k of kids) if (e[k]?.o) { const x = mapE(e[k], f); if (x !== e[k]) { if (n === e) n = { ...e }; n[k] = x; } } return f(n); };
@@ -45,13 +46,19 @@ export function foldE(e) {
   if (op === 'i32.mul' && ((c(b) && b.v === 0) || (c(a) && a.v === 0))) return C('i32', 0);
   return e;
 }
+// IR sizes can exceed the host's argument limit. Preserve order without
+// passing all local types or folded statements as arguments to push().
+function append(target, items) {
+  for (let i = 0, n = items.length; i < n; i++) target.push(items[i]);
+}
+
 const fold = (list, env, dead) => { // folds, then removes branches with constant conditions and code after a jump; removed statements go to `dead`
   const outL = [];
   for (const [i, s0] of list.entries()) {
     if (JUMPS.includes(outL.at(-1)?.o)) { dead(list.slice(i)); break; }
     const f = e => foldE(e.o === 'l' && env.has(e.id) ? env.get(e.id) : e);
     const s = { ...s0 }; for (const k of exprsOf[s.o] ?? []) s[k] = mapE(s[k], f); if (s.args) s.args = s.args.map(a => mapE(a, f)); if (s.es) s.es = s.es.map(a => mapE(a, f));
-    if (s.o === 'if') { if (s.c.o === 'c') { dead(s.c.v ? s.el : s.th); outL.push(...fold(s.c.v ? s.th : s.el, env, dead)); continue; } s.th = fold(s.th, env, dead); s.el = fold(s.el, env, dead); if (!s.th.length && !s.el.length) continue; }
+    if (s.o === 'if') { if (s.c.o === 'c') { dead(s.c.v ? s.el : s.th); append(outL, fold(s.c.v ? s.th : s.el, env, dead)); continue; } s.th = fold(s.th, env, dead); s.el = fold(s.el, env, dead); if (!s.th.length && !s.el.length) continue; }
     if (s.o === 'st' && s.a.o === 'c' && s.a.v) { s.off += s.a.v; s.a = C('i32', 0); }
     if (s.o === 'for' && s.lo.o === 'c' && s.hi.o === 'c' && s.lo.v >= s.hi.v) { dead(s.body); continue; } if (s.body) s.body = fold(s.body, env, dead);
     outL.push(s);
@@ -138,7 +145,7 @@ function inline(m, limit) {
       if (s.o !== 'call') return [n];
       visit(s.fn); const g = s.fn;
       if (!eligible.get(g) || !(fits ??= size(f.body) <= 60000)) return [n];
-      const base = f.locals.length; f.locals.push(...g.locals); const lab = f.labels; f.labels += g.labels + 1; const end = lab + g.labels;
+      const base = f.locals.length; append(f.locals, g.locals); const lab = f.labels; f.labels += g.labels + 1; const end = lab + g.labels;
       const re = e => e.o === 'l' ? { ...e, id: e.id + base } : e;
       let jumps = 0;
       const copy = (l, tail) => l.flatMap((x, i) => {
@@ -151,7 +158,7 @@ function inline(m, limit) {
       });
       // locals start at zero on every call, so only parameters need setting; callee temps are always set before use
       const body = copy(g.body, true), pre = s.args.map((a, i) => ({ o: 'set', id: base + i, e: a }));
-      return jumps ? [...pre, { o: 'block', lab: end, body }] : [...pre, ...body];
+      return jumps ? [...pre, { o: 'block', lab: end, body, inlinedFrom: g.name }] : [...pre, ...body];
     });
     f.body = expand(f.body);
     const uses = callers.get(f);
@@ -239,13 +246,17 @@ const guardedOps = m => { const g = new Set(), add = x => x.g?.forEach(id => g.a
 
 // `keep` lists sites whose checks must stay even if this file believes it can prove them (used when independent verification refuses one).
 // `passes.assume` lists sites to drop without proof: fault injection for the verifier's tests.
-export function optimize(m, passes = { inline: true, fold: true, prove: true, dce: true }, keep = new Set()) {
+export function optimize(m, passes = { inline: true, fold: true, prove: true, dce: true }, keep = new Set(), loopMath=false) {
   const before = irSize(m), count = list => { let n = 0; eachS(list, s => { if (CHECKS.includes(s.o)) n++; }); return n; }, total = () => m.funcs.reduce((n, f) => n + count(f.body), 0);
   const checksBefore = total(), proven = new Set(); let gone = 0;
   if (passes.inline) inline(m, 90);
   purity(m); const copies = total(), guarded = guardedOps(m), dead = list => { gone += count(list); };
   for (let i = 0; i < 3; i++) for (const f of m.funcs) { if (passes.fold) propagate(f, dead); if (passes.prove) prove(f, id => { gone++; proven.add(id); }, keep, passes.assume); if (passes.dce) dce(f); }
   prune(m, dead); if (copies !== gone + total()) throw new Error(`optimizer lost ${copies - gone - total()} checks without a reason`);
-  for (const f of m.funcs) compact(f); classify(m, proven, guarded);
-  m.stats = { irBefore: before, irAfter: irSize(m), checksBefore, checksAfter: total(), funcsAfter: m.funcs.length }; return m;
+  for (const f of m.funcs) compact(f);
+  const sites=loopMath&&passes.inline&&passes.fold?splitCalls(m):[];
+  classify(m, proven, guarded);
+  m.stats = { irBefore: before, irAfter: irSize(m), checksBefore, checksAfter: total(), funcsAfter: m.funcs.length,
+    ...(sites.length?{loopMath:sites}:{}) };
+  return m;
 }

@@ -1,6 +1,7 @@
 // Compact source pages preserve all coordinates. Session references are
 // opt-in. Keep only line numbers for previously transmitted full lines.
 // A new digest always starts a new dictionary, including after eviction.
+import {foldCost} from './source-outline.mjs';
 const size=o=>JSON.stringify(o).length;
 export function compactPages(reuseLines=false){
   const history=new Map();
@@ -28,7 +29,8 @@ export function compactPages(reuseLines=false){
         group={name,entry,rows,wire,last:0,extra:size(wire)+Number(files.length>0),learn:[]};
       }
       const {entry,rows}=group;
-      const overhead=fresh?group.extra:0;
+      const pair=q.outline&&records[i].fold;
+      const overhead=(fresh?group.extra:0)+(pair?foldCost(result,pair):0);
       const previous=rows.at(-1);
       const adjacent=col===1&&line===group.last+1&&previous?.length===2;
       // JSON line breaks cost two code units. Extending a contiguous
@@ -61,6 +63,7 @@ export function compactPages(reuseLines=false){
         if(used+overhead+choice.extra+cursorCost(i+1)>q.limit)return {ok:false,reason:'context limit',minimum:required};
         notice=true;
       }
+      if(pair)(result.folds??=[]).push(pair);
       if(fresh){
         if(group.wire.length===4)lastId=entry.id;
         files.push(group.wire);

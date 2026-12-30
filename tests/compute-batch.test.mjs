@@ -18,7 +18,7 @@ function recorder(t,kernels={}){
     Object.defineProperty(globalThis,k,{configurable:true,value});
     t.after(()=>{if(old)Object.defineProperty(globalThis,k,old);else delete globalThis[k]});
   }
-  const calls=[],clocks=[],maps=[],offsets=[],layouts=[],bindings=[];
+  const calls=[],clocks=[],maps=[],offsets=[],layouts=[],bindings=[],ranges=[];
   const device={
     features:new Set(['timestamp-query']),
     limits:{maxStorageBufferBindingSize:65536,minUniformBufferOffsetAlignment:256},
@@ -52,9 +52,15 @@ function recorder(t,kernels={}){
       };
     },
     createQuerySet(){return {destroy(){}}},
-    createShaderModule(){},createBindGroupLayout({entries}){layouts.push(entries.map(e=>e.binding));},createPipelineLayout(){},
+    createShaderModule(){return {};},createBindGroupLayout({entries}){layouts.push(entries.map(e=>e.binding));},createPipelineLayout(){},
     async createComputePipelineAsync({label}){return {label,getBindGroupLayout(){}}},
-    createBindGroup({entries}){bindings.push(entries.map(e=>e.binding));const slots=[];for(const e of entries)slots[e.binding]=e.resource.buffer;return slots},
+    createBindGroup({entries}){
+      bindings.push(entries.map(e=>e.binding));
+      const slots=[];
+      for(const {binding,resource:{buffer,offset}} of entries)
+        slots[binding]=offset?{words:buffer.words.subarray(offset/4)}:buffer;
+      return slots;
+    },
     createCommandEncoder(){
       const cmds=[];
       let open=false,pipe,bound,offset;
@@ -69,7 +75,8 @@ function recorder(t,kernels={}){
               const [params,to,...reads]=bound,name=pipe.label;
               assert.ok(open&&!reads.includes(to));
               if(offset!==undefined)offsets.push([offset,n,...params.words.slice(offset/4,offset/4+2)]);
-              cmds.push({name,run:()=>kernels[name]?.(to.words,reads[0]?.words,params?.words)});
+              ranges.push([name,n,to.words.byteOffset,...reads.map(x=>x.words.byteOffset)]);
+              cmds.push({name,run:()=>kernels[name]?.(to.words,reads[0]?.words,params?.words,n,reads)});
             },
             end(){open=false;cmds.push({name:'end'})}
           };
@@ -86,7 +93,7 @@ function recorder(t,kernels={}){
       };
     }
   };
-  return {device,calls,clocks,maps,offsets,layouts,bindings};
+  return {device,calls,clocks,maps,offsets,layouts,bindings,ranges};
 }
 
 const scene=`storage cells:[i32;5]
@@ -359,4 +366,201 @@ compute sample(i) tick -> y {return x[i]}`,{portable:true});
   assert.equal(legacy.stats.clockBytes,16);
   legacy.tick(.5);
   assert.deepEqual(clocks,[[0,0],[1,.5]]);
+});
+
+test('storage snapshots keep source identity when a record annotation is omitted',async t=>{
+  const {device}=recorder(t);
+  const code=`struct Settings{capacity:i32}
+const config:Settings=Settings{capacity:9}
+const sizes:[i32;3]=[4;3]
+storage levels:[i32;3] from sizes`;
+  const plans=[];
+  for(const source of [code,code.replace(':Settings=','='),code+'\n// edit']){
+    const c=build(source),w=instantiate(c);
+    w.init();
+    const g=await createCompute(device,c.meta.compute,w.i32);
+    t.after(()=>g.destroy());
+    const saved=await g.snapshot();
+    assert.deepEqual(saved.data,[null]);
+    assert.deepEqual([...g.buffer('levels').words],[4,4,4]);
+    g.restore(saved);
+    plans.push({saved,g});
+  }
+  for(const a of plans)for(const b of plans)if(a!==b){
+    assert.throws(()=>a.g.restore(b.saved),/Incompatible compute snapshot/);
+    assert.deepEqual(await a.g.snapshot(),a.saved);
+  }
+});
+
+// A ragged, independent frame calculation. Gain drives a transitive chain,
+// while the parallel square sequence has no input other than its index.
+const mathScene=`
+state gain:f32=0.0
+storage drive:[f32;1] from gain
+storage cell:[i32;67]
+storage rows:[i32;67]
+storage next:[i32;67]
+fn get(i:i32)->i32 {return cell[i]}
+compute seed(i) frame -> cell{return bits(drive[0])+i}
+compute field(i) frame -> rows{return get(i)*7}
+compute steady(i) frame -> next{return i*i}
+compute poke(i) manual -> rows{return i}`;
+
+test('frame dependency proof includes indirect reads, clocks, feedback and source order',()=>{
+  const c=build(mathScene,{release:true});
+  const base=build(mathScene,{release:true,frameReuse:false});
+  assert.deepEqual(c.meta.compute,base.meta.compute);
+  assert.deepEqual(c.meta.frameReuse,[0,1,2]);
+  assert.equal(base.meta.frameReuse,undefined);
+  assert.equal(build(mathScene,{opt:false}).meta.frameReuse,undefined);
+  assert.deepEqual(c.report.frameMath.map(p=>[p.reads,p.lanes]),[[['drive'],67],[['cell'],67],[[],67]]);
+  assert.match(webPage(c),/m\.frameReuse/);
+  assert.doesNotMatch(webPage(base),/m\.frameReuse|\.dependents/);
+  const check=(s,why)=>{
+    const {report,meta}=build(s);
+    assert.deepEqual(report.frameMath.map(p=>p.reason),why);
+    assert.deepEqual(meta.frameReuse,why.flatMap((v,i)=>v?[]:[i]));
+  };
+  check(mathScene.replace('seed(i)','seed(i,t)'),['clock','always-written',undefined]);
+  check(mathScene.replace('bits(drive[0])','cell[i]'),['feedback-or-multiple-writers','untracked-input',undefined]);
+  check(mathScene.replace('manual','frame'),[undefined,'feedback-or-multiple-writers',undefined,'feedback-or-multiple-writers']);
+  check(mathScene.replace('bits(drive[0])','rows[i]'),['previous-frame','always-written',undefined]);
+  check(mathScene.replace('next:[i32;67]','next:[i32;3]'),[undefined,undefined,'small-workload']);
+});
+
+test('only changed dependencies re-evaluate, including bit changes, rollback and new devices',async t=>{
+  const c=build(mathScene),p=instantiate(c);p.init();
+  const {compute,clockFree,frameReuse}=p.meta;
+  const {device,calls}=recorder(t,{
+    seed:(out,a)=>{for(let i=0;i<out.length;i++)out[i]=a[0]+i;},
+    field:(out,a)=>out.set(a.map(x=>x*7)),
+    steady:out=>{for(let i=0;i<out.length;i++)out[i]=i*i;},
+    poke:out=>out.fill(0),
+  });
+  async function start(hint){
+    const g=await createCompute(device,compute,p.i32,false,clockFree,hint);
+    t.after(g.destroy);
+    return g;
+  }
+  const g=await start(frameReuse),address=compute.buffers[0].addr/4;
+  const step=(expected,a=g)=>{
+    a.upload();const n=calls.length;
+    a.frame(.012);
+    assert.deepEqual(calls.slice(n),expected.length?[['pass',...expected,'end']]:[]);
+  };
+  const all=['seed','field','steady'],chain=all.slice(0,2);
+  step(all);step([]);
+  assert.equal((await g.read('rows'))[66],462);
+  const saved=await g.snapshot();
+  assert.equal(saved.steps.frame,2);
+  for(const word of [-2147483648,0x7fc00001,0x7fc00002]){
+    p.i32[address]=word;
+    step(chain);step([]);
+    assert.equal((await g.read('rows'))[0],Math.imul(word,7));
+  }
+  g.run('poke');step(['field']);step([]);
+  g.write('cell',[4],2);step(chain);
+  g.write('rows',[],4);step([]);
+  g.restore(saved);p.i32[address]=0;
+  step(all);step([]);
+  assert.equal((await g.snapshot()).steps.frame,4);
+  const next=await start(frameReuse);
+  step(all,next);step([],next);
+  const legacy=await start();
+  legacy.restore(saved);step(all,legacy);step(all,legacy);
+  assert.deepEqual(await g.snapshot(),await legacy.snapshot());
+  const submit=device.queue.submit;
+  g.write('next',[76],0);
+  device.queue.submit=()=>{throw Error('rejected submission');};
+  assert.throws(()=>g.frame(.01),/rejected submission/);
+  device.queue.submit=submit;
+  step(all);step([]);
+  g.buffer('cell',true);step([]);
+  const raw=g.buffer('cell');
+  step(chain);raw.words.fill(-1);step(chain);
+  assert.equal((await g.read('rows'))[66],462);
+});
+
+const rangesWL=`
+storage inputs:[i32;1024]
+storage knob:[i32;1]
+storage field:[i32;1024]
+storage label:[i32;1024]
+fn fetch(i:i32)->i32{return inputs[i]}
+compute solve(i) frame -> field{return inputs[i]*3+knob[0]}
+compute display(i) frame -> label{return field[i]*2}
+`;
+
+test('only proven one-to-one bindings shift, without touching the compiled WGSL or snapshot schema',()=>{
+  const plain=build(rangesWL,{frameRanges:false}),fast=build(rangesWL);
+  assert.equal(plain.meta.frameRanges,undefined);
+  assert.deepEqual(fast.meta.compute,plain.meta.compute);
+  assert.deepEqual(fast.meta.frameRanges,{0:{inputs:[0],relative:true},1:{inputs:[0],relative:true}});
+  for(const options of [{opt:false},{frameReuse:false}])assert.equal(build(rangesWL,options).meta.frameRanges,undefined);
+  for(const [expression,relative] of [
+    ['inputs[i]+i',false],['inputs[i]+knob[0]',true],['inputs[i]+knob[i]',false],
+    ['inputs[i]+inputs[0]'],['inputs[i]+fetch(0)'],['inputs[i+1]'],['fetch(i)'],
+    ['inputs[i]+inputs[inputs[i]]'],['inputs[i%512]']
+  ]){
+    const c=build(rangesWL.replace('inputs[i]*3+knob[0]',expression));
+    assert.equal(c.meta.frameRanges?.[0]?.relative,relative,expression);
+  }
+  const clipped=build(rangesWL.replace('inputs:[i32;1024]','inputs:[i32;513]'));
+  assert.equal(clipped.meta.frameRanges[0],undefined);
+  assert.equal(build(rangesWL.replace('solve(i)','solve(i,step)')).meta.frameRanges,undefined);
+  assert.equal(build(rangesWL.replace('inputs[i]*3','field[i]*3')).meta.frameRanges,undefined);
+  for(const release of [true,false]){
+    assert.match(webPage(build(rangesWL,{release})),/minStorageBufferOffsetAlignment/);
+    assert.doesNotMatch(webPage(build(rangesWL,{release,frameRanges:false})),/m\.frameRanges|j\.local\?end-base/);
+  }
+});
+
+test('per-row invalidation unions writes, propagates dispatches and survives restore and submission failure',async t=>{
+  const {device,ranges}=recorder(t,{
+    solve(out,a,_p,n,reads){for(let i=0;i<Math.min(out.length,64*n);i++)out[i]=3*a[i]+reads[1].words[0];},
+    display(out,a,_p,n){for(let i=0;i<Math.min(out.length,64*n);i++)out[i]=2*a[i];},
+  });
+  device.limits.minStorageBufferOffsetAlignment=256;
+  const c=build(rangesWL),{compute,clockFree,frameReuse,frameRanges}=c.meta;
+  const g=await createCompute(device,compute,null,false,clockFree,frameReuse,frameRanges);
+  t.after(g.destroy);
+  const input=new Int32Array(1024);
+  let bias=0;
+  const update=(i,v)=>{g.write('inputs',[v],i);input[i]=v;};
+  const run=async(start=0,n=16)=>{
+    ranges.length=0;g.frame(.01);
+    assert.deepEqual(ranges,[['solve',n,start*4,start*4,0],['display',n,start*4,start*4]]);
+    assert.deepEqual(await g.read('label'),input.map(x=>2*(3*x+bias)));
+    ranges.length=0;g.frame(.01);assert.deepEqual(ranges,[]);
+  };
+  update(951,2);await run();
+  update(129,4);update(191,3);await run(128,1);
+  update(715,6);update(516,7);await run(512,4);
+  const saved=await g.snapshot(),prev=input.slice();
+  update(1023,19);await run(960,1);
+  update(77,17);g.write('knob',[bias=27]);update(98,5);await run();
+  g.restore(saved);bias=0;input.set(prev);await run();
+  const submit=device.queue.submit;
+  update(410,8);device.queue.submit=()=>{throw Error('reject')};
+  assert.throws(()=>g.frame(.01),/reject/);
+  device.queue.submit=submit;update(450,9);await run();
+  g.write('field',[117],0);await run();
+  g.buffer('inputs').words[4]=input[4]=5;update(910,1);
+  g.frame(.01);
+  assert.deepEqual(await g.read('label'),input.map(x=>6*x));
+  ranges.length=0;g.frame(.01);assert.equal(ranges[0][1],16);
+});
+
+test('absolute index uses, unaligned tails and stricter offset limits never rebase incorrectly',async t=>{
+  for(const [count,limit,extra,row,groups,offset] of [
+    [299,256,'',286,5,0],[299,256,'',139,1,512],[1024,512,'',139,3,0],[1024,256,'+i',139,3,0]
+  ]){
+    const {device,ranges}=recorder(t);device.limits.minStorageBufferOffsetAlignment=limit;
+    const {meta:m}=build(rangesWL.replaceAll('1024',String(count)).replace('knob[0]','knob[0]'+extra));
+    const g=await createCompute(device,m.compute,null,false,m.clockFree,m.frameReuse,m.frameRanges);
+    g.frame(.01);ranges.length=0;
+    g.write('inputs',[1],row);g.frame(.01);
+    assert.deepEqual(ranges,[['solve',groups,offset,offset,0],['display',groups,offset,offset]]);
+    g.destroy();
+  }
 });

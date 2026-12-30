@@ -1,17 +1,46 @@
 import {recordPlan,emitRecords} from './compute-records.mjs';
+import {rowDependencies} from './frame-math.mjs';
+import {pixelBindings} from './pixel-share.mjs';
+import {pixelLifts} from './pixel-lift.mjs';
 import {primalBindings} from './primal-bindings.mjs';
 import {emitRayShader} from './ray-shading.mjs';
 // Checked AST -> WGSL for the functions reachable from material stages and the sky.
 import {inverseJob} from './inverse-operator.mjs';
 import {rankJob} from './rank.mjs';
 import {solidOutputs} from './direct.mjs';
-import { link } from './link.mjs';
+import { link,usesWorld } from './link.mjs';
 import { T } from './types.mjs';
-const num = v => { const s = String(Math.fround(v)); return Number.isFinite(v) ? (/[.e]/.test(s) ? s + 'f' : s + '.0f') : '0.0f'; };
+const num = v => {
+  const x=Math.fround(v);
+  // String(-0) loses the sign, observable through bits() even in a literal.
+  if(Object.is(x,-0))return 'bitcast<f32>(2147483648u)';
+  const s=String(x);
+  return Number.isFinite(x) ? (/[.e]/.test(s) ? s + 'f' : s + '.0f') : '0.0f';
+};
 const TY = { f32: 'f32', i32: 'i32', bool: 'bool', vec2: 'vec2f', vec3: 'vec3f', vec4: 'vec4f', quat: 'vec4f' };
 
-export function emitWgsl(prog, diags, light, kernel=null, {stableShaderNames=false,inferVariance=false,terminalDeep=true,forkMode='auto',interfaceWGSL,generalFocus,solar,carryEye,groupRecords=false}={}) {
+// Only the raster buffer is eligible. Other stages can consume the same CPU
+// values through storage mirrors, secondary shaders or custom optical code.
+// The plan comes from typed reads. A final guard rejects unexpected users of
+// the binding in the linked library, including untracked or indirect indices.
+export function rasterUniformSlots(module,prog){
+  const reads=module.uniformReads;
+  if(!reads||reads.size>=prog.uniforms.length||prog.cinema||prog.storage?.length||
+    module.jobs||module.cells||module.rayShader||module.rayDeform||module.interfaceWGSL)return;
+  for(const slot of reads)if(!Number.isInteger(slot)||prog.uniforms[slot]?.slot!==slot)return;
+  let declaration=false;
+  for(const [,slot,count] of module.code.matchAll(/\bU\b(?:\[(\d+)\]|:\s*array<vec4f,\s*(\d+)>)?/g)){
+    if(count){
+      if(declaration||Number(count)!==prog.uniforms.length)return;
+      declaration=true;
+    }else if(!reads.has(Number(slot)))return;
+  }
+  if(declaration)return [...reads].sort((a,b)=>a-b);
+}
+
+export function emitWgsl(prog, diags, light, kernel=null, {stableShaderNames=false,inferVariance=false,terminalDeep=true,forkMode='auto',interfaceWGSL,generalFocus,solar,carryEye,groupRecords=false,shareSurfaces=false,pixelShare=shareSurfaces,pixelLift=false,rows,pair}={}) {
   const reads=new Map();
+  let consumer=false;
   const records=kernel&&groupRecords&&recordPlan(kernel.fn,prog.storage.find(s=>s.name===kernel.target).count,groupRecords);
   // Filtering and addressing are fixed by the declaration. Share a
   // sampler across pages and images, including non-colour channels.
@@ -24,6 +53,9 @@ export function emitWgsl(prog, diags, light, kernel=null, {stableShaderNames=fal
   const gradients=new Set(['height','coat_height','grain']);
   const medium=prog.core.syms.get('Medium').ty;
   const surface=prog.core.syms.get('Surface').ty;
+  const pixelStages=pixelShare&&!kernel?new Set(prog.materials.map(m=>m.fns.surface)):null;
+  const lifts=pixelLift&&!kernel?pixelLifts(prog):null;
+  const vertexMath=lifts&&new Map();
   // Collect explicit writes while the typed expressions still have source
   // spans. The ray stage decides which of these closures are actually used.
   const mediaLets=prog.cinema?.rayMedia&&!kernel&&
@@ -47,6 +79,7 @@ export function emitWgsl(prog, diags, light, kernel=null, {stableShaderNames=fal
   }
   const labels = [], runs = new Map();
   const structs = new Map(), fns = new Map(), consts = new Map(), out = [], uses = new Map(); let now = null;
+  const angles=new Map();
   const bad = (sp, msg, help) => { diags.error('E0242', sp, msg, help); return '0'; };
   // A resolved response travels with this value through branches and helper
   // calls. Omit it from the GPU ABI entirely when no closure can define one.
@@ -111,7 +144,19 @@ export function emitWgsl(prog, diags, light, kernel=null, {stableShaderNames=fal
     };
     return now?.bindings?now.bindings.guarded(render):render();
   }
+  // Bind at first use, after normal intrinsic lowering and dependency
+  // tracking. Reuse the author's own immutable local when available.
+  function bindPixel(slot,value){
+    if(!slot)return value;
+    if(slot.alias){slot.name=V(slot.alias);return value;}
+    slot.name='wl_pixel_'+slot.id;
+    prelude.lines.push('  '.repeat(prelude.d)+'let '+slot.name+': f32 = '+value+';\n');
+    return slot.name;
+  }
   function ex(e) {
+    rows?.visit(e);
+    if(now?.lift?.has(e))return 'bitcast<f32>(wl_flat)';
+    if(consumer&&pair.projection.has(e))return 'wl_forward.'+pair.projection.get(e).component;
     // Validate at the actual point of expansion. A struct default, an
     // index or a scalar alias may hide a function several levels down.
     if(initializingArray&&(e.call?.k==='fn'||e.opfn))
@@ -121,7 +166,8 @@ export function emitWgsl(prog, diags, light, kernel=null, {stableShaderNames=fal
     if(now?.recordIndex&&e.ref===now.recordIndex.index)return now.recordIndex.name;
     if(e.fullCoverage)return num(1);
     switch (e.k) {
-      case 'int': return e.v > 2147483647 ? `bitcast<i32>(${e.v >>> 0}u)` : `${e.v}i`; case 'float': return num(e.v); case 'bool': return String(e.v); case 'color': return `vec3f(${e.v.map(num).join(', ')})`;
+      case 'int': return e.v > 2147483647 || e.v===-2147483648 ? `bitcast<i32>(${e.v >>> 0}u)` : `${e.v}i`;
+      case 'float': return num(e.v); case 'bool': return String(e.v); case 'color': return `vec3f(${e.v.map(num).join(', ')})`;
       case 'name': case 'member': {
         if (e.cv !== undefined) return num(e.cv); const s = e.ref;
         if (s?.k==='storage') {
@@ -141,9 +187,14 @@ export function emitWgsl(prog, diags, light, kernel=null, {stableShaderNames=fal
       }
       case 'index':
         if(e.openRow)return bad(e.i.sp,'GPU indices need explicit bounds, for example clamp(i,0,len(array)-1)');
+        if(consumer&&e.a.ref?.k==='storage'&&e.a.ref.name===kernel.target)return 'wl_forward';
         if(e.a.ref?.k==='storage')return ex(e.a)+'[clamp('+ex(e.i)+',0i,'+(e.a.ty.n-1)+'i)]';
         return `${ex(e.a)}[${ex(e.i)}]`;
-      case 'un': return `(${e.op}${ex(e.a)})`;
+      case 'un': {
+        const a=ex(e.a);
+        // A folded negative operand must not form a decrement token.
+        return `(${e.op}${e.op==='-'&&a[0]==='-'?' ':''}${a})`;
+      }
       case 'bin':
         if(!e.opfn&&(e.op==='&&'||e.op==='||')&&hasChoice(e.b))
           return e.op==='&&'?choose(e,e.a,e.b,'false'):choose(e,e.a,'true',e.b);
@@ -172,6 +223,8 @@ export function emitWgsl(prog, diags, light, kernel=null, {stableShaderNames=fal
         }
         return `${ty(e.ty)}(${e.vals.map(ex).join(', ')}${resolved&&e.ty===surface?', vec4f(0.)':''})`;
       case 'call': {
+        const slot=prelude&&now?.pixel?.get(e);
+        if(slot?.name)return slot.name;
         if(e.field){
           const {grid,w}=e.field;
           if(!fields.has(grid)){
@@ -210,10 +263,15 @@ export function emitWgsl(prog, diags, light, kernel=null, {stableShaderNames=fal
           if(value!==undefined)return value;
         }
         const c = e.call, A = e.args.map(a => a.k === 'str' ? '' : ex(a)); if (c.k === 'fn') {
-          const name=fname(c.fn);
+          let callee=c.fn;
+          if(now?.firstJet?.site===e)callee=now.firstJet.specialized;
+          else if(now?.seed?.step?.sites.has(e))callee=now.seed.step.specialized;
+          else if(pair?.seed&&callee.decl?.generatedEquation&&e.args[0]?.k==='float')
+            callee=pair.seed(callee,Math.fround(e.args[0].v),e.args[1]?.k==='float'?Math.fround(e.args[1].v):undefined);
+          const name=fname(callee);
           // Texture handles are function parameters so a shared helper can
           // run at different binding slots in different material batches.
-          for(const id of uses.get(c.fn).textures){
+          for(const id of uses.get(callee).textures){
             now.textures.add(id);
             A.push('image_'+id);
           }
@@ -241,9 +299,21 @@ export function emitWgsl(prog, diags, light, kernel=null, {stableShaderNames=fal
         }
         if (c.name === 'bits') return `bitcast<i32>(${A[0]})`; if (c.name === 'from_bits') return `bitcast<f32>(${A[0]})`;
         if (c.name === 'normalize') return `safe_normalize${e.ty.n}(${A[0]})`;
+        if(c.name==='atan2'&&!initializingArray){
+          // Some GPU implementations invert atan2(y,-0) for nonzero y.
+          // Match core.m_atan2 on the vertical axis. Use a defined
+          // second operand for the unselected branch, including (0,0).
+          const t=ty(e.ty),name='wl_angle_'+t;
+          if(!angles.has(t))angles.set(t,`fn ${name}(y:${t},x:${t})->${t}{
+  let vertical=x==${t}(0.0);
+  let angle=atan2(y,select(x,${t}(1.0),vertical));
+  return select(angle,sign(y)*1.57079633,vertical);
+}`);
+          return bindPixel(slot,name+'('+A.join(', ')+')');
+        }
         if (c.name === 'smoothstep' && e.ty !== T.f32) return `smoothstep(${ty(e.ty)}(${A[0]}), ${ty(e.ty)}(${A[1]}), ${A[2]})`;
         if (c.name === 'pow') return `pow(max(${A[0]}, ${ty(e.ty)}(0.0)), ${A[1]})`;
-        return `${c.name}(${A.join(', ')})`;
+        return bindPixel(slot,`${c.name}(${A.join(', ')})`);
       }
     }
     return bad(e.sp, `\`${e.k}\` is not supported in GPU code`);
@@ -311,6 +381,9 @@ export function emitWgsl(prog, diags, light, kernel=null, {stableShaderNames=fal
     const I = '  '.repeat(d);
     switch (s.k) {
       case 'let': {
+        // Keep runtime operands as let bindings. In particular, a zero
+        // seed must not turn a later 1/x into a WGSL constant error.
+        if(now?.constants?.has(s.v))return I+'let '+V(s.name)+': f32 = '+num(now.constants.get(s.v))+';\n';
         if(mediaLets&&!s.mut)mediaLets.set(s.v,s.e);
         if(s.v.ty===surface && !s.mut){
           const init=s.e.call?.fn?.body?.body?.at(-1)?.e ?? s.e;
@@ -346,6 +419,15 @@ export function emitWgsl(prog, diags, light, kernel=null, {stableShaderNames=fal
       case 'expr': return `${I}_ = ${ex(s.e)};\n`;
       case 'if': return `${I}if (${ex(s.c)}) ${block(s.a, d)}${s.b ? ' else ' + block(s.b, d) : ''}\n`;
       case 'for': { if(!loopIds.has(s))loopIds.set(s,loopIds.size);
+        if(s.equationLoop&&now.seed?.loop===s){
+          // Preserve the early exit and point assignment in the first
+          // iteration. The seed can now propagate into the initial jet.
+          now.firstJet=now.seed;
+          const first=s.body.body.map(child=>stmt(child,d+1)).join('');
+          delete now.firstJet;
+          return I+'{\n'+I+'  let '+V(s.name)+' = 0i;\n'+first+I+'}\n'+
+            emitStatement({...s,equationLoop:false,lo:{k:'int',v:1}},d);
+        }
         const h = `h_${loopIds.get(s)}`; return `${I}let ${h} = ${ex(s.hi)};\n${I}for (var ${V(s.name)}: i32 = ${ex(s.lo)}; ${V(s.name)} < ${h}; ${V(s.name)}++) ${block(s.body, d)}\n`; }
       case 'return':
         // Record every return, including early exits inside ifs and loops.
@@ -369,6 +451,19 @@ export function emitWgsl(prog, diags, light, kernel=null, {stableShaderNames=fal
     bad(s.sp, `\`${s.k}\` is not supported in GPU code`); return '';
   }
   const fnText = (f, n) => {
+    const lift=lifts?.get(f);
+    if(lift){
+      // Record uniform dependencies even when their only use moves to
+      // the vertex entry. Keep the fragment-local CSE table out of scope.
+      vertexMath.set(n,ex(lift.expr));
+      now.lift=lift.sites;
+    }
+    if((lift||pixelStages?.has(f))&&f.ret===surface&&!now.bindings){
+      const plan=pixelBindings(f,lift?.sites);
+      if(pixelShare)now.pixel=plan;
+    }
+    if(f.firstJet)now.seed=f.firstJet;
+    if(f.jetConstants)now.constants=f.jetConstants;
     const args=f.params.map(p=>V(p.name)+': '+ty(p.ty));
     const grouped=records&&f===kernel.fn;
     const result=ty(f.ret),body=grouped?emitRecords(records,now,{ex,ty,local:V}):block(f.body,0);
@@ -378,11 +473,28 @@ export function emitWgsl(prog, diags, light, kernel=null, {stableShaderNames=fal
     }
     if (now.arrays) inheritArrayUses(now);
     for(const id of now.textures)args.push('image_'+id+': texture_2d<f32>');
-    return `fn ${n}(${args.join(', ')}) -> ${result} ${body}`;
+    if(lift)args.push('wl_flat: u32');
+    const signature=`(${args.join(', ')}) -> ${result} ${body}`;
+    if(shareSurfaces&&f.ret===surface)now.signature=signature;
+    return 'fn '+n+signature;
   };
   if(kernel){
     const {fn,name,target,rate}=kernel;
     const call=fname(fn),dst=prog.storage.find(s=>s.name===target);
+    const bridge=[];
+    let linked;
+    if(pair){
+      consumer=true;
+      const next=fname(pair.next.fn);
+      // The intermediate remains a public buffer and is also available
+      // to this lane without a second dispatch or another storage read.
+      bridge.push(
+        '@group(0) @binding('+(reads.size+2)+') var<storage,read_write> wl_next:array<'+ty(pair.next.fn.ret)+'>;',
+        'var<private> wl_forward:'+ty(fn.ret)+';'
+      );
+      linked=' if(id.x<'+dst.count+'u){wl_forward='+call+'(i32(id.x));dst[id.x]=wl_forward;wl_next[id.x]='+next+'(i32(id.x));}}';
+    }
+    if(rows)rows.result=rows.plan(reads,dst.count);
     if(reads.size>7)bad(fn.sp,'a compute stage accepts at most seven read buffers');
     const code=[
       ...[2,3,4].map(i=>'fn safe_normalize'+i+'(v:vec'+i+'f)->vec'+i+'f{return v*inverseSqrt(max(dot(v,v),1e-37));}'),
@@ -390,11 +502,11 @@ export function emitWgsl(prog, diags, light, kernel=null, {stableShaderNames=fal
       '@group(0) @binding(0) var<uniform> stamp:Stamp;',
       '@group(0) @binding(1) var<storage,read_write> dst:array<'+ty(fn.ret)+'>;',
       ...[...reads].map(([s,id],i)=>'@group(0) @binding('+(2+i)+') var<storage,read> '+id+':array<'+ty(s.ty.el)+'>;'),
-      ...structs.values(), ...consts.values(), ...fns.values(),
+      ...structs.values(), ...consts.values(), ...bridge, ...angles.values(), ...fns.values(),
       '@compute @workgroup_size(64) fn run(@builtin(global_invocation_id) id:vec3u){',
-      records?
+      linked??(records?
       ' if(id.x<'+records.invocations+'u){'+call+'('+['i32(id.x)*'+records.records+'i','stamp.step','stamp.dt'].slice(0,fn.params.length).join(',')+');}}':
-      ' if(id.x<'+dst.count+'u){dst[id.x]='+call+'('+['i32(id.x)','stamp.step','stamp.dt'].slice(0,fn.params.length).join(',')+');}}'
+      ' if(id.x<'+dst.count+'u){dst[id.x]='+call+'('+['i32(id.x)','stamp.step','stamp.dt'].slice(0,fn.params.length).join(',')+');}}')
     ].join('\n');
     return {name,target,rate,reads:[...reads.keys()].map(s=>s.name),code,
       ...(records?{records:records.records,groups:records.groups}:{})};
@@ -476,10 +588,27 @@ export function emitWgsl(prog, diags, light, kernel=null, {stableShaderNames=fal
   // Water and thin glazing can move without invalidating static shadow maps.
   if (casters.size !== movement.size) motion.casters = changes(casters);
   if ([...movement].some(f => uses.get(f).tint)) motion.tint = true;
+  // Coverage controls which samples supply resolved view distance. Keep
+  // these dependencies separate from displacement and shadow casters.
+  const maskDeps=new Set(),maskSlots=new Set();
+  function coverageReads(stages,channel){
+    // A direct final constructor with no other return can prove this
+    // field independent of animated colour. Otherwise retain the entire
+    // typed call graph, including branches, mutable results and varyings.
+    const body=stages.surface.body.body,last=body.at(-1);
+    if(last?.k==='return'&&last.e?.k==='struct'&&body.slice(0,-1).every(s=>s.k==='let')){
+      const value=last.e.fields.find(f=>f.name===channel)?.value;
+      if(!value||value.fullCoverage||value.cv!==undefined||value.k==='float')return;
+      if(value.ref?.k==='uniform'){maskSlots.add(value.ref.slot);return;}
+    }
+    reach(stages.surface,maskDeps);
+    if(stages.varying)reach(stages.varying,maskDeps);
+  }
   mats.forEach((m,i)=>{
     const deps=[...reach(prog.materials[i].fns.surface)].map(f=>uses.get(f));
     if(m.medium && deps.some(d=>d.mask))m.mask=true;
     if(!m.medium && !m.blend && m.twoSided && !m.display && deps.some(d=>d.cutout))m.mask=true;
+    if(m.mask)coverageReads(prog.materials[i].fns,m.medium?'coverage':'opacity');
     if(!m.medium && !m.display && deps.some(d=>d.reflect))m.reflect=true;
     if(!m.medium && !m.display && deps.some(d=>d.bump))m.bump=true;
     if(prog.reflection && !m.display && deps.some(d=>d.sharpMirror))m.sharpMirror=true;
@@ -494,6 +623,17 @@ export function emitWgsl(prog, diags, light, kernel=null, {stableShaderNames=fal
     return mask;
   };
   const cellIndices=new Map([...reads.values()].map((id,i)=>[id,i]));
+  let maskMotion;
+  if(mats.some(m=>m.mask)){
+    const c=maskMotion=changes(maskDeps);
+    if(maskSlots.size)c.slots=[...new Set([...c.slots,...maskSlots])].sort((a,b)=>a-b);
+    if(readsField(maskDeps))c.field=true;
+    for(const f of maskDeps){
+      const u=uses.get(f);
+      if(u.tint)c.tint=true;
+      if(u.textures.size)c.textures=true;
+    }
+  }
   let mirrorCells=0;
   if(prog.reflection || motion.casters){
     const deps=new Set();
@@ -509,12 +649,21 @@ export function emitWgsl(prog, diags, light, kernel=null, {stableShaderNames=fal
   if(prog.program.transparent && output!=='direct' && (shown.length||prog.sky||prog.localFog))
     diags.error('E0242',[prog.main.file,0,1],'transparent output requires display materials without sky or reflection or local fog');
   const module = { interfaceWGSL, optical, output, mapped, samplers, patches, mats, sky, skySlots, motion, clock, labels };
+  // Include even unselected variants. A later view or a mirror may use them.
+  if(prog.uniforms.length&&!prog.cinema&&!prog.storage?.length){
+    const used=new Set();
+    for(const fn of uses.values())for(const s of fn.slots)used.add(s);
+    if(used.size<prog.uniforms.length)module.uniformReads=used;
+  }
+  if(maskMotion)module.maskMotion=maskMotion;
   if(reads.size){
     module.cells=[...reads].map(([s,id])=>({id,name:s.name,type:ty(s.ty.el)}));
     const vertex=new Set(movement);
     for(const m of prog.materials)if(m.fns.varying)reach(m.fns.varying,vertex);
     const inputs={vertex:cellMask(vertex),displaced:cellMask(movement),casters:cellMask(casters),
       sky:prog.sky?cellMask(reach(prog.sky)):0,mirror:mirrorCells};
+    const coverage=cellMask(maskDeps);
+    if(coverage)maskMotion.cells=coverage;
     if(inputs.vertex||inputs.sky||inputs.mirror)motion.cells=inputs;
   }
   if(prog.cinema?.rayMaterials)
@@ -543,8 +692,15 @@ export function emitWgsl(prog, diags, light, kernel=null, {stableShaderNames=fal
     // Inverse and rank require separate source and destination. Ordinary
     // kernels may feed back through a helper or a different rate. Charge
     // the extra slot before allocating any shared inverse tables.
-    module.jobs=prog.kernels.map(k=>k.rank?rankJob(k):
-      k.inverse?null:emitWgsl(prog,diags,light,k,{groupRecords,stableShaderNames}));
+    module.jobs=prog.kernels.map((k,i)=>{
+      if(k.rank)return rankJob(k);
+      if(k.inverse)return null;
+      const rows=k.rate==='frame'&&k.fn.params.length===1&&k.fn.params[0].v?
+        rowDependencies(k.fn.params[0].v):null;
+      const job=emitWgsl(prog,diags,light,k,{groupRecords,stableShaderNames,rows});
+      if(rows?.result&&!job.records)(module.frameRanges??={})[i]=rows.result;
+      return job;
+    });
     const feedback=new Set(module.jobs.filter(j=>j?.reads.includes(j.target)).map(j=>j.target));
     for(const b of prog.storage)if(feedback.has(b.name))
       pool.remaining-=b.width*(b.capacity??b.count)*4;
@@ -567,9 +723,24 @@ export function emitWgsl(prog, diags, light, kernel=null, {stableShaderNames=fal
   }
   if(reads.size>6)bad(prog.main.decls.at(-1).sp,'surfaces share a maximum of six GPU storage inputs');
   if(output==='direct')module.solid=solidOutputs(prog,mats,uses,reach,ex);
-  out.push(...structs.values(), ...consts.values(), ...fns.values());
+  // Intern within this typed module only. The emitter's arguments and
+  // body still contain the exact f32 bits, uniform and helper identities.
+  // Names belong to the author. Keep them, the functions, and all batches.
+  if(shareSurfaces&&output==='scene'&&!usesWorld(prog)&&!patches.length){
+    const active=new Set(prog.batches.map(b=>b.mat.id)),seen=new Map();
+    for(const [i,m] of mats.entries()){
+      if(!active.has(i)||m.medium||m.display||m.textures)continue;
+      const signature=uses.get(prog.materials[i].fns.surface)?.signature;
+      if(!signature)continue;
+      const {name,surface:entry,...state}=m;
+      const key=JSON.stringify([signature,state]);
+      if(seen.has(key))m.surfaceOf=seen.get(key);
+      else seen.set(key,i);
+    }
+  }
+  out.push(...structs.values(), ...consts.values(), ...angles.values(), ...fns.values());
   module.code=out.join('\n');
-  module.code = link(prog,module,diags,light,carryEye);
+  module.code = link(prog,module,diags,light,carryEye,shareSurfaces,vertexMath);
   if(module.rayCells||motion.cells?.vertex){
     // Screen tiles belong only to direct lighting. The ray stages retain
     // the BVH, face attributes and off-screen lights. Count each stage

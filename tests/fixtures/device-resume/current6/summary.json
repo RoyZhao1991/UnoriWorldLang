@@ -1,0 +1,35 @@
+{
+  "sha256": "153fadffce086d58daa6af048e55f524e891b727acd051d5bbe7e3de7b0a89b8",
+  "visits": 24,
+  "webkit": "21623.1.14.11.9",
+  "agents": [
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)",
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+  ],
+  "cases": {
+    "none/wk": {"active":[0,0],"canvas":[0,0],"memory":[0,0],"beforeRestart":{"lost":0,"recovered":0,"live":true,"trap":false,"devices":1},"uncaught":0,"drawn":true,"submitted":[2],"completed":[2]},
+    "none/chrome": {"active":[0,0],"canvas":[0,0],"memory":[0,0],"beforeRestart":{"lost":0,"recovered":0,"live":true,"trap":false,"devices":1},"uncaught":0,"drawn":true,"submitted":[2],"completed":[2]},
+    "mount/wk": {"active":[2,2],"canvas":[2,2],"memory":[0,0],"beforeRestart":{"lost":2,"recovered":1,"live":true,"trap":false,"devices":3},"uncaught":0,"drawn":true,"submitted":[1,0,1],"completed":[1,0,1]},
+    "mount/chrome": {"active":[2,2],"canvas":[2,2],"memory":[0,0],"beforeRestart":{"lost":2,"recovered":1,"live":true,"trap":false,"devices":3},"uncaught":0,"drawn":true,"submitted":[1,0,1],"completed":[1,0,1]},
+    "mountReject/wk": {"active":[2,2],"canvas":[2,2],"memory":[0,0],"beforeRestart":{"lost":2,"recovered":1,"live":true,"trap":false,"devices":3},"uncaught":0,"drawn":true,"submitted":[1,0,1],"completed":[1,0,1]},
+    "mountReject/chrome": {"active":[2,2],"canvas":[2,2],"memory":[0,0],"beforeRestart":{"lost":2,"recovered":1,"live":true,"trap":false,"devices":3},"uncaught":0,"drawn":true,"submitted":[1,0,1],"completed":[1,0,1]},
+    "storm/wk": {"active":[0,0],"canvas":[3,3],"memory":[0,0],"beforeRestart":{"lost":4,"recovered":0,"live":false,"trap":true,"devices":4},"uncaught":0,"drawn":true,"submitted":[1,0,0,0,1],"completed":[1,0,0,0,1]},
+    "storm/chrome": {"active":[0,0],"canvas":[3,3],"memory":[0,0],"beforeRestart":{"lost":4,"recovered":0,"live":false,"trap":true,"devices":4},"uncaught":0,"drawn":true,"submitted":[1,0,0,0,1],"completed":[1,0,0,0,1]},
+    "restartOpen/wk": {"active":[2,2],"canvas":[2,2],"memory":[2,2],"beforeRestart":{"lost":0,"recovered":0,"live":true,"trap":false,"devices":3},"uncaught":0,"drawn":true,"submitted":[1,0,1],"completed":[1,0,1]},
+    "restartOpen/chrome": {"active":[2,2],"canvas":[2,2],"memory":[2,2],"beforeRestart":{"lost":0,"recovered":0,"live":true,"trap":false,"devices":3},"uncaught":0,"drawn":true,"submitted":[1,0,1],"completed":[1,0,1]},
+    "restartMount/wk": {"active":[2,2],"canvas":[2,2],"memory":[2,2],"beforeRestart":{"lost":0,"recovered":0,"live":true,"trap":false,"devices":3},"uncaught":0,"drawn":true,"submitted":[1,0,1],"completed":[1,0,1]},
+    "restartMount/chrome": {"active":[2,2],"canvas":[2,2],"memory":[2,2],"beforeRestart":{"lost":0,"recovered":0,"live":true,"trap":false,"devices":3},"uncaught":0,"drawn":true,"submitted":[1,0,1],"completed":[1,0,1]},
+    "restartRender/wk": {"active":[2,2],"canvas":[2,2],"memory":[2,2],"beforeRestart":{"lost":0,"recovered":0,"live":true,"trap":false,"devices":3},"uncaught":0,"drawn":true,"submitted":[1,0,1],"completed":[1,0,1]},
+    "restartRender/chrome": {"active":[2,2],"canvas":[2,2],"memory":[2,2],"beforeRestart":{"lost":0,"recovered":0,"live":true,"trap":false,"devices":3},"uncaught":0,"drawn":true,"submitted":[1,0,1],"completed":[1,0,1]},
+    "restartWasm/wk": {"active":[1,1],"canvas":[1,1],"memory":[2,2],"beforeRestart":{"lost":0,"recovered":0,"live":true,"trap":false,"devices":2},"uncaught":0,"drawn":true,"submitted":[1,1],"completed":[1,1]},
+    "restartWasm/chrome": {"active":[1,1],"canvas":[1,1],"memory":[2,2],"beforeRestart":{"lost":0,"recovered":0,"live":true,"trap":false,"devices":2},"uncaught":0,"drawn":true,"submitted":[1,1],"completed":[1,1]},
+    "invalidShader/wk": {"active":[0,0],"canvas":[1,1],"memory":[0,0],"beforeRestart":{"lost":1,"recovered":0,"live":false,"trap":true,"devices":2},"uncaught":0,"drawn":true,"submitted":[1,0,1],"completed":[1,0,1]},
+    "invalidShader/chrome": {"active":[0,0],"canvas":[1,1],"memory":[0,0],"beforeRestart":{"lost":1,"recovered":0,"live":false,"trap":true,"devices":2},"uncaught":0,"drawn":true,"submitted":[1,0,1],"completed":[1,0,1]},
+    "adapter/wk": {"active":[0,0],"canvas":[0,0],"memory":[0,0],"beforeRestart":{"lost":1,"recovered":0,"live":false,"trap":true,"devices":1},"uncaught":0,"drawn":true,"submitted":[1,1],"completed":[1,1]},
+    "adapter/chrome": {"active":[0,0],"canvas":[0,0],"memory":[0,0],"beforeRestart":{"lost":1,"recovered":0,"live":false,"trap":true,"devices":1},"uncaught":0,"drawn":true,"submitted":[1,1],"completed":[1,1]},
+    "alreadyLost/wk": {"active":[0,0],"canvas":[0,0],"memory":[0,0],"beforeRestart":{"lost":1,"recovered":0,"live":false,"trap":true,"devices":2},"uncaught":0,"drawn":true,"submitted":[1,0,1],"completed":[1,0,1]},
+    "alreadyLost/chrome": {"active":[0,0],"canvas":[0,0],"memory":[0,0],"beforeRestart":{"lost":1,"recovered":0,"live":false,"trap":true,"devices":2},"uncaught":0,"drawn":true,"submitted":[1,0,1],"completed":[1,0,1]},
+    "buffer/wk": {"active":[0,0],"canvas":[1,1],"memory":[0,0],"beforeRestart":{"lost":1,"recovered":0,"live":false,"trap":true,"devices":2},"uncaught":0,"drawn":true,"submitted":[1,0,1],"completed":[1,0,1]},
+    "buffer/chrome": {"active":[0,0],"canvas":[1,1],"memory":[0,0],"beforeRestart":{"lost":1,"recovered":0,"live":false,"trap":true,"devices":2},"uncaught":0,"drawn":true,"submitted":[1,0,1],"completed":[1,0,1]}
+  }
+}

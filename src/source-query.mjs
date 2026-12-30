@@ -1,18 +1,27 @@
 // Literal discovery on a supplied set of texts. Query parameters never open
 // files. Coordinates use the same one-based UTF-16 columns as diagnostics.
 import {createHash} from 'node:crypto';
+import {outlineRecords,foldCost} from './source-outline.mjs';
 
 const positive=n=>Number.isSafeInteger(n)&&n>=1;
 const singleLine=s=>typeof s==='string'&&s.length>0&&!/[\r\n]/.test(s)&&s.isWellFormed();
-export function sourceQuery(q,around){
+export function sourceQuery(q,around,authored=false){
   const {find,lines,limit=2600,offset=0,file,take=Number.MAX_SAFE_INTEGER,full=false}=q;
   const bad=()=>{throw Error('expected {find: literal or list, file?, around?} or {lines:[file,first,last]}, with optional limit and offset');};
   if(!positive(limit)||!Number.isSafeInteger(offset)||offset<0||!positive(take)||typeof full!=='boolean')bad();
   if(lines!==undefined){
-    if(Object.keys(q).some(k=>!['lines','limit','offset','take','full'].includes(k))||
+    const {outline,open,version}=q;
+    if(Object.keys(q).some(k=>!['lines','limit','offset','take','full'].includes(k)&&
+       !(authored&&['outline','open','version'].includes(k)))||
       !Array.isArray(lines)||lines.length!==3||!singleLine(lines[0])||!positive(lines[1])||
       !positive(lines[2])||lines[1]>lines[2])bad();
-    return {file:lines[0],first:lines[1],last:lines[2],limit,offset,take,full};
+    if(outline!==undefined&&outline!==true||open!==undefined&&
+       (!outline||!Array.isArray(open)||![...open].every(positive))||
+       version!==undefined&&!singleLine(version))
+      throw Error('expected outline:true, optional open:[line,...] and a source version');
+    if(outline&&offset&&!version)throw Error('outline continuation needs the source version');
+    return {file:lines[0],first:lines[1],last:lines[2],limit,offset,take,full,
+      ...(outline&&{outline,...(open&&{open})}),...(version&&{version})};
   }
   const terms=Array.isArray(find)?find:[find];
   if(Object.keys(q).some(k=>!['find','file','around','limit','offset','take','full'].includes(k))||
@@ -41,9 +50,12 @@ export function page(q,summary,records,toSite,signature,version){
       digest=version(name);
       extra=length({[name]:digest})-2+Number(sites.length>0);
     }
+    const pair=q.outline&&records[i].fold;
+    if(pair)extra+=foldCost(result,pair);
     const cursor=i+1<records.length?8+String(i+1).length:0;
     const required=used+extra+length(item)+Number(sites.length>0)+cursor;
     if(required>q.limit&&sites.length)break;
+    if(pair)(result.folds??=[]).push(pair);
     if(digest)Object.defineProperty(versions,name,{value:digest,enumerable:true});
     if(required<=q.limit){sites.push(item);used=required-cursor;continue;}
     const notice={role:item.role,at:item.at,required};
@@ -72,9 +84,14 @@ function snippet({name,line,text,start,end},around){
   return {at,text:text.slice(left,stop),...(left||stop<text.length?{from:left+1,length:text.length}:{})};
 }
 
-export function sourceSites(q,files,summary={ok:true},compact){
+export function sourceSites(q,files,summary={ok:true},compact,spans){
   const records=[];
   if(q.file!==undefined&&!files.has(q.file))return {ok:false,reason:'unknown source file'};
+  if(q.version&&revision(files.get(q.file))!==q.version)return {ok:false,reason:'stale source'};
+  // A dependency can break without changing this file's digest. Never apply
+  // a previous visible-line offset to a now unfolded list.
+  if(q.outline&&summary.outline===false&&q.offset)
+    return {ok:false,reason:'outline unavailable',errors:summary.errors??0};
   for(const [name,source] of files){
     if(q.file!==undefined&&name!==q.file)continue;
     let line=1,pos=0;
@@ -99,6 +116,7 @@ export function sourceSites(q,files,summary={ok:true},compact){
       line++;pos=stop+1;
     }
   }
-  const site=r=>snippet(r,q.around),digest=name=>revision(files.get(name));
-  return compact?compact(q,summary,records,site,digest):page(q,summary,records,site,undefined,digest);
+  const site=r=>snippet(r,q.around),digest=name=>q.version??revision(files.get(name));
+  const visible=q.outline&&spans?outlineRecords(q,records,spans):records;
+  return compact?compact(q,summary,visible,site,digest):page(q,summary,visible,site,undefined,digest);
 }

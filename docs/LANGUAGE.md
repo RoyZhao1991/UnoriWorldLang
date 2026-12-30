@@ -73,7 +73,7 @@ Every block runs in one phase, and the compiler rejects anything a phase may not
 | compile time and GPU | `patch` | compiler sampling and on-demand GPU grids | pure map from a pair of coordinates to a position |
 | compile time | `mesh` | in the compiler | build geometry |
 | compile time | `world` | in the compiler | `place` static objects |
-| simulation | `on start`, `on tick`, `on key`, `on pointer …`, `on <event>` | fixed steps, WebAssembly | read and write state, `emit`, `restart`, `print` |
+| simulation | `on start`, `on tick`, `on key`, `on pointer …`, `on touch …`, `on <event>` | fixed steps, WebAssembly | read and write state, `emit`, `restart`, `print` |
 | view | `on view` | once per displayed frame, WebAssembly | read state, set uniforms, `draw`, scene statements, HUD |
 | GPU | `surface`, `displace`, `varying`, `sky` | per pixel or vertex, WGSL | read uniforms, storage and stage inputs |
 
@@ -90,11 +90,18 @@ Comments start with `//`. A newline or `;` ends a statement. A line continues in
 - Integers: `12`, `0xff`, `1_000`. Floats need a dot or exponent: `1.0`, `2e-3`.
 - Units produce `f32`: `2s`, `250ms` (seconds), `90deg` (radians), `60hz`, `3m`.
 - Colours: `#rrggbb` is an sRGB colour converted to a linear `vec3`.
+  For 2D drawing and display values, `use color from "std/color"`.
+  `color.rgba(#70efe2,0.9)` converts linear RGB to display sRGB and adds
+  a straight, unencoded alpha channel. Use `color.srgb(linearRGB)` and
+  `color.linear(displayRGB)` for the two directions of the transfer
+  function on a `vec3`. Inputs are clamped to [0,1] per component,
+  including alpha. Keep HDR scene lighting in linear space. Existing
+  vector constructors and drawing commands keep their component values.
 - Strings: `"score {score} time {t:.1}"`. String literals can supply compile-time metadata and labels, and arguments of `text`, `print` and `key`.
 
 ```ebnf
 module    = { decl } ;
-decl      = [ "pub" ] ( use | typeDef | const | state | uniform | struct | fn | event | on | mesh | patch | material | sky | timeline | world | program | spline | part | texture | port | presentation | storage | compute | readback | checkpoint | observe | reside | cloud | universe | cinema ) ;
+decl      = uniform | [ "pub" ] ( use | typeDef | const | state | struct | fn | event | on | mesh | patch | material | sky | timeline | world | program | spline | part | texture | port | presentation | storage | compute | readback | checkpoint | observe | reside | cloud | universe | cinema ) ;
 port      = "input" NAME [ ":" type ] "=" expr [ "with" properties ]
           | "output" NAME [ ":" type ] "=" expr ;
 properties = "{" property { "," property } "}" ;
@@ -112,13 +119,14 @@ const     = "const" NAME ( [ ":" type ] "=" expr | ":" "[" type [ ";" expr ] "]"
 rows      = "[" row { "," row } [ "," ] "]" ;
 row       = [ ( NAME [ STRING ] | STRING ) ":" ] ( expr | "(" expr "," [ expr { "," expr } [ "," ] ] ")" ) ;
 state     = "state" NAME ( [ ":" type ] "=" expr | ":" "[" type [ ";" expr ] "]" "=" rows ) ;
-uniform   = "uniform" NAME [ ":" type ] "=" expr ;
+uniform   = [ "@view" [ "(" NAME ")" ] ] [ "pub" ] "uniform" NAME [ ":" type ] "=" expr ;
 struct    = "struct" NAME "{" { NAME ":" type [ "=" expr ] sep } "}" ;
 fn        = "fn" NAME "(" [ parameter { "," parameter } ] ")" [ "->" type ] block ;
 parameter = NAME ":" type [ "=" expr ] ;
 event     = "event" NAME "(" [ NAME ":" type { "," NAME ":" type } ] ")" ;
 on        = "on" ( "start" | "tick" "(" NAME ")" | "view" "(" NAME ")" | "key" STRING ( "down" | "up" )
-          | "pointer" ( "move" | "down" | "up" | "wheel" ) names | [ NAME "." ] NAME names ) block ;
+          | "pointer" ( "move" | "down" | "up" | "wheel" ) names
+          | "touch" ( "move" | "down" | "up" | "cancel" ) names | [ NAME "." ] NAME names ) block ;
 names     = "(" [ NAME { "," NAME } ] ")" ;
 mesh      = "mesh" NAME ( block | "[" expr "]" "(" NAME ")" block | "from" STRING ) ;
 patch     = "patch" NAME [ "[" expr "]" ] names [ "spans" "(" expr "," expr ")" ] block ;
@@ -148,25 +156,47 @@ fields    = { NAME ":" expr sep } ;   sep = "," | NEWLINE ;   end = NEWLINE | ";
 
 Comparisons do not chain. `material`, `mesh`, `world` and the other declaration words that are not listed as statements are contextual, so they stay usable as names.
 
+An upper bound in a `for` loop is exclusive. A conditional can produce a value. Both branches must agree on its type.
+
+<!-- wl lookup: for, in, let, var, if, else, return -->
+```wl
+fn absoluteSum(n:i32)->i32{
+  var sum=0
+  for i in 0..n {
+    let x=i-2
+    sum+=if x<0 {-x} else {x}
+  }
+  return sum
+}
+```
+
 ## Function parameter defaults
 
 Ordinary and exported functions can give the last consecutive parameters default values. Parameters still have declared types. Omit a suffix of arguments or supply values positionally. Event payloads, parts and entry points keep their fixed signatures.
 
+<!-- wl lookup: fn, on tick, ms -->
 ```wl
 const base=125ms
-fn distance(speed:f32,dt:f32=base*2.0,gain:f32=1.0)->f32{
+fn travelled(speed:f32,dt:f32=base*2.0,gain:f32=1.0)->f32{
   return speed*dt*gain
 }
 output meters=0.0
-on tick(dt){meters+=distance(4.0,dt)}
+on tick(dt){meters+=travelled(4.0,dt)}
 ```
 
-Here `distance(4.0)` returns 1.0. The compiler evaluates defaults in the declaring module, including the configured values of that module instance. Function parameters and caller locals are outside this scope. The accepted forms are finite compile-time scalar expressions, colours and vector or quaternion constructors with constant components. A default cannot read state or run user code. Invalid defaults are diagnosed even on unused functions. Omitted arguments become literals before effect analysis, differentiation and CPU/GPU lowering. Generated equation helpers inherit defaults after the first parameter. An unknown, seed or solver tolerance that appears in a helper signature is always required.
+Here `travelled(4.0)` returns 1.0. The compiler evaluates defaults in the declaring module, including the configured values of that module instance. Function parameters and caller locals are outside this scope. The accepted forms are finite compile-time scalar expressions, colours and vector or quaternion constructors with constant components. A default cannot read state or run user code. Invalid defaults are diagnosed even on unused functions. Omitted arguments become literals before effect analysis, differentiation and CPU/GPU lowering. Generated equation helpers inherit defaults after the first parameter. An unknown, seed or solver tolerance that appears in a helper signature is always required.
 
 ## Types and values
 
-A top-level `const`, `state`, `uniform`, `input` or `output` can omit its type when the initializer fixes it by syntax. Integer literals infer `i32`, floating and unit literals infer `f32`, and numeric literals can have a leading minus. Booleans infer `bool`, colours infer `vec3`, and `vec2`, `vec3` and `vec4` constructors infer their named type. Parentheses preserve inference. The declared type is determined before a configured import replaces an option. Constructors still check their arguments. Other initializers, including identifiers, array expressions and calls to ordinary functions, require explicit top-level types. Local inference and function signatures retain their existing rules.
+A top-level `const`, `state`, `uniform`, `input` or `output` can omit its type when the initializer fixes it by syntax. Integer literals infer `i32`, floating and unit literals infer `f32`, and numeric literals can have a leading minus. Booleans infer `bool`, colours infer `vec3`, and `vec2`, `vec3` and `vec4` constructors infer their named type. Parentheses preserve inference. The declared type is determined before a configured import replaces an option. Constructors still check their arguments. Local inference and function signatures retain their existing rules.
 
+For `const` and `state`, a named record initializer also determines the type. Both `state cursor=Point{x:1.0}` and `const start=geo.Point{x:1.0}` use the exact named struct and its declared defaults. A qualified name must be public in the selected module instance. Braces on an alias for a primitive report `E0212`. An explicit type remains useful to hold the declaration fixed across edits. Ordinary calls, references to another value, conditional expressions and positional fields do not supply a top-level record type.
+
+Other initializers, including identifiers, array expressions and calls to ordinary functions, require explicit top-level types.
+
+`wl check file.wl --context Point` finds the written constructors, including those in functions and event handlers. An inferred type adds no separate annotation site. For compute programs with immutable buffers, changing even a type annotation can change the source identity stored in the checkpoint schema. Use a snapshot from the same build.
+
+<!-- wl lookup: const, state, input, output, uniform -->
 ```wl
 const interval=250ms
 state show=true
@@ -183,10 +213,37 @@ uniform accent=#6bd7c2
 - Every `const`, `state`, `uniform` and local needs an initial value. Nothing is uninitialised.
 - `let` is immutable, `var` is mutable, parameters and loop variables are immutable.
 
+Convert the result of `round` to `i32` explicitly if it is used as a count. The second function returns the fraction of the count in a positive total.
+
+<!-- wl lookup: i32, f32 -->
+```wl
+fn nearest(x:f32)->i32{return i32(round(x))}
+fn fraction(count:i32,total:i32)->f32{return f32(count)/f32(total)}
+```
+
+### A binding evaluated for each view
+
+<!-- wl lookup: @view -->
+```wl
+state phase=0
+on tick(dt){phase+=1}
+@view uniform tint=vec3(level,0.2,0.6)
+@view(a) uniform level:f32=(f32(phase%60)+a)/60.0
+sky(d){return tint}
+on view(a){print("{level}")}
+```
+
+`@view` makes the uniform read-only and gives it a defining expression. The optional name receives the same f32 interpolation fraction as an `on view` parameter. Its scope is this expression. An explicit type is required wherever normal declaration inference needs one. Scalars, vectors and quaternions use the ordinary uniform layout.
+
+Each invocation of the view evaluates each binding once, after frame setup and before any authored view handler. Direct and indirect dependencies on other bindings determine the order, including across imports. Independent bindings enter a queue in module and declaration order. Newly ready ones join its tail. Initialization clears the slots to zero. No binding runs during scene baking, initialization or simulation. A failed evaluation traps at the ordinary source location.
+
+Bindings can read simulation state, inputs, outputs, samples, imprint data and other `@view` uniforms. They cannot read an ordinary uniform, write state, issue drawing or print commands, or depend on a cycle. These checks follow helper calls. `E0490` identifies a cycle or a manual dependency. For conditional updates, previous-frame values, or an authored write order, keep an ordinary uniform with explicit assignments. Use `--context` for the definition and `wl inspect <file.wl> --impact name --through` for the data dependencies.
+
 ### Vector components in a known type
 
 When a target supplies a specific `vec2`, `vec3` or `vec4`, a parenthesized list can supply one scalar per component. A trailing comma is optional. The same vector constructor is used for CPU and GPU evaluation, with each component evaluated once in order.
 
+<!-- wl lookup: type, vec2, camera, on view -->
 ```wl
 type Point=vec2
 const anchors:[Point]=[(28,26),(72,54)]
@@ -200,7 +257,19 @@ on view(a){
 }
 ```
 
-The expected type can come from an explicit declaration, a record or scene field, a typed array element, a resolved function parameter, an assignment or a return value. Both branches of a conditional inherit it. An integer literal of magnitude at most 16,777,216 inside the list is a direct `f32` component. Unary minus preserves negative zero. Existing typed expressions keep their types, so `(i,0)` with an `i32` variable requires `(f32(i),0)`. Integer division stays integer division.
+The expected type can come from an explicit declaration, a record or scene field, a typed array element, a resolved function parameter, an assignment or a return value. Both branches of a conditional inherit it. An integer literal of magnitude at most 16,777,216 inside the list is a direct `f32` component. Unary minus preserves negative zero.
+
+An integer expression in a component list can also supply an exact `f32` when the checker proves that every intermediate and result stays within ±16,777,216. The proof follows integer literals, immutable local bindings, conditional alternatives, unary minus, addition, subtraction and multiplication. Each operator still uses integer semantics. Only the final value is converted, exactly as in an explicit `f32(...)`. In particular an integer local holding zero converts to positive zero. The checker considers both alternatives and does not assume a relationship between independent conditions. Evaluation order and the number of evaluations stay the same.
+
+```wl
+fn point(wide:bool)->vec2{
+  let start=if wide {52} else {420}
+  let spacing=if wide {408} else {204}
+  return (start+2*spacing,if wide {101} else {50})
+}
+```
+
+Mutable locals, loop indices, inputs, parameters, calls, division, shifts and unproved results still need an explicit conversion here. Scalar argument types and explicit vector constructors keep their existing rules. In a shader, a labelled constant array may also be indexed using this proof when every possible index is in bounds. For example `let i=if positive {2} else {0}` safely selects `table[i+1]` for a four-element table. Unknown bounds still require a guard such as an explicit clamp.
 
 Grouping `(x)` is unchanged. Use an explicit constructor where no vector type is known, for broadcasting, for concatenating vectors or to resolve a polymorphic operation. For example, write `let p=vec2(1.0,2.0)` or `let p:vec2=(1,2)`. A positional record row in a constant table keeps its declared field types. Diagnostic `E0486` locates a missing vector context, width mismatch, inexact literal or incompatible component.
 
@@ -234,6 +303,7 @@ in record fields and indices. A GPU use of `len(reference)` needs no values.
 
 Every row of a `const` or `state` array can have an identifier scoped to that declaration. Use a name on every row or on none of them. Display labels are optional and independent of those names. Keep the same set of columns throughout the literal. Names and labels must each be unique. A list of values can infer its fixed length. A declared length such as `[bool;3]` also checks the count.
 
+<!-- wl lookup: .index -->
 ```wl
 const density:[f32]=[
   steel "钢":7850.0,
@@ -256,6 +326,7 @@ These names describe the source declaration. They do not turn numeric selections
 
 A nonempty array literal on a `const` declaration can infer its fixed length from its rows. Plain values such as `const levels:[i32]=[2,5,8,]` work without labels. Each row may also have a distinct, nonblank literal label. Label every row or none. For a labelled table you can write `[T; N]` to check a specific length.
 
+<!-- wl lookup: struct, sky, len -->
 ```wl
 struct Station { delay:f32, tint:vec3 }
 const stops:[Station]=[
@@ -276,6 +347,7 @@ sky(d){return stops[clamp(shown,0,len(stops)-1)].tint}
 - Row values must be finite compile-time scalars, colours, vector constructors or records of these values. Runtime calls and reads of array storage are rejected in these initializers. Ordinary `[T; N]` arrays and repetitions retain their existing rules.
 - Labels are compile-time text. `@choices(stops.labels)` shares their order with the existing choice domain. Values are zero-based positions, so reordering rows changes their meaning. Bool choices use two rows and i32 choices use 2 to 256. `wl inspect file.wl --impact current` shows which source rows supplied the choices. Use `"{stops.labels[i]}"` to format a row label directly. A normal field, variable or imported array named `labels` keeps its meaning.
 - Direct CPU indexing, including label lookup, traps outside `0..len(stops)-1`. The existing `"{current.label}"` domain hint retains its `?` fallback for an explicitly assigned invalid position. Inputs retain their author-declared bounds and host ownership.
+- A state or output with `@choices` also exposes the names as `"{current.labels[i]}"` in formatted text. This reads the label at an explicit zero-based i32 position. A boolean declaration has positions zero and one in declaration order. Only the index expression is evaluated at runtime. The choice names are metadata, so a saved reading can show its own name while the live selection changes. A constant outside the list is a compile error and a dynamic out-of-range index traps just as for a row label. Indexed labels do not accept decimal precision or boolean alternatives.
 - GPU indexing of these new arrays needs a proven bound. Accepted forms include an in-range constant, a loop bounded by the length and an explicit `clamp` with constant endpoints, also through immutable locals. The compiler inserts no clipping. Choose the desired out-of-range policy in the program.
 
 ## Scope and modules
@@ -289,6 +361,18 @@ A plain import shares its state across callers. A configured import such as `use
 Standard modules: `std/noise` (hash, value, fbm, cells) and `std/random` (a seeded generator held in state, so runs repeat).
 
 ### Read-only edit context
+
+For a mix of syntax and calls, try `wl docs '{"lookup":["for","round","CENTER","rect","@keys",".label"]}'` or send `{"docs":{"lookup":["on key","restore","@reset"]}}` to a session. The result combines installed declarations with short checked examples from the language and equation manuals. For an example, `at` names the first line of code and `matched` lists the indexed terms it covers. The snippet may need a view when used as a standalone program. Each example appears once per query even if several terms select it.
+
+Lookup preserves case, trims surrounding whitespace and accepts an opening parenthesis after an identifier or attribute, such as `round(` or `@keys(`. Use `@keys` for an attribute, `.keys` for a property or `on key` for the handler. The index covers selected constructs. An entry in `missing` means there is no exact indexed match. Use a literal search to read surrounding explanations or find other spellings. The same `limit`, `take` and `offset` options as API queries apply. Use a separate `api` request to restrict the module.
+
+When you know the names, ask for declarations directly. For example, `wl docs '{"api":["line","rect","text","LEFT"]}'` returns the installed signatures and defaults without reading the current project. A session accepts `{"docs":{"api":"record","file":"std/series"}}`. Names match exactly, including case. A list is a union. The optional `file` selects one installed module or `intrinsic`.
+
+An `implicit` declaration is visible through the default core or runtime scope. Each `import` result needs the named module, for example `use pick from "std/selection"` to call `pick.rect`. A library location gives the module and one-based line of the declared name. Declarations show the library defaults before any import options are applied. The `intrinsic` source covers `text` and `print`, whose final argument is an interpolated literal or an `if` expression choosing between formats. It also exposes math signatures from the type checker.
+
+For example, `wl docs '{"file":"intrinsic","api":["floor","mix","cross","length","bits"]}'` reads the signatures together. Within a signature, each `T` denotes the same type, chosen from the listed alternatives. In `mix(T, T, T|f32)->T` only the last parameter may independently use a scalar weight. These are signature descriptions. Use ordinary calls in the program, such as `mix(a,b,0.5)`. Use `wl docs` search for other intrinsics, language syntax and algorithm details. The `missing` list refers only to this query's coverage.
+
+Results use the normal `limit`, `take`, `offset`, `next` and `required` pagination rules. Each signature stays intact. Library signatures keep their own response format in compact sessions. They do not grant an editable project location.
 
 Start with a phrase when the symbol is unknown. `wl check examples/gauge/main.wl --find height` locates lines in the checked entry and its imported source files. `wl docs tick_rate` searches the installed reference without checking a program. `wl docs` lists the available manuals. In a live `check --session` use separate lines:
 
@@ -338,6 +422,19 @@ Ask for a binding before changing it. `wl check examples/gauge/main.wl --context
 {"file":"dial.wl","text":null}
 ```
 
+When a signature and its callers must change together, send one `edits` request. This example renames a function in the gauge and then restores both files. Each JSON line produces one check of the entire program.
+
+```jsonl
+{"edits":[{"file":"dial.wl","replace":[["fn height(","fn sampleHeight("],["level=height(","level=sampleHeight("]]},{"replace":[["dial.height(","dial.sampleHeight("]]}]}
+{"edits":[{"file":"dial.wl","text":null},{"text":null}]}
+```
+
+List each resolved path once. Each entry accepts the usual `text` or `replace` change and its own optional `version`. Omit `file` to edit the entry module. A malformed entry, duplicate path, failed anchor or stale version rejects the entire list and reports a zero-based index. All accepted buffers stay in the session even if checking the new program reports diagnostics. This lets the next edit repair the exact snapshot described by a diagnostic. Session edits never write to disk.
+
+For a client that queries the program immediately after each change, `wl check file.wl --session --semantic-cache=checks` also retains the last successful check. The first read-only query can reuse this snapshot after comparing all source and asset reads in their original order. A changed or unreadable input forces a new check. Edits and explicit `{}` checks always run. The default retention budget is 128 reads and 2,000,000 units in total, counting text in UTF-16 code units and binary inputs in bytes. These limits govern retained inputs, not heap usage.
+
+This mode keeps the checked program in memory between requests. Use `--semantic-cache` for typed function reuse and reuse between consecutive read-only queries without keeping the checked program after every edit. Both modes preserve the same request and response formats. The compiler API accepts `{semantic:true,contextCache:'checks'}` in `createCheckSession` or `editSession`. For a query, `incremental.contextReused === true` reports a hit.
+
 The one-shot `--context` argument also accepts a JSON array or object. A string names a symbol, a list selects multiple independent bindings, and an object selects by `symbol` (name or list), `at` (file, line, column), or `diagnostic` (zero-based index in the current check). Paths are relative to the entry's directory. Line and UTF-16 column numbers start at one. A position can only select a site in the checked graph. Ambiguous names or positions report candidates. Qualify with the module, an imported public alias, a containing function, or `presentation.` for an inline node.
 
 `focus` identifies the target. Position queries label the match as `definition`, `reference` or `enclosing`. The last means the position lies within a declaration or control and has no more specific binding. `sites` give exact source fragments with a role and start position. A `repeated` fragment needs more context before `replace`. Sites may overlap. Recheck after edits. A query never changes the in-memory source. On a failed check, the response shows a current diagnostic and notes. If the requested position matches no diagnostic, `match` is `first error` and the returned diagnostic can be in another file.
@@ -345,6 +442,12 @@ The one-shot `--context` argument also accepts a JSON array or object. A string 
 The response is paged by whole sites. Set `limit` on the query object to bound a serialized page in UTF-16 code units (default 2600). For another page send `next` as `offset` on the same query and source version. A site too large for an empty page reports `required` and, when it fits, a function `signature`. Repeat from that offset with the larger limit. The ordered list of sites stays the same across page sizes. A summary too large for the budget reports `minimum`. Error messages may exceed a small limit.
 
 This local output includes original source text. Diagnostics and imports can contain absolute paths. Review the result before sharing it. It shows checked references, guards, nearby producers and direct effects. The `risks` list includes assumptions of models called in the same scope. Sharing a scope alone does not establish data flow. Review host inputs, unbound prose, outside callers and rendered results separately. For transitive influence use `inspect --impact ... --through --to ...`.
+
+### Reading a declaration outline
+
+In `check --session`, send `{"lines":["main.wl",1,200],"outline":true}` to see a broad source range with ordinary function bodies folded. Add `"open":[46,92]` to show the complete functions containing those original source lines. A range over a single declaration stays complete. Headers, brace lines, comments containing `//`, attributed functions and event handlers stay visible. Only authored source range queries accept this option.
+
+Each `folds` entry is an inclusive range of omitted line numbers. `total` and `next` count visible lines. For another page, keep the same selection and send `offset` equal to `next` plus a `version` containing the source digest. A dictionary id cannot guard a read. To retrieve a gap, issue an ordinary `lines` request with that range and digest. On `stale source` or `outline unavailable`, restart the query. Programs with checking errors return `outline:false` and the original lines on the first page. Continue with ordinary range requests.
 
 ### Type parameters of modules
 
@@ -371,6 +474,7 @@ Aliases can name `i32`, `f32`, `bool`, `vec2`, `vec3`, `vec4` or `quat`. They pr
 
 `std/window` keeps the most recent `CAPACITY` values. `push(value)` appends a sample. `std/series` uses the same window and `record(value)` appends only on every `EVERY`-th call, starting with call number `EVERY`. Arguments are evaluated on every call. The author decides when to record, including how to handle pause, reverse, rejected steps and reset.
 
+<!-- wl lookup: use, with, std/series, std/window -->
 ```wl
 use signal from "std/series" with {CAPACITY:16,EVERY:6}
 use trail from "std/window" with {Item:vec2,CAPACITY:120}
@@ -393,6 +497,8 @@ For both modules, `Item` defaults to `f32` and supports `i32`, `f32` and float v
 
 - The simulation advances in fixed steps of `1 / tick_rate`. `on tick(dt)` receives that constant. `on view(alpha)` receives the fraction of a step since the last tick, for interpolation. `now()` is simulated time.
 - Input is queued by the host and delivered at the start of the next tick, in arrival order. `key("KeyW")` reads the held state. Pointer positions span −1..1 vertically, with x scaled by the aspect ratio.
+- A program declaring any of `on touch down(id,p)`, `on touch move(id,p,delta)`, `on touch up(id,p)`, or `on touch cancel(id,p)` receives canvas touches through these handlers. The positive `i32` ID stays with its contact until release or cancellation. Position and per-contact motion use pointer coordinates (`vec2`). On cancellation the position is the last valid sample. Capture loss, focus loss, hiding or resizing the page and device loss cancel active contacts. Restoring a checkpoint replays its pending queue before cancelling the contacts held in that checkpoint.
+- With these handlers enabled, a missing phase does nothing. A touch cannot also trigger pointer dragging or presentation pinch zoom. Mouse, pen and native wheel input still use `on pointer`. Without touch handlers, the existing pointer and presentation gestures apply. User events named `touch` still use `on touch(...)`. See the [two-hand example](../examples/two-hands/main.wl) and [input contract](TOUCH-INPUT.zh-CN.md).
 - `emit E(...)` appends to a queue that is drained first-in first-out at the end of the same tick. Handlers may emit more. More than 256 in one tick stops the program with an error.
 - `restart()` takes effect at the end of the tick: state returns to its initial values and `on start` runs.
 - `sin`, `exp`, `pow` and the rest are written in UnoriWorldLang on top of exact WebAssembly operations, so simulation results do not depend on a host's maths library.
@@ -412,6 +518,7 @@ with only boundary transfer may omit `between` for a single body.
 `reference` accepts the environment. Type identity includes the defining
 module instance. Equal names or fields do not establish identity.
 
+<!-- wl lookup: network, environment, inject, solve, std/thermal -->
 ```wl
 use law from "std/thermal"
 network heat(block:law.Cell,room:law.Bath,plate:law.Cell,p:f32){
@@ -437,10 +544,48 @@ In automatic mode the compiler can retain an independent part of the elimination
 
 Run `node wl.mjs inspect tests/optimization-24h/spatial/bus.wl --equations` to see the inferred equations. The compiler report exposes the plan or reason for declining reuse in `networks[].factorReuse`. See the [working example](../tests/optimization-24h/spatial/bus.wl) and [verification conditions](OPT24-SPATIAL.zh-CN.md).
 
+### Reading a declaration in code
+
+In a function, event, view or shader body, read a checked scalar declaration directly. This works for visible module members, including configured imports. A local or record field keeps its ordinary meaning.
+
+<!-- wl lookup: @range, .min, .max, .step, .initial, .count -->
+```wl
+@range(-6,6,1) @keys("ArrowUp","ArrowDown") state gain=0
+@choices("静音","独奏","合奏") @keys("KeyM") state mode=1
+on tick(dt){
+  let room=(gain.max-gain)/gain.step
+  let change=gain-gain.initial
+  print("{mode.label} {mode+1}/{mode.count}  {change} dB  ↑ {room}  min {gain.min}")
+}
+```
+
+Use the same declaration for keyboard hints, a live caption and an earlier choice's caption. The saved index is updated only by the explicit handler.
+
+<!-- wl lookup: @choices, @keys, @reset, .keys, .reset, .label, .labels -->
+```wl
+@choices("低","中","高") @keys("KeyP","KeyO") @reset("Digit0") state band=0
+state saved=0
+on key "KeyB" down {saved=band}
+on tick(dt){print("{band.keys} {band.label}  {band.reset}  {band.labels[saved]}")}
+```
+
+| Property | Declaration | Type |
+| --- | --- | --- |
+| `min`, `max`, `step` | `@range` or the corresponding property on `input ... with` | Same as the value |
+| `count` | `@choices` or a finite input choice list | `i32` |
+| `initial` | A state or output with domain attributes, or an input with properties and a finite constant initial value | Same as the value |
+
+An input choice projection of `rows.indices` also supplies the two bounds when omitted. Slider defaults, node overrides and later presentation properties do not supply fields. The compiler substitutes a typed literal. A change to the declaration invalidates the reference. `inspect --impact` reports its line under `domain` and `check --context` names the field. There is no dynamic read of the cell in `gain.max`. A write to `gain` outside its declared range is still possible and array indexing still checks bounds.
+
+These fields are read-only. Use an independent constant for values shared by initializers, parameter defaults, type declarations or other declaration expressions. Those are checked before the domains.
+
+In presentation text, use the usual port prefix, for example `"{outputs.gain.min}–{outputs.gain.max}"`, `"{outputs.mode.label} / {outputs.mode.count}"` or `"{values.voltage.initial}{values.voltage.unit}"`. A label list selects its entry using the live output. Bounds, steps, counts and initial values come from the declaration. Float captions use a short decimal that rounds to the stored f32. Both zero signs display as 0. For an arithmetic expression, publish a computed output. Control labels, source labels and notes, and image alternatives resolve declared hints while retaining unrelated literal braces.
+
 ### Restoring declaration values
 
 Inside a simulation function or handler, `restore a,b` assigns each named state or output its checked declaration value, in order. It leaves every unlisted target untouched. Use it alongside ordinary writes and function calls.
 
+<!-- wl lookup: restore, on key, on start -->
 ```wl
 @range(0.125,1.0,0.125) @keys("ArrowUp","ArrowDown") output gain=0.5
 @choices("低","高") @keys("KeyM") output high=false
@@ -595,7 +740,22 @@ reachable only from views. See [layout geometry](IMPRINT.zh-CN.md) and
 | `curve(a, b, c, d, width, color)` | Cubic Bézier from a to d with controls b and c |
 | `radial(center, radius, inner, outer)` | Circle with a radial transition between two colours |
 
-Positions and sizes of rectangles are `vec2`, colours are RGBA `vec4`, radii and widths are `f32`. Shapes follow drawing order. The command buffer holds 8,192 words per frame. Text uses system fonts, so glyph selection can vary between platforms.
+Positions and sizes of rectangles are `vec2`, colours are RGBA `vec4`, radii and widths are `f32`. Shapes follow drawing order. The command buffer holds 8,192 words per frame. By default text uses system fonts, so glyph selection can vary between platforms.
+
+An entry can select one local face for its on-screen SVG labels. This also works in a 3D world without a presentation.
+
+```wl
+program "Readings" { font:"fonts/UnoriSans02-B.woff2" }
+on view(_a) {
+  text(vec2(48.0,56.0),28.0,vec4(1.0),LEFT,"温度变化")
+}
+```
+
+Use a literal relative path with forward slashes to a single-face WOFF2, WOFF or TrueType file. The compiler reads the bytes relative to the declaring entry and embeds them. Distribute fonts only with the appropriate rights and notices (`wl web --notice`). The browser loads the face before showing the first view, with system fallback for missing glyphs. It uses the supplied cut without synthesizing a heavier weight. Presentation typography, solid glyphs, material masks and drawing into textures retain their own font settings.
+
+Linked entries inherit the root face unless they supply their own. An identical copy is stored only once with the root. A child's native font decode failure reports `E_FONT` and leaves the previous world active. Invalid paths, nonliteral values and malformed headers report `E0496` during checking. Header checks cannot validate the entire font.
+
+Use `wl inspect` and look for `vectorFonts`. Each record identifies its entry (root 0), inheritance, byte count, nominal font-map status and the number of distinct authored label characters. Both arms of conditional text and selectable row labels count. For known maps inspect `missing` and `uncertain`. `formatted` signals values that may add characters at runtime. This static report cannot prove shaping, fallback, clipping or actual display. Check the composited view as well as GPU pixels. See the [verification notes](VECTOR-FONT.zh-CN.md).
 
 Pointer coordinates use the stage centre and half-height as the unit. Positive y points up. On the 16:9 stage, convert to drawing coordinates with `vec2(640.0 + p.x * 360.0, 360.0 - p.y * 360.0)`. The [binary stars example](../examples/binary/main.wl) includes a draggable slider, a projected orbit and keyboard controls.
 
@@ -607,6 +767,28 @@ A program can use just SVG and WebAssembly when it needs no mesh batch, sky, loc
 
 
 Built-in functions: `abs floor ceil fract sqrt sin cos tan asin acos atan atan2 exp exp2 log log2 pow min max sign step clamp mix smoothstep dot cross length distance normalize reflect len`.
+
+### Linked programs and explicit value transfer
+
+The root declares each alternative entry once. Entry numbers start at 1 and 0 denotes the root. Each program declares the same ordinary scalar selector, initially `-1`. The child can also run on its own.
+
+```wl
+universe {adaptive:false,scenes:{
+  select:"route",files:["analysis.wl"],carry:["rate","anchor"]
+}}
+output route:i32=-1
+output rate:f32=1.5
+output anchor:vec3=vec3(0.0)
+on key "Digit1" down {route=1}
+```
+
+In `analysis.wl` use `universe {adaptive:false}`, the same public outputs and a way to select 0. File paths are relative to the root source. Each entry owns its simulation, input queue and render surface. The host observes requests at simulation boundaries, including manual steps. Holding a request does not repeat it. Selecting `-1` withdraws pending work and permits another request. A failure leaves the old scene visible. A valid candidate replaces it only after the first frame succeeds. `scenes.preload` can name a separate integer output that hints at a future entry without activating it. `scenes.budgetMB` limits resources held by the group, including the overlapping candidate.
+
+By default every visit starts with fresh state. When present, `carry` is a nonempty list of unique public output names. All entries must provide ordinary output scalars or vectors of identical type for those names. Named output rows work across different storage layouts. Selectors, hints, input ports, controlled and derived values cannot be transferred. The compiler checks every entry. An independently built child uses its declared defaults.
+
+The selecting step samples the listed values once, preserving their 32-bit words. The target initializes defaults, applies that sample and runs its own `on start`. Author code may override it there. Changes in the previous world while the target loads never modify this sample. Cancellation, rejection and replacement discard the corresponding sample. Restart clears it. Restoring a checkpoint restores current-entry state without replaying the transition. The transfer is in memory only. It does not persist across browser reloads.
+
+Use `wl.scenes.report()` in the running page for the public schema, active entry and last rejection. See the [supported entry combinations and tests](../tests/scene-routing/README.zh-CN.md) before grouping programs.
 
 ## Errors
 
@@ -624,7 +806,9 @@ GPU code has no such checks. There, out-of-range indexing follows WGSL (some ele
 
 `source → tokens → syntax tree → names, types, effects → typed scalar IR → optimizer → WebAssembly`, with materials going from the typed tree to WGSL. `mesh` and `world` blocks first compile to a throwaway WebAssembly module that the compiler runs.
 
-The IR is structured (`if`, `for`, `loop`, no jumps into blocks) and every value is a 32-bit scalar; vectors and structs are split apart. Checks are explicit instructions, and an expression by itself can neither trap nor write. Passes: inlining, constant folding, copy propagation, range proofs and dead-code removal. They must keep every store, trap and result, in order; [IR.md](IR.md) defines that exactly, and `wl verify` checks it for the program at hand with proof certificates. `wl inspect --ir` prints the IR.
+The IR is structured (`if`, `for`, `loop`, no jumps into blocks). Vectors and structs are split into scalar values. Checks are explicit instructions, and an expression by itself can neither trap nor write. Inlining, constant folding, copy propagation, range proofs and dead-code removal must keep every store, trap and result in order. [IR.md](IR.md) defines that property and `wl verify` checks the IR transformations for the program at hand with proof certificates. `wl inspect --ir` prints the IR.
+
+When a function exceeds 50,000 logical locals including parameters, the Wasm encoder can assign the same physical slot to disjoint lifetimes of the same type. This also applies to compile-time geometry and `-O0`. Parameters keep their slots. Reads without a guaranteed write still see the specified initial value. The build report from `wl inspect file.wl` includes `wasmLocals` only when this allocation runs. Each entry in `bake` or `runtime` gives the function name, module index, parameter count, logical and physical counts, budget and `fitsBudget`. The budget targets host implementations. A large set of overlapping lifetimes can still exceed it, and a host may reject the module. Independent bytecode checks cover physical allocation separately from the IR proofs.
 
 For a direct display program, `wl inspect file.wl` includes a `direct` report. `positionOnly` names materials whose checked colour, opacity and displacement need no per-vertex normals or UVs. The compiler keeps mesh seams whenever another reachable material needs them. `visibility` describes how visible indices are produced. When one rigid batch shares enough literal transform components across all draw sites, `transformColumns` lists the variable components and `gpuBytesPerTransform` gives their combined f32 width. The runtime checks each column for changes, so the bytes actually sent can be smaller. `-O0` retains the general path. The Wasm optimizer verifier checks the lowered IR. The shader and the choice of lowering also have separate reference and pixel tests.
 
@@ -738,6 +922,18 @@ presentation {
 In a generated record, `a.names[i]` and `a.labels[i]` select a declared name or label. `a.paths[i]` yields a live output path such as `outputs.recent`. Use `binding(a[i])` where text needs a braced reference. A single vector component such as `.y` becomes the corresponding numbered component. `binding` and `format` are also available in ordinary inline presentation fields. An ordinary quoted string keeps its existing presentation binding syntax. Only explicit `format("row{i}")` expands integer fields at compile time.
 
 Indices and formatted integers can use the loop variable, i32 constants, `len`, named positions, unary minus and integer `+ - * / %`. A scalar constant array with a list initializer can supply numbers or booleans by index. A static expression cannot capture the current contents of a mutable array or invoke an arbitrary function. Array metadata respects module visibility.
+
+A constant array of records may supply scalar fields in generated records. The compiler follows the declared field order, named initializers, defaults and direct constant aliases. Nested paths such as `steps[i].style.hold` must end in a finite `f32`, an `i32` or a `bool`. An unknown field, a record as the final value, or an attempt to read a live state is rejected. The usual checks for the destination field still apply. For example, [heat transfer trials](../examples/heat-contact/trials.wl) uses the same table to set several inputs together and to recognize a match after manual edits.
+
+```wl
+struct Level { power:i32, enabled:bool=true }
+const levels:[Level]=[idle "Off":(0,false), normal "On":Level{power:12}]
+// In a presentation nodes list
+for i in 0..len(levels){
+  id:levels.names[i],kind:"action",label:levels.labels[i],action:"set",
+  changes:{power:levels[i].power,enabled:levels[i].enabled}
+}
+```
 
 The compiler accepts one level of generators, with 1 to 4,096 records per range, up to 65,536 generated values including containers and 8,388,608 generated string code units. It reports invalid projections and out-of-bounds indices with `E0489`. Inspect `staticLists` for the output list, offset, loop range and location. See the [frequency bands](../examples/signal-gain/rows.wl) and [temperature history](../examples/thermal-history/rows.wl) examples.
 

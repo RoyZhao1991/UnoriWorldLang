@@ -1,3 +1,4 @@
+import {gpuPrograms} from './programs.js';
 // WebGPU backend: copies the module's frame buffers to the GPU and issues the draws it selected. No per-program knowledge.
 import {openDevice} from './device.js';
 import {instanceRays} from './ray-geometry.js';
@@ -8,6 +9,195 @@ import {poseBank} from './rig.js';
 import { patchCache } from './patches.js';
 const SHADOW = 2048, HDR = 'rgba16float';
 
+// One reachability rule for the renderer and the offline dependency report.
+// Set insertion order also determines the order of the Cinema requests.
+export function rasterPlan(meta){
+  const direct=meta.output==='direct';
+  const needed=new Set(meta.batches.filter(b=>!direct||meta.materials[b.mat].display).map(b=>b.mat));
+  return {
+    needed,
+    shadow:(m,i)=>!direct&&needed.has(i)&&!m.blend&&!m.medium,
+    main:(m,i)=>needed.has(i)&&!!m.entry.fs,
+    mirror:m=>meta.reflection&&!m.medium
+  };
+}
+
+/*demand:start*/// count is the compiler's draw table, indexed by view, batch and LOD.
+// Keep cascaded depth shared and eager. A mirror is an independent camera.
+export function surfaceDemand(meta,counts,issue,alive){
+  const {batches,materials,lodLevels:n,reflection}=meta;
+  /*equivalent:start*/const owners=batches.map(b=>materials[b.mat]?.surfaceOf??b.mat);
+  /*equivalent:end*/const stride=batches.length*n,mask=new Uint8Array(materials.length);
+  if(!Number.isSafeInteger(n)||n<1||!stride||!counts||counts.length<stride*(reflection?5:1)||
+    batches.some(b=>!Number.isInteger(b.mat)||!materials[b.mat]))return null;
+  function scan(){
+    mask.fill(0);
+    for(let i=0,k=0;i<batches.length;i++){
+      const m=/*equivalent:start*/owners[i]??/*equivalent:end*/batches[i].mat;
+      for(let l=0;l<n;l++,k++){
+        if(counts[k])mask[m]|=1;
+        if(reflection&&counts[stride*4+k])mask[m]|=2;
+      }
+    }
+  }
+  scan();
+  const p=rasterPlan(meta);
+  if(!materials.some((m,i)=>/*equivalent:start*/m.surfaceOf==null&&/*equivalent:end*/p.main(m,i)&&(!(mask[i]&1)||(p.mirror(m)&&!(mask[i]&2)))))return null;
+  const pending=new Set(),stats={initial:0,deferred:0,started:0,completed:0,waits:0};
+  function select(i,kind,d){
+    const bit=kind==='mirror'?2:1;
+    if(mask[i]&bit){stats.initial++;return issue(d);}
+    pending.add({i,kind,bit,d});
+    stats.deferred++;
+  }
+  function check(){
+    if(!alive())throw Error('Renderer retired during surface compilation');
+  }
+  async function compile(item,pipes){
+    check();
+    stats.started++;
+    const pipeline=await issue(item.d);
+    check();
+    if(!pipeline)throw Error('Missing '+item.kind+' pipeline for material '+item.i);
+    pipes[item.i][item.kind]=pipeline;
+    pending.delete(item);
+    stats.completed++;
+  }
+  function prepare(pipes){
+    if(!pending.size)return;
+    scan();
+    let work;
+    for(const item of pending)if(mask[item.i]&item.bit){
+      (work??=[]).push(item.job??=compile(item,pipes));
+    }
+    if(work){
+      stats.waits++;
+      return Promise.all(work);
+    }
+  }
+  return {select,prepare,stats,mask};
+}
+/*demand:end*//*fragments:start*/// A forecast only. Cache hits, mixed modules or a different submission
+// order must never turn this sequence into a source of pipeline descriptors.
+export function fragmentRequests(meta/*demand:start*/,mask/*demand:end*/){
+  if(meta.scenes||meta.patches||meta.cinema||!meta.batches?.length)return [];
+  const p=rasterPlan(meta),pairs=[],shadow=new Set();
+  for(const [i,m] of meta.materials.entries())if(p.shadow(m,i))shadow.add(m.entry.sh);
+  for(const v of shadow)pairs.push([v]);
+  for(const [i,m] of meta.materials.entries())if(/*equivalent:start*/m.surfaceOf==null&&/*equivalent:end*/p.main(m,i)){
+    const {vs,fs,mv,mf,identity}=m.entry;
+    if(p.mirror(m)/*demand:start*/&&(!mask||mask[i]&2)/*demand:end*/)pairs.push([mv,mf]);
+    /*demand:start*/if(mask&&!(mask[i]&1))continue;
+    /*demand:end*/
+    pairs.push([vs,fs]);
+    if(identity)pairs.push([identity,fs]);
+  }
+  return pairs;
+}
+// Generated material entry points form a contiguous suffix. WGSL entry
+// points cannot be called by other functions. Keep all declarations before
+// the last required entry byte-for-byte, including every binding and helper.
+// Index the exact text passed to WebGPU (debug, release or a legacy payload).
+export function fragmentWindows(code,meta,width/*demand:start*/,mask/*demand:end*/){
+  if(!Number.isSafeInteger(width)||width<1||!meta.materials||meta.materials.length*4<2*width)return;
+  const pairs=fragmentRequests(meta/*demand:start*/,mask/*demand:end*/);
+  if(pairs.length<2*width||code.includes('/*'))return;
+  // Only recognize the linker's simple, line-delimited @fragment functions.
+  // Any top-level token following one other than another such function
+  // invalidates the suffix so far. Ignore braces and attributes in comments.
+  const ends=new Map();
+  let depth=0,name,start=0;
+  for(const m of code.matchAll(/\/\/[^\r\n\v\f\u0085\u2028\u2029]*|^@fragment fn ([a-zA-Z_]\w*)\(|[{};]/gm)){
+    const t=m[0];
+    if(t.startsWith('//'))continue;
+    if(!depth&&m[1]){
+      if(name)return;
+      // Reject extra attributes and intervening declarations.
+      if(!code.slice(start,m.index).trim())name=m[1];
+    }else if(!depth&&t===';'){
+      ends.clear();
+      start=m.index+1;
+    }else if(t==='{')depth++;
+    else if(t==='}'){
+      if(--depth<0)return;
+      if(!depth){
+        start=m.index+1;
+        if(name)ends.set(name,start);
+        else ends.clear();
+        name=null;
+      }
+    }
+  }
+  if(depth||name||!ends.size||code.slice(start).trim())return;
+  // A prediction never authorizes a pipeline. The library checks both
+  // stages on every physical reservation, including pending requests.
+  const windows=[];
+  for(let i=width;i+width<=pairs.length;i+=width){
+    let end=0;
+    for(let j=i;j<i+width;j++)end=Math.max(end,ends.get(pairs[j][1])??code.length);
+    if(end<start)windows[i/width]=end;
+  }
+  if(windows.length)return {pairs,windows};
+}
+/*fragments:end*/// This is also the source of the GPU descriptors. Keep integer halving,
+// attachment formats, layer multiplicity and mip lengths in one place.
+function textureDescriptor(w,h,format,o={}){
+  const X=GPUTextureUsage;
+  return {size:[w,h,o.layers??1],format,usage:X.RENDER_ATTACHMENT|(o.usage??X.TEXTURE_BINDING),
+    sampleCount:o.ms??1,mipLevelCount:o.mips??1};
+}
+export function viewportLayout(w,h,s){
+  const X=GPUTextureUsage/*scenes:start*/,items=[]/*scenes:end*/;
+  const add=(role,w,h,format,options,late=false)=>{
+    const desc=textureDescriptor(w,h,format,options);
+    /*scenes:start*/const item={role,desc,late};
+    // These sample planes are cleared at the start of each use, then
+    // discarded. Only the distinct single-sample resolves survive the pass.
+    if(!s.direct&&!s.cinema&&!s.refracts&&options===tile)item.scratch=true;
+    items.push(item);/*scenes:end*/return desc;
+  };
+  if(s.direct)return {w,h,/*scenes:start*/items,/*scenes:end*/depth:add('depth',w,h,'depth32float',
+    {usage:s.transientDepth?X.TRANSIENT_ATTACHMENT:undefined})};
+  const usage=s.refracts||s.cinema?0:(X.TRANSIENT_ATTACHMENT??0),tile={ms:4,usage};
+  const depth=!s.skyOnly&&add('depth',w,h,'depth32float',tile);
+  const formats=[];
+  function layer(key,format){
+    const capture=s.inspectRadiance&&!formats.length;
+    formats.push([key,format]);
+    return {tile:add(key+'.samples',w,h,format,tile),
+      resolved:add(key,w,h,format,capture||s.local?{usage:X.TEXTURE_BINDING|
+        (s.local?X.COPY_DST:0)|(capture?X.COPY_SRC:0)}:{})};
+  }
+  const hdr=layer('radiance',s.rgb),z=!s.emptyDepth&&layer('distance',s.depthFormat);
+  const coupling=s.rays&&layer('coupling',HDR),display=s.mixed&&layer('display','rgba8unorm-srgb');
+  const snapshots=s.refracts&&Array.from({length:Math.min(2,s.mediaCount)},(_,i)=>[
+    add('interface.'+i+'.radiance',w,h,s.rgb),
+    add('interface.'+i+'.distance',w,h,s.depthFormat),
+    ...(s.rays?[null]:[]),...(s.mixed?[add('interface.'+i+'.display',w,h,'rgba8unorm-srgb')]:[])
+  ]);
+  const hw=Math.max(1,w>>1),hh=Math.max(1,h>>1);
+  const mips=(a,b,max)=>Math.min(max,1+Math.floor(Math.log2(Math.max(a,b))));
+  const half=!s.emptyDepth&&add('ao',hw,hh,s.aoFormat);
+  const blur=!s.emptyDepth&&add('blur',hw,hh,s.aoFormat);
+  const visibility=s.cacheVisibility&&add('visibility',w,h,'r32float');
+  const bloom=add('bloom',hw,hh,s.rgb,{mips:mips(hw,hh,6)});
+  const mw=s.sharpMirror?w:hw,mh=s.sharpMirror?h:hh;
+  const mirror=s.reflection&&add('reflection',mw,mh,HDR,{mips:mips(mw,mh,4)});
+  const clip=s.reflection&&add('reflection.depth',mw,mh,'depth32float',{usage:X.TRANSIENT_ATTACHMENT??0});
+  const field=s.mist&&add('fog',hw,hh,HDR);
+  const tiles=s.local&&formats.map(([key,format])=>add('region.'+key,w,h,format,{usage:X.COPY_SRC},true));
+  const sky=s.skyCache&&add('sky.cache',w,h,s.rgb,{},true);
+  return {w,h,/*scenes:start*/items,/*scenes:end*/depth,hdr,z,coupling,display,snapshots,half,blur,visibility,bloom,mirror,clip,field,tiles,sky};
+}
+function readPlan(w,h,format,display){
+  const X=GPUTextureUsage,G=GPUBufferUsage,bytes=w*(format===HDR?8:4),row=Math.ceil(bytes/256)*256;
+  const texture=display&&{size:[w,h],format,usage:X.RENDER_ATTACHMENT|X.COPY_SRC};
+  const buffer={size:row*h,usage:G.COPY_DST|G.MAP_READ};
+  /*scenes:start*/const extras=display?[{role:'read.display',desc:texture}]:[];
+  extras.push({role:display?'read.display.rows':'read.linear.rows',buffer,row,bytes});
+  /*scenes:end*/return {w,h,format,bytes,row,texture,buffer/*scenes:start*/,extras/*scenes:end*/};
+}
+
 // Inspect the exact WordSpan sent to binding 4. A full count alone does
 // not prove identity: grouping by material can permute the BVH order.
 export function identityOrder({data,words},nStatic) {
@@ -16,7 +206,29 @@ export function identityOrder({data,words},nStatic) {
   return true;
 }
 
-/*inkupload:start*/// Imprint fields are written only by the view. Each renderer owns its own
+/*rasteruniforms:start*/// A fresh device gets the same full write as before. Compare only words
+// read by GPU stages, in binding order, and keep a single contiguous write.
+// Host-only values still update in Wasm and can affect other buffers.
+class RasterUniformSpan extends WordSpan {
+  constructor(slots){
+    super();
+    this.indices=slots.flatMap(s=>[4*s,4*s+1,4*s+2,4*s+3]);
+  }
+  update(src,start,n){
+    if(n!==this.words)return super.update(src,start,n);
+    const indices=this.indices;
+    let a=0,b=indices.length-1;
+    while(a<=b&&this.data[indices[a]]===src[start+indices[a]])a++;
+    if(a>b){this.length=0;return false;}
+    while(b>a&&this.data[indices[b]]===src[start+indices[b]])b--;
+    const lo=indices[a],hi=indices[b]+1;
+    this.data.set(src.subarray(start+lo,start+hi),lo);
+    this.first=lo;this.length=hi-lo;
+    return true;
+  }
+}
+
+/*rasteruniforms:end*//*inkupload:start*/// Imprint fields are written only by the view. Each renderer owns its own
 // revision stamp so recreating a device always sends the current snapshot.
 // queue.writeBuffer copies the bytes before returning, so no mirror is needed.
 export class InkFieldSpan {
@@ -39,39 +251,87 @@ export class InkFieldSpan {
   }
 }
 
-/*inkupload:end*/export async function createRenderer(canvas, prog, files, onLost, onCompile, warm) {
-  let bank;
-  const {adapter,dev}=await (warm ?? openDevice(prog.meta.requiredLimits));
+/*inkupload:end*/export async function createRenderer(canvas, prog, files, onLost, onCompile, warm, signal/*mirrors:start*/,standalone=false/*mirrors:end*/) {
+  let bank,validation,images;
+  /*mirrors:start*/let mirrorFailure;
+  /*mirrors:end*/
+  const {adapter,dev,capabilities/*scenes:start*/,lease/*scenes:end*/}=await (warm ?? openDevice(prog.meta.requiredLimits,prog.deviceRequest));
+/*scenes:start*/  if(lease&&!lease.active)throw Error('Released before setup');/*scenes:end*/
+  if(signal?.aborted){/*scenes:start*/if(!lease)/*scenes:end*/dev.destroy();throw signal.reason;}
+  const alloc=/*scenes:start*/lease?.alloc??/*scenes:end*/dev;
+  function discard(items){
+    /*scenes:start*/if(lease)alloc.drop(items);
+    else /*scenes:end*/for(const item of items)item?.destroy();
+  }
+  const trace=/*scenes:start*/lease?.programs?null:/*scenes:end*/prog.diagnostics?.connect(capabilities,prog.meta);
+  const programs=/*scenes:start*/lease?.programs??/*scenes:end*/gpuPrograms(dev,{trace});
+  // Ownership starts when the device is acquired, before canvas setup or
+  // shader creation can throw. Intentional teardown must never start recovery.
+  let alive=true/*scenes:start*/,ready=false/*scenes:end*/;
+  // A scene can retire without losing the shared device. Only a live
+  // capture needs a wakeup, and subsequent captures remain independent.
+  let readers;
+  function invalidateReadback(){
+    if(!readers)return;
+    for(const retire of readers)retire();
+    readers.clear();
+  }
+  function dispose(){
+    if(!alive)return;
+    alive=false;
+    invalidateReadback();
+    signal?.removeEventListener('abort',dispose);
+    bank?.destroy();
+/*scenes:start*/    if(lease){if(ready)lease.release();return;}/*scenes:end*/
+    programs.close();
+    dev.destroy();
+  }
+  signal?.addEventListener('abort',dispose,{once:true});
+  // A synchronous resource failure can interrupt a partially issued batch,
+  // even inside a material's pipeline list. Keep the pending roots until
+  // the ordinary join has taken ownership. No extra handlers on success.
+  const issued=[];
+  const track=job=>{issued.push(job);return job;};
+  const batch=jobs=>track(Promise.all(jobs));
+  try{
   const timing=dev.features.has('timestamp-query');
   // The previous surface is the radiance fallback of a transmitted path.
   // Preserve its low blue bits instead of requantizing a packed HDR value.
   const preciseLayers=!!(prog.meta.rayShader&&prog.meta.cinema?.reflectionLayers);
   const rgb=!preciseLayers&&dev.features.has('rg11b10ufloat-renderable')?'rg11b10ufloat':HDR;
-  const { meta, mem, sections } = prog, L = meta.layout, sdrFormat = navigator.gpu.getPreferredCanvasFormat(), ctx = canvas.getContext('webgpu'); let alive = true;
+  const { meta, mem, sections } = prog, L = meta.layout, sdrFormat = navigator.gpu.getPreferredCanvasFormat(), ctx = canvas.getContext('webgpu');
   /*latentsky:start*/const skyOnly=meta.emptyDepth&&meta.cinema&&!meta.cloud&&!meta.batches.length&&!meta.materials.length;
   /*latentsky:end*/const direct=meta.output==='direct', mixed=meta.output==='mixed', emptyDepth=!!meta.emptyDepth;
-  // Direct solid output clears and writes alpha=1 everywhere. It is
-  // already premultiplied, so the compositor need not force it opaque.
-  const solidCanvas=direct && !meta.materials.some(m=>m.blend);
   const {gamut='srgb',curve='aces',headroom=1}=meta.cinema??{};
   const extended=headroom>1,p3=gamut==='display-p3',fmt=extended?HDR:sdrFormat;
+  // Grading writes alpha=1, including the clear outside a scissored draw.
+  // Premultiplication is the identity and needs no opaque fix-up. Keep
+  // extended output and direct blending on their existing canvas paths.
+  const solidCanvas=direct ? !meta.materials.some(m=>m.blend) : !extended&&!p3;
   const config={device:dev,format:fmt,alphaMode:meta.transparent||solidCanvas?'premultiplied':'opaque'};
   if(p3)config.colorSpace=gamut;
   if(extended)config.toneMapping={mode:'extended'};
+/*scenes:start*/  if(lease){lease.ctx=ctx;lease.stop=dispose;}/*scenes:end*/
   ctx.configure(config);
   if(p3||extended){
     const active=ctx.getConfiguration?.();
     if((p3&&active?.colorSpace!==gamut)||(extended&&active?.toneMapping?.mode!=='extended')){
-      dev.destroy();
       throw Error('Requested cinema output unavailable: '+gamut+' at '+headroom+'x reference white');
     }
   }
   const errors = [];
-  dev.lost.then(i => { if (alive) { alive = false; bank?.destroy(); onLost(i); } }); dev.onuncapturederror = e => { errors.push(e.error.message); console.error('WebGPU: ' + e.error.message); };
+  /*scenes:start*/if(!lease)/*scenes:end*/{
+    dev.lost.then(i => { if (alive) { dispose(); onLost(i); } }); dev.onuncapturederror = e => { errors.push(e.error.message); console.error('WebGPU: ' + e.error.message); };
+  }
 
   // ---- program shaders
   onCompile?.();
-  const code = sections.wgsl;
+  /*mirrors:start*/const alignment=dev.limits.minUniformBufferOffsetAlignment;
+  const mirrorPlan=!standalone&&!prog.visiblePipelines&&programs.report().policy==='webkit'&&
+    Number.isSafeInteger(alignment)&&alignment>0&&alignment<=256&&!(alignment&(alignment-1))&&
+    meta.materials.length*256<=dev.limits.maxBufferSize&&
+    /*mirror-programs*/null;
+  /*mirrors:end*/const code = sections.wgsl/*mirrors:start*/+(mirrorPlan?mirrorPlan.shader:'')/*mirrors:end*/;
   // AO and bilateral depth use two half-floats. A third channel is
   // needed only by scenes with volumetric shafts.
   const aoFormat=meta.shafts ? HDR : 'rg16float';
@@ -86,11 +346,19 @@ export class InkFieldSpan {
     .replace(/\/\*local-fog\*\/([\s\S]*?)\/\*end-local-fog\*\//g,mist?'$1':'')
     .replace('/*rays*/',rays?'c+=bounce_light(i.uv,z);':/*latentsky:start*/skyOnly?'c=select(c,quantizeToF16(min(c,vec3f(62000.0))),c>vec3f(61984.0));':/*latentsky:end*/'')
     .replace('/*coverage*/',mixed?'let display=textureSampleLevel(displayTex,smp,i.uv,0.0);':'let display=vec4f(0.0);');
-  const mod = dev.createShaderModule({ code }), post = postCode && dev.createShaderModule({ code:postCode });
+  /*demand:start*/const demand=prog.visiblePipelines&&surfaceDemand(meta,
+    new Int32Array(mem.buffer,L.count.addr,L.count.words),d=>programs.createRenderPipelineAsync(d),()=>alive);
+  /*demand:end*/// The separate binding declaration ends the original fragment suffix.
+  // A grouped program cannot reuse the standalone entry-point forecast.
+  const mod = programs.createShaderModule({ code }/*fragments:start*/,/*mirrors:start*/!mirrorPlan&&(/*mirrors:end*/width=>fragmentWindows(code,meta,width/*demand:start*/,demand?.mask/*demand:end*/)/*mirrors:start*/)/*mirrors:end*//*fragments:end*/), post = postCode && programs.createShaderModule({ code:postCode });
   // Validation and pipeline compilation may overlap. Await both before
   // publishing a renderer so a broken program can never submit a frame.
-  const validation = Promise.all([[mod,code],[post,postCode]].filter(([m])=>m).map(async ([m,src])=>{
-    const e=(await m.getCompilationInfo()).messages.filter(x=>x.type==='error');
+  validation = Promise.all([[mod,code],[post,postCode]].filter(([m])=>m).map(async ([m,src])=>{
+    const e=(await programs.compilationInfo(m)).messages.filter(x=>x.type==='error');
+    /*mirrors:start*/if(e.length&&mirrorPlan&&m===mod&&e.every(x=>x.offset>=sections.wgsl.length)){
+      mirrorFailure=e[0].message;
+    }
+    /*mirrors:end*/
     if(e.length)throw new Error('WGSL: '+e.map(x=>`${x.message} @ ${src.split('\n')[x.lineNum-1]?.slice(0,200)}`).join('\n'));
   }));
 
@@ -101,9 +369,9 @@ export class InkFieldSpan {
     const state=new Int32Array(mem.buffer),counts=new Int32Array(mem.buffer,L.count.addr,L.count.words);
     reservedPool=geometryPages(dev,meta,sections,counts,state,patchBytes);
   }
-  /*patchrays:end*/const patchJob = meta.patches && patchCache(dev,mod,meta,new Int32Array(mem.buffer,L.count.addr,L.count.words)/*patchrays:start*/,reserveGeometry/*patchrays:end*/);
+  /*patchrays:end*/const patchJob = meta.patches && track(patchCache(dev,mod,meta,new Int32Array(mem.buffer,L.count.addr,L.count.words)/*patchrays:start*/,reserveGeometry/*patchrays:end*/));
   // ---- buffers
-  const G = GPUBufferUsage, buf = (size, usage) => dev.createBuffer({ size: Math.max(16, size), usage: usage | G.COPY_DST }), bytes = n => L[n].words * 4;
+  const G = GPUBufferUsage, buf = (size, usage) => alloc.createBuffer({ size: Math.max(16, size), usage: usage | G.COPY_DST }), bytes = n => L[n].words * 4;
   // A 64^3 periodic lattice shared across all regions and octaves.
   // Match std/noise.hash3 exactly in integer arithmetic. Upload once.
   const regions=mist && buf(bytes('fog_regions'),G.STORAGE);
@@ -116,7 +384,7 @@ export class InkFieldSpan {
       const k=Math.imul(m^(m>>>13),1274126177);
       voxels[i]=(k^(k>>>16))>>>16;
     }
-    const grid=dev.createTexture({dimension:'3d',size:[64,64,64],format:'r8unorm',usage:GPUTextureUsage.COPY_DST|GPUTextureUsage.TEXTURE_BINDING});
+    const grid=alloc.createTexture({dimension:'3d',size:[64,64,64],format:'r8unorm',usage:GPUTextureUsage.COPY_DST|GPUTextureUsage.TEXTURE_BINDING});
     dev.queue.writeTexture({texture:grid},voxels,{bytesPerRow:64,rowsPerImage:64},[64,64,64]);
     const wrap=dev.createSampler({minFilter:'linear',magFilter:'linear',addressModeU:'repeat',addressModeV:'repeat',addressModeW:'repeat'});
     fogResources.push({buffer:regions},grid.createView(),wrap);
@@ -135,6 +403,8 @@ export class InkFieldSpan {
     return false;
   }
   const sent = {insts:new WordSpan(direct||meta.motion.tint?null:moved)};
+  /*rasteruniforms:start*/if(meta.rasterUniforms)sent.uniforms=new RasterUniformSpan(meta.rasterUniforms);
+  /*rasteruniforms:end*/
   function up(buffer,name,words=L[name].words,skip=0,source) {
     const span=sent[name]??=new WordSpan();
     if(!span.update(source??i32,source?0:at(name)+skip,words))return false;
@@ -166,7 +436,7 @@ export class InkFieldSpan {
   }else if (meta.nStatic) dev.queue.writeBuffer(B.insts, 0, mem.buffer, L.insts.addr, meta.nStatic * 64);
 
   // ---- layouts and pipelines
-  const S = GPUShaderStage, V = S.VERTEX | S.FRAGMENT, bgl = e => dev.createBindGroupLayout({ entries: e.map((x, binding) => ({ binding, ...x })) });
+  const S = GPUShaderStage, V = S.VERTEX | S.FRAGMENT, bgl = e => /*scenes:start*/(lease?.layouts??/*scenes:end*/dev/*scenes:start*/)/*scenes:end*/.createBindGroupLayout({ entries: e.map((x, binding) => ({ binding, ...x })) });
   // Read-only snapshots in a single pool. Keep the simulation authoritative
   // in Wasm, including restart, playback and device reconstruction.
   const fields=meta.fields?.map(f=>({...f,span:/*inkupload:start*/f.imprint?new InkFieldSpan(prog):/*inkupload:end*/new WordSpan()}));
@@ -201,24 +471,30 @@ export class InkFieldSpan {
   const indirect = [];
   let response;
   if(sections.dfg){
-    const grid=dev.createTexture({size:[32,32],format:'rg8unorm',usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST});
-    dev.queue.writeTexture({texture:grid},sections.dfg,{bytesPerRow:64},[32,32]);
-    response=grid.createView();
+    /*scenes:start*/if(lease)response=lease.dfg;
+    else/*scenes:end*/{
+      const grid=dev.createTexture({size:[32,32],format:'rg8unorm',usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST});
+      dev.queue.writeTexture({texture:grid},sections.dfg,{bytesPerRow:64},[32,32]);
+      response=grid.createView();
+    }
     litBindings.push({binding:8,visibility:S.FRAGMENT,texture:{}});
   }
   for(const data of direct?[]:[sections.light,sections.transfer])if(data){
-    const [w,h,d] = meta.lightGrid;
-    const grid = dev.createTexture({dimension:'3d', size:[w,h,d], format:'rgba8unorm',
-      usage:GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST});
-    dev.queue.writeTexture({texture:grid},data,{bytesPerRow:w*4,rowsPerImage:h},[w,h,d]);
-    indirect.push(grid.createView());
+    /*scenes:start*/if(lease)indirect.push(lease.indirect[indirect.length]);
+    else/*scenes:end*/{
+      const [w,h,d] = meta.lightGrid;
+      const grid = dev.createTexture({dimension:'3d', size:[w,h,d], format:'rgba8unorm',
+        usage:GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST});
+      dev.queue.writeTexture({texture:grid},data,{bytesPerRow:w*4,rowsPerImage:h},[w,h,d]);
+      indirect.push(grid.createView());
+    }
     litBindings.push({binding:5+indirect.length,visibility:S.FRAGMENT,texture:{viewDimension:'3d'}});
   }
   const g1 = !direct && bgl(litBindings);
   const extra = [];
   if(meta.reflection) extra.push({binding:4,visibility:S.FRAGMENT,texture:{}},{binding:5,visibility:S.FRAGMENT,sampler:{}});
   const gMain = extra.length ? bgl([...litBindings,...extra]) : g1;
-  const g2 = !direct && bgl([{ visibility: S.VERTEX, buffer: {} }]), empty = bgl([]), lay = (...l) => dev.createPipelineLayout({ bindGroupLayouts: l }), full = { module: mod, entryPoint: 'fullscreen' };
+  const g2 = !direct && bgl([{ visibility: S.VERTEX, buffer: {} }]), empty = bgl([]), lay = (...l) => /*scenes:start*/(lease?.layouts??/*scenes:end*/dev/*scenes:start*/)/*scenes:end*/.createPipelineLayout({ bindGroupLayouts: l }), full = { module: mod, entryPoint: 'fullscreen' };
   // Two matching endpoints. Keep positions and UVs at full precision;
   // an octahedral unit normal fits in the fourth word of each endpoint.
   const vbl = [{ arrayStride: 48, attributes: [
@@ -246,7 +522,10 @@ export class InkFieldSpan {
     if(m.blend&&!m.display)overlay.blend.alpha.srcFactor='zero';
     return [...a,overlay];
   };
-  const P = d => dev.createRenderPipelineAsync(d);
+  const P = /*demand:start*/demand?(d,i,kind)=>{
+    const job=kind?demand.select(i,kind,d):programs.createRenderPipelineAsync(d);
+    return job&&track(job);
+  }:/*demand:end*/d => track(programs.createRenderPipelineAsync(d));
   const refracts=meta.materials.some(m=>m.entry.fs && m.medium==='layer');
   const captureLayout=refracts && bgl([
     {binding:1,visibility:S.FRAGMENT,texture:{}},
@@ -255,12 +534,34 @@ export class InkFieldSpan {
     ...(mixed?[{binding:4,visibility:S.FRAGMENT,texture:{}}]:[])
   ]);
   const mediumLayout=refracts && lay(g0,gMain,captureLayout);
-  const depth = new Map(), shadowLayout = !direct && lay(g0, empty, g2), mainLayout = direct?lay(g0):lay(g0,gMain), reflectLayout = meta.reflection && lay(g0,g1);
-  const needed = new Set(meta.batches.filter(b=>!direct||meta.materials[b.mat].display).map(b=>b.mat));
-  for (const [i,m] of meta.materials.entries()) if (!direct && needed.has(i) && !m.blend && !m.medium && !depth.has(m.entry.sh)) {
+  const depth = programs.cache?.('shadow')??new Map(), shadowLayout = !direct && lay(g0, empty, g2), mainLayout = direct?lay(g0):lay(g0,gMain), reflectLayout = meta.reflection && lay(g0,g1);
+  /*mirrors:start*/let choices,choiceLayout,mirrorSelectorBytes;
+  if(mirrorPlan){
+    const layout=bgl([{binding:1,visibility:S.FRAGMENT,buffer:{}}]);
+    choiceLayout=lay(g0,g1,layout);
+    const stride=Math.max(16,alignment);
+    const bytes=mirrorPlan.groups.reduce((n,g)=>n+g.length,0)*stride;
+    const buffer=buf(bytes,G.UNIFORM),words=new Uint32Array(bytes/4);
+    mirrorSelectorBytes=bytes;
+    choices=[];
+    let offset=0;
+    for(const group of mirrorPlan.groups){
+      const family={name:'wl_mirror_'+group[0]};
+      trace?.mirrorGroup?.(family.name,group);
+      for(const i of group){
+        words[offset/4]=i;
+        const resource={buffer,offset,size:16};
+        choices[i]={family,bind:dev.createBindGroup({layout,entries:[{binding:1,resource}]})};
+        offset+=stride;
+      }
+    }
+    dev.queue.writeBuffer(buffer,0,words);
+  }
+  /*mirrors:end*/const plan=/*scenes:start*/lease?.raster??/*scenes:end*/rasterPlan(meta),needed=plan.needed;
+  for (const [i,m] of meta.materials.entries()) if (plan.shadow(m,i) && !depth.has(m.entry.sh)) {
     depth.set(m.entry.sh, P({ layout: shadowLayout, vertex: { module: mod, entryPoint: m.entry.sh, buffers: vbl }, primitive: { cullMode: 'none' }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'less', depthBias: 1, depthBiasSlopeScale: 1.5 } }));
   }
-  const mainSurface=(m,entryPoint)=>P({
+  const mainSurface=(m,entryPoint/*demand:start*/,i/*demand:end*/)=>P({
     label:entryPoint===m.entry.identity?entryPoint:'',
     layout:m.medium==='layer'?mediumLayout:mainLayout,
     vertex:{module:mod,entryPoint,buffers:m.positionOnly?[{arrayStride:48,attributes:[vbl[0].attributes[0]]}]:vbl},
@@ -268,17 +569,30 @@ export class InkFieldSpan {
     primitive:{cullMode:m.twoSided?'none':'back'},
     depthStencil:{format:'depth32float',depthWriteEnabled:!m.blend,depthCompare:'greater'},
     multisample:direct?undefined:ms
-  });
-  const surfaces = Promise.all(meta.materials.map((m,i) => !needed.has(i) || !m.entry.fs ? null : Promise.all([
-    meta.reflection && !m.medium && P({
-      layout: reflectLayout, vertex: {module:mod, entryPoint:m.entry.mv, buffers:vbl},
-      fragment: {module:mod, entryPoint:m.entry.mf, targets:[target(m,HDR)]},
+  }/*demand:start*/,i,entryPoint===m.entry.identity?'identity':'main'/*demand:end*/);
+  function mirrorSurface(m,i){
+    /*mirrors:start*/const family=choices?.[i]?.family;
+    if(family?.job)return family.job;
+    /*mirrors:end*/const job=P({
+      layout: /*mirrors:start*/family?choiceLayout:/*mirrors:end*/reflectLayout,
+      vertex: {module:mod, entryPoint:m.entry.mv, buffers:vbl},
+      fragment: {module:mod, entryPoint:/*mirrors:start*/family?.name??/*mirrors:end*/m.entry.mf, targets:[target(m,HDR)]},
       primitive: {cullMode:m.twoSided?'none':'front'}, depthStencil: {format:'depth32float', depthWriteEnabled:!m.blend, depthCompare:'greater'}
-    }),
-    mainSurface(m,m.entry.vs),
+    }/*demand:start*/,i,'mirror'/*demand:end*/);
+    /*mirrors:start*/if(family){
+      family.job=job;
+      job.catch(error=>{mirrorFailure=error;});
+    }
+    /*mirrors:end*/return job;
+  }
+  /*equivalent:start*/const shared=[];
+  /*equivalent:end*/const surfaces = batch(meta.materials.map((m,i) => !plan.main(m,i) ? null : /*equivalent:start*/
+    m.surfaceOf!=null?shared[m.surfaceOf]:shared[i]=/*equivalent:end*/track(Promise.all([
+    plan.mirror(m) && mirrorSurface(m,i),
+    mainSurface(m,m.entry.vs/*demand:start*/,i/*demand:end*/),
     depth.get(m.entry.sh),
-    m.entry.identity && mainSurface(m,m.entry.identity)
-  ]).then(([mirror,main,shadow,identity])=>({mirror,main,shadow,identity}))));
+    m.entry.identity && mainSurface(m,m.entry.identity/*demand:start*/,i/*demand:end*/)
+  ]).then(([mirror,main,shadow,identity])=>({mirror,main,shadow,identity})))));
 
   const skyState = { depthStencil: /*latentsky:start*/skyOnly?undefined:/*latentsky:end*/{ format: 'depth32float', depthWriteEnabled: false, depthCompare: 'greater-equal' }, multisample: ms };
   const skyTargets = [{ format: rgb },...(emptyDepth?[]:[{format:depthFormat,writeMask:0}]),...(rays?[{format:HDR,writeMask:0}]:[]),...(mixed?[{format:'rgba8unorm-srgb',writeMask:0}]:[])];
@@ -290,11 +604,15 @@ export class InkFieldSpan {
   const rayLayout=rays && bgl([{visibility:S.FRAGMENT,texture:{}},{visibility:S.FRAGMENT,texture:{}},{visibility:S.FRAGMENT,texture:{}},{visibility:S.FRAGMENT,sampler:{}},...(volumes?[{visibility:S.FRAGMENT,buffer:{}}]:[])]);
   // Refraction needs a full background even when the near surface fills the
   // viewport. Reuse exact HDR pixels only for an unchanged procedural sky.
-  const backdrop = !direct && refracts && meta.sky && Promise.all([
+  const backdrop = !direct && refracts && meta.sky && batch([
     P({layout:lay(g0),vertex:full,fragment:{module:mod,entryPoint:'sky_fs',targets:[{format:rgb}]}}),
     P({layout:lay(pl),vertex:{module:post,entryPoint:'fullscreen'},fragment:{module:post,entryPoint:'sky_copy',targets:skyTargets},...skyState})
   ]);
-  const fx = (entryPoint, format, blend, ...more) => P({ layout: lay(pl, ...more), vertex: { module: post, entryPoint: 'fullscreen' }, fragment: { module: post, entryPoint, targets: [{ format, blend }] } }), add = { color: { srcFactor: 'one', dstFactor: 'one' }, alpha: { srcFactor: 'one', dstFactor: 'one' } };
+  const fx = (entryPoint, format, blend, ...more) => P({ layout: lay(pl, ...more), vertex: { module: post, entryPoint: 'fullscreen' }, fragment: { module: post, entryPoint, targets: [{ format, blend }],
+    ...(entryPoint==='cached_grade_fs'||entryPoint==='grade_fs'?{constants:{
+      ...(entryPoint==='cached_grade_fs'&&meta.dryGrade?{allow_immersion:false}:{}),
+      ...(meta.neutralBalance?{neutral_balance:true}:{})
+    }}:{}) } }), add = { color: { srcFactor: 'one', dstFactor: 'one' }, alpha: { srcFactor: 'one', dstFactor: 'one' } };
   // Emit a variant of the same grade shader. Never bypass a consumer of
   // the intermediate image, e.g. defocus taps, bloom, or a temporal stage.
   const foldGrade=/*opaquehdr:start*/!!(/*moduleopaque:start*/opaqueCinema(meta)&&/*moduleopaque:end*/meta.cinema&&!emptyDepth&&!meta.dof&&!rays&&!mixed&&
@@ -305,13 +623,15 @@ export class InkFieldSpan {
   // by transport. Neither a clear nor quantizeToF16 guarantees this bit.
   const endpointJob=foldGrade&&P({layout:'auto',vertex:{module:post,entryPoint:'fullscreen'},
     fragment:{module:post,entryPoint:'stored_limit',targets:[{format:HDR}]}});
-  const postJob = direct?[]:Promise.all([!emptyDepth&&fx('half_fs', aoFormat), !emptyDepth&&fx('blur_fs', aoFormat), fx('down_fs', rgb), fx('up_fs', rgb, add), meta.reflection && fx('copy_fs', HDR), fx('grade_fs', fmt,undefined,...(rays?[rayLayout]:[])),!emptyDepth&&fx('filter_env', HDR),(extended||p3)&&fx('preview_fs',sdrFormat,undefined,...(rays?[rayLayout]:[])),mist && P({layout:lay(pl),vertex:{module:post,entryPoint:'mist_vs'},primitive:{topology:'triangle-strip'},fragment:{module:post,entryPoint:'mist_fs',targets:[{format:HDR,blend:add}]}})]);
+  const cacheVisibility=!!meta.cacheVisibility&&!direct&&!rays&&!emptyDepth&&!meta.shafts&&!meta.cinema&&!p3&&!extended;
+  const visibilityLayout=cacheVisibility&&bgl([{binding:5,visibility:S.FRAGMENT,texture:{sampleType:'unfilterable-float'}}]);
+  const postJob = direct?[]:batch([!emptyDepth&&fx('half_fs', aoFormat), !emptyDepth&&fx('blur_fs', aoFormat), fx('down_fs', rgb), fx('up_fs', rgb, add), meta.reflection && fx('copy_fs', HDR), cacheVisibility?fx('cached_grade_fs',fmt,undefined,visibilityLayout):fx('grade_fs', fmt,undefined,...(rays?[rayLayout]:[])),!emptyDepth&&fx('filter_env', HDR),(extended||p3)&&fx('preview_fs',sdrFormat,undefined,...(rays?[rayLayout]:[])),mist && P({layout:lay(pl),vertex:{module:post,entryPoint:'mist_vs'},primitive:{topology:'triangle-strip'},fragment:{module:post,entryPoint:'mist_fs',targets:[{format:HDR,blend:add}]}}),cacheVisibility&&fx('visibility_fs','r32float')]);
 
   // Overlap work independent of the new pipelines (fonts, textures and
   // immutable attachment state) with driver compilation.
-  const images=meta.textures && textureBank(dev,prog,canvas,mod);
+  images=meta.textures && textureBank(dev,prog,canvas,mod/*scenemaps:start*/,lease?.alloc,lease?.programs/*scenemaps:end*/);
   // ---- targets
-  const X = GPUTextureUsage, tex = (w, h, format, o = {}) => dev.createTexture({ size: [w, h, o.layers ?? 1], format, usage: X.RENDER_ATTACHMENT | (o.usage ?? X.TEXTURE_BINDING), sampleCount: o.ms ?? 1, mipLevelCount: o.mips ?? 1 });
+  const X = GPUTextureUsage, tex = (...args) => alloc.createTexture(textureDescriptor(...args));
   const shadowWidth=emptyDepth?1:SHADOW,envWidth=emptyDepth?1:224;
   const shadow = !direct && tex(shadowWidth, shadowWidth, 'depth32float', { layers: 3 }), shadowArr = !direct && shadow.createView({ dimension: '2d-array' }), layers = (direct?[]:[0, 1, 2]).map(i => shadow.createView({ dimension: '2d', baseArrayLayer: i, arrayLayerCount: 1 })), ENV_MIPS = emptyDepth?1:7, env = !direct && tex(envWidth, envWidth, HDR, { mips: ENV_MIPS }), envViews = direct||emptyDepth?[]:Array.from({ length: ENV_MIPS }, (_, i) => env.createView({ baseMipLevel: i, mipLevelCount: 1 }));
   const cmp = !direct && dev.createSampler({ compare: 'less', magFilter: 'linear', minFilter: 'linear' }), smp = !direct && dev.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' }), envSmp = !direct && dev.createSampler({ addressModeU: 'repeat', magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' });
@@ -322,15 +642,16 @@ export class InkFieldSpan {
     ...[shadowArr,cmp,env.createView(),envSmp,...mirror].map((resource,binding)=>({binding,resource})),
     ...indirect.map((resource,i)=>({binding:6+i,resource}))]});
 
-  const common=[b(B.frame),b(B.lights),b(B.uniforms),b(B.insts),b(B.visible),b(B.morph),...(meta.labels?labelAtlas(dev,meta.labels):[])];
+  const common=[b(B.frame),b(B.lights),b(B.uniforms),b(B.insts),b(B.visible),b(B.morph),...(meta.labels?labelAtlas(dev,meta.labels,alloc):[])];
   const bind=images=>{
     const resources=[...common,...images,...(bank?.samplers??[]),...(skin?[b(skin.source),b(skin.motion)]:[])];
     const entries=resources.map((resource,binding)=>({resource,binding}));
-    for(const {name,binding} of meta.cells??[])entries.push({binding,resource:b(r.compute.buffer(name))});
+    for(const {name,binding} of meta.cells??[])entries.push({binding,resource:b(r.compute.buffer(name,true))});
     if(fields)entries.push({binding:meta.fieldBinding,resource:b(fieldBuffer)});
     return dev.createBindGroup({layout:g0,entries});
   };
-  let data,groups,storageViews;/*cellviews:start*/
+  /*maskmotion:start*/const maskMotion=typeof maskBindings==='undefined'?null:maskBindings.get(meta);
+  /*maskmotion:end*/let data,groups,storageViews;/*cellviews:start*/
   let firstViews;
   const viewCache=(meta.rayCells||meta.motion.cells)&&[];
   let viewMask=0;/*cellviews:end*//*cellmotion:start*/
@@ -339,7 +660,7 @@ export class InkFieldSpan {
   const rayMoves=maskOf(meta.rayDeform?.positionCells);
   const rayInputs=maskOf(meta.rayDeform?.cells);
   function changedInputs(){
-    if(!stages)return 0;
+    if(!stages/*maskmotion:start*/&&!maskMotion?.cells/*maskmotion:end*/)return 0;
     // Bindings can be unchanged after two ticks or an in-place upload.
     // A write generation tracks content separately from buffer identity.
     let dirty=0;
@@ -365,14 +686,12 @@ export class InkFieldSpan {
   const partial=!direct && meta.nStatic>0 && !meta.patches && !skin;
   const clearJob=partial && P({layout:'auto',vertex:{module:mod,entryPoint:'clear_depth'},
     depthStencil:{format:'depth32float',depthWriteEnabled:true,depthCompare:'always'}});
-  const [pipes,skyPipe,envPipe,patches,[halfP,blurP,downP,upP,copyP,gradeP,filterP,previewP,mistP],readyBank,resetDepth,skyCache,foldedGrade,endpointPipe] =
-    await Promise.all([surfaces, skyJob, envJob, patchJob, postJob, images, clearJob, backdrop, foldedJob, endpointJob, validation]).catch(async e=>{
-      // Prefer the source diagnostic over a downstream invalid-module error.
-      alive=false; dev.destroy();
-      await validation;
-      throw e;
-    });
+  const jobs=Promise.all([surfaces, skyJob, envJob, patchJob, postJob, images, clearJob, backdrop, foldedJob, endpointJob, validation]);
+  issued.length=0;
+  const [pipes,skyPipe,envPipe,patches,[halfP,blurP,downP,upP,copyP,gradeP,filterP,previewP,mistP,visibilityP],readyBank,resetDepth,skyCache,foldedGrade,endpointPipe] = await jobs;
+  images=validation=null;
 
+  if(!alive/*scenes:start*/||(lease&&!lease.active)/*scenes:end*/){readyBank?.destroy();throw Error('Device lost during renderer setup');}
   bank=readyBank;
   const endpoint=foldGrade&&tex(1,1,HDR).createView();
   if(endpoint){
@@ -383,46 +702,50 @@ export class InkFieldSpan {
   }
   const envPasses = envViews.map((v, i) => i ? [onto(v), filterP, pg(env.createView({baseMipLevel:0,mipLevelCount:i}),black,black,z1,black,envSmp)] : [onto(v), envPipe, data]), shadowPasses = layers.map(view => ({ colorAttachments: [], depthStencilAttachment: { view, depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'store' } })); let T = null, shown = null;
   const cinema=staging?await createCinema({dev,meta,mod,foldGrade,B,pipes,needed,g0,gMain,vbl,rays,smp,black,tex,environment:meta.rayShader&&meta.cinema.rayEnvironment?[env.createView(),envSmp,response,...indirect]:/*deeprays:start*/meta.rayDeep?[response]:/*deeprays:end*/null,dirty:()=>{shown=null;}}):null;
-  function targets(w, h) {
-    if (T) for (const t of T.all) t.destroy();
+  function layoutFor(w,h){
+/*scenes:start*/    if(lease)alloc.dimensions(w,h);/*scenes:end*/
+    if(T&&T.w===w&&T.h===h)return T.layout;
+    return viewportLayout(w,h,{direct,transientDepth:meta.transientDepth,refracts,cinema,
+      skyOnly:/*latentsky:start*/skyOnly||/*latentsky:end*/false,local:localChanged&&!patches,
+      inspectRadiance:prog.inspectRadiance,rgb,depthFormat,emptyDepth,rays,mixed,cacheVisibility,
+      mediaCount:media?.length,aoFormat,reflection:meta.reflection,sharpMirror,mist,skyCache});
+  }
+  function targets(w,h,layout=layoutFor(w,h)){
+    if(T)discard(T.all);
+    const make=desc=>alloc.createTexture(desc);
     if(direct){
-      // Only used inside this pass. If the transient bit is unavailable,
-      // tex() keeps the original usage and the experiment reports it.
-      const usage=meta.transientDepth?X.TRANSIENT_ATTACHMENT:undefined;
-      const depth=tex(w,h,'depth32float',{usage});
+      const depth=make(layout.depth);
       r.directDepthUsage=depth.usage;
-      T={w,h,all:[depth],main:{...onto(null,{clearValue:[0,0,0,meta.transparent?0:1]}),
+      T={w,h,layout,all:[depth],main:{...onto(null,{clearValue:[0,0,0,meta.transparent?0:1]}),
         depthStencilAttachment:{view:depth.createView(),depthClearValue:0,depthLoadOp:'clear',depthStoreOp:'discard'}}};
       return;
     }
-    // the multisampled colour is resolved inside the pass, so it needs no memory outside the tiles where the browser can say so
-    const msUsage=refracts||cinema?0:(X.TRANSIENT_ATTACHMENT??0);
-    const depth = /*latentsky:start*/!skyOnly&&/*latentsky:end*/tex(w, h, 'depth32float', { ms:4, usage:msUsage });
+    const depth=layout.depth&&make(layout.depth);
     const local=localChanged && !patches;
     const all=/*latentsky:start*/skyOnly?[]:/*latentsky:end*/[depth], colors=[], outputs=[];
-    function layer(format,clearValue=[0,0,0,0]){
-      const tile=tex(w,h,format,{ms:4,usage:msUsage}),resolved=tex(w,h,format,local?{usage:X.TEXTURE_BINDING|X.COPY_DST}:{});
+    function layer(spec,clearValue=[0,0,0,0]){
+      const tile=make(spec.tile),resolved=make(spec.resolved);
       outputs.push(resolved);
       all.push(tile,resolved);
       const resolveTarget=resolved.createView();
       colors.push({view:tile.createView(),resolveTarget,loadOp:'clear',storeOp:'discard',clearValue});
       return resolveTarget;
     }
-    const hdr=layer(rgb),z=emptyDepth?z1:layer(depthFormat,[62000,0,0,0]);
-    const coupling=rays && layer(HDR),display=mixed?layer('rgba8unorm-srgb'):black;
+    const hdr=layer(layout.hdr),z=emptyDepth?z1:layer(layout.z,[62000,0,0,0]);
+    const coupling=rays && layer(layout.coupling),display=mixed?layer(layout.display):black;
     // Resolve opaque radiance and view depth once for all optical interfaces.
     // Retain per-sample coverage and depth across the boundary, including
     // silhouettes, mixed display output and the optional reflection mask.
     let capture;
     if(refracts){
-      const snapshot=format=>{
-        const t=tex(w,h,format); all.push(t);return t.createView();
+      const snapshot=spec=>{
+        const t=make(spec); all.push(t);return t.createView();
       };
       // One resolved background for one interface, two alternating
       // backgrounds for any number of ordered strata. Never sample the
       // target currently being written. MSAA depth stays resident.
-      const buffers=Array.from({length:Math.min(2,media.length)},()=>{
-        const views=[snapshot(rgb),snapshot(depthFormat),...(rays?[undefined]:[]),...(mixed?[snapshot('rgba8unorm-srgb')]:[])];
+      const buffers=layout.snapshots.map(row=>{
+        const views=row.map(spec=>spec?snapshot(spec):undefined);
         const group=dev.createBindGroup({layout:captureLayout,entries:[
           {binding:1,resource:views[0]}, {binding:2,resource:views[1]}, {binding:3,resource:smp},
           ...(mixed?[{binding:4,resource:views.at(-1)}]:[])
@@ -437,8 +760,8 @@ export class InkFieldSpan {
       }
       capture={buffers,opaque:pass(buffers[0],'clear'),next:buffers.map(buf=>pass(buf,'load')),finish:pass(null,'load')};
     }
-    const hw=Math.max(1,w>>1),hh=Math.max(1,h>>1),half=!emptyDepth&&tex(hw,hh,aoFormat),blur=!emptyDepth&&tex(hw,hh,aoFormat);
-    const mips=Math.max(1,Math.min(6,1+Math.floor(Math.log2(Math.max(hw,hh))))),bloom=tex(hw,hh,rgb,{mips});
+    const half=!emptyDepth&&make(layout.half),blur=!emptyDepth&&make(layout.blur);
+    const mips=layout.bloom.mipLevelCount,bloom=make(layout.bloom);
     const graded=cinema?cinema.resize(w,h,all,depth,hdr,/*profile:start*/emptyDepth?black:/*profile:end*/z/*reuse:start*/,
       // After the last optical interface only resolved colours and MSAA
       // depth remain live. Borrow colour tiles of exactly the required format.
@@ -449,10 +772,8 @@ export class InkFieldSpan {
     const radiance=rays && bg(rayLayout,coupling,bloom.createView({baseMipLevel:Math.min(1,mips-1)}),env.createView(),envSmp,...(volumes?[b(proxies)]:[]));
     let primary=lit,reflected=null;
     if (meta.reflection) {
-      const mw=sharpMirror?w:hw, mh=sharpMirror?h:hh;
-      const levels = Math.min(4, 1 + Math.floor(Math.log2(Math.max(mw, mh))));
-      const image = tex(mw, mh, HDR, {mips:levels});
-      const clip = tex(mw, mh, 'depth32float', {usage:X.TRANSIENT_ATTACHMENT ?? 0});
+      const levels=layout.mirror.mipLevelCount;
+      const image=make(layout.mirror),clip=make(layout.clip);
       all.push(image, clip);
       const views = Array.from({length:levels}, (_,i)=>image.createView({baseMipLevel:i,mipLevelCount:1}));
       primary = lighting(gMain, image.createView(), mirrorSmp);
@@ -465,7 +786,7 @@ export class InkFieldSpan {
     }
     let cloud,air;
     if(mist){
-      const field=tex(hw,hh,HDR);
+      const field=make(layout.field);
       all.push(field);
       air=field.createView();
       cloud=[onto(air,{clearValue:[0,0,0,0]}),mistP,pg(black,black,black,z)];
@@ -473,20 +794,31 @@ export class InkFieldSpan {
     const post=[!emptyDepth&&[onto(half.createView()),halfP,pg(black,black,black,z)],!emptyDepth&&[onto(blur.createView()),blurP,pg(half.createView())],
       ...bv.map((x,i)=>[onto(x),downP,down[i]])];
     if(mips>1)post.push([onto(bv[0],{loadOp:'load'}),upP,pg(bloom.createView({baseMipLevel:1}))]);
-    T={w,h,all,primary,reflected,z,capture,local,outputs,main:{colorAttachments:colors,depthStencilAttachment:/*latentsky:start*/skyOnly?undefined:/*latentsky:end*/{
+    // Inactive bindings can still demand residency when the driver processes
+    // this render pass. Keep the real depth and bilateral targets for producers.
+    const cached=cacheVisibility&&!meta.dof&&!meta.rain&&!mist;
+    const gradeAux=emptyDepth||cached?black:blur.createView();
+    const gradeDepth=cached&&meta.dryGrade?z1:z;
+    T={w,h,layout,all,primary,reflected,z,capture,local,outputs,main:{colorAttachments:colors,depthStencilAttachment:/*latentsky:start*/skyOnly?undefined:/*latentsky:end*/{
       view:depth.createView(),depthClearValue:0,depthLoadOp:'clear',depthStoreOp:cinema?'store':'discard'}},
-      /*latentsky:start*/ungraded:skyOnly&&pg(hdr,black,black,z),/*latentsky:end*/post,cloud,grade:[onto(null),gradeP,pg(graded,emptyDepth?black:blur.createView(),bv[0],z,display,smp,air),radiance]};/*latentsky:start*/
+      /*latentsky:start*/ungraded:skyOnly&&pg(hdr,black,black,z),/*latentsky:end*/post,cloud,grade:[onto(null),gradeP,pg(graded,gradeAux,bv[0],gradeDepth,display,smp,air),radiance]};/*latentsky:start*/
     if(skyOnly)cinema.onOutput=view=>{
       // The initial bindings read the resolve. Update both consumers
       // before the first bloom or temporal draw that needs a half image.
       T.normalGrade=pg(view,black,bv[0],z,display,smp,air);
       T.post[2][2]=pg(view);
     };/*latentsky:end*/
+    if(layout.visibility){
+      const field=make(layout.visibility),view=field.createView();
+      all.push(field);
+      T.visibility=[onto(view),visibilityP,pg(black,blur.createView(),black,z)];
+      T.grade[3]=dev.createBindGroup({layout:visibilityLayout,entries:[{binding:5,resource:view}]});
+    }
     if(!emptyDepth&&!rays){
       // Avoid sampling a stale pyramid after a live positive -> zero edit.
       // Keep the same AO, depth, display and fog bindings on either route.
       T.withBloom=T.grade[2];
-      T.noBloom=pg(graded,blur.createView(),black,z,display,smp,air);
+      T.noBloom=pg(graded,gradeAux,black,gradeDepth,display,smp,air);
       /*opaquehdr:start*/if(foldGrade){
         T.folded=pg(hdr,blur.createView(),endpoint,z,display,smp,air);
         cinema.onOutput=view=>{
@@ -507,10 +839,10 @@ export class InkFieldSpan {
   const reuseLists=!!L.visibility_revision && !sections.detail;
   const identityDirect=direct && L.staticFields && meta.batches.every(b=>meta.materials[b.mat].entry.identity);
   let listRevision, mainKind='main';
-  const qs = timing && dev.createQuerySet({ type: 'timestamp', count: 2 }), resolve = timing && dev.createBuffer({ size: 16, usage: G.QUERY_RESOLVE | G.COPY_SRC }), ring = timing ? Array.from({ length: 4 }, () => ({ b: dev.createBuffer({ size: 16, usage: G.COPY_DST | G.MAP_READ }), busy: false })) : [];
+  const qs = timing && alloc.createQuerySet({ type: 'timestamp', count: 2 }), resolve = timing && alloc.createBuffer({ size: 16, usage: G.QUERY_RESOLVE | G.COPY_SRC }), ring = timing ? Array.from({ length: 4 }, () => ({ b: alloc.createBuffer({ size: 16, usage: G.COPY_DST | G.MAP_READ }), busy: false })) : [];
   const i32 = new Int32Array(mem.buffer), f32 = new Float32Array(mem.buffer), at = n => L[n].addr >> 2, LOD = meta.lodLevels, NB = Math.max(1, meta.batches.length), STEP = 3;
   const indexFormat = meta.indexFormat;
-  const pool = /*patchrays:start*/reservedPool??/*patchrays:end*/geometryPages(dev,meta,sections,i32.subarray(at('count'),at('count')+L.count.words),i32);
+  const pool = /*patchrays:start*/reservedPool??/*patchrays:end*/geometryPages(dev,meta,sections,i32.subarray(at('count'),at('count')+L.count.words),i32/*patchrays:start*/,0/*patchrays:end*/,alloc);
   // material, count/first slot, index count of everything that can be drawn, grouped by material
   // Thin, single-layer glazing follows opaque surfaces and sky. Keep
   // identical batch offsets for the indirect tables and the patch cache.
@@ -532,6 +864,9 @@ export class InkFieldSpan {
   function drawView(pass, view, kind, drawList = opaque, clip) {
     const f = at('first') + view * NB * LOD, c = at('count') + view * NB * LOD; let bound = -1;
     let active,currentGroup;
+    /*mirrors:start*/const select=kind==='mirror'&&choices;
+    let material=-1;
+    /*mirrors:end*/
     for (let d = 0; d < drawList.length; d += STEP) {
       const slot = drawList[d + 1]; let n = i32[c + slot];
       if (!n) continue;
@@ -546,12 +881,17 @@ export class InkFieldSpan {
         n=end-first;
       }
       const pipeline = pipes[drawList[d]][kind];
-      if (bound !== pipeline) {
+      if (bound !== pipeline/*mirrors:start*/ || select&&material!==drawList[d]/*mirrors:end*/) {
+        /*mirrors:start*/if(select){
+          const choice=select[material=drawList[d]];
+          if(choice)pass.setBindGroup(2,choice.bind);
+        }
+        /*mirrors:end*/
         if(groups && kind!=='shadow'){
           const group=groups[meta.materials[drawList[d]].page??0];
           if(currentGroup!==group)pass.setBindGroup(0,currentGroup=group);
         }
-        pass.setPipeline(bound = pipeline);
+        /*mirrors:start*/if(bound!==pipeline)/*mirrors:end*/pass.setPipeline(bound = pipeline);
       }
       const grid = patches?.slots[slot];
       if (grid !== active) {
@@ -615,7 +955,9 @@ export class InkFieldSpan {
   const verticesChanged=watch(meta.motion.slots,meta.motion.clock);
   const casterMotion=meta.motion.casters;
   const castersChanged=casterMotion && watch(casterMotion.slots,casterMotion.clock);
-  // Shadow depth depends on the projection, caster list and vertex positions.
+  /*maskmotion:start*/const maskChanged=maskMotion?.slots.length||maskMotion?.clock?watch(maskMotion.slots,maskMotion.clock):null;
+  const legacyMask=!maskMotion&&meta.materials.some(m=>m.mask&&m.entry.fs);
+  /*maskmotion:end*/// Shadow depth depends on the projection, caster list and vertex positions.
   // A moving light colour, a rippling surface normal or a UI change alone
   // cannot displace a vertex. Compare the projection bits, not rounded poses.
   const casts = new Int32Array(36);
@@ -756,7 +1098,10 @@ export class InkFieldSpan {
   }
   let detailVersion=-1,rayDirty=true;
   const r = {
-    clouds:[], output:meta.output??'scene', cinema:cinema?.api,
+    /*mirrors:start*/mirrorSelectorBytes,
+    /*mirrors:end*//*demand:start*/surfaceStats:demand?.stats,
+    prepareSurfaces:demand?()=>demand.prepare(pipes):null,
+    /*demand:end*/clouds:[], output:meta.output??'scene', cinema:cinema?.api,
     /*fieldstats:start*/fieldBytes:fieldBuffer?.size??0,
     /*fieldstats:end*/get targetBytes() {
       let total=0;
@@ -773,13 +1118,88 @@ export class InkFieldSpan {
       return total;
     },
     textures:bank && {update:bank.update,clear:bank.clear,stats:bank.stats},
-    joints:skin?.joints, geometry:pool.stats, patches: patches?.stats, errors, gpuTimes: [], gpuSampleInterval:direct?(meta.universe?8:64):/*opaquehdr:start*/
+    joints:skin?.joints, geometry:pool.stats, patches: patches?.stats, errors, gpuTimes: [], gpuSampleInterval:direct?(meta.universe?8:64):
+      // Fixed-budget compute worlds with no observation port never read
+      // GPU frame time for decisions. Avoid a query resolve + buffer map
+      // on every draw. Explicit captures and interval=1 retain full timing.
+      meta.compute&&meta.universe?.adaptive===false&&!meta.observe?64:/*opaquehdr:start*/
       // Fixed-budget worlds with no language observer cannot consume GPU
       // telemetry. Keep the ring and per-frame queries on explicit targets.
       /*moduleopaque:start*/opaqueCinema(meta)&&/*moduleopaque:end*/!emptyDepth&&meta.universe?.adaptive===false&&!meta.observe?64:
-      /*opaquehdr:end*//*skyclock:start*/skyOnly&&meta.universe?.adaptive===false&&!meta.observe?64:/*skyclock:end*/1, device: dev, info: { vendor: adapter.info.vendor, architecture: adapter.info.architecture, description: adapter.info.description, fallback: !!adapter.info.isFallbackAdapter }, get alive() { return alive; }, redraw() { shown = null; }, destroy() { alive = false; bank?.destroy(); dev.destroy(); },
-    frame(time, target, morph, gradeRect, preview=false) {
-      if (!alive) return; if(meta.universe)r.postCPU=0; const w = canvas.width, h = canvas.height; if (!T || T.w !== w || T.h !== h) targets(w, h);
+    /*opaquehdr:end*//*skyclock:start*/skyOnly&&meta.universe?.adaptive===false&&!meta.observe?64:/*skyclock:end*/1, device: dev, programs, info: { vendor: adapter.info.vendor, architecture: adapter.info.architecture, description: adapter.info.description, fallback: !!adapter.info.isFallbackAdapter }, get alive() { return alive; }, redraw() { shown = null; }, destroy:dispose,
+    frame:/*scenes:start*/lease?function(time,target,morph,gradeRect,preview,shot){
+      try{return drawFrame(time,target,morph,gradeRect,preview,shot);}
+      catch(e){
+        if(alloc.isRefusal(e)){
+          // A newly visible image may be refused after instance and count
+          // writes, before updating shadow, depth and mirror attachments.
+          // A retry can have identical inputs but still owe that work.
+          shown=null;pendingCounts=true;
+        }else{
+          lease.recordFailure(e);
+          r.destroy();
+          // A readback renders outside the host's normal frame wrapper.
+          // Keep the allocation error even if its own reader was cancelled.
+          if(shot)lease.onFailure?.(e,'readback');
+        }
+        throw e;
+      }
+    }:/*scenes:end*/drawFrame,
+    invalidateReadback,readback,
+  };
+/*scenes:start*/  let pendingCounts=false;
+  if(lease){
+    // Check the mandatory minimum now. The unpublished successor can
+    // choose its sample planes once first-view visibility is known.
+    const initial=layoutFor(canvas.width,canvas.height);
+    const quote=alloc.forecast(null,initial,[],null,true);
+    lease.demand=()=>pool.nextPeak()/*scenemaps:start*/+alloc.unissued(bank)/*scenemaps:end*/;
+    // Keep the original allocation order when even the combined upper
+    // bound fits. A tight budget needs the actual first visibility set.
+    if(!lease.staged||quote.required+lease.demand()+lease.contingent()<=quote.deviceAvailable){
+      alloc.replaceTickets(initial,quote.shared);
+      targets(initial.w,initial.h,initial);
+    }
+    r.viewport=(w=canvas.width,h=canvas.height,read='none')=>{
+      if(!alive)throw Error('Released renderer');
+      const layout=layoutFor(w,h),extra=[];
+      if(!['none','display','native','linear','both'].includes(read))throw RangeError('Unknown readback mode');
+      if(['display','native','both'].includes(read))extra.push(...readPlan(w,h,read==='native'?fmt:sdrFormat,true).extras);
+      if(read==='linear'||read==='both'){
+        if(!prog.inspectRadiance||direct)throw Error('No linear target');
+        extra.push(...readPlan(w,h,rgb,false).extras);
+      }
+      return alloc.forecast(T?.layout??null,layout,extra,pool.peek());
+    };
+  }
+/*scenes:end*/  function drawFrame(time,target,morph,gradeRect,preview=false,shot){
+      if(!alive)return;
+      const w=canvas.width,h=canvas.height,resize=!T||T.w!==w||T.h!==h;
+/*scenes:start*/      let approvedCounts,firstLayout;
+      if(lease){
+        const layout=resize?layoutFor(w,h):T.layout;
+        if(!T&&!shot)firstLayout=layout;
+        approvedCounts=up(null,'count')||pendingCounts;
+        // Prepare visible geometry before any state writes or attachment
+        // replacement. Preserve a dirty count after rejecting a request.
+        pendingCounts=true;
+        B.ib=B.vb=pool.prepare(approvedCounts,geometry=>{
+          if(resize||geometry||shot){
+            const quote=alloc.forecast(T?.layout??null,layout,shot?.extras,geometry,true);
+            if(resize&&!firstLayout)alloc.replaceTickets(layout,quote.shared);
+          }
+        });
+        pendingCounts=false;
+        if(firstLayout){
+          /*scenemaps:start*/alloc.preview(firstLayout);/*scenemaps:end*/
+        }else if(resize)targets(w,h,layout);
+      }else /*scenes:end*/if(resize)targets(w,h);
+      if(shot){
+        shot.t=alloc.createTexture(shot.texture);
+        shot.out=alloc.createBuffer(shot.buffer);
+        target=shot.t.createView();
+      }
+      if(meta.universe)r.postCPU=0;
       f32[at('frame') + 19] = meta.clock || f32[at('frame')+47] > 0 ? time : 0;
       const pose = up(B.frame, 'frame');
       const fogCount=mist && f32[at('fog_regions')];
@@ -809,9 +1229,9 @@ export class InkFieldSpan {
       listRevision=revision;
       const version=sections.detail?.stats.revision??sections.detail?.stats.ready??0;
       const refined=version!==detailVersion;
-      const counts = up(null,'count') || refined;
+      const counts = /*scenes:start*/lease?approvedCounts:/*scenes:end*/up(null,'count') || refined;
       detailVersion=version;
-      B.ib=B.vb=pool.prepare(counts);/*residerays:start*/
+      /*scenes:start*/if(!lease)/*scenes:end*/B.ib=B.vb=pool.prepare(counts);/*residerays:start*/
       if(pool.rayPages?.dirty)rayDirty=true;/*residerays:end*/
       const skinChanged=skin?.update();
       if(L.ray_colors&&skin?.rayChanged)rayDirty=true;
@@ -831,8 +1251,8 @@ export class InkFieldSpan {
         }
       }
       const painted=bank?.flush(counts || !data || rayUpdate,cinema?.activeImages);
-      if(meta.cells&&meta.cells.some(({name},i)=>storageViews?.[i]!==r.compute.buffer(name))){
-        data=null;storageViews=meta.cells.map(({name})=>r.compute.buffer(name));/*cellviews:start*/
+      if(meta.cells&&meta.cells.some(({name},i)=>storageViews?.[i]!==r.compute.buffer(name,true))){
+        data=null;storageViews=meta.cells.map(({name})=>r.compute.buffer(name,true));/*cellviews:start*/
         if(viewCache){
           firstViews??=storageViews;
           viewMask=0;
@@ -856,16 +1276,24 @@ export class InkFieldSpan {
         /*cellviews:start*/if(viewCache)viewCache[viewMask]={data,groups};
         /*cellviews:end*/if(envPasses.length)envPasses[0][2]=data;
       }
-      const fieldChanged=fields && syncFields();/*cellmotion:start*/
+/*scenes:start*/      if(firstLayout){
+        // A hidden first frame owns its real visible geometry, textures
+        // and bindings now. Keep independent planes whenever they fit.
+        /*scenemaps:start*/alloc.preview(null);/*scenemaps:end*/
+        const quote=alloc.forecast(null,firstLayout,[],null,true,lease.contingent());
+        alloc.replaceTickets(firstLayout,quote.shared);
+        targets(w,h,firstLayout);
+      }
+/*scenes:end*/      const fieldChanged=fields && syncFields();/*cellmotion:start*/
       const mutations=changedInputs();/*cellmotion:end*/
       const changed=rayUpdate || fogChanged || fieldChanged || pose || volumeChanged || lights || uniforms || instances || geometry || painted;
       if (!meta.cells && !r.clouds.length && !changed && shown === T && !target) return;
       cinema?.prepare(f32.subarray(at('frame'),at('frame')+L.frame.words),time,i32[at('n_dyn')]);
-      shown = target ? null : T;
+      shown = null;
       const displaced = !direct && (verticesChanged() || (meta.motion.field && fieldChanged)/*cellmotion:start*/ || (mutations&stages?.displaced)/*cellmotion:end*/);
       const casterMoved = castersChanged ? castersChanged() || (meta.motion.casterField && fieldChanged)/*cellmotion:start*/ || (mutations&stages?.casters)/*cellmotion:end*/ : displaced;
       const shadows = !direct && !emptyDepth && dirtyShadows(geometry || casterMoved);
-      const e = dev.createCommandEncoder(), slot = (target || timingFrame++ % r.gpuSampleInterval===0) && ring.find(x => !x.busy), sky = !direct && (skyChanged() || (meta.fieldSky && fieldChanged)/*cellmotion:start*/ || (mutations&stages?.sky)/*cellmotion:end*/);
+      const e = /*framemath:start*/r.takeFrame?.()??/*framemath:end*/dev.createCommandEncoder(), slot = (target || timingFrame++ % r.gpuSampleInterval===0) && ring.find(x => !x.busy), sky = !direct && (skyChanged() || (meta.fieldSky && fieldChanged)/*cellmotion:start*/ || (mutations&stages?.sky)/*cellmotion:end*/);
       const plane=at('frame')+96;
       // A moving interface is never part of its own reflected scene.
       // Ignore its clock, but track geometry, poses, lighting and exposure
@@ -931,8 +1359,19 @@ export class InkFieldSpan {
         mirror.end();
         for(const args of T.reflected.mips)run(args);
       }
-      const fullDepth = !direct && !emptyDepth && (cinema || depthChanged(geometry || casterMoved));
+      /*maskmotion:start*/// A change of sample coverage affects resolved distance and AO even
+      // on stationary geometry. The shadow pass has no fragment mask.
+      const coverageChanged=maskMotion?
+        maskChanged?.()||(maskMotion.tint&&instances)||(maskMotion.textures&&painted)||
+          (maskMotion.field&&fieldChanged)/*cellmotion:start*/||(mutations&maskMotion.cells)/*cellmotion:end*/:
+        legacyMask&&(uniforms||instances||painted||fieldChanged||(meta.clock&&pose)||meta.cells);
+      /*maskmotion:end*/const fullDepth = !direct && !emptyDepth && (cinema || depthChanged(geometry || casterMoved/*maskmotion:start*/ || coverageChanged/*maskmotion:end*/));
       const updateDepth = fullDepth || displaced;
+      // The key describes the resolved distance, AO and visibility images.
+      // Publish it only after submit. If canvas acquisition or encoding
+      // throws, an identical retry must rebuild the complete images.
+      const nextDepthKey=T.depthKey;
+      if(updateDepth)T.depthKey=null;
       const rect = !fullDepth && displaced && meta.motion.region ? region(meta.motion.region) : null;
       if(!direct&&!rays&&!emptyDepth)T.main.colorAttachments[1].resolveTarget=updateDepth?T.z:undefined;
       if(direct)T.main.colorAttachments[0].view=target??ctx.getCurrentTexture().createView();
@@ -954,7 +1393,7 @@ export class InkFieldSpan {
       // colour, depth and ray textures. No multisample attachment survives.
       if(clip && clip[2]*clip[3]*2<w*h){
         if(!T.slice){
-          T.tiles=T.outputs.map(t=>tex(w,h,t.format,{usage:X.COPY_SRC}));
+          T.tiles=T.layout.tiles.map(desc=>alloc.createTexture(desc));
           T.all.push(...T.tiles);
           T.slice={...T.main,colorAttachments:T.main.colorAttachments.map((a,i)=>({...a,resolveTarget:T.tiles[i].createView()}))};
         }
@@ -965,7 +1404,7 @@ export class InkFieldSpan {
         if(changed || sky || painted) T.skyValid=false;
         else {
           if(!T.skyView){
-            const t=tex(T.w,T.h,rgb);
+            const t=alloc.createTexture(T.layout.sky);
             T.all.push(t);
             T.skyView=t.createView();
             T.skyData=pg(T.skyView);
@@ -1030,6 +1469,9 @@ export class InkFieldSpan {
         const needMips=rays || f32[at('frame')+49]!==0;
         const stop=needMips?T.post.length:2;
         for(let i=updateDepth&&!emptyDepth?0:2;i<stop;i++)run(T.post[i],i<2?rect:null);
+        // Reconstruct from the current bilateral field, including when a
+        // resize, restore, pose change or altered coverage invalidates it.
+        if(T.visibility&&updateDepth)run(T.visibility,null);
         if(T.noBloom)T.grade[2]=needMips?T.withBloom:T.noBloom;
         if(fogCount && (fogChanged || updateDepth || shadows || !T.fogKey || pose)){
           const key=T.fogKey??=new Int32Array(L.frame.words);
@@ -1049,42 +1491,104 @@ export class InkFieldSpan {
         if(meta.universe)r.postCPU=performance.now()-postStart;
       }
       if (slot) { e.resolveQuerySet(qs, 0, 2, resolve, 0); e.copyBufferToBuffer(resolve, 0, slot.b, 0, 16); }
-      dev.queue.submit([e.finish()]);
+      /*framemath:start*/if(r.commitFrame)r.commitFrame(e);else /*framemath:end*/dev.queue.submit([e.finish()]);
+      if(updateDepth)T.depthKey=nextDepthKey;
+      if(!target)shown=T;
+/*inspecthdr:start*/      if(prog.inspectRadiance)T.submitted=true;/*inspecthdr:end*/
       clearedCascades=clearedAfterSubmit;
-      if (slot) { slot.busy = true; slot.b.mapAsync(GPUMapMode.READ).then(() => { const t = new BigInt64Array(slot.b.getMappedRange()); r.gpuTimes.push(Number(t[1] - t[0]) / 1e6); if (r.gpuTimes.length > 2000) r.gpuTimes.shift(); slot.b.unmap(); slot.busy = false; }, () => {}); }
+      if(slot){
+        slot.busy=true;
+        slot.b.mapAsync(GPUMapMode.READ).then(()=>{
+/*scenes:start*/          if(lease&&!alive){slot.busy=false;return;}/*scenes:end*/
+          try{
+            const elapsed=programs.duration(new BigUint64Array(slot.b.getMappedRange()));
+            if(elapsed===null)return;
+            r.gpuTimes.push(elapsed);
+            if(r.gpuTimes.length>2000)r.gpuTimes.shift();
+          }finally{slot.b.unmap();slot.busy=false;}
+        },()=>{slot.busy=false;});
+      }
       return true;
-    },
+    }
     // Screenshots always return sRGB bytes. Native capture returns the
     // canvas encoding, including unclipped binary16 words for HDR tests.
-    async readback(time,native=false) {
-      const w=canvas.width,h=canvas.height,format=native?fmt:sdrFormat;
-      const bytes=w*(format===HDR?8:4),row=Math.ceil(bytes/256)*256;
-      const t=dev.createTexture({size:[w,h],format,usage:X.RENDER_ATTACHMENT|X.COPY_SRC});
-      const out=dev.createBuffer({size:row*h,usage:G.COPY_DST|G.MAP_READ});
+    async function readback(time,native=false) {
+      const interrupted=()=>({ok:false,code:'E_GPU_NOT_READY',details:{stage:'readback'}});
+      if(!alive)return interrupted();
+      let retire,cancelled=false,request;
+      const stopped=new Promise(done=>{retire=()=>{cancelled=true;done();};});
+      (readers??=new Set()).add(retire);
       try{
-        r.frame(time,t.createView(),undefined,undefined,!native);
+        if(typeof time==='function'){
+          const prepared=time(()=>!cancelled);
+          time=prepared?.then?await Promise.race([prepared,stopped]):prepared;
+          if(cancelled)return interrupted();
+          if(time===undefined)return;
+        }
+        request=readPlan(canvas.width,canvas.height,native?fmt:sdrFormat,true);
+        const {w,h,format,bytes,row}=request;
+        r.frame(time,null,undefined,undefined,!native,request);
+        const {t,out}=request;
         const e=dev.createCommandEncoder();
         e.copyTextureToBuffer({texture:t},{buffer:out,bytesPerRow:row},[w,h]);
-        dev.queue.submit([e.finish()]);await out.mapAsync(GPUMapMode.READ);
+        dev.queue.submit([e.finish()]);
+        await Promise.race([out.mapAsync(GPUMapMode.READ),stopped]);
+        if(cancelled)return interrupted();
         const src=new Uint8Array(out.getMappedRange()),px=new Uint8Array(bytes*h);
         for(let y=0;y<h;y++)px.set(src.subarray(y*row,y*row+bytes),y*bytes);
         if(format.startsWith('bgra'))for(let i=0;i<px.length;i+=4){
           const b=px[i];px[i]=px[i+2];px[i+2]=b;
         }
         return format===HDR?new Uint16Array(px.buffer):px;
-      }finally{out.destroy();t.destroy();}
-    },
+      }catch(e){if(cancelled)return interrupted();throw e;}
+      finally{readers.delete(retire);if(request)discard([request.out,request.t]);}
+    }
+/*inspecthdr:start*/  // Test-only, opt-in diagnostic. Both control and leased paths use the same
+  // pre-tone-map format and usage. Never read a swapchain texture as linear HDR.
+  if(prog.inspectRadiance)r.readRadiance=async()=>{
+    if(!alive||!T?.outputs||!T.submitted)throw Error('No linear target');
+    const src=T.outputs[0],w=src.width,h=src.height;
+    const request=readPlan(w,h,src.format,false);
+    const {bytes:row,row:stride}=request;
+    /*scenes:start*/if(lease)alloc.forecast(T.layout,T.layout,request.extras,null,true);/*scenes:end*/
+    const out=alloc.createBuffer(request.buffer);
+    try{
+      const e=dev.createCommandEncoder();
+      e.copyTextureToBuffer({texture:src},{buffer:out,bytesPerRow:stride},[w,h]);
+      dev.queue.submit([e.finish()]);await out.mapAsync(GPUMapMode.READ);
+      const data=new Uint8Array(out.getMappedRange()),bytes=new Uint8Array(row*h);
+      for(let i=0;i<h;i++)bytes.set(data.subarray(i*stride,i*stride+row),i*row);
+      return {bytes,format:src.format};
+    }finally{discard([out]);}
   };
-  return r;
+/*inspecthdr:end*/  /*scenes:start*/ready=true;/*scenes:end*/return r;
+  }catch(e){
+    /*mirrors:start*/const mayRetry=alive&&!standalone&&!signal?.aborted;
+    /*mirrors:end*/
+    dispose();
+    for(const job of issued)job.catch(()=>{});
+    if(images)images.then(value=>value.destroy(),()=>{});
+    // Prefer WGSL source diagnostics over downstream invalid-module errors.
+    if(validation)try{await validation;}catch(diagnostic){e=diagnostic;}
+    /*mirrors:start*/// A driver may reject a larger switch after accepting its ordinary
+    // entries. Retire all resources. Never reuse a rejected promise, advance
+    // the simulation or publish an incomplete first frame during the retry.
+    if(mayRetry&&mirrorFailure&&!signal?.aborted){
+      console.warn('WebGPU mirror compilation failed. Retrying standalone entries.',mirrorFailure);
+      return createRenderer(canvas,prog,files,onLost,onCompile,null,signal,true);
+    }
+    /*mirrors:end*/
+    throw e;
+  }
 }
 
 // Coverage is rasterized only once on load. Keep mip levels within a layer
 // so small oblique labels cannot sample an unrelated neighbour.
-function labelAtlas(dev, entries) {
+function labelAtlas(dev, entries,alloc=dev) {
   const W=256,H=128,batch=Math.min(16,entries.length);
   const canvas=new OffscreenCanvas(W,H*batch);
   const ctx = canvas.getContext('2d', {willReadFrequently:true});
-  const tex = dev.createTexture({size:[W,H,entries.length], format:'r8unorm', mipLevelCount:8,
+  const tex = alloc.createTexture({size:[W,H,entries.length], format:'r8unorm', mipLevelCount:8,
     usage:GPUTextureUsage.COPY_DST | GPUTextureUsage.TEXTURE_BINDING});
   ctx.font = '900 108px "PingFang SC", "Microsoft YaHei", sans-serif';
   ctx.fillStyle = '#fff';
@@ -1143,7 +1647,7 @@ export function lightSlabs(bins, bits, values, offset, n) {
 // Physical pages for indexed geometry. CPU sections remain the backing
 // store. A frame pins the union of its camera, cascades and mirror views.
 // Formula patches have their own generated GPU pages in patchCache.
-export function geometryPages(dev,meta,sections,counts,state/*patchrays:start*/,patchBytes=0/*patchrays:end*/) {
+export function geometryPages(dev,meta,sections,counts,state/*patchrays:start*/,patchBytes=0/*patchrays:end*/,alloc=dev) {
   const width=meta.indexFormat==='uint16'?2:4, stride=meta.batches.length*meta.lodLevels;
   // The three input sections were decoded before initialization. Check the
   // combined size before allocating lookup, packed vertices or local indices.
@@ -1219,17 +1723,37 @@ export function geometryPages(dev,meta,sections,counts,state/*patchrays:start*/,
   // contributed to the last secondary traversal, even outside the camera.
   const rayPages=meta.rayResidency&&{levels:new Uint8Array(meshes.length),used:new Uint8Array(meshes.length),dirty:false};
   let retry=false;/*residerays:end*/
-  function prepare(changed=true){
+  function capacityFor(live,prior){
+    const goal=Math.max(live,prior)*1.25;
+    const reserve=Math.min(goal,live+4*1024*1024,stats.backing,Math.floor(dev.limits.maxBufferSize/48)*48);
+    return Math.min(limit,Math.max(48,live,align(reserve)));
+  }
+  /*scenes:start*/
+  // A replacement arena coexists with its predecessor until retirement.
+  // Bound the new allocation, not the difference in active byte counts.
+  let upper;
+  function nextPeak(){
+    if(arena&&(!idle||idle+1<120)&&pages.every(p=>!p.refs.length||p.first>=0))return 0;
+    upper??=pages.reduce((n,p)=>n+(p.refs.length?align(p.bytes):0),48*meta.vertices);
+    return capacityFor(upper,stats.capacity);
+  }
+  /*scenes:end*/
+  function prepare(changed=true,before,peek=false){
+/*scenes:start*/    if(peek&&owners)throw Error('Dynamic residency requires dedicated planning');/*scenes:end*/
     // A camera cut can briefly hide most pages. Reclaim the reserve
     // after sustained low demand, even if visibility is then constant.
-    const expired=idle && ++idle>=120;
+    const expired=idle && idle+1>=120;
     if(owners)for(const r of owners){
       const want=state[r.want>>2];
       if(r.last!==want||state[r.status>>2]!==r.code)changed=true;
       r.last=want;
     }
-    if(!changed&&!expired&&arena/*residerays:start*/&&!retry/*residerays:end*/)return arena;/*residerays:start*/
-    retry=true;/*residerays:end*/
+    if(!changed&&!expired&&arena/*residerays:start*/&&!retry/*residerays:end*/){
+/*scenes:start*/      if(before)before(null);/*scenes:end*/
+      if(idle)idle++;
+      return arena;
+    }/*residerays:start*/
+    if(!peek)retry=true;/*residerays:end*/
     let live=0,extra=0;
     for(const m of meshes)if(m)m.need=0;
     for(const p of pages)p.show=false;
@@ -1247,6 +1771,7 @@ export function geometryPages(dev,meta,sections,counts,state/*patchrays:start*/,
     for(const m of meshes)if(m)live+=m.need;
     // Actual view requirements take precedence. Prefetch only complete mesh
     // groups and never bypass a requested detail level to fit the budget.
+/*scenes:start*/    if(live>limit&&alloc!==dev)alloc.geometryTooLarge(live,limit);/*scenes:end*/
     if(live>limit)throw Error('Visible geometry requires '+live+' bytes, GPU geometry limit '+limit);
     let evict=false;
     if(owners)for(const r of owners){
@@ -1281,17 +1806,23 @@ export function geometryPages(dev,meta,sections,counts,state/*patchrays:start*/,
       state[r.status>>2]=r.code=code;
     }
     for(const m of meshes)if(m&&m.need>m.bytes)extra+=m.need;
-    stats.active=live;
     // Grow from the previous capacity on a miss. Growing from the
     // instantaneous working set alone can re-upload it at every LOD.
     const shrink=evict||expired && live*3<arena.size;
-    if(evict)stats.evictions++;
+    let descriptor;
     if(!arena || end+extra>arena.size || shrink) {
-      const goal=Math.max(live,shrink?0:stats.capacity)*1.25;
-      const reserve=Math.min(goal,live+4*1024*1024,stats.backing,Math.floor(dev.limits.maxBufferSize/48)*48);
-      const size=Math.min(limit,Math.max(48,live,align(reserve)));
+      const size=capacityFor(live,shrink?0:stats.capacity);
       if(size>dev.limits.maxBufferSize)throw Error('Visible geometry exceeds the GPU buffer limit');
-      const G=GPUBufferUsage, next=dev.createBuffer({size,usage:G.VERTEX|G.INDEX|G.COPY_DST,mappedAtCreation:true});
+      const G=GPUBufferUsage;
+      descriptor={size,usage:G.VERTEX|G.INDEX|G.COPY_DST,mappedAtCreation:true};
+    }
+/*scenes:start*/    if(peek)return descriptor;/*scenes:end*/
+/*scenes:start*/    if(before)before(descriptor);/*scenes:end*/
+    if(idle)idle++;
+    if(evict)stats.evictions++;
+    stats.active=live;
+    if(descriptor){
+      const {size}=descriptor,next=alloc.createBuffer(descriptor);
       const dest=new Uint8Array(next.getMappedRange());
       end=0;
       for(const m of meshes)if(m) {
@@ -1305,7 +1836,7 @@ export function geometryPages(dev,meta,sections,counts,state/*patchrays:start*/,
         dest.set(new Uint8Array(local.buffer,p.src,p.bytes),end);
         end+=align(p.bytes);
       }
-      next.unmap(); arena?.destroy(); arena=next;
+      next.unmap(); if(arena){/*scenes:start*/if(alloc!==dev)alloc.drop([arena]);else /*scenes:end*/arena.destroy();}arena=next;
       stats.rebuilds++;stats.capacity=size;stats.uploaded+=live;
     } else if(extra) {
       for(const m of meshes)if(m && m.need>m.bytes) {
@@ -1331,7 +1862,7 @@ export function geometryPages(dev,meta,sections,counts,state/*patchrays:start*/,
     retry=false;/*residerays:end*/
     return arena;
   }
-  return {slots,stats,prepare/*residerays:start*/,rayPages/*residerays:end*/};
+  return {slots,stats,prepare/*scenes:start*/,nextPeak,peek:()=>prepare(true,null,true)/*scenes:end*//*residerays:start*/,rayPages/*residerays:end*/};
 }
 
 // Reuse disk-to-cell visibility in reverse. Only changes to the local

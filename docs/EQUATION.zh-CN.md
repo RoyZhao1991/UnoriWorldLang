@@ -14,6 +14,7 @@
 
 ## 作者只写一次方程
 
+<!-- wl lookup: @equation, _roots -->
 ```wl
 @equation fn spring(x:f32,load:f32)->f32{
   return x*(x*x-1.0)-load

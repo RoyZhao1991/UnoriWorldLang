@@ -88,6 +88,24 @@ export function editSession(entry,opts={}){
   // the same name, so their version ids must not be issued independently.
   const pages=opts.compact||opts.reuseLines?compactPages(!!opts.reuseLines):undefined;
   const check=createCheckSession(main,{...opts,readFile,sourcePages:pages});
+  // Prepare replacements against the same set of overlays. No reader or
+  // incremental check may observe half of an interface change.
+  function prepare(edit,pending){
+    if(!record(edit)||Object.keys(edit).some(k=>!['file','text','replace','version'].includes(k))||
+      !('text'in edit||'replace'in edit)||
+      ('version'in edit&&(typeof edit.version!=='string'||!edit.version))||
+      ('file'in edit&&(typeof edit.file!=='string'||!edit.file))||
+      ('text'in edit&&('replace'in edit||typeof edit.text!=='string'&&edit.text!==null)))
+      throw Error('expected {}, {file?, text: string | null} or {file?, replace: [[before, after], ...]}');
+    const path=edit.file?resolve(dirname(main),edit.file):main;
+    if(pending.has(path))throw Error('duplicate file, combine its replacements in one edit');
+    const source='replace'in edit||'version'in edit?readFile(path):undefined;
+    if('replace'in edit)pending.set(path,replaceAnchors(source,edit.replace,edit.version));
+    else{
+      if('version'in edit&&edit.version!==revision(source))throw Error('source changed, refresh the file before editing');
+      pending.set(path,edit.text);
+    }
+  }
   return edit=>{
     if(record(edit)&&Object.hasOwn(edit,'docs')){
       if(Object.keys(edit).length!==1)throw Error('docs is read-only, query after editing');
@@ -98,18 +116,19 @@ export function editSession(entry,opts={}){
       if(Object.keys(edit).length!==1)throw Error('context is read-only, query after editing');
       return check.context(edit.context);
     }
-    if(!record(edit)||Object.keys(edit).some(k=>!['file','text','replace','version'].includes(k))||
-      ('version'in edit&&(!('text'in edit||'replace'in edit)||typeof edit.version!=='string'||!edit.version))||
-      ('file' in edit&&(typeof edit.file!=='string'||!edit.file||!('text' in edit||'replace' in edit)))||
-      ('text' in edit&&('replace' in edit||typeof edit.text!=='string'&&edit.text!==null)))
-      throw Error('expected {}, {file?, text: string | null} or {file?, replace: [[before, after], ...]}');
-    const path=edit.file?resolve(dirname(main),edit.file):main;
-    const source='replace'in edit||'version'in edit?readFile(path):undefined;
-    if('replace' in edit)edits.set(path,replaceAnchors(source,edit.replace,edit.version));
-    else if('text' in edit){
-      if('version'in edit&&edit.version!==revision(source))throw Error('source changed, refresh the file before editing');
-      if(edit.text===null)edits.delete(path);
-      else edits.set(path,edit.text);
+    if(record(edit)&&Object.keys(edit).length===0)return check();
+    const pending=new Map();
+    if(record(edit)&&Object.hasOwn(edit,'edits')){
+      if(Object.keys(edit).length!==1||!Array.isArray(edit.edits)||!edit.edits.length)
+        throw Error('edits needs a nonempty list of file changes');
+      for(const [i,item] of edit.edits.entries()){
+        try{prepare(item,pending);}
+        catch(e){throw Error('edits['+i+'] '+e.message,{cause:e});}
+      }
+    }else prepare(edit,pending);
+    for(const [path,text] of pending){
+      if(text===null)edits.delete(path);
+      else edits.set(path,text);
     }
     return check();
   };

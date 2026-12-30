@@ -1,6 +1,6 @@
 /*decimalimport:start*/import {fixedDisplay} from './decimal-display.js';
 /*decimalimport:end*/// Responsive presentation layer. The simulator owns clocks; no independent animation loop.
-export function mountPresentation(stage,story){
+export function mountPresentation(stage,story,initialActivity){
   const {spec,api,clock}=story,{chapters}=spec;
   const abort=new AbortController(),on=(el,name,f)=>el.addEventListener(name,f,{signal:abort.signal});
   function el(parent,tag,cls,text){
@@ -25,7 +25,7 @@ export function mountPresentation(stage,story){
   head.hidden=!spec.brand&&!spec.subtitle;
   nav.hidden=spec.toolbar===false;
   const charts=new Map(),records=new Map();
-  const media=spec.media?storyMedia(root,story):null;
+  const media=spec.media?storyMedia(root,story,initialActivity):null;
   const extension=spec.extension?extensionSlot(root,story):null;
   if(extension)story.attach(extension);
   /*callouts:start*/const notes=spec.hasCallouts?createCallouts(root,screen,charts,send,labelProgram):null;
@@ -38,6 +38,15 @@ export function mountPresentation(stage,story){
     const hint=spec.outputHints[k];
     return Array.isArray(hint)?hint[Number(state.outputs[k.split('.')[1]])]??'?':hint;
   };
+  // Literal captions can contain braces. Only resolve declared hints here.
+  function caption(target,value,alt=false){
+    if(typeof value!=='string'||!value.includes('{'))return;
+    updates.push(()=>{
+      const text=value.replace(/\{([\w.-]+)\}/g,(whole,key)=>outputHint(key)??whole);
+      if(alt){if(target.alt!==text)target.alt=text;}
+      else setText(target,text);
+    });
+  }
   /*outputhints:end*/const bind=v=>typeof v!=='string'?v:v.replace(/\{([\w.-]+)\}/g,(_,k)=>/*outputhints:start*/outputHint(k)??/*outputhints:end*/path(state,k)??'—');
   const datum=v=>typeof v==='string'&&/^\{[\w.-]+\}$/.test(v)&&/*outputhints:start*/outputHint(v.slice(1,-1))==null&&/*outputhints:end*/path(state,v.slice(1,-1))==null?null:bind(v);
   const button=(parent,label,fn,cls='')=>{
@@ -135,6 +144,7 @@ export function mountPresentation(stage,story){
   function renderControl(x,n){
     const k=n.control,f=spec.controls[k];
     const l=el(x,'label','',n.label??f.label??k);
+    /*outputhints:start*/caption(l,n.label);/*outputhints:end*/
     const a=el(x,'input'),val=el(x,'output');
     a.id='field-'+n.id;l.htmlFor=a.id;
     a.type=f.type==='bool'?'checkbox':f.type==='text'?'text':'range';
@@ -186,8 +196,13 @@ export function mountPresentation(stage,story){
         }
         case 'source':{
           const link=el(x,n.url?'a':'strong','',n.label);
+          /*outputhints:start*/caption(link,n.label);/*outputhints:end*/
           if(n.url){link.href=n.url;link.target='_blank';link.rel='noopener noreferrer';}
-          if(n.text)el(x,'div','note',n.text);break;
+          if(n.text){
+            const note=el(x,'div','note',n.text);
+            /*outputhints:start*/caption(note,n.text);/*outputhints:end*/
+          }
+          break;
         }
         case 'list':{
           const ul=el(x,n.ordered?'ol':'ul');
@@ -206,7 +221,9 @@ export function mountPresentation(stage,story){
           x.style.minHeight='0';x.style.maxHeight=limit;
         }
         /*chartheight:end*/x.classList.add('interactive');renderChart(x,n);break;
-        case 'image':{const img=el(x,'img');img.src=n.src;img.alt=n.label??'';if(n.text)live(el(x,'p','note'),n.text);break;}
+        case 'image':{const img=el(x,'img');img.src=n.src;img.alt=n.label??'';
+          /*outputhints:start*/caption(img,n.label,true);/*outputhints:end*/
+          if(n.text)live(el(x,'p','note'),n.text);break;}
         case 'comparison':{
           x.classList.add('grid');
           for(const k of ['base','target','delta']){

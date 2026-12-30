@@ -5,6 +5,7 @@ import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {launch} from './chrome.mjs';
 import {createCompute} from '../runtime/compute.js';
+import {gpuPrograms} from '../runtime/programs.js';
 
 async function run(plan){
   const adapter=await navigator.gpu.requestAdapter({powerPreference:'high-performance'});
@@ -13,7 +14,7 @@ async function run(plan){
   const errors=[];
   device.addEventListener('uncapturederror',e=>errors.push(e.error.message));
   try{
-    const info=await device.createShaderModule({code:plan.jobs[0].code}).getCompilationInfo();
+    const info=await gpuPrograms(device).createShaderModule({code:plan.jobs[0].code}).getCompilationInfo();
     const invalid=info.messages.filter(m=>m.type==='error');
     if(invalid.length)throw Error(invalid.map(m=>m.lineNum+' '+m.message).join(' | '));
     const job=await createCompute(device,plan,null,false,[0]);
@@ -34,7 +35,7 @@ export async function dispatchMap(plan,atlas,targets){
   let browser;
   try{
     const path=join(folder,'compute.html');
-    writeFileSync(path,'<!DOCTYPE html><meta charset="utf-8"><script>'+createCompute+
+    writeFileSync(path,'<!DOCTYPE html><meta charset="utf-8"><script>'+gpuPrograms+'\n'+createCompute+
       ';globalThis.compute='+run+';<\/script>');
     browser=await launch({width:320,height:180,developer:false});
     const p=await browser.page(pathToFileURL(path).href);

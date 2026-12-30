@@ -19,7 +19,7 @@ with ZipFile(output, 'w', compression=ZIP_DEFLATED, compresslevel=9) as archive:
         data = (source / rel).read_bytes()
         if rel != 'manifest.json' and sha256(data).hexdigest() != manifest['files'][rel]['sha256']:
             raise ValueError('Unverified output ' + rel)
-        info = ZipInfo(name + '/' + rel, (2026, 12, 29, 8, 13, 20))
+        info = ZipInfo(name + '/' + rel, (2026, 12, 30, 15, 32, 31))
         info.external_attr = 0o100644 << 16
         archive.writestr(info, data, compress_type=ZIP_DEFLATED, compresslevel=9)
 with ZipFile(output) as archive:
